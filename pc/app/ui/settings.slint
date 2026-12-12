@@ -1074,10 +1074,16 @@ export component SettingsScreen inherits Rectangle {
     // true: every deck; false: the deck in use
     callback save-decks(bool);
     callback open-decks();
+    // A password that locks saved files and opens locked ones (plans 6.74, 6.75); never kept
+    in-out property <string> file-password;
+    callback save-logs();
     callback add-incoming();
     callback drop-incoming();
     callback back-up-now();
     callback restore(int);
+    // Deletes one backup, after asking (plan 6.75a)
+    callback remove-backup(int);
+    property <int> asking-delete: -1;
     property <int> asking-restore: -1;
     // Look again now and Use it wait for OBS: they say so until OBS answers (plan 6.4)
     property <bool> looking;
@@ -2196,6 +2202,18 @@ export component SettingsScreen inherits Rectangle {
                 note: "Files stay on this PC";
                 icon: "M6 4L13 4Q15 4 16.41 5.41L18.59 7.59Q20 9 20 11L20 18Q20 20 18 20L6 20Q4 20 4 18L4 6Q4 4 6 4Z M8 4L8 7Q8 9 10 9L15 9 M8 20L8 16Q8 14 10 14L14 14Q16 14 16 16L16 20";
                 Row {
+                    label: "Lock files with a password";
+                    info: "Files saved while a password is here are locked: only this password opens them. It isn't kept anywhere; forget it and the file can't be opened.";
+                    hint: "Optional. 8 or more characters. Also opens locked files you add.";
+                    TextField {
+                        width: 240px;
+                        input-type: InputType.password;
+                        placeholder-text: "No password";
+                        text <=> root.file-password;
+                    }
+                }
+                Line { }
+                Row {
                     label: "Save decks to a file";
                     info: "A file of your decks to keep as a copy or give to a friend. Phones and passwords are never in it.";
                     hint: "To keep, or to give to a friend. Pages, keys and looks go; phones and passwords don't.";
@@ -2211,6 +2229,17 @@ export component SettingsScreen inherits Rectangle {
                             text: "Every deck";
                             clicked => { root.save-decks(true); }
                         }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Save app logs";
+                    info: "What the app did lately (starts, OBS and phone connects and drops, problems), for fixing a problem. Phone names become Phone 1, Phone 2. Nothing is sent: you choose the file and who gets it.";
+                    hint: "One file to send when something goes wrong. Locked if a password is above.";
+                    Button {
+                        compact: true;
+                        text: "Save logs…";
+                        clicked => { root.save-logs(); }
                     }
                 }
                 Line { }
@@ -2270,7 +2299,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Backups";
                     info: "A copy of your decks and settings, kept on this PC. Restore puts one back if something goes wrong.";
-                    hint: "A copy is made once a day by itself (the last 7 are kept), and before every Restore.";
+                    hint: "A copy is made once a day by itself (the last 2 are kept), and before every Restore. Yours stay until you delete them.";
                     Button {
                         compact: true;
                         text: "Back up now";
@@ -2282,13 +2311,52 @@ export component SettingsScreen inherits Rectangle {
                     text: "No backups yet";
                 }
                 for label[index] in root.model.backups: VerticalLayout {
-                    if root.asking-restore != index: Row {
+                    if root.asking-restore != index && root.asking-delete != index: Row {
                         label: label;
                         Button {
                             compact: true;
                             text: "Restore…";
                             description: "Pick a backup to put back. Your decks now are backed up first";
-                            clicked => { root.asking-restore = index; }
+                            clicked => { root.asking-restore = index; root.asking-delete = -1; }
+                        }
+                        Button {
+                            compact: true;
+                            text: "Delete…";
+                            description: "Deletes this backup from this PC";
+                            clicked => { root.asking-delete = index; root.asking-restore = -1; }
+                        }
+                    }
+                    if root.asking-delete == index: Rectangle {
+                        border-radius: Theme.radius-s;
+                        border-width: 1px;
+                        border-color: Theme.live-line;
+                        background: Theme.live-soft;
+                        HorizontalLayout {
+                            padding: Theme.space-3;
+                            spacing: Theme.space-2;
+                            Text {
+                                text: "Delete the backup of " + label + "? It can't be brought back.";
+                                font-size: Theme.type-body;
+                                font-weight: 600;
+                                color: Theme.live-text;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                wrap: word-wrap;
+                            }
+                            Button {
+                                compact: true;
+                                text: "Keep it";
+                                clicked => { root.asking-delete = -1; }
+                            }
+                            Button {
+                                compact: true;
+                                kind: "danger";
+                                text: "Delete";
+                                clicked => {
+                                    root.asking-delete = -1;
+                                    root.remove-backup(index);
+                                }
+                            }
                         }
                     }
                     if root.asking-restore == index: Rectangle {

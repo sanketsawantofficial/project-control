@@ -289,3 +289,28 @@ fn step_words(problem: &str, words: &str) -> String {
         None => words.to_string(),
     }
 }
+
+/// Ready-made routines the empty Routines page offers, added in one click (plan 6.83)
+pub const STARTERS: [&str; 3] = [
+    "When I go live, start recording",
+    "When the stream ends, stop recording",
+    "When the stream ends, save the replay",
+];
+
+/// One of STARTERS as a routine, switched on, with its own id
+pub fn starter(index: usize) -> Option<Routine> {
+    let (when, step) = match index {
+        0 => (When::GoLive, "record.start"),
+        1 => (When::StreamEnds, "record.stop"),
+        2 => (When::StreamEnds, "replay.save"),
+        _ => return None,
+    };
+    Some(Routine {
+        id: deck::new_id(),
+        name: STARTERS[index].into(),
+        on: true,
+        when,
+        steps: vec![Action::new(step, &[])],
+        waits_while_live: false,
+    })
+}

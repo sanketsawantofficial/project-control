@@ -34,3 +34,11 @@ test("the licences page names Slint and its licence", () => {
 test("the app no longer carries the notice", () => {
   assert.ok(!read("pc", "app", "ui", "about.slint").includes("AboutSlint"));
 });
+
+test("the website says how to report a security problem, with a date it runs out (plan 8.9)", () => {
+  const text = readFileSync(new URL("../site/public/.well-known/security.txt", import.meta.url), "utf8");
+  assert.match(text, /^Contact: https:\/\//m);
+  const expires = text.match(/^Expires: (.+)$/m);
+  assert.ok(expires, "an Expires line");
+  assert.ok(new Date(expires[1]) > new Date(), "security.txt has run out: move its Expires date");
+});

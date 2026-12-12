@@ -1375,11 +1375,7 @@ fn settings_model(view: &View) -> SettingsModel {
                 .borrow()
                 .iter()
                 .map(|backup| {
-                    let kind = if backup.auto {
-                        "by itself"
-                    } else {
-                        "made by you"
-                    };
+                    let kind = if backup.auto { "Automatic" } else { "Yours" };
                     format!("{} · {kind}", backup.when).into()
                 })
                 .collect()
@@ -2652,6 +2648,7 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
 fn connect_deck_files(window: &AppWindow, engine: &Engine) {
     read_backups(engine);
     let doing = engine.clone();
+    let weak_password = window.as_weak();
     window.on_save_decks(move |every| {
         let name = if every {
             "All decks.json".to_string()
@@ -2670,13 +2667,38 @@ fn connect_deck_files(window: &AppWindow, engine: &Engine) {
             .set_file_name(&name)
             .save_file()
         {
-            match doing.export_decks(every, &file) {
+            let password = weak_password
+                .upgrade()
+                .map(|w| w.get_file_password().to_string())
+                .unwrap_or_default();
+            match doing.export_decks(every, &file, &password) {
                 Ok(words) => doing.tell(true, words),
                 Err(problem) => doing.tell(false, problem),
             }
         }
         #[cfg(not(windows))]
-        let _ = (&doing, name);
+        let _ = (&doing, name, &weak_password);
+    });
+    let doing = engine.clone();
+    let weak = window.as_weak();
+    window.on_save_logs(move || {
+        #[cfg(windows)]
+        if let Some(file) = rfd::FileDialog::new()
+            .add_filter("Logs", &["txt"])
+            .set_file_name("App logs.txt")
+            .save_file()
+        {
+            let password = weak
+                .upgrade()
+                .map(|w| w.get_file_password().to_string())
+                .unwrap_or_default();
+            match doing.save_logs(&file, &password) {
+                Ok(words) => doing.tell(true, words),
+                Err(problem) => doing.tell(false, problem),
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = (&doing, &weak);
     });
     let doing = engine.clone();
     let weak = window.as_weak();
@@ -2686,7 +2708,11 @@ fn connect_deck_files(window: &AppWindow, engine: &Engine) {
             .add_filter("Decks", &["json"])
             .pick_file()
         {
-            match doing.read_deck_file(&file) {
+            let password = weak
+                .upgrade()
+                .map(|w| w.get_file_password().to_string())
+                .unwrap_or_default();
+            match doing.read_deck_file(&file, &password) {
                 Ok(incoming) => {
                     INCOMING.with(|shown| *shown.borrow_mut() = Some(incoming));
                     if let Some(window) = weak.upgrade() {
@@ -2725,6 +2751,26 @@ fn connect_deck_files(window: &AppWindow, engine: &Engine) {
         match doing.back_up_now() {
             Ok(()) => doing.tell(true, "Backed up"),
             Err(problem) => doing.tell(false, problem),
+        }
+        read_backups(&doing);
+        if let Some(window) = weak.upgrade() {
+            redraw_settings(&window);
+        }
+    });
+    let doing = engine.clone();
+    let weak = window.as_weak();
+    window.on_remove_backup(move |index| {
+        let path = BACKUPS.with(|backups| {
+            backups
+                .borrow()
+                .get(index as usize)
+                .map(|backup| backup.path.clone())
+        });
+        if let Some(path) = path {
+            match doing.remove_backup(&path) {
+                Ok(()) => doing.tell(true, "Backup deleted"),
+                Err(problem) => doing.tell(false, problem),
+            }
         }
         read_backups(&doing);
         if let Some(window) = weak.upgrade() {
@@ -3878,6 +3924,21 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
             .map(|(words, _)| words.into())
             .collect(),
     ));
+    window.set_routine_starters(model(
+        crate::routine_editor::STARTERS
+            .iter()
+            .map(|w| (*w).into())
+            .collect(),
+    ));
+    let doing = engine.clone();
+    window.on_routine_starter(move |i| {
+        if let Some(routine) = usize::try_from(i)
+            .ok()
+            .and_then(crate::routine_editor::starter)
+        {
+            doing.change_settings(|s| s.routines.push(routine));
+        }
+    });
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_routine_new(move || {

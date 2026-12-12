@@ -66,6 +66,8 @@ private val HINDI = mapOf(
     "Shift" to "शिफ़्ट",
     "The next tap runs a key's Shift job" to "अगला टैप कुंजी का शिफ़्ट काम चलाएगा",
     "OBS is closed" to "OBS बंद है",
+    "What to do" to "क्या करें",
+    "Open OBS on your PC. In OBS, Tools › WebSocket Server Settings: turn on the server. If it asks for a password, type it in the PC app's Settings › OBS Studio." to "अपने PC पर OBS खोलें। OBS में Tools › WebSocket Server Settings: सर्वर चालू करें। पासवर्ड माँगे तो PC ऐप की Settings › OBS Studio में लिखें।",
     "Waiting for PC" to "PC का इंतज़ार",
     "Back" to "वापस",
     "Undo" to "वापस",

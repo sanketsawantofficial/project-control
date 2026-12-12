@@ -120,6 +120,9 @@ const val KEY_GAP = 10
 fun liveAny(state: JsonObject?): Boolean =
     (state?.get("liveAny") as? JsonPrimitive)?.booleanOrNull ?: ((state?.get("live") as? JsonPrimitive)?.booleanOrNull == true)
 
+/** What to do when OBS is closed (plan 6.95), the steps the PC's connection check gives. */
+const val obsClosedHelp = "Open OBS on your PC. In OBS, Tools › WebSocket Server Settings: turn on the server. If it asks for a password, type it in the PC app's Settings › OBS Studio."
+
 /** The top line: what's on air and whether OBS is there, in words. */
 fun statusWords(state: JsonObject?): String {
     // A deck for work only never looks for OBS: no word about it
@@ -505,7 +508,23 @@ fun DeckScreen(
                 // A note takes the status line for a moment (plan 5.5): never over the keys, and
                 // nothing moves; screen readers hear it as it comes
                 if (note.isNullOrBlank()) {
-                    BasicText(t(statusWords(state)), maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = if (side) Type.caption else Type.body))
+                    val status = statusWords(state)
+                    // Tap the status to fix it (plan 6.95): OBS closed says why and what to do
+                    var why by remember { mutableStateOf(false) }
+                    val fixable = status == "OBS is closed"
+                    BasicText(
+                        t(status) + if (fixable) "  ›" else "",
+                        maxLines = 1,
+                        modifier = if (fixable) Modifier.heightIn(min = 24.dp).clickable(role = Role.Button, onClickLabel = t("What to do")) { why = !why } else Modifier,
+                        style = TextStyle(fontFamily = AppFonts.sans, color = if (fixable) Midnight.link else Midnight.text2, fontSize = if (side) Type.caption else Type.body),
+                    )
+                    if (fixable && why) {
+                        BasicText(
+                            t(obsClosedHelp),
+                            modifier = Modifier.padding(top = Space.x1),
+                            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.caption),
+                        )
+                    }
                 } else {
                     val said = t(note)
                     BasicText(

@@ -1262,6 +1262,8 @@ export component AppWindow inherits Window {
     in property <RoutinesModel> routines;
     in property <[string]> routine-steps;
     callback routine-new();
+    callback routine-starter(int);
+    in property <[string]> routine-starters;
     callback routine-edit(string);
     callback routine-try(string);
     callback routine-turn(string, bool);
@@ -1482,6 +1484,9 @@ export component AppWindow inherits Window {
     callback drop-incoming();
     callback back-up-now();
     callback restore(int);
+    callback save-logs();
+    in-out property <string> file-password;
+    callback remove-backup(int);
 
     title: root.app-name;
     no-frame: root.own-bar;
@@ -1822,6 +1827,8 @@ export component AppWindow inherits Window {
                 model: root.routines;
                 library-words: root.routine-steps;
                 new-routine => { root.routine-new(); }
+                starter(i) => { root.routine-starter(i); }
+                starters: root.routine-starters;
                 edit(id) => { root.routine-edit(id); }
                 try-it(id) => { root.routine-try(id); }
                 turn(id, on) => { root.routine-turn(id, on); }
@@ -2055,6 +2062,9 @@ export component AppWindow inherits Window {
                 drop-incoming => { root.drop-incoming(); }
                 back-up-now => { root.back-up-now(); }
                 restore(index) => { root.restore(index); }
+                save-logs => { root.save-logs(); }
+                file-password <=> root.file-password;
+                remove-backup(index) => { root.remove-backup(index); }
                 open-about => { root.page = "about"; }
             }
             if root.page == "sounds": SoundsScreen {

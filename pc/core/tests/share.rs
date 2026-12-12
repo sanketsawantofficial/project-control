@@ -68,7 +68,7 @@ fn a_file_that_isnt_decks_says_so() {
 }
 
 #[test]
-fn backups_keep_a_week_of_automatic_copies_and_every_kept_one() {
+fn backups_keep_two_automatic_copies_and_every_kept_one() {
     let folder = std::env::temp_dir().join(format!("deck-backups-{}", deck::new_id()));
     let path = folder.join("deck.json");
     assert!(store::wants_daily_backup(&path));
@@ -83,6 +83,16 @@ fn backups_keep_a_week_of_automatic_copies_and_every_kept_one() {
     assert!(all[0].when.ends_with("UTC"));
     let back = store::read_backup(&all[0].path).unwrap();
     assert_eq!(back.profiles.len(), 2);
+    assert_eq!(
+        store::AUTO_BACKUPS,
+        2,
+        "the owner asked for at most two (plan 6.75a)"
+    );
+    // One can be deleted; a file outside the backups can't be
+    let kept = all.iter().find(|b| !b.auto).unwrap().path.clone();
+    store::remove_backup(&path, &kept).unwrap();
+    assert_eq!(store::backups(&path).len(), store::AUTO_BACKUPS);
+    assert!(store::remove_backup(&path, &path).is_err());
     let _ = std::fs::remove_dir_all(folder);
 }
 

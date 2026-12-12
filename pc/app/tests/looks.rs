@@ -276,7 +276,10 @@ fn every_shade_in_the_grid_is_readable_and_different() {
             })
             .collect();
         for pair in colours.windows(2) {
-            assert_ne!(pair[0], pair[1], "hue {hue}: each shade darker than the one above");
+            assert_ne!(
+                pair[0], pair[1],
+                "hue {hue}: each shade darker than the one above"
+            );
         }
     }
 }
