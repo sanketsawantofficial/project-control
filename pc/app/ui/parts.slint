@@ -179,7 +179,7 @@ export component Card inherits Rectangle {
     border-width: Theme.card-outline && !root.flat ? 1px : 0px;
     border-color: Theme.line;
     background: root.flat ? transparent : Theme.card;
-    clip: true;
+    clip: !root.flat;
     VerticalLayout {
         padding: root.flat ? 0px : root.pad;
         spacing: Theme.gap-row;

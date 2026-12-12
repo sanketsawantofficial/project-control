@@ -105,7 +105,7 @@ Fonts: IBM Plex Sans and Mono in the PC app (they ship with it), the device's ow
 
 ## Spacing
 
-A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-grid gaps, 6, 10 and 14, onto it). Only hairline gaps of 1 or 2 px between list rows sit below it.
+A 4 px grid: every gap and padding uses its steps (plan 4.13 moved the last off-grid gaps, 6, 10 and 14, onto it). Only a 1 px hairline sits below it.
 
 | Step | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -134,7 +134,7 @@ The same kind of box gets the same room everywhere (owner, 12 Dec). Pick the rol
 - A card inside a dialog or side editor is drawn flat (`Card { flat: true; }`): the panel already is the box, so there is no second box and no second padding.
 - Dialogs come in two widths: 400 for a short question or a countdown, 460 for the rest. Side editors are 420 wide (less on a narrow window).
 - Look tiles are squares, as many across as fit, at most 168 px.
-- Text size: the PC offers 90 to 120 %, the phone 100 to 200 % (for eyesight); both show the step as words and the number, "Large · 110%", with a small A and a big A at the slider's ends. Rows grow with their words; nothing has a fixed height that words must fit.
+- Text size: the PC offers 90 to 120 %, the phone 100 to 200 % (for eyesight); both show the step as words and the number, "Large · 110%", with a small A and a big A at the slider's ends and a dot at each step. The words name steps, not percentages: Large is 110 % on the PC and 125 % on the phone. Rows grow with their words; nothing has a fixed height that words must fit.
 
 - White space (plan 4.13): inside a card 20 px, a Settings section too (plan 4.17); between cards and groups on a page 24 px; a settings row at least 64 px tall; around a screen 16 to 40 px on the PC as the window grows, 16 to 24 dp on the phone.
 - A group's label sits 20 dp below the group above it and 4 dp above its own controls on the phone, so each label clearly belongs to what follows.
