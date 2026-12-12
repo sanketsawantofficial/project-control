@@ -1910,7 +1910,8 @@ private fun SoundTile(name: String, status: String?, height: Int, onPlay: () -> 
             .heightIn(min = height.dp)
             .fillMaxWidth()
             .background(keyFill(style, null), shape)
-            .border(1.dp, if (style == "outline") Midnight.line2 else Color.Transparent, shape)
+            // A ring round the key while its sound plays (plan 5.17), with the dot and Playing
+            .border(if (status == "Playing") 2.dp else 1.dp, if (status == "Playing") Midnight.ok else if (style == "outline") Midnight.line2 else Color.Transparent, shape)
             .semantics { contentDescription = said }
             .clickable(role = Role.Button, onClick = onPlay)
             .padding(if (height < 96) 6.dp else 10.dp),
