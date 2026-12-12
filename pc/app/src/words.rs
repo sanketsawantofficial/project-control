@@ -804,6 +804,15 @@ pub fn pair_where(view: &View) -> String {
     }
 }
 
+/// What to do when Windows hides this PC from phones (plan 6.47); empty when it doesn't.
+pub fn pair_warning(view: &View) -> String {
+    if view.link.public_network {
+        "Windows calls this Wi-Fi a public network, so it hides this PC from your phone. Make it private: Windows Settings › Network & internet › Wi-Fi › your Wi-Fi's name › Private network. Then scan again.".into()
+    } else {
+        String::new()
+    }
+}
+
 /// The six digits both screens show, in two groups: "482 913".
 pub fn code_words(code: &str) -> String {
     if code.len() == 6 && code.is_ascii() {
@@ -1323,6 +1332,9 @@ pub struct AfterWords {
     pub vertical: bool,
     pub vertical_chapters: String,
     pub vertical_notes: Vec<String>,
+    /// Every scene change with its time (plan 6.46), horizontal and vertical
+    pub scenes: String,
+    pub vertical_scenes: String,
     pub clips: Vec<MomentWords>,
     pub catches: Vec<MomentWords>,
     /// The streams kept, for the picker: "Today, 9:30 PM".
@@ -1410,6 +1422,8 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
         vertical: !recap.vertical.is_empty(),
         vertical_chapters: found_v.text(),
         vertical_notes: found_v.notes,
+        scenes: recap.scene_list(false),
+        vertical_scenes: recap.scene_list(true),
         clips: recap.clips.iter().map(moment).collect(),
         catches: recap.catches.iter().map(moment).collect(),
         streams: view

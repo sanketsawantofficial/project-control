@@ -1,7 +1,7 @@
 //! The window: the engine's view drawn with the words of `words.rs`, and the window's
 //! buttons wired to the engine. Nothing here decides anything; it only shows and asks.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use chrono::Local;
@@ -1278,10 +1278,88 @@ fn pc_asks_light() -> bool {
     PC_ASKS_LIGHT.with(|asks| *asks)
 }
 
+thread_local! {
+    /// The view's revision last drawn in full
+    static DRAWN: Cell<Option<u64>> = const { Cell::new(None) };
+}
+
+/// Home: the stream's figures, the mic's level and what to do next.
+fn show_home(window: &AppWindow, view: &View) {
+    let home = words::home(view, Local::now());
+    if let Some(on_air) = home.stats.first() {
+        window.set_clock(on_air.value.as_str().into());
+    }
+    let mut home_shown = home_model(&home);
+    let level = view.mic_level;
+    home_shown.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
+    home_shown.level_shown = level.is_some() && view.settings.mic_guard.on;
+    home_shown.hears = level.is_some_and(|db| db >= view.settings.mic_guard.threshold_db);
+    window.set_home(home_shown);
+}
+
+/// Draw the next view whole, whatever its revision: for a view changed by hand.
+pub fn draw_whole() {
+    DRAWN.with(|drawn| drawn.set(None));
+}
+
+/// Rows drawn again in place: only the rows that changed are drawn again, and the list
+/// itself stays, so nothing around it is laid out anew (plan 6.39).
+fn rows<T: Clone + PartialEq + 'static>(old: ModelRc<T>, new: Vec<T>) -> ModelRc<T> {
+    if let Some(list) = old.as_any().downcast_ref::<VecModel<T>>() {
+        if list.row_count() == new.len() {
+            for (at, row) in new.into_iter().enumerate() {
+                if list.row_data(at).as_ref() != Some(&row) {
+                    list.set_row_data(at, row);
+                }
+            }
+        } else {
+            list.set_vec(new);
+        }
+        return old;
+    }
+    model(new)
+}
+
+/// Home's live figures and the mic's level, the rest of Home as it was.
+fn show_figures(window: &AppWindow, view: &View) {
+    let words = words::home(view, Local::now());
+    if let Some(on_air) = words.stats.first() {
+        window.set_clock(on_air.value.as_str().into());
+    }
+    let fresh = home_model(&words);
+    let mut home = window.get_home();
+    home.stats = rows(home.stats, fresh.stats.iter().collect());
+    let level = view.mic_level;
+    home.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
+    home.level_shown = level.is_some() && view.settings.mic_guard.on;
+    home.hears = level.is_some_and(|db| db >= view.settings.mic_guard.threshold_db);
+    window.set_home(home);
+}
+
 /// Draw the view. Called on the window's own thread, each time the view changes.
 pub fn show(window: &AppWindow, view: &View) {
-    let now = Local::now();
-    let home = words::home(view, now);
+    // Only a live figure changed: redraw those, not every page (plan 6.39)
+    let figures_only =
+        DRAWN.with(|drawn| drawn.replace(Some(view.revision)) == Some(view.revision));
+
+    // A view changed by hand (the pictures) keeps its revision: draw it whole
+    let figures_only = figures_only
+        && LATEST.with(|latest| std::sync::Arc::ptr_eq(&latest.borrow().settings, &view.settings));
+    if figures_only {
+        show_figures(window, view);
+        let mut settings = window.get_settings();
+        let level = view.mic_level;
+        settings.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
+        settings.level_shown = level.is_some();
+        settings.hears = level.is_some_and(|db| db >= view.settings.mic_guard.threshold_db);
+        window.set_settings(settings);
+        LATEST.with(|latest| {
+            let mut latest = latest.borrow_mut();
+            latest.mic_level = view.mic_level;
+            latest.stream = view.stream.clone();
+        });
+        return;
+    }
     window.set_side(side_model(&words::side(view)));
     window.set_folded(view.settings.sidebar_folded);
     let panel = |name: &str| view.settings.deck_panels.iter().any(|shown| shown == name);
@@ -1292,18 +1370,10 @@ pub fn show(window: &AppWindow, view: &View) {
         below: view.settings.panels_below,
     });
     window.set_own_bar(!view.settings.windows_bar);
-    if let Some(on_air) = home.stats.first() {
-        window.set_clock(on_air.value.as_str().into());
-    }
-    let mut home_shown = home_model(&home);
-    let level = view.mic_level;
-    home_shown.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
-    home_shown.level_shown = level.is_some() && view.settings.mic_guard.on;
-    home_shown.hears = level.is_some_and(|db| db >= view.settings.mic_guard.threshold_db);
-    window.set_home(home_shown);
+    show_home(window, view);
     window.set_mode(words::mode(view).into());
     window.set_phones(model(
-        words::phones(view, now)
+        words::phones(view, Local::now())
             .iter()
             .map(|phone| PhoneItem {
                 id: phone.id.as_str().into(),
@@ -1342,6 +1412,7 @@ pub fn show(window: &AppWindow, view: &View) {
         window.set_pair_qr(qr_for(link));
     }
     window.set_pair_where(words::pair_where(view).into());
+    window.set_pair_warning(words::pair_warning(view).into());
     match &view.asking {
         Some(asking) => {
             window.set_asking_phone(asking.name.as_str().into());
@@ -1546,6 +1617,8 @@ fn show_after(window: &AppWindow, view: &View) {
         notes: model(after.notes.iter().map(|n| n.as_str().into()).collect()),
         vertical: after.vertical,
         vertical_chapters: after.vertical_chapters.as_str().into(),
+        scenes: after.scenes.as_str().into(),
+        vertical_scenes: after.vertical_scenes.as_str().into(),
         vertical_notes: model(
             after
                 .vertical_notes
@@ -1602,6 +1675,13 @@ fn connect_after(window: &AppWindow, engine: &Engine) {
         let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
         if let Some(started) = started {
             doing.copy_chapters(started, vertical);
+        }
+    });
+    let doing = engine.clone();
+    window.on_after_copy_scenes(move |vertical| {
+        let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
+        if let Some(started) = started {
+            doing.copy_scenes(started, vertical);
         }
     });
     let doing = engine.clone();

@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Streaming",
+  "about": "Streamlabs Desktop: go live, record and save a clip",
+  "profiles": [
+    {
+      "name": "Streamlabs Desktop",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Go live",
+              "action": {
+                "do": "streamlabs.stream.toggle"
+              }
+            },
+            {
+              "label": "Record",
+              "action": {
+                "do": "streamlabs.record.toggle"
+              }
+            },
+            {
+              "label": "Save a clip",
+              "action": {
+                "do": "streamlabs.replay.save"
+              }
+            },
+            {
+              "label": "Every mic",
+              "action": {
+                "do": "mic.all.toggle"
+              }
+            },
+            {
+              "label": "Stopwatch",
+              "action": {
+                "do": "stopwatch"
+              }
+            },
+            {
+              "label": "Screenshot",
+              "action": {
+                "do": "work.screenshot"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

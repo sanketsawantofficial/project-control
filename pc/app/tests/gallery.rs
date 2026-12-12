@@ -51,7 +51,7 @@ fn every_gallery_file_reads_as_one_deck_under_a_heading() {
 }
 
 #[test]
-fn the_gallery_covers_editing_office_gaming_and_everyday() {
+fn the_gallery_covers_streaming_editing_office_gaming_and_everyday() {
     let names: Vec<String> = all().into_iter().map(|r| r.deck.name).collect();
     for name in [
         "Premiere Pro",
@@ -63,6 +63,15 @@ fn the_gallery_covers_editing_office_gaming_and_everyday() {
         "Excel and Word",
         "Discord and clips",
         "Music",
+        "OBS Studio Mode",
+        "Stream figures",
+        "Vertical stream",
+        "Streamlabs Desktop",
+        "Key Light",
+        "Zoom",
+        "Google Meet",
+        "Slack",
+        "Windows",
     ] {
         assert!(names.iter().any(|n| n == name), "{name} is in the gallery");
     }

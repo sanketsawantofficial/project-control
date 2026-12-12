@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Office",
+  "about": "Jump to a chat, read unreads, set your status and start a huddle in Slack",
+  "profiles": [
+    {
+      "name": "Slack",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Jump to",
+              "action": {
+                "do": "slack.jump"
+              }
+            },
+            {
+              "label": "Unreads",
+              "action": {
+                "do": "slack.unreads"
+              }
+            },
+            {
+              "label": "Status",
+              "action": {
+                "do": "slack.status"
+              }
+            },
+            {
+              "label": "Huddle",
+              "action": {
+                "do": "slack.huddle"
+              }
+            },
+            {
+              "label": "Copy",
+              "action": {
+                "do": "work.copy"
+              }
+            },
+            {
+              "label": "Paste",
+              "action": {
+                "do": "work.paste"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

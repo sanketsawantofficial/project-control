@@ -167,6 +167,22 @@ impl Recap {
         chapters(&self.vertical, length)
     }
 
+    /// Every scene change, each with its time from when OBS went live (plan 6.46): kept by
+    /// itself, so nothing is lost when Mark was forgotten. Unlike chapters, none is left
+    /// out for being short. One line each: "08:12 Gameplay".
+    pub fn scene_list(&self, vertical: bool) -> String {
+        let scenes = if vertical {
+            &self.vertical
+        } else {
+            &self.scenes
+        };
+        scenes
+            .iter()
+            .map(|scene| format!("{} {}", clock(scene.at), scene.name))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
     /// The stream scene by scene, in order, up to its end (or `now` while live).
     pub fn stretches(&self, now: i64) -> Vec<Stretch> {
         let end = self.length().unwrap_or_else(|| self.offset(now));

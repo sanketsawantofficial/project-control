@@ -24,6 +24,21 @@ pub fn newer(current: &str, latest: &str) -> Option<String> {
     (then > now).then(|| latest.trim().trim_start_matches('v').to_string())
 }
 
+/// Windows' network kinds, one a line ("Public", "Private", "DomainAuthenticated"), as
+/// `Get-NetConnectionProfile` prints them: whether every network this PC is on is Public,
+/// where Windows hides the PC from phones (plan 6.47). None when it said nothing.
+pub fn public_only(kinds: &str) -> Option<bool> {
+    let found: Vec<&str> = kinds
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect();
+    if found.is_empty() {
+        return None;
+    }
+    Some(found.iter().all(|kind| kind.eq_ignore_ascii_case("public")))
+}
+
 #[cfg(windows)]
 mod on_windows {
     use std::os::windows::process::CommandExt;
@@ -75,6 +90,22 @@ mod on_windows {
         }
     }
 
+    /// Whether Windows calls every network this PC is on Public (plan 6.47). Read with
+    /// Windows' own PowerShell, which needs no administrator; nothing is changed.
+    pub fn network_is_public() -> Option<bool> {
+        let out = quiet(
+            "powershell.exe",
+            &[
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "Get-NetConnectionProfile | ForEach-Object { $_.NetworkCategory }",
+            ],
+        )
+        .ok()?;
+        super::public_only(&String::from_utf8_lossy(&out.stdout))
+    }
+
     /// A small text file from the website (the newest version). Nothing is sent but the
     /// request itself; ten seconds at most.
     pub fn fetch_text(url: &str) -> Option<String> {
@@ -89,11 +120,19 @@ mod on_windows {
 }
 
 #[cfg(windows)]
-pub use on_windows::{fetch_text, set_start_with_windows, starts_with_windows};
+pub use on_windows::{fetch_text, network_is_public, set_start_with_windows, starts_with_windows};
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pc_only_on_public_networks_is_hidden_from_phones() {
+        assert_eq!(public_only("Public\r\n"), Some(true));
+        assert_eq!(public_only("Public\r\nPrivate\r\n"), Some(false));
+        assert_eq!(public_only("DomainAuthenticated"), Some(false));
+        assert_eq!(public_only(""), None);
+    }
 
     #[test]
     fn only_a_newer_version_counts() {

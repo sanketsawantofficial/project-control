@@ -6,6 +6,7 @@ pub mod effects;
 pub mod float;
 pub mod frame;
 pub mod keys;
+pub mod media;
 pub mod mic;
 pub mod tray;
 pub mod voicemeeter;

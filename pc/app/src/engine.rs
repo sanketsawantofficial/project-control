@@ -351,6 +351,7 @@ impl Engine {
                 fingerprint: link.fingerprint().to_string(),
                 addresses: network::home_addresses(),
                 pc_name: options.pc_name.clone(),
+                public_network: false,
             },
             ..View::default()
         };
@@ -648,6 +649,15 @@ impl Engine {
     }
 
     fn change_view(&self, change: impl FnOnce(&mut View)) {
+        self.inner.view.send_modify(|view| {
+            change(view);
+            view.revision += 1;
+        });
+    }
+
+    /// A live figure only (the stream's speed, the mic's level): the window redraws just
+    /// those, not every page (plan 6.39).
+    fn change_figures(&self, change: impl FnOnce(&mut View)) {
         self.inner.view.send_modify(change);
     }
 
@@ -1416,6 +1426,26 @@ impl Engine {
         }
     }
 
+    /// Put a stream's every scene change on the clipboard (plan 6.46).
+    pub fn copy_scenes(&self, started: i64, vertical: bool) {
+        let found = self
+            .inner
+            .view
+            .borrow()
+            .recaps
+            .iter()
+            .find(|kept| kept.started == started)
+            .map(|recap| recap.scene_list(vertical));
+        match found.map(|text| self.inner.laptop.copy_text(&text)) {
+            Some(Ok(())) => self.toast(
+                true,
+                "Scene changes copied. Paste them into the video description.",
+            ),
+            Some(Err(problem)) => self.toast(false, problem),
+            None => self.toast(false, "That stream isn't kept any more"),
+        }
+    }
+
     /// Open the folder of a clip OBS saved in a stream, with the clip picked.
     pub fn show_clip(&self, started: i64, index: usize) {
         let path = self
@@ -1573,6 +1603,21 @@ impl Engine {
     pub fn show_pairing(&self) -> String {
         let link = self.new_ticket();
         self.change_view(|view| view.pairing = Some(link.clone()));
+        // Is Windows hiding this PC from phones? Asked aside: it takes Windows a moment
+        let engine = self.clone();
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn(async move {
+                let laptop = engine.inner.laptop.clone();
+                let public = tokio::task::spawn_blocking(move || laptop.network_is_public())
+                    .await
+                    .ok()
+                    .flatten()
+                    .unwrap_or(false);
+                if engine.inner.view.borrow().link.public_network != public {
+                    engine.change_view(|view| view.link.public_network = public);
+                }
+            });
+        }
         link
     }
 
@@ -1955,6 +2000,16 @@ impl Engine {
                     });
                 }
             }
+            // Now playing keys (plan 6.49): the song, read every 3 s, only while the deck
+            // has one. Title and artist only, and they stay on this PC and its phones.
+            if ticks.is_multiple_of(3) && hub.wants_song() {
+                let laptop = self.inner.laptop.clone();
+                let song = tokio::task::spawn_blocking(move || laptop.now_playing())
+                    .await
+                    .ok()
+                    .flatten();
+                hub.set_song(song);
+            }
             if let Some(switch) = switch {
                 if hub.use_deck(&switch.deck).ok {
                     self.tell(true, switch.words);
@@ -2056,7 +2111,7 @@ impl Engine {
         }
         self.listen_to_meters();
         if !on {
-            self.change_view(|view| view.mic_level = None);
+            self.change_figures(|view| view.mic_level = None);
             return;
         }
         let engine = self.clone();
@@ -2075,7 +2130,7 @@ impl Engine {
                 });
                 if look != drawn {
                     drawn = look;
-                    engine.change_view(|view| view.mic_level = level);
+                    engine.change_figures(|view| view.mic_level = level);
                 }
                 tokio::time::sleep(Duration::from_millis(100)).await;
             }
@@ -2320,7 +2375,7 @@ impl Engine {
                 off_air = off_air.wrapping_add(1);
                 last = None;
                 if self.inner.view.borrow().stream.is_some() {
-                    self.change_view(|view| view.stream = None);
+                    self.change_figures(|view| view.stream = None);
                 }
                 continue;
             }
@@ -2357,7 +2412,7 @@ impl Engine {
                     0.0
                 },
             };
-            self.change_view(|view| view.stream = Some(stats));
+            self.change_figures(|view| view.stream = Some(stats));
         }
     }
 }

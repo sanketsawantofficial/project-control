@@ -176,3 +176,26 @@ fn scene_changes_and_marks_make_the_chapters_and_vertical_has_its_own() {
     recap.vertical_scene(3000, 2900, "V: Outro");
     assert_eq!(recap.vertical.len(), 1);
 }
+
+#[test]
+fn every_scene_change_is_listed_even_quick_ones() {
+    // Chapters leave out a change under 10 s after another; the full list keeps it (plan 6.46)
+    let mut recap = Recap::new(1000);
+    recap.scene(1000, "Starting soon");
+    recap.scene(1180, "Gameplay");
+    recap.scene(1185, "BRB");
+    recap.scene(1300, "Gameplay");
+    recap.vertical_scene(1060, 1060, "V: Talk");
+    recap.ended = Some(4000);
+    assert_eq!(
+        recap.scene_list(false),
+        "00:00 Starting soon\n03:00 Gameplay\n03:05 BRB\n05:00 Gameplay"
+    );
+    assert!(!recap
+        .chapters()
+        .lines
+        .iter()
+        .any(|line| line.ends_with("BRB")));
+    assert_eq!(recap.scene_list(true), "00:00 V: Talk");
+    assert_eq!(Recap::new(1000).scene_list(false), "");
+}

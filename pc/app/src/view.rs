@@ -11,6 +11,9 @@ use serde_json::Value;
 
 #[derive(Clone, Debug, Default)]
 pub struct View {
+    /// Counts every change but the live figures (the stream's speed, the mic's level),
+    /// so the window redraws only those figures when nothing else changed (plan 6.39)
+    pub revision: u64,
     /// The sound board in order, and the master volume.
     pub sounds: Vec<deck_core::sounds::Sound>,
     pub sounds_master: i64,
@@ -171,4 +174,7 @@ pub struct LinkView {
     /// This PC's addresses on the home network, the likeliest first.
     pub addresses: Vec<String>,
     pub pc_name: String,
+    /// Windows calls every network this PC is on Public, so phones can't reach it
+    /// (plan 6.47); read when the QR code opens
+    pub public_network: bool,
 }

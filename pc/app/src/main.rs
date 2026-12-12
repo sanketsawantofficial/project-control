@@ -12,6 +12,13 @@ use std::sync::Arc;
 use deck_app::{ui, Engine, ObsChoice, Options, View};
 use slint::ComponentHandle;
 
+/// Draws a new view on the window's thread; the engine's thread hands views to it.
+type Redraw = Box<dyn FnMut(View)>;
+
+thread_local! {
+    static REDRAW: RefCell<Option<Redraw>> = const { RefCell::new(None) };
+}
+
 /// What the command line asked for.
 struct Asked {
     practice: bool,
@@ -126,37 +133,37 @@ fn main() -> Result<(), slint::PlatformError> {
     ui::show(&window, &latest.borrow());
     let floats = Rc::new(deck_app::floats::Floats::new(engine.clone()));
     floats.show(&latest.borrow());
-    let weak = window.as_weak();
-    let mut view = engine.view();
-    let (to_window, mut changes) = tokio::sync::mpsc::unbounded_channel::<View>();
-    runtime.spawn(async move {
-        while view.changed().await.is_ok() {
-            let now = view.borrow_and_update().clone();
-            if to_window.send(now).is_err() {
-                return;
-            }
-            let _ = weak.upgrade_in_event_loop(|_| {}); // wake the window
-        }
-    });
+    // Only when something changed: the window sleeps while nothing does (plan 6.39). At
+    // most 20 times a second, so a burst of changes is drawn once.
     let drawing = latest.clone();
     let floating = floats.clone();
     let shown = window.as_weak();
-    let redraw = slint::Timer::default();
-    redraw.start(
-        slint::TimerMode::Repeated,
-        std::time::Duration::from_millis(50),
-        move || {
-            let mut newest = None;
-            while let Ok(view) = changes.try_recv() {
-                newest = Some(view);
-            }
-            if let (Some(view), Some(window)) = (newest, shown.upgrade()) {
+    REDRAW.with(|redraw| {
+        *redraw.borrow_mut() = Some(Box::new(move |view: View| {
+            if let Some(window) = shown.upgrade() {
                 ui::show(&window, &view);
                 floating.show(&view);
                 *drawing.borrow_mut() = view;
             }
-        },
-    );
+        }));
+    });
+    let mut view = engine.view();
+    runtime.spawn(async move {
+        while view.changed().await.is_ok() {
+            let now = view.borrow_and_update().clone();
+            let sent = slint::invoke_from_event_loop(move || {
+                REDRAW.with(|redraw| {
+                    if let Some(draw) = redraw.borrow_mut().as_mut() {
+                        draw(now);
+                    }
+                });
+            });
+            if sent.is_err() {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+    });
     // Time on air ticks once a second while live
     let ticking = latest.clone();
     let clock_window = window.as_weak();

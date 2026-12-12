@@ -88,6 +88,14 @@ mod windows_laptop {
             deck_system::startup::starts_with_windows(deck_core::APP_NAME)
         }
 
+        fn network_is_public(&self) -> Option<bool> {
+            deck_system::startup::network_is_public()
+        }
+
+        fn now_playing(&self) -> Option<(String, String)> {
+            deck_system::media::now_playing()
+        }
+
         fn set_start_with_windows(&self, on: bool) -> Result<(), String> {
             deck_system::startup::set_start_with_windows(deck_core::APP_NAME, on)
         }

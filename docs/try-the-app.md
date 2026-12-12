@@ -156,6 +156,10 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 113. **New deck grid:** Edit deck › **New deck**: templates are cards in a grid, each with an icon, a line and its first keys. Type a name, tick **Only decks that work without OBS** (Streaming leaves), then click anywhere on a card: the deck is added with your name.
 114. **Adding a key:** Edit deck › **Add a key**: each action has its icon. Pick the group **OBS**, type **zoom**: nothing matches, and **Look in all groups** finds the Zoom keys.
 115. **Chapters from scenes:** go live, switch to two other scenes a minute apart, then stop the stream. Open **Streaming** in the sidebar: the chapters list each scene with its time. With a vertical stream on too, **Vertical stream** has its own list. **Copy** and paste into Notepad.
+116. **More ready decks:** Edit deck › **New deck**: a **Streaming** group first (OBS Studio Mode, Stream figures, Vertical stream, Streamlabs Desktop, Key Light), and Zoom, Google Meet, Slack and Windows. Press **Use** on **Windows**, save, and try **Snap left** on the phone.
+117. **Your fixes:** fold the sidebar: the picture at the bottom is a small square. On the phone, open Sounds: the keys look like scene keys; swipe left and right through every tab. Open Settings on the phone: no gap at the top, tabs in one pill. On the PC's Sounds, drag a pad to a new place: it doesn't play. After a stream, Streaming › **Every scene change** lists each one; **Copy** it.
+118. **Phone can't find the PC:** Phones › Add a phone. If your Wi-Fi is set to Public in Windows, a yellow note says how to make it Private. Press **Phone can't find this PC?** and read the four steps.
+119. **Now playing key:** play a song in Spotify or YouTube in a browser. Edit a deck, add a key: This laptop › **Now playing**. Within a few seconds the key shows the song and artist, on the PC and the phone; press it to pause, again to play.
 
 ## Tell me
 

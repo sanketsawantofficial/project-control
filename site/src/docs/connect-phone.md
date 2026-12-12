@@ -20,6 +20,15 @@ Don't show the QR code on stream: anyone who scans it in the next 5 minutes can 
 
 If the phone says **No PC found**, check the PC is on with the app open and both are on the same Wi-Fi. Some routers hide devices from each other: then use the QR code.
 
+## Phone can't find the PC?
+
+The PC's pairing panel helps: if Windows calls your Wi-Fi a public network, which hides the PC from phones, a yellow note says so. Press **Phone can't find this PC?** for the four causes, in order:
+
+1. Both on the same Wi-Fi: your main one, not a guest Wi-Fi.
+2. Windows asked to allow the app? Choose **Allow**. Missed it: Windows Security › Firewall & network protection › Allow an app through firewall › tick the app for **Private**.
+3. The Wi-Fi set to **Private**: Windows Settings › Network & internet › Wi-Fi › your Wi-Fi's name › Private network.
+4. Still nothing: some routers keep devices apart. Restart the router, or ask it to let devices see each other.
+
 ## Not ready yet?
 
 Tap **Skip for now** to see an example deck first. Its keys do nothing and say so. **Pair with your PC** takes you back.

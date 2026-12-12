@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Streaming",
+  "about": "Your vertical stream: start, stop, record and clip it",
+  "profiles": [
+    {
+      "name": "Vertical stream",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Go live vertical",
+              "action": {
+                "do": "vertical.stream.start"
+              }
+            },
+            {
+              "label": "End vertical",
+              "action": {
+                "do": "vertical.stream.stop"
+              }
+            },
+            {
+              "label": "Record vertical",
+              "action": {
+                "do": "vertical.record.toggle"
+              }
+            },
+            {
+              "label": "Vertical clip",
+              "action": {
+                "do": "vertical.clip"
+              }
+            },
+            {
+              "label": "Mark",
+              "action": {
+                "do": "chapter.add"
+              }
+            },
+            {
+              "label": "Every mic",
+              "action": {
+                "do": "mic.all.toggle"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

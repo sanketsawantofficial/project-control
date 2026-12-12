@@ -10,7 +10,7 @@ mod files {
 }
 
 /// The headings the gallery shows, in order: a deck file names one as its "group".
-pub const GROUPS: [&str; 4] = ["Editing apps", "Office", "Gaming", "Everyday"];
+pub const GROUPS: [&str; 5] = ["Streaming", "Editing apps", "Office", "Gaming", "Everyday"];
 
 /// One ready deck: its id (the file's name), heading, line, and its deck.
 pub struct Ready {

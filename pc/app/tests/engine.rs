@@ -800,6 +800,11 @@ async fn live_figures_come_from_obs_and_only_while_live() {
     let stream = view.stream.unwrap();
     assert!(stream.kbps > 1000, "{stream:?}");
     assert_eq!(stream.dropped_percent, 0.0);
+    // The figures alone leave the revision as it was: the window redraws only them
+    let revision = view.revision;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let later = engine.snapshot();
+    assert_eq!(later.revision, revision, "figures only, no full redraw");
     fake.set_output("stream", false);
     until(&engine, "the figures gone", |view| view.stream.is_none()).await;
     engine.stop();
@@ -1504,5 +1509,35 @@ async fn make_it_a_key_adds_it_to_the_deck_in_use_and_next_time_is_kept() {
         engine.snapshot().settings.next_time,
         "Charge the phone first"
     );
+    engine.stop();
+}
+
+// Windows hiding the PC from phones (plan 6.47)
+
+#[tokio::test]
+async fn the_qr_code_says_when_windows_hides_this_pc_on_a_public_network() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let laptop = Arc::new(FakeLaptop::new());
+    laptop.set_public_network(Some(true));
+    let mut opts = options(&folder, &shared, at(&fake));
+    opts.laptop = laptop.clone();
+    let engine = Engine::start(opts).await.unwrap();
+    engine.show_pairing();
+    until(&engine, "the public network", |view| {
+        view.link.public_network
+    })
+    .await;
+    let words = deck_app::words::pair_warning(&engine.snapshot());
+    assert!(words.contains("Private network"), "{words}");
+    // Made private: the next QR code no longer warns
+    laptop.set_public_network(Some(false));
+    engine.hide_pairing();
+    engine.show_pairing();
+    until(&engine, "a private network", |view| {
+        !view.link.public_network
+    })
+    .await;
+    assert_eq!(deck_app::words::pair_warning(&engine.snapshot()), "");
     engine.stop();
 }

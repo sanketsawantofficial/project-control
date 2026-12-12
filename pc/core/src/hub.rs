@@ -101,7 +101,12 @@ struct State {
     show: crate::plan::Show,
     /// A tick a second runs while the show counts, so keys' words stay true.
     ticking: bool,
+    /// The song Windows says is playing (title, artist), for Now playing keys (plan 6.49).
+    song: Option<(String, String)>,
 }
+
+/// The Now playing key: the song on its face, play/pause when pressed (plan 6.49).
+pub const NOW_PLAYING: &str = "media.now";
 
 /// The push to talk action: unmutes while held, mutes when let go.
 pub const PUSH_TO_TALK: &str = "mic.push_to_talk";
@@ -208,6 +213,7 @@ impl Hub {
             talking: BTreeMap::new(),
             show: Default::default(),
             ticking: false,
+            song: None,
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
@@ -656,6 +662,26 @@ impl Hub {
 
     /// The call program open on the PC now (from its running programs, read every few
     /// seconds while Windows' mic is watched), or None.
+    /// Whether the deck has a Now playing key, so the PC reads the song only then.
+    pub fn wants_song(&self) -> bool {
+        let state = self.state();
+        all_keys(state.settings.profile())
+            .iter()
+            .any(|key| matches!(key.steps(), [step] if step.id == NOW_PLAYING))
+    }
+
+    /// The song playing now; everyone hears the state only when it changed.
+    pub fn set_song(&self, song: Option<(String, String)>) {
+        {
+            let mut state = self.state();
+            if state.song == song {
+                return;
+            }
+            state.song = song;
+        }
+        self.send_state();
+    }
+
     pub fn set_call(&self, call: Option<String>) {
         self.state().windows.call = call;
     }
@@ -2131,6 +2157,7 @@ fn show_words(state: &State, message: &mut Value) {
                 let clock = show.clocks.get(&key.id).cloned().unwrap_or_default();
                 Some(clock.words(kind, minutes, now))
             }
+            NOW_PLAYING => Some(song_words(state.song.as_ref())),
             _ => None,
         };
         if let Some((text, tone)) = said {
@@ -2139,6 +2166,15 @@ fn show_words(state: &State, message: &mut Value) {
     }
     if !words.is_empty() {
         message["keyWords"] = Value::Object(words);
+    }
+}
+
+/// What a Now playing key says: the song and its artist, or that nothing plays.
+pub fn song_words(song: Option<&(String, String)>) -> (String, &'static str) {
+    match song {
+        Some((title, artist)) if artist.is_empty() => (title.clone(), "on"),
+        Some((title, artist)) => (format!("{title} · {artist}"), "on"),
+        None => ("Nothing playing".into(), ""),
     }
 }
 
