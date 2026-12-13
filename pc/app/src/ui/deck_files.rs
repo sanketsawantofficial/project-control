@@ -104,6 +104,11 @@ pub(super) fn connect_deck_files(window: &AppWindow, engine: &Engine) {
             redraw_settings(&window);
         }
     });
+    connect_backups(window, engine);
+}
+
+/// Backups: made now, removed and put back.
+fn connect_backups(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     let weak = window.as_weak();
     window.on_back_up_now(move || {

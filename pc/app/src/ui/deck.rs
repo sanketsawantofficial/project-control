@@ -2,6 +2,8 @@
 //! and the editor (plan 6.101: split from the window's one file).
 
 use super::*;
+use deck_core::actions::ActionType;
+use deck_core::deck::{Action, Key, Page, Profile, Settings};
 
 pub(crate) fn colour(rgb: Option<(u8, u8, u8)>) -> slint::Color {
     let (r, g, b) = rgb.unwrap_or((0, 0, 0));
@@ -71,7 +73,228 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             Tab::Line => false,
         })
         .unwrap_or(0);
-    let tab_items: Vec<TabItem> = strip
+    let tab_items = tab_items(&strip, &pages, profile, &settings);
+    let tiles = key_tiles(keys, view);
+    let key = selected.and_then(|index| keys.get(index));
+    let shown_group = if desk.icon_group.is_empty() {
+        crate::icon_groups::group_of(key.map(|k| k.icon.as_str()).unwrap_or_default())
+    } else {
+        desk.icon_group.as_str()
+    };
+    // The job shown: the tap's, or a long press's or two taps' (None while empty)
+    let slot = desk.editor.as_ref().and_then(|e| e.slot);
+    let doing = key.and_then(|key| match slot {
+        None => Some(key),
+        Some(slot) => key.slot(slot),
+    });
+    let action = doing.and_then(|key| key.steps().get(step));
+    let kind = action.and_then(|action| action_type(&action.id));
+    let fields = field_items(action, key, view, desk);
+    let library = library_items(desk, &settings);
+    let (groups, group_counts) = library_groups(desk, &settings);
+    let mut m = DeckModel {
+        group_counts: model(group_counts),
+        query: desk.query.as_str().into(),
+        deck: deck as i32,
+        in_use: deck == settings.active,
+        pages: model(pages.iter().map(|p| p.name.as_str().into()).collect()),
+        page: page as i32,
+        tab_row: tab_row_width(
+            settings.profiles.iter().map(|p| p.name.as_str()),
+            tab_items.iter().map(|t| t.name.as_str()),
+        ),
+        tabs: model(tab_items),
+        tab: tab as i32,
+        extra: desk.extra.into(),
+        sound_count: view.sounds.iter().filter(|s| !s.hidden).count() as i32,
+        has_chat: [
+            &settings.chat_twitch,
+            &settings.chat_youtube,
+            &settings.chat_kick,
+        ]
+        .iter()
+        .any(|c| !c.trim().is_empty()),
+        keys: model(tiles),
+        editing: desk.editor.is_some(),
+        changed: desk.editor.as_ref().is_some_and(Editor::changed),
+        can_undo: desk.editor.as_ref().is_some_and(Editor::can_undo),
+        selected: selected.map(|index| index as i32).unwrap_or(-1),
+        templates: model(if desk.editor.is_some() {
+            template_groups(view, &settings)
+        } else {
+            Vec::new()
+        }),
+        step: step as i32,
+        in_folder: folder_name.is_some(),
+        folder_name: folder_name.unwrap_or_default().into(),
+        can_try: desk.editor.as_ref().is_some_and(|e| !e.changed())
+            && deck == settings.active
+            && key.is_some_and(|k| !k.is_folder()),
+        found: model(desk.found.iter().map(|s| s.words.as_str().into()).collect()),
+        favourites: favourites_words(view, deck == settings.active).into(),
+        fields: model(fields),
+        library_open: desk.library_open,
+        adding: desk.adding,
+        adding_step: desk.adding_step,
+        library: model(library),
+        groups: model(groups),
+        group: if desk.group.is_empty() {
+            ALL_GROUPS.into()
+        } else {
+            editor::pack_name(&desk.group).into()
+        },
+        deck_name: profile.name.as_str().into(),
+        page_name: pages[page].name.as_str().into(),
+        problems: model(desk.problems.iter().map(|p| p.as_str().into()).collect()),
+        ..Default::default()
+    };
+    fill_comes_up(&mut m, profile, view);
+    fill_key(&mut m, key, doing, kind, slot, &settings);
+    fill_icons(&mut m, key, desk, shown_group);
+    fill_deck_lists(&mut m, &settings);
+    fill_editor_counts(&mut m, desk, view, keys.len());
+    fill_bar(&mut m, profile, &bar_keys, deck_page, desk);
+    m
+}
+
+/// The deck tabs and the icons a tab can have.
+fn fill_deck_lists(m: &mut DeckModel, settings: &Settings) {
+    m.decks = model(
+        settings
+            .profiles
+            .iter()
+            .map(|p| p.name.as_str().into())
+            .collect(),
+    );
+    m.deck_icons = model(
+        settings
+            .profiles
+            .iter()
+            .map(|p| crate::icons::tab_icon(&p.icon).into())
+            .collect(),
+    );
+    m.tab_icons = model(
+        crate::icons::TAB_ICONS
+            .iter()
+            .map(|name| IconChoice {
+                name: (*name).into(),
+                path: crate::icons::icon(name).into(),
+            })
+            .collect(),
+    );
+}
+
+/// The key picked: its words, its look and what it does.
+fn fill_key(
+    m: &mut DeckModel,
+    key: Option<&Key>,
+    doing: Option<&Key>,
+    kind: Option<&ActionType>,
+    slot: Option<&str>,
+    settings: &Settings,
+) {
+    m.key_id = key.map(|k| k.id.as_str()).unwrap_or_default().into();
+    m.key_module_off = key
+        .and_then(|k| words::module_off(k, settings))
+        .unwrap_or_default()
+        .into();
+    m.key_module_id = key
+        .and_then(|k| words::module_off(k, settings))
+        .and_then(|name| deck_core::modules::MODULES.iter().find(|m| m.name == name))
+        .map(|module| module.id)
+        .unwrap_or_default()
+        .into();
+    m.key_label = key.map(|k| k.label.as_str()).unwrap_or_default().into();
+    m.key_color = key.map(|k| k.color.as_str()).unwrap_or_default().into();
+    m.key_icon = key.map(|k| k.icon.as_str()).unwrap_or_default().into();
+    m.key_icon_own = key.is_some_and(|k| deck_core::pictures::id_of(&k.icon).is_some());
+    m.key_action = kind.map(|k| k.label).unwrap_or_default().into();
+    m.key_group = kind
+        .map(|k| editor::pack_name(k.pack))
+        .unwrap_or_default()
+        .into();
+    m.key_folder = key.is_some_and(|k| k.is_folder());
+    m.key_steps = doing.map(|k| k.steps().len() as i32).unwrap_or(0);
+    m.slot = slot.unwrap_or_default().into();
+    m.slot_empty = slot.is_some() && doing.is_none();
+    m.can_long_press = key.is_some_and(|k| !k.is_folder() && !k.holds());
+    m.slots_said = key.map(words::slots_said).unwrap_or_default().into();
+    m.key_pc_only = kind.is_some_and(|k| k.laptop_only);
+    m.steps = model(
+        doing
+            .map(|k| {
+                k.steps()
+                    .iter()
+                    .map(|a| editor::step_summary(a).into())
+                    .collect()
+            })
+            .unwrap_or_default(),
+    );
+}
+
+/// The icons to pick from, by group.
+fn fill_icons(m: &mut DeckModel, key: Option<&Key>, desk: &Desk, shown_group: &str) {
+    m.icon_groups = model(
+        crate::icon_groups::GROUPS
+            .iter()
+            .map(|(group, _)| SharedString::from(*group))
+            .collect(),
+    );
+    m.icon_group = shown_group.into();
+    m.icons = model(if key.is_some() && desk.editor.is_some() {
+        crate::icon_groups::in_group(shown_group)
+            .into_iter()
+            .map(|(name, path)| IconChoice {
+                name: name.into(),
+                path: path.into(),
+            })
+            .collect()
+    } else {
+        Vec::new()
+    });
+}
+
+/// What the editor holds: keys picked and copied, and scenes OBS lacks.
+fn fill_editor_counts(m: &mut DeckModel, desk: &mut Desk, view: &View, key_count: usize) {
+    m.picked = model({
+        let picked = desk
+            .editor
+            .as_ref()
+            .map(|editor| editor.picked().to_vec())
+            .unwrap_or_default();
+        (0..key_count).map(|at| picked.contains(&at)).collect()
+    });
+    m.obs_missing = {
+        desk.obs_scenes = if view.obs.connected {
+            view.names.scenes.clone()
+        } else {
+            Vec::new()
+        };
+        desk.editor
+            .as_ref()
+            .map(|editor| editor.missing_scenes(&desk.obs_scenes).len() as i32)
+            .unwrap_or(0)
+    };
+    m.copied_count = desk
+        .editor
+        .as_ref()
+        .map(|editor| editor.copied_count() as i32)
+        .unwrap_or(0);
+    m.picked_count = desk
+        .editor
+        .as_ref()
+        .map(|editor| editor.picked().len() as i32)
+        .unwrap_or(0);
+}
+
+/// The phone's strip as tabs: pages, Sounds and Chat, and the lines between them.
+fn tab_items(
+    strip: &[Tab],
+    pages: &[Page],
+    profile: &Profile,
+    settings: &Settings,
+) -> Vec<TabItem> {
+    strip
         .iter()
         .map(|t| match t {
             Tab::Page(index) => TabItem {
@@ -84,7 +307,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 name: tab_name(name).into(),
                 kind: (*name).into(),
                 hidden: profile.hide_tabs.iter().any(|h| h == name)
-                    || !deck_core::modules::shows_tab(&settings, name),
+                    || !deck_core::modules::shows_tab(settings, name),
                 icon: tool_icon(name).into(),
             },
             Tab::Line => TabItem {
@@ -94,8 +317,12 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 icon: SharedString::new(),
             },
         })
-        .collect();
-    let tiles: Vec<KeyTile> = words::tiles(keys, view)
+        .collect()
+}
+
+/// The page's keys as the window draws them.
+fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
+    words::tiles(keys, view)
         .into_iter()
         .map(|tile| KeyTile {
             id: tile.id.as_str().into(),
@@ -124,22 +351,17 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 .and_then(own_picture)
                 .unwrap_or_default(),
         })
-        .collect();
-    let key = selected.and_then(|index| keys.get(index));
-    let shown_group = if desk.icon_group.is_empty() {
-        crate::icon_groups::group_of(key.map(|k| k.icon.as_str()).unwrap_or_default())
-    } else {
-        desk.icon_group.as_str()
-    };
-    // The job shown: the tap's, or a long press's or two taps' (None while empty)
-    let slot = desk.editor.as_ref().and_then(|e| e.slot);
-    let doing = key.and_then(|key| match slot {
-        None => Some(key),
-        Some(slot) => key.slot(slot),
-    });
-    let action = doing.and_then(|key| key.steps().get(step));
-    let kind = action.and_then(|action| action_type(&action.id));
-    let fields: Vec<FieldItem> = match action {
+        .collect()
+}
+
+/// The boxes of the step being changed, each with its error if it has one.
+fn field_items(
+    action: Option<&Action>,
+    key: Option<&Key>,
+    view: &View,
+    desk: &Desk,
+) -> Vec<FieldItem> {
+    match action {
         Some(action) => words::fields(action, view)
             .into_iter()
             .map(|field| FieldItem {
@@ -161,8 +383,12 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             })
             .collect(),
         _ => Vec::new(),
-    };
-    let library: Vec<LibraryItem> = if desk.library_open {
+    }
+}
+
+/// What a key can do, as the library lists it for the words and the group picked.
+fn library_items(desk: &Desk, settings: &Settings) -> Vec<LibraryItem> {
+    if desk.library_open {
         let list = if desk.adding_step {
             editor::step_library(&desk.query, &desk.group)
         } else {
@@ -172,7 +398,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         list.into_iter()
             .filter(|kind| {
                 deck_core::modules::is_on(
-                    &settings,
+                    settings,
                     deck_core::modules::module_of_action(kind.id, kind.pack),
                 )
             })
@@ -186,7 +412,11 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
             .collect()
     } else {
         Vec::new()
-    };
+    }
+}
+
+/// The library's groups and how many actions each has.
+fn library_groups(desk: &Desk, settings: &Settings) -> (Vec<SharedString>, Vec<i32>) {
     // The groups and how many actions each has (plan 6.70): all of them first, and a
     // group with nothing to pick here (Steps, while adding a step) is left out
     let in_group = |pack: &str| {
@@ -201,319 +431,171 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     for (pack, name) in PACKS.iter() {
         let count = in_group(pack);
         if count > 0
-            && deck_core::modules::is_on(&settings, deck_core::modules::module_of_action("", pack))
+            && deck_core::modules::is_on(settings, deck_core::modules::module_of_action("", pack))
         {
             groups.push(SharedString::from(*name));
             group_counts.push(count as i32);
         }
     }
-    DeckModel {
-        group_counts: model(group_counts),
-        query: desk.query.as_str().into(),
-        decks: model(
-            settings
-                .profiles
-                .iter()
-                .map(|p| p.name.as_str().into())
-                .collect(),
-        ),
-        deck_icons: model(
-            settings
-                .profiles
-                .iter()
-                .map(|p| crate::icons::tab_icon(&p.icon).into())
-                .collect(),
-        ),
-        tab_icons: model(
-            crate::icons::TAB_ICONS
-                .iter()
-                .map(|name| IconChoice {
-                    name: (*name).into(),
-                    path: crate::icons::icon(name).into(),
-                })
-                .collect(),
-        ),
-        deck: deck as i32,
-        in_use: deck == settings.active,
-        pages: model(pages.iter().map(|p| p.name.as_str().into()).collect()),
-        page: page as i32,
-        tab_row: tab_row_width(
-            settings.profiles.iter().map(|p| p.name.as_str()),
-            tab_items.iter().map(|t| t.name.as_str()),
-        ),
-        tabs: model(tab_items),
-        tab: tab as i32,
-        extra: desk.extra.into(),
-        sound_count: view.sounds.iter().filter(|s| !s.hidden).count() as i32,
-        has_chat: [
-            &settings.chat_twitch,
-            &settings.chat_youtube,
-            &settings.chat_kick,
-        ]
-        .iter()
-        .any(|c| !c.trim().is_empty()),
-        keys: model(tiles),
-        editing: desk.editor.is_some(),
-        changed: desk.editor.as_ref().is_some_and(Editor::changed),
-        can_undo: desk.editor.as_ref().is_some_and(Editor::can_undo),
-        selected: selected.map(|index| index as i32).unwrap_or(-1),
-        picked: model({
-            let picked = desk
-                .editor
-                .as_ref()
-                .map(|editor| editor.picked().to_vec())
-                .unwrap_or_default();
-            (0..keys.len()).map(|at| picked.contains(&at)).collect()
-        }),
-        obs_missing: {
-            desk.obs_scenes = if view.obs.connected {
-                view.names.scenes.clone()
-            } else {
-                Vec::new()
-            };
-            desk.editor
-                .as_ref()
-                .map(|editor| editor.missing_scenes(&desk.obs_scenes).len() as i32)
-                .unwrap_or(0)
-        },
-        copied_count: desk
-            .editor
-            .as_ref()
-            .map(|editor| editor.copied_count() as i32)
-            .unwrap_or(0),
-        picked_count: desk
-            .editor
-            .as_ref()
-            .map(|editor| editor.picked().len() as i32)
-            .unwrap_or(0),
-        key_id: key.map(|k| k.id.as_str()).unwrap_or_default().into(),
-        key_module_off: key
-            .and_then(|k| words::module_off(k, &settings))
-            .unwrap_or_default()
-            .into(),
-        key_module_id: key
-            .and_then(|k| words::module_off(k, &settings))
-            .and_then(|name| deck_core::modules::MODULES.iter().find(|m| m.name == name))
-            .map(|module| module.id)
-            .unwrap_or_default()
-            .into(),
-        key_label: key.map(|k| k.label.as_str()).unwrap_or_default().into(),
-        key_color: key.map(|k| k.color.as_str()).unwrap_or_default().into(),
-        key_icon: key.map(|k| k.icon.as_str()).unwrap_or_default().into(),
-        key_icon_own: key.is_some_and(|k| deck_core::pictures::id_of(&k.icon).is_some()),
-        templates: model(if desk.editor.is_some() {
-            let found = found(view);
-            // Starting decks first, then the ready decks for your apps (plan 9.3) by group
-            let mut groups: Vec<(String, Vec<TemplateCard>)> = vec![(
-                "Starting decks".into(),
-                crate::templates::TEMPLATES
-                    .iter()
-                    .filter(|template| deck_core::modules::template_shows(&settings, template.uses))
-                    .map(|template| {
-                        template_card(
-                            template.id,
-                            template.name,
-                            template.line,
-                            template_icon(template.id),
-                            template.preview(&found),
-                            template.obs,
-                        )
-                    })
-                    .collect(),
-            )];
-            for ready in crate::gallery::all()
-                .into_iter()
-                .filter(|ready| !ready.needs_obs() || deck_core::modules::shows(&settings, "obs"))
-            {
-                let icon = match crate::icons::tab_icon(&ready.deck.icon) {
-                    "" => group_icon(&ready.group),
-                    own => own,
-                };
-                let card = template_card(
-                    &format!("gallery:{}", ready.id),
-                    &ready.deck.name,
-                    &ready.line,
-                    icon,
-                    ready.preview(),
-                    ready.needs_obs(),
-                );
-                match groups.last_mut() {
-                    Some((heading, cards)) if *heading == ready.group => cards.push(card),
-                    _ => groups.push((ready.group.clone(), vec![card])),
-                }
+    (groups, group_counts)
+}
+
+/// New deck's choices: the starting decks, then the ready decks for apps by group.
+fn template_groups(view: &View, settings: &Settings) -> Vec<TemplateGroup> {
+    let found = found(view);
+    // Starting decks first, then the ready decks for your apps (plan 9.3) by group
+    let mut groups: Vec<(String, Vec<TemplateCard>)> = vec![(
+        "Starting decks".into(),
+        crate::templates::TEMPLATES
+            .iter()
+            .filter(|template| deck_core::modules::template_shows(settings, template.uses))
+            .map(|template| {
+                template_card(
+                    template.id,
+                    template.name,
+                    template.line,
+                    template_icon(template.id),
+                    template.preview(&found),
+                    template.obs,
+                )
+            })
+            .collect(),
+    )];
+    for ready in crate::gallery::all()
+        .into_iter()
+        .filter(|ready| !ready.needs_obs() || deck_core::modules::shows(settings, "obs"))
+    {
+        let icon = match crate::icons::tab_icon(&ready.deck.icon) {
+            "" => group_icon(&ready.group),
+            own => own,
+        };
+        let card = template_card(
+            &format!("gallery:{}", ready.id),
+            &ready.deck.name,
+            &ready.line,
+            icon,
+            ready.preview(),
+            ready.needs_obs(),
+        );
+        match groups.last_mut() {
+            Some((heading, cards)) if *heading == ready.group => cards.push(card),
+            _ => groups.push((ready.group.clone(), vec![card])),
+        }
+    }
+    groups
+        .into_iter()
+        .filter(|(_, cards)| !cards.is_empty())
+        .map(|(heading, mut cards)| {
+            // Each card's place in its group's grid, with and without the OBS decks
+            let mut no_obs = 0;
+            for (at, card) in cards.iter_mut().enumerate() {
+                card.at = at as i32;
+                card.at_no_obs = if card.obs { -1 } else { no_obs };
+                no_obs += i32::from(!card.obs);
             }
-            groups
-                .into_iter()
-                .filter(|(_, cards)| !cards.is_empty())
-                .map(|(heading, mut cards)| {
-                    // Each card's place in its group's grid, with and without the OBS decks
-                    let mut no_obs = 0;
-                    for (at, card) in cards.iter_mut().enumerate() {
-                        card.at = at as i32;
-                        card.at_no_obs = if card.obs { -1 } else { no_obs };
-                        no_obs += i32::from(!card.obs);
-                    }
-                    TemplateGroup {
-                        heading: heading.into(),
-                        count: cards.len() as i32,
-                        count_no_obs: no_obs,
-                        cards: model(cards),
-                    }
-                })
-                .collect()
-        } else {
-            Vec::new()
-        }),
-        icon_groups: model(
-            crate::icon_groups::GROUPS
-                .iter()
-                .map(|(group, _)| SharedString::from(*group))
-                .collect(),
-        ),
-        icon_group: shown_group.into(),
-        icons: model(if key.is_some() && desk.editor.is_some() {
-            crate::icon_groups::in_group(shown_group)
-                .into_iter()
-                .map(|(name, path)| IconChoice {
-                    name: name.into(),
-                    path: path.into(),
-                })
-                .collect()
-        } else {
-            Vec::new()
-        }),
-        key_action: kind.map(|k| k.label).unwrap_or_default().into(),
-        key_group: kind
-            .map(|k| editor::pack_name(k.pack))
-            .unwrap_or_default()
-            .into(),
-        key_folder: key.is_some_and(|k| k.is_folder()),
-        key_steps: doing.map(|k| k.steps().len() as i32).unwrap_or(0),
-        slot: slot.unwrap_or_default().into(),
-        slot_empty: slot.is_some() && doing.is_none(),
-        can_long_press: key.is_some_and(|k| !k.is_folder() && !k.holds()),
-        slots_said: key.map(words::slots_said).unwrap_or_default().into(),
-        key_pc_only: kind.is_some_and(|k| k.laptop_only),
-        steps: model(
-            doing
-                .map(|k| {
-                    k.steps()
-                        .iter()
-                        .map(|a| editor::step_summary(a).into())
-                        .collect()
-                })
-                .unwrap_or_default(),
-        ),
-        step: step as i32,
-        in_folder: folder_name.is_some(),
-        folder_name: folder_name.unwrap_or_default().into(),
-        can_try: desk.editor.as_ref().is_some_and(|e| !e.changed())
-            && deck == settings.active
-            && key.is_some_and(|k| !k.is_folder()),
-        found: model(desk.found.iter().map(|s| s.words.as_str().into()).collect()),
-        favourites: favourites_words(view, deck == settings.active).into(),
-        fields: model(fields),
-        library_open: desk.library_open,
-        adding: desk.adding,
-        adding_step: desk.adding_step,
-        library: model(library),
-        groups: model(groups),
-        group: if desk.group.is_empty() {
-            ALL_GROUPS.into()
-        } else {
-            editor::pack_name(&desk.group).into()
-        },
-        deck_name: profile.name.as_str().into(),
-        page_name: pages[page].name.as_str().into(),
-        auto_live: profile.on_live,
-        auto_apps: profile.apps.join(", ").into(),
-        auto_day_on: model(
-            (0..7u8)
-                .map(|day| {
-                    profile
-                        .hours
-                        .as_ref()
-                        .is_some_and(|h| h.days.contains(&day))
-                })
-                .collect(),
-        ),
-        auto_app_list: model(profile.apps.iter().map(|app| app.as_str().into()).collect()),
-        running_apps: model(
-            view.running
-                .iter()
-                .filter(|name| {
-                    !profile
-                        .apps
-                        .iter()
-                        .any(|app| app.eq_ignore_ascii_case(name))
-                })
-                .map(|name| name.as_str().into())
-                .collect(),
-        ),
-        auto_days: profile
-            .hours
-            .as_ref()
-            .map(|h| {
-                h.days
+            TemplateGroup {
+                heading: heading.into(),
+                count: cards.len() as i32,
+                count_no_obs: no_obs,
+                cards: model(cards),
+            }
+        })
+        .collect()
+}
+
+/// Comes up by itself: when this deck shows on the phones.
+fn fill_comes_up(m: &mut DeckModel, profile: &Profile, view: &View) {
+    m.auto_live = profile.on_live;
+    m.auto_apps = profile.apps.join(", ").into();
+    m.auto_day_on = model(
+        (0..7u8)
+            .map(|day| {
+                profile
+                    .hours
+                    .as_ref()
+                    .is_some_and(|h| h.days.contains(&day))
+            })
+            .collect(),
+    );
+    m.auto_app_list = model(profile.apps.iter().map(|app| app.as_str().into()).collect());
+    m.running_apps = model(
+        view.running
+            .iter()
+            .filter(|name| {
+                !profile
+                    .apps
                     .iter()
-                    .map(|d| {
-                        let name = deck_core::deck::DAY_NAMES[*d as usize % 7];
-                        name[..1].to_uppercase() + &name[1..]
-                    })
-                    .collect::<Vec<_>>()
-                    .join(" ")
+                    .any(|app| app.eq_ignore_ascii_case(name))
+            })
+            .map(|name| name.as_str().into())
+            .collect(),
+    );
+    m.auto_days = profile
+        .hours
+        .as_ref()
+        .map(|h| {
+            h.days
+                .iter()
+                .map(|d| {
+                    let name = deck_core::deck::DAY_NAMES[*d as usize % 7];
+                    name[..1].to_uppercase() + &name[1..]
+                })
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .unwrap_or_default()
+        .into();
+    m.auto_start = profile
+        .hours
+        .as_ref()
+        .map(|h| h.start.as_str())
+        .unwrap_or_default()
+        .into();
+    m.auto_end = profile
+        .hours
+        .as_ref()
+        .map(|h| h.end.as_str())
+        .unwrap_or_default()
+        .into();
+}
+
+/// The phone's bar for the page open, and what can go on it.
+fn fill_bar(m: &mut DeckModel, profile: &Profile, bar_keys: &[Key], deck_page: usize, desk: &Desk) {
+    m.bar = model(
+        bar_keys
+            .iter()
+            .map(|key| key.label.as_str().into())
+            .collect(),
+    );
+    m.bar_full = bar_keys.len() >= deck_core::deck::MAX_BAR_KEYS;
+    m.bar_per_page = profile.bar_per_page;
+    m.bar_own = profile
+        .pages
+        .get(deck_page)
+        .is_some_and(|page| page.bar.is_some());
+    m.bar_page = profile
+        .pages
+        .get(deck_page)
+        .map(|page| page.name.as_str())
+        .unwrap_or_default()
+        .into();
+    m.bar_choices = model(
+        desk.editor
+            .as_ref()
+            .map(|editor| {
+                let mut all = editor.bar_choices();
+                all.extend(editor.bar_new_choices());
+                all
             })
             .unwrap_or_default()
-            .into(),
-        auto_start: profile
-            .hours
-            .as_ref()
-            .map(|h| h.start.as_str())
-            .unwrap_or_default()
-            .into(),
-        auto_end: profile
-            .hours
-            .as_ref()
-            .map(|h| h.end.as_str())
-            .unwrap_or_default()
-            .into(),
-        problems: model(desk.problems.iter().map(|p| p.as_str().into()).collect()),
-        bar: model(
-            bar_keys
-                .iter()
-                .map(|key| key.label.as_str().into())
-                .collect(),
-        ),
-        bar_full: bar_keys.len() >= deck_core::deck::MAX_BAR_KEYS,
-        bar_per_page: profile.bar_per_page,
-        bar_own: profile
-            .pages
-            .get(deck_page)
-            .is_some_and(|page| page.bar.is_some()),
-        bar_page: profile
-            .pages
-            .get(deck_page)
-            .map(|page| page.name.as_str())
-            .unwrap_or_default()
-            .into(),
-        bar_choices: model(
-            desk.editor
-                .as_ref()
-                .map(|editor| {
-                    let mut all = editor.bar_choices();
-                    all.extend(editor.bar_new_choices());
-                    all
-                })
-                .unwrap_or_default()
-                .into_iter()
-                .map(|choice| BarChoiceItem {
-                    id: choice.id.into(),
-                    label: choice.label.into(),
-                    place: choice.place.into(),
-                })
-                .collect(),
-        ),
-    }
+            .into_iter()
+            .map(|choice| BarChoiceItem {
+                id: choice.id.into(),
+                label: choice.label.into(),
+                place: choice.place.into(),
+            })
+            .collect(),
+    );
 }
 
 /// Draw the Deck screen again after one of its own changes. `whole`: false keeps the
@@ -695,15 +777,6 @@ pub(super) fn tool_icon(name: &str) -> &'static str {
 }
 pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
-    let on = move |work: fn(&AppWindow)| {
-        let weak = weak.clone();
-        move || {
-            if let Some(window) = weak.upgrade() {
-                work(&window);
-            }
-        }
-    };
-    let weak = window.as_weak();
     window.on_deck_picked(move |index| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
@@ -787,6 +860,17 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             });
         }
     });
+    connect_editing(window, engine);
+    connect_key_panel(window);
+    connect_find(window, engine);
+    connect_key_fields(window, engine);
+    connect_key_moves(window);
+    connect_pages_and_decks(window);
+    connect_comes_up(window, engine);
+}
+
+/// Edit deck: opening it, saving and cancelling, the deck or one key.
+fn connect_editing(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_edit_deck(move || {
@@ -820,7 +904,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
         });
         redraw_deck(&window, true);
     });
-    window.on_cancel_edit(on(|window| {
+    window.on_cancel_edit(on(window, |window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
             if let Some(editor) = desk.editor.take() {
@@ -849,7 +933,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
     });
     // Cancel in the key panel: the deck as it was when the panel opened (a new key goes),
     // and the panel closes
-    window.on_cancel_key(on(|window| {
+    window.on_cancel_key(on(window, |window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
             if let Some(editor) = desk.editor.as_mut() {
@@ -861,7 +945,11 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
         });
         redraw_deck(window, true);
     }));
-    window.on_add_key(on(|window| {
+}
+
+/// The key panel: what a key does, its steps, folders and the phone's bar.
+fn connect_key_panel(window: &AppWindow) {
+    window.on_add_key(on(window, |window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
             desk.library_open = true;
@@ -872,7 +960,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
         });
         redraw_deck(window, true);
     }));
-    window.on_change_action(on(|window| {
+    window.on_change_action(on(window, |window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
             desk.library_open = true;
@@ -933,7 +1021,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             });
         }
     });
-    window.on_library_close(on(|window| {
+    window.on_library_close(on(window, |window| {
         DESK.with(|desk| desk.borrow_mut().library_open = false);
         redraw_deck(window, true);
     }));
@@ -946,7 +1034,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             });
         }
     });
-    window.on_key_step_add(on(|window| {
+    window.on_key_step_add(on(window, |window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
             desk.library_open = true;
@@ -957,15 +1045,15 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
         });
         redraw_deck(window, true);
     }));
-    window.on_key_step_drop(on(|window| edit(window, true, Editor::remove_step)));
+    window.on_key_step_drop(on(window, |window| edit(window, true, Editor::remove_step)));
     let weak = window.as_weak();
     window.on_key_step_shift(move |by| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| editor.move_step(by as isize));
         }
     });
-    window.on_key_folder_make(on(|window| edit(window, true, Editor::make_folder)));
-    window.on_key_pin(on(|window| edit(window, true, Editor::pin)));
+    window.on_key_folder_make(on(window, |window| edit(window, true, Editor::make_folder)));
+    window.on_key_pin(on(window, |window| edit(window, true, Editor::pin)));
     let weak = window.as_weak();
     window.on_bar_link(move |id| {
         if let Some(window) = weak.upgrade() {
@@ -998,13 +1086,17 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             edit(&window, true, |editor| editor.unpin(index as usize));
         }
     });
-    window.on_key_folder_open(on(|window| edit(window, true, Editor::open_folder)));
-    window.on_key_folder_close(on(|window| {
+    window.on_key_folder_open(on(window, |window| edit(window, true, Editor::open_folder)));
+    window.on_key_folder_close(on(window, |window| {
         edit(window, true, |editor| {
             editor.close_folder();
             Ok(())
         })
     }));
+}
+
+/// Trying a key, and Find a key.
+fn connect_find(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_try_key(move || {
@@ -1055,6 +1147,10 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             redraw_deck(&window, true);
         }
     });
+}
+
+/// The key panel's boxes: name, colour, picture, icon and the action's fields.
+fn connect_key_fields(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     window.on_set_label(move |text| {
         if let Some(window) = weak.upgrade() {
@@ -1178,6 +1274,10 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             edit_field(&window, whole, &name, &value);
         }
     });
+}
+
+/// Moving and picking keys, several at once, and Undo.
+fn connect_key_moves(window: &AppWindow) {
     let weak = window.as_weak();
     window.on_move_key(move |by| {
         if let Some(window) = weak.upgrade() {
@@ -1196,13 +1296,13 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             });
         }
     });
-    window.on_keys_pick_all(on(|window| {
+    window.on_keys_pick_all(on(window, |window| {
         edit(window, true, |editor| {
             editor.pick_all();
             Ok(())
         })
     }));
-    window.on_keys_pick_none(on(|window| {
+    window.on_keys_pick_none(on(window, |window| {
         edit(window, true, |editor| {
             editor.clear_picked();
             Ok(())
@@ -1220,13 +1320,15 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             edit(&window, true, |editor| editor.color_picked(&color));
         }
     });
-    window.on_keys_remove(on(|window| edit(window, true, Editor::remove_picked)));
-    window.on_keys_copy(on(|window| edit(window, true, Editor::copy_keys)));
-    window.on_keys_from_obs(on(|window| {
+    window.on_keys_remove(on(window, |window| {
+        edit(window, true, Editor::remove_picked)
+    }));
+    window.on_keys_copy(on(window, |window| edit(window, true, Editor::copy_keys)));
+    window.on_keys_from_obs(on(window, |window| {
         let scenes = DESK.with(|desk| desk.borrow().obs_scenes.clone());
         edit(window, true, |editor| editor.add_scene_keys(&scenes));
     }));
-    window.on_keys_paste(on(|window| edit(window, true, Editor::paste_keys)));
+    window.on_keys_paste(on(window, |window| edit(window, true, Editor::paste_keys)));
     let weak = window.as_weak();
     window.on_move_key_to(move |from, to| {
         if let (Some(window), Ok(from), Ok(to)) =
@@ -1238,8 +1340,8 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             });
         }
     });
-    window.on_remove_key(on(|window| edit(window, true, Editor::remove_key)));
-    window.on_undo_edit(on(|window| {
+    window.on_remove_key(on(window, |window| edit(window, true, Editor::remove_key)));
+    window.on_undo_edit(on(window, |window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
             let desk = &mut *desk;
@@ -1249,14 +1351,18 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
         });
         redraw_deck(window, true);
     }));
-    window.on_add_page(on(|window| edit(window, true, Editor::add_page)));
+}
+
+/// Pages, the phone's tabs and decks: adding, naming, moving and removing.
+fn connect_pages_and_decks(window: &AppWindow) {
+    window.on_add_page(on(window, |window| edit(window, true, Editor::add_page)));
     let weak = window.as_weak();
     window.on_rename_page(move |name| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| editor.rename_page(&name));
         }
     });
-    window.on_remove_page(on(|window| edit(window, true, Editor::remove_page)));
+    window.on_remove_page(on(window, |window| edit(window, true, Editor::remove_page)));
     let weak = window.as_weak();
     window.on_set_page_icon(move |name| {
         if let Some(window) = weak.upgrade() {
@@ -1338,7 +1444,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             edit(&window, true, |editor| editor.remove_line(index as usize));
         }
     });
-    window.on_add_deck(on(|window| edit(window, true, Editor::add_deck)));
+    window.on_add_deck(on(window, |window| edit(window, true, Editor::add_deck)));
     let weak = window.as_weak();
     window.on_add_deck_from(move |id, name| {
         if let Some(window) = weak.upgrade() {
@@ -1362,7 +1468,11 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             edit(&window, true, |editor| editor.rename_deck(&name));
         }
     });
-    window.on_remove_deck(on(|window| edit(window, true, Editor::remove_deck)));
+    window.on_remove_deck(on(window, |window| edit(window, true, Editor::remove_deck)));
+}
+
+/// Comes up by itself: when a deck shows on the phones.
+fn connect_comes_up(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     window.on_set_auto_live(move |on| {
         if let Some(window) = weak.upgrade() {
