@@ -33,8 +33,11 @@ impl Platform for Headless {
     }
 }
 
+/// The window the renderer draws into, and the clock the test moves by hand.
+type Screen = (Rc<MinimalSoftwareWindow>, Rc<Cell<Duration>>);
+
 thread_local! {
-    static SCREEN: std::cell::RefCell<Option<(Rc<MinimalSoftwareWindow>, Rc<Cell<Duration>>)>> = const { std::cell::RefCell::new(None) };
+    static SCREEN: std::cell::RefCell<Option<Screen>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Resize as a person does, then draw a frame, as the screen would.
@@ -42,10 +45,17 @@ fn resize(window: &ui::AppWindow, width: f32, height: f32) {
     SCREEN.with(|screen| {
         let screen = screen.borrow();
         let (adapter, clock) = screen.as_ref().unwrap();
+        adapter
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor: 1.0 });
         adapter.set_size(PhysicalSize::new(width as u32, height as u32));
+        ui::draw_whole();
+        // A frame, ten seconds, a frame: as the app's pictures are taken
         let _ = window.window().take_snapshot();
-        clock.set(clock.get() + Duration::from_secs(1));
         slint::platform::update_timers_and_animations();
+        clock.set(clock.get() + Duration::from_secs(10));
+        slint::platform::update_timers_and_animations();
+        let _ = window.window().take_snapshot();
     });
 }
 
@@ -220,7 +230,6 @@ fn the_deck_page_fits_every_width() {
     for (width, height) in SIZES {
         // Straight to this size, then back from the phone views, as a person switches
         resize(&window, width, height);
-        settle(&window, &engine);
         for fault in faults(&window, width, height) {
             all.push(format!("{width} × {height}: {fault}"));
         }
@@ -234,7 +243,6 @@ fn the_deck_page_fits_every_width() {
         window.set_deck_sideways(false);
         window.set_deck_phone_view(false);
         resize(&window, width, height);
-        settle(&window, &engine);
         for fault in faults(&window, width, height) {
             all.push(format!("{width} × {height}, after the phone view: {fault}"));
         }

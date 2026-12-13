@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the quality plan below, stage A, item 6.98 (the Deck page at every width). The night list waits until stage C is done (owner, 13 Dec).
+**Now:** the quality plan below, stage A, item 5.20 (alerts never move the phone's keys); 6.98 is done. The night list waits until stage C is done (owner, 13 Dec).
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -309,7 +309,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.95 | **Tap the status to fix it** (Claude, 12 Dec): "OBS is closed" on the phone and Home becomes a button: it says why and what to do (Open OBS, turn on remote control, check the password), the way the connection doctor already does on the PC | Part done (0.73.0): on the phone, "OBS is closed ›" is a button that says what to do. Home on the PC already has the connection check |
 | 6.96 | **Routines checked end to end; kept as its own page** (owner, 12 Dec: first "merge Routines under Streaming", then "don't merge them: they're used in different scenarios"): Routines stays its own sidebar item, apart from Streaming, because a routine can run for work as well as for a stream. The owner hasn't tried routines yet, so: walk every trigger (go live, end the stream, a scene, an app opening, a time) and every step against the stand-in OBS with a test for each, fix what fails, then add owner steps to try-the-app.md | Part done (0.73.0): Routines stays its own page. Each trigger already had a test that it fires once on its edge (pc/core/tests/routines.rs); the ready-made routines are now walked end to end against the stand-in OBS (go live → recording starts; stream ends → recording stops and the replay is saved), and steps 153 and 162 are in try-the-app.md. An app opening and a time still need trying on the owner's PC |
 | 6.97 | **Deck page polish** (owner, 12 Dec: "very good for use but overall we need to improve this"): one calm toolbar (search and Edit deck on the page header row, deck and page tabs in one row, view switch beside them), the preview centred and sized to the window, keys with clear labels and icons, no stray corner dots (5.14), no "What Panic does" or Panels buttons (6.89, 6.90), the bar shown in every view (6.80); walked with pictures at 1366 and 1920 wide | To do |
-| 6.98 | **Deck page at every width** (quality plan, 13 Dec): a layout check at 1280, 1366, 1536, 1920 and 2560 wide, then the 1920 overlap fixed. See [quality-plan.md](quality-plan.md) | Now |
+| 6.98 | **Deck page at every width** (quality plan, 13 Dec): a layout check at 1280, 1366, 1536, 1920 and 2560 wide, then the 1920 overlap fixed. See [quality-plan.md](quality-plan.md) | Done (13 Dec, not released): keys slid to their place after every change, so a picture or a resized window caught them mid-way, under the bar; now they slide only while dragged. `pc/app/tests/layout.rs` checks 1280, 1366, 1536, 1920 and 2560, also after the phone views, and fails on the old code; `deck-1366` added to the pictures |
 | 6.99 | **Home tells the truth** (quality plan): one battery rule with Phones, a clear Mic card with OBS closed, each ring named, plainer words | To do |
 | 6.100 | **PC screen fixes** (quality plan): side panels push the grid aside, Select several words, sound rows, Routines in the side frame, Streaming texts wrap, one hint, pick a running program, pairing font, the OBS panel's icons and states | To do |
 | 6.101 | **Split ui.rs and deck.slint** (quality plan); the grid's height worked out once | To do |
@@ -321,6 +321,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 7.1 | Drag and drop for keys, sounds and routines | Done (0.67.0), on the PC: keys in Edit deck, sound pads, a routine's steps; each also moves without a drag (‹ ›, ↑ ↓). Phones get the new order with the deck, as before |
 | 7.2 | App keys show the app's own logo: the PC reads the program's icon and sends it to the phone; the name stays for screen readers | Done (0.67.0): on the phone an app key with its program's icon shows the logo alone, bigger (Show words brings the name back; screen readers always read it); app keys made before pictures get their program's icon once, at start |
 | 7.3 | The Gaming deck, and about 150 icons in 9 groups | Done (0.67.0): the Gaming deck came with 9.2; 71 new icons (150 in all) in 9 groups: Stream, Sound, Apps, Layout, Work, Media, Gaming, Everyday, Symbols. The key editor picks the group from a drop-down; editing apps' play keys use the play icon |
+| 7.4 | **Chat on top of your games** (owner, 13 Dec, with a picture of Settings › On top of your games): live chat as a see-through window over the game, like the mini deck: resizable, easy to move, never takes the focus, and remembers its place, size and settings from last time. Research first how well-made overlays do it | To do |
 
 ## Phase 9: a control deck for everything, not only OBS
 
@@ -551,3 +552,4 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Your own colour: open it in a pop-up from the last accent dot, not spread on the Look page | 4.31 |
 | 12 Dec | While live, sending speed and dropped frames differ for each stream: show them per stream | 6.68 |
 | 13 Dec | Website hero: the phone bigger and centred under the laptop, sideways; the big title overlapping the devices (H1 over them, not below); parallax kept | 3.7 |
+| 13 Dec | Chat as an overlay on the screen over games, resizable, easy to handle, remembering where it was put and its size | 7.4 |

@@ -460,7 +460,9 @@ component KeyGrid {
         // hidden: the copy under the pointer shows it
         x: root.col-x(index == root.from ? index : root.shown(index));
         y: root.row-y(index == root.from ? index : root.shown(index));
-        animate x, y { duration: Theme.quick; }
+        // Keys slide aside only during a drag (plan 6.98): sliding on every change left
+        // keys mid-way after the window was resized, drawn under the phone's bar at 1920
+        animate x, y { duration: root.from >= 0 ? Theme.quick : 0ms; }
         opacity: index == root.from ? 0 : 1;
         width: root.tile-width;
         height: root.tile-height;
