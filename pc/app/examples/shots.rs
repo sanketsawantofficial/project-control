@@ -602,6 +602,18 @@ fn main() {
     // Settings › Look: square look tiles (owner, 12 Dec)
     camera.window.set_settings_category(3);
     camera.shoot("settings-look", &engine.snapshot(), 1280, 1100);
+    // Privacy, with the test report on and a stand-in run in it (plan 8.14)
+    let mut timed = engine.snapshot();
+    std::sync::Arc::make_mut(&mut timed.settings).test_report = true;
+    let mut report = deck_core::report::TestReport::default();
+    for ms in [84, 92, 101, 88, 97, 143, 90, 86, 95, 99] {
+        report.tap(ms);
+    }
+    report.panic(160);
+    report.usage(0.8, 58);
+    timed.report = std::sync::Arc::new(report);
+    camera.window.set_settings_category(5);
+    camera.shoot("settings-report", &timed, 1280, 1750);
     // Your own colour (plan 4.31): the strip, the fine slider, the code and a preview
     let mut own = engine.snapshot();
     std::sync::Arc::make_mut(&mut own.settings).accent = "custom".into();

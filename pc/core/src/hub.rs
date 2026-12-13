@@ -58,6 +58,9 @@ pub enum Outgoing {
     /// A real press worked (a phone, the Deck page, Ctrl+K or the mini deck; never Try
     /// this key): the app counts it for favourites (deck id, key id). Never sent to a phone.
     Pressed(String, String),
+    /// Panic worked, from getting it to OBS confirming every step, in milliseconds: for
+    /// the test report (plan 8.14). Never sent to a phone.
+    PanicTook(u32),
 }
 
 struct State {
@@ -1203,6 +1206,7 @@ impl Hub {
     /// Act on one message from a signed-in phone. Answers go out as they come; a key
     /// with steps sends its progress first.
     pub async fn handle(&self, phone: &str, message: &Value) {
+        let started = std::time::Instant::now();
         let id = message.get("id").cloned().unwrap_or(Value::Null);
         // The key a phone tapped, by its label, so the PC's first run can say it worked
         let pressed = (message["type"] == "press")
@@ -1242,6 +1246,11 @@ impl Hub {
                 match panic_only(&steps, message["only"].as_str(), mic.as_deref()) {
                     Ok(steps) => {
                         let outcome = self.inner.runner.panic(&steps).await;
+                        // The runner waits for OBS's word on each step: this is all hidden
+                        if outcome.ok {
+                            let ms = started.elapsed().as_millis().min(u32::MAX as u128) as u32;
+                            self.send(Outgoing::PanicTook(ms));
+                        }
                         self.send_state();
                         outcome
                     }

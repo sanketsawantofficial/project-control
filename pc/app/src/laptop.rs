@@ -76,6 +76,10 @@ mod windows_laptop {
             Some((deck_system::mic::level()?, deck_system::mic::muted()?))
         }
 
+        fn own_usage(&self) -> Option<(u64, u64, u32)> {
+            deck_system::usage::own()
+        }
+
         fn copy_text(&self, text: &str) -> Result<(), String> {
             win::copy_text(text)
         }

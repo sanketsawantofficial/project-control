@@ -916,6 +916,9 @@ pub struct Settings {
     pub mini_see_through: bool,
     /// Settings › Privacy › Suggest my favourites turned off: no presses are counted.
     pub suggestions_off: bool,
+    /// Settings › Test report (plan 8.14): the apps time taps and Panic and this app's
+    /// CPU and memory, kept on this PC only. Off unless turned on.
+    pub test_report: bool,
     /// When this happens, run these steps (module 76). Made on this PC only.
     pub routines: Vec<crate::routines::Routine>,
     /// The show plan (module 52): made on the PC or a phone, the same for every phone.
@@ -1043,6 +1046,7 @@ impl Default for Settings {
             mini_deck_at: None,
             mini_see_through: false,
             suggestions_off: false,
+            test_report: false,
             routines: Vec::new(),
             plan: Vec::new(),
             phone_jobs: BTreeMap::new(),
@@ -1141,6 +1145,9 @@ impl Settings {
         }
         if self.suggestions_off {
             data.insert("suggestionsOff".into(), json!(true));
+        }
+        if self.test_report {
+            data.insert("testReport".into(), json!(true));
         }
         if let Some((x, y)) = self.mini_deck_at {
             data.insert("miniDeckAt".into(), json!([x, y]));
@@ -1613,6 +1620,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         mini_deck: data.get("miniDeck") == Some(&json!(true)),
         mini_see_through: data.get("miniSeeThrough") == Some(&json!(true)),
         suggestions_off: data.get("suggestionsOff") == Some(&json!(true)),
+        test_report: data.get("testReport") == Some(&json!(true)),
         mini_deck_at: data
             .get("miniDeckAt")
             .and_then(Value::as_array)

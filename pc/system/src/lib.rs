@@ -9,6 +9,7 @@ pub mod keys;
 pub mod media;
 pub mod mic;
 pub mod tray;
+pub mod usage;
 pub mod voicemeeter;
 pub mod volume;
 

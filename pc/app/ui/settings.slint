@@ -26,6 +26,12 @@ export struct HotkeyRow {
 }
 
 // One part of the show plan, as the Settings page edits it
+// One line of the test report (plan 8.14): what, and its figure so far
+export struct ReportRow {
+    label: string,
+    value: string,
+}
+
 export struct PlanRow {
     name: string,
     minutes: string,
@@ -179,6 +185,9 @@ export struct SettingsModel {
     // Favourites: count presses on this PC to suggest them (on), and how many are counted
     suggestions: bool,
     counted: string,
+    // Test report (plan 8.14): on, and its figures so far
+    report-on: bool,
+    report-rows: [ReportRow],
     mic-light-at: string,
     desktop: string,
     mute-desktop: bool,
@@ -1048,6 +1057,9 @@ export component SettingsScreen inherits Rectangle {
     callback set-mini-see-through(bool);
     callback set-suggestions(bool);
     callback forget-counts();
+    callback set-test-report(bool);
+    callback copy-report();
+    callback clear-report();
     callback set-mic-light-at(string);
     callback set-countdown(string);
     callback set-effects(string);
@@ -2214,6 +2226,55 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Your settings";
                     hint: root.model.file;
+                }
+            }
+
+            Section {
+                shown: root.category == 5;
+                title: "Test report";
+                note: "Times taps and Panic on this PC only. Nothing leaves it";
+                icon: "M12 4A9 9 0 1 0 12.01 4Z M12 8L12 13L15 15";
+                Row {
+                    label: "Time taps and Panic";
+                    info: "While on, each phone times its taps from your touch to OBS's answer, and this PC times Panic until everything is hidden and checks its own CPU and memory every 10 seconds. Kept in memory on this PC only, until you quit.";
+                    hint: "For the speed tests in try-the-app. Off unless you turn it on";
+                    Switch {
+                        label: "Time taps and Panic";
+                        on: root.model.report-on;
+                        toggled(on) => { root.set-test-report(on); }
+                    }
+                }
+                if root.model.report-on: VerticalLayout {
+                    for row in root.model.report-rows: VerticalLayout {
+                        Line { }
+                        Row {
+                            label: row.label;
+                            Text {
+                                text: row.value;
+                                color: row.value == "none yet" ? Theme.text-3 : Theme.text;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                accessible-role: text;
+                                accessible-label: row.label + ": " + row.value;
+                            }
+                        }
+                    }
+                    Line { }
+                    Row {
+                        label: "Paste it into RESULTS.md, or send it to Claude";
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            Button {
+                                text: "Start again";
+                                clicked => { root.clear-report(); }
+                            }
+                            Button {
+                                kind: "primary";
+                                text: "Copy report";
+                                clicked => { root.copy-report(); }
+                            }
+                        }
+                    }
                 }
             }
 

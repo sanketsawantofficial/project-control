@@ -65,7 +65,11 @@ class PhoneController(
                 "id" to JsonPrimitive((nextId++).toString()),
             ),
         )
-        if (link.send(message)) healthSentAt = android.os.SystemClock.elapsedRealtime()
+        val timed = tapTimes.onto(message)
+        if (link.send(timed)) {
+            tapTimes.sent(timed)
+            healthSentAt = android.os.SystemClock.elapsedRealtime()
+        }
     }
 
     var screen: Screen by mutableStateOf(Screen.Unpaired)
@@ -436,8 +440,10 @@ class PhoneController(
             put("type", "press"); put("deck", current.id); put("key", key.id)
             if (talk != null) put("ptt", talk) else if (slot != null) put("slot", slot)
         }) { ack ->
-            if (presses[key.id] !== tapped) return@send // a newer tap took over
             val ok = (ack["ok"] as? JsonPrimitive)?.booleanOrNull != false
+            // Touch to the PC's answer, which waits for OBS: for the test report
+            if (ok) tapTimes.answered(android.os.SystemClock.elapsedRealtime() - tapped.at)
+            if (presses[key.id] !== tapped) return@send // a newer tap took over
             presses[key.id] = tapped.copy(
                 answer = if (ok) dev.projectcontrol.deck.ui.Answer.Done else dev.projectcontrol.deck.ui.Answer.Failed,
                 answeredAt = android.os.SystemClock.elapsedRealtime(),
@@ -1003,13 +1009,17 @@ class PhoneController(
     private val answers = mutableMapOf<String, (JsonObject) -> Unit>()
 
     /** `false` when the PC can't be reached: then nothing was sent. */
+    /** Each tap's time to the PC's answer, for its test report (plan 8.14). */
+    private val tapTimes = dev.projectcontrol.deck.model.TapTimes()
+
     private fun send(message: JsonObject, answer: ((JsonObject) -> Unit)? = null): Boolean {
         val id = (nextId++).toString()
-        val withId = JsonObject(message + ("id" to JsonPrimitive(id)))
+        val withId = tapTimes.onto(JsonObject(message + ("id" to JsonPrimitive(id))))
         if (connection?.send(withId) != true) {
             note("Waiting for PC")
             return false
         }
+        tapTimes.sent(withId)
         if ((message["type"] as? JsonPrimitive)?.contentOrNull in setOf("panic", "undo")) safetyIds += id
         if ((message["type"] as? JsonPrimitive)?.contentOrNull == "press") tapIds += id
         if (answer != null) answers[id] = answer

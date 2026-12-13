@@ -193,6 +193,10 @@ struct Inner {
     /// Each connected phone's own news, and the ping it hasn't answered yet.
     health: Mutex<HashMap<String, PhoneHealth>>,
     pings: Mutex<HashMap<String, (u64, Instant)>>,
+    /// The test report (plan 8.14), and the phones that have connected since it began,
+    /// so a second connect counts as a reconnect.
+    report: Mutex<deck_core::report::TestReport>,
+    seen_phones: Mutex<std::collections::HashSet<String>>,
 }
 
 /// How often the PC asks each phone how fast it answers.
@@ -386,6 +390,8 @@ impl Engine {
                 watching_level: AtomicBool::new(false),
                 health: Mutex::new(HashMap::new()),
                 pings: Mutex::new(HashMap::new()),
+                report: Mutex::new(Default::default()),
+                seen_phones: Mutex::new(Default::default()),
             }),
         };
         engine.refresh_phones();
@@ -402,6 +408,7 @@ impl Engine {
             tokio::spawn(engine.clone().follow_stream_stats()),
             tokio::spawn(engine.clone().follow_windows_mic()),
             tokio::spawn(engine.clone().ping_phones()),
+            tokio::spawn(engine.clone().measure_myself()),
             tokio::spawn(engine.clone().switch_decks_by_themselves()),
             tokio::spawn(engine.clone().check_for_updates()),
             tokio::spawn(engine.clone().follow_scene_pictures()),
@@ -886,6 +893,7 @@ impl Engine {
 
     /// The same without waiting: for the window's buttons. The answer shows as a toast.
     pub fn send(&self, message: Value) {
+        self.count_dismissal(&message);
         let engine = self.clone();
         self.inner.runtime.spawn(async move {
             engine.request(message).await;
@@ -1176,6 +1184,7 @@ impl Engine {
                 Outgoing::Settings(settings) => self.saved_by_phone(*settings),
                 Outgoing::Recap(recap) => self.keep_recap(*recap),
                 Outgoing::Pressed(deck, key) => self.count_press(&deck, &key),
+                Outgoing::PanicTook(ms) => self.in_report(|report| report.panic(ms)),
                 Outgoing::To(phone, message) if message["pressed"].is_string() => {
                     self.tapped(&phone, &message);
                     let _ = phones.send(Outgoing::To(phone, message));
@@ -1283,6 +1292,9 @@ impl Engine {
                 let text = message["text"].as_str().unwrap_or_default().to_string();
                 let tone = if kind == "talking" { "live" } else { "warn" };
                 self.log(format!("Mic Guard: {text}"), "", tone);
+                if !self.inner.view.borrow().alerts.contains_key(&kind) {
+                    self.in_report(|report| report.warnings += 1);
+                }
                 self.change_view(|view| {
                     view.alerts.insert(kind, text);
                 });
@@ -1809,9 +1821,96 @@ impl Engine {
         }
     }
 
+    /// Change the test report, only while Settings › Test report is on (plan 8.14).
+    /// Nothing in it leaves this PC.
+    fn in_report(&self, change: impl FnOnce(&mut deck_core::report::TestReport)) {
+        if !self.inner.view.borrow().settings.test_report {
+            return;
+        }
+        let now = {
+            let mut report = lock(&self.inner.report);
+            change(&mut report);
+            Arc::new(report.clone())
+        };
+        self.change_view(|view| view.report = now);
+    }
+
+    /// Settings › Test report › Start again: every figure back to none.
+    pub fn clear_report(&self) {
+        *lock(&self.inner.report) = Default::default();
+        lock(&self.inner.seen_phones).clear();
+        self.change_view(|view| view.report = Default::default());
+    }
+
+    /// The report as a table for spikes/RESULTS.md, with this app's version and the time.
+    pub fn report_text(&self) -> String {
+        let made = format!(
+            "{} {} · {}",
+            deck_core::APP_NAME,
+            deck_core::VERSION,
+            chrono::Local::now().format("%-d %b %Y, %H:%M")
+        );
+        lock(&self.inner.report).text(&made)
+    }
+
+    /// Settings › Test report › Copy report: the table on the clipboard.
+    pub fn copy_report(&self) {
+        match self.inner.laptop.copy_text(&self.report_text()) {
+            Ok(()) => self.toast(
+                true,
+                "Report copied. Paste it into RESULTS.md or send it to Claude.",
+            ),
+            Err(problem) => self.toast(false, problem),
+        }
+    }
+
+    /// Mic Guard's warning answered "I meant it", "Pause" or "quiet": a dismissal.
+    fn count_dismissal(&self, message: &serde_json::Value) {
+        let answer = message["answer"].as_str().unwrap_or_default();
+        if message["type"] == "mic_guard" && matches!(answer, "meant_it" | "pause" | "quiet") {
+            self.in_report(|report| report.dismissed += 1);
+        }
+    }
+
+    /// Every 10 seconds while the test report is on: this app's CPU and memory.
+    async fn measure_myself(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut before: Option<(u64, Instant)> = None;
+        loop {
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(10)) => {}
+                _ = stop.changed() => return,
+            }
+            if !self.inner.view.borrow().settings.test_report {
+                before = None;
+                continue;
+            }
+            let laptop = self.inner.laptop.clone();
+            let Ok(Some((cpu_ms, bytes, processors))) =
+                tokio::task::spawn_blocking(move || laptop.own_usage()).await
+            else {
+                continue;
+            };
+            let now = Instant::now();
+            if let Some((was, at)) = before {
+                let wall = now.duration_since(at).as_millis() as u64;
+                let cpu =
+                    deck_core::report::cpu_percent(cpu_ms.saturating_sub(was), wall, processors);
+                let mb = (bytes / (1024 * 1024)) as u32;
+                self.in_report(|report| report.usage(cpu, mb));
+            }
+            before = Some((cpu_ms, now));
+        }
+    }
+
     /// A phone renaming or unpairing itself from its own Look page (module 49). Every
     /// other message from a phone goes to the hub instead.
     fn about_the_phone(&self, phone: &str, message: &serde_json::Value) {
+        // The phone timed its last tap, touch to OBS's answer, and sent it along
+        if let Some(ms) = message["tapMs"].as_u64() {
+            self.in_report(|report| report.tap(ms.min(u32::MAX as u64) as u32));
+        }
+        self.count_dismissal(message);
         let id = message
             .get("id")
             .cloned()
@@ -1883,6 +1982,9 @@ impl Engine {
         while let Some(event) = news.recv().await {
             match event {
                 LinkEvent::Connected { name, phone } => {
+                    if !lock(&self.inner.seen_phones).insert(phone.clone()) {
+                        self.in_report(|report| report.reconnects += 1);
+                    }
                     // The phone shows its own name as this PC keeps it (Look › This phone)
                     let you = serde_json::json!({"type": "you", "name": name});
                     self.inner.link.send(&phone, &you);

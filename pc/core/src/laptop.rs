@@ -47,6 +47,11 @@ pub trait Laptop: Send + Sync {
     /// Windows' own mic right now: its loudness (0 to 1) and whether Windows has it
     /// muted, for Mic Guard while OBS is closed. A number only; nothing is recorded.
     /// `None` when there is no mic (and everywhere but Windows).
+    /// This app's own CPU time so far (ms), its working set (bytes), and the PC's logical
+    /// processors, for the test report (plan 8.14). `None` where it can't be read.
+    fn own_usage(&self) -> Option<(u64, u64, u32)> {
+        None
+    }
     fn mic_meter(&self) -> Option<(f64, bool)> {
         None
     }

@@ -62,6 +62,7 @@ export const KEEP = [
   ["settings-small", "Settings on a small laptop: the jump list as a menu"],
   ["settings-all", "Settings: every section, with the mic's level live"],
   ["settings-more", "Settings with More settings open"],
+  ["settings-report", "Settings › Privacy with the test report on (stand-in figures)"],
   ["settings-look", "Settings › Look: the looks as squares"],
   ["settings-own-colour", "Settings › Look: Your own colour, with its strip, code and preview"],
   ["first-tip", "The first time a page opens: one short tip with Got it"],
