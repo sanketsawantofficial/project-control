@@ -40,16 +40,16 @@ class PhoneController(
     private val answered: (Boolean) -> Unit = {},
 ) {
     private val pace: Pace = MainPace()
-    private val outbox = Outbox { deckPart.note("Waiting for PC") }
-    val deckPart = DeckPart(outbox, pace, buzz)
-    val soundsPart = SoundsPart(outbox)
-    val chatPart = ChatPart(outbox, pace)
-    val livePart = LivePart(outbox, pace, store) { deckPart.lastTapVertical }
-    val previewPart = PreviewPart(
+    private val outbox: Outbox = Outbox { deckPart.note("Waiting for PC") }
+    val deckPart: DeckPart = DeckPart(outbox, pace, buzz)
+    val soundsPart: SoundsPart = SoundsPart(outbox)
+    val chatPart: ChatPart = ChatPart(outbox, pace)
+    val livePart: LivePart = LivePart(outbox, pace, store) { deckPart.lastTapVertical }
+    val previewPart: PreviewPart = PreviewPart(
         outbox, pace, { deckPart.state }, ::decodePicture, { windowShown }, { connection != null }, { choices.options.scenePictures },
     )
-    val showPart = ShowPart(outbox, pace, store, { deckPart.state }, { deckPart.note(it) }, buzz)
-    val choices = Choices(store, outbox, phoneName(), ::sendHealth)
+    val showPart: ShowPart = ShowPart(outbox, pace, store, { deckPart.state }, { deckPart.note(it) }, buzz)
+    val choices: Choices = Choices(store, outbox, phoneName(), ::sendHealth)
 
     var screen: Screen by mutableStateOf(Screen.Unpaired)
         private set
