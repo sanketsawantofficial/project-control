@@ -1,0 +1,23 @@
+# Every list, today and proposed (plan 4.26)
+
+The rule (docs/design/system.md): most used and most important first; safety (Panic, Mic Guard) always one step away; the order things happen in (connect, set up, use, after); related things together; the same order wherever a list repeats; anything that deletes last and apart; a footer's buttons with the quiet one first and the main one on the right.
+
+Nothing here moves until the owner says yes to a row. "Keep" means today's order already follows the rule.
+
+| List | Today | Proposed | Why |
+| --- | --- | --- | --- |
+| PC sidebar | Home, Deck, Sounds, Streaming, Routines · Set up: Phones · Settings, About | Keep | Most used first; Streaming (the after-stream page) sits after the pages used while live; set-up and settings apart at the bottom |
+| PC Settings sections | Your setup, Streaming, Safety, Look and feel, Games and keys, Privacy and data, System | Your setup, **Safety**, Streaming, Look and feel, Games and keys, Privacy and data, System | Safety one step away, right after the person's own setup |
+| PC Settings › Your setup | Profile, then Modules | Keep (changed in 0.73.0) | Who you are, then what you use |
+| PC Settings › Decks in files and backups | Save, Add from a file, Lock with a password, Backups (Automatic, Yours, Delete… last), Save app logs | Keep | Use, then keep safe; deleting last and asks first |
+| PC Sounds toolbar | Volume, −, slider, +, %, Stop all · view switch, Settings | Keep (changed in 0.73.0) | Most used left; view and settings on the right |
+| PC About | Version (to copy), What's new, Guide, Report a problem, licences, sign-off | Keep | What you came for first |
+| Phone settings tabs | Look, Dock, Screen, While live, This phone | Look, **While live**, Dock, Screen, This phone | While live holds the safety choices (Panic asks first, buzz); it moves next to the first tab |
+| Phone bar | Mic, your pinned keys, Undo, Panic (Panic on the right, or left by choice) | Keep | Safety at the thumb's edge; the same on every page |
+| Phone dock tools (pick two) | Sounds, Chat, Preview, Plan, Focus, Levels, Lock | Keep | Most picked first; Lock last, as it stops the deck |
+| Phone pair screen | Scan the QR code, Pair without the camera, Skip for now · No Wi-Fi? USB cable | Keep | The usual way first, the way out last |
+| Website top links | Features, Modules, How it works, Privacy, Docs, Download | Keep | What it does, then how, then trust; Download always on the right |
+| Website home sections | Hero, What, Modules, How it works, Try it here, Look, Features, What's new, Download | Keep | Shows before it tells; the try-it deck right after how it works |
+| Pop-up footers (both apps) | Quiet button first, main on the right | Keep | Windows' and Material's own order |
+
+Two rows would move: **Safety second in PC Settings** and **While live second on the phone's settings**. The rest already follow the rule.

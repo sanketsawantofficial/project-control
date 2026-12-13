@@ -13,6 +13,7 @@ The files in this folder are what the code is built from. Start with [HANDOFF.md
 - [plan-12-dec.md](plan-12-dec.md): the owner's 12 December list in detail: what the research found and how to build each item
 - [release-key.md](release-key.md): make our own Android release key once and add it to GitHub (plan 8.8)
 - [strings.md](strings.md): every word users read in both apps, with the phone's Hindi, made by `npm run strings` (plan 4.27)
+- [order.md](order.md): every list in both apps and the website, today's order and the proposed one (plan 4.26)
 - [timeline.csv](timeline.csv): the stage estimates as a table
 - [design/](design/): screenshots of the current screens, with a list of where they are behind the plan
 
