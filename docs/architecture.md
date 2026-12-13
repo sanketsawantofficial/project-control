@@ -203,7 +203,7 @@ The connection doctor checks the common causes in order: remote control off in O
 | Android app: scans the QR code itself, then finds the laptop by itself | Stage 3 |
 | A panel inside OBS (Docks › Custom Browser Docks, the address from Setup) with Panic, Undo and Mic Guard. No plugin | Written 20 November 2026 |
 | QR code inside OBS (the same panel shows it) | Stage 4 |
-| USB cable through the phone's USB tethering (no USB debugging, no driver); plan 6.91 | Stage 4, if its test on the Asus passes |
+| USB cable through the phone's USB tethering (no USB debugging, no driver); plan 6.91 | Built in 0.74.0 (the QR code tries a cable address first, the pair screens link to the setting); on the website once its test on the Asus passes |
 | Open-source OBS plugin | Later, only if people get stuck turning on remote control |
 
 ## Finding OBS

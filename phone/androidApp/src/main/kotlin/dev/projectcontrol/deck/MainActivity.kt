@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
         useOurFonts()
         // What's new, once after an update (plan 6.94): a first start has nothing to compare
         val store = PairingStore(this)
-        updated.value = dev.projectcontrol.deck.ui.updatedFrom(store.seenVersion, BuildConfig.VERSION_NAME)
+        updated.value = dev.projectcontrol.deck.ui.updatedFrom(store.seenVersion, BuildConfig.VERSION_NAME, paired = store.load() != null)
         if (store.seenVersion == null) store.seenVersion = BuildConfig.VERSION_NAME
         setContent { PhoneApp() }
     }

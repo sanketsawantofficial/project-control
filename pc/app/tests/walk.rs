@@ -51,6 +51,34 @@ fn settle(window: &ui::AppWindow, engine: &Engine) {
     }
 }
 
+/// Wait until `done` says yes (a slow computer gets up to 10 seconds), then say what it found.
+fn until<T>(what: &str, mut done: impl FnMut() -> Option<T>) -> T {
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(found) = done() {
+            return found;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "waited 10 s for {what}"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// The saved deck file, once it holds what `wanted` looks for.
+fn saved_when(
+    folder: &std::path::Path,
+    what: &str,
+    wanted: impl Fn(&serde_json::Value) -> bool,
+) -> serde_json::Value {
+    until(what, || {
+        let bytes = std::fs::read(folder.join("pc").join("deck.json")).ok()?;
+        let saved: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+        wanted(&saved).then_some(saved)
+    })
+}
+
 #[test]
 fn a_person_walks_through_the_window() {
     i_slint_backend_testing::init_no_event_loop();
@@ -98,28 +126,20 @@ fn a_person_walks_through_the_window() {
     // About › Guide opens the guide on the website
     press(&window, "About");
     press(&window, "Guide");
-    std::thread::sleep(Duration::from_millis(300));
-    assert!(
+    until("Guide to open the guide", || {
         laptop
             .calls()
             .iter()
-            .any(|(what, at)| what == "open_website" && at.ends_with("/guide.html")),
-        "Guide opened nothing: {:?}",
-        laptop.calls()
-    );
+            .any(|(what, at)| what == "open_website" && at.ends_with("/guide.html"))
+            .then_some(())
+    });
 
     // An empty Routines page: one click adds a ready-made routine
     press(&window, "Routines");
     press(&window, deck_app::routine_editor::STARTERS[0]);
-    std::thread::sleep(Duration::from_millis(200));
-    let saved: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(folder.join("pc").join("deck.json")).unwrap())
-            .unwrap();
-    assert_eq!(
-        saved["routines"].as_array().map(Vec::len),
-        Some(1),
-        "the starter added no routine"
-    );
+    saved_when(&folder, "the starter's routine", |saved| {
+        saved["routines"].as_array().map(Vec::len) == Some(1)
+    });
 
     // Edit deck: a new page, started with the Streaming set, saved for the phones
     press(&window, "Deck");
@@ -127,17 +147,14 @@ fn a_person_walks_through_the_window() {
     press(&window, "New page");
     press(&window, deck_app::editor::PAGE_STARTERS[0]);
     press(&window, "Save deck");
-    std::thread::sleep(Duration::from_millis(200));
-    let saved: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(folder.join("pc").join("deck.json")).unwrap())
-            .unwrap();
-    let pages = saved["profiles"][0]["pages"].as_array().unwrap();
-    let last = pages.last().unwrap();
-    assert_eq!(
-        last["keys"].as_array().map(Vec::len),
-        Some(6),
-        "the new page has the Streaming set: {last}"
-    );
+    saved_when(&folder, "the new page with the Streaming set", |saved| {
+        saved["profiles"][0]["pages"]
+            .as_array()
+            .and_then(|pages| pages.last())
+            .and_then(|last| last["keys"].as_array())
+            .map(Vec::len)
+            == Some(6)
+    });
 
     engine.stop();
 }

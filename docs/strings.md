@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-647 on the PC, 309 on the phone (each with its Hindi), 0 flagged.
+647 on the PC, 313 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -895,6 +895,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Open OBS on your PC, then try again. | अपने PC पर OBS खोलें, फिर कोशिश करें। |  |
 | Close | बंद करें |  |
 | Updated | अपडेट हुआ |  |
+| Windows pop-ups: turn on Do not disturb so they don't show on stream. | Windows पॉप-अप: Do not disturb चालू करें, ताकि वे स्ट्रीम पर न दिखें। |  |
+| Show words on keys and the bar | कीज़ और बार पर शब्द दिखाएँ |  |
+| Page | पेज |  |
+| Your keys show here once the phone is paired. These are an example: they do nothing. | फ़ोन पेयर होने के बाद आपकी कीज़ यहाँ दिखेंगी। ये बस उदाहरण हैं: इनसे कुछ नहीं होता। |  |
 | No Wi-Fi? Use a USB cable: turn on USB tethering | Wi-Fi नहीं? USB केबल लगाएँ: USB टेदरिंग चालू करें |  |
 | Share this phone's log | इस फ़ोन का लॉग भेजें |  |
 | Chat comes from Twitch, YouTube or Kick: connect them in the PC app's Settings. | चैट Twitch, YouTube या Kick से आती है: इन्हें PC ऐप की Settings में जोड़ें। |  |

@@ -70,9 +70,15 @@ private fun TourButton(words: String, main: Boolean, onClick: () -> Unit) {
 
 /**
  * What's new, once after an update (plan 6.94): the version this phone last opened, when it
- * differs from this one; null on a first start (nothing to compare) or when it's the same.
+ * differs from this one; null on a first start or when it's the same. A phone already
+ * paired but with no version kept came from a build before this one: an update, from a
+ * version not known (""), like the PC does with a deck already there.
  */
-fun updatedFrom(seen: String?, now: String): String? = seen?.takeIf { it.isNotBlank() && it != now }
+fun updatedFrom(seen: String?, now: String, paired: Boolean = false): String? = when {
+    seen == null -> if (paired) "" else null
+    seen.isBlank() || seen == now -> null
+    else -> seen
+}
 
 /** The Updated card, once after an update and never while live: a link to what changed, and Close. */
 @Composable

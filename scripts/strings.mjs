@@ -38,9 +38,21 @@ export function phoneWords(source) {
   return rows;
 }
 
+/** Phone words shown through t() or a part that translates, with no Hindi yet. */
+export function phoneMissing(sources, known) {
+  const missing = new Set();
+  for (const [file, source] of sources) {
+    for (const match of source.matchAll(/\b(t|Chip|Label|LookSection|Toggle|Switch|Pill|Button|app)\("((?:[^"\\$]|\\.)*[a-z](?:[^"\\$]|\\.)*)"/g)) {
+      if (!known.has(match[2])) missing.add(`${file}: ${match[2]}`);
+    }
+  }
+  return [...missing];
+}
+
 const cell = (text) => text.replace(/\|/g, "\\|").replace(/\{/g, "&#123;");
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/** The whole table, as docs/strings.md holds it. */
+export function table() {
   const ui = join(ROOT, "pc", "app", "ui");
   const lines = ["# Every word users read (plan 4.27)", "", "Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.", ""];
   let pcCount = 0;
@@ -65,6 +77,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     lines.push(`| ${cell(english)} | ${cell(hindi)} | ${why.join(", ")} |`);
   }
   lines.splice(4, 0, `${pcCount} on the PC, ${phone.length} on the phone (each with its Hindi), ${flagged} flagged.`, "");
-  writeFileSync(join(ROOT, "docs", "strings.md"), lines.join("\n") + "\n");
-  console.log(`docs/strings.md: ${pcCount} PC, ${phone.length} phone, ${flagged} flagged`);
+  return { text: lines.join("\n") + "\n", pcCount, phone: phone.length, flagged };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const made = table();
+  writeFileSync(join(ROOT, "docs", "strings.md"), made.text);
+  console.log(`docs/strings.md: ${made.pcCount} PC, ${made.phone} phone, ${made.flagged} flagged`);
 }
