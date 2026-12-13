@@ -349,6 +349,8 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         .map(|tile| KeyTile {
             id: tile.id.as_str().into(),
             label: tile.label.as_str().into(),
+            divider: crate::words::is_divider(&tile.label),
+            long: crate::words::is_long(&tile.label),
             icon: tile.icon.into(),
             state: tile.state.as_str().into(),
             tone: tile.tone.into(),
@@ -730,7 +732,11 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         bar_choices: model(
             desk.editor
                 .as_ref()
-                .map(|editor| editor.bar_choices())
+                .map(|editor| {
+                    let mut all = editor.bar_choices();
+                    all.extend(editor.bar_new_choices());
+                    all
+                })
                 .unwrap_or_default()
                 .into_iter()
                 .map(|choice| BarChoiceItem {
@@ -1154,6 +1160,7 @@ fn settings_model(view: &View) -> SettingsModel {
         on_close: words::close_words(&settings.on_close).into(),
         effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
         scene_pictures: settings.scene_pictures,
+        tones: settings.tones,
         reduce_motion: settings.reduce_motion,
         look: if settings.look == "system" {
             "System".into()
@@ -2230,6 +2237,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         })
     });
     let doing = engine.clone();
+    window.on_set_tones(move |on| {
+        change_setting(&doing, |s| {
+            s.tones = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
     window.on_set_reduce_motion(move |on| {
         change_setting(&doing, |s| {
             s.reduce_motion = on;
@@ -3225,7 +3239,18 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     window.on_bar_link(move |id| {
         if let Some(window) = weak.upgrade() {
-            edit(&window, true, |editor| editor.link(&id));
+            edit(&window, true, |editor| match id.strip_prefix("new:") {
+                Some(kind) => editor.bar_new(kind),
+                None => editor.link(&id),
+            });
+        }
+    });
+    let weak = window.as_weak();
+    window.on_fill_page(move |index| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.fill_page(usize::try_from(index).unwrap_or(usize::MAX))
+            });
         }
     });
     let weak = window.as_weak();
@@ -3922,6 +3947,12 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
         step_choices()
             .into_iter()
             .map(|(words, _)| words.into())
+            .collect(),
+    ));
+    window.set_page_starters(model(
+        crate::editor::PAGE_STARTERS
+            .iter()
+            .map(|w| (*w).into())
             .collect(),
     ));
     window.set_routine_starters(model(

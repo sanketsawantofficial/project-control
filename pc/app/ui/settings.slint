@@ -118,6 +118,8 @@ export struct SettingsModel {
     on-close: string,
     effects-note: string,
     scene-pictures: bool,
+    // Our own tones on this PC's speakers (plan 4.29)
+    tones: bool,
     reduce-motion: bool,
     // Look: the shown names, and every choice
     look: string,
@@ -1005,6 +1007,20 @@ export component PanicSettings inherits VerticalLayout {
 }
 
 export component SettingsScreen inherits Rectangle {
+    // Opens Your own colour's pop-up as the page comes in (for the pictures, plan 4.31)
+    in property <bool> show-own-colour;
+    init => {
+        if (root.show-own-colour) {
+            own-pop.show();
+        }
+    }
+    changed show-own-colour => {
+        if (root.show-own-colour) {
+            own-pop.show();
+        } else {
+            own-pop.close();
+        }
+    }
     in property <SettingsModel> model;
     in property <string> version;
     callback set-name(string);
@@ -1036,6 +1052,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-countdown(string);
     callback set-effects(string);
     callback set-scene-pictures(bool);
+    callback set-tones(bool);
     callback set-reduce-motion(bool);
     callback set-on-close(string);
     callback set-look(string);
@@ -2008,7 +2025,7 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Rectangle { height: 12px; }
                 Line { }
-                Row {
+                accent-row := Row {
                     label: "Accent";
                     hint: "Buttons, links and the key you picked: " + root.model.accent;
                     HorizontalLayout {
@@ -2024,16 +2041,49 @@ export component SettingsScreen inherits Rectangle {
                             name: "Your own";
                             tint: Theme.any-hue;
                             picked: root.model.accent == "Your own";
-                            pick => { root.set-accent("Your own"); }
+                            // Opens the picker in a pop-up beside the dots (owner, 12 Dec, plan 4.31)
+                            pick => {
+                                root.set-accent("Your own");
+                                own-pop.show();
+                            }
                         }
                     }
-                }
-                if root.model.accent == "Your own": Line { }
-                if root.model.accent == "Your own": OwnColour {
-                    model: root.model;
-                    set-hue(hue) => { root.set-accent-hue(hue); }
-                    set-hex(text) => { root.set-accent-hex(text); }
-                    set-shade(hue, light) => { root.set-accent-shade(hue, light); }
+                    own-pop := PopupWindow {
+                        x: accent-row.width - 480px;
+                        y: accent-row.height + Theme.space-1;
+                        width: 480px;
+                        close-policy: close-on-click-outside;
+                        Rectangle {
+                            border-radius: Theme.radius-l;
+                            border-width: 1px;
+                            border-color: Theme.line-2;
+                            background: Theme.dialog;
+                            drop-shadow-blur: 24px;
+                            drop-shadow-color: Theme.shadow;
+                            accessible-role: AccessibleRole.groupbox;
+                            accessible-label: "Your own colour";
+                            VerticalLayout {
+                                padding-left: Theme.pad-card;
+                                padding-right: Theme.pad-card;
+                                padding-bottom: Theme.space-4;
+                                OwnColour {
+                                    model: root.model;
+                                    set-hue(hue) => { root.set-accent-hue(hue); }
+                                    set-hex(text) => { root.set-accent-hex(text); }
+                                    set-shade(hue, light) => { root.set-accent-shade(hue, light); }
+                                }
+                                HorizontalLayout {
+                                    alignment: end;
+                                    Button {
+                                        compact: true;
+                                        kind: "primary";
+                                        text: "Done";
+                                        clicked => { own-pop.close(); }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 Line { }
                 Row {
@@ -2493,6 +2543,16 @@ export component SettingsScreen inherits Rectangle {
                         label: "Scene pictures on keys";
                         on: root.model.scene-pictures;
                         toggled(on) => { root.set-scene-pictures(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Tones on this PC";
+                    hint: "A short tone of our own when Panic or a key press works. On this PC's speakers: if OBS records the desktop sound, the stream hears it too";
+                    Switch {
+                        label: "Tones on this PC";
+                        on: root.model.tones;
+                        toggled(on) => { root.set-tones(on); }
                     }
                 }
                 Line { }

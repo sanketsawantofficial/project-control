@@ -893,3 +893,52 @@ fn the_rings_say_what_obs_counted() {
         ]
     );
 }
+
+/// Plan 6.68 (owner, 12 Dec): each stream's figures apart. OBS's are the horizontal
+/// stream's; the vertical plugin shares none, and its line says so instead of a number
+#[test]
+fn both_streams_live_show_each_streams_own_line() {
+    let mut view = off_air();
+    let since = evening().timestamp() - 60;
+    view.state = json!({"type": "state", "obs": "connected", "live": true, "liveAny": true, "liveSince": since, "scene": "Gameplay", "mic": "on", "canUndo": false,
+        "vertical": {"scene": "V: Cam", "live": true, "liveSince": since, "recording": false, "backtrack": false}});
+    view.stream = Some(StreamStats {
+        kbps: 6000,
+        dropped_percent: 0.2,
+        cpu: 10.0,
+        drawn_percent: 100.0,
+    });
+    let home = words::home(&view, evening());
+    let labels: Vec<&str> = home.stats.iter().map(|s| s.label.as_str()).collect();
+    assert_eq!(
+        labels,
+        [
+            "On air",
+            "Dropped frames",
+            "Sending",
+            "Vertical stream",
+            "Mic Guard"
+        ]
+    );
+    assert_eq!(home.stats[1].sub, "From OBS, horizontal stream");
+    assert_eq!(home.stats[3].value, "On air");
+
+    // Only the vertical stream: no OBS figures waiting for ever
+    view.state["live"] = json!(false);
+    view.stream = None;
+    let home = words::home(&view, evening());
+    let labels: Vec<&str> = home.stats.iter().map(|s| s.label.as_str()).collect();
+    assert_eq!(labels, ["On air", "Vertical stream", "Mic Guard"]);
+}
+
+#[test]
+fn a_dashes_label_is_a_divider_and_a_long_label_shrinks() {
+    use deck_app::words::{is_divider, is_long};
+    assert!(is_divider("------"));
+    assert!(is_divider(" — — "));
+    assert!(!is_divider("-"));
+    assert!(!is_divider("Go - live"));
+    assert!(!is_divider(""));
+    assert!(is_long("Start the countdown timer"));
+    assert!(!is_long("Go live"));
+}

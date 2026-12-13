@@ -23,6 +23,7 @@ pub mod runner;
 pub mod share;
 pub mod sounds;
 pub mod store;
+pub mod tones;
 pub mod usage;
 pub mod web;
 

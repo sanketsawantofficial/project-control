@@ -1349,6 +1349,8 @@ export component AppWindow inherits Window {
     callback open-guide();
     // Opens a page of the website from About (plan 6.82)
     callback open-site(string);
+    // Settings › Look opens with Your own colour's pop-up (the app's pictures only)
+    in property <bool> show-own-colour;
     // The version this PC had before an update, shown once (plan 6.94); empty otherwise
     in-out property <string> updated;
     // The key panel (plan 6.63): Save keeps Edit deck open; Cancel puts the key back
@@ -1407,6 +1409,8 @@ export component AppWindow inherits Window {
     callback key-pin();
     callback bar-link(string);
     callback bar-per-page(bool);
+    callback fill-page(int);
+    in property <[string]> page-starters;
     in-out property <bool> shot-bar-adding;
     callback key-unpin(int);
     callback key-folder-open();
@@ -1452,6 +1456,7 @@ export component AppWindow inherits Window {
     callback set-countdown(string);
     callback set-effects(string);
     callback set-scene-pictures(bool);
+    callback set-tones(bool);
     callback set-reduce-motion(bool);
     callback set-look(string);
     callback set-accent(string);
@@ -1954,6 +1959,8 @@ export component AppWindow inherits Window {
                 pin => { root.key-pin(); }
                 bar-link(id) => { root.bar-link(id); }
                 bar-per-page(on) => { root.bar-per-page(on); }
+                fill-page(i) => { root.fill-page(i); }
+                page-starters: root.page-starters;
                 bar-adding <=> root.shot-bar-adding;
                 unpin(index) => { root.key-unpin(index); }
                 open-folder => { root.key-folder-open(); }
@@ -1991,6 +1998,7 @@ export component AppWindow inherits Window {
                 }
             }
             if root.page == "settings": SettingsScreen {
+                show-own-colour: root.show-own-colour;
                 more <=> root.settings-more;
                 category <=> root.settings-category;
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
@@ -2029,6 +2037,7 @@ export component AppWindow inherits Window {
                 set-countdown(words) => { root.set-countdown(words); }
                 set-effects(words) => { root.set-effects(words); }
                 set-scene-pictures(on) => { root.set-scene-pictures(on); }
+                set-tones(on) => { root.set-tones(on); }
                 set-reduce-motion(on) => { root.set-reduce-motion(on); }
                 set-look(name) => { root.set-look(name); }
                 set-accent(name) => { root.set-accent(name); }

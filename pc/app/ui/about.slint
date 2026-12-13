@@ -1,7 +1,24 @@
 // About: what this app is, the promises it keeps, and the notices its parts ask for.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Card, Mark, Strong, Label, PageHeading, Muted, Heading, Button } from "parts.slint";
+import { Icon, Card, Mark, Strong, Label, PageHeading, Muted, Heading, Button, Hint } from "parts.slint";
+import { TextField } from "controls.slint";
+
+// One open-source part and its licence (plan 6.82): listed in the app, full texts online
+component Part inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> licence;
+    spacing: Theme.space-3;
+    Label {
+        text: root.name;
+        horizontal-stretch: 1;
+        wrap: word-wrap;
+    }
+    Hint {
+        text: root.licence;
+        horizontal-alignment: right;
+    }
+}
 
 component Promise {
     in property <string> icon;
@@ -73,6 +90,18 @@ export component AboutScreen inherits Rectangle {
                 }
             }
 
+            // The version, to select and copy into a bug report (plan 6.82)
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                alignment: start;
+                TextField {
+                    width: 260px;
+                    read-only: true;
+                    label: "Version, to copy into a report";
+                    text: root.app-name + " " + root.version + " for Windows";
+                }
+            }
+
             // Help and what changed, in one row (plan 6.82)
             HorizontalLayout {
                 spacing: Theme.space-2;
@@ -116,6 +145,11 @@ export component AboutScreen inherits Rectangle {
                     text: "IBM Plex fonts and Slint, with other open-source parts. Every part, and its licence, is listed on " + root.website + ".";
                     wrap: word-wrap;
                 }
+                Part { name: "Slint (the window)"; licence: "Royalty-free 2.0"; }
+                Part { name: "IBM Plex Sans and Mono (the letters)"; licence: "SIL Open Font 1.1"; }
+                Part { name: "tokio, tokio-tungstenite, qrcodegen, rfd"; licence: "MIT"; }
+                Part { name: "rustls, ring, rcgen (the encrypted link)"; licence: "Apache-2.0, ISC, MIT"; }
+                Part { name: "serde_json, chrono, sha2, hmac, base64, getrandom, futures-util, if-addrs, mdns-sd, image, windows"; licence: "MIT or Apache-2.0"; }
                 HorizontalLayout {
                     alignment: start;
                     Button { text: "Open-source licences"; compact: true; description: "Every part and its licence, on the website"; clicked => { root.open("licenses"); } }

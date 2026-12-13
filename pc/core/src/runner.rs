@@ -1403,6 +1403,18 @@ impl Runner {
         }
     }
 
+    /// One of our own tones on this PC's speakers (plan 4.29); never waits for it.
+    pub fn play_tone(&self, tone: crate::tones::Tone) {
+        let laptop = self.laptop.clone();
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime.spawn_blocking(move || {
+                if let Ok(path) = crate::tones::file(tone) {
+                    let _ = laptop.play_sound(&path.to_string_lossy());
+                }
+            });
+        }
+    }
+
     pub async fn stop_board_sound(&self) -> Outcome {
         let Some(obs) = lock(&self.obs).clone() else {
             return Outcome::done("Stopped");

@@ -49,7 +49,44 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         phone = deck.phone // one controller for the window, the notification and the tiles
         useOurFonts()
+        // What's new, once after an update (plan 6.94): a first start has nothing to compare
+        val store = PairingStore(this)
+        updated.value = dev.projectcontrol.deck.ui.updatedFrom(store.seenVersion, BuildConfig.VERSION_NAME, paired = store.load() != null)
+        if (store.seenVersion == null) store.seenVersion = BuildConfig.VERSION_NAME
         setContent { PhoneApp() }
+    }
+
+    private val updated = androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    private fun updateSeen() {
+        PairingStore(this).seenVersion = BuildConfig.VERSION_NAME
+        updated.value = null
+    }
+
+    /** This phone's own log, through Android's share sheet: sent only where you pick (plan 6.74). */
+    private fun shareLog() {
+        val text = phone.log.text(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(android.content.Intent.EXTRA_SUBJECT, BuildConfig.APP_NAME + " phone log")
+            .putExtra(android.content.Intent.EXTRA_TEXT, text)
+        runCatching { startActivity(android.content.Intent.createChooser(send, null)) }
+    }
+
+    /**
+     * USB tethering (plan 6.91): the phone's own switch that makes a small network over the
+     * cable. Opens its settings screen, or the network settings when this phone has none.
+     */
+    private fun openTethering() {
+        val tether = android.content.Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings")
+        val network = android.content.Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS)
+        runCatching { startActivity(tether) }.onFailure { runCatching { startActivity(network) } }
+    }
+
+    private fun openWhatsNew() {
+        updateSeen()
+        val page = android.net.Uri.parse(BuildConfig.WEBSITE + "/#new")
+        runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, page)) }
     }
 
     override fun onStart() {
@@ -213,6 +250,7 @@ class MainActivity : ComponentActivity() {
             dev.projectcontrol.deck.ui.LocalLanguage provides phone.language,
             androidx.compose.ui.platform.LocalDensity provides scaled,
             dev.projectcontrol.deck.ui.LocalEffects provides moving,
+            dev.projectcontrol.deck.ui.LocalAbout provides dev.projectcontrol.deck.ui.AboutApp(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, BuildConfig.PUBLISHER, updated.value, ::openWhatsNew, ::updateSeen, ::shareLog),
             dev.projectcontrol.deck.ui.LocalGuardNow provides dev.projectcontrol.deck.ui.GuardNow(phone.guardApp, phone.voiceDb, phone::quietOnPurpose),
         ) {
             Screens()
@@ -268,6 +306,7 @@ class MainActivity : ComponentActivity() {
                 "Scan the QR code", ::scan,
                 "Pair without the camera", phone::lookForPcs,
                 "Skip for now", phone::skipPairing,
+                link = "No Wi-Fi? Use a USB cable: turn on USB tethering", onLink = ::openTethering,
             )
             Screen.Sample -> SampleScreen(name, phone::backToPairing)
             Screen.Looking -> PairScreen(name, "Looking for your PC…", app("On the same Wi-Fi, with {app} open."), null, {})
@@ -276,6 +315,7 @@ class MainActivity : ComponentActivity() {
                     name, "No PC found",
                     app("Check the PC is on, {app} is open, and both are on the same Wi-Fi. Some routers hide devices from each other: then scan the QR code."),
                     "Look again", phone::lookForPcs, "Scan the QR code", ::scan,
+                    link = "No Wi-Fi? Use a USB cable: turn on USB tethering", onLink = ::openTethering,
                 )
             } else {
                 ChoiceScreen(name, "Which PC is yours?", screen.pcs.map { it.name }) { index -> phone.pairWith(screen.pcs[index]) }

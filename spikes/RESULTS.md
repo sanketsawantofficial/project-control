@@ -64,3 +64,15 @@ Targets: 20 of 20 caught, a warning within 4 seconds, no false alarms.
 | Can Mic Guard use OBS's meter? | |
 | What surprised us | |
 | What changes in the plan because of this | |
+
+## Website: the home page's first screen (cloud measurement, 13 December 2026)
+
+Measured in a cloud session with Chromium, not on a real phone: a 390 × 844 window, the CPU slowed 4 times, the network held to 1.6 Mbps down with 150 ms latency. The page with its pictures and the phone lying sideways in the hero (plan 3.7).
+
+| What | Result |
+| --- | --- |
+| First paint (first contentful paint) | 856 ms |
+| Largest picture painted (largest contentful paint) | 1.6 s |
+| Everything the first screen loads | 254 KB (target: under 300 KB) |
+
+Still to measure on the owner's Asus with Chrome, as the rule asks; until then no number from here goes on a page.

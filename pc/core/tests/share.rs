@@ -115,3 +115,33 @@ fn an_added_decks_bar_pins_still_point_at_their_keys() {
     assert_eq!(shown.len(), 1);
     assert_eq!(shown[0].label, "Gameplay");
 }
+
+#[test]
+fn every_deck_takes_the_routines_and_they_come_back_off() {
+    use deck_core::routines::{Routine, When};
+    let mut here = decks();
+    here.routines.push(Routine {
+        id: deck::new_id(),
+        name: "When I go live, start recording".into(),
+        on: true,
+        when: When::GoLive,
+        steps: vec![Action::new("record.start", &[])],
+        waits_while_live: false,
+    });
+    assert!(
+        share::export(&here, Some(0)).get("routines").is_none(),
+        "one deck travels alone"
+    );
+    let bytes = serde_json::to_vec(&share::export(&here, None)).unwrap();
+    let incoming = share::read(&bytes, &decks()).unwrap();
+    assert_eq!(incoming.routines.len(), 1);
+    assert!(!incoming.routines[0].on, "off until the person looks");
+    assert_ne!(incoming.routines[0].id, here.routines[0].id);
+    assert_eq!(
+        incoming.summary.last().unwrap(),
+        "1 routine, off until you turn it on in Routines"
+    );
+    let mut there = decks();
+    share::add(&mut there, incoming);
+    assert_eq!(there.routines.len(), 1);
+}

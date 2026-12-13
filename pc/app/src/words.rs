@@ -390,13 +390,24 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
             },
             tone: "live",
         });
+        // Each stream's own figures (owner, 12 Dec, plan 6.68). OBS gives speed and dropped
+        // frames for its own (horizontal) stream only; the vertical plugin shares on or off,
+        // nothing more, so its line says that instead of a number we don't have
+        let own_live = state["live"] == true;
+        let vertical_live = state["vertical"]["live"] == true;
+        let which = if vertical_live {
+            "horizontal stream"
+        } else {
+            "this stream"
+        };
         match &view.stream {
+            _ if !own_live => {}
             Some(stream) => {
                 rings = stream_rings(stream);
                 stats.push(StatWords {
                     label: "Dropped frames".into(),
                     value: format!("{:.1}%", stream.dropped_percent),
-                    sub: "From OBS, this stream".into(),
+                    sub: format!("From OBS, {which}"),
                     tone: if stream.dropped_percent < 1.0 {
                         "ok"
                     } else {
@@ -406,7 +417,11 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
                 stats.push(StatWords {
                     label: "Sending".into(),
                     value: format!("{} kbps", thousands(stream.kbps)),
-                    sub: "From OBS, every 2 seconds".into(),
+                    sub: if vertical_live {
+                        "From OBS, horizontal stream".into()
+                    } else {
+                        "From OBS, every 2 seconds".into()
+                    },
                     tone: if stream.kbps > 0 { "ok" } else { "warn" },
                 });
             }
@@ -420,6 +435,14 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
                     });
                 }
             }
+        }
+        if vertical_live {
+            stats.push(StatWords {
+                label: "Vertical stream".into(),
+                value: "On air".into(),
+                sub: "Its plugin shares no speed or dropped frames".into(),
+                tone: "live",
+            });
         }
         let guard = view.settings.mic_guard.on;
         let paused = guard.then(|| paused_until(view)).flatten();
@@ -967,6 +990,18 @@ fn source_muted(action: &Action, state: &Value) -> Option<bool> {
         .iter()
         .find(|level| level["name"].as_str() == Some(source))
         .and_then(|level| level["muted"].as_bool())
+}
+
+/// A label of only dashes (or lines like them) and spaces is drawn as a divider (plan 5.15).
+pub fn is_divider(label: &str) -> bool {
+    let line = |c: char| matches!(c, '-' | '—' | '–' | '_' | '=');
+    label.chars().filter(|c| line(*c)).count() >= 2
+        && label.chars().all(|c| line(c) || c.is_whitespace())
+}
+
+/// A long label shrinks a step before it ends in … (plan 5.15).
+pub fn is_long(label: &str) -> bool {
+    label.chars().count() > 16
 }
 
 /// The keys of a page as tiles.

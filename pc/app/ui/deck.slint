@@ -18,6 +18,10 @@ export struct DeckPanels {
 export struct KeyTile {
     id: string,
     label: string,
+    // A label of only dashes: a line across the key, not "------"
+    divider: bool,
+    // A long label: one step smaller before it ends in …
+    long: bool,
     // The icon's path on the 24-unit grid
     icon: string,
     state: string,
@@ -330,7 +334,12 @@ component KeyTileView {
             padding-bottom: root.compact ? Theme.space-2 : Theme.space-3;
             spacing: root.compact ? Theme.space-1 : Theme.space-2;
             alignment: center;
-            if !root.key.scene && !root.key.has-own-picture: HorizontalLayout {
+            if root.key.divider: Rectangle {
+                height: 2px;
+                background: Theme.line-2;
+                accessible-role: none;
+            }
+            if !root.key.divider && !root.key.scene && !root.key.has-own-picture: HorizontalLayout {
                 alignment: center;
                 Icon {
                     path: root.key.icon;
@@ -338,7 +347,7 @@ component KeyTileView {
                     color: root.key.has-color ? root.key.color : Theme.text;
                 }
             }
-            if !root.key.scene && root.key.has-own-picture: HorizontalLayout {
+            if !root.key.divider && !root.key.scene && root.key.has-own-picture: HorizontalLayout {
                 alignment: center;
                 Rectangle {
                     width: 32px;
@@ -354,9 +363,9 @@ component KeyTileView {
                     }
                 }
             }
-            Text {
+            if !root.key.divider: Text {
                 text: root.key.label;
-                font-size: root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : root.key.scene ? 14.5px * Theme.text-scale : 13px * Theme.text-scale;
+                font-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : root.key.scene ? 14.5px * Theme.text-scale : 13px * Theme.text-scale);
                 font-weight: root.key.scene ? 600 : 500;
                 color: root.key.scene ? Theme.text : Theme.text-2;
                 horizontal-alignment: center;
@@ -2305,6 +2314,9 @@ export component DeckScreen inherits Rectangle {
     callback unpin(int);
     callback bar-link(string);
     callback bar-per-page(bool);
+    // Start an empty page with a ready-made set (plan 6.83)
+    callback fill-page(int);
+    in property <[string]> page-starters;
     callback make-folder();
     callback open-folder();
     callback close-folder();
@@ -2884,6 +2896,23 @@ export component DeckScreen inherits Rectangle {
                         font-size: Theme.type-body;
                         color: Theme.text-3;
                     }
+                    // An empty page starts off with a ready-made set, one click (plan 6.83)
+                    if root.model.keys.length == 0 && root.model.folder-name == "": HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: start;
+                        VerticalLayout {
+                            alignment: center;
+                            Hint {
+                                text: "Start this page with:";
+                            }
+                        }
+                        for name[i] in root.page-starters: Button {
+                            text: name;
+                            compact: true;
+                            description: "Add six ready-made keys to this empty page";
+                            clicked => { root.fill-page(i); }
+                        }
+                    }
                     KeyGrid {
                         keys: root.model.keys;
                         editing: root.model.editing;
@@ -3150,7 +3179,7 @@ export component DeckScreen inherits Rectangle {
         footer: "done";
         close => { root.bar-adding = false; }
         Label {
-            text: "Pick a key of this deck. The pin follows it: change the key and the pin changes too. Folders and keys you hold to use stay on the deck.";
+            text: "Pick a key of this deck (the pin follows it: change the key and the pin changes too), or a new key just for the bar, further down. Folders and keys you hold to use stay on the deck.";
             wrap: word-wrap;
         }
         if root.model.bar-choices.length == 0: Caption {

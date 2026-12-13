@@ -1021,6 +1021,7 @@ dependencies = [
  "deck-obs",
  "deck-system",
  "futures-util",
+ "i-slint-backend-testing",
  "if-addrs",
  "png",
  "qrcodegen",
