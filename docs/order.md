@@ -12,7 +12,7 @@ Nothing here moves until the owner says yes to a row. "Keep" means today's order
 | PC Settings › Decks in files and backups | Save, Add from a file, Lock with a password, Backups (Automatic, Yours, Delete… last), Save app logs | Keep | Use, then keep safe; deleting last and asks first |
 | PC Sounds toolbar | Volume, −, slider, +, %, Stop all · view switch, Settings | Keep (changed in 0.73.0) | Most used left; view and settings on the right |
 | PC About | Version (to copy), What's new, Guide, Report a problem, licences, sign-off | Keep | What you came for first |
-| Phone settings tabs | Look, Dock, Screen, While live, This phone | Look, **While live**, Dock, Screen, This phone | While live holds the safety choices (Panic asks first, buzz); it moves next to the first tab |
+| Phone settings tabs | Look, Dock, Screen, While live, This phone | Look, **While live**, Dock, Screen, This phone | While live holds what matters on air (buzz when a tap works, Mic Guard's live levels, the tally light); it moves next to the first tab |
 | Phone bar | Mic, your pinned keys, Undo, Panic (Panic on the right, or left by choice) | Keep | Safety at the thumb's edge; the same on every page |
 | Phone dock tools (pick two) | Sounds, Chat, Preview, Plan, Focus, Levels, Lock | Keep | Most picked first; Lock last, as it stops the deck |
 | Phone pair screen | Scan the QR code, Pair without the camera, Skip for now · No Wi-Fi? USB cable | Keep | The usual way first, the way out last |
