@@ -7,7 +7,7 @@ Your own sound effects, one tap away on your phone: a laugh, an air horn, a drum
 1. In the laptop app, open **Sounds**.
 2. Press **Add a sound** and pick an MP3, WAV, OGG, M4A or FLAC file (15 MB at most).
 3. The two view buttons at the top right show the page as **pads** (big squares: click one to play it) or a **list** (each sound with its settings).
-4. On a pad, **⋯** opens Rename, Louder, Quieter, More settings and Remove. In the list, each sound has **−** and **+** for its volume (steps of 5), **Play**, **More** and **Remove**.
+4. On a pad, **⋯** opens Rename, Louder, Quieter, More settings and Remove. In the list, each sound has **Play**, a volume slider (steps of 5) and **More**. **More** holds its name, group, **Move up**, **Move down** and **Remove**.
 
 ## A sound's settings (More)
 

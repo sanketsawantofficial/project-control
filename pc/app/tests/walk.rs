@@ -43,6 +43,21 @@ fn press(window: &ui::AppWindow, label: &str) {
     first.invoke_accessible_default_action();
 }
 
+/// Buttons that say the same word on every row ("More") differ in what a screen reader
+/// hears after it: press the one whose description names the row.
+fn press_described(window: &ui::AppWindow, label: &str, description: &str) {
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(500));
+    ElementHandle::find_by_accessible_label(window, label)
+        .find(|e| e.accessible_description().as_deref() == Some(description))
+        .unwrap_or_else(|| panic!("no \"{label}\" button for \"{description}\""))
+        .invoke_accessible_default_action();
+}
+
+fn described(window: &ui::AppWindow, label: &str, description: &str) -> bool {
+    ElementHandle::find_by_accessible_label(window, label)
+        .any(|e| e.accessible_description().as_deref() == Some(description))
+}
+
 /// Let the window catch up with what the engine knows.
 fn settle(window: &ui::AppWindow, engine: &Engine) {
     for _ in 0..3 {
@@ -280,6 +295,27 @@ fn a_person_walks_through_the_window() {
         saved["profiles"][0]["switchWhen"]["apps"]
             .as_array()
             .is_some_and(|apps| apps.iter().any(|app| app == "spotify.exe"))
+    });
+
+    // Sounds as a list: a row is Play, its volume and More; moving and removing are inside
+    // More (plan 6.100)
+    for name in ["Air horn.wav", "Drum roll.wav"] {
+        let file = folder.join(name);
+        std::fs::write(&file, b"RIFF").unwrap();
+        engine.add_sound(&file).unwrap();
+    }
+    engine.set_sounds_pads(false);
+    until("the sounds to be added", || {
+        (engine.snapshot().sounds.len() == 2).then_some(())
+    });
+    press(&window, "Sounds");
+    settle(&window, &engine);
+    assert!(!described(&window, "Move down", "Move down: Air horn"));
+    press_described(&window, "More", "More settings: Air horn");
+    press_described(&window, "Move down", "Move down: Air horn");
+    until("Air horn to move down", || {
+        let sounds = engine.snapshot().sounds.clone();
+        (sounds.last().map(|sound| sound.name.as_str()) == Some("Air horn")).then_some(())
     });
 
     engine.stop();
