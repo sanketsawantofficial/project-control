@@ -272,6 +272,17 @@ pub(crate) fn colour(rgb: Option<(u8, u8, u8)>) -> slint::Color {
 const ALL_GROUPS: &str = "All groups";
 
 /// The Deck screen's model: the live deck, or the editor's working copy.
+/// About how wide the deck tabs, a thin line and the page tabs are on one row, in logical
+/// pixels: each tab's icon and padding, and its name (plan 6.97). Generous, so a row that
+/// is said to fit does.
+pub fn tab_row_width<'a>(
+    decks: impl Iterator<Item = &'a str>,
+    pages: impl Iterator<Item = &'a str>,
+) -> f32 {
+    let tab = |name: &str| 46.0 + 8.0 * name.chars().count() as f32;
+    decks.map(tab).sum::<f32>() + 25.0 + pages.map(tab).sum::<f32>()
+}
+
 fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     let settings = match &desk.editor {
         Some(editor) => editor.settings().clone(),
@@ -487,6 +498,10 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         in_use: deck == settings.active,
         pages: model(pages.iter().map(|p| p.name.as_str().into()).collect()),
         page: page as i32,
+        tab_row: tab_row_width(
+            settings.profiles.iter().map(|p| p.name.as_str()),
+            tab_items.iter().map(|t| t.name.as_str()),
+        ),
         tabs: model(tab_items),
         tab: tab as i32,
         extra: desk.extra.into(),
