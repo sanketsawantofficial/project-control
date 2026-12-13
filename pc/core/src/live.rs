@@ -762,7 +762,7 @@ fn text(data: &Value, field: &str) -> Option<String> {
 }
 
 /// OBS lists scenes bottom first; people read them top to bottom.
-fn scene_names(scenes: &Value) -> Vec<String> {
+pub(crate) fn scene_names(scenes: &Value) -> Vec<String> {
     let mut names: Vec<String> = scenes
         .as_array()
         .map(|scenes| {

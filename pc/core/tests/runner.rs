@@ -1261,3 +1261,108 @@ async fn panic_goes_through_another_app_when_obs_is_closed() {
         .asked()
         .contains(&"/api/?Function=CutDirect&Input=BRB".to_string()));
 }
+
+#[tokio::test]
+async fn the_check_reads_every_app_that_is_set_up_and_changes_nothing() {
+    use deck_apps::fake::{FakeElgato, FakeHomeAssistant, FakeStreamlabs, FakeVmix};
+    let r = rig().await;
+    // Nothing set up and no VoiceMeeter: nothing to check
+    assert_eq!(r.runner.check_other_apps().await, []);
+    let vmix = FakeVmix::start(&["BRB"]).await;
+    let streamlabs = FakeStreamlabs::start("s3", &["Game"]).await;
+    let light = FakeElgato::start(false, 30).await;
+    let home = FakeHomeAssistant::start("h0").await;
+    r.laptop.open_voicemeeter();
+    r.runner.set_connections(at(&[
+        ("vmix", format!("127.0.0.1:{}", vmix.at.port)),
+        ("vmix.safe", "BRB".into()),
+        ("streamlabs", format!("127.0.0.1:{}", streamlabs.at.port)),
+        ("streamlabs.token", "s3".into()),
+        ("streamlabs.safe", "Away".into()),
+        ("elgato", format!("127.0.0.1:{}", light.at.port)),
+        ("homeassistant", format!("127.0.0.1:{}", home.at.port)),
+        ("homeassistant.token", "h0".into()),
+    ]));
+    let checks = r.runner.check_other_apps().await;
+    let names: Vec<&str> = checks.iter().map(|c| c.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "vMix",
+            "Streamlabs Desktop",
+            "The Elgato light",
+            "Home Assistant",
+            "VoiceMeeter"
+        ]
+    );
+    assert!(checks[0].ok, "{:?}", checks[0]);
+    assert_eq!(
+        checks[0].words,
+        "vMix 27 answered. It's not live. Panic's safe input BRB is there"
+    );
+    // A wrong safe scene fails that app's check, and says which scene
+    assert!(!checks[1].ok);
+    assert!(
+        checks[1].words.contains("no scene named Away"),
+        "{:?}",
+        checks[1]
+    );
+    assert!(checks[2].ok && checks[3].ok && checks[4].ok, "{checks:?}");
+    // Read only: nothing was switched, started or flipped
+    assert!(vmix.asked().iter().all(|path| path == "/api"));
+    assert!(!streamlabs
+        .calls()
+        .iter()
+        .any(|call| call.contains("makeSceneActive") || call.contains("toggle")));
+    assert_eq!(*light.state.lock().unwrap(), (false, 30));
+    assert!(home.asked().iter().all(|asked| asked.method == "GET"));
+    assert!(r.laptop.calls().is_empty(), "{:?}", r.laptop.calls());
+}
+
+#[tokio::test]
+async fn the_check_says_when_an_app_is_closed_or_its_place_is_wrong() {
+    let r = rig().await;
+    r.runner.set_connections(at(&[
+        ("vmix", "127.0.0.1:9".into()),
+        ("homeassistant", "127.0.0.1:9".into()),
+    ]));
+    let checks = r.runner.check_other_apps().await;
+    assert_eq!(checks.len(), 2);
+    assert!(
+        !checks[0].ok && checks[0].words.starts_with("vMix isn't open"),
+        "{checks:?}"
+    );
+    // Home Assistant with no token is refused before anything is sent
+    assert!(
+        !checks[1].ok && checks[1].words.contains("needs its token"),
+        "{checks:?}"
+    );
+}
+
+#[tokio::test]
+async fn the_obs_check_reads_its_version_scenes_and_the_safe_scene() {
+    let r = rig().await;
+    let check = r.runner.check_obs(Some("BRB")).await;
+    assert!(check.ok, "{check:?}");
+    assert_eq!(
+        check.words,
+        "OBS 32.0.0 answered. 5 scenes. Panic's safe scene BRB is there"
+    );
+    let check = r.runner.check_obs(Some("Away")).await;
+    assert!(
+        !check.ok
+            && check
+                .words
+                .ends_with("OBS has no scene named Away for Panic")
+    );
+    assert_eq!(
+        r.runner.check_obs(None).await.words,
+        "OBS 32.0.0 answered. 5 scenes"
+    );
+    let closed = Runner::new(None, r.laptop.clone());
+    let check = closed.check_obs(None).await;
+    assert!(
+        !check.ok && check.words.starts_with("OBS isn't connected"),
+        "{check:?}"
+    );
+}

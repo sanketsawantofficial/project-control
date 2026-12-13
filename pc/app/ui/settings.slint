@@ -3,6 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Switch, Slider, Segmented } from "controls.slint";
+import { CheckRow, CheckLine } from "home.slint";
 import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageHeading, Muted } from "parts.slint";
 
 export struct StepItem {
@@ -174,6 +175,9 @@ export struct SettingsModel {
     // Starting and updates
     start-windows: bool,
     check-updates: bool,
+    // Other apps › Check (plan 9.8): each app's answer, and a check running now
+    app-checks: [CheckRow],
+    checking-apps: bool,
     // "Version 0.60.0 is ready", or empty
     update: string,
     // "Until I quit", "1 day" or "7 days"
@@ -1040,6 +1044,7 @@ export component SettingsScreen inherits Rectangle {
     // "twitch", "youtube" or "kick", and what was typed
     callback set-chat(string, string);
     callback set-connection(string, string);
+    callback check-apps();
     callback use-obs(bool);
     callback look-for-obs();
     callback set-password(string);
@@ -1660,6 +1665,23 @@ export component SettingsScreen inherits Rectangle {
                         accepted(text) => { root.set-connection("homeassistant.token", text); }
                         changed has-focus => { if !self.has-focus && self.text != root.model.homeassistant-token { root.set-connection("homeassistant.token", self.text); } }
                     }
+                }
+                // One click asks every app here, and OBS, something that changes
+                // nothing, and says what each answered (plan 9.8)
+                Line { }
+                Row {
+                    label: "Check your apps";
+                    hint: "Asks each app something that changes nothing, and says what it answered.";
+                    Button {
+                        text: root.model.checking-apps ? "Checking…" : "Check";
+                        compact: true;
+                        enabled: !root.model.checking-apps;
+                        description: "Asks OBS and each app set up here whether it answers. Nothing in them changes.";
+                        clicked => { root.check-apps(); }
+                    }
+                }
+                for row in root.model.app-checks: CheckLine {
+                    item: row;
                 }
                 Note {
                     text: "Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio and Philips Hue aren't here yet.";

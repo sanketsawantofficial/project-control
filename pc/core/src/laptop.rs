@@ -32,6 +32,11 @@ pub trait Laptop: Send + Sync {
     fn voicemeeter(&self, _channel: &str, _change: &str) -> Result<f32, String> {
         Err("VoiceMeeter works on Windows.".into())
     }
+    /// VoiceMeeter, read and left as it is (plan 9.8): what it says in words, or why it
+    /// can't be reached. None when it isn't installed, so nobody is told about it.
+    fn voicemeeter_look(&self) -> Option<Result<String, String>> {
+        None
+    }
     /// One program's own volume in Windows' mixer (plan 9.5): "up" or "down" a tenth,
     /// or "mute" on/off, for every sound it plays. Gives its level (0 to 100) and
     /// whether it is muted, as Windows reads them back, or `None` when it plays no sound.
@@ -332,6 +337,13 @@ impl Laptop for FakeLaptop {
 
     fn lock(&self) -> Result<(), String> {
         self.call("lock", "")
+    }
+
+    fn voicemeeter_look(&self) -> Option<Result<String, String>> {
+        self.state()
+            .voicemeeter
+            .as_ref()
+            .map(|_| Ok("VoiceMeeter is open".to_string()))
     }
 
     fn voicemeeter(&self, channel: &str, change: &str) -> Result<f32, String> {

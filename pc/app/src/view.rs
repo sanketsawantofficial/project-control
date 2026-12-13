@@ -66,6 +66,10 @@ pub struct View {
     pub starts_with_windows: bool,
     /// A newer version on the website, once the update check (off unless turned on) saw it.
     pub update: Option<String>,
+    /// Settings › Other apps › Check (plan 9.8): each app's answer, and whether a
+    /// check is running now.
+    pub app_checks: Vec<deck_core::runner::AppCheck>,
+    pub checking_apps: bool,
     /// Scene pictures on keys (Settings › Effects): each scene's last picture from OBS,
     /// taken when it went on air. Empty while turned off.
     /// How many times each key was pressed, per deck (favourites; this PC only).

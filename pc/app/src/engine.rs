@@ -1106,6 +1106,37 @@ impl Engine {
         });
     }
 
+    /// Settings › Other apps › Check (plan 9.8): OBS when it's in use, then every other
+    /// app that's set up, each asked only things that change nothing.
+    pub fn check_apps(&self) {
+        if self.snapshot().checking_apps {
+            return;
+        }
+        self.change_view(|view| view.checking_apps = true);
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let settings = engine.inner.hub.settings();
+            let runner = &engine.inner.runner;
+            let mut checks = Vec::new();
+            if settings.use_obs {
+                let safe = crate::setup::safe_scene(&settings);
+                checks.push(runner.check_obs(safe.as_deref()).await);
+            }
+            checks.extend(runner.check_other_apps().await);
+            if checks.is_empty() {
+                checks.push(deck_core::runner::AppCheck {
+                    name: "Nothing to check yet".into(),
+                    ok: false,
+                    words: "Type where an app is above, then press Check again".into(),
+                });
+            }
+            engine.change_view(|view| {
+                view.app_checks = checks;
+                view.checking_apps = false;
+            });
+        });
+    }
+
     /// The Start menu's apps and games, for an app key's list. Read on this PC only.
     pub fn fetch_apps(&self) {
         let engine = self.clone();

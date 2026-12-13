@@ -208,5 +208,46 @@ fn a_person_walks_through_the_window() {
             .then_some(())
     });
 
+    // Settings › Streaming › Check your apps: OBS and vMix each say what they answered,
+    // and vMix is only read (plan 9.8)
+    let vmix = runtime.block_on(deck_apps::fake::FakeVmix::start(&["BRB"]));
+    let mut settings = engine.hub().settings();
+    settings
+        .connections
+        .insert("vmix".into(), format!("127.0.0.1:{}", vmix.at.port));
+    engine.save_settings(settings).unwrap();
+    press(&window, "Settings");
+    // The category in Settings' own list (the sidebar has a Streaming page too)
+    let list = ElementHandle::find_by_accessible_label(&window, "Settings categories")
+        .find(|list| list.size().width > 0.0)
+        .expect("Settings shows its categories");
+    list.query_descendants()
+        .match_accessible_label("Streaming")
+        .find_first()
+        .expect("Streaming among Settings' categories")
+        .invoke_accessible_default_action();
+    assert_eq!(window.get_page(), "settings");
+    // A tall window, so Other apps is in view without scrolling
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1280.0, 3000.0));
+    settle(&window, &engine);
+    press(&window, "Check");
+    let checks = until("Check to say what each app answered", || {
+        let view = engine.snapshot();
+        (!view.checking_apps && !view.app_checks.is_empty()).then_some(view.app_checks)
+    });
+    let names: Vec<&str> = checks.iter().map(|check| check.name.as_str()).collect();
+    assert_eq!(names, ["OBS", "vMix"], "{checks:?}");
+    assert!(checks.iter().all(|check| check.ok), "{checks:?}");
+    settle(&window, &engine);
+    let said = "vMix: vMix 27 answered. It's not live";
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(&window, said).count(),
+        1,
+        "the window shows vMix's answer"
+    );
+    assert!(vmix.asked().iter().all(|path| path == "/api"));
+
     engine.stop();
 }
