@@ -50,6 +50,8 @@ A name passes when all five are true:
 | safety net; watches your back | co-pilot | Microsoft uses Copilot for its AI, and people would expect AI |
 | a free alternative to an Elgato Stream Deck | the best stream deck app | Naming their product in a fair comparison is fine; borrowing it isn't |
 
+One word for one thing: the glossary in docs/design/system.md (plan 4.27). Every word users read is in docs/strings.md (`npm run strings`), checked against these rules by `tests/strings.test.mjs`.
+
 When we do name Elgato's product, write "Elgato Stream Deck" in full and add once per page: "Stream Deck is a trademark of Corsair Memory, Inc. We are not affiliated."
 
 ## Colours
