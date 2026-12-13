@@ -4,12 +4,16 @@
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::mpsc;
 use std::sync::Arc;
-use std::thread;
+use std::thread::{self, JoinHandle};
 
+use windows::Win32::Foundation::{LPARAM, WPARAM};
+use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_NOREPEAT,
 };
-use windows::Win32::UI::WindowsAndMessaging::{GetMessageW, MSG, WM_HOTKEY};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetMessageW, PeekMessageW, PostThreadMessageW, MSG, PM_NOREMOVE, WM_HOTKEY, WM_QUIT,
+};
 
 use crate::keys;
 
@@ -23,15 +27,48 @@ static NEXT_ID: AtomicI32 = AtomicI32::new(1);
 /// long as the app runs. An error names the first shortcut another app already holds
 /// (or one that can't be read); then none are kept.
 pub fn listen(shortcuts: &[&str], on_press: OnPress) -> Result<(), String> {
+    hold(shortcuts, on_press).map(Listening::keep)
+}
+
+/// Shortcuts held for as long as this lives: dropping it gives them back to Windows, and
+/// returns once they are free for another app (plan 8.16's test sets and frees them).
+pub struct Listening {
+    thread: u32,
+    waiting: Option<JoinHandle<()>>,
+}
+
+impl Listening {
+    /// Keep the shortcuts until the app closes, as `listen` does.
+    fn keep(self) {
+        std::mem::forget(self);
+    }
+}
+
+impl Drop for Listening {
+    fn drop(&mut self) {
+        // SAFETY: a plain message to our own thread's queue, which it made before saying Ok.
+        let _ = unsafe { PostThreadMessageW(self.thread, WM_QUIT, WPARAM(0), LPARAM(0)) };
+        if let Some(waiting) = self.waiting.take() {
+            let _ = waiting.join();
+        }
+    }
+}
+
+/// As `listen`, but the shortcuts are held only while the answer lives.
+pub fn hold(shortcuts: &[&str], on_press: OnPress) -> Result<Listening, String> {
     let combos = shortcuts
         .iter()
         .map(|s| keys::parse(s).map(|c| (s.to_string(), c)))
         .collect::<Result<Vec<_>, _>>()?;
     let first = NEXT_ID.fetch_add(combos.len() as i32, Ordering::Relaxed);
     let (answer, answered) = mpsc::channel();
-    thread::Builder::new()
+    let waiting = thread::Builder::new()
         .name("shortcuts".into())
         .spawn(move || {
+            let mut message = MSG::default();
+            // SAFETY: a MSG of our own. Peeking makes this thread's queue, so a message
+            // posted to it later (the quit) can't be lost.
+            let _ = unsafe { PeekMessageW(&mut message, None, 0, 0, PM_NOREMOVE) };
             for (index, (name, combo)) in combos.iter().enumerate() {
                 let modifiers = HOT_KEY_MODIFIERS(combo.modifiers) | MOD_NOREPEAT;
                 // SAFETY: no window (the thread's own queue), an id of ours, plain numbers.
@@ -46,9 +83,10 @@ pub fn listen(shortcuts: &[&str], on_press: OnPress) -> Result<(), String> {
                     return;
                 }
             }
-            let _ = answer.send(Ok(()));
-            let mut message = MSG::default();
-            // SAFETY: a MSG of our own; GetMessageW fills it. 0 means the app is closing.
+            // SAFETY: a plain read of this thread's own id.
+            let _ = answer.send(Ok(unsafe { GetCurrentThreadId() }));
+            // SAFETY: a MSG of our own; GetMessageW fills it. 0 means the app is closing
+            // or the shortcuts were dropped.
             while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
                 if message.message == WM_HOTKEY {
                     if let Some((name, _)) =
@@ -58,9 +96,17 @@ pub fn listen(shortcuts: &[&str], on_press: OnPress) -> Result<(), String> {
                     }
                 }
             }
+            for id in first..first + combos.len() as i32 {
+                // SAFETY: ids this thread registered above.
+                let _ = unsafe { UnregisterHotKey(None, id) };
+            }
         })
         .map_err(|e| e.to_string())?;
-    answered
+    let thread = answered
         .recv()
-        .map_err(|_| "Windows didn't answer".to_string())?
+        .map_err(|_| "Windows didn't answer".to_string())??;
+    Ok(Listening {
+        thread,
+        waiting: Some(waiting),
+    })
 }

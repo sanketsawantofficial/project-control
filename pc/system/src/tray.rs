@@ -156,6 +156,12 @@ mod on_windows {
             Ok(Tray { window })
         }
 
+        /// The icon's hidden window, which Windows tells about clicks: tests click the
+        /// icon through it (plan 8.16).
+        pub fn window(&self) -> isize {
+            self.window
+        }
+
         /// Pop up a warning by the clock, without a sound: OBS could broadcast one.
         pub fn alert(&self, title: &str, words: &str) {
             self.pop_up(title, words, None);
