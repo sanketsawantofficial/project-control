@@ -48,6 +48,7 @@ The current app signs the phone's messages but sends everything in the clear, an
   2. The phone connects, checks the fingerprint, then sends the ticket and its own name.
   3. The PC answers with the phone's id and a new 32-byte secret, over the encrypted link.
 
+  The phone stores the secret sealed (AES-GCM) by a key in the Android Keystore, which never leaves it (plan 5.24, `SealedSecret.kt`); a secret kept plain by an older app is sealed and the plain copy removed the first time 0.75.0 opens.
   The secret never appears in the QR code, so a photo of the screen is useless once the ticket is used or old. The QR code is a link to the download page with everything after `#`, so a phone without the app opens the download page, and the part after `#` never leaves the phone.
 - **Pairing without the camera.**
   1. The phone lists the PCs it finds, and the person picks one.

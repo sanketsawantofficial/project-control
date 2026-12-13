@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the quality plan below, stage A, item 5.24 (pairing secret in the Android Keystore); 6.98, 5.20, 6.99 and 8.14 are done. The night list waits until stage C is done (owner, 13 Dec).
+**Now:** the quality plan below, stage A, item 8.19 (docs and pictures match the code); 6.98, 5.20, 6.99, 8.14 and 5.24 are done. The night list waits until stage C is done (owner, 13 Dec).
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -205,7 +205,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.21 | **Phone icons and states** (quality plan): Record a filled dot, a tip for the hold hand, icons for typed ticks and arrows, the chosen option filled and ticked, light-look edges at 3:1, dock pins named on long press, List always shows names, Mic/Aux on one line, plainer Focus words | To do |
 | 5.22 | **Not connected says what to check** (quality plan): same Wi-Fi, PC app open, network set to Private; Use a USB cable | To do |
 | 5.23 | **Phone logic into shared code** (quality plan): PhoneController split, one type per message, checked against tests/vectors | To do |
-| 5.24 | **Pairing secret in the Android Keystore** (quality plan): sealed by a key that never leaves Android | To do |
+| 5.24 | **Pairing secret in the Android Keystore** (quality plan): sealed by a key that never leaves Android | Done (0.75.0): the secret is stored sealed (AES-GCM) by a key in the Android Keystore; never plain. A secret from an older app is sealed on first open instead of forcing a new pairing. Tests with a stand-in key store |
 | 5.25 | **Chat on coroutines** (quality plan), with a clear message when a source stops working | To do |
 | 5.26 | **Split DeckScreen.kt by part** (quality plan) | To do |
 ## Phase 6: the PC app's pages
