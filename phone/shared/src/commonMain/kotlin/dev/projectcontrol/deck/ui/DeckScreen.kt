@@ -915,6 +915,8 @@ fun DeckScreen(
                 BasicText(about.name + " " + about.version, style = TextRole.bodyL)
             }
             BasicText(signOff(about.publisher), modifier = Modifier.padding(top = Space.x1), style = TextRole.mutedL)
+            // This phone's own log, for a report (plan 6.74): shared only when you choose
+            Row(Modifier.padding(top = Space.x3)) { Chip("Share this phone's log", false) { about.onShareLog() } }
         }
         }
     }
@@ -1812,6 +1814,8 @@ data class AboutApp(
     val updatedFrom: String? = null,
     val onWhatsNew: () -> Unit = {},
     val onUpdateSeen: () -> Unit = {},
+    /** Share this phone's own log (plan 6.74). */
+    val onShareLog: () -> Unit = {},
 )
 val LocalAbout = compositionLocalOf { AboutApp() }
 

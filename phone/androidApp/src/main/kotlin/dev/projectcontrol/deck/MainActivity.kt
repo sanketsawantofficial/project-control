@@ -63,6 +63,16 @@ class MainActivity : ComponentActivity() {
         updated.value = null
     }
 
+    /** This phone's own log, through Android's share sheet: sent only where you pick (plan 6.74). */
+    private fun shareLog() {
+        val text = phone.log.text(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(android.content.Intent.EXTRA_SUBJECT, BuildConfig.APP_NAME + " phone log")
+            .putExtra(android.content.Intent.EXTRA_TEXT, text)
+        runCatching { startActivity(android.content.Intent.createChooser(send, null)) }
+    }
+
     private fun openWhatsNew() {
         updateSeen()
         val page = android.net.Uri.parse(BuildConfig.WEBSITE + "/#new")
@@ -230,7 +240,7 @@ class MainActivity : ComponentActivity() {
             dev.projectcontrol.deck.ui.LocalLanguage provides phone.language,
             androidx.compose.ui.platform.LocalDensity provides scaled,
             dev.projectcontrol.deck.ui.LocalEffects provides moving,
-            dev.projectcontrol.deck.ui.LocalAbout provides dev.projectcontrol.deck.ui.AboutApp(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, BuildConfig.PUBLISHER, updated.value, ::openWhatsNew, ::updateSeen),
+            dev.projectcontrol.deck.ui.LocalAbout provides dev.projectcontrol.deck.ui.AboutApp(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, BuildConfig.PUBLISHER, updated.value, ::openWhatsNew, ::updateSeen, ::shareLog),
             dev.projectcontrol.deck.ui.LocalGuardNow provides dev.projectcontrol.deck.ui.GuardNow(phone.guardApp, phone.voiceDb, phone::quietOnPurpose),
         ) {
             Screens()
