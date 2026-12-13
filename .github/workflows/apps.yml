@@ -36,7 +36,8 @@ jobs:
         working-directory: pc
     steps:
       - uses: actions/checkout@v5
-      - run: cargo test --locked -p deck-core
+      # Every part's tests, the real Windows calls among them (plan 8.16)
+      - run: cargo test --locked --workspace
       - run: cargo build --release --locked -p deck-app
       - name: The app starts and says its name and version
         shell: pwsh
