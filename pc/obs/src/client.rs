@@ -204,7 +204,7 @@ impl Client {
         let (end_tx, ended) = watch::channel(None);
         let writer = tokio::spawn(write_all(sink, to_send));
         let reader = tokio::spawn(read_all(stream, waiting.clone(), events_tx.clone(), end_tx));
-        Ok(Client {
+        let mut client = Client {
             outgoing,
             waiting,
             events: events_tx,
@@ -213,7 +213,15 @@ impl Client {
             obs_version,
             websocket_version,
             tasks: [writer, reader],
-        })
+        };
+        // OBS 30 and 31 don't say their version when they greet: ask (plan 8.15, found
+        // against real OBS 30: "Connected to OBS" showed no number)
+        if client.obs_version.is_empty() {
+            if let Ok(version) = client.call("GetVersion", Value::Null).await {
+                client.obs_version = version["obsVersion"].as_str().unwrap_or_default().into();
+            }
+        }
+        Ok(client)
     }
 
     /// OBS's own version, like "32.0.0" (empty if this OBS doesn't say).
