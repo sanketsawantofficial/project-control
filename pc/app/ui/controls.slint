@@ -204,6 +204,8 @@ export component Select inherits Rectangle {
     min-width: 96px;
     height: 40px;
     accessible-role: combobox;
+    // A screen reader says what the list is for, as the dimmed words do on screen
+    accessible-label: root.placeholder;
     accessible-value: root.current-value;
     accessible-enabled: root.enabled;
     accessible-action-default => { list.show(); }
