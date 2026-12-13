@@ -29,6 +29,7 @@ export const KEEP = [
   ["deck", "Deck: the keys as the phones show them, while live"],
   ["deck-favourites", "Deck, off air: Put your favourites first?"],
   ["deck-small", "Deck in a 960 x 600 window"],
+  ["deck-1366", "Deck on a 1366 x 768 laptop"],
   ["deck-upright", "Deck: the phone upright, its keys scroll"],
   ["deck-module-off", "Deck: Streaming switched off, its keys say Module off"],
   ["deck-sideways", "Deck: the phone on its side, every name whole"],

@@ -395,7 +395,8 @@ component KeyTileView {
                 root.shift = e.modifiers.shift;
                 root.press();
             }
-            if e.kind == PointerEventKind.up { root.release(); }
+            // A drag the window took away (Alt+Tab, a pop-up) ends too, never stuck half-way
+            if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel { root.release(); }
         }
     }
 }
@@ -417,6 +418,8 @@ component KeyGrid {
     callback add();
     // Drag and drop while editing (plan 7.1): the key at from goes to to
     callback dropped(int, int);
+    // A key let go below the keys, where the phone's bar is: pin it there (owner, 13 Dec)
+    callback dropped-below(int);
     // Square keys, like an icon pack (owner, 10 December 2026)
     property <length> tile-width: 120px;
     property <length> tile-height: 120px;
@@ -460,7 +463,9 @@ component KeyGrid {
         // hidden: the copy under the pointer shows it
         x: root.col-x(index == root.from ? index : root.shown(index));
         y: root.row-y(index == root.from ? index : root.shown(index));
-        animate x, y { duration: Theme.quick; }
+        // Keys slide aside only during a drag (plan 6.98): sliding on every change left
+        // keys mid-way after the window was resized, drawn under the phone's bar at 1920
+        animate x, y { duration: root.from >= 0 ? Theme.quick : 0ms; }
         opacity: index == root.from ? 0 : 1;
         width: root.tile-width;
         height: root.tile-height;
@@ -483,7 +488,9 @@ component KeyGrid {
         }
         release => {
             if root.drag-from == index {
-                if root.drag-to >= 0 && root.drag-to != index { root.dropped(index, root.drag-to); }
+                if root.drag-y > root.height + 24px {
+                    root.dropped-below(index);
+                } else if root.drag-to >= 0 && root.drag-to != index { root.dropped(index, root.drag-to); }
                 root.just-dragged = true;
                 root.drag-from = -1;
                 root.drag-to = -1;
@@ -2850,7 +2857,8 @@ export component DeckScreen inherits Rectangle {
                 spacing: Theme.space-4;
                 HorizontalLayout {
                     spacing: Theme.space-6;
-                    // Normal (owner, 11 Dec): the keys as a plain grid, each one a click from its editor
+                    // Normal (owner, 11 Dec): the keys as a plain grid. A click runs the key, as
+                    // on a phone; its editor opens only in Edit deck (owner, 13 Dec)
                     if !root.phone-view: VerticalLayout {
                         alignment: start;
                         horizontal-stretch: 1;
@@ -2858,7 +2866,7 @@ export component DeckScreen inherits Rectangle {
                         KeyGrid {
                             keys: root.model.keys;
                             editing: false;
-                            clicked(index) => { root.key-open(index); }
+                            clicked(index) => { root.key-clicked(index); }
                         }
                         // The phone's bar in Normal view too (plan 6.80): the mic, the pinned
                         // keys and Panic; Panic opens its side panel like a key (plan 6.89)
@@ -2928,6 +2936,12 @@ export component DeckScreen inherits Rectangle {
                         }
                         add => { root.add-key(); }
                         dropped(from, to) => { root.move-key-to(from, to); }
+                        dropped-below(index) => {
+                            if !root.model.bar-full {
+                                root.key-clicked(index);
+                                root.pin();
+                            }
+                        }
                     }
                     if root.model.editing && !root.selecting: HorizontalLayout {
                         spacing: Theme.space-3;
@@ -3142,7 +3156,7 @@ export component DeckScreen inherits Rectangle {
 
                     }
                     if root.model.editing: Label {
-                        text: root.model.bar-full ? "Two keys are pinned, the most the bar holds. A pin follows its key: change the key and the pin changes too." : "Pin up to two keys beside the mic with +, or pick a key and Pin to the phone's bar. Undo shows here after Panic.";
+                        text: root.model.bar-full ? "Two keys are pinned, the most the bar holds. A pin follows its key: change the key and the pin changes too." : "Pin up to two keys beside the mic: drag a key down here, use +, or pick a key and Pin to the phone's bar. Undo shows here after Panic.";
                         wrap: word-wrap;
                     }
                     // Same on every page, or its own on each (plan 6.61)

@@ -2,11 +2,24 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the 12 Dec night list below, batch 3 (the shared look: 4.19 font first). Batches 1 and 2 are done. The owner tries 0.72.0: 8.2, 8.4, 8.5.
+**Now:** the quality plan below, stage A, item 5.20 (alerts never move the phone's keys); 6.98 is done. The night list waits until stage C is done (owner, 13 Dec).
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
 Status words: **Done** (with the release), **Now**, **Next**, **To do**, **Waits** (on the owner or a decision).
+
+## The quality plan (13 Dec)
+
+From the rating of both apps (PC 4.1, phone 3.7). The owner said yes on 13 Dec ("continue on this and do all things one by one"), with the night list paused until stage C. Reasons and done-when checks: [quality-plan.md](quality-plan.md).
+
+| Stage | Items | Who | State |
+| --- | --- | --- | --- |
+| A. Fixes before the owner tests | 6.98 Deck page at every width; 5.20 alerts never move the phone's keys; 6.99 Home tells the truth; 8.14 test report built in; 5.24 pairing secret in the Android Keystore; 8.19 docs and pictures match the code | Claude | Now |
+| B. The owner tests | 8.8 release key; sitting 1 (8.2, untested parts first); sitting 2 (8.5 with the test report); sitting 3 (8.4, 8.12); a 3-hour stream | Owner | Waits: owner |
+| C. Fix what B finds | 8.8 rest; every fault found, each with a test | Claude | To do |
+| D. Tests for code no test runs | 8.16 Windows tests; 8.13 rest; 8.15 real OBS checks; 8.11 rest; 5.23 phone logic into shared code; 8.17 Android Lint; 8.18 cargo-deny; 9.8 a Check button per app | Claude | To do |
+| E. Weak screens | 6.97 Deck page polish; 6.100 PC screen fixes; 5.21 phone icons and states; 5.22 Not connected tips; 5.14 corner dot; 5.25 chat on coroutines | Claude | To do |
+| F. Code easier to change | 6.101 split ui.rs and deck.slint; 5.26 split DeckScreen.kt | Claude | To do |
 
 ## The 12 Dec list
 
@@ -48,7 +61,7 @@ Everything the owner asked for after 0.72.0, and Claude's own ideas (owner: "do 
 | 6 | Private data | 6.74 app logs; 6.75 one locked import and export; 6.75a two automatic backups, yours kept | Owner | To do |
 | 7 | Phone | 6.86 buzz on the answer; 6.87 dim when idle; 6.88 Reconnecting bar; 6.91 USB cable by tethering; 6.92 page dots in one place; 5.14 corner dot only when it means something; 5.15 labels that fit; 5.16 hold to confirm; 5.17 sounds show playing; 5.18 lock the deck; 5.19 hold to see what a key does | Claude | To do |
 | 8 | Website | 3.7 devices-first hero with parallax; 3.10 FAQ; 3.8 deck to try; 3.9 the clip; 8.9 security.txt | Owner, Claude | To do |
-| 9 | Checks | 8.10 picture comparison; 8.11 walk-through tests; 8.8 release key wiring; 8.13 size and speed every build | Claude | To do |
+| 9 | Checks | 8.10 picture comparison; 8.11 walk-through tests; 8.8 release key wiring; 8.13 size and speed every build | Claude | Part done; the rest moved into the quality plan (13 Dec) |
 | 10 | Brand | 4.28 our identity (brand board first); 4.29 a sound of our own | Owner, Claude | To do |
 
 The owner's part: try 0.72.0 (8.2, 8.4, 8.5); say yes or change the tables in batch 4 and the brand board in 10; make the Android release key and add it to GitHub (8.8, steps given); the screen reader pass (8.12); reinstall the phone app once after batch 2. The Windows signing certificate waits for stage 3 (production.md).
@@ -188,6 +201,13 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.17 | **Sound keys show they are playing** (Claude, 12 Dec): a ring runs round the key while its sound plays, a second tap stops it, and Stop all sounds is one tap away on the Sounds page | Part done (0.73.0): a playing sound key on the phone has a green ring, a dot and Playing, and Now playing with Stop all sits under the sounds. Done (0.74.0): a second tap on the playing sound stops it ("Stopped Horn"), on the phone and the PC |
 | 5.18 | **Lock the deck** (Claude, 12 Dec): a lock on the phone so the deck ignores taps (in a pocket, a cat on the desk); Panic and Mic Guard still work; a long press unlocks | Done (0.73.0): Look › Tools in the dock › Lock the deck puts a lock in the dock; locked, a cover over the keys takes every tap and says how to unlock (press and hold); Panic, the mic and Undo in the bar still work |
 | 5.19 | **Press and hold a key to see what it does** (Claude, 12 Dec): a long press on the phone shows the key's steps in plain words ("Switch to BRB, then mute the mic") without running it | Done (0.73.0): a long press on a plain key shows what it does for a moment ("Switches to Gameplay", "Runs 3 steps"), without running it; keys with their own long press keep it |
+| 5.20 | **Alerts never move the phone's keys** (quality plan, 13 Dec): the Mic Guard banner floats over the top of the deck, covered keys take no taps, the dock is never covered; Levels in its own sheet. See [quality-plan.md](quality-plan.md) | To do |
+| 5.21 | **Phone icons and states** (quality plan): Record a filled dot, a tip for the hold hand, icons for typed ticks and arrows, the chosen option filled and ticked, light-look edges at 3:1, dock pins named on long press, List always shows names, Mic/Aux on one line, plainer Focus words | To do |
+| 5.22 | **Not connected says what to check** (quality plan): same Wi-Fi, PC app open, network set to Private; Use a USB cable | To do |
+| 5.23 | **Phone logic into shared code** (quality plan): PhoneController split, one type per message, checked against tests/vectors | To do |
+| 5.24 | **Pairing secret in the Android Keystore** (quality plan): sealed by a key that never leaves Android | To do |
+| 5.25 | **Chat on coroutines** (quality plan), with a clear message when a source stops working | To do |
+| 5.26 | **Split DeckScreen.kt by part** (quality plan) | To do |
 ## Phase 6: the PC app's pages
 
 | # | Item | Status |
@@ -289,6 +309,10 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.95 | **Tap the status to fix it** (Claude, 12 Dec): "OBS is closed" on the phone and Home becomes a button: it says why and what to do (Open OBS, turn on remote control, check the password), the way the connection doctor already does on the PC | Part done (0.73.0): on the phone, "OBS is closed ›" is a button that says what to do. Home on the PC already has the connection check |
 | 6.96 | **Routines checked end to end; kept as its own page** (owner, 12 Dec: first "merge Routines under Streaming", then "don't merge them: they're used in different scenarios"): Routines stays its own sidebar item, apart from Streaming, because a routine can run for work as well as for a stream. The owner hasn't tried routines yet, so: walk every trigger (go live, end the stream, a scene, an app opening, a time) and every step against the stand-in OBS with a test for each, fix what fails, then add owner steps to try-the-app.md | Part done (0.73.0): Routines stays its own page. Each trigger already had a test that it fires once on its edge (pc/core/tests/routines.rs); the ready-made routines are now walked end to end against the stand-in OBS (go live → recording starts; stream ends → recording stops and the replay is saved), and steps 153 and 162 are in try-the-app.md. An app opening and a time still need trying on the owner's PC |
 | 6.97 | **Deck page polish** (owner, 12 Dec: "very good for use but overall we need to improve this"): one calm toolbar (search and Edit deck on the page header row, deck and page tabs in one row, view switch beside them), the preview centred and sized to the window, keys with clear labels and icons, no stray corner dots (5.14), no "What Panic does" or Panels buttons (6.89, 6.90), the bar shown in every view (6.80); walked with pictures at 1366 and 1920 wide | To do |
+| 6.98 | **Deck page at every width** (quality plan, 13 Dec): a layout check at 1280, 1366, 1536, 1920 and 2560 wide, then the 1920 overlap fixed. See [quality-plan.md](quality-plan.md) | Done (0.74.1): keys slid to their place after every change, so a picture or a resized window caught them mid-way, under the bar; now they slide only while dragged. `pc/app/tests/layout.rs` checks 1280, 1366, 1536, 1920 and 2560, also after the phone views, and fails on the old code; `deck-1366` added to the pictures |
+| 6.99 | **Home tells the truth** (quality plan): one battery rule with Phones, a clear Mic card with OBS closed, each ring named, plainer words | To do |
+| 6.100 | **PC screen fixes** (quality plan): side panels push the grid aside, Select several words, sound rows, Routines in the side frame, Streaming texts wrap, one hint, pick a running program, pairing font, the OBS panel's icons and states | To do |
+| 6.101 | **Split ui.rs and deck.slint** (quality plan); the grid's height worked out once | To do |
 
 ## Phase 7: features
 
@@ -297,6 +321,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 7.1 | Drag and drop for keys, sounds and routines | Done (0.67.0), on the PC: keys in Edit deck, sound pads, a routine's steps; each also moves without a drag (‹ ›, ↑ ↓). Phones get the new order with the deck, as before |
 | 7.2 | App keys show the app's own logo: the PC reads the program's icon and sends it to the phone; the name stays for screen readers | Done (0.67.0): on the phone an app key with its program's icon shows the logo alone, bigger (Show words brings the name back; screen readers always read it); app keys made before pictures get their program's icon once, at start |
 | 7.3 | The Gaming deck, and about 150 icons in 9 groups | Done (0.67.0): the Gaming deck came with 9.2; 71 new icons (150 in all) in 9 groups: Stream, Sound, Apps, Layout, Work, Media, Gaming, Everyday, Symbols. The key editor picks the group from a drop-down; editing apps' play keys use the play icon |
+| 7.4 | **Chat on top of your games** (owner, 13 Dec, with a picture of Settings › On top of your games): live chat as a see-through window over the game, like the mini deck: resizable, easy to move, never takes the focus, and remembers its place, size and settings from last time. Research first how well-made overlays do it | To do |
 
 ## Phase 9: a control deck for everything, not only OBS
 
@@ -311,6 +336,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 9.5 | **More key types:** timer and counter on the key, tap and hold, multi-state keys, per-app volume and the sound output device, window actions, text snippets with the date | Done. New: Counter, Stopwatch and Countdown keys (counted on the key, long press resets), App volume up, down and mute (Windows' mixer, one program), Choose sound output (Windows 11's own list), Shrink window, Hide all windows, Close the window (hold). Already there: tap and hold (long press, two taps, Shift, and hold-to-use keys), two-way keys, snap and full-size windows, {date}, {time} and {day} in snippets. Not built: keys with three or more states, and setting the output device directly (Windows has no public way) |
 | 9.6 | **Other streaming apps** beside OBS (Streamlabs Desktop, Meld Studio, vMix), each only where it has a local control API, tested against a stand-in like FakeObs | Done: vMix (any function from its list, through its web API) and Streamlabs Desktop (scene, stream, recording, replay, through its remote control with its token), set up in Settings › Other streaming apps. Meld Studio: no public local API found, so none (12 Dec research found one: plan 6.69). Built on the shape 9.7 uses (`pc/apps`). Untested with the real apps |
 | 9.7 | **Apps on this PC or home network, with no account:** VoiceMeeter, Elgato and Philips Hue lights, Home Assistant, Spotify through media keys; an integration shape so each is one small part | Done: VoiceMeeter (mute, louder, quieter on any input or output, through its own Remote API), the Elgato light (on/off, brighter, dimmer), Home Assistant (any service on one thing, with its token; made on the PC only), all on the shape 9.6 built (`pc/apps`, Settings › Other apps). Spotify: the music keys already do it. Philips Hue: not yet, its pairing needs the bridge's button and its current API is HTTPS only. Untested with the real apps |
+| 9.8 | **A Check button for every app** (quality plan, 13 Dec): OBS, vMix, Streamlabs, VoiceMeeter, Elgato, Home Assistant; read-only requests, pass or fail | To do |
 
 ## Phase 8: release and try
 
@@ -329,6 +355,12 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.11 | **Walk-through tests** (Claude, 12 Dec): tests that drive the PC window like a person (add a Panic step, pair a phone, save a key, open help) so a button that does nothing fails a check | Done (0.74.0): pc/app/tests/walk.rs drives the real window headless with Slint's testing backend: finds buttons by the words a screen reader hears and presses them. It walks the sidebar to every page, About › Guide opens the guide, an empty Routines page's first starter adds a routine, and Edit deck › New page › Streaming keys › Save deck saves six keys. Debug builds carry the element names it needs; the release build doesn't. Pairing a phone and adding a Panic step come next as more walks |
 | 8.12 | **Screen reader and keyboard pass** (Claude, 12 Dec): the owner walks every page with Narrator on the laptop and TalkBack on the Asus for 20 minutes; Claude writes the steps and fixes what is found | Waits: owner |
 | 8.13 | **Size and speed checked every build** (Claude, 12 Dec): each build records the phone app's size, the PC app's size and its memory at start, and a check fails if one grows past its budget (under 100 MB memory; the APK no bigger than 10% over the last release), so a slow creep is caught early | Part done (0.74.0): every build of main compares the APK and the Windows setup with the last published build and fails if one grew more than 10% (scripts/size-check.mjs, with its test). The PC app's memory at start needs a Windows run that opens the window: still to do |
+| 8.14 | **Test report, built in** (quality plan, 13 Dec): tap, Panic, CPU, memory, reconnects and Mic Guard counts, off by default, local only, Copy report. See [quality-plan.md](quality-plan.md) | To do |
+| 8.15 | **Real OBS checks** (quality plan): the OBS client against real OBS 30 on a virtual screen, if it starts; otherwise dropped for 9.8 | To do |
+| 8.16 | **The Windows computer runs the Windows code** (quality plan): every part's tests plus real hotkey, tray, media key, snap and no-focus tests | To do |
+| 8.17 | **Android Lint in the checks** (quality plan), crashes on Android 6 to 9 as errors | To do |
+| 8.18 | **cargo-deny** (quality plan): licences in npm run check, security list on GitHub | To do |
+| 8.19 | **Docs and pictures match the code** (quality plan) | To do |
 
 ## Later: not now, but not forgotten
 
@@ -519,3 +551,5 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Website hero: the laptop on top and the phone sideways, the text below; a parallax effect | 3.7 |
 | 12 Dec | Your own colour: open it in a pop-up from the last accent dot, not spread on the Look page | 4.31 |
 | 12 Dec | While live, sending speed and dropped frames differ for each stream: show them per stream | 6.68 |
+| 13 Dec | Website hero: the phone bigger and centred under the laptop, sideways; the big title overlapping the devices (H1 over them, not below); parallax kept | 3.7 |
+| 13 Dec | Chat as an overlay on the screen over games, resizable, easy to handle, remembering where it was put and its size | 7.4 |

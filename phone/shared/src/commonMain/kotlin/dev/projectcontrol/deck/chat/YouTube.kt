@@ -20,6 +20,8 @@ sealed class YouTubeTarget {
 
 private val VIDEO = Regex("[A-Za-z0-9_-]{6,20}")
 private val HANDLE = Regex("@[A-Za-z0-9._-]{3,30}")
+private val CHANNEL_ID = Regex("UC[A-Za-z0-9_-]{22}")
+private val OLD_NAME = Regex("[A-Za-z0-9._-]{1,100}")
 
 /** What the person typed (a stream link, a channel link, or "@name") as somewhere to look. */
 fun youtubeTarget(text: String): YouTubeTarget? {
@@ -38,10 +40,21 @@ fun youtubeTarget(text: String): YouTubeTarget? {
             video = query.split('&').firstOrNull { it.startsWith("v=") }?.removePrefix("v=").orEmpty()
             if (video.isEmpty() && path.size == 2 && path[0] == "live") video = path[1]
             if (video.isEmpty() && path.firstOrNull()?.startsWith("@") == true) words = path[0]
+            // youtube.com/channel/UC…, /c/name and /user/name: older channel links, still common
+            if (video.isEmpty() && path.size >= 2 && path[0] == "channel" && CHANNEL_ID.matches(path[1])) {
+                return YouTubeTarget.Channel("$YOUTUBE/channel/${path[1]}/live")
+            }
+            if (video.isEmpty() && path.size >= 2 && (path[0] == "c" || path[0] == "user") && OLD_NAME.matches(path[1])) {
+                return YouTubeTarget.Channel("$YOUTUBE/${path[0]}/${path[1]}/live")
+            }
         }
         if (video.isNotEmpty() && VIDEO.matches(video)) return YouTubeTarget.Video(video)
         if (!words.startsWith("@")) return null
     }
+    // A channel's id on its own (UC and 22 more), as YouTube Studio shows it
+    if (CHANNEL_ID.matches(words)) return YouTubeTarget.Channel("$YOUTUBE/channel/$words/live")
+    // A handle typed with a space ("Riya Plays"): handles have none, so try it without
+    words = words.replace(" ", "")
     val handle = if (words.startsWith("@")) words else "@$words"
     return if (HANDLE.matches(handle)) YouTubeTarget.Channel("$YOUTUBE/$handle/live") else null
 }

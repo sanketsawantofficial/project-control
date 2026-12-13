@@ -19,6 +19,18 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 13 December 2026: a click on a key runs it; its editor only in Edit deck
+
+The owner: "when I click normally on a key it doesn't do its task, it opens the edit menu; only in edit mode should it show the edit menu." In the Deck page's Normal view a click now runs the key, as the Upright and Sideways views and a phone already did (replacing "each one a click from its editor", 11 Dec). Fixed the same day: a dragged key stuck half-way, and a sound's new name jumping back while typing. Both came from each redraw (every few seconds while OBS or a phone reports something) making a new list, which remade the keys and the name boxes on screen; the lists now change in place (`pc/app/tests/redraw.rs`). A drag the window takes away (Alt+Tab, a pop-up) now ends too. In Edit deck, a key dragged down below the keys is pinned to the phone's bar.
+
+## 13 December 2026: Kick chat follows Kick's own key; YouTube takes every channel link
+
+A friend of the owner went live on Kick and YouTube and the phone's Chat stayed on "Waiting for chat". **Kick:** Kick changed the key of its chat feed, and its old key now gets "App key not in this cluster", so the phone connected, was turned away and tried again forever. The phone now asks Kick which chat feed and key to use (`web.kick.com/api/v1/realtime/channels/<id>/chat/connection`, the same question Kick's own page asks, no account), keeps the new key (`34bf7a0ff419a2a775b9`) in case that question fails, and asks again whenever Kick turns it away. Tested on a live Kick channel: messages arrived. **YouTube:** the phone's reader worked on a live channel, but the phone silently dropped channel links it didn't know: `youtube.com/channel/UC…`, a bare channel id from YouTube Studio, `/c/` and `/user/` links, and a name typed with a space. All are read now. Chat still goes from those sites to the phone only.
+
+## 13 December 2026: the quality plan goes first (quality-plan.md)
+
+The rating of both apps (PC 4.1, phone 3.7 out of 10) found them well built but barely proven on real hardware. The owner said yes to the quality plan: fixes that would spoil testing, a test report built into the app, then the owner's three short test sittings, then tests, weak screens and code splits. The night list's new features wait until stage C is done. Taken with it: YouTube and Kick chat stay, marked "may stop working" (W1); the signed installer stays a stage 3 wait (W3); Mic Guard with OBS closed keeps its limit rather than opening the mic itself, which would show Windows' mic-in-use icon all day (W4). "V:" on vertical keys and words off on phone keys stay, as the owner chose.
+
 ## 12 December 2026: Imarjja makes it, and the phone app's own id (plan 8.7)
 
 The owner works under **Imarjja**, the organisation shown as the maker: About on the PC ("by Imarjja"), the website's footer and Windows' list of installed apps. The owner's own name is never shown. The phone app's id becomes `com.imarjja.krezcontrol` (was `dev.projectcontrol.deck`; Android ids allow no dash). Both live in `product.toml` (`PUBLISHER`, `APP_ID`). The new id installs beside the old phone app, so the old one is uninstalled and the phone paired again once. The Windows installer keeps its AppId, so the PC app updates in place. Kotlin package names inside the code stay.
