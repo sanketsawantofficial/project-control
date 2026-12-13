@@ -36,28 +36,28 @@ abstract class QuickTile(private val tile: Tile, private val icon: Int) : TileSe
             Tile.Clip -> phone.quick("clip", ::said)
             Tile.MuteEverywhere -> phone.quick("mute_everywhere", ::said)
             Tile.Focus -> {
-                if (phone.focus == null) phone.startFocus(TILE_FOCUS)
+                if (phone.showPart.focus == null) phone.showPart.startFocus(TILE_FOCUS)
                 openApp()
             }
-            Tile.DeskSign -> if (phone.deskSign == null) {
-                phone.chooseDeskSign(TILE_SIGN)
+            Tile.DeskSign -> if (phone.choices.deskSign == null) {
+                phone.choices.chooseDeskSign(TILE_SIGN)
                 openApp()
             } else {
-                phone.chooseDeskSign(null)
+                phone.choices.chooseDeskSign(null)
             }
         }
         show()
     }
 
     private fun said(words: String) {
-        if (words.isNotBlank()) Toast.makeText(this, translate(words, deck.phone.language), Toast.LENGTH_SHORT).show()
+        if (words.isNotBlank()) Toast.makeText(this, translate(words, deck.phone.choices.language), Toast.LENGTH_SHORT).show()
     }
 
     private fun show() {
         val shown = qsTile ?: return
         val phone = deck.phone
-        val look = tileLook(tile, phone.connected, phone.focus != null, phone.deskSign)
-        val language = phone.language
+        val look = tileLook(tile, phone.connected, phone.showPart.focus != null, phone.choices.deskSign)
+        val language = phone.choices.language
         shown.label = translate(look.label, language)
         shown.icon = Icon.createWithResource(this, icon)
         shown.state = when {
