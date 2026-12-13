@@ -3150,7 +3150,7 @@ export component DeckScreen inherits Rectangle {
         footer: "done";
         close => { root.bar-adding = false; }
         Label {
-            text: "Pick a key of this deck. The pin follows it: change the key and the pin changes too. Folders and keys you hold to use stay on the deck.";
+            text: "Pick a key of this deck (the pin follows it: change the key and the pin changes too), or a new key just for the bar, further down. Folders and keys you hold to use stay on the deck.";
             wrap: word-wrap;
         }
         if root.model.bar-choices.length == 0: Caption {

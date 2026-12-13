@@ -213,6 +213,7 @@ class MainActivity : ComponentActivity() {
             dev.projectcontrol.deck.ui.LocalLanguage provides phone.language,
             androidx.compose.ui.platform.LocalDensity provides scaled,
             dev.projectcontrol.deck.ui.LocalEffects provides moving,
+            dev.projectcontrol.deck.ui.LocalAbout provides dev.projectcontrol.deck.ui.AboutApp(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, BuildConfig.PUBLISHER),
             dev.projectcontrol.deck.ui.LocalGuardNow provides dev.projectcontrol.deck.ui.GuardNow(phone.guardApp, phone.voiceDb, phone::quietOnPurpose),
         ) {
             Screens()

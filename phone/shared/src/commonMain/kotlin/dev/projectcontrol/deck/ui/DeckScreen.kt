@@ -902,6 +902,15 @@ fun DeckScreen(
         if (settingsTab == "This phone") {
         LookSection("This phone", first = true)
         ThisPhone(phoneName, onRename, onUnpair)
+        // About (plan 6.82): the version to quote in a bug report, and the sign-off
+        val about = LocalAbout.current
+        if (about.version.isNotEmpty()) {
+            BasicText(t("About"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                BasicText(about.name + " " + about.version, style = TextRole.bodyL)
+            }
+            BasicText(signOff(about.publisher), modifier = Modifier.padding(top = Space.x1), style = TextRole.mutedL)
+        }
         }
     }
     }
@@ -1788,6 +1797,13 @@ class GuardNow(val app: String? = null, val db: Float? = null, val onQuiet: () -
 
 // Not static: only the alert redraws as the level moves, never the whole deck
 val LocalGuardNow = compositionLocalOf { GuardNow() }
+
+/** The app's name, version and maker, from product.toml through the Android build (plan 6.82). */
+data class AboutApp(val name: String = "", val version: String = "", val publisher: String = "")
+val LocalAbout = compositionLocalOf { AboutApp() }
+
+/** The sign-off (owner, 12 Dec): the same words as the PC's About and the website. */
+fun signOff(publisher: String): String = "Made with the love of the universe, by $publisher"
 
 /** How full the voice meter is: -60 dB (nothing) to 0 dB (loudest), 0 to 1. */
 fun voiceFraction(db: Float?): Float = if (db == null) 0f else ((db + 60f) / 60f).coerceIn(0f, 1f)

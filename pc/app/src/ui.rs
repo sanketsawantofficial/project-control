@@ -730,7 +730,11 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         bar_choices: model(
             desk.editor
                 .as_ref()
-                .map(|editor| editor.bar_choices())
+                .map(|editor| {
+                    let mut all = editor.bar_choices();
+                    all.extend(editor.bar_new_choices());
+                    all
+                })
                 .unwrap_or_default()
                 .into_iter()
                 .map(|choice| BarChoiceItem {
@@ -3225,7 +3229,10 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     window.on_bar_link(move |id| {
         if let Some(window) = weak.upgrade() {
-            edit(&window, true, |editor| editor.link(&id));
+            edit(&window, true, |editor| match id.strip_prefix("new:") {
+                Some(kind) => editor.bar_new(kind),
+                None => editor.link(&id),
+            });
         }
     });
     let weak = window.as_weak();

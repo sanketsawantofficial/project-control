@@ -953,6 +953,42 @@ impl Editor {
         Ok(())
     }
 
+    /// A new key just for the bar (plan 6.78): any action that needs nothing filled in and
+    /// isn't held to use, made here on the PC. Its id in [`BarChoice`] is "new:" and the
+    /// action's id.
+    pub fn bar_new(&mut self, kind: &str) -> Result<(), String> {
+        let action = action_type(kind).ok_or("That action isn't known")?;
+        if action.hold || action.fields.iter().any(|field| field.required) {
+            return Err(format!(
+                "{} needs setting up: add it to a page first, then pin it",
+                action.label
+            ));
+        }
+        let page = self.deck_page();
+        if self.profile().pins_for(page).len() >= MAX_BAR_KEYS {
+            return Err(format!(
+                "The phone's bar holds {MAX_BAR_KEYS} keys. Unpin one first."
+            ));
+        }
+        let mut key = Key::new(action.label, Action::new(action.id, &[]));
+        key.icon = action.icon.to_string();
+        self.pins_mut().push(deck::Pin::Key(key));
+        Ok(())
+    }
+
+    /// The new keys "+ Add" offers under the deck's own (plan 6.78), by group.
+    pub fn bar_new_choices(&self) -> Vec<BarChoice> {
+        step_library("", "")
+            .into_iter()
+            .filter(|kind| !kind.hold && kind.fields.iter().all(|field| !field.required))
+            .map(|kind| BarChoice {
+                id: format!("new:{}", kind.id),
+                label: kind.label.to_string(),
+                place: format!("New key · {}", pack_name(kind.pack)),
+            })
+            .collect()
+    }
+
     /// The keys "+ Add" offers: every key of this deck that can go on the bar and isn't
     /// on it yet, by page.
     pub fn bar_choices(&self) -> Vec<BarChoice> {

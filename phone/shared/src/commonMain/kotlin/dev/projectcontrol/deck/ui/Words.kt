@@ -67,6 +67,7 @@ private val HINDI = mapOf(
     "The next tap runs a key's Shift job" to "अगला टैप कुंजी का शिफ़्ट काम चलाएगा",
     "OBS is closed" to "OBS बंद है",
     "What to do" to "क्या करें",
+    "About" to "जानकारी",
     "Lock the deck" to "डेक लॉक करें",
     "Deck locked. Press and hold to unlock" to "डेक लॉक है। खोलने के लिए दबाकर रखें",
     "Unlock" to "खोलें",

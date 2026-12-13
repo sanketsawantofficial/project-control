@@ -906,3 +906,25 @@ fn undo_puts_a_removed_key_back_and_steps_back_through_changes() {
     editor.keep_for_undo(before);
     assert!(!editor.can_undo());
 }
+
+/// Plan 6.78: any action can go on the bar as a new key of its own, made on the PC
+#[test]
+fn a_new_key_just_for_the_bar() {
+    let mut editor = Editor::new(deck());
+    let offered = editor.bar_new_choices();
+    assert!(
+        offered.iter().any(|c| c.id == "new:replay.save"),
+        "a clip key is offered"
+    );
+    assert!(
+        !offered.iter().any(|c| c.id == "new:stream.stop"),
+        "a held key is not"
+    );
+    editor.bar_new("replay.save").unwrap();
+    assert_eq!(editor.bar().len(), 1);
+    assert!(!editor.bar()[0].label.is_empty());
+    let saved = editor.check().unwrap();
+    assert!(matches!(saved.profiles[0].bar[0], Pin::Key(_)));
+    assert!(editor.bar_new("stream.stop").is_err());
+    assert!(editor.bar_new("no.such").is_err());
+}
