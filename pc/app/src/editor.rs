@@ -882,6 +882,24 @@ impl Editor {
         Ok(())
     }
 
+    /// Fill the empty page open with one of PAGE_STARTERS (plan 6.83). A page with keys
+    /// keeps them: the sets only start an empty page off.
+    pub fn fill_page(&mut self, index: usize) -> Result<(), String> {
+        let keys = page_starter(index).ok_or("That set isn't known")?;
+        if !self.page().keys.is_empty() {
+            return Err("This page already has keys".into());
+        }
+        self.remember(None);
+        for (id, fields) in keys {
+            let kind = action_type(id).ok_or("That action isn't in the list")?;
+            let mut key = Key::new(kind.label, Action::new(kind.id, &fields));
+            key.icon = kind.icon.to_string();
+            self.page_mut().keys.push(key);
+        }
+        self.key = None;
+        Ok(())
+    }
+
     /// The deck page open, or the one holding the open folder.
     fn deck_page(&self) -> usize {
         self.folder.map_or(self.page, |(page, _)| page)
@@ -951,6 +969,42 @@ impl Editor {
         }
         self.pins_mut().push(deck::Pin::Link(id.to_string()));
         Ok(())
+    }
+
+    /// A new key just for the bar (plan 6.78): any action that needs nothing filled in and
+    /// isn't held to use, made here on the PC. Its id in [`BarChoice`] is "new:" and the
+    /// action's id.
+    pub fn bar_new(&mut self, kind: &str) -> Result<(), String> {
+        let action = action_type(kind).ok_or("That action isn't known")?;
+        if action.hold || action.fields.iter().any(|field| field.required) {
+            return Err(format!(
+                "{} needs setting up: add it to a page first, then pin it",
+                action.label
+            ));
+        }
+        let page = self.deck_page();
+        if self.profile().pins_for(page).len() >= MAX_BAR_KEYS {
+            return Err(format!(
+                "The phone's bar holds {MAX_BAR_KEYS} keys. Unpin one first."
+            ));
+        }
+        let mut key = Key::new(action.label, Action::new(action.id, &[]));
+        key.icon = action.icon.to_string();
+        self.pins_mut().push(deck::Pin::Key(key));
+        Ok(())
+    }
+
+    /// The new keys "+ Add" offers under the deck's own (plan 6.78), by group.
+    pub fn bar_new_choices(&self) -> Vec<BarChoice> {
+        step_library("", "")
+            .into_iter()
+            .filter(|kind| !kind.hold && kind.fields.iter().all(|field| !field.required))
+            .map(|kind| BarChoice {
+                id: format!("new:{}", kind.id),
+                label: kind.label.to_string(),
+                place: format!("New key · {}", pack_name(kind.pack)),
+            })
+            .collect()
     }
 
     /// The keys "+ Add" offers: every key of this deck that can go on the bar and isn't
@@ -1318,6 +1372,45 @@ pub(crate) fn set_field_of(
         }
     }
     Ok(())
+}
+
+/// Ready-made sets an empty deck page offers, added in one click (plan 6.83)
+pub const PAGE_STARTERS: [&str; 3] = ["Streaming keys", "Work keys", "Music keys"];
+
+/// One ready-made key: its action, and the action's fields
+pub type StarterKey = (&'static str, Vec<(&'static str, &'static str)>);
+
+/// One of PAGE_STARTERS as its keys: an action and its fields each
+pub fn page_starter(index: usize) -> Option<Vec<StarterKey>> {
+    let none = Vec::new;
+    let media = |key| ("media", vec![("key", key)]);
+    Some(match index {
+        0 => vec![
+            ("stream.start", none()),
+            ("stream.stop", none()),
+            ("record.toggle", none()),
+            ("replay.save", none()),
+            ("mic.all.toggle", none()),
+            ("number.live", none()),
+        ],
+        1 => vec![
+            ("work.copy", none()),
+            ("work.paste", none()),
+            ("work.undo", none()),
+            ("work.switch_app", none()),
+            ("work.show_desktop", none()),
+            ("lock", none()),
+        ],
+        2 => vec![
+            media("previous"),
+            media("play_pause"),
+            media("next"),
+            media("volume_down"),
+            media("volume_mute"),
+            media("volume_up"),
+        ],
+        _ => return None,
+    })
 }
 
 impl Editor {

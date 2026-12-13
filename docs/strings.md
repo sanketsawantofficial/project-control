@@ -1,0 +1,975 @@
+# Every word users read (plan 4.27)
+
+Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
+
+647 on the PC, 313 on the phone (each with its Hindi), 0 flagged.
+
+## The PC window
+
+| Screen | Words | Flag |
+| --- | --- | --- |
+| about | About |  |
+| about | Version  |  |
+| about | Version, to copy into a report |  |
+| about | What's new |  |
+| about | What changed in this version, on the website |  |
+| about | Guide |  |
+| about | How to set up and use every part |  |
+| about | Report a problem |  |
+| about | Opens the help page; nothing is sent by itself |  |
+| about | What it promises |  |
+| about | Private |  |
+| about | Never in the stream's path |  |
+| about | Never guesses |  |
+| about | Safety stays free |  |
+| about | Made with |  |
+| about | IBM Plex fonts and Slint, with other open-source parts. Every part, and its licence, is listed on  |  |
+| about | Open-source licences |  |
+| about | Every part and its licence, on the website |  |
+| about | Made with the love of the universe, by  |  |
+| after | Open the folder with this clip picked |  |
+| after | Rename |  |
+| after | Rename the mark at  |  |
+| after | Name for the mark at  |  |
+| after | Save |  |
+| after | Cancel |  |
+| after | Copy |  |
+| after | Copy  |  |
+| after | Streaming |  |
+| after | Back to Home |  |
+| after | Chapters |  |
+| after | Each scene change and each mark, timed from when OBS went live. Mic taps and small things never make a chapter. Paste them into the video's description. |  |
+| after | Vertical stream |  |
+| after | YouTube needs the first at 00:00, three or more chapters, each at least 10 seconds long. |  |
+| after | Every scene change, vertical |  |
+| after | Your marks |  |
+| after | No marks this stream. A Mark this moment key adds one while you're live. |  |
+| after | Clips |  |
+| after | No clips. Clips show once OBS says it saved the replay. |  |
+| after | What Mic Guard caught |  |
+| after | Nothing. Mic Guard didn't need to warn you. |  |
+| after | Make it a key |  |
+| after | Next time |  |
+| after | A note for your next stream. The check before going live shows it. |  |
+| after | Like: charge the phone first |  |
+| after | Note for next time |  |
+| after | Keep |  |
+| app | Command palette |  |
+| app | Type a key, scene, routine, sound or page |  |
+| app | Find a command |  |
+| app | Nothing matches. Try fewer letters. |  |
+| app | Enter runs the highlighted line. Esc closes. |  |
+| app | Tip:  |  |
+| app | Got it |  |
+| app | Find anything, Ctrl+K |  |
+| app | Find anything |  |
+| app | Minimise |  |
+| app | Close |  |
+| app | Not now |  |
+| app | Go live anyway |  |
+| app | Keep  |  |
+| app | Quit |  |
+| app | Keep running |  |
+| app | Keep running: your phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them. |  |
+| app | Remember my choice (Settings can change it) |  |
+| app | Going live |  |
+| app | Cancel |  |
+| app | Going live in  |  |
+| app | Step  |  |
+| app | Always on |  |
+| app | You can change this any time in Settings. |  |
+| app | We read OBS's own settings file on this PC to find the password. Nothing leaves your PC. |  |
+| app | Panic cuts to |  |
+| app | QR code to pair a phone with this PC |  |
+| app | Open the phone app and tap Pair, then point the phone at this code. It joins over your own Wi-Fi. Don't show the code on stream. |  |
+| app | ✓ Picked |  |
+| app | See all  |  |
+| app | Next, if you like |  |
+| app | Turn on Mic Guard: talking while muted |  |
+| app | Add your first sound |  |
+| app | Back |  |
+| app | Skip setup |  |
+| app | Open my deck |  |
+| app | Pair  |  |
+| app | No, don't pair |  |
+| app | Yes, pair it |  |
+| app | Anyone on your Wi-Fi could be asking. Choose Yes only if your phone shows this number. |  |
+| app | The number:  |  |
+| app | Main |  |
+| app | Home |  |
+| app | Deck |  |
+| app | Sounds |  |
+| app | Streaming |  |
+| app | Routines |  |
+| app | Set up |  |
+| app | Phones |  |
+| app | Settings |  |
+| app | About |  |
+| app | Version  |  |
+| app | How to |  |
+| app | Words on this page |  |
+| app | More on the website |  |
+| app | Panic |  |
+| app | Updated to version  |  |
+| app | Your decks, phones and settings are as they were. See what changed on the website. |  |
+| controls | Clear  |  |
+| controls | Show  |  |
+| controls | Remove  |  |
+| deck | Add a key |  |
+| deck | Phone's bar |  |
+| deck | Mic, on the phone's bar |  |
+| deck | Panic: hides the stream. Open to change what it does |  |
+| deck | Panic |  |
+| deck | Change what Panic does |  |
+| deck | Your deck as a phone shows it |  |
+| deck | The dock: the mic,  |  |
+| deck | New name |  |
+| deck | Needs OBS Studio |  |
+| deck | Icons |  |
+| deck | No icon |  |
+| deck | Options for the deck  |  |
+| deck | Deck options |  |
+| deck | Rename |  |
+| deck | Change icon |  |
+| deck | Move left |  |
+| deck | Move right |  |
+| deck | Comes up by itself… |  |
+| deck | Remove deck |  |
+| deck | Pages on the phone |  |
+| deck | Options for  |  |
+| deck | Add a line after |  |
+| deck | Remove line |  |
+| deck | Remove page |  |
+| deck | Browse… |  |
+| deck | Type the name |  |
+| deck | Auto |  |
+| deck | This key |  |
+| deck | Module off |  |
+| deck | Turn on  |  |
+| deck | Turn on |  |
+| deck | Name on the key |  |
+| deck | Colour |  |
+| deck | Icon |  |
+| deck | Your own picture… |  |
+| deck | When it's |  |
+| deck | Tapped |  |
+| deck | Long pressed |  |
+| deck | Tapped twice |  |
+| deck | On Shift |  |
+| deck | Add a step |  |
+| deck | Step  |  |
+| deck | Changing |  |
+| deck | Up |  |
+| deck | Run this step earlier |  |
+| deck | Down |  |
+| deck | Run this step later |  |
+| deck | Remove |  |
+| deck | Remove this step |  |
+| deck | Open the folder |  |
+| deck | Keys that open apps, files, websites or shortcuts can only be made here on the PC. Phones can use them. |  |
+| deck | Earlier |  |
+| deck | Move this key one place earlier |  |
+| deck | Later |  |
+| deck | Move this key one place later |  |
+| deck | Try this key |  |
+| deck | Runs it now, as a phone would |  |
+| deck | Save, and use this deck, to try it |  |
+| deck | Make it a folder |  |
+| deck | Pin to the phone's bar |  |
+| deck | Find an action |  |
+| deck | All types |  |
+| deck | Back to the kinds of action |  |
+| deck | No action matches. Try another word, or all groups. |  |
+| deck | Look in all groups |  |
+| deck | PC only |  |
+| deck | Use ⋯ on the tab to move it. Phones get the new order when you save. |  |
+| deck | Find a key |  |
+| deck | Find a key, Ctrl+F |  |
+| deck | Edit deck |  |
+| deck | Change keys, pages and the phone's bar. Phones get the deck when you save |  |
+| deck | Undo |  |
+| deck | Puts back the last change |  |
+| deck | Leaves the deck as it was |  |
+| deck | Save deck |  |
+| deck | Saves the deck and sends it to every phone |  |
+| deck | Live now. Opens Home |  |
+| deck | Suggestion |  |
+| deck | Put your favourites first? |  |
+| deck | Move them |  |
+| deck | Not now |  |
+| deck | No suggestions for 14 days |  |
+| deck | Decks |  |
+| deck | How the phone is held |  |
+| deck | New page |  |
+| deck | Start from a template. You can change every key later. |  |
+| deck | Start empty |  |
+| deck | Name your deck (or keep the template's name) |  |
+| deck | Name your deck |  |
+| deck | Only decks that work without OBS |  |
+| deck | This deck isn't on your phones now. |  |
+| deck | Use this deck |  |
+| deck | Remove  |  |
+| deck | Keep it |  |
+| deck | Remove this page and its keys? It goes when you save. |  |
+| deck | Inside the folder  |  |
+| deck | Back to the deck |  |
+| deck | No keys on this page yet. Edit deck to add some. |  |
+| deck | Start this page with: |  |
+| deck | Add six ready-made keys to this empty page |  |
+| deck | Pick a key to change it, or drag it to a new place. Ctrl+click or Select picks several. Phones get the deck when you save. |  |
+| deck | One key for each scene in OBS that isn't on a key yet |  |
+| deck | Paste here |  |
+| deck | Select |  |
+| deck | Pick several keys at once |  |
+| deck | Select all |  |
+| deck | Done |  |
+| deck | Move to |  |
+| deck | Copy |  |
+| deck | Copy them, then paste on any page |  |
+| deck | Removes them now; Undo (Ctrl+Z) puts them back |  |
+| deck | Keep |  |
+| deck | The phone's bar |  |
+| deck | Mic |  |
+| deck | Unpin  |  |
+| deck | Add a key to the phone's bar |  |
+| deck | Panic: hides the stream |  |
+| deck | The bar's keys |  |
+| deck | Pick a key of this deck (the pin follows it: change the key and the pin changes too), or a new key just for the bar, further down. Folders and keys you hold to use stay on the deck. |  |
+| deck | No key can go on the bar yet. Add a key to a page first. |  |
+| deck | Pin  |  |
+| deck | When this deck comes up on the phones by itself. Only a program's file name is read, never what's on screen. A deck you pick by hand stays until something new happens. |  |
+| deck | When you go live (the deck from before comes back after) |  |
+| deck | When these programs are in front |  |
+| deck | Take  |  |
+| deck | zoom.exe |  |
+| deck | A program's file name |  |
+| deck | Add |  |
+| deck | The program's file name, like zoom.exe. Enter adds it. |  |
+| deck | Working hours |  |
+| deck | Start |  |
+| deck | End |  |
+| deck | Set times |  |
+| deck | Times like 09:00. Pick no days to turn hours off. |  |
+| deck | New key |  |
+| float | Mic light |  |
+| float | Mini deck |  |
+| float | Hide the mini deck |  |
+| float | No keys yet. Add some on the Deck page. |  |
+| home | Last stream |  |
+| home | Scenes in order, with the moments marked above them |  |
+| home | Live ·  |  |
+| home | SENT |  |
+| home | Mic |  |
+| home | Turn on |  |
+| home | Phones |  |
+| home | No phone paired yet. Pair one to press your keys from it. |  |
+| home | Add a phone |  |
+| home | Shows a QR code to scan with the phone app |  |
+| home | What happened |  |
+| home | Nothing yet. OBS coming and going, Panic, Mic Guard and phones show here. |  |
+| home | Home |  |
+| home | Undo |  |
+| home | Puts back what Panic hid |  |
+| parts | Close  |  |
+| parts | Close (Esc) |  |
+| parts | About  |  |
+| parts | Logo |  |
+| parts | Back to  |  |
+| parts | All settings |  |
+| parts | Done |  |
+| parts | Keep it |  |
+| parts | Remove |  |
+| parts | Not saved yet |  |
+| parts | Removes it now. Undo (Ctrl+Z) puts it back |  |
+| parts | Cancel |  |
+| parts | Puts this back as it was when the panel opened |  |
+| parts | Save |  |
+| parts | Saves the whole deck and sends it to every phone |  |
+| parts | Step  |  |
+| parts | Help for this page |  |
+| phones | Options for  |  |
+| phones | Rename |  |
+| phones | Identify |  |
+| phones | Remove |  |
+| phones | Opens on |  |
+| phones | Deck |  |
+| phones | Chat |  |
+| phones | Tally light |  |
+| phones | Desk sign |  |
+| phones | Clock |  |
+| phones | Helper |  |
+| phones | Lights up when this is on air: |  |
+| phones | The scene  |  |
+| phones | Animations |  |
+| phones | Animations on  |  |
+| phones | Opens on  |  |
+| phones | New name for  |  |
+| phones | Save |  |
+| phones | Cancel |  |
+| phones | Remove  |  |
+| phones | Keep it |  |
+| phones | Open the  |  |
+| phones | QR code to pair a phone with this PC |  |
+| phones | Don't show this on stream. Anyone who scans it in the next 5 minutes can pair. |  |
+| phones | Waiting for a phone… |  |
+| phones | Phone can't find this PC? |  |
+| phones | 1. Both on the same Wi-Fi: your main one, not a guest Wi-Fi. |  |
+| phones | 2. Windows asked to allow  |  |
+| phones | 3. The Wi-Fi set to Private: Windows Settings › Network & internet › Wi-Fi › your Wi-Fi's name › Private network. |  |
+| phones | 4. Still nothing: some routers keep devices apart. Restart the router, or ask it to let devices see each other. |  |
+| phones | No Wi-Fi? Use a USB cable |  |
+| phones | 1. Plug the phone into this PC with a data cable. |  |
+| phones | 2. On the phone, turn on USB tethering: Settings › Network › Hotspot and tethering. The phone app's pair screen has a button for it. |  |
+| phones | 3. Close this and choose Add a phone again, so the code lists the cable first, then scan it. |  |
+| phones | No camera? On the phone, choose Pair without the camera. When both screens show the same six digits, choose Yes here. |  |
+| phones | Phones |  |
+| phones | Phones and tablets |  |
+| phones | Each phone you pair can press your keys. Remove one and it stops at once. |  |
+| phones | Add a phone |  |
+| phones | Shows a QR code to scan with the phone app |  |
+| phones | No phones yet |  |
+| phones | Add a phone to press your keys from it. |  |
+| routines | Waiting for the stream to end |  |
+| routines | Runs things on this PC |  |
+| routines | Try it now |  |
+| routines | Run  |  |
+| routines | Turn  |  |
+| routines | Name |  |
+| routines | Routine name |  |
+| routines | When |  |
+| routines | Time, hours and minutes |  |
+| routines | zoom.exe |  |
+| routines | The program's file name |  |
+| routines | The program's file name, as Task Manager shows it. Only the name is read, never a window. |  |
+| routines | Not for streaming: wait while I'm live, then run |  |
+| routines | Then |  |
+| routines | No steps yet. Each step waits for OBS to say it's done before the next. |  |
+| routines | Move this step earlier |  |
+| routines | Move this step later |  |
+| routines | Remove this step |  |
+| routines | Delete |  |
+| routines | Cancel |  |
+| routines | Save |  |
+| routines | Routines |  |
+| routines | When this happens, do these steps. Each step waits for OBS; Panic stops a routine. |  |
+| routines | New routine |  |
+| routines | Your routines |  |
+| routines | None yet. Start with one of these, or New routine makes your own: say When, then add its steps. |  |
+| routines | Adds this routine, switched on; change it any time |  |
+| routines | Recent runs |  |
+| routines | Nothing ran yet. Each run shows here: what started it and how it went. |  |
+| routines | Kept until the app quits. |  |
+| settings | Always on |  |
+| settings | Your own colour |  |
+| settings | How to pick |  |
+| settings | Colour, column  |  |
+| settings | Colour  |  |
+| settings | Your own colour, fine |  |
+| settings | Colour code: six letters and numbers |  |
+| settings | Use code |  |
+| settings | Takes the colour code typed in the box |  |
+| settings | Button |  |
+| settings | How a main button looks in this colour |  |
+| settings | A link |  |
+| settings | Up |  |
+| settings | Run  |  |
+| settings | Down |  |
+| settings | Remove |  |
+| settings | Remove  |  |
+| settings | At once |  |
+| settings | Panic does these together, in one go. Undo puts them back. |  |
+| settings | Mute the mic on Panic |  |
+| settings | Use  |  |
+| settings | Mute desktop sound on Panic |  |
+| settings | Then, one by one |  |
+| settings | Add a step |  |
+| settings | Pick what Panic should do |  |
+| settings | Pick a scene |  |
+| settings | Pick a source |  |
+| settings | Name of the scene or source for the new step |  |
+| settings | Add step |  |
+| settings | Pick the  |  |
+| settings | Ask first on phones |  |
+| settings | Off: one tap hides. On: the phone asks "Hide the stream now?" first |  |
+| settings | Undo, on Home and on phones, puts back the scene, mics and sources Panic changed at once. Panic only sends commands to OBS: if this app stops, your stream carries on as it is. |  |
+| settings | Settings |  |
+| settings | Settings categories |  |
+| settings | Categories |  |
+| settings | Each change saves by itself. |  |
+| settings | The categories of Settings, to open one |  |
+| settings | Profile |  |
+| settings | Your name |  |
+| settings | Home greets you by it. Leave it empty for none. |  |
+| settings | Your picture |  |
+| settings | Or a ready-made one |  |
+| settings | Pixel pictures in your accent colour, like the logo |  |
+| settings | Use the  |  |
+| settings | Modules |  |
+| settings | Chat on your phone |  |
+| settings | Twitch |  |
+| settings | Your channel's name |  |
+| settings | channel name |  |
+| settings | Twitch channel |  |
+| settings | YouTube |  |
+| settings | Your @handle, or the stream's link |  |
+| settings | @handle |  |
+| settings | YouTube channel or stream link |  |
+| settings | Kick |  |
+| settings | Kick channel |  |
+| settings | Chat goes from these sites straight to your phone. Leave a box empty for none. |  |
+| settings | OBS Studio |  |
+| settings | Use OBS |  |
+| settings | Off for a deck for work only: the app never looks for OBS. |  |
+| settings | Connection |  |
+| settings | Panel inside OBS |  |
+| settings | In OBS: Docks, Custom Browser Docks, paste this address. Keep it private: it can run Panic. |  |
+| settings | Copy |  |
+| settings | OBS's password |  |
+| settings | Only if OBS's own settings file can't be read. Kept on this PC only. |  |
+| settings | From OBS's settings |  |
+| settings | Keys show only what OBS confirms |  |
+| settings | A key never guesses |  |
+| settings | Your stream key stays in OBS |  |
+| settings | Phones see the service's name only, like YouTube |  |
+| settings | Other apps |  |
+| settings | vMix |  |
+| settings | Where vMix is: blank for off, 127.0.0.1 for this PC. |  |
+| settings | Where vMix is |  |
+| settings | Panic's safe input |  |
+| settings | While OBS is closed and vMix is live, Panic cuts to this input. |  |
+| settings | Input name, like BRB |  |
+| settings | Panic's safe input in vMix |  |
+| settings | Streamlabs Desktop |  |
+| settings | Where it is: blank for off, 127.0.0.1 for this PC. |  |
+| settings | Where Streamlabs Desktop is |  |
+| settings | Panic's safe scene |  |
+| settings | While OBS is closed and Streamlabs is live, Panic cuts to this scene. |  |
+| settings | Scene name |  |
+| settings | Panic's safe scene in Streamlabs |  |
+| settings | Streamlabs token |  |
+| settings | From Streamlabs' Remote Control settings. |  |
+| settings | Elgato light |  |
+| settings | The light's network address: blank for off. |  |
+| settings | Where the Elgato light is |  |
+| settings | Home Assistant |  |
+| settings | Where it is: blank for off. |  |
+| settings | Where Home Assistant is |  |
+| settings | Home Assistant token |  |
+| settings | A long-lived access token. |  |
+| settings | Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio and Philips Hue aren't here yet. |  |
+| settings | Mic Guard |  |
+| settings | Warns you here and on your phone when you talk while muted, or your mic goes silent while live |  |
+| settings | Mic to watch |  |
+| settings | From OBS |  |
+| settings | Talking while muted for |  |
+| settings | Before it warns you |  |
+| settings | Silent while live for |  |
+| settings | How loud counts as talking |  |
+| settings | Quiet voice |  |
+| settings | Loud voice |  |
+| settings | Try it: say something |  |
+| settings | If the bar passes the line when you talk, Mic Guard is set. |  |
+| settings | Sound on this PC |  |
+| settings | Alerts never make a sound here: OBS could broadcast it. Your phone buzzes instead. |  |
+| settings | Mic Guard reads a sound level only. Nothing is recorded or sent anywhere. |  |
+| settings | Before you go live |  |
+| settings | The check runs every time you go live |  |
+| settings | A muted mic, the break scene on air or Mic Guard off are named first, with one-tap fixes. Going live anyway is your call. |  |
+| settings | Count down first |  |
+| settings | Go live here counts down, with Cancel, before the stream starts |  |
+| settings | Show plan |  |
+| settings | The parts of your show, in order. A Show plan: next part key, or Next on the phone's Plan, starts the next part and puts its scene on air. Keys and phones show the time left. |  |
+| settings | Part  |  |
+| settings | min |  |
+| settings | Or start from: |  |
+| settings | Alerts by the clock |  |
+| settings | Talking while muted, or a silent mic, pops up while the window is closed |  |
+| settings | A phone loses its link |  |
+| settings | While live |  |
+| settings | OBS stops answering |  |
+| settings | Alert when OBS stops answering |  |
+| settings | OBS saves a clip |  |
+| settings | While live. Click it to show the file |  |
+| settings | Alert when OBS saves a clip |  |
+| settings | On top of your games |  |
+| settings | Mini deck |  |
+| settings | Six keys of the deck in use, on top. Ctrl+Alt+K from any app. Drag its top to move it |  |
+| settings | Show the mini deck |  |
+| settings | See-through |  |
+| settings | The mini deck lets your game show through it a little. Clicks between its keys always go to the game |  |
+| settings | Make the mini deck see-through |  |
+| settings | Show the mic light |  |
+| settings | A small light on top of everything: Muted in red when OBS says so. Clicks go through it |  |
+| settings | Corner |  |
+| settings | Of your main screen, for the mic light. A game in exclusive full screen hides both: use borderless or windowed |  |
+| settings | Shortcuts |  |
+| settings | Look |  |
+| settings | The PC window's colours |  |
+| settings | Accent |  |
+| settings | Buttons, links and the key you picked:  |  |
+| settings | Done |  |
+| settings | Text size |  |
+| settings | Contrast |  |
+| settings | High makes words brighter and lines clearer. Every level stays readable |  |
+| settings | Keys |  |
+| settings | Soft: a gentle fall of the key's colour. Solid: one flat tone. Outline: a thin line on the background |  |
+| settings | Background glow |  |
+| settings | A soft glow of your accent behind each page, for depth |  |
+| settings | Use on phones too |  |
+| settings | Phones take the look, accent, contrast and key style. A light look stays on the PC |  |
+| settings | Privacy |  |
+| settings | Usage tracking |  |
+| settings | Nothing about how you use the app leaves this PC |  |
+| settings | Suggest my favourites |  |
+| settings | Counts how many times you press each key, and the day of the last press, in a file on this PC only. The Deck page then may suggest putting them first |  |
+| settings | Forget the counts |  |
+| settings | Your keyboard |  |
+| settings | The app never watches it |  |
+| settings | What happened list |  |
+| settings | On the Home page. Kept in a file on this PC only |  |
+| settings | Your settings |  |
+| settings | About |  |
+| settings | What this app promises, and what it's made with |  |
+| settings | Open About |  |
+| settings | Security |  |
+| settings | Encrypted link |  |
+| settings | Only your paired phones can read or send. Each one checks it's this PC. |  |
+| settings | Phones can't add risky keys |  |
+| settings | No key made on a phone can open a program, shortcut or website |  |
+| settings | Decks in files and backups |  |
+| settings | Lock files with a password |  |
+| settings | Optional. 8 or more characters. Also opens locked files you add. |  |
+| settings | No password |  |
+| settings | Save decks to a file |  |
+| settings | To keep, or to give to a friend. Pages, keys and looks go; phones and passwords don't. |  |
+| settings | The deck in use |  |
+| settings | Every deck |  |
+| settings | Save app logs |  |
+| settings | One file to send when something goes wrong. Locked if a password is above. |  |
+| settings | Save logs… |  |
+| settings | Add decks from a file |  |
+| settings | You see what's in it before anything is added. Your decks stay as they are. |  |
+| settings | Choose a file… |  |
+| settings | In this file |  |
+| settings | Look at these keys first. They open programs or websites, or type and press keys on this PC: |  |
+| settings | Cancel |  |
+| settings | Add decks |  |
+| settings | Backups |  |
+| settings | A copy is made once a day by itself (the last 2 are kept), and before every Restore. Yours stay until you delete them. |  |
+| settings | Back up now |  |
+| settings | Saves a copy of your decks and settings on this PC |  |
+| settings | No backups yet |  |
+| settings | Restore… |  |
+| settings | Pick a backup to put back. Your decks now are backed up first |  |
+| settings | Delete… |  |
+| settings | Deletes this backup from this PC |  |
+| settings | Delete the backup of  |  |
+| settings | Keep it |  |
+| settings | Delete |  |
+| settings | Go back to  |  |
+| settings | Keep decks |  |
+| settings | Restore |  |
+| settings | The window |  |
+| settings | When you close the window |  |
+| settings | Keep running: phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them. |  |
+| settings | Use Windows' title bar |  |
+| settings | Windows' own bar at the top instead of the app's. Only if the app's bar won't move, resize or snap the window on this PC. |  |
+| settings | Starting and updates |  |
+| settings | Start with Windows |  |
+| settings | Opens in the tray when you sign in to Windows, so phones and Ctrl+Alt+P work at once |  |
+| settings | Check for updates |  |
+| settings | Once a day, asks our website for its version number. Nothing about you is sent, and nothing downloads by itself |  |
+| settings | Download it from the website, then run Setup. Your decks and phones stay |  |
+| settings | Download |  |
+| settings | Effects |  |
+| settings | Reduce motion |  |
+| settings | Changes happen at once, with nothing sliding. Windows' own setting is followed too |  |
+| settings | Scene pictures on keys |  |
+| settings | A small still from OBS on each scene key, taken when that scene goes on air. Not on the mini deck |  |
+| settings | Tones on this PC |  |
+| settings | A short tone of our own when Panic or a key press works. On this PC's speakers: if OBS records the desktop sound, the stream hears it too |  |
+| settings | Hardware acceleration |  |
+| settings | This window is drawn by the processor, so your games keep the graphics card |  |
+| settings | Remove and reset |  |
+| settings | Remove every phone |  |
+| settings | Remove all |  |
+| settings | Remove every phone? They stop working at once. |  |
+| settings | Keep them |  |
+| settings | Show tips again |  |
+| settings | The short box the first time each page opens |  |
+| settings | Start over |  |
+| settings | A fresh deck and no phones on this PC. OBS isn't touched. |  |
+| settings | Start over… |  |
+| settings | Start over? Your decks and phones on this PC go. This can't be undone. |  |
+| settings | Keep everything |  |
+| sounds | Sounds |  |
+| sounds | Your own sounds, played from your phone.  |  |
+| sounds | Remove  |  |
+| sounds | Keep it |  |
+| sounds | Remove |  |
+| sounds | Sound settings |  |
+| sounds | Play both |  |
+| sounds | Quieter music while a sound plays |  |
+| sounds | OBS's desktop sound goes down while a sound plays, and back after |  |
+| sounds | Volume |  |
+| sounds | All sounds quieter |  |
+| sounds | Volume of all sounds |  |
+| sounds | All sounds louder |  |
+| sounds | Stop all sounds |  |
+| sounds | Stops every sound playing now |  |
+| sounds | Show as pads |  |
+| sounds | Show as a list |  |
+| sounds | Settings |  |
+| sounds | Sound settings: play both, quieter music |  |
+| sounds | No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB). |  |
+| sounds | Play  |  |
+| sounds | New name for  |  |
+| sounds | Options for  |  |
+| sounds | Rename |  |
+| sounds | Louder |  |
+| sounds | Quieter |  |
+| sounds | More settings |  |
+| sounds | Volume  |  |
+| sounds | Quieter:  |  |
+| sounds | Louder:  |  |
+| sounds | Play |  |
+| sounds | Move up:  |  |
+| sounds | Move down:  |  |
+| sounds | Name |  |
+| sounds | Name of  |  |
+| sounds | Press Enter to keep it |  |
+| sounds | Group |  |
+| sounds | Memes, Music… |  |
+| sounds | Group for  |  |
+| sounds | On phones |  |
+| sounds | Show  |  |
+| sounds | Fade in and out |  |
+| sounds | Fade  |  |
+| sounds | Starts at  |  |
+| sounds | Start 1 second sooner |  |
+| sounds | Start a tenth of a second sooner |  |
+| sounds | Start a tenth of a second later |  |
+| sounds | Start 1 second later |  |
+| sounds | Plays for:  |  |
+| sounds | Shorter |  |
+| sounds | Play it for less time |  |
+| sounds | Longer |  |
+| sounds | Play it for more time |  |
+
+## The phone, in English and Hindi
+
+| English | Hindi | Flag |
+| --- | --- | --- |
+| Your phone, a control deck for your PC | आपका फ़ोन, आपके PC का कंट्रोल डेक |  |
+| Works over your home Wi-Fi. No account. | घर के Wi-Fi पर चलता है। कोई अकाउंट नहीं। |  |
+| What you say, show or type never leaves your PC and phone. | आप जो बोलते, दिखाते या लिखते हैं, वह आपके PC और फ़ोन से बाहर नहीं जाता। |  |
+| Panic and Mic Guard are free, always. | Panic और Mic Guard हमेशा मुफ़्त हैं। |  |
+| Step 1 of 2: next, pair with your PC | चरण 1/2: अब अपने PC से जोड़ें |  |
+| Get started | शुरू करें |  |
+| See a sample deck first | पहले एक नमूना डेक देखें |  |
+| On air | ऑन एयर |  |
+| Off air | ऑफ़ एयर |  |
+| On | चालू |  |
+| Off | बंद |  |
+| Live | लाइव |  |
+| Muted | म्यूट |  |
+| Showing | दिख रहा है |  |
+| Recording | रिकॉर्डिंग |  |
+| Folder | फ़ोल्डर |  |
+| Hold to use | दबाए रखें |  |
+| Long press | देर तक दबाएँ |  |
+| Two taps | दो बार टैप |  |
+| Shift | शिफ़्ट |  |
+| The next tap runs a key's Shift job | अगला टैप कुंजी का शिफ़्ट काम चलाएगा |  |
+| OBS is closed | OBS बंद है |  |
+| What to do | क्या करें |  |
+| About | जानकारी |  |
+| Lock the deck | डेक लॉक करें |  |
+| Deck locked. Press and hold to unlock | डेक लॉक है। खोलने के लिए दबाकर रखें |  |
+| Unlock | खोलें |  |
+| What it does | यह क्या करता है |  |
+| Reconnecting… | फिर से जुड़ रहा है… |  |
+| Trying again every 3 seconds. | हर 3 सेकंड में फिर कोशिश हो रही है। |  |
+| Open OBS on your PC. In OBS, Tools › WebSocket Server Settings: turn on the server. If it asks for a password, type it in the PC app's Settings › OBS Studio. | अपने PC पर OBS खोलें। OBS में Tools › WebSocket Server Settings: सर्वर चालू करें। पासवर्ड माँगे तो PC ऐप की Settings › OBS Studio में लिखें। |  |
+| Waiting for PC | PC का इंतज़ार |  |
+| Back | वापस |  |
+| Undo | वापस |  |
+| Panic | पैनिक |  |
+| Mic on | माइक चालू |  |
+| Mic muted | माइक बंद |  |
+| Undo Panic | पैनिक वापस लें |  |
+| Panic: hide the stream | पैनिक: स्ट्रीम छिपाएं |  |
+| Hidden. Tap Undo to bring it back. | छिप गया। वापस लाने के लिए वापस दबाएं। |  |
+| Nothing to undo | वापस लेने को कुछ नहीं |  |
+| Chat | चैट |  |
+| Sounds | आवाज़ें |  |
+| Look | रूप |  |
+| Levels | आवाज़ के स्तर |  |
+| Hide levels | स्तर छिपाएं |  |
+| Mute | म्यूट करें |  |
+| Stop the sound | आवाज़ रोकें |  |
+| Stop all | सब रोकें |  |
+| Now playing | अभी बज रहा है |  |
+| Playing | बज रहा है |  |
+| Starting… | शुरू हो रहा है… |  |
+| No sounds yet. Add them on your PC: Sounds, Add a sound. | अभी कोई आवाज़ नहीं। अपने PC पर जोड़ें: Sounds, Add a sound। |  |
+| Waiting for chat… | चैट का इंतज़ार… |  |
+| Language | भाषा |  |
+| Key size | बटन का आकार |  |
+| Large | बड़ा |  |
+| Medium | मध्यम |  |
+| Small | छोटा |  |
+| List | सूची |  |
+| Tally light: this phone shows whether this scene is on air, ready or recording | टैली लाइट: यह फ़ोन बताता है कि यह सीन ऑन एयर, तैयार या रिकॉर्ड हो रहा है |  |
+| NO LINK | कनेक्शन नहीं |  |
+| In a meeting | मीटिंग में |  |
+| Focus | काम में व्यस्त |  |
+| Free | खाली |  |
+| Back soon | जल्द लौटूंगा |  |
+| Desk sign | डेस्क साइन |  |
+| Test mode | टेस्ट मोड |  |
+| Test mode: only you hear sounds | टेस्ट मोड: आवाज़ सिर्फ़ आपको सुनाई देती है |  |
+| Turn off | बंद करें |  |
+| On a break | ब्रेक पर |  |
+| Transition | ट्रांज़िशन |  |
+| Where Panic and the dock sit when the phone is on its side | पैनिक, और फ़ोन लेटा होने पर डॉक |  |
+| Tools in the dock (up to 2) | डॉक में टूल (2 तक) |  |
+| open | खुला |  |
+| Keys | कुंजियां |  |
+| Dock | डॉक |  |
+| Text and language | शब्द और भाषा |  |
+| Screen | स्क्रीन |  |
+| This phone | यह फ़ोन |  |
+| Open mic settings | माइक सेटिंग्स खोलें |  |
+| The mic's settings are open in OBS, on your PC | माइक की सेटिंग्स आपके PC पर OBS में खुली हैं |  |
+| OBS has no mic set up | OBS में कोई माइक सेट नहीं है |  |
+| Left | बाएँ |  |
+| Right | दाएँ |  |
+| Switching… | बदल रहे हैं… |  |
+| Muting… | म्यूट हो रहा है… |  |
+| Showing… | दिखा रहे हैं… |  |
+| Working… | हो रहा है… |  |
+| I'm back | मैं वापस हूँ |  |
+| Test mode on: only you hear sounds | टेस्ट मोड चालू: आवाज़ सिर्फ़ आपको सुनाई देती है |  |
+| Test mode off: viewers hear sounds | टेस्ट मोड बंद: दर्शक आवाज़ सुनते हैं |  |
+| Work | काम |  |
+| Desk sign off | डेस्क साइन बंद |  |
+| Desk sign: this phone tells the room whether to come in | डेस्क साइन: यह फ़ोन कमरे को बताता है कि अंदर आ सकते हैं या नहीं |  |
+| Text size | अक्षरों का आकार |  |
+| Pages on this phone | इस फ़ोन पर पेज |  |
+| Pages on this phone: ‹ and › move them | इस फ़ोन पर पेज: ‹ और › से आगे-पीछे करें |  |
+| Settings | सेटिंग्स |  |
+| hidden | छिपा |  |
+| Earlier | पहले |  |
+| Later | बाद में |  |
+| Show | दिखाएँ |  |
+| Hide | छिपाएँ |  |
+| All | सब |  |
+| Questions | सवाल |  |
+| Paid | पेड |  |
+| Mentions | आपका नाम |  |
+| Quiet | शांत |  |
+| new | नए |  |
+| Pinned | पिन किया |  |
+| Mark | निशान लगाएँ |  |
+| Your PC is connected | आपका PC जुड़ा है |  |
+| Pin | पिन करें |  |
+| Unpin | पिन हटाएँ |  |
+| Hidden on this phone | इस फ़ोन पर छिपाया |  |
+| Nothing here yet | अभी यहाँ कुछ नहीं |  |
+| Skip | छोड़ें |  |
+| Plan | प्लान |  |
+| Drag | खींचें |  |
+| Fine | बारीक |  |
+| Normal | सामान्य |  |
+| Fast | तेज़ |  |
+| Effects: Auto picks Light on a slow phone | इफ़ेक्ट: धीमे फ़ोन पर ऑटो हल्का चुनता है |  |
+| Auto | ऑटो |  |
+| Full | पूरा |  |
+| Light | हल्का |  |
+| Colours | रंग |  |
+| Dark | गहरा |  |
+| System | सिस्टम |  |
+| Light or dark: System follows the phone | हल्का या गहरा: सिस्टम फ़ोन के जैसा चलता है |  |
+| Focus: a ring counts down your block; when it ends it asks Done?, quietly. | फ़ोकस: एक घेरा आपका समय गिनता है; खत्म होने पर चुपचाप पूछता है: हो गया? |  |
+| You're talking while muted in your call | आप कॉल में म्यूट रहते हुए बोल रहे हैं |  |
+| In a call | कॉल में |  |
+| Listening… | सुन रहे हैं… |  |
+| Is the mic cable in? | क्या माइक की तार लगी है? |  |
+| Is the right mic picked in OBS? | क्या OBS में सही माइक चुना है? |  |
+| Say something. Waiting for OBS to hear your mic. | कुछ बोलिए। OBS के आपका माइक सुनने का इंतज़ार है। |  |
+| Unmute in | अनम्यूट करें: |  |
+| Checking… | जाँच रहे हैं… |  |
+| Check again | फिर से जाँचें |  |
+| I'm quiet on purpose | मैं जानबूझकर चुप हूँ |  |
+| Your voice right now | अभी आपकी आवाज़ |  |
+| No sound | कोई आवाज़ नहीं |  |
+| Talking | बोल रहे हैं |  |
+| A sound level only. Nothing is recorded. | सिर्फ़ आवाज़ का स्तर। कुछ भी रिकॉर्ड नहीं होता। |  |
+| on your desk sign phone | आपके डेस्क साइन फ़ोन पर |  |
+| Call keys | कॉल की |  |
+| Snippets | स्निपेट |  |
+| Tap to type it on the PC | PC पर टाइप करने के लिए टैप करें |  |
+| Pick what to hide. One tap does it. | क्या छिपाना है चुनें। एक टैप में हो जाएगा। |  |
+| Hide everything | सब छिपाएँ |  |
+| Mute mic | माइक म्यूट करें |  |
+| Only the mic | सिर्फ़ माइक |  |
+| Hide camera | कैमरा छिपाएँ |  |
+| Only the camera | सिर्फ़ कैमरा |  |
+| Switch to BRB | BRB पर जाएँ |  |
+| Your safe scene | आपका सुरक्षित सीन |  |
+| Mute all sound | सारी आवाज़ म्यूट करें |  |
+| Mic, desktop, music | माइक, डेस्कटॉप, संगीत |  |
+| Hold to end the stream | स्ट्रीम खत्म करने के लिए दबाए रखें |  |
+| Keep your finger down until the bar fills. A quick tap does nothing. Panic is free, always. | बार भरने तक उंगली दबाए रखें। जल्दी का टैप कुछ नहीं करता। Panic हमेशा मुफ़्त है। |  |
+| Desk sign follows focus | डेस्क साइन फ़ोकस के साथ चले |  |
+| Focus while a block runs, Free after it. | समय चलते समय Focus, बाद में Free. |  |
+| Done? | हो गया? |  |
+| Your block is over. | आपका समय पूरा हुआ। |  |
+| Take a 5-minute break | 5 मिनट का ब्रेक लें |  |
+| Another block | एक और ब्लॉक |  |
+| Finish | खत्म करें |  |
+| Break | ब्रेक |  |
+| Stop | रोकें |  |
+| Over by | समय से ज़्यादा: |  |
+| Add a part | हिस्सा जोड़ें |  |
+| Part | हिस्सा |  |
+| Start the show | शो शुरू करें |  |
+| No scene | कोई सीन नहीं |  |
+| Reminder: a buzz every few minutes | याद दिलाना: हर कुछ मिनट में कंपन |  |
+| 1 minute left | 1 मिनट बाकी |  |
+| Time's up | समय पूरा |  |
+| Reminder | याद दिलाना |  |
+| Next | आगे |  |
+| Your keys | आपकी कीज़ |  |
+| The bar | नीचे की पट्टी |  |
+| Tap a key to use it. It lights up only once OBS says it worked. | की इस्तेमाल करने के लिए टैप करें। यह तभी जलती है जब OBS बताए कि काम हो गया। |  |
+| Mic, the keys you pin, and Undo stay at the bottom on every page. | माइक, आपकी पिन की हुई कीज़ और वापस हर पेज पर नीचे रहते हैं। |  |
+| Panic hides your stream at once. Undo brings everything back. | पैनिक आपकी स्ट्रीम तुरंत छिपाता है। वापस सब कुछ लौटा देता है। |  |
+| Preview | प्रीव्यू |  |
+| Preview first | पहले प्रीव्यू |  |
+| Waiting for a picture… | तस्वीर का इंतज़ार… |  |
+| A small picture about every 2 seconds, only while this page is open. It stays on your Wi-Fi. | हर 2 सेकंड में एक छोटी तस्वीर, सिर्फ़ जब यह पेज खुला हो। यह आपके Wi-Fi पर ही रहती है। |  |
+| REC | रिकॉर्डिंग |  |
+| Ready | तैयार |  |
+| The phone can't reach your PC, so it can't say what's on air. | फ़ोन आपके PC तक नहीं पहुंच रहा, इसलिए बता नहीं सकता कि ऑन एयर क्या है। |  |
+| Tally off | टैली बंद |  |
+| You're talking, but your mic is muted | आप बोल रहे हैं, पर आपका माइक म्यूट है |  |
+| I meant it | जानबूझकर किया |  |
+| Unmute | माइक चालू करें |  |
+| Unmuting… | चालू हो रहा है… |  |
+| Pause 10 min | 10 मिनट रोकें |  |
+| Default | सामान्य |  |
+| Larger | और बड़ा |  |
+| Very large | बहुत बड़ा |  |
+| Largest | सबसे बड़ा |  |
+| Each step of the dial | डायल का हर कदम |  |
+| Quieter | धीमा |  |
+| Louder | तेज़ |  |
+| Mic Guard paused until | माइक गार्ड रुका है, तक |  |
+| Turn on now | अभी चालू करें |  |
+| Mic Guard is on | माइक गार्ड चालू है |  |
+| Mic Guard is on. | माइक गार्ड चालू है। |  |
+| Mic Guard is off. | माइक गार्ड बंद है। |  |
+| Before you go live | लाइव जाने से पहले |  |
+| Go live anyway | फिर भी लाइव जाएं |  |
+| Not now | अभी नहीं |  |
+| Fix | ठीक करें |  |
+| All clear | सब ठीक है |  |
+| Hiding… | छिपा रहे हैं… |  |
+| Hidden | छिप गया |  |
+| Some didn't hide | कुछ नहीं छिपे |  |
+| Done | हो गया |  |
+| Didn't work | नहीं हुआ |  |
+| Bring back | वापस लाएं |  |
+| Undo all | सब वापस लें |  |
+| Hide the stream now? | अभी स्ट्रीम छिपाएं? |  |
+| Hide it | छिपाएं |  |
+| Fix the safe ones | सुरक्षित वाले ठीक करें |  |
+| Checks passed | जांच पास |  |
+| Count down | उलटी गिनती |  |
+| Go live | लाइव जाएं |  |
+| Going live in | लाइव होने में |  |
+| Going live… | लाइव हो रहे हैं… |  |
+| Waiting for OBS to say you're on air. | OBS के ऑन एयर बताने का इंतज़ार। |  |
+| Open OBS on your PC, then try again. | अपने PC पर OBS खोलें, फिर कोशिश करें। |  |
+| Close | बंद करें |  |
+| Updated | अपडेट हुआ |  |
+| Windows pop-ups: turn on Do not disturb so they don't show on stream. | Windows पॉप-अप: Do not disturb चालू करें, ताकि वे स्ट्रीम पर न दिखें। |  |
+| Show words on keys and the bar | कीज़ और बार पर शब्द दिखाएँ |  |
+| Page | पेज |  |
+| Your keys show here once the phone is paired. These are an example: they do nothing. | फ़ोन पेयर होने के बाद आपकी कीज़ यहाँ दिखेंगी। ये बस उदाहरण हैं: इनसे कुछ नहीं होता। |  |
+| No Wi-Fi? Use a USB cable: turn on USB tethering | Wi-Fi नहीं? USB केबल लगाएँ: USB टेदरिंग चालू करें |  |
+| Share this phone's log | इस फ़ोन का लॉग भेजें |  |
+| Chat comes from Twitch, YouTube or Kick: connect them in the PC app's Settings. | चैट Twitch, YouTube या Kick से आती है: इन्हें PC ऐप की Settings में जोड़ें। |  |
+| Hold a message to pin it at the top or hide it on this phone. | किसी मैसेज को दबाकर रखें, ताकि वह ऊपर पिन हो या इस फ़ोन पर छिप जाए। |  |
+| What's new | नया क्या है |  |
+| See what changed in this version on the website. | इस वर्ज़न में क्या बदला, वेबसाइट पर देखें। |  |
+| Your mic is on. | आपका माइक चालू है। |  |
+| Your mic is muted. | आपका माइक म्यूट है। |  |
+| Your real OBS, not practice mode. | आपका असली OBS, अभ्यास मोड नहीं। |  |
+| The replay buffer is on: Clip will save. | रीप्ले बफ़र चालू है: क्लिप सेव होगी। |  |
+| The replay buffer is off, so Clip won't save. | रीप्ले बफ़र बंद है, इसलिए क्लिप सेव नहीं होगी। |  |
+| This is practice mode: the stand-in OBS, not your real one. | यह अभ्यास मोड है: असली नहीं, नकली OBS। |  |
+| Pair with your PC | अपने PC से जोड़ें |  |
+| Scan the QR code | QR कोड स्कैन करें |  |
+| Scan the QR code on your PC: Phones, Add a phone | अपने PC पर QR कोड स्कैन करें: Phones, Add a phone |  |
+| Pair without the camera | कैमरे के बिना जोड़ें |  |
+| Skip for now | अभी छोड़ें |  |
+| Bar keys on this phone (up to 2) | इस फ़ोन की बार की कुंजियां (2 तक) |  |
+| on the bar | बार पर |  |
+| Use the PC's pins | PC की पिन इस्तेमाल करें |  |
+| A look around | एक झलक |  |
+| Looking for your PC… | आपका PC ढूंढ रहे हैं… |  |
+| On the same Wi-Fi, with &#123;app} open. | उसी Wi-Fi पर, &#123;app} खुला हो। |  |
+| No PC found | कोई PC नहीं मिला |  |
+| Look again | फिर से ढूंढें |  |
+| Which PC is yours? | आपका PC कौन सा है? |  |
+| your PC | आपका PC |  |
+| Reaching &#123;pc}… | &#123;pc} से जुड़ रहे हैं… |  |
+| This takes a moment. | इसमें थोड़ा समय लगता है। |  |
+| Not connected | जुड़ा नहीं |  |
+| Try again | फिर कोशिश करें |  |
+| Pair again | फिर से जोड़ें |  |
+| Cancel | रद्द करें |  |
+| Connected | जुड़ गया |  |
+| Waiting for your deck… | आपके डेक का इंतज़ार… |  |
+| This isn't your PC | यह आपका PC नहीं है |  |
+| Save clip | क्लिप सेव करें |  |
+| Mute everywhere | हर जगह म्यूट |  |
+| Asks first | पहले पूछता है |  |
+| Running | चल रहा है |  |
+| 25 min | 25 मिनट |  |
+| Trying to reach your PC | आपके PC तक पहुँचने की कोशिश |  |
+| Your phone is connected to your PC | आपका फ़ोन आपके PC से जुड़ा है |  |
+| No mic found in OBS | OBS में कोई माइक नहीं मिला |  |
+| Mic Guard | माइक गार्ड |  |
+| That isn't something a tile can do | टाइल यह नहीं कर सकती |  |
+| Buzz when a tap works | टैप चलने पर कंपन |  |
+| Lock to upright | सीधा ही रखें |  |
+| Full screen (swipe from the edge to see the phone's bars) | पूरी स्क्रीन (फ़ोन की पट्टियाँ देखने के लिए किनारे से स्वाइप करें) |  |
+| Keep the screen on | स्क्रीन चालू रखें |  |
+| While connected | जुड़े रहने तक |  |
+| While live | लाइव रहने तक |  |
+| Phone's setting | फ़ोन की सेटिंग |  |
+| Dim after a minute without a tap | एक मिनट बिना टैप के बाद धीमी करें |  |
+| Open the app to connect | जुड़ने के लिए ऐप खोलें |  |
+| Open | खोलें |  |
+| Hold pop-ups while live | लाइव के दौरान सूचनाएँ रोकें |  |
+| Scene pictures on Preview | Preview पर सीन की तस्वीरें |  |
+| Live levels in Mic Guard's warning | Mic Guard की चेतावनी में लाइव लेवल |  |
+| Scene pictures are off: Look › This phone. | सीन की तस्वीरें बंद हैं: Look › यह फ़ोन। |  |
+| This phone's name on the PC | PC पर इस फ़ोन का नाम |  |
+| Rename | नाम बदलें |  |
+| Unpair this phone | इस फ़ोन को अलग करें |  |
+| Unpair? You'll scan the QR code again to use it. | अलग करें? फिर से इस्तेमाल करने के लिए QR कोड दोबारा स्कैन करें। |  |
+| Unpair | अलग करें |  |
+| Unpaired | अलग किया गया |  |
+| Helper | हेल्पर |  |
+| Deck | डेक |  |
+| Mic on. Mic Guard is watching. | माइक चालू। माइक गार्ड देख रहा है। |  |
+| This is | यह है |  |
+| Talking… | बोल रहे हैं… |  |
+| Hold to speak | बोलने के लिए दबाए रखें |  |
+| Start talking | बोलना शुरू करें |  |
+| Stop talking | बोलना बंद करें |  |

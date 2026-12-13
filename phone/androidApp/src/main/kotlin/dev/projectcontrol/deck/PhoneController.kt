@@ -70,6 +70,14 @@ class PhoneController(
 
     var screen: Screen by mutableStateOf(Screen.Unpaired)
         private set
+
+    /** This phone's own log (plan 6.74): connects, drops and problems only. */
+    val log = dev.projectcontrol.deck.ui.PhoneLog()
+
+    private fun logStep(what: String) {
+        val time = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
+        log.add(time, what)
+    }
     var deck: Deck? by mutableStateOf(null)
         private set
     var state: JsonObject? by mutableStateOf(null)
@@ -1010,6 +1018,7 @@ class PhoneController(
 
     private fun connect(hosts: List<String>, port: Int, fingerprint: String, start: Start, pcName: String) {
         stop()
+        logStep("Connecting to the PC")
         screen = Screen.Reaching(pcName)
         connection = Connection(hosts, port, fingerprint, start) { update -> main.post { heard(update, start) } }.also { it.open() }
     }
@@ -1020,6 +1029,7 @@ class PhoneController(
                 if (leaving) return left()
                 val saved = store.load()
                 val pairAgain = update.reason.startsWith("This isn't your PC")
+                logStep("Link down: ${update.reason}")
                 screen = Screen.Problem(update.reason, canRetry = saved != null && !pairAgain)
                 if (saved == null || pairAgain) return
                 // The router may have given the PC a new address: look it up by its
@@ -1040,6 +1050,7 @@ class PhoneController(
                     store.save(Saved(event.pairing, hosts, port))
                 }
                 is Event.SignedIn -> {
+                    logStep("Connected")
                     screen = Screen.Live
                     sendHealth()
                 }
@@ -1047,6 +1058,7 @@ class PhoneController(
                 is Event.Refused -> {
                     if (leaving) return left()
                     val refusal = event.refusal
+                    logStep("The PC said no: ${refusal.text}")
                     if (refusal.pairAgain) store.forget()
                     if (!refusal.keepsLink) screen = Screen.Problem(refusal.text, canRetry = !refusal.pairAgain && !refusal.update)
                 }

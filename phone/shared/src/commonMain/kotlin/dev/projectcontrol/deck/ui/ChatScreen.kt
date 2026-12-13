@@ -137,6 +137,11 @@ fun ChatPage(
                         style = TextRole.muted,
                     )
                 }
+                // No chat yet: how to start, in two lines (plan 6.83)
+                if (lines.isEmpty()) {
+                    item { BasicText(t("Chat comes from Twitch, YouTube or Kick: connect them in the PC app's Settings."), style = TextRole.muted) }
+                    item { BasicText(t("Hold a message to pin it at the top or hide it on this phone."), style = TextRole.muted) }
+                }
             }
             items(shown.size) { index ->
                 val line = shown[index]

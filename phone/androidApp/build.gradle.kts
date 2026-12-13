@@ -30,6 +30,7 @@ android {
         resValue("string", "app_name", appName)
         buildConfigField("String", "APP_NAME", "\"$appName\"")
         buildConfigField("String", "PUBLISHER", "\"${value("PUBLISHER")}\"")
+        buildConfigField("String", "WEBSITE", "\"${value("WEBSITE")}\"")
     }
 
     buildFeatures {
@@ -47,6 +48,18 @@ android {
             keyAlias = "test"
             keyPassword = "test-builds-only"
         }
+        // Our own release key (plan 8.8): only when the build is given it (GitHub secrets,
+        // written to a file by builds.yml). Never in this repository. Without it: the test key.
+        val releaseStore = System.getenv("RELEASE_KEYSTORE")?.let { file(it) }?.takeIf { it.isFile }
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = releaseStore
+                storeType = "pkcs12"
+                storePassword = System.getenv("RELEASE_KEY_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS") ?: "release"
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -54,7 +67,9 @@ android {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("testBuilds")
+            val ownKey = signingConfigs.findByName("release")
+            signingConfig = ownKey ?: signingConfigs.getByName("testBuilds")
+            println(if (ownKey != null) "Signing with our own release key" else "Signing with the test key (no release key given)")
         }
     }
 

@@ -40,6 +40,9 @@ fun PairScreen(
     third: String? = null,
     onThird: () -> Unit = {},
     icon: String = "mark",
+    /** A quiet link under the words: "No Wi-Fi? Use a USB cable" (plan 6.91). */
+    link: String? = null,
+    onLink: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6)) {
         BasicText(name, style = TextRole.muted)
@@ -61,6 +64,13 @@ fun PairScreen(
             modifier = Modifier.padding(top = Space.x3),
             style = TextRole.mutedL.copy(lineHeight = 24.sp),
         )
+        if (link != null) {
+            BasicText(
+                t(link),
+                modifier = Modifier.padding(top = Space.x2).heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onLink).padding(vertical = Space.x2),
+                style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.link, fontSize = Type.body, fontWeight = FontWeight.Medium),
+            )
+        }
         Spacer(Modifier.weight(1f))
         Column(verticalArrangement = Arrangement.spacedBy(Space.x3)) {
             if (action != null) Button(action, Midnight.accent, Midnight.onAccent, onAction)

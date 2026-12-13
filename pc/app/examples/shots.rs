@@ -604,7 +604,11 @@ fn main() {
     let mut own = engine.snapshot();
     std::sync::Arc::make_mut(&mut own.settings).accent = "custom".into();
     std::sync::Arc::make_mut(&mut own.settings).accent_hue = 215;
+    camera.window.set_page("settings".into());
     camera.shoot("settings-own-colour", &own, 1280, 1300);
+    camera.window.set_show_own_colour(true);
+    camera.shoot("settings-own-colour", &own, 1280, 1300);
+    camera.window.set_show_own_colour(false);
     // The biggest text size: nothing clips (plan 4.17)
     let mut big = engine.snapshot();
     std::sync::Arc::make_mut(&mut big.settings).text_size = 120;

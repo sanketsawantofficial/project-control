@@ -67,3 +67,36 @@ private fun TourButton(words: String, main: Boolean, onClick: () -> Unit) {
             .padding(horizontal = Space.x4, vertical = Space.x3),
     )
 }
+
+/**
+ * What's new, once after an update (plan 6.94): the version this phone last opened, when it
+ * differs from this one; null on a first start or when it's the same. A phone already
+ * paired but with no version kept came from a build before this one: an update, from a
+ * version not known (""), like the PC does with a deck already there.
+ */
+fun updatedFrom(seen: String?, now: String, paired: Boolean = false): String? = when {
+    seen == null -> if (paired) "" else null
+    seen.isBlank() || seen == now -> null
+    else -> seen
+}
+
+/** The Updated card, once after an update and never while live: a link to what changed, and Close. */
+@Composable
+fun UpdatedCard(version: String, onWhatsNew: () -> Unit, onClose: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = Space.x2)
+            .background(Midnight.surface2, Shapes.m)
+            .border(1.dp, Midnight.accent, Shapes.m)
+            .padding(Space.x3),
+        verticalArrangement = Arrangement.spacedBy(Space.x2),
+    ) {
+        BasicText(t("Updated") + "  ·  $version", style = TextRole.heading)
+        BasicText(t("See what changed in this version on the website."), style = TextRole.muted)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.x2, Alignment.End)) {
+            TourButton(t("Close"), false, onClose)
+            TourButton(t("What's new"), true, onWhatsNew)
+        }
+    }
+}

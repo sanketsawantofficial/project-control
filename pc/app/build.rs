@@ -1,7 +1,12 @@
 use std::{fs, path::Path};
 
 fn main() {
-    slint_build::compile("ui/app.slint").expect("the window's .slint file compiles");
+    // Debug builds carry the element names the walk-through tests find buttons by (plan
+    // 8.11); the release build the owner downloads stays without them
+    let debug = std::env::var("PROFILE").as_deref() == Ok("debug");
+    let config = slint_build::CompilerConfiguration::new().with_debug_info(debug);
+    slint_build::compile_with_config("ui/app.slint", config)
+        .expect("the window's .slint file compiles");
     gallery();
     // The KreZ mark (plan 4.12) as the exe's icon: Explorer, the taskbar and the tray
     // (tray.rs loads resource 1), with the product's name and version from product.toml

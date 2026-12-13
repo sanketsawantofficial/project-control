@@ -983,6 +983,22 @@ async fn a_phone_sees_the_board_and_plays_a_sound_into_obs() {
     r.ask(json!({"type": "sound_stop"})).await;
     r.settle().await;
     assert_eq!(r.hub.state_message()["nowPlaying"], Value::Null);
+    // A second tap on the playing sound stops it (plan 5.17)
+    tokio::time::sleep(std::time::Duration::from_millis(
+        deck_core::sounds::SHORT_WAIT_MS + 50,
+    ))
+    .await;
+    r.ask(json!({"type": "sound", "sound": horn.id})).await;
+    r.settle().await;
+    assert!(r.hub.state_message()["nowPlaying"].is_object());
+    tokio::time::sleep(std::time::Duration::from_millis(
+        deck_core::sounds::SHORT_WAIT_MS + 50,
+    ))
+    .await;
+    let (stop, _) = r.ask(json!({"type": "sound", "sound": horn.id})).await;
+    assert_eq!(stop["toast"], json!("Stopped Horn"));
+    r.settle().await;
+    assert_eq!(r.hub.state_message()["nowPlaying"], Value::Null);
     let (gone, _) = r.ask(json!({"type": "sound", "sound": "nope"})).await;
     assert_eq!(gone["ok"], json!(false));
 }
@@ -2353,4 +2369,16 @@ async fn the_last_stream_ending_ends_the_recap() {
     let last = ended.last().expect("the recap ends");
     assert_eq!(last.started, 1_800_000_000);
     assert!(last.ended.is_some());
+}
+
+#[test]
+fn our_own_tones_are_short_wav_files() {
+    use deck_core::tones::{wav, Tone};
+    for tone in [Tone::Panic, Tone::Press] {
+        let file = wav(tone);
+        assert_eq!(&file[..4], b"RIFF");
+        assert_eq!(&file[8..16], b"WAVEfmt ");
+        assert!(file.len() < 20_000, "short: {} bytes", file.len());
+    }
+    assert!(wav(Tone::Panic).len() > wav(Tone::Press).len());
 }
