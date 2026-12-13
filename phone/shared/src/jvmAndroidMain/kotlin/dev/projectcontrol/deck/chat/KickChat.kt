@@ -3,6 +3,9 @@
 package dev.projectcontrol.deck.chat
 
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -24,10 +27,13 @@ class KickChat(
     private val socketUrl: String? = null,
     private val channelPage: String = KICK_CHANNEL_PAGE,
     private val realtime: String = KICK_REALTIME,
+    /** A plain-words note when Kick's pages no longer read as expected; null once chat flows. */
+    private val onTrouble: (String?) -> Unit = {},
 ) {
     private val client = OkHttpClient.Builder().readTimeout(0, TimeUnit.SECONDS).build()
     @Volatile private var socket: WebSocket? = null
     @Volatile private var wanted = true
+    private val work = chatWork()
     @Volatile private var room: Long? = null
     @Volatile private var channelId: Long? = null
     /** The chat server to use; asked of Kick again after Kick turns the phone away. */
@@ -35,7 +41,7 @@ class KickChat(
     private val clientId = java.util.UUID.randomUUID().toString()
 
     fun start() {
-        Thread({ connect() }, "kick-chat").apply { isDaemon = true }.start()
+        work.launch { connect() }
     }
 
     private fun connect() {
@@ -47,6 +53,8 @@ class KickChat(
             }.getOrNull()
             room = page?.let(::kickRoom)
             channelId = page?.let(::kickChannelId)
+            // Plan 5.25: Kick turned the phone away, or its page no longer says where chat is
+            if (room == null) onTrouble(if (page == null) KICK_TURNED_AWAY else KICK_CHANGED)
         }
         val room = room ?: return again(60_000)
         val address = socketUrl ?: server ?: askServer().also { server = it }
@@ -64,7 +72,7 @@ class KickChat(
                         server = null
                         webSocket.close(1000, null)
                     }
-                    KICK_MESSAGE -> parseKick(data)?.let(onLine)
+                    KICK_MESSAGE -> parseKick(data)?.let { onTrouble(null); onLine(it) }
                 }
             }
 
@@ -90,11 +98,15 @@ class KickChat(
 
     private fun again(ms: Long) {
         if (!wanted) return
-        Thread { Thread.sleep(ms); connect() }.apply { isDaemon = true }.start()
+        work.launch {
+            delay(ms)
+            connect()
+        }
     }
 
     fun stop() {
         wanted = false
+        work.cancel()
         socket?.close(1000, null)
         client.dispatcher.executorService.shutdown()
     }

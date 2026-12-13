@@ -122,6 +122,10 @@ class PhoneController(
         private set
     private var readers: List<() -> Unit> = emptyList()
 
+    /** Each chat source that has stopped working, with its plain-words note (plan 5.25). */
+    var chatTrouble: Map<String, String> by mutableStateOf(emptyMap())
+        private set
+
     /** Chat pinned and hidden on this phone only; both clear when the stream ends. */
     var chatPinned: dev.projectcontrol.deck.chat.ChatLine? by mutableStateOf(null)
         private set
@@ -151,18 +155,22 @@ class PhoneController(
         readers.forEach { it() }
         following = wanted
         chat = emptyList()
+        chatTrouble = emptyMap()
         val add: (dev.projectcontrol.deck.chat.ChatLine) -> Unit = { line -> main.post { chat = (chat + line).takeLast(100) } }
+        fun trouble(source: String): (String?) -> Unit = { note ->
+            main.post { chatTrouble = if (note == null) chatTrouble - source else chatTrouble + (source to note) }
+        }
         val started = mutableListOf<() -> Unit>()
         twitch?.let { channel ->
-            val reader = dev.projectcontrol.deck.chat.TwitchChat(channel, add).also { it.start() }
+            val reader = dev.projectcontrol.deck.chat.TwitchChat(channel, add, trouble("twitch")).also { it.start() }
             started += reader::stop
         }
         youtube?.let { dev.projectcontrol.deck.chat.youtubeTarget(it) }?.let { target ->
-            val reader = dev.projectcontrol.deck.chat.YouTubeChat(target, add).also { it.start() }
+            val reader = dev.projectcontrol.deck.chat.YouTubeChat(target, add, onTrouble = trouble("youtube")).also { it.start() }
             started += reader::stop
         }
         kick?.let { channel ->
-            val reader = dev.projectcontrol.deck.chat.KickChat(channel, add).also { it.start() }
+            val reader = dev.projectcontrol.deck.chat.KickChat(channel, add, onTrouble = trouble("kick")).also { it.start() }
             started += reader::stop
         }
         readers = started
