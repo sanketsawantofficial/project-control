@@ -1349,6 +1349,8 @@ export component AppWindow inherits Window {
     callback open-guide();
     // Opens a page of the website from About (plan 6.82)
     callback open-site(string);
+    // Settings › Look opens with Your own colour's pop-up (the app's pictures only)
+    in property <bool> show-own-colour;
     // The version this PC had before an update, shown once (plan 6.94); empty otherwise
     in-out property <string> updated;
     // The key panel (plan 6.63): Save keeps Edit deck open; Cancel puts the key back
@@ -1991,6 +1993,7 @@ export component AppWindow inherits Window {
                 }
             }
             if root.page == "settings": SettingsScreen {
+                show-own-colour: root.show-own-colour;
                 more <=> root.settings-more;
                 category <=> root.settings-category;
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
