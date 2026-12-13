@@ -1328,6 +1328,7 @@ export component AppWindow inherits Window {
     callback move-tab(int, int);
     callback move-deck(int, int);
     callback add-auto-app(string);
+    callback look-running();
     callback remove-auto-app(int);
     callback toggle-tab(string);
     callback add-line(int);
@@ -1889,6 +1890,7 @@ export component AppWindow inherits Window {
                 move-tab(index, by) => { root.move-tab(index, by); }
                 move-deck(index, by) => { root.move-deck(index, by); }
                 add-auto-app(text) => { root.add-auto-app(text); }
+                look-running => { root.look-running(); }
                 remove-auto-app(index) => { root.remove-auto-app(index); }
                 toggle-tab(name) => { root.toggle-tab(name); }
                 add-line(index) => { root.add-line(index); }

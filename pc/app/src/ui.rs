@@ -684,6 +684,18 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 .collect(),
         ),
         auto_app_list: model(profile.apps.iter().map(|app| app.as_str().into()).collect()),
+        running_apps: model(
+            view.running
+                .iter()
+                .filter(|name| {
+                    !profile
+                        .apps
+                        .iter()
+                        .any(|app| app.eq_ignore_ascii_case(name))
+                })
+                .map(|name| name.as_str().into())
+                .collect(),
+        ),
         auto_days: profile
             .hours
             .as_ref()
@@ -767,6 +779,11 @@ fn redraw_deck(window: &AppWindow, whole: bool) {
         now.keys = next.keys;
         now.changed = next.changed;
         now.problems = next.problems;
+        // The programs list is no box being typed in: a program added or taken off shows
+        // at once (it stayed as it was until the panel closed), and the open programs come
+        // a moment after "Comes up by itself" opens
+        now.auto_app_list = next.auto_app_list;
+        now.running_apps = next.running_apps;
         window.set_deck(now);
     }
 }
@@ -3692,6 +3709,8 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             edit(&window, false, |editor| editor.set_apps(&text));
         }
     });
+    let doing = engine.clone();
+    window.on_look_running(move || doing.fetch_running());
     // One program more, or one fewer (plan 6.64)
     let weak = window.as_weak();
     window.on_add_auto_app(move |text| {
