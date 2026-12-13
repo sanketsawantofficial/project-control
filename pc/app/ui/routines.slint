@@ -449,30 +449,52 @@ export component RoutinesScreen inherits Rectangle {
                             }
                         }
                     }
-                    if root.model.draft.open: RoutineEditorCard {
-                        draft: root.model.draft;
-                        whens: root.model.whens;
-                        days: root.model.days;
-                        library-words: root.library-words;
-                        name(text) => { root.name(text); }
-                        when(value) => { root.when(value); }
-                        time(text) => { root.time(text); }
-                        days-picked(value) => { root.days-picked(value); }
-                        app(text) => { root.app(text); }
-                        waits(on) => { root.waits(on); }
-                        add-step(value) => { root.add-step(value); }
-                        pick-step(index) => { root.pick-step(index); }
-                        move-step(by) => { root.move-step(by); }
-                        move-step-to(from, to) => { root.move-step-to(from, to); }
-                        remove-step => { root.remove-step(); }
-                        field(name, value) => { root.field(name, value); }
-                        browse(name) => { root.browse(name); }
-                        save => { root.save(); }
-                        cancel => { root.cancel(); }
-                        delete => { root.delete(); }
+                    // While a routine is open its editor stands beside the list, where it
+                    // shows without scrolling, and Recent runs moves under the list (plan 6.100)
+                    if root.model.draft.open: Card {
+                        VerticalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            CardTitle {
+                                text: "Recent runs";
+                            }
+                            if root.model.runs.length == 0: Hint {
+                                text: "Nothing ran yet. Each run shows here: what started it and how it went.";
+                                wrap: word-wrap;
+                            }
+                            for run in root.model.runs: RunLine {
+                                run: run;
+                            }
+                            Caption {
+                                text: "Kept until the app quits.";
+                            }
+                        }
                     }
                 }
-                Card {
+                if root.model.draft.open: RoutineEditorCard {
+                    horizontal-stretch: 3;
+                    draft: root.model.draft;
+                    whens: root.model.whens;
+                    days: root.model.days;
+                    library-words: root.library-words;
+                    name(text) => { root.name(text); }
+                    when(value) => { root.when(value); }
+                    time(text) => { root.time(text); }
+                    days-picked(value) => { root.days-picked(value); }
+                    app(text) => { root.app(text); }
+                    waits(on) => { root.waits(on); }
+                    add-step(value) => { root.add-step(value); }
+                    pick-step(index) => { root.pick-step(index); }
+                    move-step(by) => { root.move-step(by); }
+                    move-step-to(from, to) => { root.move-step-to(from, to); }
+                    remove-step => { root.remove-step(); }
+                    field(name, value) => { root.field(name, value); }
+                    browse(name) => { root.browse(name); }
+                    save => { root.save(); }
+                    cancel => { root.cancel(); }
+                    delete => { root.delete(); }
+                }
+                if !root.model.draft.open: Card {
                     horizontal-stretch: 2;
                     VerticalLayout {
                         spacing: Theme.space-2;
