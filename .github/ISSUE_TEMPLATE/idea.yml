@@ -1,0 +1,12 @@
+# The second choice under "New issue": an idea, in a few plain boxes.
+name: An idea
+description: Something that would make the app easier or better
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: What you were trying to do, and what would make it easier.
+    validations:
+      required: true

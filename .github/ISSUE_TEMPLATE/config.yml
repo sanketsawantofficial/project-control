@@ -1,0 +1,6 @@
+# Only the two forms, and a private way to report a security problem (SECURITY.md).
+blank_issues_enabled: false
+contact_links:
+  - name: A security problem
+    url: https://github.com/sanketsawantofficial/project-control/security/advisories/new
+    about: Please report these privately, not in a public issue.
