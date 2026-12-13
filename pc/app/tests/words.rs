@@ -661,7 +661,7 @@ fn after_the_stream_says_what_a_stream_kept() {
     assert!(!after.empty && !after.live);
     assert_eq!(
         after.title,
-        "Today, 9:30 PM to 11:44 PM · kept on this PC only"
+        "After the stream: Today, 9:30 PM to 11:44 PM · kept on this PC only"
     );
     assert_eq!(
         after.chips,
@@ -696,6 +696,26 @@ fn after_the_stream_says_what_a_stream_kept() {
     assert_eq!(
         words::home(&running, now).last_stream,
         "9:30 PM · 2:14:08 · 1 clip, 2 marks"
+    );
+}
+
+#[test]
+fn a_stream_still_live_is_this_stream() {
+    use deck_core::recap::Recap;
+    let now = Local.with_ymd_and_hms(2026, 12, 4, 23, 50, 0).unwrap();
+    let started = Local
+        .with_ymd_and_hms(2026, 12, 4, 21, 30, 0)
+        .unwrap()
+        .timestamp();
+    let view = View {
+        recaps: vec![Recap::new(started)],
+        ..View::default()
+    };
+    let after = words::after(&view, 0, now);
+    assert!(after.live);
+    assert_eq!(
+        after.title,
+        "This stream: Today, 9:30 PM, live now · kept on this PC only"
     );
 }
 
