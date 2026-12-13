@@ -210,23 +210,40 @@ p{margin:6px 0;color:#a9aab8;overflow-wrap:anywhere}
 #tally:empty,#guard:empty{display:none}
 #guard{margin:0 0 10px;padding:10px;border-radius:10px;background:#3b1d22;color:#ffd7d9;font-weight:600;overflow-wrap:anywhere}
 small{display:block;margin-top:10px;color:#7d7e8c}
+button svg{width:18px;height:18px;vertical-align:-3px;margin-right:6px}
+.state{display:flex;align-items:center;gap:8px}
+.state:empty{display:none}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:#7d7e8c}
+.ok .dot{background:#3dd68c}.off .dot{background:#7d7e8c}.wait .dot{background:#ffb224}.bad .dot{background:#e5484d}
 </style></head><body>
 <div id="guard" role="alert"></div>
 <div id="tally" role="status"></div>
-<button id="panic">Panic: hide the stream</button>
+<button id="panic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-3 4M6.6 6.6A13 13 0 0 0 2 12c1 2.5 5 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Panic: hide the stream</button>
 <button id="undo" hidden>Undo</button>
-<p id="obs">Connecting…</p><p id="mic"></p><p id="toast" role="status"></p>
+<p id="obs" class="state wait"><span class="dot"></span><span id="obs-words">Connecting…</span></p>
+<p id="mic" class="state"></p><p id="toast" role="status"></p>
 <small>{panic} runs Panic from any app.</small>
 <script>
 const key = new URLSearchParams(location.search).get("k") || "";
 const $ = (id) => document.getElementById(id);
 let socket;
+function obs(state, words) { $("obs").className = "state " + state; $("obs-words").textContent = words; }
 function connect() {
   socket = new WebSocket(`ws://${location.host}/panel/live?k=${encodeURIComponent(key)}`);
   socket.onmessage = (event) => {
     const s = JSON.parse(event.data);
-    $("obs").textContent = s.obs ? "OBS Studio connected" : "OBS Studio is closed";
-    $("mic").textContent = s.mic === "muted" ? "Mic: muted" : s.mic === "on" ? "Mic: on" : "";
+    // Each state with a dot of its own colour, so it reads at a glance (plan 6.100)
+    obs(s.obs ? "ok" : "off", s.obs ? "OBS Studio connected" : "OBS Studio is closed");
+    const mic = s.mic === "muted" ? ["bad", "Mic muted"] : s.mic === "on" ? ["ok", "Mic on"] : null;
+    $("mic").className = "state " + (mic ? mic[0] : "");
+    $("mic").innerHTML = "";
+    if (mic) {
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      const words = document.createElement("span");
+      words.textContent = mic[1];
+      $("mic").append(dot, words);
+    }
     $("undo").hidden = !s.canUndo;
     $("toast").textContent = s.toast || "";
     // On air only while OBS says the stream is live; otherwise the scene OBS shows
@@ -234,7 +251,7 @@ function connect() {
     $("tally").className = s.obs && s.live ? "live" : "";
     $("guard").textContent = s.guard || "";
   };
-  socket.onclose = () => { $("obs").textContent = "The app isn't running. Trying again…"; setTimeout(connect, 2000); };
+  socket.onclose = () => { obs("wait", "The app isn't running. Trying again…"); setTimeout(connect, 2000); };
 }
 $("panic").onclick = () => socket && socket.readyState === 1 && socket.send('{"type":"panic"}');
 $("undo").onclick = () => socket && socket.readyState === 1 && socket.send('{"type":"undo"}');
