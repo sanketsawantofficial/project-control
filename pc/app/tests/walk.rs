@@ -8,7 +8,8 @@ use std::time::Duration;
 
 use deck_app::{ui, Engine, ObsChoice, Options};
 use deck_core::laptop::FakeLaptop;
-use deck_link::Timing;
+use deck_link::server::local_address;
+use deck_link::{StandInPhone, Timing};
 use deck_obs::FakeObs;
 use i_slint_backend_testing::{ElementHandle, ElementRoot};
 use slint::ComponentHandle;
@@ -154,6 +155,57 @@ fn a_person_walks_through_the_window() {
             .and_then(|last| last["keys"].as_array())
             .map(Vec::len)
             == Some(6)
+    });
+
+    // Panic's own panel: Add a step adds a step to Panic, and it reaches the file
+    press(&window, "Deck");
+    press(
+        &window,
+        "Panic: hides the stream. Open to change what it does",
+    );
+    let kind = deck_app::setup::panic_kinds()
+        .into_iter()
+        .zip(deck_app::setup::panic_kind_needs())
+        .find(|(_, needs)| needs.is_empty())
+        .map(|(kind, _)| kind)
+        .expect("a Panic step that needs no scene or source");
+    let before = saved_when(&folder, "the deck file", |_| true)["panic"]
+        .as_array()
+        .map_or(0, Vec::len);
+    press(&window, "Pick what Panic should do");
+    press(&window, &kind);
+    press(&window, "Add step");
+    saved_when(&folder, "Panic's new step", |saved| {
+        saved["panic"].as_array().map(Vec::len) == Some(before + 1)
+    });
+
+    // Pair a phone without the camera: the PC asks, and Yes pairs it
+    press(&window, "Phones");
+    press(&window, "Add a phone");
+    let view = engine.snapshot();
+    let address = local_address(view.link.port);
+    let fingerprint = view.link.fingerprint.clone();
+    let asking = runtime.spawn(async move {
+        let mut phone = StandInPhone::connect(address, &fingerprint, false)
+            .await
+            .unwrap();
+        phone.pair_with_numbers("Old tablet").await.unwrap();
+        phone.next().await
+    });
+    until("the PC to ask about Old tablet", || {
+        engine.snapshot().asking.is_some().then_some(())
+    });
+    settle(&window, &engine);
+    press(&window, "Yes, pair it");
+    let paired = runtime.block_on(asking).unwrap().expect("the PC answered");
+    assert_eq!(paired["type"], "paired", "{paired}");
+    until("Old tablet in the phone list", || {
+        engine
+            .snapshot()
+            .phones
+            .iter()
+            .any(|phone| phone.name == "Old tablet")
+            .then_some(())
     });
 
     engine.stop();
