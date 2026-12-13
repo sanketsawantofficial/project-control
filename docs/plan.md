@@ -550,3 +550,4 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | Website hero: the laptop on top and the phone sideways, the text below; a parallax effect | 3.7 |
 | 12 Dec | Your own colour: open it in a pop-up from the last accent dot, not spread on the Look page | 4.31 |
 | 12 Dec | While live, sending speed and dropped frames differ for each stream: show them per stream | 6.68 |
+| 13 Dec | Website hero: the phone bigger and centred under the laptop, sideways; the big title overlapping the devices (H1 over them, not below); parallax kept | 3.7 |

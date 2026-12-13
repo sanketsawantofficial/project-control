@@ -1,0 +1,248 @@
+//! Layout check (plan 6.98): the Deck page at the window widths people have, from a small
+//! laptop to a big monitor. No key may sit under the phone's bar, and no key may be cut
+//! off by the window's edge. One test: the window's platform can be set once per run.
+
+use std::cell::Cell;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Duration;
+
+use deck_app::{ui, Engine, ObsChoice, Options};
+use deck_core::deck::{Action, Key, Page, Profile, Settings};
+use deck_core::laptop::FakeLaptop;
+use deck_link::Timing;
+use deck_obs::FakeObs;
+use i_slint_backend_testing::{ElementHandle, ElementRoot};
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Platform, WindowAdapter};
+use slint::{ComponentHandle, PhysicalSize, PlatformError};
+
+/// The same window as the app's pictures: drawn by the software renderer, no screen.
+/// The overlap at 1920 only showed in a real drawing, not in the testing backend's.
+struct Headless {
+    window: Rc<MinimalSoftwareWindow>,
+    clock: Rc<Cell<Duration>>,
+}
+
+impl Platform for Headless {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(self.window.clone())
+    }
+    fn duration_since_start(&self) -> Duration {
+        self.clock.get()
+    }
+}
+
+thread_local! {
+    static SCREEN: std::cell::RefCell<Option<(Rc<MinimalSoftwareWindow>, Rc<Cell<Duration>>)>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Resize as a person does, then draw a frame, as the screen would.
+fn resize(window: &ui::AppWindow, width: f32, height: f32) {
+    SCREEN.with(|screen| {
+        let screen = screen.borrow();
+        let (adapter, clock) = screen.as_ref().unwrap();
+        adapter.set_size(PhysicalSize::new(width as u32, height as u32));
+        let _ = window.window().take_snapshot();
+        clock.set(clock.get() + Duration::from_secs(1));
+        slint::platform::update_timers_and_animations();
+    });
+}
+
+/// Widths to check: 1280 and 1366 laptops, 1536 (1920 at 125%), 1920 and 2560 monitors.
+const SIZES: [(f32, f32); 5] = [
+    (1280.0, 800.0),
+    (1366.0, 768.0),
+    (1536.0, 864.0),
+    (1920.0, 1080.0),
+    (2560.0, 1440.0),
+];
+
+struct Box2 {
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+}
+
+fn rect(e: &ElementHandle) -> Box2 {
+    let p = e.absolute_position();
+    let s = e.size();
+    Box2 {
+        x: p.x,
+        y: p.y,
+        w: s.width,
+        h: s.height,
+    }
+}
+
+fn overlaps(a: &Box2, b: &Box2) -> bool {
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+}
+
+fn settle(window: &ui::AppWindow, engine: &Engine) {
+    for _ in 0..4 {
+        std::thread::sleep(Duration::from_millis(60));
+        ui::show(window, &engine.snapshot());
+        let _ = window.window().take_snapshot();
+        SCREEN.with(|screen| {
+            let screen = screen.borrow();
+            let clock = &screen.as_ref().unwrap().1;
+            clock.set(clock.get() + Duration::from_millis(400));
+        });
+        slint::platform::update_timers_and_animations();
+    }
+}
+
+fn press(window: &ui::AppWindow, label: &str) {
+    let found: Vec<ElementHandle> = ElementHandle::find_by_accessible_label(window, label)
+        .filter(|e| e.size().width > 0.0 && e.computed_opacity() > 0.0)
+        .collect();
+    found
+        .first()
+        .unwrap_or_else(|| panic!("nothing on screen says \"{label}\""))
+        .invoke_accessible_default_action();
+}
+
+/// What is wrong with the Deck page at this size, if anything.
+fn faults(window: &ui::AppWindow, width: f32, height: f32) -> Vec<String> {
+    let mut found = Vec::new();
+    let bar: Vec<Box2> = window
+        .root_element()
+        .query_descendants()
+        .find_all()
+        .iter()
+        .filter(|e| {
+            e.accessible_label().is_some_and(|l| {
+                l.ends_with("on the phone's bar") || l.starts_with("Panic: hides the stream")
+            }) && e.size().width > 0.0
+        })
+        .map(rect)
+        .collect();
+    if bar.is_empty() {
+        found.push("the phone's bar isn't on the page".into());
+    }
+    let keys: Vec<(String, Box2)> = window
+        .root_element()
+        .query_descendants()
+        .find_all()
+        .iter()
+        .filter(|e| {
+            e.accessible_role()
+                .is_some_and(|r| format!("{r:?}") == "Button")
+        })
+        .filter(|e| e.size().width >= 100.0 && e.size().height >= 100.0)
+        .filter(|e| e.computed_opacity() > 0.0)
+        .map(|e| {
+            (
+                e.accessible_label().unwrap_or_default().to_string(),
+                rect(e),
+            )
+        })
+        .collect();
+    if keys.is_empty() {
+        found.push("no keys on the page".into());
+    }
+    for (name, k) in &keys {
+        if bar.iter().any(|b| overlaps(k, b)) {
+            found.push(format!("key \"{name}\" sits under the phone's bar"));
+        }
+        if k.x + k.w > width + 0.5 {
+            found.push(format!("key \"{name}\" is cut off on the right"));
+        }
+    }
+    let _ = height;
+    found
+}
+
+#[test]
+fn the_deck_page_fits_every_width() {
+    let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    let clock = Rc::new(Cell::new(Duration::ZERO));
+    slint::platform::set_platform(Box::new(Headless {
+        window: adapter.clone(),
+        clock: clock.clone(),
+    }))
+    .unwrap();
+    SCREEN.with(|screen| *screen.borrow_mut() = Some((adapter, clock)));
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let fake = runtime.block_on(FakeObs::start()).unwrap();
+    let folder = std::env::temp_dir().join(format!("deck-layout-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("pc")).unwrap();
+    // Twelve keys: two or more rows at every width, so a bar over the second row shows
+    let keys = (1..=12)
+        .map(|n| {
+            let name = format!("Scene {n}");
+            Key::new(&name, Action::new("scene", &[("name", &name)]))
+        })
+        .collect();
+    let settings = Settings {
+        profiles: vec![Profile::new("Streaming", vec![Page::new("Main", keys)])],
+        welcomed: true,
+        seen_tips: deck_app::tips::TIPS
+            .iter()
+            .map(|tip| tip.0.to_string())
+            .collect(),
+        ..Settings::default()
+    };
+    deck_core::store::save(
+        &folder.join("pc").join(deck_core::store::DECK_FILE),
+        &settings,
+    )
+    .unwrap();
+    let options = Options {
+        folder: folder.join("pc"),
+        obs: ObsChoice::At {
+            url: fake.url(),
+            password: None,
+        },
+        port: Some(0),
+        laptop: Arc::new(FakeLaptop::new()),
+        pc_name: "Streaming PC".into(),
+        timing: Timing::default(),
+        retry: Duration::from_millis(50),
+        stats_every: Duration::from_millis(100),
+        announce: false,
+    };
+    let engine = runtime.block_on(Engine::start(options)).unwrap();
+    let _inside = runtime.enter();
+    let window = ui::window().unwrap();
+    ui::connect(&window, &engine);
+    window.show().unwrap();
+    resize(&window, 1280.0, 800.0);
+    settle(&window, &engine);
+    press(&window, "Deck");
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "deck");
+
+    let mut all = Vec::new();
+    for (width, height) in SIZES {
+        // Straight to this size, then back from the phone views, as a person switches
+        resize(&window, width, height);
+        settle(&window, &engine);
+        for fault in faults(&window, width, height) {
+            all.push(format!("{width} × {height}: {fault}"));
+        }
+        resize(&window, 960.0, 600.0);
+        settle(&window, &engine);
+        window.set_deck_phone_view(true);
+        resize(&window, 1280.0, 900.0);
+        settle(&window, &engine);
+        window.set_deck_sideways(true);
+        settle(&window, &engine);
+        window.set_deck_sideways(false);
+        window.set_deck_phone_view(false);
+        resize(&window, width, height);
+        settle(&window, &engine);
+        for fault in faults(&window, width, height) {
+            all.push(format!("{width} × {height}, after the phone view: {fault}"));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+    assert!(
+        all.is_empty(),
+        "the Deck page doesn't fit:\n{}",
+        all.join("\n")
+    );
+}
