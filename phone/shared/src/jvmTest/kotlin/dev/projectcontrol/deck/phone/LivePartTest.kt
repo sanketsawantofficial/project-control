@@ -1,0 +1,84 @@
+package dev.projectcontrol.deck.phone
+
+import dev.projectcontrol.deck.ui.GoLive
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Going live and Panic on the phone (plan 5.23). */
+class LivePartTest {
+    private val pace = FakePace()
+    private val link = FakeLink()
+    private val keep = MemoryKeep()
+    private val part = LivePart(outboxOn(link), pace, keep)
+
+    @Test
+    fun theCountdownAsksObsOnlyAtZeroAndCancelTakesNothingBack() {
+        part.chooseCountdown(3)
+        assertEquals(3, keep.countdown)
+        part.goLiveAnyway()
+        assertEquals(GoLive.Counting(3), part.goLive)
+        pace.advance(2000)
+        assertEquals(GoLive.Counting(1), part.goLive)
+        assertEquals(emptyList(), link.types())
+        part.cancelCountdown()
+        pace.advance(5000)
+        assertEquals(GoLive.Checking, part.goLive)
+        assertEquals(emptyList(), link.types())
+        part.goLiveAnyway()
+        pace.advance(3000)
+        assertEquals(GoLive.Starting, part.goLive)
+        assertEquals(listOf("go_live"), link.types())
+    }
+
+    @Test
+    fun theCheckOpensWithWhatStillStandsAndClosesOnceOnAir() {
+        val ack = Json.parseToJsonElement(
+            """{"type":"ack","check":[{"id":"obs","ok":"true","words":"OBS is open"},{"id":"mic","ok":"false","words":"Your mic is muted","fix":"unmute","fixWords":"Unmute"}],"passed":["OBS is open"]}""",
+        ).jsonObject
+        part.heardCheck(ack)
+        assertTrue(part.checkOpen)
+        assertEquals(listOf("mic"), part.check.map { it.id })
+        assertEquals(listOf("OBS is open"), part.passed)
+        part.goLiveAnyway()
+        part.heardState(JsonObject(mapOf("live" to JsonPrimitive(true), "obs" to JsonPrimitive("connected"))))
+        assertFalse(part.checkOpen)
+    }
+
+    @Test
+    fun panicsSheetShowsWhatItHidAndBringsBackOne() {
+        part.panicTapped()
+        assertTrue(part.panicOpen)
+        assertNull(part.panicItems)
+        val items = JsonArray(
+            listOf(
+                JsonObject(mapOf("item" to JsonPrimitive(1), "words" to JsonPrimitive("Mic muted"), "ok" to JsonPrimitive(true))),
+            ),
+        )
+        val outbox = Outbox().also { it.link = link.send }
+        val live = LivePart(outbox, pace, keep)
+        live.panic()
+        outbox.ack(link.ack("ok" to true, "items" to items))
+        assertEquals(1, live.panicItems?.size)
+        live.bringBack(1)
+        outbox.ack(link.ack("ok" to true))
+        assertTrue(live.panicItems!!.single().back)
+        live.linkGone()
+        assertFalse(live.panicOpen)
+    }
+
+    @Test
+    fun panicAsksFirstOnlyWhenThePcSaysSo() {
+        part.panicAskFirst = true
+        part.panicTapped()
+        assertTrue(part.askingPanic)
+        assertEquals(emptyList(), link.types())
+    }
+}

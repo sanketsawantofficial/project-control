@@ -1,0 +1,14 @@
+// The phone app's screens before the deck: pairing, reaching the PC, and its problems.
+package dev.projectcontrol.deck
+
+sealed interface Screen {
+    data object Unpaired : Screen
+    /** Skip for now: an example deck before pairing. */
+    data object Sample : Screen
+    data class Reaching(val pcName: String) : Screen
+    data class Problem(val words: String, val canRetry: Boolean) : Screen
+    data object Live : Screen
+    data object Looking : Screen
+    data class Choosing(val pcs: List<FoundPc>) : Screen
+    data class Code(val digits: String, val pcName: String) : Screen
+}

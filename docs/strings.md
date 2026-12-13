@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-665 on the PC, 319 on the phone (each with its Hindi), 0 flagged.
+665 on the PC, 323 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -947,6 +947,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Reaching &#123;pc}… | &#123;pc} से जुड़ रहे हैं… |  |
 | This takes a moment. | इसमें थोड़ा समय लगता है। |  |
 | Not connected | जुड़ा नहीं |  |
+| YouTube chat stopped: the site changed | YouTube चैट रुक गई: साइट बदल गई |  |
+| Kick chat stopped: the site changed | Kick चैट रुक गई: साइट बदल गई |  |
+| Kick chat stopped: Kick isn't letting the phone in | Kick चैट रुक गई: Kick फ़ोन को अंदर नहीं आने दे रहा |  |
+| Twitch chat stopped: the phone can't reach Twitch | Twitch चैट रुक गई: फ़ोन Twitch तक नहीं पहुँच पा रहा |  |
 | Check these: | ये देखें: |  |
 | Your phone and PC are on the same Wi-Fi | फ़ोन और PC एक ही Wi-Fi पर हों |  |
 | &#123;app} is open on the PC | PC पर &#123;app} खुला हो |  |

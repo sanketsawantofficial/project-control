@@ -32,7 +32,7 @@ class DeckWidget : AppWidgetProvider() {
         }
         val phone = context.deck.phone
         phone.quick(what) { words ->
-            if (words.isNotBlank()) Toast.makeText(context, translate(words, phone.language), Toast.LENGTH_SHORT).show()
+            if (words.isNotBlank()) Toast.makeText(context, translate(words, phone.choices.language), Toast.LENGTH_SHORT).show()
         }
         refresh(context) // a stale picture from a closed app goes at once
     }
@@ -50,8 +50,8 @@ class DeckWidget : AppWidgetProvider() {
 
         private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val phone = context.deck.phone
-            val look = widgetLook(phone.connected, phone.state, phone.alerts.values.firstOrNull())
-            val language = phone.language
+            val look = widgetLook(phone.connected, phone.deckPart.state, phone.deckPart.alerts.values.firstOrNull())
+            val language = phone.choices.language
             val views = RemoteViews(context.packageName, R.layout.widget_deck)
             views.setTextViewText(R.id.widget_title, translate(look.title, language))
             views.setTextViewText(R.id.widget_line, translate(look.line, language))

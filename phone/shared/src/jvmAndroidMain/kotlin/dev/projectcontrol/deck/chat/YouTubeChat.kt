@@ -3,6 +3,10 @@
 package dev.projectcontrol.deck.chat
 
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -23,29 +27,30 @@ class YouTubeChat(
     private val target: YouTubeTarget,
     private val onLine: (ChatLine) -> Unit,
     private val base: String = YOUTUBE,
+    /** A plain-words note when YouTube's pages no longer read as expected; null once chat flows. */
+    private val onTrouble: (String?) -> Unit = {},
+    private val lookAgainMs: Long = LOOK_AGAIN_MS,
 ) {
     private val client = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).build()
-    @Volatile private var wanted = true
+    private val work = chatWork()
     private val seen = ArrayDeque<String>()
 
     fun start() {
-        Thread({ run() }, "youtube-chat").apply { isDaemon = true }.start()
+        work.launch {
+            while (isActive) {
+                val video = when (target) {
+                    is YouTubeTarget.Video -> target.id
+                    is YouTubeTarget.Channel -> findLive(target.livePage)
+                }
+                if (video != null) runCatching { follow(video) }
+                delay(lookAgainMs)
+            }
+        }
     }
 
     fun stop() {
-        wanted = false
+        work.cancel()
         client.dispatcher.executorService.shutdown()
-    }
-
-    private fun run() {
-        while (wanted) {
-            val video = when (target) {
-                is YouTubeTarget.Video -> target.id
-                is YouTubeTarget.Channel -> findLive(target.livePage)
-            }
-            if (video != null) runCatching { follow(video) }
-            if (wanted) Thread.sleep(LOOK_AGAIN_MS)
-        }
     }
 
     private fun get(url: String): String? = runCatching {
@@ -64,20 +69,24 @@ class YouTubeChat(
             if (id in seen) continue
             seen.addLast(id)
             if (seen.size > 500) seen.removeFirst()
+            onTrouble(null)
             onLine(line)
         }
     }
 
     /** Read one stream's chat until it ends or something breaks. */
-    private fun follow(video: String) {
+    private suspend fun follow(video: String) {
         val page = get("$base/live_chat?is_popout=1&v=$video") ?: return
         val key = Regex("\"INNERTUBE_API_KEY\":\"([^\"]+)\"").find(page)?.groupValues?.get(1)
         val version = Regex("\"INNERTUBE_CLIENT_VERSION\":\"([^\"]+)\"").find(page)?.groupValues?.get(1) ?: FALLBACK_VERSION
-        val renderer = (initialData(page)?.get("contents") as? JsonObject)?.get("liveChatRenderer") as? JsonObject ?: return
+        // The chat page came, but not as YouTube used to send it: say so (plan 5.25)
+        val renderer = (initialData(page)?.get("contents") as? JsonObject)?.get("liveChatRenderer") as? JsonObject
+            ?: return onTrouble(YOUTUBE_CHANGED)
         take(renderer["actions"] as? JsonArray)
-        var continuation = allChatContinuation(renderer) ?: nextContinuation(renderer["continuations"] as? JsonArray)?.first ?: return
+        var continuation = allChatContinuation(renderer) ?: nextContinuation(renderer["continuations"] as? JsonArray)?.first
+            ?: return onTrouble(YOUTUBE_CHANGED)
         val address = "$base/youtubei/v1/live_chat/get_live_chat?prettyPrint=false" + (key?.let { "&key=$it" } ?: "")
-        while (wanted) {
+        while (work.isActive) {
             val body = buildJsonObject {
                 putJsonObject("context") { putJsonObject("client") { put("clientName", "WEB"); put("clientVersion", version); put("hl", "en") } }
                 put("continuation", continuation)
@@ -89,7 +98,7 @@ class YouTubeChat(
             take(live["actions"] as? JsonArray)
             val (next, wait) = nextContinuation(live["continuations"] as? JsonArray) ?: return
             continuation = next
-            Thread.sleep((if (wait > 0) wait else 2000).toLong().coerceIn(1000, 10_000))
+            delay((if (wait > 0) wait else 2000).toLong().coerceIn(1000, 10_000))
         }
     }
 }

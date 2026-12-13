@@ -17,9 +17,9 @@ From the rating of both apps (PC 4.1, phone 3.7). The owner said yes on 13 Dec (
 | A. Fixes before the owner tests | 6.98 Deck page at every width; 5.20 alerts never move the phone's keys; 6.99 Home tells the truth; 8.14 test report built in; 5.24 pairing secret in the Android Keystore; 8.19 docs and pictures match the code | Claude | Done (0.75.0) |
 | B. The owner tests | 8.8 release key; sitting 1 (8.2, untested parts first); sitting 2 (8.5 with the test report); sitting 3 (8.4, 8.12); a 3-hour stream | Owner | Waits: owner |
 | C. Fix what B finds | 8.8 rest; every fault found, each with a test | Claude | To do |
-| D. Tests for code no test runs | 8.16 Windows tests; 8.13 rest; 8.15 real OBS checks; 8.11 rest; 5.23 phone logic into shared code; 8.17 Android Lint; 8.18 cargo-deny; 9.8 a Check button per app | Claude | Now, while B waits for the owner: 8.16, 8.13, 8.11, 8.15, 8.17 and 8.18 done, 9.8 built; 5.23 with the phone work |
-| E. Weak screens | 6.97 Deck page polish; 6.100 PC screen fixes; 5.21 phone icons and states; 5.22 Not connected tips; 5.14 corner dot; 5.25 chat on coroutines | Claude | Part done: 6.97, 6.100, 5.14, 5.21 and 5.22 done; 5.25 to do |
-| F. Code easier to change | 6.101 split ui.rs and deck.slint; 5.26 split DeckScreen.kt | Claude | Part done: 6.101 done; 5.26 left |
+| D. Tests for code no test runs | 8.16 Windows tests; 8.13 rest; 8.15 real OBS checks; 8.11 rest; 5.23 phone logic into shared code; 8.17 Android Lint; 8.18 cargo-deny; 9.8 a Check button per app | Claude | Now, while B waits for the owner: 8.16, 8.13, 8.11, 8.15, 8.17, 8.18 and 5.23 done, 9.8 built |
+| E. Weak screens | 6.97 Deck page polish; 6.100 PC screen fixes; 5.21 phone icons and states; 5.22 Not connected tips; 5.14 corner dot; 5.25 chat on coroutines | Claude | Done: 6.97, 6.100, 5.14, 5.21, 5.22 and 5.25 |
+| F. Code easier to change | 6.101 split ui.rs and deck.slint; 5.26 split DeckScreen.kt | Claude | Done: 6.101 and 5.26 |
 
 ## The 12 Dec list
 
@@ -204,10 +204,10 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.20 | **Alerts never move the phone's keys** (quality plan, 13 Dec): the Mic Guard banner floats over the top of the deck, covered keys take no taps, the dock is never covered; Levels in its own sheet. See [quality-plan.md](quality-plan.md) | Done (0.75.0): the banner and Levels lie over the deck; Levels grows to fit its cards; covered keys take no tap and TalkBack skips them; the banner's own buttons still work. A phone test checks each |
 | 5.21 | **Phone icons and states** (quality plan): Record a filled dot, a tip for the hold hand, icons for typed ticks and arrows, the chosen option filled and ticked, light-look edges at 3:1, dock pins named on long press, List always shows names, Mic/Aux on one line, plainer Focus words | Done (13 Dec): Record is a filled dot; a tap on a hold key says "Press and hold this key to use it"; drawn ticks and arrows instead of typed ✓ ▲ ▼ (Check, Panic); a chosen option is filled with the accent (3:1 on its track) and ticked; Light keys have a 3:1 edge; dock buttons say their name on a long press; List view always shows a key's name; "Mic/Aux" never breaks at the slash; plainer Focus words. PhoneStatesTest checks each |
 | 5.22 | **Not connected says what to check** (quality plan): same Wi-Fi, PC app open, network set to Private; Use a USB cable | Done (13 Dec): Reconnecting and Not connected list the three checks (same Wi-Fi, the app open on the PC, Windows network Private) and the USB cable link. PhoneStatesTest checks them |
-| 5.23 | **Phone logic into shared code** (quality plan): PhoneController split, one type per message, checked against tests/vectors | To do |
+| 5.23 | **Phone logic into shared code** (quality plan): PhoneController split, one type per message, checked against tests/vectors | Done |
 | 5.24 | **Pairing secret in the Android Keystore** (quality plan): sealed by a key that never leaves Android | Done (0.75.0): the secret is stored sealed (AES-GCM) by a key in the Android Keystore; never plain. A secret from an older app is sealed on first open instead of forcing a new pairing. Tests with a stand-in key store |
-| 5.25 | **Chat on coroutines** (quality plan), with a clear message when a source stops working | To do |
-| 5.26 | **Split DeckScreen.kt by part** (quality plan) | To do |
+| 5.25 | **Chat on coroutines** (quality plan), with a clear message when a source stops working | Done |
+| 5.26 | **Split DeckScreen.kt by part** (quality plan) | Done |
 | 5.27 | **200% text keeps keys readable** (found 13 Dec, when 8.19 made the big-text picture use Android's text size): scene names cut to "Start…" and "Gam…", and a key with a two-line name grows taller than its row. Names wrap to two lines before they're cut, and every key in a row keeps one height. EverySizeTest gains a check that no label is cut at 200% | To do |
 ## Phase 6: the PC app's pages
 

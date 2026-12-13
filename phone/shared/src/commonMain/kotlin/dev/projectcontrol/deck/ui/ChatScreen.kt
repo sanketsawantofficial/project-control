@@ -62,6 +62,9 @@ fun chatMatches(line: ChatLine, filter: ChatFilter, names: List<String>): Boolea
 fun shownChat(lines: List<ChatLine>, filter: ChatFilter, names: List<String>, hidden: List<ChatLine>): List<ChatLine> =
     lines.filter { it !in hidden && chatMatches(it, filter, names) }
 
+/** The chat sources that have stopped working, in plain words (plan 5.25); empty when all read fine. */
+val LocalChatTrouble = androidx.compose.runtime.compositionLocalOf<List<String>> { emptyList() }
+
 @Composable
 fun ChatPage(
     lines: List<ChatLine>,
@@ -127,6 +130,17 @@ fun ChatPage(
             Row(Modifier.padding(top = Space.x2), horizontalArrangement = Arrangement.spacedBy(Space.x2), verticalAlignment = Alignment.CenterVertically) {
                 BasicText(t("Hidden on this phone"), modifier = Modifier.weight(1f), style = TextRole.label)
                 Pill(t("Undo"), false) { onUndoHide(); justHid = false }
+            }
+        }
+        // A source that stopped working says so in plain words (plan 5.25), never a silent wait
+        LocalChatTrouble.current.forEach { words ->
+            Row(
+                Modifier.padding(top = Space.x2).fillMaxWidth().background(Midnight.surface2, Shapes.s).padding(Space.x3),
+                horizontalArrangement = Arrangement.spacedBy(Space.x2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon("alert", Midnight.liveText, 18.dp)
+                BasicText(t(words), modifier = Modifier.weight(1f), style = TextRole.label)
             }
         }
         LazyColumn(Modifier.weight(1f).padding(top = Space.x3), state = list, verticalArrangement = Arrangement.spacedBy(Space.x3)) {
