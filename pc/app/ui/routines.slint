@@ -228,7 +228,8 @@ component RoutineEditorCard inherits Card {
             wrap: word-wrap;
         }
         for step[i] in root.draft.steps: Rectangle {
-            min-height: 40px;
+            // Room for the picked step's buttons inside its border (they stuck out of it)
+            min-height: 44px;
             border-radius: Theme.radius-s;
             border-width: 1px;
             border-color: i == root.draft.step ? Theme.accent : Theme.line;
@@ -265,8 +266,10 @@ component RoutineEditorCard inherits Card {
             }
             HorizontalLayout {
                 padding-left: Theme.space-3;
-                padding-right: Theme.space-2;
-                spacing: Theme.space-2;
+                padding-right: 4px;
+                padding-top: 3px;
+                padding-bottom: 3px;
+                spacing: Theme.space-1;
                 Body {
                     text: (i + 1) + ". " + step;
                     vertical-alignment: center;
