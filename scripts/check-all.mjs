@@ -24,6 +24,9 @@ export const PARTS = {
       ["cargo fmt", "cargo", ["fmt", "--check"], "pc"],
       ["cargo clippy", "cargo", ["clippy", "--all-targets", "--", "-D", "warnings"], "pc"],
       ["cargo test", "cargo", ["test"], "pc"],
+      // The libraries' licences (plan 8.18): pc/deny.toml lists the ones allowed. GitHub
+      // also checks the security list; here it needs no internet
+      ["cargo deny", "cargo", ["deny", "--log-level", "error", "check", "licenses", "bans", "sources"], "pc", "cargo-deny"],
     ],
   },
   phone: {
@@ -59,7 +62,18 @@ function changedFiles() {
   return lists.join("\n").split("\n").filter(Boolean);
 }
 
-function run(label, command, args, cwd, logs) {
+/** Whether a program is on this computer, for a step that needs one besides its command. */
+function has(program) {
+  const found = spawnSync(isWin ? "where" : "which", [program], { encoding: "utf8" });
+  return found.status === 0;
+}
+
+function run(label, command, args, cwd, needs, logs) {
+  if (logs === undefined) [needs, logs] = [undefined, needs];
+  if (needs && !has(needs)) {
+    console.log(`skip ${label.padEnd(13)}      ${needs} is not installed: cargo install --locked ${needs}`);
+    return true;
+  }
   const start = Date.now();
   // The site's download step asks GitHub for the release; a session token here is the
   // wrong one, so it runs as on a fresh computer and falls back to the placeholder build.

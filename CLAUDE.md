@@ -108,6 +108,7 @@ The apps (Gradle 9.9.1 and the Android SDK, with `ANDROID_HOME` set, for the pho
 
 ```bash
 cd pc && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
+cd pc && cargo deny check licenses bans sources   # cargo install --locked cargo-deny; pc/deny.toml
 gradle -p phone :shared:jvmTest :androidApp:assembleRelease
 cd site && npm ci && npm run check && npm run build
 ```

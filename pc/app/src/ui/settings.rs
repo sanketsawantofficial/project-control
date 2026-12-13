@@ -181,7 +181,7 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
             scene: part.scene.as_str().into(),
         })
         .collect();
-    SettingsModel {
+    let mut m = SettingsModel {
         plan: model(plan),
         plan_scenes: model(plan_scenes),
         name: settings.me_name.as_str().into(),
@@ -232,207 +232,6 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
         },
         safe_scene: safe.unwrap_or_else(|| NO_SCENE.into()).into(),
         scenes: model(scenes),
-        mute_mic: !mic.is_empty() && setup::panic_mutes(settings, &mic),
-        ask_first: settings.panic_ask_first,
-        alert_obs: settings.alert_obs,
-        start_windows: view.starts_with_windows,
-        check_updates: settings.check_updates,
-        app_checks: model(
-            view.app_checks
-                .iter()
-                .map(|check| CheckRow {
-                    label: check.name.as_str().into(),
-                    words: check.words.as_str().into(),
-                    ok: check.ok,
-                })
-                .collect(),
-        ),
-        checking_apps: view.checking_apps,
-        log_keep: words::log_keep_words(settings.log_days).into(),
-        update: view
-            .update
-            .as_deref()
-            .map(|version| format!("Version {version} is ready"))
-            .unwrap_or_default()
-            .into(),
-        alert_clips: settings.alert_clips,
-        mini_deck: settings.mini_deck,
-        mini_see_through: settings.mini_see_through,
-        suggestions: !settings.suggestions_off,
-        counted: words::counted(&view.usage).into(),
-        report_on: settings.test_report,
-        report_rows: model(
-            view.report
-                .rows()
-                .into_iter()
-                .map(|(label, value)| ReportRow {
-                    label: label.into(),
-                    value: value.into(),
-                })
-                .collect(),
-        ),
-        mic_light: crate::mic_light::words_for(&crate::mic_light::SHOW_WORDS, &settings.mic_light)
-            .into(),
-        mic_light_at: crate::mic_light::words_for(
-            &crate::mic_light::CORNER_WORDS,
-            &settings.mic_light_at,
-        )
-        .into(),
-        countdown: words::countdown_words(settings.countdown).into(),
-        effects: words::effects_words(&settings.effects).into(),
-        on_close: words::close_words(&settings.on_close).into(),
-        effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
-        scene_pictures: settings.scene_pictures,
-        tones: settings.tones,
-        reduce_motion: settings.reduce_motion,
-        look: if settings.look == "system" {
-            "System".into()
-        } else {
-            crate::looks::look(&settings.look).name.into()
-        },
-        glow: settings.glow,
-        accent: crate::looks::accent_for(
-            &settings.accent,
-            settings.accent_hue,
-            settings.accent_light,
-        )
-        .0
-        .name
-        .into(),
-        contrast: crate::looks::contrast_words(&settings.contrast).into(),
-        key_style: crate::looks::key_style_words(&settings.key_style).into(),
-        look_on_phones: settings.look_on_phones,
-        windows_bar: settings.windows_bar,
-        // System first (plan 4.20), then AMOLED, Light and Dark (owner, 11 Dec)
-        look_cards: model({
-            let rgb = |c: crate::looks::Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
-            std::iter::once("system")
-                .chain(crate::looks::SHOWN_LOOKS)
-                .map(|id| {
-                    let look = crate::looks::resolve(id, false);
-                    LookCard {
-                        name: if id == "system" {
-                            "System".into()
-                        } else {
-                            look.name.into()
-                        },
-                        system: id == "system",
-                        bg: rgb(look.bg),
-                        side: rgb(look.sidebar.0),
-                        card: rgb(look.card.0),
-                        text: rgb(look.text),
-                        muted: rgb(look.text_2),
-                    }
-                })
-                .collect()
-        }),
-        accent_dots: model(
-            crate::looks::ACCENTS
-                .iter()
-                .map(|accent| AccentDot {
-                    name: accent.name.into(),
-                    tint: slint::Color::from_argb_encoded(0xFF00_0000 | accent.accent),
-                })
-                .collect(),
-        ),
-        ready_pictures: model(
-            deck_core::pictures::READY_MADE
-                .iter()
-                .map(|(id, name, _)| ReadyPicture {
-                    id: (*id).into(),
-                    name: (*name).into(),
-                    path: deck_core::pictures::ready_made_path(id)
-                        .unwrap_or_default()
-                        .into(),
-                })
-                .collect(),
-        ),
-        me_tint: slint::Color::from_argb_encoded(
-            0xFF00_0000
-                | crate::looks::accent_for(
-                    &settings.accent,
-                    settings.accent_hue,
-                    settings.accent_light,
-                )
-                .0
-                .accent,
-        ),
-        text_size: i32::from(settings.text_size),
-        modules: model(module_cards(settings)),
-        show_obs: settings.use_obs,
-        show_streaming: deck_core::modules::is_on(settings, "streaming"),
-        show_sounds: deck_core::modules::is_on(settings, "sounds"),
-        show_guard: settings.mic_guard.on,
-        show_chat: deck_core::modules::shows(settings, "chat"),
-        show_plan: deck_core::modules::shows(settings, "obs")
-            && deck_core::modules::shows(settings, "plan"),
-        show_alerts: deck_core::modules::shows(settings, "alerts"),
-        show_games: deck_core::modules::shows(settings, "games"),
-        show_shortcuts: deck_core::modules::shows(settings, "shortcuts"),
-        accent_hue: f32::from(settings.accent_hue),
-        guard_note: if crate::looks::accent_for(
-            &settings.accent,
-            settings.accent_hue,
-            settings.accent_light,
-        )
-        .1
-        {
-            "Made a little darker so white words on it stay readable"
-        } else {
-            "White words on it are readable"
-        }
-        .into(),
-        own_colours: model(
-            (0..9)
-                .map(|i| {
-                    slint::Color::from_argb_encoded(
-                        0xFF00_0000
-                            | crate::looks::own_accent(175.0 + f64::from(i) * 20.0)
-                                .0
-                                .accent,
-                    )
-                })
-                .collect(),
-        ),
-        own_hex: format!(
-            "#{:06X}",
-            crate::looks::own_accent_at(f64::from(settings.accent_hue), settings.accent_light)
-                .0
-                .accent
-        )
-        .into(),
-        own_grid: model(
-            (0..6)
-                .flat_map(|row| {
-                    (0..9).map(move |column| {
-                        let hue = 175 + column * 20;
-                        let light = crate::looks::own_shades(f64::from(hue))[row];
-                        OwnCell {
-                            colour: slint::Color::from_argb_encoded(
-                                0xFF00_0000
-                                    | crate::looks::own_accent_at(f64::from(hue), light).0.accent,
-                            ),
-                            hue,
-                            light: i32::from(light),
-                        }
-                    })
-                })
-                .collect(),
-        ),
-        accent_light: i32::from(settings.accent_light),
-        looks: model(
-            crate::looks::LOOKS
-                .iter()
-                .map(|look| look.name.into())
-                .collect(),
-        ),
-        accents: model(
-            crate::looks::ACCENTS
-                .iter()
-                .map(|accent| accent.name.into())
-                .chain(std::iter::once("Your own".into()))
-                .collect(),
-        ),
         hotkeys: model(
             crate::shortcuts::ALL
                 .iter()
@@ -443,74 +242,311 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
                 })
                 .collect(),
         ),
-        mic: mic.as_str().into(),
-        mute_desktop: !desktop.is_empty() && setup::panic_mutes(settings, &desktop),
-        desktop: desktop.as_str().into(),
-        other_steps: model(panic_list(settings, &watched, !desktop.is_empty())),
-        panic_after: setup::other_panic_steps(settings, &watched)
-            .iter()
-            .filter(|(index, _)| !panic_at_once(settings, *index))
-            .count() as i32,
-        panic_kinds: model(setup::panic_kinds().into_iter().map(Into::into).collect()),
-        panic_kind_needs: model(
-            setup::panic_kind_needs()
-                .into_iter()
-                .map(Into::into)
-                .collect(),
-        ),
-        guard_on: guard.on,
-        guard_source: if guard.source.is_empty() {
-            OBS_OWN_MIC.into()
-        } else {
-            guard.source.as_str().into()
-        },
-        sources: model(sources),
-        silent: setup::minutes_words(guard.silent_minutes).into(),
-        silent_choices: model(
-            setup::SILENT_MINUTES
-                .iter()
-                .map(|m| setup::minutes_words(*m).into())
-                .collect(),
-        ),
-        talk: setup::seconds_words(guard.talk_seconds).into(),
-        talk_choices: model(
-            setup::TALK_SECONDS
-                .iter()
-                .map(|s| setup::seconds_words(*s).into())
-                .collect(),
-        ),
-        threshold: setup::threshold_share(settings) as f32,
-        level: level.map(setup::level_share).unwrap_or(0.0) as f32,
-        level_shown: level.is_some(),
-        hears: level.is_some_and(|db| db >= guard.threshold_db),
         file: FILE.with(|file| file.borrow().clone()).into(),
         panel: PANEL.with(|panel| panel.borrow().clone()).into(),
         phones: view.phones.len() as i32,
-        incoming: model(INCOMING.with(|incoming| {
-            incoming
-                .borrow()
-                .as_ref()
-                .map(|incoming| incoming.summary.iter().map(|line| line.into()).collect())
-                .unwrap_or_default()
-        })),
-        incoming_check: model(INCOMING.with(|incoming| {
-            incoming
-                .borrow()
-                .as_ref()
-                .map(|incoming| incoming.to_check.iter().map(|line| line.into()).collect())
-                .unwrap_or_default()
-        })),
-        backups: model(BACKUPS.with(|backups| {
-            backups
-                .borrow()
-                .iter()
-                .map(|backup| {
-                    let kind = if backup.auto { "Automatic" } else { "Yours" };
-                    format!("{} · {kind}", backup.when).into()
+        ..Default::default()
+    };
+    fill_app_choices(&mut m, view, &mic);
+    fill_look(&mut m, view);
+    fill_modules(&mut m, view);
+    fill_colours(&mut m, view);
+    fill_mic_guard(&mut m, view, &mic, &desktop, sources, &watched, level);
+    fill_files(&mut m);
+    m
+}
+
+/// The app's own choices: alerts, starting with Windows, updates, the mini deck and reports.
+fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
+    let settings = &view.settings;
+    m.mute_mic = !mic.is_empty() && setup::panic_mutes(settings, mic);
+    m.ask_first = settings.panic_ask_first;
+    m.alert_obs = settings.alert_obs;
+    m.start_windows = view.starts_with_windows;
+    m.check_updates = settings.check_updates;
+    m.app_checks = model(
+        view.app_checks
+            .iter()
+            .map(|check| CheckRow {
+                label: check.name.as_str().into(),
+                words: check.words.as_str().into(),
+                ok: check.ok,
+            })
+            .collect(),
+    );
+    m.checking_apps = view.checking_apps;
+    m.log_keep = words::log_keep_words(settings.log_days).into();
+    m.update = view
+        .update
+        .as_deref()
+        .map(|version| format!("Version {version} is ready"))
+        .unwrap_or_default()
+        .into();
+    m.alert_clips = settings.alert_clips;
+    m.mini_deck = settings.mini_deck;
+    m.mini_see_through = settings.mini_see_through;
+    m.suggestions = !settings.suggestions_off;
+    m.counted = words::counted(&view.usage).into();
+    m.report_on = settings.test_report;
+    m.report_rows = model(
+        view.report
+            .rows()
+            .into_iter()
+            .map(|(label, value)| ReportRow {
+                label: label.into(),
+                value: value.into(),
+            })
+            .collect(),
+    );
+    m.mic_light =
+        crate::mic_light::words_for(&crate::mic_light::SHOW_WORDS, &settings.mic_light).into();
+    m.mic_light_at =
+        crate::mic_light::words_for(&crate::mic_light::CORNER_WORDS, &settings.mic_light_at).into();
+    m.countdown = words::countdown_words(settings.countdown).into();
+    m.effects = words::effects_words(&settings.effects).into();
+    m.on_close = words::close_words(&settings.on_close).into();
+    m.effects_note = words::effects_note(&settings.effects, pc_asks_light()).into();
+    m.scene_pictures = settings.scene_pictures;
+    m.tones = settings.tones;
+    m.reduce_motion = settings.reduce_motion;
+}
+
+/// How the app looks: the look, the accent, the cards and the text size.
+fn fill_look(m: &mut SettingsModel, view: &View) {
+    let settings = &view.settings;
+    m.look = if settings.look == "system" {
+        "System".into()
+    } else {
+        crate::looks::look(&settings.look).name.into()
+    };
+    m.glow = settings.glow;
+    m.accent =
+        crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light)
+            .0
+            .name
+            .into();
+    m.contrast = crate::looks::contrast_words(&settings.contrast).into();
+    m.key_style = crate::looks::key_style_words(&settings.key_style).into();
+    m.look_on_phones = settings.look_on_phones;
+    m.windows_bar = settings.windows_bar;
+    // System first (plan 4.20), then AMOLED, Light and Dark (owner, 11 Dec)
+    m.look_cards = model({
+        let rgb = |c: crate::looks::Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
+        std::iter::once("system")
+            .chain(crate::looks::SHOWN_LOOKS)
+            .map(|id| {
+                let look = crate::looks::resolve(id, false);
+                LookCard {
+                    name: if id == "system" {
+                        "System".into()
+                    } else {
+                        look.name.into()
+                    },
+                    system: id == "system",
+                    bg: rgb(look.bg),
+                    side: rgb(look.sidebar.0),
+                    card: rgb(look.card.0),
+                    text: rgb(look.text),
+                    muted: rgb(look.text_2),
+                }
+            })
+            .collect()
+    });
+    m.accent_dots = model(
+        crate::looks::ACCENTS
+            .iter()
+            .map(|accent| AccentDot {
+                name: accent.name.into(),
+                tint: slint::Color::from_argb_encoded(0xFF00_0000 | accent.accent),
+            })
+            .collect(),
+    );
+    m.ready_pictures = model(
+        deck_core::pictures::READY_MADE
+            .iter()
+            .map(|(id, name, _)| ReadyPicture {
+                id: (*id).into(),
+                name: (*name).into(),
+                path: deck_core::pictures::ready_made_path(id)
+                    .unwrap_or_default()
+                    .into(),
+            })
+            .collect(),
+    );
+    m.me_tint = slint::Color::from_argb_encoded(
+        0xFF00_0000
+            | crate::looks::accent_for(
+                &settings.accent,
+                settings.accent_hue,
+                settings.accent_light,
+            )
+            .0
+            .accent,
+    );
+    m.text_size = i32::from(settings.text_size);
+}
+
+/// Which parts of the app are switched on.
+fn fill_modules(m: &mut SettingsModel, view: &View) {
+    let settings = &view.settings;
+    m.modules = model(module_cards(settings));
+    m.show_obs = settings.use_obs;
+    m.show_streaming = deck_core::modules::is_on(settings, "streaming");
+    m.show_sounds = deck_core::modules::is_on(settings, "sounds");
+    m.show_guard = settings.mic_guard.on;
+    m.show_chat = deck_core::modules::shows(settings, "chat");
+    m.show_plan =
+        deck_core::modules::shows(settings, "obs") && deck_core::modules::shows(settings, "plan");
+    m.show_alerts = deck_core::modules::shows(settings, "alerts");
+    m.show_games = deck_core::modules::shows(settings, "games");
+    m.show_shortcuts = deck_core::modules::shows(settings, "shortcuts");
+}
+
+/// The accent colours and your own colours.
+fn fill_colours(m: &mut SettingsModel, view: &View) {
+    let settings = &view.settings;
+    m.accent_hue = f32::from(settings.accent_hue);
+    m.guard_note =
+        if crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light).1
+        {
+            "Made a little darker so white words on it stay readable"
+        } else {
+            "White words on it are readable"
+        }
+        .into();
+    m.own_colours = model(
+        (0..9)
+            .map(|i| {
+                slint::Color::from_argb_encoded(
+                    0xFF00_0000
+                        | crate::looks::own_accent(175.0 + f64::from(i) * 20.0)
+                            .0
+                            .accent,
+                )
+            })
+            .collect(),
+    );
+    m.own_hex = format!(
+        "#{:06X}",
+        crate::looks::own_accent_at(f64::from(settings.accent_hue), settings.accent_light)
+            .0
+            .accent
+    )
+    .into();
+    m.own_grid = model(
+        (0..6)
+            .flat_map(|row| {
+                (0..9).map(move |column| {
+                    let hue = 175 + column * 20;
+                    let light = crate::looks::own_shades(f64::from(hue))[row];
+                    OwnCell {
+                        colour: slint::Color::from_argb_encoded(
+                            0xFF00_0000
+                                | crate::looks::own_accent_at(f64::from(hue), light).0.accent,
+                        ),
+                        hue,
+                        light: i32::from(light),
+                    }
                 })
-                .collect()
-        })),
-    }
+            })
+            .collect(),
+    );
+    m.accent_light = i32::from(settings.accent_light);
+    m.looks = model(
+        crate::looks::LOOKS
+            .iter()
+            .map(|look| look.name.into())
+            .collect(),
+    );
+    m.accents = model(
+        crate::looks::ACCENTS
+            .iter()
+            .map(|accent| accent.name.into())
+            .chain(std::iter::once("Your own".into()))
+            .collect(),
+    );
+}
+
+/// The panic button and the mic guard: what they watch and how loud it is.
+fn fill_mic_guard(
+    m: &mut SettingsModel,
+    view: &View,
+    mic: &str,
+    desktop: &str,
+    sources: Vec<SharedString>,
+    watched: &[&str],
+    level: Option<f64>,
+) {
+    let settings = &view.settings;
+    let guard = &settings.mic_guard;
+    m.mic = mic.into();
+    m.mute_desktop = !desktop.is_empty() && setup::panic_mutes(settings, desktop);
+    m.desktop = desktop.into();
+    m.other_steps = model(panic_list(settings, watched, !desktop.is_empty()));
+    m.panic_after = setup::other_panic_steps(settings, watched)
+        .iter()
+        .filter(|(index, _)| !panic_at_once(settings, *index))
+        .count() as i32;
+    m.panic_kinds = model(setup::panic_kinds().into_iter().map(Into::into).collect());
+    m.panic_kind_needs = model(
+        setup::panic_kind_needs()
+            .into_iter()
+            .map(Into::into)
+            .collect(),
+    );
+    m.guard_on = guard.on;
+    m.guard_source = if guard.source.is_empty() {
+        OBS_OWN_MIC.into()
+    } else {
+        guard.source.as_str().into()
+    };
+    m.sources = model(sources);
+    m.silent = setup::minutes_words(guard.silent_minutes).into();
+    m.silent_choices = model(
+        setup::SILENT_MINUTES
+            .iter()
+            .map(|m| setup::minutes_words(*m).into())
+            .collect(),
+    );
+    m.talk = setup::seconds_words(guard.talk_seconds).into();
+    m.talk_choices = model(
+        setup::TALK_SECONDS
+            .iter()
+            .map(|s| setup::seconds_words(*s).into())
+            .collect(),
+    );
+    m.threshold = setup::threshold_share(settings) as f32;
+    m.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
+    m.level_shown = level.is_some();
+    m.hears = level.is_some_and(|db| db >= guard.threshold_db);
+}
+
+/// What a settings file brings in, and the backups.
+fn fill_files(m: &mut SettingsModel) {
+    m.incoming = model(INCOMING.with(|incoming| {
+        incoming
+            .borrow()
+            .as_ref()
+            .map(|incoming| incoming.summary.iter().map(|line| line.into()).collect())
+            .unwrap_or_default()
+    }));
+    m.incoming_check = model(INCOMING.with(|incoming| {
+        incoming
+            .borrow()
+            .as_ref()
+            .map(|incoming| incoming.to_check.iter().map(|line| line.into()).collect())
+            .unwrap_or_default()
+    }));
+    m.backups = model(BACKUPS.with(|backups| {
+        backups
+            .borrow()
+            .iter()
+            .map(|backup| {
+                let kind = if backup.auto { "Automatic" } else { "Yours" };
+                format!("{} · {kind}", backup.when).into()
+            })
+            .collect()
+    }));
 }
 
 /// Change one setting on a copy of the settings in use, and save it at once.
@@ -560,6 +596,21 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
     } else {
         LEVEL_ON.with(|on| on.borrow_mut().0 = false);
     }
+    connect_you(window, engine);
+    connect_palette(window, engine);
+    connect_look(window, engine);
+    connect_window_buttons(window);
+    connect_layout(window, engine);
+    connect_key_look(window, engine);
+    connect_app_choices(window, engine);
+    connect_panic(window, engine);
+    connect_plan(window, engine);
+    connect_mic_guard(window, engine);
+    connect_forget(window, engine);
+}
+
+/// Your name and picture, the connection to OBS and the apps' Check.
+fn connect_you(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_name(move |name| {
         change_setting(&doing, |s| setup::set_name(s, &name));
@@ -642,6 +693,10 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
             Ok(())
         })
     });
+}
+
+/// Ctrl+K: finding and running anything.
+fn connect_palette(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     window.on_palette_find(move |typed| {
         let Some(window) = weak.upgrade() else {
@@ -683,6 +738,10 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
             doing.run_routine(routine, crate::engine::routines_words::TRIED);
         }
     });
+}
+
+/// Look and feel: the look, accent, pictures, tones and motion.
+fn connect_look(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_look(move |name| {
         change_setting(&doing, |s| {
@@ -736,6 +795,10 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
             Ok(())
         })
     });
+}
+
+/// The window's own buttons: minimise, maximise, close, resize and drag.
+fn connect_window_buttons(window: &AppWindow) {
     // The window's own buttons in the top bar (plan 6.6): the same as Windows' own
     let shown = window.as_weak();
     window.on_minimize_window(move || {
@@ -775,6 +838,10 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
             });
         }
     });
+}
+
+/// Text size, modules, the Windows bar and the Deck page's layout.
+fn connect_layout(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_text_size(move |size| {
         change_setting(&doing, |s| {
@@ -846,6 +913,10 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
             Ok(())
         })
     });
+}
+
+/// How keys look: style, contrast, accent and effects.
+fn connect_key_look(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_key_style(move |words| {
         change_setting(&doing, |s| {
@@ -905,6 +976,10 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
             Ok(())
         })
     });
+}
+
+/// The app's choices: countdown, closing, alerts, updates, logs, the mini deck and the mic light.
+fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_countdown(move |words| {
         change_setting(&doing, |s| {
@@ -1003,6 +1078,10 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
             Ok(())
         })
     });
+}
+
+/// Panic's steps and Ask first.
+fn connect_panic(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_ask_first(move |on| {
         change_setting(&doing, |s| {
@@ -1049,6 +1128,10 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
             Ok(())
         })
     });
+}
+
+/// The stream plan.
+fn connect_plan(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_plan_add(move || change_setting(&doing, |s| deck_core::plan::add_part(&mut s.plan)));
     let doing = engine.clone();
@@ -1075,6 +1158,10 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
             deck_core::plan::change_part(&mut s.plan, index as usize, &field, &value)
         })
     });
+}
+
+/// Mic Guard's settings.
+fn connect_mic_guard(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_guard_on(move |on| {
         change_setting(&doing, |s| {
@@ -1121,6 +1208,10 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
             Ok(())
         })
     });
+}
+
+/// Forgetting phones, and starting over.
+fn connect_forget(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_forget_phones(move || {
         let gone = doing.forget_all_phones();
