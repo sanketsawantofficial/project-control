@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-665 on the PC, 313 on the phone (each with its Hindi), 0 flagged.
+665 on the PC, 319 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -809,7 +809,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Dark | गहरा |  |
 | System | सिस्टम |  |
 | Light or dark: System follows the phone | हल्का या गहरा: सिस्टम फ़ोन के जैसा चलता है |  |
-| Focus: a ring counts down your block; when it ends it asks Done?, quietly. | फ़ोकस: एक घेरा आपका समय गिनता है; खत्म होने पर चुपचाप पूछता है: हो गया? |  |
+| Pick how long to focus. A ring counts down, then quietly asks if you're done. | चुनें कितनी देर फ़ोकस करना है। एक घेरा समय गिनता है, फिर चुपचाप पूछता है: हो गया? |  |
 | You're talking while muted in your call | आप कॉल में म्यूट रहते हुए बोल रहे हैं |  |
 | In a call | कॉल में |  |
 | Listening… | सुन रहे हैं… |  |
@@ -841,11 +841,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Hold to end the stream | स्ट्रीम खत्म करने के लिए दबाए रखें |  |
 | Keep your finger down until the bar fills. A quick tap does nothing. Panic is free, always. | बार भरने तक उंगली दबाए रखें। जल्दी का टैप कुछ नहीं करता। Panic हमेशा मुफ़्त है। |  |
 | Desk sign follows focus | डेस्क साइन फ़ोकस के साथ चले |  |
-| Focus while a block runs, Free after it. | समय चलते समय Focus, बाद में Free. |  |
+| It says Focus while the timer runs, and Free after. | टाइमर चलते समय Focus, बाद में Free दिखाता है। |  |
 | Done? | हो गया? |  |
-| Your block is over. | आपका समय पूरा हुआ। |  |
+| Time's up. | आपका समय पूरा हुआ। |  |
 | Take a 5-minute break | 5 मिनट का ब्रेक लें |  |
-| Another block | एक और ब्लॉक |  |
+| Focus again | फिर से फ़ोकस करें |  |
 | Finish | खत्म करें |  |
 | Break | ब्रेक |  |
 | Stop | रोकें |  |
@@ -947,6 +947,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Reaching &#123;pc}… | &#123;pc} से जुड़ रहे हैं… |  |
 | This takes a moment. | इसमें थोड़ा समय लगता है। |  |
 | Not connected | जुड़ा नहीं |  |
+| Check these: | ये देखें: |  |
+| Your phone and PC are on the same Wi-Fi | फ़ोन और PC एक ही Wi-Fi पर हों |  |
+| &#123;app} is open on the PC | PC पर &#123;app} खुला हो |  |
+| Windows calls this Wi-Fi Private: on the PC, Settings, Network, your Wi-Fi, Private network | Windows में यह Wi-Fi Private हो: PC पर Settings, Network, आपका Wi-Fi, Private network |  |
+| Scene not in OBS | यह सीन OBS में नहीं है |  |
+| Press and hold this key to use it | इस बटन को इस्तेमाल करने के लिए दबाए रखें |  |
 | Try again | फिर कोशिश करें |  |
 | Pair again | फिर से जोड़ें |  |
 | Cancel | रद्द करें |  |

@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -119,15 +120,22 @@ fun CheckScreen(
             )
         }
         if (passed.isNotEmpty()) {
-            val label = t("Checks passed") + ": ${passed.size}" + if (showPassed) "  ▲" else "  ▼"
-            Box(
+            // Drawn marks, not typed ✓ and arrows (plan 5.21): they look the same on every phone
+            val label = t("Checks passed") + ": ${passed.size}"
+            androidx.compose.foundation.layout.Row(
                 Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { showPassed = !showPassed },
-                contentAlignment = Alignment.CenterStart,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Space.x2),
             ) {
-                BasicText("✓ $label", style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.okText, fontSize = Type.bodyL))
+                Icon("check", Midnight.okText, 20.dp)
+                BasicText(label, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.okText, fontSize = Type.bodyL))
+                Icon("down", Midnight.okText, 20.dp, Modifier.then(if (showPassed) Modifier.rotate(180f) else Modifier))
             }
             if (showPassed) passed.forEach { words ->
-                BasicText("✓ " + t(words), style = TextRole.mutedL.copy(lineHeight = 21.sp))
+                androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+                    Icon("check", Midnight.text2, 18.dp, Modifier.padding(top = Space.x1))
+                    BasicText(t(words), style = TextRole.mutedL.copy(lineHeight = 21.sp))
+                }
             }
         }
         BasicText(
@@ -141,15 +149,18 @@ fun CheckScreen(
                 val words = if (seconds == 0) t("Off") else "$seconds s"
                 Box(
                     Modifier.weight(1f).heightIn(min = 44.dp)
-                        .background(if (chosen) Midnight.accent else Midnight.surface2, Shapes.m)
+                        .background(if (chosen) Midnight.chosenFill else Midnight.surface2, Shapes.m)
                         .semantics { selected = chosen }
                         .clickable(role = Role.RadioButton) { onCountdown(seconds) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    BasicText(
-                        if (chosen) "✓ $words" else words,
-                        style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.onAccent else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
-                    )
+                    androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x1)) {
+                        if (chosen) Icon("check", Midnight.onChosen, 18.dp)
+                        BasicText(
+                            words,
+                            style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.onChosen else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
+                        )
+                    }
                 }
             }
         }

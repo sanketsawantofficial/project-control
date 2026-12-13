@@ -675,8 +675,8 @@ fun DeckScreen(
                 if (groups.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-                            Chip("All", soundGroup == null || soundGroup !in groups) { soundGroup = null }
-                            for (group in groups) Chip(group, soundGroup == group, own = true) { soundGroup = group }
+                            Chip("All", soundGroup == null || soundGroup !in groups, ticked = true) { soundGroup = null }
+                            for (group in groups) Chip(group, soundGroup == group, own = true, ticked = true) { soundGroup = group }
                         }
                     }
                 }
@@ -689,9 +689,9 @@ fun DeckScreen(
             } else {
                 items(page?.keys.orEmpty(), key = { it.id }) { key ->
                     if (shiftOn && key.shift != null) {
-                        KeyTile(shifted(key), null, { shiftOn = false; onSlot(key, SHIFT) }, keyHeight, null, keyWords[key.id])
+                        KeyTile(shifted(key), null, { shiftOn = false; onSlot(key, SHIFT) }, keyHeight, null, keyWords[key.id], list = list)
                     } else {
-                        KeyTile(key, state, { shiftOn = false; press(it) }, keyHeight, numbers, keyWords[key.id]) { k, slot -> shiftOn = false; onSlot(k, slot) }
+                        KeyTile(key, state, { shiftOn = false; press(it) }, keyHeight, numbers, keyWords[key.id], { k, slot -> shiftOn = false; onSlot(k, slot) }, list)
                     }
                 }
             }
@@ -1404,17 +1404,26 @@ private fun BarButton(
     said: String = words,
     showWords: Boolean = false,
 ) {
+    // A long press shows its name for a moment (plan 5.21), as the deck's tool row does
+    var tip by remember { mutableStateOf(false) }
+    LaunchedEffect(tip) {
+        if (tip) {
+            kotlinx.coroutines.delay(1500)
+            tip = false
+        }
+    }
     Column(
         modifier
             .background(back, nested(Radius.l, Space.x2))
-            .semantics { role = Role.Button; contentDescription = said }
-            .clickable { onClick() }
+            .combinedClickable(role = Role.Button, onLongClick = { tip = true }, onClick = onClick)
+            .semantics { contentDescription = said }
             .padding(horizontal = Space.x2, vertical = Space.x2),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, front, if (showWords) 20.dp else 24.dp)
         if (showWords) BasicText(words, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.caption, fontWeight = FontWeight.SemiBold))
+        if (tip) TipPopup(words)
     }
 }
 
@@ -1548,9 +1557,10 @@ private fun ThisPhone(
 }
 
 /**
- * Choices in one dark pill track (owner's tab samples, 11 Dec): the chosen one a raised,
- * lighter pill with a small accent dot under its name (a shape, never colour alone), the
- * rest dim words with no box of their own. Each is a 44 dp target; the track scrolls.
+ * Choices in one dark pill track (owner's tab samples, 11 Dec): the chosen one filled with
+ * the accent and ticked (plan 5.21: a fill that reads 3 to 1 on the track, and a tick, so
+ * never colour alone), the rest dim words with no box of their own. Each is a 44 dp
+ * target; the track scrolls.
  */
 @Composable
 private fun PillTabs(
@@ -1575,31 +1585,42 @@ private fun PillTabs(
                 Modifier
                     .heightIn(min = 44.dp)
                     .clip(CircleShape)
-                    .background(if (on) Midnight.surface3 else Color.Transparent)
+                    .background(if (on) Midnight.chosenFill else Color.Transparent)
                     .clickable(role = Role.Tab, onClick = { onPick(option) })
                     .semantics { selected = on }
                     .padding(horizontal = Space.x4, vertical = Space.x2),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                BasicText(words, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = if (on) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal))
-                Box(Modifier.padding(top = Space.x1).size(4.dp).background(if (on) Midnight.accent else Color.Transparent, CircleShape))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x1)) {
+                    if (on) Icon("check", Midnight.onChosen, 16.dp)
+                    BasicText(words, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = if (on) Midnight.onChosen else Midnight.text2, fontSize = Type.body, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal))
+                }
             }
         }
     }
 }
 
+/** A button chip; `ticked` makes it one of a set to pick from, the chosen one filled and ticked (plan 5.21). */
 @Composable
-private fun Chip(words: String, chosen: Boolean, own: Boolean = false, onClick: () -> Unit) {
-    BasicText(
-        if (own) words else t(words),
-        style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body),
-        modifier = Modifier
+private fun Chip(words: String, chosen: Boolean, own: Boolean = false, ticked: Boolean = false, onClick: () -> Unit) {
+    val picked = ticked && chosen
+    Row(
+        Modifier
             .heightIn(min = 44.dp)
-            .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
-            .clickable(role = Role.Button, onClick = onClick)
+            .background(if (picked) Midnight.chosenFill else if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
+            .clickable(role = if (ticked) Role.RadioButton else Role.Button, onClick = onClick)
+            .then(if (ticked) Modifier.semantics { selected = chosen } else Modifier)
             .padding(horizontal = Space.x4, vertical = Space.x3),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.x1),
+    ) {
+        if (picked) Icon("check", Midnight.onChosen, 16.dp)
+        BasicText(
+            if (own) words else t(words),
+            style = TextStyle(fontFamily = AppFonts.sans, color = if (picked) Midnight.onChosen else if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Normal),
+        )
+    }
 }
 
 /** A sound's volume in steps of 10, and its mute, in words: OBS's confirmed values only. */
@@ -1650,6 +1671,8 @@ internal fun KeyTile(
     waiting: String? = null,
     /** A long press or two taps, with the slot's name: only keys that have one. */
     onSlot: (Key, String) -> Unit = { _, _ -> },
+    /** List view (plan 5.21): a key always shows its name there, even an icon-only one. */
+    list: Boolean = false,
 ) {
     val (words, tone) = if (waiting != null) {
         waiting to when (waiting) {
@@ -1662,12 +1685,6 @@ internal fun KeyTile(
     } else {
         keyState(key, state)
     }
-    val dot = when (tone) {
-        Tone.Live -> Midnight.live
-        Tone.Ok -> Midnight.ok
-        Tone.Off -> Midnight.text3
-        Tone.Neutral -> Color.Transparent
-    }
     val said = t(if (key.hold) "$words Hold to use".trim() else words)
     // Full effects: a key dips a little while pressed; Light and reduced motion keep it still
     val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
@@ -1679,6 +1696,15 @@ internal fun KeyTile(
             about = false
         }
     }
+    // A plain tap on a hold key does nothing, so it says how to use it (plan 5.21)
+    var holdTip by remember { mutableStateOf(false) }
+    LaunchedEffect(holdTip) {
+        if (holdTip) {
+            kotlinx.coroutines.delay(2500)
+            holdTip = false
+        }
+    }
+    val holdTipWords = t(HOLD_TIP)
     val twoTaps = t("Two taps")
     val slotSaid = slotWords(key)
     val pressed by touch.collectIsPressedAsState()
@@ -1712,7 +1738,7 @@ internal fun KeyTile(
             .pointerInput(key.id, key.longPress, key.doubleTap) {
                 detectTapGestures(
                     onPress = { touching = true; tryAwaitRelease(); touching = false },
-                    onTap = if (key.hold) null else ({ onPress(key) }),
+                    onTap = if (key.hold) ({ holdTip = true }) else ({ onPress(key) }),
                     onLongPress = when {
                         key.hold -> ({ onPress(key) })
                         key.longPress != null -> ({ onSlot(key, LONG_PRESS) })
@@ -1752,6 +1778,8 @@ internal fun KeyTile(
     val fill = keyFill(style, keyColour(key.color))
     val frame = when {
         tone == Tone.Live -> Midnight.live
+        // Light look (plan 5.21): a key's edge reads 3 to 1 on the page, in every style
+        Midnight.day -> Midnight.keyEdge
         style == "outline" -> Midnight.line2
         else -> Color.Transparent
     }
@@ -1775,11 +1803,18 @@ internal fun KeyTile(
             .then(press)
             .padding(if (height < 96) 6.dp else 10.dp),
     ) {
-        // The state, top right, only when it means something (plan 5.14): a dot for on and
-        // live; off shows nothing (screen readers still hear it)
-        when (tone) {
-            Tone.Live, Tone.Ok -> Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(dot, CircleShape))
-            Tone.Off, Tone.Neutral -> {}
+        // The state, top right, only when it means something (plan 5.14), and never colour
+        // alone: live a filled red dot inside the red frame; on a green disc with a tick; a
+        // scene OBS doesn't have, a warning sign. Plain and off keys show nothing (screen
+        // readers still hear it)
+        val corner = Modifier.align(Alignment.TopEnd)
+        when {
+            tone == Tone.Live -> Box(corner.size(10.dp).background(Midnight.live, CircleShape))
+            tone == Tone.Ok -> Box(corner.size(16.dp).background(Midnight.ok, CircleShape), contentAlignment = Alignment.Center) {
+                Icon("check", Color(0xFF0A0912), 12.dp)
+            }
+            words == dev.projectcontrol.deck.model.SCENE_MISSING -> Icon("alert", Midnight.liveText, 16.dp, corner)
+            else -> {}
         }
         if (key.hold) Icon("hand", Midnight.text3, 14.dp, Modifier.align(Alignment.TopStart))
         Column(
@@ -1788,7 +1823,7 @@ internal fun KeyTile(
             verticalArrangement = Arrangement.spacedBy(Space.x2),
         ) {
             // A key whose icon says it all shows it alone, a size up (plan 5.6)
-            val alone = key.iconOnly && key.icon.isNotEmpty() && !showWords && !wordsHere
+            val alone = key.iconOnly && key.icon.isNotEmpty() && !showWords && !wordsHere && !list
             if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) {
                 // An app's own logo (plan 7.2) shows bigger than a line icon: it is the whole key
                 val logo = alone && key.icon.startsWith("picture:")
@@ -1806,8 +1841,15 @@ internal fun KeyTile(
             )
         }
         if (about) TipPopup(keyAbout(key))
+        if (holdTip) TipPopup(holdTipWords)
     }
 }
+
+/** What a plain tap on a hold key says (plan 5.21). */
+const val HOLD_TIP = "Press and hold this key to use it"
+
+/** A name like "Mic/Aux" stays on one line (plan 5.21): no break after a slash. */
+fun keepTogether(label: String): String = label.replace("/", "/\u2060")
 
 /** Only dashes, lines and spaces, with at least two dashes: a divider (plan 5.15). */
 fun isDividerLabel(label: String): Boolean =
@@ -2090,7 +2132,7 @@ private fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = 
         }
         // Still too long at the least size: one line ending in "…", never a word cut in two
         BasicText(
-            label,
+            keepTogether(label),
             maxLines = if (fits) 2 else 1,
             softWrap = fits,
             overflow = TextOverflow.Ellipsis,

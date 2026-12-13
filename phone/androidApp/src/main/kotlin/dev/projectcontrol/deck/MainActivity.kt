@@ -332,6 +332,9 @@ class MainActivity : ComponentActivity() {
                 if (screen.canRetry) screen.words + "\n\n" + t("Trying again every 3 seconds.") else screen.words,
                 if (screen.canRetry) "Try again" else "Scan the QR code", if (screen.canRetry) phone::start else ::scan,
                 "Pair again", phone::pairAgain, icon = "studio",
+                // Plan 5.22: what to check, and the cable, while it can't reach the PC
+                link = dev.projectcontrol.deck.ui.CABLE_LINK, onLink = ::openTethering,
+                checks = dev.projectcontrol.deck.ui.NOT_CONNECTED_CHECKS,
             )
             Screen.Live -> if (phone.checkOpen) {
                 CheckScreen(
