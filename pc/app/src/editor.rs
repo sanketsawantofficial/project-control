@@ -1377,10 +1377,11 @@ pub(crate) fn set_field_of(
 /// Ready-made sets an empty deck page offers, added in one click (plan 6.83)
 pub const PAGE_STARTERS: [&str; 3] = ["Streaming keys", "Work keys", "Music keys"];
 
+/// One ready-made key: its action, and the action's fields
+pub type StarterKey = (&'static str, Vec<(&'static str, &'static str)>);
+
 /// One of PAGE_STARTERS as its keys: an action and its fields each
-pub fn page_starter(
-    index: usize,
-) -> Option<Vec<(&'static str, Vec<(&'static str, &'static str)>)>> {
+pub fn page_starter(index: usize) -> Option<Vec<StarterKey>> {
     let none = Vec::new;
     let media = |key| ("media", vec![("key", key)]);
     Some(match index {
