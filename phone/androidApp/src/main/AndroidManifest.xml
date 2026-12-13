@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The PC is on the home network; the camera (asked for by the scanner) reads its QR code -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Finding the PC again on the home network (mDNS) when its address changes -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -46,9 +47,11 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/deck_widget" />
         </receiver>
-        <!-- Quick Settings tiles, Android 7 and newer -->
+        <!-- Quick Settings tiles, Android 7 and newer: Android 6 has no tiles, so it never
+             starts these (tools:targetApi tells Lint so, plan 8.17) -->
         <service
             android:name=".PanicTile"
+            tools:targetApi="n"
             android:exported="true"
             android:icon="@drawable/ic_tile_panic"
             android:label="Panic"
@@ -60,6 +63,7 @@
         </service>
         <service
             android:name=".ClipTile"
+            tools:targetApi="n"
             android:exported="true"
             android:icon="@drawable/ic_tile_clip"
             android:label="Save clip"
@@ -71,6 +75,7 @@
         </service>
         <service
             android:name=".MuteTile"
+            tools:targetApi="n"
             android:exported="true"
             android:icon="@drawable/ic_tile_mute"
             android:label="Mute everywhere"
@@ -82,6 +87,7 @@
         </service>
         <service
             android:name=".FocusTile"
+            tools:targetApi="n"
             android:exported="true"
             android:icon="@drawable/ic_tile_focus"
             android:label="Focus"
@@ -93,6 +99,7 @@
         </service>
         <service
             android:name=".SignTile"
+            tools:targetApi="n"
             android:exported="true"
             android:icon="@drawable/ic_tile_sign"
             android:label="Desk sign"
