@@ -1,0 +1,123 @@
+package dev.projectcontrol.deck.ui
+
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.runDesktopComposeUiTest
+import dev.projectcontrol.deck.model.SCENE_MISSING
+import dev.projectcontrol.deck.model.Tone
+import dev.projectcontrol.deck.model.keyState
+import dev.projectcontrol.deck.model.readDeck
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Plan 5.21, 5.22 and 5.14: the phone's icons and states, and what Not connected says. */
+@OptIn(ExperimentalTestApi::class)
+class PhoneStatesTest {
+    private fun json(text: String) = Json.parseToJsonElement(text).jsonObject
+
+    @Test
+    fun noScreenTypesTickOrArrowMarks() {
+        // Marks are drawn icons: a typed ✓ ▲ ▼ looks different on every phone's font
+        val folders = listOf(File("src/commonMain"), File("../androidApp/src/main"))
+        val found = folders.flatMap { folder -> folder.walkTopDown().filter { it.extension == "kt" }.toList() }
+        assertTrue(found.size > 10, "the phone's code wasn't found from ${File(".").absolutePath}")
+        for (file in found) {
+            file.readLines().forEachIndexed { at, line ->
+                for (mark in listOf("✓", "▲", "▼")) {
+                    assertTrue(mark !in line, "${file.path}:${at + 1} types $mark: draw Icon(\"check\") or Icon(\"down\") instead")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun listViewAlwaysShowsAKeysName() {
+        val deck = readDeck(
+            json(
+                """{"type": "deck", "id": "d1", "profile": "Streaming", "panic": false, "bar": [],
+                    "pages": [{"id": "p1", "name": "Clips", "keys": [
+                      {"id": "k1", "label": "Save clip", "icon": "scissors", "kind": "replay.save", "iconOnly": true, "needsObs": true}
+                    ]}]}""",
+            ),
+        )!!
+        val state = json("""{"type": "state", "obs": "connected", "live": false}""")
+        runDesktopComposeUiTest(390, 844) {
+            setContent { DeckScreen(deck, state, onPress = {}, onPanic = {}, keySize = KeySize.List) }
+            waitForIdle()
+            assertTrue(onAllNodesWithText("Save clip").fetchSemanticsNodes().isNotEmpty(), "List view dropped an icon-only key's name")
+        }
+    }
+
+    private fun look(accent: String, day: Boolean) {
+        Midnight.follow(JsonObject(mapOf("accent" to JsonPrimitive(accent))))
+        Midnight.useDay(day)
+    }
+
+    @Test
+    fun theChosenOptionAndLightKeyEdgesRead3To1() {
+        try {
+            for (accent in listOf("#F7931E", "#FFD60A", "#2F6BFF", "#1A1A2E", "#E9E9EE")) {
+                for (day in listOf(false, true)) {
+                    look(accent, day)
+                    val chosen = Midnight.contrast(Midnight.chosenFill, Midnight.surface1)
+                    assertTrue(chosen >= 3f, "accent $accent, day $day: the chosen option is $chosen to 1 on its track")
+                    val tick = Midnight.contrast(Midnight.onChosen, Midnight.chosenFill)
+                    assertTrue(tick >= 3f, "accent $accent, day $day: the tick is $tick to 1 on the chosen fill")
+                }
+            }
+            look("#F7931E", true)
+            val edge = Midnight.contrast(Midnight.keyEdge, Midnight.bg)
+            assertTrue(edge >= 3f, "a Light key's edge is $edge to 1 on the page")
+        } finally {
+            Midnight.useDay(false)
+            Midnight.follow(null)
+        }
+    }
+
+    @Test
+    fun aSceneObsDoesntHaveIsMarked() {
+        val deck = readDeck(
+            json(
+                """{"type": "deck", "id": "d1", "profile": "Streaming", "bar": [],
+                    "pages": [{"id": "p1", "name": "Scenes", "keys": [
+                      {"id": "k1", "label": "BRB", "icon": "scene", "kind": "scene", "scene": "BRB", "needsObs": true},
+                      {"id": "k2", "label": "Game", "icon": "scene", "kind": "scene", "scene": "Game", "needsObs": true}
+                    ]}]}""",
+            ),
+        )!!
+        val (brb, game) = deck.pages.first().keys
+        val withList = json("""{"obs": "connected", "scene": "Game", "scenes": ["Game", "Chat"]}""")
+        assertEquals(SCENE_MISSING to Tone.Off, keyState(brb, withList))
+        assertEquals("Showing" to Tone.Ok, keyState(game, withList))
+        // No scene list yet: no claim either way (never guess)
+        assertEquals("" to Tone.Neutral, keyState(brb, json("""{"obs": "connected", "scene": "Game"}""")))
+    }
+
+    @Test
+    fun notConnectedSaysWhatToCheckAndOffersTheCable() {
+        assertEquals(3, NOT_CONNECTED_CHECKS.size)
+        runDesktopComposeUiTest(390, 844) {
+            setContent {
+                PairScreen(
+                    "The app", "Not connected", "Can't reach your PC.", "Scan the QR code", {}, "Pair again", {},
+                    icon = "studio", link = CABLE_LINK, checks = NOT_CONNECTED_CHECKS,
+                )
+            }
+            waitForIdle()
+            for (words in listOf("Your phone and PC are on the same Wi-Fi", "The app is open on the PC", NOT_CONNECTED_CHECKS[2], CABLE_LINK)) {
+                assertTrue(onAllNodesWithText(words).fetchSemanticsNodes().isNotEmpty(), "Not connected doesn't show: $words")
+            }
+        }
+    }
+
+    @Test
+    fun micAuxStaysOnOneLine() {
+        assertEquals("Mic/⁠Aux", keepTogether("Mic/Aux"))
+    }
+}

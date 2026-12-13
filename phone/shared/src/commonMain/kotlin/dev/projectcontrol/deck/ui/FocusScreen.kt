@@ -57,9 +57,9 @@ fun FocusPage(
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.x3)) {
         if (askDone) {
             BasicText(t("Done?"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.title, fontWeight = FontWeight.SemiBold))
-            BasicText(t("Your block is over."), style = TextRole.mutedL)
+            BasicText(t("Time's up."), style = TextRole.mutedL)
             FocusButton(t("Take a 5-minute break"), true, onBreak)
-            FOCUS_BLOCKS.forEach { minutes -> FocusButton(t("Another block") + " · $minutes min", false) { onStart(minutes) } }
+            FOCUS_BLOCKS.forEach { minutes -> FocusButton(t("Focus again") + " · $minutes min", false) { onStart(minutes) } }
             FocusButton(t("Finish"), false, onStop)
         } else if (run != null) {
             val left = focusLeft(run, now)
@@ -77,7 +77,7 @@ fun FocusPage(
             }
             FocusButton(t("Stop"), false, onStop)
         } else {
-            BasicText(t("Focus: a ring counts down your block; when it ends it asks Done?, quietly."), style = TextRole.mutedL)
+            BasicText(t("Pick how long to focus. A ring counts down, then quietly asks if you're done."), style = TextRole.mutedL)
             FOCUS_BLOCKS.forEach { minutes -> FocusButton(t("Focus") + " · $minutes min", minutes == FOCUS_BLOCKS.first()) { onStart(minutes) } }
             SignFollows(signFollows, onSignFollows)
         }
@@ -87,7 +87,7 @@ fun FocusPage(
 /** The desk sign phone says Focus while a block runs and Free after it: a choice, off at first. */
 @Composable
 private fun SignFollows(on: Boolean, onChange: (Boolean) -> Unit) =
-    SwitchRow("Desk sign follows focus", on, "Focus while a block runs, Free after it.", onChange)
+    SwitchRow("Desk sign follows focus", on, "It says Focus while the timer runs, and Free after.", onChange)
 
 @Composable
 private fun FocusButton(words: String, main: Boolean, onClick: () -> Unit) {

@@ -244,6 +244,8 @@ fun Icon(name: String, color: Color, size: Dp = 22.dp, modifier: Modifier = Modi
         val unit = this.size.minDimension / 24f
         scale(unit, unit, pivot = androidx.compose.ui.geometry.Offset.Zero) {
             drawPath(path, color, style = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            // Record is a filled dot in its ring (plan 5.21), as every recorder shows it
+            if (name == "record") drawCircle(color, radius = 3.9f, center = androidx.compose.ui.geometry.Offset(12f, 12f))
         }
     }
 }

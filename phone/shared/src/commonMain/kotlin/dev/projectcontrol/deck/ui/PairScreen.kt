@@ -43,6 +43,8 @@ fun PairScreen(
     /** A quiet link under the words: "No Wi-Fi? Use a USB cable" (plan 6.91). */
     link: String? = null,
     onLink: () -> Unit = {},
+    /** Numbered things to check (plan 5.22), "{app}" standing for `name`. */
+    checks: List<String> = emptyList(),
 ) {
     Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6)) {
         BasicText(name, style = TextRole.muted)
@@ -64,6 +66,15 @@ fun PairScreen(
             modifier = Modifier.padding(top = Space.x3),
             style = TextRole.mutedL.copy(lineHeight = 24.sp),
         )
+        if (checks.isNotEmpty()) {
+            BasicText(t("Check these:"), modifier = Modifier.padding(top = Space.x5), style = TextRole.label)
+            checks.forEachIndexed { at, check ->
+                androidx.compose.foundation.layout.Row(Modifier.padding(top = Space.x2), horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
+                    BasicText("${at + 1}.", style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold))
+                    BasicText(t(check).replace("{app}", name), style = TextRole.bodyL)
+                }
+            }
+        }
         if (link != null) {
             BasicText(
                 t(link),
@@ -106,3 +117,13 @@ fun ChoiceScreen(name: String, title: String, options: List<String>, onPick: (In
         options.forEachIndexed { index, option -> Button(option, Midnight.surface2, Midnight.text) { onPick(index) } }
     }
 }
+
+/** What to check when the phone can't reach its PC (plan 5.22), the most common first. */
+val NOT_CONNECTED_CHECKS = listOf(
+    "Your phone and PC are on the same Wi-Fi",
+    "{app} is open on the PC",
+    "Windows calls this Wi-Fi Private: on the PC, Settings, Network, your Wi-Fi, Private network",
+)
+
+/** The way round Wi-Fi: the phone's cable (plan 6.91). */
+const val CABLE_LINK = "No Wi-Fi? Use a USB cable: turn on USB tethering"
