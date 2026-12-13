@@ -2,6 +2,25 @@
 
 Calm, plain-spoken and dark, with one green tally dot as the signature. Trust is the brand: we say only what we can prove, and the app never surprises the person streaming.
 
+## Identity (the brand board, plan 4.28)
+
+A first draft for the owner to look at before anything changes. It writes down what the apps and the website already do, so every new screen, store page and post feels like one brand. Research: Elgato (hardware-first, "for creators", dark product shots), Discord (a playful voice, one strong colour, a mascot), Notion and Linear (calm, exact, few colours, motion that explains), Raycast (keyboard-fast, a gradient mark on black), Spotify (one colour owned everywhere, bold type, a sound). What the strong ones share: one sentence they exist for, one colour they own, one moment people remember, and rules they keep everywhere.
+
+| | |
+| --- | --- |
+| **Who it is for, and why we exist** | People who stream, work or play on one ordinary laptop: we turn the phone they already have into a control deck, and catch their mistakes before anyone sees them. |
+| **Personality, in three words** | Calm, honest, quick. |
+| **What we promise** | Safety stays free forever (Panic, Mic Guard, the check). Nothing leaves your laptop and phone. We are never in the stream's path: if we stop, the stream carries on. We show only what OBS confirmed, and say only what we measured. |
+| **What we never do** | Shout (no exclamation marks in warnings, no "Upgrade now!"), guess a state, track people, bundle someone else's sounds, or slow an old laptop. |
+| **The story, short** | A streamer on a low-end laptop kept talking while muted and forgetting the replay buffer. A spare phone became the deck that switched scenes and, more importantly, warned them first. |
+| **Signature moment** | The Panic press: one big red key, everything hidden in under 300 ms, Undo brings it back. Second: Mic Guard's "You're muted. You started talking." |
+| **Colour** | Black and near-black surfaces; our own orange gradient (#FFB347 to #F7931E to #E8620F) for the brand, the main button and the chosen thing; red only for Panic and live; green only for "OBS confirmed it". Never colour alone. |
+| **Type and shapes** | IBM Plex Sans and Mono; square keys with soft corners; the KZ mark on a rounded square. |
+| **Glow and motion** | One warm glow behind the hero and the chosen key; motion short and calm, explaining a change, never decoration; all of it off under Reduce motion. |
+| **Sound** | Our own two tones made in code (plan 4.29): Panic two notes going down, a press one soft tick; off by default. |
+| **Pictures** | Only the real apps' screens (npm run pc-shots, phone-shots), never mock-ups; the dummy person is Riya. |
+| **Everywhere the same** | The website, the store pages, posts and both apps use these words (the voice table below), this colour and the real screens. Name searches and trademarks stay in stage 6. |
+
 ## Name
 
 The product is called **KreZ Control**, said "Crazy Control" (owner's choice, 20 November 2026). Keep the name in `APP_NAME` only, never hard-coded in screens, so it can still change with one line.
