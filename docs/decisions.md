@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 13 December 2026: Kick chat follows Kick's own key; YouTube takes every channel link
+
+A friend of the owner went live on Kick and YouTube and the phone's Chat stayed on "Waiting for chat". **Kick:** Kick changed the key of its chat feed, and its old key now gets "App key not in this cluster", so the phone connected, was turned away and tried again forever. The phone now asks Kick which chat feed and key to use (`web.kick.com/api/v1/realtime/channels/<id>/chat/connection`, the same question Kick's own page asks, no account), keeps the new key (`34bf7a0ff419a2a775b9`) in case that question fails, and asks again whenever Kick turns it away. Tested on a live Kick channel: messages arrived. **YouTube:** the phone's reader worked on a live channel, but the phone silently dropped channel links it didn't know: `youtube.com/channel/UC…`, a bare channel id from YouTube Studio, `/c/` and `/user/` links, and a name typed with a space. All are read now. Chat still goes from those sites to the phone only.
+
 ## 13 December 2026: the quality plan goes first (quality-plan.md)
 
 The rating of both apps (PC 4.1, phone 3.7 out of 10) found them well built but barely proven on real hardware. The owner said yes to the quality plan: fixes that would spoil testing, a test report built into the app, then the owner's three short test sittings, then tests, weak screens and code splits. The night list's new features wait until stage C is done. Taken with it: YouTube and Kick chat stay, marked "may stop working" (W1); the signed installer stays a stage 3 wait (W3); Mic Guard with OBS closed keeps its limit rather than opening the mic itself, which would show Windows' mic-in-use icon all day (W4). "V:" on vertical keys and words off on phone keys stay, as the owner chose.
