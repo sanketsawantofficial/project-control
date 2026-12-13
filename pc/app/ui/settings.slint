@@ -118,6 +118,8 @@ export struct SettingsModel {
     on-close: string,
     effects-note: string,
     scene-pictures: bool,
+    // Our own tones on this PC's speakers (plan 4.29)
+    tones: bool,
     reduce-motion: bool,
     // Look: the shown names, and every choice
     look: string,
@@ -1043,6 +1045,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-countdown(string);
     callback set-effects(string);
     callback set-scene-pictures(bool);
+    callback set-tones(bool);
     callback set-reduce-motion(bool);
     callback set-on-close(string);
     callback set-look(string);
@@ -2533,6 +2536,16 @@ export component SettingsScreen inherits Rectangle {
                         label: "Scene pictures on keys";
                         on: root.model.scene-pictures;
                         toggled(on) => { root.set-scene-pictures(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Tones on this PC";
+                    hint: "A short tone of our own when Panic or a key press works. On this PC's speakers: if OBS records the desktop sound, the stream hears it too";
+                    Switch {
+                        label: "Tones on this PC";
+                        on: root.model.tones;
+                        toggled(on) => { root.set-tones(on); }
                     }
                 }
                 Line { }

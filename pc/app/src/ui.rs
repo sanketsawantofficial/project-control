@@ -1160,6 +1160,7 @@ fn settings_model(view: &View) -> SettingsModel {
         on_close: words::close_words(&settings.on_close).into(),
         effects_note: words::effects_note(&settings.effects, pc_asks_light()).into(),
         scene_pictures: settings.scene_pictures,
+        tones: settings.tones,
         reduce_motion: settings.reduce_motion,
         look: if settings.look == "system" {
             "System".into()
@@ -2232,6 +2233,13 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_scene_pictures(move |on| {
         change_setting(&doing, |s| {
             s.scene_pictures = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_tones(move |on| {
+        change_setting(&doing, |s| {
+            s.tones = on;
             Ok(())
         })
     });

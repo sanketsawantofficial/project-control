@@ -1214,6 +1214,7 @@ impl Hub {
         // Favourites: a press that worked, counted only once its answer is on its way,
         // so counting never slows a tap
         let mut counted: Option<(String, String)> = None;
+        let kind = message["type"].as_str().unwrap_or_default().to_string();
         let outcome = match message["type"].as_str().unwrap_or_default() {
             "press" => {
                 let outcome = self.press(phone, message, &id).await;
@@ -1402,6 +1403,16 @@ impl Hub {
             }
             _ => Outcome::failed("The PC app doesn't know that yet. Update it."),
         };
+        // Our own tone once it worked, when turned on (plan 4.29)
+        if outcome.ok && message["try"] != json!(true) && self.settings().tones {
+            match kind.as_str() {
+                "panic" => self.inner.runner.play_tone(crate::tones::Tone::Panic),
+                "press" if message["ptt"] != json!("up") => {
+                    self.inner.runner.play_tone(crate::tones::Tone::Press)
+                }
+                _ => {}
+            }
+        }
         let mut ack = json!({"type": "ack", "id": id, "ok": outcome.ok, "toast": outcome.text});
         if let Some(label) = pressed {
             ack["pressed"] = json!(label);
