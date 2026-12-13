@@ -2909,7 +2909,7 @@ export component DeckScreen inherits Rectangle {
                         for name[i] in root.page-starters: Button {
                             text: name;
                             compact: true;
-                            description: "Add six " + name + " keys to this empty page";
+                            description: "Add six ready-made keys to this empty page";
                             clicked => { root.fill-page(i); }
                         }
                     }

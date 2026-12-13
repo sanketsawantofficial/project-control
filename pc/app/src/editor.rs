@@ -1375,7 +1375,7 @@ pub(crate) fn set_field_of(
 }
 
 /// Ready-made sets an empty deck page offers, added in one click (plan 6.83)
-pub const PAGE_STARTERS: [&str; 3] = ["Streaming", "Work", "Music"];
+pub const PAGE_STARTERS: [&str; 3] = ["Streaming keys", "Work keys", "Music keys"];
 
 /// One of PAGE_STARTERS as its keys: an action and its fields each
 pub fn page_starter(

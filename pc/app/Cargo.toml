@@ -40,3 +40,6 @@ winresource = "0.1.34"
 [dev-dependencies]
 # Pictures of the window, drawn without a screen (examples/shots.rs)
 png = "0.18"
+# Walk-through tests (plan 8.11): find a button by its words and press it, as a person
+# would. Part of Slint, same licence; only for tests, never in the app
+i-slint-backend-testing = "=1.19.1"
