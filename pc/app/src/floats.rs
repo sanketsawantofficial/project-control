@@ -148,6 +148,8 @@ impl Floats {
             .map(|tile| KeyTile {
                 id: tile.id.as_str().into(),
                 label: tile.label.as_str().into(),
+                divider: crate::words::is_divider(&tile.label),
+                long: crate::words::is_long(&tile.label),
                 icon: tile.icon.into(),
                 state: tile.state.as_str().into(),
                 tone: tile.tone.into(),

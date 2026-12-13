@@ -364,6 +364,33 @@ impl Hub {
         };
         // A double tap plays once
         let now = std::time::Instant::now();
+        // A second tap on the sound that's playing stops it (plan 5.17)
+        let playing_this = {
+            let mut state = self.state();
+            let recent = state.last_play.as_ref().is_some_and(|(last, at)| {
+                last == id
+                    && now.duration_since(*at)
+                        < std::time::Duration::from_millis(crate::sounds::SHORT_WAIT_MS)
+            });
+            let playing = !recent
+                && state.now_playing.as_ref().is_some_and(|(now, _)| now == id)
+                && state
+                    .live
+                    .as_ref()
+                    .is_some_and(|live| live.state().board_playing);
+            if playing {
+                state.last_play = None;
+            }
+            playing
+        };
+        if playing_this {
+            let outcome = self.inner.runner.stop_board_sound().await;
+            return if outcome.ok {
+                Outcome::done(format!("Stopped {name}"))
+            } else {
+                outcome
+            };
+        }
         let (on_laptop, test, source, play, desktop) = {
             let mut state = self.state();
             let again = state.last_play.as_ref().is_some_and(|(last, at)| {

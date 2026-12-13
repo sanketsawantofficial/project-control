@@ -930,3 +930,15 @@ fn both_streams_live_show_each_streams_own_line() {
     let labels: Vec<&str> = home.stats.iter().map(|s| s.label.as_str()).collect();
     assert_eq!(labels, ["On air", "Vertical stream", "Mic Guard"]);
 }
+
+#[test]
+fn a_dashes_label_is_a_divider_and_a_long_label_shrinks() {
+    use deck_app::words::{is_divider, is_long};
+    assert!(is_divider("------"));
+    assert!(is_divider(" — — "));
+    assert!(!is_divider("-"));
+    assert!(!is_divider("Go - live"));
+    assert!(!is_divider(""));
+    assert!(is_long("Start the countdown timer"));
+    assert!(!is_long("Go live"));
+}

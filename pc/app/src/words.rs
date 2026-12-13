@@ -992,6 +992,18 @@ fn source_muted(action: &Action, state: &Value) -> Option<bool> {
         .and_then(|level| level["muted"].as_bool())
 }
 
+/// A label of only dashes (or lines like them) and spaces is drawn as a divider (plan 5.15).
+pub fn is_divider(label: &str) -> bool {
+    let line = |c: char| matches!(c, '-' | '—' | '–' | '_' | '=');
+    label.chars().filter(|c| line(*c)).count() >= 2
+        && label.chars().all(|c| line(c) || c.is_whitespace())
+}
+
+/// A long label shrinks a step before it ends in … (plan 5.15).
+pub fn is_long(label: &str) -> bool {
+    label.chars().count() > 16
+}
+
 /// The keys of a page as tiles.
 pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
     keys.iter()

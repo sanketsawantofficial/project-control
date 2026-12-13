@@ -18,6 +18,10 @@ export struct DeckPanels {
 export struct KeyTile {
     id: string,
     label: string,
+    // A label of only dashes: a line across the key, not "------"
+    divider: bool,
+    // A long label: one step smaller before it ends in …
+    long: bool,
     // The icon's path on the 24-unit grid
     icon: string,
     state: string,
@@ -330,7 +334,12 @@ component KeyTileView {
             padding-bottom: root.compact ? Theme.space-2 : Theme.space-3;
             spacing: root.compact ? Theme.space-1 : Theme.space-2;
             alignment: center;
-            if !root.key.scene && !root.key.has-own-picture: HorizontalLayout {
+            if root.key.divider: Rectangle {
+                height: 2px;
+                background: Theme.line-2;
+                accessible-role: none;
+            }
+            if !root.key.divider && !root.key.scene && !root.key.has-own-picture: HorizontalLayout {
                 alignment: center;
                 Icon {
                     path: root.key.icon;
@@ -338,7 +347,7 @@ component KeyTileView {
                     color: root.key.has-color ? root.key.color : Theme.text;
                 }
             }
-            if !root.key.scene && root.key.has-own-picture: HorizontalLayout {
+            if !root.key.divider && !root.key.scene && root.key.has-own-picture: HorizontalLayout {
                 alignment: center;
                 Rectangle {
                     width: 32px;
@@ -354,9 +363,9 @@ component KeyTileView {
                     }
                 }
             }
-            Text {
+            if !root.key.divider: Text {
                 text: root.key.label;
-                font-size: root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : root.key.scene ? 14.5px * Theme.text-scale : 13px * Theme.text-scale;
+                font-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : root.key.scene ? 14.5px * Theme.text-scale : 13px * Theme.text-scale);
                 font-weight: root.key.scene ? 600 : 500;
                 color: root.key.scene ? Theme.text : Theme.text-2;
                 horizontal-alignment: center;
