@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 13 December 2026: a click on a key runs it; its editor only in Edit deck
+
+The owner: "when I click normally on a key it doesn't do its task, it opens the edit menu; only in edit mode should it show the edit menu." In the Deck page's Normal view a click now runs the key, as the Upright and Sideways views and a phone already did (replacing "each one a click from its editor", 11 Dec). Fixed the same day: a dragged key stuck half-way, and a sound's new name jumping back while typing. Both came from each redraw (every few seconds while OBS or a phone reports something) making a new list, which remade the keys and the name boxes on screen; the lists now change in place (`pc/app/tests/redraw.rs`). A drag the window takes away (Alt+Tab, a pop-up) now ends too. In Edit deck, a key dragged down below the keys is pinned to the phone's bar.
+
 ## 13 December 2026: Kick chat follows Kick's own key; YouTube takes every channel link
 
 A friend of the owner went live on Kick and YouTube and the phone's Chat stayed on "Waiting for chat". **Kick:** Kick changed the key of its chat feed, and its old key now gets "App key not in this cluster", so the phone connected, was turned away and tried again forever. The phone now asks Kick which chat feed and key to use (`web.kick.com/api/v1/realtime/channels/<id>/chat/connection`, the same question Kick's own page asks, no account), keeps the new key (`34bf7a0ff419a2a775b9`) in case that question fails, and asks again whenever Kick turns it away. Tested on a live Kick channel: messages arrived. **YouTube:** the phone's reader worked on a live channel, but the phone silently dropped channel links it didn't know: `youtube.com/channel/UC…`, a bare channel id from YouTube Studio, `/c/` and `/user/` links, and a name typed with a space. All are read now. Chat still goes from those sites to the phone only.
