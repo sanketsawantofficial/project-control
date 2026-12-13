@@ -30,6 +30,11 @@ class PairingStore(context: Context) {
             .apply()
     }
 
+    /** The app version this phone last opened, for What's new once (plan 6.94). */
+    var seenVersion: String?
+        get() = prefs.getString("seenVersion", null)
+        set(value) = prefs.edit().putString("seenVersion", value).apply()
+
     /** Look: the scene this phone is the tally light for, or none. */
     var tallyScene: String?
         get() = prefs.getString("tally", null)

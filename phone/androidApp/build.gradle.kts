@@ -30,6 +30,7 @@ android {
         resValue("string", "app_name", appName)
         buildConfigField("String", "APP_NAME", "\"$appName\"")
         buildConfigField("String", "PUBLISHER", "\"${value("PUBLISHER")}\"")
+        buildConfigField("String", "WEBSITE", "\"${value("WEBSITE")}\"")
     }
 
     buildFeatures {

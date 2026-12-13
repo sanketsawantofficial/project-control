@@ -49,7 +49,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         phone = deck.phone // one controller for the window, the notification and the tiles
         useOurFonts()
+        // What's new, once after an update (plan 6.94): a first start has nothing to compare
+        val store = PairingStore(this)
+        updated.value = dev.projectcontrol.deck.ui.updatedFrom(store.seenVersion, BuildConfig.VERSION_NAME)
+        if (store.seenVersion == null) store.seenVersion = BuildConfig.VERSION_NAME
         setContent { PhoneApp() }
+    }
+
+    private val updated = androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    private fun updateSeen() {
+        PairingStore(this).seenVersion = BuildConfig.VERSION_NAME
+        updated.value = null
+    }
+
+    private fun openWhatsNew() {
+        updateSeen()
+        val page = android.net.Uri.parse(BuildConfig.WEBSITE + "/#new")
+        runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, page)) }
     }
 
     override fun onStart() {
@@ -213,7 +230,7 @@ class MainActivity : ComponentActivity() {
             dev.projectcontrol.deck.ui.LocalLanguage provides phone.language,
             androidx.compose.ui.platform.LocalDensity provides scaled,
             dev.projectcontrol.deck.ui.LocalEffects provides moving,
-            dev.projectcontrol.deck.ui.LocalAbout provides dev.projectcontrol.deck.ui.AboutApp(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, BuildConfig.PUBLISHER),
+            dev.projectcontrol.deck.ui.LocalAbout provides dev.projectcontrol.deck.ui.AboutApp(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, BuildConfig.PUBLISHER, updated.value, ::openWhatsNew, ::updateSeen),
             dev.projectcontrol.deck.ui.LocalGuardNow provides dev.projectcontrol.deck.ui.GuardNow(phone.guardApp, phone.voiceDb, phone::quietOnPurpose),
         ) {
             Screens()

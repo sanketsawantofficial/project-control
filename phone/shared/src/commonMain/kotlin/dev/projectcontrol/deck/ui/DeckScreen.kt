@@ -744,6 +744,11 @@ fun DeckScreen(
             BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
+        // What's new, once after an update; never while live, never over the tour (plan 6.94)
+        val aboutApp = LocalAbout.current
+        if (tourStep == null && aboutApp.updatedFrom != null && !liveAny(state)) {
+            UpdatedCard(aboutApp.version, aboutApp.onWhatsNew, aboutApp.onUpdateSeen)
+        }
         // Where you are among the pages: the one you're on is a longer, filled mark. On its
         // side the tabs share the top line and show it, so the keys get the room (owner, 12 Dec).
         // Always just above the bar, after a page's own controls (Test mode on Sounds), so the
@@ -1799,7 +1804,15 @@ class GuardNow(val app: String? = null, val db: Float? = null, val onQuiet: () -
 val LocalGuardNow = compositionLocalOf { GuardNow() }
 
 /** The app's name, version and maker, from product.toml through the Android build (plan 6.82). */
-data class AboutApp(val name: String = "", val version: String = "", val publisher: String = "")
+data class AboutApp(
+    val name: String = "",
+    val version: String = "",
+    val publisher: String = "",
+    /** Updated from this version: the Updated card shows once (plan 6.94). */
+    val updatedFrom: String? = null,
+    val onWhatsNew: () -> Unit = {},
+    val onUpdateSeen: () -> Unit = {},
+)
 val LocalAbout = compositionLocalOf { AboutApp() }
 
 /** The sign-off (owner, 12 Dec): the same words as the PC's About and the website. */
