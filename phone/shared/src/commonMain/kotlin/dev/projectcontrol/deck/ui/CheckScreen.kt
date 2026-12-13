@@ -120,7 +120,7 @@ fun CheckScreen(
             )
         }
         if (passed.isNotEmpty()) {
-            // Drawn marks, not typed ✓ and arrows (plan 5.21): they look the same on every phone
+            // Drawn marks, not typed tick and arrow characters (plan 5.21): they look the same on every phone
             val label = t("Checks passed") + ": ${passed.size}"
             androidx.compose.foundation.layout.Row(
                 Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) { showPassed = !showPassed },
