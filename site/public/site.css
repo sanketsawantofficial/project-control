@@ -184,6 +184,10 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
 .device.floating .device-icons { transform: scale(.75); transform-origin: right center; }
 .device.floating .device-home { height: 14px; }
 .device.floating .device-home::after { top: 5px; width: 60px; margin-left: -30px; height: 3px; }
+/* The hero's phone lying on its side (plan 3.7): the deck on it, landscape, in front of the laptop */
+.device.floating.sideways { width: 340px; right: -16px; bottom: -8px; padding: 7px; border-radius: 30px; }
+.device.sideways::before { top: -3px; right: 90px; width: 56px; height: 3px; border-radius: 3px 3px 0 0; }
+.device.floating.sideways .device-screen { border-radius: 24px; }
 
 /* ---------- Sections ---------- */
 main > section { padding-top: 112px; }
@@ -451,6 +455,8 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .dl { width: 100%; }
   .device.floating { width: 128px; right: 0; padding: 5px; border-radius: 26px; }
   .device.floating .device-screen { border-radius: 21px; }
+  .device.floating.sideways { width: 200px; right: 0; bottom: -4px; padding: 5px; border-radius: 20px; }
+  .device.floating.sideways .device-screen { border-radius: 16px; }
   .device { width: 230px; }
   .changes li { grid-template-columns: 1fr; gap: 2px; }
   .gstep { grid-template-columns: 1fr; }
