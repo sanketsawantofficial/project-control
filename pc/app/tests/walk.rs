@@ -318,5 +318,27 @@ fn a_person_walks_through_the_window() {
         (sounds.last().map(|sound| sound.name.as_str()) == Some("Air horn")).then_some(())
     });
 
+    // A key open in the panel on a laptop-sized window: the keys move left of the panel,
+    // so none hides under it (plan 6.100)
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1280.0, 800.0));
+    press(&window, "Deck");
+    press(&window, "Edit deck");
+    // Six keys, enough for a row that runs under the panel
+    press(&window, deck_app::editor::PAGE_STARTERS[0]);
+    settle(&window, &engine);
+    window.invoke_key_clicked(0);
+    settle(&window, &engine);
+    let panel_left = 1280.0 - 420.0;
+    let add = ElementHandle::find_by_accessible_label(&window, "Add a key")
+        .find(|e| e.size().width > 0.0)
+        .expect("the Add a key tile");
+    let right = add.absolute_position().x + add.size().width;
+    assert!(
+        right <= panel_left,
+        "Add a key ends at {right}, under the panel at {panel_left}"
+    );
+
     engine.stop();
 }
