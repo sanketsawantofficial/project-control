@@ -752,12 +752,17 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
 /// Draw the Deck screen again after one of its own changes. `whole`: false keeps the
 /// editor's fields as they are, so typing in one never loses its place.
 fn redraw_deck(window: &AppWindow, whole: bool) {
-    let next = LATEST
+    let mut next = LATEST
         .with(|latest| DESK.with(|desk| deck_model(&latest.borrow(), &mut desk.borrow_mut())));
+    // The keys change in place, never as a new list: a new list remakes every key on
+    // screen, and the one being dragged lost its drag and stayed stuck half-way (owner,
+    // 13 Dec). OBS's state or a phone's battery redraws the deck every few seconds
+    let now = window.get_deck();
+    next.keys = refresh(now.keys.clone(), next.keys.iter().collect());
     if whole {
         window.set_deck(next);
     } else {
-        let mut now = window.get_deck();
+        let mut now = now;
         now.keys = next.keys;
         now.changed = next.changed;
         now.problems = next.problems;
@@ -1700,8 +1705,11 @@ pub fn show(window: &AppWindow, view: &View) {
         .global::<Theme>()
         .set_still(view.settings.reduce_motion);
     paint(&window.global::<Theme>(), &view.settings);
-    let sounds = sounds_model(view);
+    let mut sounds = sounds_model(view);
     window.set_panel_sounds(model(sounds.rows.iter().take(8).collect()));
+    // The rows change in place: a new list remade the name box being typed in, and the
+    // name jumped back to the old one mid-word (owner, 13 Dec)
+    sounds.rows = refresh(window.get_sounds().rows, sounds.rows.iter().collect());
     window.set_sounds(sounds);
     show_after(window, view);
     show_routines(window, view);

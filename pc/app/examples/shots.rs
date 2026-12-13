@@ -380,6 +380,8 @@ fn main() {
     camera.shoot("deck", &engine.snapshot(), 1280, 800);
     // The sizes the build guide asks for (section 10): a small laptop and a big screen
     camera.shoot("deck-small", &engine.snapshot(), 960, 600);
+    // The owner's laptop size (plan 6.98)
+    camera.shoot("deck-1366", &engine.snapshot(), 1366, 768);
     // The phone on its side (plan 6.15): whole words, the state mark clear of them
     camera.window.set_deck_phone_view(true);
     camera.shoot("deck-upright", &engine.snapshot(), 1280, 900);
