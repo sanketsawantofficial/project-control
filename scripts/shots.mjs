@@ -24,9 +24,9 @@ export function convert() {
 /**
  * Pictures that catch surprises (plan 8.10): before a picture is replaced, how far the new
  * one is from the last (ImageMagick's compare, root-mean-square, 0 the same to 1 all
- * different). JPEG's own blur stays under NOISE, so only a real change is listed.
+ * different). JPEG's own blur and a changed clock or version stay under NOISE, so only a real change is listed.
  */
-const NOISE = 0.006;
+const NOISE = 0.02;
 
 export function makeChanges() {
   const tool = ["compare", "magick"].find((name) => spawnSync(name, ["-version"], { stdio: "ignore" }).status === 0);

@@ -1014,6 +1014,13 @@ export component SettingsScreen inherits Rectangle {
             own-pop.show();
         }
     }
+    changed show-own-colour => {
+        if (root.show-own-colour) {
+            own-pop.show();
+        } else {
+            own-pop.close();
+        }
+    }
     in property <SettingsModel> model;
     in property <string> version;
     callback set-name(string);
