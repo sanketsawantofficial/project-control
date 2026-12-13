@@ -52,6 +52,8 @@ pub struct View {
     pub names: ObsNames,
     /// The Start menu's apps and games, for an app key (read when the editor opens).
     pub apps: Vec<deck_core::laptop::InstalledApp>,
+    /// Programs with a window open, for "Comes up by itself" (read when it opens).
+    pub running: Vec<String>,
     /// The mic's level in dB, while Settings shows its meter ("Try it"): a number only.
     pub mic_level: Option<f64>,
     /// After the stream: the streams of the last 7 days, newest first (this PC only).

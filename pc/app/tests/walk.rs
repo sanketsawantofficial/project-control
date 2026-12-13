@@ -12,7 +12,7 @@ use deck_link::server::local_address;
 use deck_link::{StandInPhone, Timing};
 use deck_obs::FakeObs;
 use i_slint_backend_testing::{ElementHandle, ElementRoot};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 
 /// Press the first thing whose spoken words are `label`, as a person would.
 fn press(window: &ui::AppWindow, label: &str) {
@@ -248,6 +248,39 @@ fn a_person_walks_through_the_window() {
         "the window shows vMix's answer"
     );
     assert!(vmix.asked().iter().all(|path| path == "/api"));
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1280.0, 800.0));
+
+    // Edit deck › a deck's ⋯ › Comes up by itself: pick a program that's open instead
+    // of typing its file name (plan 6.100)
+    laptop.set_open_apps(&["spotify.exe", "obs64.exe"]);
+    press(&window, "Deck");
+    press(&window, "Edit deck");
+    let deck = engine.hub().settings().profiles[0].name.clone();
+    press(&window, &format!("Options for the deck {deck}"));
+    press(&window, "Comes up by itself…");
+    until("the open programs to be read", || {
+        (engine.snapshot().running.len() == 2).then_some(())
+    });
+    settle(&window, &engine);
+    press(&window, "Or pick a program that's open");
+    press(&window, "spotify.exe");
+    settle(&window, &engine);
+    // It shows in the list at once (it stayed hidden until the panel closed)
+    let listed: Vec<String> = window
+        .get_deck()
+        .auto_app_list
+        .iter()
+        .map(|app| app.to_string())
+        .collect();
+    assert_eq!(listed, ["spotify.exe"]);
+    press(&window, "Save deck");
+    saved_when(&folder, "spotify.exe in the deck's programs", |saved| {
+        saved["profiles"][0]["switchWhen"]["apps"]
+            .as_array()
+            .is_some_and(|apps| apps.iter().any(|app| app == "spotify.exe"))
+    });
 
     engine.stop();
 }

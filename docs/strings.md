@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-657 on the PC, 313 on the phone (each with its Hindi), 0 flagged.
+660 on the PC, 313 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -224,6 +224,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Select all |  |
 | deck | Done |  |
 | deck | Move to |  |
+| deck | Pick a page |  |
+| deck | Pick a colour |  |
 | deck | Copy |  |
 | deck | Copy them, then paste on any page |  |
 | deck | Removes them now; Undo (Ctrl+Z) puts them back |  |
@@ -244,6 +246,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | zoom.exe |  |
 | deck | A program's file name |  |
 | deck | Add |  |
+| deck | Or pick a program that's open |  |
 | deck | The program's file name, like zoom.exe. Enter adds it. |  |
 | deck | Working hours |  |
 | deck | Start |  |

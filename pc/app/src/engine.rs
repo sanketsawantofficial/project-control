@@ -1149,6 +1149,21 @@ impl Engine {
         });
     }
 
+    /// Programs with a window open now, for "Comes up by itself" to offer (plan 6.100).
+    /// Only their file names, read on this PC.
+    pub fn fetch_running(&self) {
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let laptop = engine.inner.laptop.clone();
+            let mut running = tokio::task::spawn_blocking(move || laptop.running_apps())
+                .await
+                .unwrap_or_default();
+            running.sort_by_key(|name| name.to_lowercase());
+            running.dedup_by_key(|name| name.to_lowercase());
+            engine.change_view(|view| view.running = running);
+        });
+    }
+
     /// A picture the person picked, made key-sized and kept: the key's new icon.
     pub fn add_picture(&self, file: &Path) -> Result<String, String> {
         deck_core::pictures::add_file(self.folder(), file)
