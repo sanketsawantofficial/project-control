@@ -1,6 +1,8 @@
 //! Layout check (plan 6.98): the Deck page at the window widths people have, from a small
 //! laptop to a big monitor. No key may sit under the phone's bar, and no key may be cut
-//! off by the window's edge. One test: the window's platform can be set once per run.
+//! off by the window's edge; the decks, the pages and the view switch share one row, and
+//! the phone's picture sits in the middle (plan 6.97). One test: the window's platform can
+//! be set once per run.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -165,6 +167,91 @@ fn faults(window: &ui::AppWindow, width: f32, height: f32) -> Vec<String> {
     found
 }
 
+fn first(window: &ui::AppWindow, label: &str) -> Option<Box2> {
+    ElementHandle::find_by_accessible_label(window, label)
+        .find(|e| e.size().width > 0.0 && e.computed_opacity() > 0.0)
+        .map(|e| rect(&e))
+}
+
+/// The calm toolbar (plan 6.97): the decks, the pages and the view switch on one row when
+/// they fit (they do on a big monitor), and on two rows otherwise; never a tab cut off.
+fn toolbar_faults(window: &ui::AppWindow, width: f32) -> Vec<String> {
+    let mut found = Vec::new();
+    let (Some(decks), Some(pages), Some(view)) = (
+        first(window, "Decks"),
+        first(window, "Pages on the phone"),
+        first(window, "How the phone is held"),
+    ) else {
+        return vec!["the decks, the pages or the view switch isn't on the page".into()];
+    };
+    let middle = |b: &Box2| b.y + b.h / 2.0;
+    let one_row = (middle(&decks) - middle(&pages)).abs() <= 4.0;
+    if (middle(&pages) - middle(&view)).abs() > 4.0 {
+        found.push("the pages and the view switch aren't on one row".into());
+    }
+    if width >= 1920.0 && !one_row {
+        found.push("the decks and the pages aren't on one row on a big monitor".into());
+    }
+    if one_row && decks.x + decks.w > pages.x {
+        found.push("the decks run into the pages".into());
+    }
+    let tabs = window
+        .root_element()
+        .query_descendants()
+        .find_all()
+        .into_iter()
+        .filter(|e| {
+            e.accessible_role()
+                .is_some_and(|r| format!("{r:?}") == "Tab")
+        })
+        .filter(|e| e.size().width > 0.0 && e.computed_opacity() > 0.0)
+        .map(|e| {
+            (
+                e.accessible_label().unwrap_or_default().to_string(),
+                rect(&e),
+            )
+        })
+        // Normal, Upright and Sideways are the view switch's own
+        .filter(|(name, _)| !["Normal", "Upright", "Sideways"].contains(&name.as_str()));
+    for (name, tab) in tabs {
+        let same_row = (middle(&tab) - middle(&view)).abs() <= 4.0;
+        let edge = if same_row { view.x } else { view.x + view.w };
+        if tab.x + tab.w > edge + 0.5 {
+            found.push(format!("the tab \"{name}\" is cut off"));
+        }
+    }
+    found
+}
+
+/// The phone's picture (plan 6.97): in the middle of the page, and on a big window, whole
+/// without scrolling.
+fn phone_faults(window: &ui::AppWindow, height: f32, sideways: bool) -> Vec<String> {
+    let mut found = Vec::new();
+    let name = if sideways {
+        "Your deck as a phone shows it, on its side"
+    } else {
+        "Your deck as a phone shows it, upright"
+    };
+    let (Some(phone), Some(decks), Some(view)) = (
+        first(window, name),
+        first(window, "Decks"),
+        first(window, "How the phone is held"),
+    ) else {
+        return vec!["the phone's picture isn't on the page".into()];
+    };
+    let left = phone.x - decks.x;
+    let right = view.x + view.w - (phone.x + phone.w);
+    if (left - right).abs() > 8.0 {
+        found.push(format!(
+            "the phone isn't in the middle ({left:.0} on the left, {right:.0} on the right)"
+        ));
+    }
+    if height >= 1080.0 && phone.y + phone.h > height {
+        found.push("the phone runs past the bottom of the window".into());
+    }
+    found
+}
+
 #[test]
 fn the_deck_page_fits_every_width() {
     let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
@@ -187,8 +274,12 @@ fn the_deck_page_fits_every_width() {
             Key::new(&name, Action::new("scene", &[("name", &name)]))
         })
         .collect();
+    // Two decks, as the starter set has: a row each on a laptop, one row on a big monitor
     let settings = Settings {
-        profiles: vec![Profile::new("Streaming", vec![Page::new("Main", keys)])],
+        profiles: vec![
+            Profile::new("Streaming", vec![Page::new("Main", keys)]),
+            Profile::new("Meetings", vec![Page::new("Main", Vec::new())]),
+        ],
         welcomed: true,
         seen_tips: deck_app::tips::TIPS
             .iter()
@@ -230,9 +321,23 @@ fn the_deck_page_fits_every_width() {
     for (width, height) in SIZES {
         // Straight to this size, then back from the phone views, as a person switches
         resize(&window, width, height);
-        for fault in faults(&window, width, height) {
+        for fault in faults(&window, width, height)
+            .into_iter()
+            .chain(toolbar_faults(&window, width))
+        {
             all.push(format!("{width} × {height}: {fault}"));
         }
+        for sideways in [false, true] {
+            window.set_deck_phone_view(true);
+            window.set_deck_sideways(sideways);
+            settle(&window, &engine);
+            for fault in phone_faults(&window, height, sideways) {
+                all.push(format!("{width} × {height}, phone view: {fault}"));
+            }
+        }
+        window.set_deck_sideways(false);
+        window.set_deck_phone_view(false);
+        settle(&window, &engine);
         resize(&window, 960.0, 600.0);
         settle(&window, &engine);
         window.set_deck_phone_view(true);

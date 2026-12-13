@@ -129,6 +129,9 @@ export struct DeckModel {
     tabs: [TabItem],
     // The tab shown
     tab: int,
+    // About how wide the decks and the pages are on one row: past the room there, they
+    // take a row each (plan 6.97)
+    tab-row: length,
     // Sounds or Chat shown in the keys' place: "", "sounds" or "chat"
     extra: string,
     // How many sounds the phones get, and whether any chat channel is set
@@ -423,9 +426,11 @@ component KeyGrid {
     callback dropped(int, int);
     // A key let go below the keys, where the phone's bar is: pin it there (owner, 13 Dec)
     callback dropped-below(int);
-    // Square keys, like an icon pack (owner, 10 December 2026)
-    property <length> tile-width: 120px;
-    property <length> tile-height: 120px;
+    // Square keys, like an icon pack (owner, 10 December 2026); outside Edit deck they
+    // grow with the window, up to six across (plan 6.97)
+    in property <length> tile: 120px;
+    property <length> tile-width: root.tile;
+    property <length> tile-height: root.tile;
     property <length> gap: 12px;
     property <int> columns: max(1, floor((root.width + root.gap) / (root.tile-width + root.gap)));
     property <int> count: root.keys.length + (root.editing ? 1 : 0);
@@ -657,6 +662,8 @@ component PhonePreview {
     in property <string> deck-name;
     in property <[string]> bar;
     in property <bool> sideways;
+    // Bigger on a big window (plan 6.97)
+    in property <float> scale: 1;
     callback clicked(int);
     // Panic on the bar opens its side panel, like any key (plan 6.89)
     callback panic();
@@ -665,8 +672,8 @@ component PhonePreview {
     // A phone's own rounded corners, outside and on the screen (a picture of a phone, not a card)
     property <length> frame-corner: 34px;
     property <length> screen-corner: root.frame-corner - 8px;
-    property <length> long-side: root.sideways ? 640px : 540px;
-    property <length> short-side: root.sideways ? 320px : 270px;
+    property <length> long-side: (root.sideways ? 640px : 540px) * root.scale;
+    property <length> short-side: (root.sideways ? 320px : 270px) * root.scale;
     property <length> gap: 8px;
     property <length> pad: 12px;
     // On its side the name and the pages share one line, as on the phone
@@ -2199,6 +2206,11 @@ component ExtraTab inherits Rectangle {
 }
 
 export component DeckScreen inherits Rectangle {
+    // The decks and the pages on one row outside Edit deck, when they fit beside the view
+    // switch (plan 6.97); otherwise a row each, so no tab hides off the edge. From the
+    // window's width: the key panel is shut outside Edit deck
+    property <bool> tabs-one-row: !root.model.in-folder && !root.model.editing
+        && root.model.tab-row + 264px <= root.width - 2 * Theme.side(root.width);
     in property <DeckModel> model;
     // Live now: OBS's numbers while live (Work now left on 11 December 2026)
     in property <[Stat]> now;
@@ -2570,8 +2582,9 @@ export component DeckScreen inherits Rectangle {
             }
 
             // Two levels (plan 6.30): the decks on top, then the chosen deck's pages (with
-            // Sounds and Chat) underneath; each row scrolls sideways when it's wider than the page
-            if !root.model.in-folder: HorizontalLayout {
+            // Sounds and Chat) underneath; each row scrolls sideways when it's wider than the page.
+            // Outside Edit deck both sit on one calm row, decks first (plan 6.97)
+            if !root.model.in-folder && (root.model.editing || !root.tabs-one-row): HorizontalLayout {
                 spacing: Theme.space-3;
                 Flickable {
                     height: 40px;
@@ -2618,6 +2631,35 @@ export component DeckScreen inherits Rectangle {
                     viewport-width: max(self.width, page-row.preferred-width);
                     page-row := HorizontalLayout {
                         alignment: start;
+                        spacing: Theme.space-3;
+                        if root.tabs-one-row: Tabs {
+                            label: "Decks";
+                            items: root.model.decks;
+                            current: root.model.deck;
+                            editing: false;
+                            picked(index) => { root.deck-picked(index); }
+                            renaming <=> root.renaming-deck;
+                            renamed(text) => { root.rename-deck(text); }
+                            icons: root.model.deck-icons;
+                            icon-choices: root.model.tab-icons;
+                            icon-set(name) => { root.set-deck-icon(name); }
+                            remove-asked => { root.remove-deck(); }
+                            moved(index, by) => { root.move-deck(index, by); }
+                            auto-asked => {
+                                root.key-clicked(-1);
+                                root.look-running();
+                                root.auto-open = true;
+                            }
+                        }
+                        // A thin line between the decks and the pages
+                        if root.tabs-one-row: VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 1px;
+                                height: 24px;
+                                background: Theme.line-2;
+                            }
+                        }
                         TabStrip {
                             items: root.model.tabs;
                             current: root.model.tab;
@@ -2861,6 +2903,8 @@ export component DeckScreen inherits Rectangle {
                 spacing: Theme.space-4;
                 HorizontalLayout {
                     spacing: Theme.space-6;
+                    // The phone's picture in the middle of the page (plan 6.97)
+                    alignment: root.phone-view ? LayoutAlignment.center : LayoutAlignment.stretch;
                     // Normal (owner, 11 Dec): the keys as a plain grid. A click runs the key, as
                     // on a phone; its editor opens only in Edit deck (owner, 13 Dec)
                     if !root.phone-view: VerticalLayout {
@@ -2870,6 +2914,7 @@ export component DeckScreen inherits Rectangle {
                         KeyGrid {
                             keys: root.model.keys;
                             editing: false;
+                            tile: clamp((self.width + 12px) / 6 - 12px, 120px, 152px);
                             clicked(index) => { root.key-clicked(index); }
                         }
                         // The phone's bar in Normal view too (plan 6.80): the mic, the pinned
@@ -2889,6 +2934,8 @@ export component DeckScreen inherits Rectangle {
                             deck-name: root.model.deck-name;
                             bar: root.model.bar;
                             sideways: root.sideways;
+                            // Bigger when the window has room for it, never past the window's height
+                            scale: clamp(min(root.width / 1100px, (root.height - 380px) / (root.sideways ? 320px : 540px)), 1, 1.25);
                             clicked(index) => { root.key-clicked(index); }
                             panic => { root.go("panic"); }
                         }
