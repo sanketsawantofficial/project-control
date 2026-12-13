@@ -59,6 +59,8 @@ pub struct PhoneWords {
     pub name: String,
     pub connected: bool,
     pub seen: String,
+    /// Under the Phones page's low-battery line and not charging: Home shows it amber.
+    pub low: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -262,7 +264,7 @@ fn thousands(number: u64) -> String {
 fn check_label(id: &str) -> &'static str {
     match id {
         "obs" => "OBS Studio",
-        "live" => "Live",
+        "live" => "Stream",
         "practice" => "OBS",
         "mic" => "Mic",
         "sound" => "Mic sound",
@@ -270,6 +272,7 @@ fn check_label(id: &str) -> &'static str {
         "replay" => "Replay buffer",
         "micguard" => "Mic Guard",
         "note" => "Your note",
+        "disk" => "Disk space",
         _ => "Check",
     }
 }
@@ -277,7 +280,12 @@ fn check_label(id: &str) -> &'static str {
 fn check_words(check: &Check) -> CheckWords {
     CheckWords {
         label: check_label(check.id).into(),
-        words: check.words.trim_end_matches('.').to_string(),
+        // The card's title already says you're live: the row says what that means here
+        words: if check.id == "live" {
+            "Nothing to fix".to_string()
+        } else {
+            check.words.trim_end_matches('.').to_string()
+        },
         ok: check.ok,
     }
 }
@@ -306,15 +314,13 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
     } else if !connected {
         view.obs.words.clone()
     } else if live {
-        "You're live. Everything here comes from OBS.".to_string()
+        "Everything here comes from OBS as it happens.".to_string()
     } else if problems.is_empty() {
         "Off air. Everything is ready when you are.".to_string()
-    } else if problems.len() == 1 {
-        "Off air. Good to go, with one thing to check.".to_string()
     } else {
         format!(
-            "Off air. Good to go, with {} things to check.",
-            problems.len()
+            "Off air. {} before you go live.",
+            plural(problems.len(), "thing to check", "things to check")
         )
     };
 
@@ -325,7 +331,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         )
     } else if live {
         (
-            "Live now".to_string(),
+            "Watching for problems".to_string(),
             "All fine. Problems show here the moment OBS reports them.".to_string(),
         )
     } else if let Some(first) = problems.first() {
@@ -476,6 +482,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
             id: phone.id.clone(),
             name: phone.name.clone(),
             connected: phone.connected,
+            low: phone.connected && battery_low(phone.health.as_ref()),
             seen: if phone.connected {
                 // Online, with its battery and how fast it answers, once it said
                 let health = phone.health.as_ref();
@@ -690,6 +697,12 @@ pub struct PhoneItemWords {
 /// Below this, a phone that isn't charging is warned about on the Phones page.
 pub const LOW_PHONE_BATTERY: u8 = 20;
 
+/// The one battery rule Home and the Phones page share: under [LOW_PHONE_BATTERY] and
+/// not charging.
+pub fn battery_low(health: Option<&crate::view::PhoneHealth>) -> bool {
+    health.is_some_and(|h| !h.charging && h.battery.is_some_and(|b| b < LOW_PHONE_BATTERY))
+}
+
 /// A phone's own news, in words: (network, battery, low, answers, warn, meta, effects,
 /// effects note). All empty while it's away or hasn't said.
 fn health_words(
@@ -710,7 +723,7 @@ fn health_words(
         (Some(level), false) => format!("Battery {level}%"),
         (None, false) => String::new(),
     };
-    let low = !h.charging && h.battery.is_some_and(|b| b < LOW_PHONE_BATTERY);
+    let low = battery_low(Some(h));
     let answers = h
         .answers_ms
         .map(|ms| format!("Answers in {ms} ms right now"))

@@ -119,6 +119,7 @@ fn home_model(home: &HomeWords) -> HomeModel {
                     name: phone.name.as_str().into(),
                     connected: phone.connected,
                     seen: phone.seen.as_str().into(),
+                    low: phone.low,
                 })
                 .collect(),
         ),

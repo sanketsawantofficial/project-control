@@ -127,7 +127,7 @@ fn off_air_with_one_problem_names_it_and_its_fix() {
     assert_eq!(home.greeting, "Good evening, Riya");
     assert_eq!(
         home.headline,
-        "Off air. Good to go, with one thing to check."
+        "Off air. 1 thing to check before you go live."
     );
     assert_eq!(home.check_title, "Ready to go live?");
     assert_eq!(home.check_summary, "4 of 5 ready. Your mic is muted.");
@@ -170,9 +170,9 @@ fn live_shows_obs_figures_or_says_it_waits_for_them() {
     let home = words::home(&view, evening());
     assert_eq!(
         home.headline,
-        "You're live. Everything here comes from OBS."
+        "Everything here comes from OBS as it happens."
     );
-    assert_eq!(home.check_title, "Live now");
+    assert_eq!(home.check_title, "Watching for problems");
     let labels: Vec<&str> = home.stats.iter().map(|s| s.label.as_str()).collect();
     assert_eq!(labels, ["On air", "Dropped frames", "Sending", "Mic Guard"]);
     assert_eq!(home.stats[0].value, "1:03:22");
@@ -941,4 +941,104 @@ fn a_dashes_label_is_a_divider_and_a_long_label_shrinks() {
     assert!(!is_divider(""));
     assert!(is_long("Start the countdown timer"));
     assert!(!is_long("Go live"));
+}
+
+#[test]
+fn home_and_phones_share_one_battery_rule() {
+    use deck_app::view::PhoneHealth;
+    let phone = |battery: u8, charging: bool| PhoneView {
+        id: format!("{battery}{charging}"),
+        name: "Asus".into(),
+        connected: true,
+        paired: 0,
+        seen: 0,
+        health: Some(PhoneHealth {
+            battery: Some(battery),
+            charging,
+            ..PhoneHealth::default()
+        }),
+    };
+    for (battery, charging) in [
+        (18, false),
+        (18, true),
+        (19, false),
+        (20, false),
+        (76, false),
+    ] {
+        let mut view = off_air();
+        view.phones = vec![phone(battery, charging)];
+        let home = words::home(&view, evening()).phones[0].low;
+        let page = words::phones(&view, evening())[0].battery_low;
+        assert_eq!(home, page, "{battery}%, charging {charging}");
+        assert_eq!(home, battery < words::LOW_PHONE_BATTERY && !charging);
+    }
+}
+
+/// Plan 6.99: in each state, no line on Home says the opposite of another.
+#[test]
+fn home_never_contradicts_itself() {
+    // Off air with two things to check: the count is said once, the same way
+    let mut view = off_air();
+    view.check[3] = check(
+        "replay",
+        false,
+        "The replay buffer is off.",
+        "replay",
+        "Turn on",
+    );
+    view.check.push(check(
+        "disk",
+        true,
+        "50 GB free for recordings and clips.",
+        "",
+        "",
+    ));
+    let home = words::home(&view, evening());
+    assert_eq!(
+        home.headline,
+        "Off air. 2 things to check before you go live."
+    );
+    assert!(
+        !home.headline.contains("Good to go"),
+        "ready and not ready at once"
+    );
+    let labels: Vec<&str> = home
+        .checks_left
+        .iter()
+        .chain(&home.checks_right)
+        .map(|c| c.label.as_str())
+        .collect();
+    assert!(labels.contains(&"Disk space"), "{labels:?}");
+    assert!(
+        !labels.contains(&"Check"),
+        "every line names what it checks"
+    );
+
+    // Live: "live" is said by the card's title, not again by the headline and the check
+    let mut view = off_air();
+    view.state = json!({"type": "state", "obs": "connected", "live": true, "scene": "Gameplay", "mic": "on", "canUndo": false});
+    view.check = vec![check("live", true, "You're live.", "", "")];
+    let home = words::home(&view, evening());
+    let lines = [
+        home.headline.as_str(),
+        home.check_title.as_str(),
+        home.check_summary.as_str(),
+        home.checks_left[0].label.as_str(),
+        home.checks_left[0].words.as_str(),
+    ];
+    for line in lines {
+        assert!(
+            !line.to_lowercase().contains("live"),
+            "{line:?} says live again"
+        );
+    }
+
+    // OBS closed: the check waits, and no line says OBS is connected or live
+    let mut view = off_air();
+    view.obs.connected = false;
+    view.obs.words = "OBS is closed. Open OBS and the deck comes back by itself.".into();
+    let home = words::home(&view, evening());
+    assert_eq!(home.check_title, "Waiting for OBS");
+    assert!(!home.obs_connected && !home.live);
+    assert!(home.stats.is_empty() && home.rings.is_empty());
 }
