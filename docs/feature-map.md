@@ -70,8 +70,8 @@ Status: **Done** = in the app now · **Next** = being built · **Planned** = des
 | Toggle keys | Two states (Mic on / Mic off), showing the state OBS or Windows confirms | Done for OBS mute and show/hide; more planned |
 | Multi-step keys | One tap runs several steps in order, with waits between ("Go live": scene, wait, unmute, start stream). The phone shows "Step 2 of 4"; a failing step stops the rest; Panic stops a running key | Done |
 | Hold to use | Keys that must be held (End stream, Leave a call), set by the action registry | Done |
-| Tap and hold | A tap does one thing, holding does another | Planned |
-| Timer and counter keys | A countdown or a tally shown on the key itself | Planned |
+| Tap and hold | A tap does one thing, holding does another; two taps can do a third | Done (9.5): a key's long press and two taps, each its own job |
+| Timer and counter keys | A countdown or a tally shown on the key itself | Done (9.5): Counter, Stopwatch and Countdown keys, counted on the key (untested on Windows) |
 | Automatic profile | A deck comes up when a chosen program comes to the front (opt-in, reads only the program's file name), and the live deck while streaming, with the deck from before coming back | Done (Windows part untested) |
 
 ## 2. What keys can do: action packs
@@ -94,7 +94,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Key types | Counter, stopwatch and countdown on the key · app volume and mute (one program) · choose sound output (Windows 11) · shrink, hide all and close windows | Done (untested on Windows) |
 | Other streaming apps | vMix (any function, its web API) · Streamlabs Desktop (scene, stream, recording, replay, its remote control and token). Meld Studio: a WebSocket on the laptop after all, port 13376 (planned: 6.69) | Done (untested with the real apps) |
 | Apps with no account | VoiceMeeter (mute, louder, quieter) · Elgato light (on/off, brighter, dimmer) · Home Assistant (any service, PC only) · Spotify through the music keys. Philips Hue waits on a pairing screen | Done (untested with the real apps) |
-| Laptop, more still | Mute the laptop's mic everywhere · system volume to a level | Next |
+| Laptop, more still | Mute the laptop's mic everywhere · system volume to a level | Mute everywhere done (untested on Windows); volume to a level next |
 | Meetings | Microsoft Teams, Zoom, Google Meet: mute, camera, raise hand, share screen, chat, leave (hold). Brings the app to the front, then presses its own shortcut, so no account is needed | Done (untested on Windows) |
 | Editing apps | Shortcut sets for popular editors: cut, ripple delete, add marker, play/pause, undo, export | Done (the Editing deck) |
 | Presenting | PowerPoint and Google Slides: start, start from this slide, next, previous, black screen, end | Done (untested on Windows) |
@@ -121,13 +121,13 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Feature | What it means | Status |
 | --- | --- | --- |
 | Deck editor on the laptop | Change keys, pages and Panic | Done |
-| Action library | Pick an action from a searchable list grouped by pack, instead of a drop-down | Next |
+| Action library | Pick an action from a searchable list grouped by pack, instead of a drop-down | Done (6.31): search and group in one row, a count of matches, each action with its icon |
 | Multi-step editor | Add, reorder and remove steps; add a wait | Done |
 | Import and export | Save a deck, or all of them, as one file; add decks from a file after a preview that names keys which open or type things, keys whose files are missing, and new names | Done |
 | Templates | Ready-made decks from the catalogue (`project_control/templates/`): Streaming (from your OBS scenes), Meetings, Work, Everyday, Presenting, Gaming. Asked on first run ("What will you use it for?") and from **+ Add a deck** | Done |
-| Backups | One automatic backup, replaced as you work (every half hour at most), and your own with Back up now; Restore and Delete on each, on the laptop | Done (0.9.0; one automatic plus your own since 0.19.0) |
+| Backups | Two automatic backups (the newest and the one before), and every one you make with Back up now, kept until you delete it; Restore and Delete on each, on the laptop | Done (0.73.0, plan 6.75a) |
 | Tools in the phone's dock | Up to two of Sounds, Chat, Preview, Plan, Focus, Levels beside the mic and Panic; on its side the dock goes left or right (plan 5.8) | Done |
-| Deck page panels | Beside or under the phone picture on the PC: Mic, Sounds, What happened, Before you go live; Panels picks which (plan 6.10) | Done |
+| Deck page panels | Beside or under the phone picture on the PC: Sounds and Before you go live; Panels picks which (plan 6.10; What happened left in 6.14) | Built; to be removed (plan 6.90, the owner's 12 Dec wish): Sounds has its own page and the check is on Home |
 | Your picture | Picked on the PC in Settings › Profile, shown round beside the deck's name on phones; with none, the first letter of your name in your colour (plan 5.3) | Done |
 | Find a key | Search every page and folder of a deck from the Deck page | Done (0.9.0) |
 | Update note | "A new version is out" on Home, only when turned on in Settings › Updates | Done (0.11.0) |

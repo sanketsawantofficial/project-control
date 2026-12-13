@@ -146,7 +146,13 @@ fn save(path: &Path, picture: &slint::SharedPixelBuffer<slint::Rgba8Pixel>) {
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let folder = PathBuf::from(args.next().unwrap_or_else(|| "shots".into()));
+    // Always told where: a default folder once filled pc/app/shots with stale pictures
+    let Some(folder) = args.next().map(PathBuf::from) else {
+        eprintln!(
+            "Say where the pictures go: cargo run -p deck-app --example shots -- <folder> [scale]"
+        );
+        std::process::exit(2);
+    };
     let scale: f32 = args.next().and_then(|s| s.parse().ok()).unwrap_or(1.0);
     std::fs::create_dir_all(&folder).expect("a folder for the pictures");
 

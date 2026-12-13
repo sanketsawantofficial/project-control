@@ -1,13 +1,11 @@
 package dev.projectcontrol.deck.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.runDesktopComposeUiTest
-import androidx.compose.ui.unit.Density
 import dev.projectcontrol.deck.model.readDeck
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -47,12 +45,10 @@ class EverySizeTest {
     private fun check(width: Int, height: Int, size: KeySize, text: Int, language: Language) {
         runDesktopComposeUiTest(width, height) {
             setContent {
-                val base = LocalDensity.current
-                CompositionLocalProvider(
-                    LocalDensity provides Density(base.density, text / 100f),
-                    LocalLanguage provides language,
-                ) {
-                    DeckScreen(deck, state, onPress = {}, onPanic = {}, keySize = size, textSize = text, language = language)
+                CompositionLocalProvider(LocalLanguage provides language) {
+                    AtTextSize(text) {
+                        DeckScreen(deck, state, onPress = {}, onPanic = {}, keySize = size, textSize = text, language = language)
+                    }
                 }
             }
             waitForIdle()

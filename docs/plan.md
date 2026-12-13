@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the quality plan below, stage A, item 8.19 (docs and pictures match the code); 6.98, 5.20, 6.99, 8.14 and 5.24 are done. The night list waits until stage C is done (owner, 13 Dec).
+**Now:** the quality plan below: stage A is done (0.75.0). Next is stage B, your three short test sittings (try-the-app steps 179 to 182 first); meanwhile stage D, item 8.16. The night list waits until stage C is done (owner, 13 Dec).
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -14,10 +14,10 @@ From the rating of both apps (PC 4.1, phone 3.7). The owner said yes on 13 Dec (
 
 | Stage | Items | Who | State |
 | --- | --- | --- | --- |
-| A. Fixes before the owner tests | 6.98 Deck page at every width; 5.20 alerts never move the phone's keys; 6.99 Home tells the truth; 8.14 test report built in; 5.24 pairing secret in the Android Keystore; 8.19 docs and pictures match the code | Claude | Now |
+| A. Fixes before the owner tests | 6.98 Deck page at every width; 5.20 alerts never move the phone's keys; 6.99 Home tells the truth; 8.14 test report built in; 5.24 pairing secret in the Android Keystore; 8.19 docs and pictures match the code | Claude | Done (0.75.0) |
 | B. The owner tests | 8.8 release key; sitting 1 (8.2, untested parts first); sitting 2 (8.5 with the test report); sitting 3 (8.4, 8.12); a 3-hour stream | Owner | Waits: owner |
 | C. Fix what B finds | 8.8 rest; every fault found, each with a test | Claude | To do |
-| D. Tests for code no test runs | 8.16 Windows tests; 8.13 rest; 8.15 real OBS checks; 8.11 rest; 5.23 phone logic into shared code; 8.17 Android Lint; 8.18 cargo-deny; 9.8 a Check button per app | Claude | To do |
+| D. Tests for code no test runs | 8.16 Windows tests; 8.13 rest; 8.15 real OBS checks; 8.11 rest; 5.23 phone logic into shared code; 8.17 Android Lint; 8.18 cargo-deny; 9.8 a Check button per app | Claude | Now, while B waits for the owner |
 | E. Weak screens | 6.97 Deck page polish; 6.100 PC screen fixes; 5.21 phone icons and states; 5.22 Not connected tips; 5.14 corner dot; 5.25 chat on coroutines | Claude | To do |
 | F. Code easier to change | 6.101 split ui.rs and deck.slint; 5.26 split DeckScreen.kt | Claude | To do |
 
@@ -57,10 +57,10 @@ Everything the owner asked for after 0.72.0, and Claude's own ideas (owner: "do 
 | 2 | Who makes it | 8.7 Imarjja and com.imarjja.krezcontrol (the phone app reinstalls once) | Owner | Done (12 Dec) |
 | 3 | Shared look | 4.19 one font; 4.20 light, dark or system; 4.21 better inputs; 4.22 shortcut key caps; 4.25 sub-settings as a tree; 4.30 one toolbar layout; 4.31 a real colour picker; 4.32 undo instead of asking; 4.33 pop-up headers | Owner | Done |
 | 4 | Words and order | 4.24 and 4.27 wording; 4.26 order: tables shown to the owner first, code after the owner's yes | Owner | Part done |
-| 5 | Pages | 6.77 Sounds top; 6.80 the bar in Normal view; 6.78 any key on the bar; 6.82 About with the sign-off; 6.83 starter examples; 6.84 undo in Edit deck; 6.85 window size kept; 6.89 Panic edited as a key; 6.90 Panels removed; 6.94 what's new; 6.95 tap the status to fix; 6.96 Routines checked end to end; 6.97 Deck page polish | Owner, Claude | To do |
-| 6 | Private data | 6.74 app logs; 6.75 one locked import and export; 6.75a two automatic backups, yours kept | Owner | To do |
-| 7 | Phone | 6.86 buzz on the answer; 6.87 dim when idle; 6.88 Reconnecting bar; 6.91 USB cable by tethering; 6.92 page dots in one place; 5.14 corner dot only when it means something; 5.15 labels that fit; 5.16 hold to confirm; 5.17 sounds show playing; 5.18 lock the deck; 5.19 hold to see what a key does | Claude | To do |
-| 8 | Website | 3.7 devices-first hero with parallax; 3.10 FAQ; 3.8 deck to try; 3.9 the clip; 8.9 security.txt | Owner, Claude | To do |
+| 5 | Pages | 6.77 Sounds top; 6.80 the bar in Normal view; 6.78 any key on the bar; 6.82 About with the sign-off; 6.83 starter examples; 6.84 undo in Edit deck; 6.85 window size kept; 6.89 Panic edited as a key; 6.90 Panels removed; 6.94 what's new; 6.95 tap the status to fix; 6.96 Routines checked end to end; 6.97 Deck page polish | Owner, Claude | Part done: 6.77, 6.78, 6.82, 6.84, 6.85 done; 6.83, 6.94 part done; 6.80, 6.89, 6.90 to do |
+| 6 | Private data | 6.74 app logs; 6.75 one locked import and export; 6.75a two automatic backups, yours kept | Owner | Part done: 6.75a done; 6.74, 6.75 part done |
+| 7 | Phone | 6.86 buzz on the answer; 6.87 dim when idle; 6.88 Reconnecting bar; 6.91 USB cable by tethering; 6.92 page dots in one place; 5.14 corner dot only when it means something; 5.15 labels that fit; 5.16 hold to confirm; 5.17 sounds show playing; 5.18 lock the deck; 5.19 hold to see what a key does | Claude | Mostly done (0.73.0, 0.74.0): 6.91 waits for the owner's cable test |
+| 8 | Website | 3.7 devices-first hero with parallax; 3.10 FAQ; 3.8 deck to try; 3.9 the clip; 8.9 security.txt | Owner, Claude | Mostly done: 3.8, 3.9, 3.10 done; 3.7 part done (the hero wish of 13 Dec is in the Inbox) |
 | 9 | Checks | 8.10 picture comparison; 8.11 walk-through tests; 8.8 release key wiring; 8.13 size and speed every build | Claude | Part done; the rest moved into the quality plan (13 Dec) |
 | 10 | Brand | 4.28 our identity (brand board first); 4.29 a sound of our own | Owner, Claude | To do |
 
@@ -208,6 +208,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.24 | **Pairing secret in the Android Keystore** (quality plan): sealed by a key that never leaves Android | Done (0.75.0): the secret is stored sealed (AES-GCM) by a key in the Android Keystore; never plain. A secret from an older app is sealed on first open instead of forcing a new pairing. Tests with a stand-in key store |
 | 5.25 | **Chat on coroutines** (quality plan), with a clear message when a source stops working | To do |
 | 5.26 | **Split DeckScreen.kt by part** (quality plan) | To do |
+| 5.27 | **200% text keeps keys readable** (found 13 Dec, when 8.19 made the big-text picture use Android's text size): scene names cut to "Start…" and "Gam…", and a key with a two-line name grows taller than its row. Names wrap to two lines before they're cut, and every key in a row keeps one height. EverySizeTest gains a check that no label is cut at 200% | To do |
 ## Phase 6: the PC app's pages
 
 | # | Item | Status |
@@ -360,7 +361,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.16 | **The Windows computer runs the Windows code** (quality plan): every part's tests plus real hotkey, tray, media key, snap and no-focus tests | To do |
 | 8.17 | **Android Lint in the checks** (quality plan), crashes on Android 6 to 9 as errors | To do |
 | 8.18 | **cargo-deny** (quality plan): licences in npm run check, security list on GitHub | To do |
-| 8.19 | **Docs and pictures match the code** (quality plan) | To do |
+| 8.19 | **Docs and pictures match the code** (quality plan) | Done (0.75.0): feature-map's six rows, status's billing line, the night list's states; RESULTS.md tests 2 and 3 for the rebuilt apps (with 8.14); architecture.md's noise test with the mic muted in OBS; the widget and USB steps were already in try-the-app (63, 176), 0.75.0's steps added; the phone's pictures use real icons and Android's 200% text; the "Done" next to "OBS said no" picture now says Didn't work; pc/app/shots deleted and the picture tool asks for its folder. Tests catch each |
 
 ## Later: not now, but not forgotten
 

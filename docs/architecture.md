@@ -183,7 +183,7 @@ The connection doctor checks the common causes in order: remote control off in O
 | Laptop app CPU | Under 2% of the whole CPU | Task Manager average over a 1-hour test stream |
 | Laptop app memory | Under 100 MB, and not growing | Start and end of a 3-hour session |
 | Phone page | Opens in under 2 s, under 300 KB, runs 3 hours without a reload | Chrome remote debugging on the old phone |
-| Mic Guard | Alert within 4 s of starting to talk while muted (3 s of talking, then under 1 s to reach the phone); no false alarm in 20 minutes of fan and keyboard noise | 20 tries, then the noise test |
+| Mic Guard | Alert within 4 s of starting to talk while muted (3 s of talking, then under 1 s to reach the phone); no false alarm in 20 minutes of fan and keyboard noise with the mic muted in OBS (only a muted mic can raise "talking while muted") | 20 tries, then the noise test, both with the test report on (RESULTS.md test 3) |
 | First run | First key press within 3 minutes for 8 of 10 new people (aim: 2 minutes) | Timed, with nobody helping |
 
 ## Phone app
