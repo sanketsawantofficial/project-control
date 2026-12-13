@@ -6,6 +6,11 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runDesktopComposeUiTest
@@ -78,14 +83,52 @@ class StillKeysTest {
         return Seen(where, pressed)
     }
 
+    private val alert = mapOf("mic_guard" to "You're talking, but your mic is muted")
+
+    /** Every key TalkBack still finds sits where it sat with nothing over the deck. */
+    private fun stillPut(plain: Map<String, Offset>, now: Map<String, Offset>, said: String) {
+        for ((label, at) in now) assertEquals(plain.getValue(label), at, "$said moved $label")
+    }
+
     @Test
     fun keysStayPutUnderAnAlertAndLevels() {
         val plain = look(emptyMap(), null).where
         assertEquals(labels.toSet(), plain.keys, "every key is on the screen")
-        val alert = mapOf("mic_guard" to "You're talking, but your mic is muted")
-        assertEquals(plain, look(alert, null).where, "an alert moved the keys")
-        assertEquals(plain, look(emptyMap(), "levels").where, "Levels moved the keys")
-        assertEquals(plain, look(alert, "levels").where, "an alert and Levels moved the keys")
+        val underAlert = look(alert, null).where
+        stillPut(plain, underAlert, "an alert")
+        assertTrue("Starting soon" !in underAlert, "TalkBack still reads a key under the alert")
+        assertTrue("Break" in underAlert, "a key mostly below the alert left TalkBack")
+        assertTrue(underAlert.values.all { it.y > plain.values.minOf { o -> o.y } }, "a top-row key is still read under the alert")
+        stillPut(plain, look(emptyMap(), "levels").where, "Levels")
+        stillPut(plain, look(alert, "levels").where, "an alert and Levels")
+    }
+
+    @Test
+    fun theWarningsOwnButtonsStillWork() {
+        val heard = mutableListOf<String>()
+        runDesktopComposeUiTest(390, 844) {
+            setContent {
+                DeckScreen(
+                    deck, state, onPress = { heard += "key" }, onPanic = {}, alerts = alert, opensOn = "levels",
+                    onGuardUnmute = { heard += "unmute" }, onMeantIt = { heard += "meant" }, onGuardPause = { heard += "pause" },
+                    onVolume = { which, _ -> heard += "volume $which" }, onMute = { which, _ -> heard += "mute $which" },
+                )
+            }
+            waitForIdle()
+            onAllNodesWithText("Unmute")[0].performClick()
+            onNodeWithText("I meant it").performClick()
+            onNodeWithText("Pause 10 min").performClick()
+            onAllNodesWithContentDescription("Louder")[0].performClick()
+            onAllNodesWithText("Mute")[0].performClick()
+            waitForIdle()
+            // Every Levels card in full: the sheet grows to fit them, nothing cut off
+            val sheet = onNodeWithTag("deck-cover").fetchSemanticsNode().boundsInRoot
+            for (name in listOf("Mic/Aux", "Desktop Audio")) {
+                val card = onNodeWithText(name).fetchSemanticsNode().boundsInRoot
+                assertTrue(card.bottom <= sheet.bottom, "$name is cut off")
+            }
+        }
+        assertEquals(listOf("unmute", "meant", "pause", "volume mic", "mute desktop"), heard)
     }
 
     @Test
