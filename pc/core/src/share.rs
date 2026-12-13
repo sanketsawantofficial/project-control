@@ -24,6 +24,11 @@ pub fn export(settings: &Settings, only: Option<usize>) -> Value {
     if let Value::Object(map) = &mut data {
         map.retain(|name, _| matches!(name.as_str(), "version" | "kind" | "profiles" | "active"));
     }
+    // Saving every deck takes the routines too (plan 6.75): one file to move to a new PC
+    if only.is_none() && !settings.routines.is_empty() {
+        let list: Vec<Value> = settings.routines.iter().map(|r| r.to_json()).collect();
+        data["routines"] = Value::Array(list);
+    }
     data
 }
 
@@ -35,6 +40,8 @@ pub struct Incoming {
     pub summary: Vec<String>,
     /// Keys to look at before adding: they open programs or websites, type or press keys.
     pub to_check: Vec<String>,
+    /// Routines from a whole-deck file, switched off until the person turns them on.
+    pub routines: Vec<crate::routines::Routine>,
 }
 
 /// Read a deck file (or a whole deck.json or settings.json from another PC).
@@ -56,6 +63,7 @@ pub fn read(bytes: &[u8], existing: &Settings) -> Result<Incoming, String> {
         decks: Vec::new(),
         summary: Vec::new(),
         to_check: Vec::new(),
+        routines: Vec::new(),
     };
     for mut profile in parsed.settings.profiles {
         let was = profile.name.clone();
@@ -99,12 +107,26 @@ pub fn read(bytes: &[u8], existing: &Settings) -> Result<Incoming, String> {
     if incoming.decks.is_empty() {
         return Err("That file has no decks.".into());
     }
+    for mut routine in parsed.settings.routines {
+        // A routine runs by itself: it waits, off, until the person has looked at it
+        routine.on = false;
+        incoming.routines.push(routine);
+    }
+    if !incoming.routines.is_empty() {
+        let count = incoming.routines.len();
+        incoming.summary.push(format!(
+            "{count} {}, off until you turn {} on in Routines",
+            if count == 1 { "routine" } else { "routines" },
+            if count == 1 { "it" } else { "them" },
+        ));
+    }
     Ok(incoming)
 }
 
 /// Add the decks. They come after the ones already here.
 pub fn add(settings: &mut Settings, incoming: Incoming) {
     settings.profiles.extend(incoming.decks);
+    settings.routines.extend(incoming.routines);
 }
 
 fn all_keys(profile: &Profile) -> Vec<&Key> {

@@ -3238,6 +3238,14 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     let weak = window.as_weak();
+    window.on_fill_page(move |index| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.fill_page(usize::try_from(index).unwrap_or(usize::MAX))
+            });
+        }
+    });
+    let weak = window.as_weak();
     window.on_bar_per_page(move |per_page| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| {
@@ -3931,6 +3939,12 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
         step_choices()
             .into_iter()
             .map(|(words, _)| words.into())
+            .collect(),
+    ));
+    window.set_page_starters(model(
+        crate::editor::PAGE_STARTERS
+            .iter()
+            .map(|w| (*w).into())
             .collect(),
     ));
     window.set_routine_starters(model(

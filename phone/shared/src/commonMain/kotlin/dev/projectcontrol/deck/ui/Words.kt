@@ -282,6 +282,8 @@ private val HINDI = mapOf(
     "Open OBS on your PC, then try again." to "अपने PC पर OBS खोलें, फिर कोशिश करें।",
     "Close" to "बंद करें",
     "Updated" to "अपडेट हुआ",
+    "Chat comes from Twitch, YouTube or Kick: connect them in the PC app's Settings." to "चैट Twitch, YouTube या Kick से आती है: इन्हें PC ऐप की Settings में जोड़ें।",
+    "Hold a message to pin it at the top or hide it on this phone." to "किसी मैसेज को दबाकर रखें, ताकि वह ऊपर पिन हो या इस फ़ोन पर छिप जाए।",
     "What's new" to "नया क्या है",
     "See what changed in this version on the website." to "इस वर्ज़न में क्या बदला, वेबसाइट पर देखें।",
     "Your mic is on." to "आपका माइक चालू है।",

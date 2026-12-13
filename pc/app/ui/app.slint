@@ -1409,6 +1409,8 @@ export component AppWindow inherits Window {
     callback key-pin();
     callback bar-link(string);
     callback bar-per-page(bool);
+    callback fill-page(int);
+    in property <[string]> page-starters;
     in-out property <bool> shot-bar-adding;
     callback key-unpin(int);
     callback key-folder-open();
@@ -1956,6 +1958,8 @@ export component AppWindow inherits Window {
                 pin => { root.key-pin(); }
                 bar-link(id) => { root.bar-link(id); }
                 bar-per-page(on) => { root.bar-per-page(on); }
+                fill-page(i) => { root.fill-page(i); }
+                page-starters: root.page-starters;
                 bar-adding <=> root.shot-bar-adding;
                 unpin(index) => { root.key-unpin(index); }
                 open-folder => { root.key-folder-open(); }

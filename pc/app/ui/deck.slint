@@ -2314,6 +2314,9 @@ export component DeckScreen inherits Rectangle {
     callback unpin(int);
     callback bar-link(string);
     callback bar-per-page(bool);
+    // Start an empty page with a ready-made set (plan 6.83)
+    callback fill-page(int);
+    in property <[string]> page-starters;
     callback make-folder();
     callback open-folder();
     callback close-folder();
@@ -2892,6 +2895,23 @@ export component DeckScreen inherits Rectangle {
                         text: "No keys on this page yet. Edit deck to add some.";
                         font-size: Theme.type-body;
                         color: Theme.text-3;
+                    }
+                    // An empty page starts off with a ready-made set, one click (plan 6.83)
+                    if root.model.keys.length == 0 && root.model.folder-name == "": HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: start;
+                        VerticalLayout {
+                            alignment: center;
+                            Hint {
+                                text: "Start this page with:";
+                            }
+                        }
+                        for name[i] in root.page-starters: Button {
+                            text: name;
+                            compact: true;
+                            description: "Add six " + name + " keys to this empty page";
+                            clicked => { root.fill-page(i); }
+                        }
                     }
                     KeyGrid {
                         keys: root.model.keys;

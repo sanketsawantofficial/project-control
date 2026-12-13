@@ -928,3 +928,20 @@ fn a_new_key_just_for_the_bar() {
     assert!(editor.bar_new("stream.stop").is_err());
     assert!(editor.bar_new("no.such").is_err());
 }
+
+#[test]
+fn an_empty_page_starts_with_a_ready_made_set() {
+    use deck_app::editor::{page_starter, PAGE_STARTERS};
+    let mut editor = Editor::new(deck());
+    for index in 0..PAGE_STARTERS.len() {
+        editor.add_page().unwrap();
+        editor.fill_page(index).unwrap();
+        assert_eq!(editor.page().keys.len(), page_starter(index).unwrap().len());
+        assert!(
+            editor.fill_page(index).is_err(),
+            "a page with keys keeps them"
+        );
+    }
+    assert!(editor.check().is_ok(), "every set loads");
+    assert!(editor.fill_page(9).is_err());
+}
