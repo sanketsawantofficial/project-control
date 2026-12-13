@@ -49,6 +49,21 @@ jobs:
           if ($said -notmatch '\d+\.\d+\.\d+') { throw "The app didn't say its version" }
           $size = (Get-Item $app).Length / 1MB
           Write-Output ("deck-app.exe: {0:N1} MB" -f $size)
+      # Plan 8.13: the window open for 20 seconds stays under the 100 MB promise (CLAUDE.md)
+      - name: The window opens and stays under 100 MB
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath (Resolve-Path target/release/deck-app.exe) -PassThru
+          Start-Sleep -Seconds 20
+          $app.Refresh()
+          if ($app.HasExited) { throw "The app closed by itself (exit code $($app.ExitCode))" }
+          if ($app.MainWindowHandle -eq 0) { Write-Output "Note: Windows reported no main window handle" }
+          $mb = [math]::Round($app.WorkingSet64 / 1MB, 1)
+          $private = [math]::Round($app.PrivateMemorySize64 / 1MB, 1)
+          Write-Output "Memory after 20 s: $mb MB in use, $private MB private"
+          "PC app memory after 20 s: $mb MB in use, $private MB private (limit 100 MB)" >> $env:GITHUB_STEP_SUMMARY
+          Stop-Process -Id $app.Id -Force
+          if ($mb -gt 100) { throw "The app uses $mb MB, over the 100 MB promise" }
       - name: Build the installer, install it, start it, uninstall it
         shell: pwsh
         working-directory: .
