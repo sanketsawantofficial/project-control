@@ -7,6 +7,9 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  # The security list changes without our code changing: look once a week (plan 8.18)
+  schedule:
+    - cron: "0 4 * * 1"
 
 permissions:
   contents: read
@@ -23,3 +26,15 @@ jobs:
       # The repo's own checks: the docs, and what the three apps share. Node's built-in
       # test runner, no packages; tests/no-internet.mjs blocks the network.
       - run: npm test
+
+  # The PC app's libraries (plan 8.18): their licences (pc/deny.toml), and the security
+  # list of known holes, which needs the internet so it runs here, not in npm run check
+  libraries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: pc/Cargo.toml
+          command: check advisories licenses bans sources
