@@ -10,7 +10,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { convert, run } from "./shots.mjs";
+import { convert, makeChanges, run } from "./shots.mjs";
 import { ROOT } from "./product.mjs";
 
 const SITE = join(ROOT, "site", "public", "img");
@@ -40,7 +40,11 @@ export const FOR_SITE = [
 
 const tool = convert();
 const folder = mkdtempSync(join(tmpdir(), "phone-shots-"));
-const jpeg = (source, target) => run(tool, [source, "-strip", "-quality", "82", target]);
+const changes = makeChanges();
+const jpeg = (source, target) => {
+  changes.look(source, target, target.slice(ROOT.length + 1));
+  run(tool, [source, "-strip", "-quality", "82", target]);
+};
 try {
   run(GRADLE, ["-q", "-p", join(ROOT, "phone"), ":shared:jvmTest", "--tests", "*PhoneShots*", "--rerun", `-Ddeck.shots=${folder}`]);
   for (const [name, siteName] of FOR_SITE) {
@@ -58,6 +62,7 @@ try {
       console.log("site/public/img/deck-side.jpg");
     }
   }
+  changes.report();
 } finally {
   rmSync(folder, { recursive: true, force: true });
 }

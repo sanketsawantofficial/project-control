@@ -8,7 +8,7 @@
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { convert, run } from "./shots.mjs";
+import { convert, makeChanges, run } from "./shots.mjs";
 import { ROOT } from "./product.mjs";
 
 const OUT = join(ROOT, "docs", "design", "pc");
@@ -79,15 +79,19 @@ const folder = mkdtempSync(join(tmpdir(), "pc-shots-"));
 try {
   run("cargo", ["run", "-q", "-p", "deck-app", "--example", "shots", "--", folder], join(ROOT, "pc"));
   mkdirSync(OUT, { recursive: true });
+  const changes = makeChanges();
+  for (const [name] of KEEP) changes.look(join(folder, `${name}.png`), join(OUT, `${name}.jpg`), `pc/${name}`);
   for (const old of readdirSync(OUT).filter((name) => name.endsWith(".jpg"))) unlinkSync(join(OUT, old));
   for (const [name] of KEEP) {
     run(tool, [join(folder, `${name}.png`), "-quality", "84", join(OUT, `${name}.jpg`)]);
     console.log(`docs/design/pc/${name}.jpg`);
   }
   for (const name of FOR_SITE) {
+    changes.look(join(folder, `${name}.png`), join(SITE, `${name}.jpg`), `site/pc/${name}`);
     run(tool, [join(folder, `${name}.png`), "-quality", "82", join(SITE, `${name}.jpg`)]);
     console.log(`site/public/img/pc/${name}.jpg`);
   }
+  changes.report();
 } finally {
   rmSync(folder, { recursive: true, force: true });
 }
