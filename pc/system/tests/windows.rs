@@ -293,6 +293,8 @@ fn voicemeeter_says_when_it_isnt_installed() {
         voicemeeter::change("Strip[0]", "mute"),
         Err("VoiceMeeter isn't installed on this PC".to_string())
     );
+    // Its check (plan 9.8) leaves it out, so nobody is told about an app they don't have
+    assert_eq!(voicemeeter::look(), None);
 }
 
 #[test]

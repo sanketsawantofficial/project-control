@@ -52,6 +52,10 @@ mod windows_laptop {
             deck_system::voicemeeter::change(channel, change)
         }
 
+        fn voicemeeter_look(&self) -> Option<Result<String, String>> {
+            deck_system::voicemeeter::look()
+        }
+
         fn app_volume(&self, program: &str, change: &str) -> Result<Option<(u8, bool)>, String> {
             deck_system::volume::app_volume(program, change)
         }

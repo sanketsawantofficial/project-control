@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-654 on the PC, 313 on the phone (each with its Hindi), 0 flagged.
+657 on the PC, 313 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -457,6 +457,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Where Home Assistant is |  |
 | settings | Home Assistant token |  |
 | settings | A long-lived access token. |  |
+| settings | Check your apps |  |
+| settings | Asks each app something that changes nothing, and says what it answered. |  |
+| settings | Asks OBS and each app set up here whether it answers. Nothing in them changes. |  |
 | settings | Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio and Philips Hue aren't here yet. |  |
 | settings | Mic Guard |  |
 | settings | Warns you here and on your phone when you talk while muted, or your mic goes silent while live |  |

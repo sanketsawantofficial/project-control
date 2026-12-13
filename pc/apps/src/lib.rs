@@ -8,6 +8,7 @@
 //! - [`http`] and [`ws`]: the two ways in, each with a time limit.
 //! - [`fake`]: a stand-in for each app on this computer, for the tests.
 
+pub mod check;
 pub mod elgato;
 pub mod fake;
 pub mod homeassistant;

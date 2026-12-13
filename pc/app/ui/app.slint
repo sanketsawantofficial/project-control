@@ -1440,6 +1440,7 @@ export component AppWindow inherits Window {
     callback set-alert-obs(bool);
     callback set-start-windows(bool);
     callback set-check-updates(bool);
+    callback check-apps();
     callback open-download();
     callback set-log-keep(string);
     callback set-alert-clips(bool);
@@ -2018,6 +2019,7 @@ export component AppWindow inherits Window {
                 remove-picture => { root.remove-picture(); }
                 set-chat(where, text) => { root.set-chat(where, text); }
                 set-connection(name, text) => { root.set-connection(name, text); }
+                check-apps => { root.check-apps(); }
                 use-obs(on) => { root.use-obs(on); }
                 look-for-obs => { root.look-for-obs(); }
                 set-password(text) => { root.set-password(text); }

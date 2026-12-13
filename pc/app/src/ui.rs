@@ -1142,6 +1142,17 @@ fn settings_model(view: &View) -> SettingsModel {
         alert_obs: settings.alert_obs,
         start_windows: view.starts_with_windows,
         check_updates: settings.check_updates,
+        app_checks: model(
+            view.app_checks
+                .iter()
+                .map(|check| CheckRow {
+                    label: check.name.as_str().into(),
+                    words: check.words.as_str().into(),
+                    ok: check.ok,
+                })
+                .collect(),
+        ),
+        checking_apps: view.checking_apps,
         log_keep: words::log_keep_words(settings.log_days).into(),
         update: view
             .update
@@ -2152,6 +2163,8 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     window.on_set_connection(move |name, text| {
         change_setting(&doing, |s| setup::set_connection(s, &name, &text));
     });
+    let doing = engine.clone();
+    window.on_check_apps(move || doing.check_apps());
     let doing = engine.clone();
     window.on_set_chat(move |site, text| {
         change_setting(&doing, |s| setup::set_chat(s, &site, &text));
