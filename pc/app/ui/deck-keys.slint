@@ -231,8 +231,11 @@ export component KeyGrid {
             : root.to < root.from && i >= root.to && i < root.from ? i + 1
             : i;
     }
-    min-height: root.rows * (root.tile-height + root.gap) - root.gap;
-    preferred-height: self.min-height;
+    // The keys' height, worked out once: the grid's own size and the drop below it (where
+    // the phone's bar is) both use it (plan 6.101)
+    out property <length> grid-height: root.rows * (root.tile-height + root.gap) - root.gap;
+    min-height: root.grid-height;
+    preferred-height: root.grid-height;
     // The place it would land (plan 6.60): a dashed box, the other keys moving aside
     if root.from >= 0 && root.to >= 0: LandingBox {
         x: root.col-x(root.to);
@@ -270,7 +273,7 @@ export component KeyGrid {
         }
         release => {
             if root.drag-from == index {
-                if root.drag-y > root.height + 24px {
+                if root.drag-y > root.grid-height + 24px {
                     root.dropped-below(index);
                 } else if root.drag-to >= 0 && root.drag-to != index { root.dropped(index, root.drag-to); }
                 root.just-dragged = true;
@@ -452,7 +455,10 @@ export component PhonePreview {
     property <length> pad: 12px;
     // On its side the name and the pages share one line, as on the phone
     property <length> head: root.sideways ? 44px : 84px;
-    property <length> dock: 64px;
+    // The dock's buttons, and the dock's depth worked out once from them: the keys' room
+    // and the dock itself both use it, so the two never overlap (plan 6.101)
+    property <length> square: 40px;
+    property <length> dock: root.square + 12px;
     width: root.sideways ? root.long-side : root.short-side;
     height: root.sideways ? root.short-side : root.long-side;
     accessible-role: groupbox;
@@ -559,13 +565,13 @@ export component PhonePreview {
         // The dock: under the keys upright; on its side a rail down the right edge (owner,
         // 11 Dec), each button a square, Panic two squares long (owner, 12 Dec)
         Rectangle {
-            property <length> square: 40px;
+            property <length> square: root.square;
             // Places along the dock: the mic, the pins, and two for Panic
             property <int> count: 3 + root.bar.length;
             x: root.sideways ? parent.width - root.pad - self.width : (parent.width - self.width) / 2;
             y: root.sideways ? root.pad : parent.height - root.pad - self.height;
-            width: root.sideways ? self.square + 12px : self.count * self.square + (self.count - 1) * 6px + 12px;
-            height: root.sideways ? self.count * self.square + (self.count - 1) * 6px + 12px : self.square + 12px;
+            width: root.sideways ? root.dock : self.count * self.square + (self.count - 1) * 6px + 12px;
+            height: root.sideways ? self.count * self.square + (self.count - 1) * 6px + 12px : root.dock;
             border-radius: Theme.radius-m;
             background: Theme.surface-1;
             accessible-role: list;

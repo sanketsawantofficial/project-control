@@ -36,6 +36,16 @@ use routines::*;
 use settings::*;
 use sounds::*;
 
+/// A button's work on the window, while the window is still open.
+fn on(window: &AppWindow, work: fn(&AppWindow)) -> impl Fn() + 'static {
+    let weak = window.as_weak();
+    move || {
+        if let Some(window) = weak.upgrade() {
+            work(&window);
+        }
+    }
+}
+
 fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
     ModelRc::from(Rc::new(VecModel::from(rows)))
 }
@@ -455,6 +465,66 @@ pub fn show(window: &AppWindow, view: &View) {
     window.set_own_bar(!view.settings.windows_bar);
     show_home(window, view);
     window.set_mode(words::mode(view).into());
+    show_phones(window, view);
+    window.set_problem(view.problem.clone().unwrap_or_default().into());
+    window.set_first_run(!view.settings.welcomed);
+    // First-time tips (plan 6.73): none in first run or while live
+    window.set_page_tips(model(
+        crate::tips::unseen(
+            &view.settings.seen_tips,
+            view.settings.welcomed,
+            words::live_any(&view.state),
+        )
+        .into_iter()
+        .map(|(page, title, text)| PageTip {
+            page: page.into(),
+            title: title.into(),
+            text: text.into(),
+        })
+        .collect(),
+    ));
+    if !view.settings.welcomed {
+        show_first_run(window, view);
+    }
+    window.set_settings(settings_model(view));
+    window.set_countdown(view.settings.countdown as i32);
+    window.global::<Theme>().set_light(words::effects_light(
+        &view.settings.effects,
+        pc_asks_light(),
+    ));
+    window
+        .global::<Theme>()
+        .set_still(view.settings.reduce_motion);
+    paint(&window.global::<Theme>(), &view.settings);
+    let mut sounds = sounds_model(view);
+    window.set_panel_sounds(model(sounds.rows.iter().take(8).collect()));
+    // The rows change in place: a new list remade the name box being typed in, and the
+    // name jumped back to the old one mid-word (owner, 13 Dec)
+    sounds.rows = refresh(window.get_sounds().rows, sounds.rows.iter().collect());
+    window.set_sounds(sounds);
+    show_after(window, view);
+    show_routines(window, view);
+    LATEST.with(|latest| *latest.borrow_mut() = view.clone());
+    // While editing, the editor's fields are drawn again only when OBS's names change,
+    // so a box being typed in keeps its place
+    let whole = DESK.with(|desk| {
+        let mut desk = desk.borrow_mut();
+        let names_changed = desk.names != view.names;
+        desk.names = view.names.clone();
+        desk.editor.is_none() || names_changed
+    });
+    redraw_deck(window, whole);
+    if let Some(toast) = &view.toast {
+        if window.get_toast_serial() != toast.serial as i32 {
+            window.set_toast_text(toast.text.as_str().into());
+            window.set_toast_ok(toast.ok);
+            window.set_toast_serial(toast.serial as i32);
+        }
+    }
+}
+
+/// The Phones page: each phone, pairing and the phone asking to join.
+fn show_phones(window: &AppWindow, view: &View) {
     window.set_phones(refresh(
         window.get_phones(),
         words::phones(view, Local::now())
@@ -507,90 +577,40 @@ pub fn show(window: &AppWindow, view: &View) {
             window.set_asking_code(SharedString::new());
         }
     }
-    window.set_problem(view.problem.clone().unwrap_or_default().into());
-    window.set_first_run(!view.settings.welcomed);
-    // First-time tips (plan 6.73): none in first run or while live
-    window.set_page_tips(model(
-        crate::tips::unseen(
-            &view.settings.seen_tips,
-            view.settings.welcomed,
-            words::live_any(&view.state),
-        )
-        .into_iter()
-        .map(|(page, title, text)| PageTip {
-            page: page.into(),
-            title: title.into(),
-            text: text.into(),
-        })
-        .collect(),
+}
+
+/// First run: the starting decks and the first tap to try.
+fn show_first_run(window: &AppWindow, view: &View) {
+    let found = found(view);
+    window.set_starting_decks(model(
+        crate::templates::for_uses(&view.settings.uses)
+            .into_iter()
+            .filter(|template| template.id != "blank")
+            .map(|template| {
+                template_card(
+                    template.id,
+                    template.name,
+                    template.line,
+                    template_icon(template.id),
+                    template.preview(&found),
+                    template.obs,
+                )
+            })
+            .collect(),
     ));
-    if !view.settings.welcomed {
-        let found = found(view);
-        window.set_starting_decks(model(
-            crate::templates::for_uses(&view.settings.uses)
-                .into_iter()
-                .filter(|template| template.id != "blank")
-                .map(|template| {
-                    template_card(
-                        template.id,
-                        template.name,
-                        template.line,
-                        template_icon(template.id),
-                        template.preview(&found),
-                        template.obs,
-                    )
-                })
-                .collect(),
-        ));
-        // A deck counts as picked once it has keys
-        let deck = view.settings.profile();
-        let filled = deck.pages.iter().any(|page| !page.keys.is_empty());
-        window.set_starting_deck(if filled {
-            deck.name.as_str().into()
-        } else {
-            SharedString::new()
-        });
-        let (title, text) = words::first_tap_words(view);
-        window.set_try_title(title.into());
-        window.set_try_text(text.into());
-        window.set_tried(view.first_tap.is_some());
-        window.set_tried_ok(view.first_tap.as_ref().is_some_and(|tap| tap.ok));
-    }
-    window.set_settings(settings_model(view));
-    window.set_countdown(view.settings.countdown as i32);
-    window.global::<Theme>().set_light(words::effects_light(
-        &view.settings.effects,
-        pc_asks_light(),
-    ));
-    window
-        .global::<Theme>()
-        .set_still(view.settings.reduce_motion);
-    paint(&window.global::<Theme>(), &view.settings);
-    let mut sounds = sounds_model(view);
-    window.set_panel_sounds(model(sounds.rows.iter().take(8).collect()));
-    // The rows change in place: a new list remade the name box being typed in, and the
-    // name jumped back to the old one mid-word (owner, 13 Dec)
-    sounds.rows = refresh(window.get_sounds().rows, sounds.rows.iter().collect());
-    window.set_sounds(sounds);
-    show_after(window, view);
-    show_routines(window, view);
-    LATEST.with(|latest| *latest.borrow_mut() = view.clone());
-    // While editing, the editor's fields are drawn again only when OBS's names change,
-    // so a box being typed in keeps its place
-    let whole = DESK.with(|desk| {
-        let mut desk = desk.borrow_mut();
-        let names_changed = desk.names != view.names;
-        desk.names = view.names.clone();
-        desk.editor.is_none() || names_changed
+    // A deck counts as picked once it has keys
+    let deck = view.settings.profile();
+    let filled = deck.pages.iter().any(|page| !page.keys.is_empty());
+    window.set_starting_deck(if filled {
+        deck.name.as_str().into()
+    } else {
+        SharedString::new()
     });
-    redraw_deck(window, whole);
-    if let Some(toast) = &view.toast {
-        if window.get_toast_serial() != toast.serial as i32 {
-            window.set_toast_text(toast.text.as_str().into());
-            window.set_toast_ok(toast.ok);
-            window.set_toast_serial(toast.serial as i32);
-        }
-    }
+    let (title, text) = words::first_tap_words(view);
+    window.set_try_title(title.into());
+    window.set_try_text(text.into());
+    window.set_tried(view.first_tap.is_some());
+    window.set_tried_ok(view.first_tap.as_ref().is_some_and(|tap| tap.ok));
 }
 
 /// Time on air ticks once a second while live, from OBS's own start time.

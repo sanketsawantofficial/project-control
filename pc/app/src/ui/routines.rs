@@ -294,6 +294,11 @@ pub(super) fn connect_routines(window: &AppWindow, engine: &Engine) {
         e.remove_step();
         Ok(())
     });
+    connect_routine_editor(window, engine);
+}
+
+/// The routine being made: its boxes, saving, cancelling and removing it.
+fn connect_routine_editor(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_routine_field(move |name, value| {
