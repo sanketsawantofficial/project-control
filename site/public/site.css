@@ -721,3 +721,13 @@ button:disabled, button[aria-disabled="true"], a[aria-disabled="true"] { opacity
 .theme-switch button:hover { color: var(--text); }
 .theme-switch button[aria-pressed="true"] { background: var(--selected); color: var(--text); font-weight: 600; }
 .theme-switch button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The 10-second clip of the try-it deck (plan 3.9); its still picture under Reduce motion */
+.try-clip { margin: var(--space-4) 0; }
+.try-clip video, .try-clip img { display: block; width: 100%; height: auto; border-radius: var(--radius-m); }
+.try-clip img { display: none; }
+.try-clip figcaption { margin-top: 8px; font-size: 14px; color: var(--text-2); }
+@media (prefers-reduced-motion: reduce) {
+  .try-clip video { display: none; }
+  .try-clip img { display: block; }
+}

@@ -12,6 +12,7 @@
     "ship": "node scripts/ship.mjs",
     "vectors": "node scripts/link-vectors.mjs",
     "pc-shots": "node scripts/pc-shots.mjs",
-    "phone-shots": "node scripts/phone-shots.mjs"
+    "phone-shots": "node scripts/phone-shots.mjs",
+    "try-clip": "node scripts/try-clip.mjs"
   }
 }
