@@ -119,6 +119,31 @@ object Midnight {
         return out
     }
 
+    /** A key's edge on the Light look (plan 5.21): the line colour, darkened until it
+     *  reads 3 to 1 on the page, as WCAG 1.4.11 asks of a control's edge. */
+    val keyEdge: Color get() = reaching(line2, bg, 3f)
+
+    /** The chosen option's fill (plan 5.21): the accent, made to read 3 to 1 on the track
+     *  it sits on, in Light and dark, whatever accent the PC sends. */
+    val chosenFill: Color get() = reaching(accent, surface1, 3f)
+
+    /** The tick and words on [chosenFill]: dark on a bright fill, white on a deep one. */
+    val onChosen: Color get() = if (chosenFill.luminance() > 0.18f) Color(0xFF17110A) else Color.White
+
+    /** The colour moved towards black or white, whichever gets there first, until it reads
+     *  [ratio] to 1 on [background]; as it is if it already does. */
+    fun reaching(colour: Color, background: Color, ratio: Float): Color {
+        if (contrast(colour, background) >= ratio) return colour
+        val towards = if (background.luminance() > 0.4f) Color.Black else Color.White
+        var t = 0f
+        var out = colour
+        while (contrast(out, background) < ratio && t < 1f) {
+            t += 0.05f
+            out = lerp(colour, towards, t)
+        }
+        return out
+    }
+
     fun contrast(a: Color, b: Color): Float {
         val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
         return (hi + 0.05f) / (lo + 0.05f)

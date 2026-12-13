@@ -172,6 +172,9 @@ fun keyState(key: Key, state: JsonObject?): Pair<String, Tone> {
     return when (key.kind) {
         "scene" -> if (key.scene != null && key.scene == state.text("scene")) {
             if (live) "On air" to Tone.Live else "Showing" to Tone.Ok
+        } else if (key.scene != null && sceneMissing(key.scene, state)) {
+            // A problem worth the corner mark (plan 5.14): OBS has no scene by that name
+            SCENE_MISSING to Tone.Off
         } else {
             "" to Tone.Neutral
         }
@@ -199,6 +202,15 @@ fun keyState(key: Key, state: JsonObject?): Pair<String, Tone> {
         "stream.start", "stream.stop" -> if (live) "Live" to Tone.Live else "" to Tone.Neutral
         else -> "" to Tone.Neutral
     }
+}
+
+/** A scene key's words when OBS has no scene by its name (plan 5.14). */
+const val SCENE_MISSING = "Scene not in OBS"
+
+/** OBS sent its scene list and the name isn't in it; no list, no claim (never guess). */
+private fun sceneMissing(scene: String, state: JsonObject): Boolean {
+    val scenes = (state["scenes"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: return false
+    return scenes.isNotEmpty() && scene !in scenes
 }
 
 /** Whether OBS says this source is muted: the mic and the sources OBS reports levels for. */

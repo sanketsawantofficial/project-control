@@ -104,16 +104,17 @@ fun PanicSheet(
         BasicText(title, style = TextRole.pageTitle)
         items?.forEach { line ->
             val (mark, colour, status) = when {
-                line.back -> Triple("↩", Midnight.text2, t("Back"))
-                line.ok -> Triple("✓", Midnight.okText, t("Done"))
-                else -> Triple("✗", Midnight.liveText, t("Didn't work"))
+                // Drawn marks, not typed ones (plan 5.21)
+                line.back -> Triple("undo", Midnight.text2, t("Back"))
+                line.ok -> Triple("check", Midnight.okText, t("Done"))
+                else -> Triple("close", Midnight.liveText, t("Didn't work"))
             }
             Column(
                 Modifier.fillMaxWidth().background(Midnight.surface1, Shapes.m).padding(Space.x4),
                 verticalArrangement = Arrangement.spacedBy(Space.x2),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
-                    BasicText(mark, style = TextStyle(fontFamily = AppFonts.sans, color = colour, fontSize = Type.titleS, fontWeight = FontWeight.Bold))
+                    Icon(mark, colour, 24.dp)
                     Column(Modifier.weight(1f)) {
                         BasicText(t(line.words), style = TextRole.bodyL)
                         BasicText(status, style = TextStyle(fontFamily = AppFonts.sans, color = colour, fontSize = Type.body))
