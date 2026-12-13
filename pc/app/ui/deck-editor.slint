@@ -1,0 +1,869 @@
+// Edit deck's side panel: the key editor, the action library and the templates.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { TextField, Select, Check } from "controls.slint";
+import { Icon, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Label, Body, StepTrack } from "parts.slint";
+import { TemplateCard, FieldItem, DeckModel } from "deck-model.slint";
+
+export component TemplateTile inherits Rectangle {
+    in property <TemplateCard> card;
+    callback chosen;
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: touch.has-hover || focus.has-focus ? Theme.accent : Theme.line-2;
+    background: touch.has-hover ? Theme.surface-3 : Theme.surface-2;
+    animate background, border-color { duration: Theme.quick; }
+    forward-focus: focus;
+    accessible-role: button;
+    accessible-label: root.card.name + ": " + root.card.line;
+    accessible-action-default => { root.chosen(); }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.chosen(); }
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                root.chosen();
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        padding: Theme.space-4;
+        spacing: Theme.space-3;
+        HorizontalLayout {
+            spacing: Theme.space-3;
+            Rectangle {
+                width: 36px;
+                height: 36px;
+                border-radius: Theme.radius-s;
+                background: Theme.accent-soft;
+                Icon {
+                    path: root.card.icon;
+                    size: 18px;
+                    color: Theme.accent;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: Theme.space-1;
+                Strong {
+                    text: root.card.name;
+                    overflow: elide;
+                }
+                if root.card.obs: Caption {
+                    text: "Needs OBS Studio";
+                }
+            }
+        }
+        Label {
+            text: root.card.line;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-stretch: 1;
+        }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            // The chips keep their full names; one that doesn't fit is cut at the edge,
+            // and "+N more" always shows
+            Rectangle {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                preferred-width: 0px;
+                height: 24px;
+                clip: true;
+                chip-row := HorizontalLayout {
+                    x: 0px;
+                    width: self.preferred-width;
+                    spacing: Theme.space-2;
+                    alignment: start;
+                    for chip in root.card.chips: Rectangle {
+                height: 24px;
+                min-width: self.preferred-width;
+                border-radius: self.height / 2;
+                background: Theme.surface-1;
+                border-width: 1px;
+                border-color: Theme.line-2;
+                HorizontalLayout {
+                    padding-left: Theme.space-2;
+                    padding-right: Theme.space-2;
+                    Caption {
+                        text: chip;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+                }
+                // A chip cut at the edge fades out rather than stopping sharp
+                if chip-row.preferred-width > parent.width: Rectangle {
+                    x: parent.width - self.width;
+                    width: 28px;
+                    background: @linear-gradient(90deg, transparent 0%, root.background 100%);
+                }
+            }
+            if root.card.more > 0: Caption {
+                text: "+" + root.card.more + " more";
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+// New deck's templates as a grid of cards (plan 6.29): as many columns as fit, at least
+// 260 px each; the whole card picks it
+export component TemplateGrid {
+    in property <[TemplateCard]> cards;
+    in property <int> count;
+    in property <bool> no-obs-only;
+    callback chosen(string);
+    property <length> gap: 12px;
+    property <int> cols: max(1, floor((root.width + root.gap) / (260px + root.gap)));
+    property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
+    property <length> card-h: 156px;
+    preferred-height: ceil(root.count / root.cols) * (root.card-h + root.gap) - root.gap;
+    min-height: self.preferred-height;
+    for card in root.cards: TemplateTile {
+        property <int> at: root.no-obs-only ? card.at-no-obs : card.at;
+        visible: self.at >= 0;
+        x: mod(max(self.at, 0), root.cols) * (root.card-w + root.gap);
+        y: floor(max(self.at, 0) / root.cols) * (root.card-h + root.gap);
+        width: root.card-w;
+        height: root.card-h;
+        card: card;
+        chosen => { root.chosen(card.id); }
+    }
+}
+
+export component FieldRow {
+    in property <FieldItem> field;
+    callback changed(string, string);
+    // A program, file or folder: pick it on this PC
+    callback browse(string);
+    // What the box shows: the field's value whenever another key or step is drawn,
+    // and otherwise what the person is typing
+    property <string> shown;
+    init => { root.shown = root.field.value; }
+    changed field => { root.shown = root.field.value; }
+    VerticalLayout {
+        spacing: Theme.space-2;
+        LabelStrong {
+            text: root.field.label + (root.field.required ? "" : " (optional)");
+        }
+        if root.field.kind == "text": TextField {
+            text <=> root.shown;
+            label: root.field.label;
+            error: root.field.error != "";
+            edited(text) => { root.changed(root.field.name, text); }
+        }
+        if root.field.kind == "path": HorizontalLayout {
+            spacing: Theme.space-2;
+            TextField {
+                horizontal-stretch: 1;
+                text <=> root.shown;
+                label: root.field.label;
+                error: root.field.error != "";
+                edited(text) => { root.changed(root.field.name, text); }
+            }
+            Button {
+                compact: true;
+                kind: "secondary";
+                text: "Browse…";
+                clicked => { root.browse(root.field.name); }
+            }
+        }
+        if root.field.kind == "choice" && root.field.choices.length > 0: Select {
+            model: root.field.choices;
+            current-value <=> root.shown;
+            selected(value) => { root.changed(root.field.name, value); }
+        }
+        if root.field.kind == "choice" && root.field.choices.length == 0: TextField {
+            text <=> root.shown;
+            placeholder-text: "Type the name";
+            label: root.field.label;
+            edited(text) => { root.changed(root.field.name, text); }
+        }
+        if root.field.kind == "switch": Check {
+            text: root.field.hint;
+            checked: root.shown != "";
+            toggled => { root.changed(root.field.name, self.checked ? "cut" : ""); }
+        }
+        // One line under the box: the hint, or what is wrong in its place (WCAG 3.3.1).
+        // The hint isn't in the box too: it said the same thing twice (plan 6.100)
+        if root.field.error != "": HorizontalLayout {
+            spacing: Theme.space-2;
+            accessible-role: text;
+            accessible-label: root.field.label + ": " + root.field.error;
+            accessible-live-region: assertive;
+            Icon {
+                path: Icons.alert;
+                size: 16px;
+                color: Theme.live-text;
+            }
+            Text {
+                text: root.field.error;
+                font-size: Theme.type-label;
+                color: Theme.live-text;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+        }
+        if root.field.error == "" && root.field.hint != "" && root.field.kind != "switch": Caption {
+            text: root.field.hint;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component Swatch {
+    in property <string> name;
+    in property <color> shade;
+    in property <bool> none;
+    in property <bool> picked;
+    callback clicked;
+    width: 30px;
+    height: 30px;
+    accessible-role: radio-button;
+    accessible-label: root.none ? "No colour" : root.name;
+    accessible-checked: root.picked;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        border-radius: self.height / 2;
+        border-width: root.picked ? 2px : 1px;
+        border-color: root.picked ? Theme.text : Theme.line-2;
+        background: root.none ? transparent : root.shade;
+        if root.none: Icon {
+            path: "M6 18L18 6";
+            size: 18px;
+            color: Theme.text-3;
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    Tooltip {
+        TipBox { text: root.none ? "No colour" : root.name; }
+    }
+}
+
+// One icon in the picker: the action's own (none), or a built-in one
+export component IconCell {
+    in property <string> name;
+    in property <string> path;
+    in property <bool> picked;
+    callback clicked;
+    width: 44px;
+    height: 44px;
+    accessible-role: radio-button;
+    accessible-label: root.name == "" ? "The action's own icon" : root.name;
+    accessible-checked: root.picked;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        x: 2px;
+        y: 2px;
+        width: 40px;
+        height: 40px;
+        border-radius: Theme.radius-s;
+        border-width: root.picked ? 2px : 1px;
+        border-color: root.picked ? Theme.text : touch.has-hover ? Theme.line-2 : Theme.line;
+        background: root.picked ? Theme.surface-2 : transparent;
+        if root.name == "": Text {
+            text: "Auto";
+            font-size: Theme.type-caption;
+            font-weight: 600;
+            color: Theme.text-2;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        if root.name != "": Icon {
+            path: root.path;
+            size: 20px;
+            color: Theme.text;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component KeyEditor inherits Card {
+    in property <DeckModel> model;
+    // The icon grid is open
+    property <bool> picking-icon;
+    callback set-label(string);
+    callback set-color(string);
+    callback set-icon(string);
+    callback icon-group(string);
+    callback browse-field(string);
+    callback pick-slot(string);
+    callback clear-slot();
+    callback set-field(string, string);
+    callback change-action();
+    callback move-key(int);
+    callback pick-step(int);
+    callback add-step();
+    callback drop-step();
+    callback shift-step(int);
+    callback make-folder();
+    callback open-folder();
+    callback try-key();
+    callback pin();
+    callback turn-module(string, bool);
+    // The name box shows the key's name when another key is picked, and otherwise keeps
+    // what the person is typing
+    property <string> shown-key;
+    changed model => {
+        if (root.model.key-id != root.shown-key) {
+            root.shown-key = root.model.key-id;
+            label-field.text = root.model.key-label;
+        }
+    }
+    Subheading {
+        text: "This key";
+    }
+    // Its module is switched off (plan 6.35): say so, with the fix in one click
+    if root.model.key-module-off != "": Rectangle {
+        border-radius: Theme.radius-m;
+        border-width: 1px;
+        border-color: Theme.line-2;
+        background: Theme.surface-2;
+        HorizontalLayout {
+            padding: Theme.space-3;
+            spacing: Theme.space-3;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Strong {
+                    text: "Module off";
+                }
+                Caption {
+                    text: "Turn on " + root.model.key-module-off + " to use this key. Nothing was deleted.";
+                    wrap: word-wrap;
+                }
+            }
+            Button {
+                text: "Turn on";
+                clicked => { root.turn-module(root.model.key-module-id, true); }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: Theme.space-2;
+        LabelStrong {
+            text: "Name on the key";
+        }
+        label-field := TextField {
+            // The panel opens on the name (plan 6.63)
+            init => { self.focus(); }
+            text: root.model.key-label;
+            label: "Name on the key";
+            edited(text) => { root.set-label(text); }
+        }
+    }
+    VerticalLayout {
+        spacing: Theme.space-2;
+        LabelStrong {
+            text: "Colour";
+        }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            Swatch {
+                none: true;
+                picked: root.model.key-color == "";
+                clicked => { root.set-color(""); }
+            }
+            Swatch {
+                name: "Lilac";
+                shade: #B49CFF;
+                picked: root.model.key-color == "purple";
+                clicked => { root.set-color("purple"); }
+            }
+            Swatch {
+                name: "Sky";
+                shade: #7FAEFF;
+                picked: root.model.key-color == "indigo";
+                clicked => { root.set-color("indigo"); }
+            }
+            Swatch {
+                name: "Mint";
+                shade: #4FD8C8;
+                picked: root.model.key-color == "teal";
+                clicked => { root.set-color("teal"); }
+            }
+            Swatch {
+                name: "Tangerine";
+                shade: #FFA266;
+                picked: root.model.key-color == "orange";
+                clicked => { root.set-color("orange"); }
+            }
+            Swatch {
+                name: "Bubblegum";
+                shade: #FF8FCF;
+                picked: root.model.key-color == "pink";
+                clicked => { root.set-color("pink"); }
+            }
+            Swatch {
+                name: "Sand";
+                shade: #E0C48F;
+                picked: root.model.key-color == "sand";
+                clicked => { root.set-color("sand"); }
+            }
+        }
+    }
+    if root.model.icons.length > 0: VerticalLayout {
+        spacing: Theme.space-2;
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            LabelStrong {
+                text: "Icon";
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            LinkButton {
+                text: root.picking-icon ? "Done" : root.model.key-icon == "" ? "Choose an icon" : "Change icon";
+                clicked => { root.picking-icon = !root.picking-icon; }
+            }
+        }
+        if !root.picking-icon: Hint {
+            text: root.model.key-icon == "" ? "The action's own icon" : root.model.key-icon-own ? "Your own picture" : root.model.key-icon;
+        }
+        if root.picking-icon: HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            // Nine groups (plan 7.3): a drop-down, so the panel never runs out of room
+            Select {
+                width: 160px;
+                model: root.model.icon-groups;
+                current-value: root.model.icon-group;
+                selected(group) => { root.icon-group(group); }
+            }
+            // A PNG or JPEG of your own, made key-sized and kept by the app
+            Button {
+                compact: true;
+                kind: "secondary";
+                text: "Your own picture…";
+                clicked => { root.set-icon("own-picture"); }
+            }
+        }
+        if root.picking-icon: icon-grid := Rectangle {
+            property <int> columns: max(1, floor(self.width / 44px));
+            height: ceil((root.model.icons.length + 1) / self.columns) * 44px;
+            IconCell {
+                x: 0;
+                y: 0;
+                name: "";
+                picked: root.model.key-icon == "";
+                clicked => { root.set-icon(""); }
+            }
+            for choice[index] in root.model.icons: IconCell {
+                x: mod(index + 1, icon-grid.columns) * 44px;
+                y: floor((index + 1) / icon-grid.columns) * 44px;
+                name: choice.name;
+                path: choice.path;
+                picked: root.model.key-icon == choice.name;
+                clicked => { root.set-icon(choice.name); }
+            }
+        }
+    }
+    Rectangle {
+        height: 1px;
+        background: Theme.line;
+    }
+    if !root.model.key-folder: VerticalLayout {
+        spacing: Theme.space-2;
+        LabelStrong {
+            text: "When it's";
+        }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            Button {
+                compact: true;
+                kind: root.model.slot == "" ? "primary" : "secondary";
+                text: "Tapped";
+                clicked => { root.pick-slot(""); }
+            }
+            if root.model.can-long-press: Button {
+                compact: true;
+                kind: root.model.slot == "long_press" ? "primary" : "secondary";
+                text: "Long pressed";
+                clicked => { root.pick-slot("long_press"); }
+            }
+            Button {
+                compact: true;
+                kind: root.model.slot == "double_tap" ? "primary" : "secondary";
+                text: "Tapped twice";
+                clicked => { root.pick-slot("double_tap"); }
+            }
+        }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            Button {
+                compact: true;
+                kind: root.model.slot == "shift" ? "primary" : "secondary";
+                text: "On Shift";
+                clicked => { root.pick-slot("shift"); }
+            }
+        }
+        Caption {
+            text: root.model.slots-said != "" ? root.model.slots-said : root.model.can-long-press ? "A long press, two taps and Shift can do something else. Two taps make this key wait a moment after a tap." : "This key is held to use, so it has no long press. Two taps and Shift can do something else.";
+            wrap: word-wrap;
+        }
+    }
+    if !root.model.key-folder: VerticalLayout {
+        spacing: Theme.space-2;
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            LabelStrong {
+                text: root.model.steps.length > 1 ? "Steps, run in order" : "What it does";
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            if root.model.slot != "" && !root.model.slot-empty: LinkButton {
+                text: root.model.slot == "long_press" ? "No long press" : root.model.slot == "shift" ? "Nothing on Shift" : "No second tap";
+                clicked => { root.clear-slot(); }
+            }
+            if !root.model.slot-empty: LinkButton {
+                text: "Add a step";
+                clicked => { root.add-step(); }
+            }
+        }
+        // Steps as cards, numbered (plan 6.70): the one being changed is outlined and
+        // says so; it moves or goes with its own buttons
+        if root.model.steps.length > 1: VerticalLayout {
+            spacing: Theme.space-2;
+            for name[index] in root.model.steps: Rectangle {
+                border-radius: Theme.radius-s;
+                border-width: index == root.model.step ? 2px : 1px;
+                border-color: index == root.model.step ? Theme.accent-line : Theme.line;
+                background: index == root.model.step ? Theme.accent-soft : card-touch.has-hover ? Theme.hover : Theme.surface-2;
+                accessible-role: button;
+                accessible-label: "Step " + (index + 1) + ": " + name + (index == root.model.step ? ", being changed" : "");
+                accessible-action-default => { root.pick-step(index); }
+                card-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.pick-step(index); }
+                }
+                VerticalLayout {
+                    padding: Theme.space-3;
+                    spacing: Theme.space-2;
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        Strong {
+                            text: (index + 1) + ".";
+                            vertical-alignment: center;
+                        }
+                        Body {
+                            text: name;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                        }
+                        if index == root.model.step: Caption {
+                            text: "Changing";
+                            vertical-alignment: center;
+                        }
+                    }
+                    if index == root.model.step: HorizontalLayout {
+                        spacing: Theme.space-2;
+                        Button {
+                            compact: true;
+                            text: "Up";
+                            enabled: index > 0;
+                            description: "Run this step earlier";
+                            clicked => { root.shift-step(-1); }
+                        }
+                        Button {
+                            compact: true;
+                            text: "Down";
+                            enabled: index < root.model.steps.length - 1;
+                            description: "Run this step later";
+                            clicked => { root.shift-step(1); }
+                        }
+                        Rectangle { }
+                        Button {
+                            compact: true;
+                            text: "Remove";
+                            description: "Remove this step";
+                            clicked => { root.drop-step(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        VerticalLayout {
+            spacing: Theme.space-1;
+            horizontal-stretch: 1;
+            LabelStrong {
+                text: root.model.key-folder ? "What it does" : root.model.steps.length > 1 ? "Step " + (root.model.step + 1) : "Action";
+            }
+            Heading {
+                text: root.model.key-folder ? "Opens the folder's keys on the phone" : root.model.slot-empty ? "Nothing yet" : root.model.key-action;
+                wrap: word-wrap;
+            }
+            if root.model.key-group != "": Caption {
+                text: root.model.key-group;
+            }
+        }
+        if !root.model.key-folder: VerticalLayout {
+            alignment: center;
+            Button {
+                compact: true;
+                text: root.model.slot-empty ? "Pick" : "Change";
+                clicked => { root.change-action(); }
+            }
+        }
+        if root.model.key-folder: VerticalLayout {
+            alignment: center;
+            Button {
+                compact: true;
+                kind: "primary";
+                text: "Open the folder";
+                clicked => { root.open-folder(); }
+            }
+        }
+    }
+    for field in root.model.fields: FieldRow {
+        field: field;
+        changed(name, value) => { root.set-field(name, value); }
+        browse(name) => { root.browse-field(name); }
+    }
+    if root.model.key-pc-only: Rectangle {
+        border-radius: Theme.radius-s;
+        border-width: 1px;
+        border-color: Theme.accent-line;
+        background: Theme.safety-soft;
+        Text {
+            x: 12px;
+            width: parent.width - 24px;
+            text: "Keys that open apps, files, websites or shortcuts can only be made here on the PC. Phones can use them.";
+            font-size: Theme.type-label;
+            color: Theme.safety;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        height: 64px;
+    }
+    Rectangle {
+        height: 1px;
+        background: Theme.line;
+    }
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        Button {
+            compact: true;
+            text: "Earlier";
+            icon: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
+            description: "Move this key one place earlier";
+            clicked => { root.move-key(-1); }
+        }
+        Button {
+            compact: true;
+            text: "Later";
+            icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
+            description: "Move this key one place later";
+            clicked => { root.move-key(1); }
+        }
+    }
+    if !root.model.key-folder: HorizontalLayout {
+        spacing: Theme.space-2;
+        Button {
+            compact: true;
+            text: "Try this key";
+            icon: "M8 7L8 17Q8 19 9.69 17.93L17.31 13.07Q19 12 17.31 10.93L9.69 6.07Q8 5 8 7Z";
+            enabled: root.model.can-try;
+            description: "Runs it now, as a phone would";
+            clicked => { root.try-key(); }
+        }
+        if !root.model.can-try: Caption {
+            text: "Save, and use this deck, to try it";
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+        if root.model.can-try: Rectangle { }
+    }
+    // The panel is narrow: the two links get a row of their own
+    if !root.model.key-folder && (!root.model.in-folder || !root.model.bar-full): HorizontalLayout {
+        spacing: Theme.space-4;
+        alignment: start;
+        if !root.model.in-folder: LinkButton {
+            text: "Make it a folder";
+            clicked => { root.make-folder(); }
+        }
+        if !root.model.bar-full: LinkButton {
+            text: "Pin to the phone's bar";
+            clicked => { root.pin(); }
+        }
+    }
+}
+
+export component Library inherits Card {
+    in property <DeckModel> model;
+    callback search(string);
+    callback group(string);
+    callback pick(string);
+    callback close();
+    // In order (plan 6.70): the type first, then the action, then its boxes
+    property <bool> typed: root.model.query != "" || root.model.group != root.model.groups[0];
+    StepTrack {
+        steps: ["Type", "Action", "Set it up"];
+        step: root.typed ? 1 : 0;
+    }
+    HorizontalLayout {
+        Heading {
+            text: !root.typed ? "What kind of thing should it do?" : root.model.adding ? "Add a key: what should it do?" : root.model.adding-step ? "Add a step: what should it do?" : "What should this key do?";
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+        }
+    }
+    // The search and the group in one row (plan 6.31): type, or narrow by group
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        find := TextField {
+            horizontal-stretch: 1;
+            placeholder-text: "Find an action";
+            label: "Find an action";
+            search: true;
+            edited(text) => { root.search(text); }
+            init => { self.focus(); }
+        }
+        if root.typed: Button {
+            compact: true;
+            text: "All types";
+            icon: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
+            description: "Back to the kinds of action";
+            clicked => {
+                find.text = "";
+                root.search("");
+                root.group(root.model.groups[0]);
+            }
+        }
+    }
+    // 1. The types, two across, each with how many actions it has
+    if !root.typed: VerticalLayout {
+        spacing: Theme.space-2;
+        for row in ceil((root.model.groups.length - 1) / 2): HorizontalLayout {
+            spacing: Theme.space-2;
+            for col in 2: tile := Rectangle {
+                property <int> at: 1 + row * 2 + col;
+                horizontal-stretch: 1;
+                min-width: 0;
+                preferred-width: 0;
+                height: 56px;
+                visible: self.at < root.model.groups.length;
+                border-radius: Theme.radius-s;
+                border-width: 1px;
+                border-color: type-touch.has-hover ? Theme.line-strong : Theme.line;
+                background: type-touch.has-hover ? Theme.hover : Theme.surface-2;
+                accessible-role: button;
+                accessible-label: root.model.groups[self.at] + ", " + root.model.group-counts[self.at] + " actions";
+                accessible-action-default => { root.group(root.model.groups[self.at]); }
+                VerticalLayout {
+                    padding-left: Theme.space-3;
+                    alignment: center;
+                    Strong {
+                        text: root.model.groups[tile.at];
+                        overflow: elide;
+                    }
+                    Caption {
+                        text: root.model.group-counts[tile.at] == 1 ? "1 action" : root.model.group-counts[tile.at] + " actions";
+                    }
+                }
+                type-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.group(root.model.groups[tile.at]); }
+                }
+            }
+        }
+    }
+    if root.typed: Caption {
+        text: (root.model.group != root.model.groups[0] ? root.model.group + ": " : "") + (root.model.library.length == 1 ? "1 action" : root.model.library.length + " actions");
+        accessible-role: text;
+    }
+    if root.typed: ScrollView {
+        min-height: 340px;
+        vertical-stretch: 1;
+        VerticalLayout {
+            spacing: Theme.space-1;
+            if root.model.library.length == 0: VerticalLayout {
+                spacing: Theme.space-2;
+                padding-top: Theme.space-2;
+                Hint {
+                    text: "No action matches. Try another word, or all groups.";
+                    wrap: word-wrap;
+                }
+                if root.model.group != root.model.groups[0]: HorizontalLayout {
+                    alignment: start;
+                    Button {
+                        compact: true;
+                        kind: "secondary";
+                        text: "Look in all groups";
+                        clicked => { root.group(root.model.groups[0]); }
+                    }
+                }
+            }
+            for item in root.model.library: Rectangle {
+                height: 52px;
+                border-radius: Theme.radius-s;
+                background: item-touch.has-hover ? Theme.hover : transparent;
+                accessible-role: button;
+                accessible-label: item.label + ", " + item.group;
+                accessible-action-default => { root.pick(item.id); }
+                HorizontalLayout {
+                    padding-left: Theme.space-2;
+                    padding-right: Theme.space-3;
+                    spacing: Theme.space-3;
+                    // The new key's icon, as it will look
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 36px;
+                            height: 36px;
+                            border-radius: Theme.radius-s;
+                            background: Theme.surface-3;
+                            Icon {
+                                path: item.icon;
+                                size: 18px;
+                                color: Theme.text;
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        Strong {
+                            text: item.label;
+                            overflow: elide;
+                        }
+                        Caption {
+                            text: item.group;
+                        }
+                    }
+                    if item.pc-only: VerticalLayout {
+                        alignment: center;
+                        Chip {
+                            text: "PC only";
+                            tone: "accent";
+                            dot: false;
+                        }
+                    }
+                }
+                item-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.pick(item.id); }
+                }
+            }
+        }
+    }
+}

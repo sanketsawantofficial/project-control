@@ -1,0 +1,600 @@
+// The keys: one key, the grid of keys, the phone's bar and the phone's picture.
+
+import { Theme, Icons } from "theme.slint";
+import { Icon, TipBox, Strong, Hint, LandingBox } from "parts.slint";
+import { KeyTile } from "deck-model.slint";
+
+// One key, as the phone draws it (plan 4.4): a soft square, the icon over the name, centred.
+// A scene key shows its name alone. The state is an indicator, not words: on air a red dot
+// and a red frame, on a filled green dot, off a hollow ring (shape and colour, never colour
+// alone); the state's words stay in the accessible label. Only numbers and clocks show words.
+export component KeyTileView {
+    in property <KeyTile> key;
+    in property <bool> selected;
+    in property <bool> editing;
+    // A phone-sized key (the phone preview): smaller words and icon, as the phone shrinks
+    // names before they wrap
+    in property <bool> compact;
+    // While editing, a key can be dragged (plan 7.1): the grid draws the drag
+    in property <bool> draggable;
+    // Several keys at once (plan 6.59): a round tick box shows in select mode
+    in property <bool> picked;
+    in property <bool> selecting;
+    // Ctrl or Shift held when it was pressed
+    out property <bool> ctrl;
+    out property <bool> shift;
+    callback clicked;
+    callback press;
+    callback drag(length, length);
+    callback release;
+    property <bool> live: root.key.tone == "live";
+    property <bool> lit: root.live || root.key.tone == "ok";
+    // The corner dot only when it means something (plan 5.14): on air or on, never a ring for off
+    property <bool> marked: root.key.state != "" && root.lit;
+    accessible-role: button;
+    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "") + (root.selecting ? (root.picked ? ", picked" : ", not picked") : "");
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        property <bool> outline: Theme.key-style == "outline";
+        border-radius: Theme.radius-m;
+        border-width: root.selected || root.picked || root.live ? 2px : self.outline ? 1px : 0px;
+        border-color: root.picked ? Theme.accent : root.selected ? Theme.link : root.live ? Theme.live : Theme.line-2;
+        background: self.outline ? (touch.has-hover ? Theme.hover : transparent) : touch.has-hover ? Theme.key-hover : Theme.key;
+        animate background { duration: Theme.quick; }
+        opacity: root.key.tone == "off" ? 0.6 : 1.0;
+        clip: true;
+        // The scene's picture, darkened so the words stay readable
+        if root.key.has-picture: Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.key.picture;
+            image-fit: cover;
+            accessible-role: none;
+        }
+        if root.key.has-picture: Rectangle {
+            background: @linear-gradient(180deg, #0A091260 0%, #0A0912E6 70%);
+        }
+        // Soft keys: a gentle fall of the key's colour, or a faint light from the top
+        if Theme.key-style == "soft" && !root.key.has-picture: Rectangle {
+            background: root.key.has-color
+                ? @linear-gradient(160deg, root.key.color.with-alpha(0.26) 0%, root.key.color.with-alpha(0.06) 100%)
+                : @linear-gradient(180deg, #FFFFFF12 0%, #FFFFFF00 100%);
+        }
+        // Pressed: a brief tint over the key (Material 3's pressed state layer)
+        if touch.pressed: Rectangle {
+            background: Theme.day ? #0000001F : #FFFFFF1F;
+        }
+        // Held to use: a small hand, top left
+        if root.key.hold: Icon {
+            x: 10px;
+            y: 10px;
+            path: "M8 13L8 6A1.5 1.5 0 0 1 11 6L11 11 M11 11L11 4.5A1.5 1.5 0 0 1 14 4.5L14 11 M14 11L14 6A1.5 1.5 0 0 1 17 6L17 13 M17 12A1.5 1.5 0 0 1 20 12L20 14A7 7 0 0 1 13 21L12 21A7 7 0 0 1 6 17.6L4 14A1.5 1.5 0 0 1 6.6 12.5L8 14";
+            size: 14px;
+            color: Theme.text-3;
+        }
+        // The state: filled when on or on air, a hollow ring when off
+        if root.marked: Rectangle {
+            x: parent.width - (root.compact ? 12px : 20px);
+            y: root.compact ? 6px : 12px;
+            width: root.compact ? 6px : 8px;
+            height: self.width;
+            border-radius: self.height / 2;
+            background: root.lit ? (root.live ? Theme.live : Theme.ok) : transparent;
+            border-width: root.lit ? 0px : 1.5px;
+            border-color: Theme.text-3;
+        }
+        // Picked or not (plan 6.59): a tick in a round box, top left, never colour alone
+        if root.selecting || root.picked: Rectangle {
+            x: 8px;
+            y: 8px;
+            width: 22px;
+            height: 22px;
+            border-radius: self.height / 2;
+            border-width: root.picked ? 0px : 1.5px;
+            border-color: Theme.text-2;
+            background: root.picked ? Theme.accent : Theme.surface-1;
+            if root.picked: Icon {
+                path: "M5 12.5L10 17L19 7";
+                size: 14px;
+                color: Theme.on-accent;
+            }
+        }
+        // A folder: a small arrow, top right
+        if root.key.folder: Icon {
+            x: parent.width - 24px;
+            y: 8px;
+            path: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
+            size: 16px;
+            color: Theme.text-3;
+        }
+        VerticalLayout {
+            padding: root.compact ? Theme.space-2 : Theme.space-3;
+            // Room above the name for the state mark, so it never sits on a word
+            padding-top: root.compact ? Theme.space-4 : Theme.space-3;
+            padding-bottom: root.compact ? Theme.space-2 : Theme.space-3;
+            spacing: root.compact ? Theme.space-1 : Theme.space-2;
+            alignment: center;
+            if root.key.divider: Rectangle {
+                height: 2px;
+                background: Theme.line-2;
+                accessible-role: none;
+            }
+            if !root.key.divider && !root.key.scene && !root.key.has-own-picture: HorizontalLayout {
+                alignment: center;
+                Icon {
+                    path: root.key.icon;
+                    size: root.compact ? 22px : 28px;
+                    color: root.key.has-color ? root.key.color : Theme.text;
+                }
+            }
+            if !root.key.divider && !root.key.scene && root.key.has-own-picture: HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 32px;
+                    height: 32px;
+                    border-radius: Theme.radius-s;
+                    clip: true;
+                    Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: root.key.own-picture;
+                        image-fit: contain;
+                        accessible-role: none;
+                    }
+                }
+            }
+            if !root.key.divider: Text {
+                text: root.key.label;
+                font-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : root.key.scene ? 14.5px * Theme.text-scale : 13px * Theme.text-scale);
+                font-weight: root.key.scene ? 600 : 500;
+                color: root.key.scene ? Theme.text : Theme.text-2;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                overflow: elide;
+                max-height: root.compact ? 30px : root.key.scene ? 44px : 36px;
+            }
+            if root.key.words: Text {
+                text: root.key.state;
+                font-size: Theme.type-caption;
+                font-weight: 600;
+                color: root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-2;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: root.draggable ? (self.pressed ? MouseCursor.grabbing : MouseCursor.grab) : MouseCursor.pointer;
+        clicked => { root.clicked(); }
+        moved => {
+            if root.draggable { root.drag(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
+        }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                root.ctrl = e.modifiers.control;
+                root.shift = e.modifiers.shift;
+                root.press();
+            }
+            // A drag the window took away (Alt+Tab, a pop-up) ends too, never stuck half-way
+            if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel { root.release(); }
+        }
+    }
+}
+
+// The keys of a page in rows, as many across as fit
+export component KeyGrid {
+    in property <[KeyTile]> keys;
+    in property <bool> editing;
+    in property <int> selected: -1;
+    // For the pictures: a drag in progress, from one key to a place (plan 7.1)
+    in property <int> shot-from: -1;
+    in property <int> shot-to: -1;
+    // Several keys at once (plan 6.59)
+    in property <[bool]> picked;
+    in property <bool> selecting;
+    callback clicked(int);
+    // Pick or unpick a key; true: every key from the last one picked
+    callback pick(int, bool);
+    callback add();
+    // Drag and drop while editing (plan 7.1): the key at from goes to to
+    callback dropped(int, int);
+    // A key let go below the keys, where the phone's bar is: pin it there (owner, 13 Dec)
+    callback dropped-below(int);
+    // Square keys, like an icon pack (owner, 10 December 2026); outside Edit deck they
+    // grow with the window, up to six across (plan 6.97)
+    in property <length> tile: 120px;
+    property <length> tile-width: root.tile;
+    property <length> tile-height: root.tile;
+    property <length> gap: 12px;
+    property <int> columns: max(1, floor((root.width + root.gap) / (root.tile-width + root.gap)));
+    property <int> count: root.keys.length + (root.editing ? 1 : 0);
+    property <int> rows: max(1, ceil(root.count / root.columns));
+    // The drag: which key, the place it would land, where the pointer has it
+    property <int> drag-from: -1;
+    property <int> drag-to: -1;
+    property <length> drag-x;
+    property <length> drag-y;
+    // A drag ends in a release; the click that follows it is not a click
+    property <bool> just-dragged;
+    property <int> from: root.drag-from >= 0 ? root.drag-from : root.shot-from;
+    property <int> to: root.drag-from >= 0 ? root.drag-to : root.shot-to;
+    pure function col-x(i: int) -> length { return mod(i, root.columns) * (root.tile-width + root.gap); }
+    pure function row-y(i: int) -> length { return floor(i / root.columns) * (root.tile-height + root.gap); }
+    // The place under a point, never past the last key (so never the Add tile)
+    pure function place-at(x: length, y: length) -> int {
+        return clamp(clamp(floor(y / (root.tile-height + root.gap)), 0, root.rows - 1) * root.columns + clamp(floor(x / (root.tile-width + root.gap)), 0, root.columns - 1), 0, root.keys.length - 1);
+    }
+    // Where a key shows while another is dragged: the keys between close up
+    pure function shown(i: int) -> int {
+        return root.from < 0 || root.to < 0 || i == root.from ? i
+            : root.from < root.to && i > root.from && i <= root.to ? i - 1
+            : root.to < root.from && i >= root.to && i < root.from ? i + 1
+            : i;
+    }
+    min-height: root.rows * (root.tile-height + root.gap) - root.gap;
+    preferred-height: self.min-height;
+    // The place it would land (plan 6.60): a dashed box, the other keys moving aside
+    if root.from >= 0 && root.to >= 0: LandingBox {
+        x: root.col-x(root.to);
+        y: root.row-y(root.to);
+        width: root.tile-width;
+        height: root.tile-height;
+    }
+    for key[index] in root.keys: KeyTileView {
+        // The key being dragged stays where it was (its pointer is measured from there),
+        // hidden: the copy under the pointer shows it
+        x: root.col-x(index == root.from ? index : root.shown(index));
+        y: root.row-y(index == root.from ? index : root.shown(index));
+        // Keys slide aside only during a drag (plan 6.98): sliding on every change left
+        // keys mid-way after the window was resized, drawn under the phone's bar at 1920
+        animate x, y { duration: root.from >= 0 ? Theme.quick : 0ms; }
+        opacity: index == root.from ? 0 : 1;
+        width: root.tile-width;
+        height: root.tile-height;
+        key: key;
+        editing: root.editing;
+        draggable: root.editing;
+        selected: root.editing && index == root.selected;
+        picked: root.editing && index < root.picked.length && root.picked[index];
+        selecting: root.editing && root.selecting;
+        press => { root.just-dragged = false; }
+        drag(dx, dy) => {
+            if root.drag-from < 0 && (abs(dx) > 8px || abs(dy) > 8px) {
+                root.drag-from = index;
+            }
+            if root.drag-from == index {
+                root.drag-x = root.col-x(index) + dx;
+                root.drag-y = root.row-y(index) + dy;
+                root.drag-to = root.place-at(root.drag-x + root.tile-width / 2, root.drag-y + root.tile-height / 2);
+            }
+        }
+        release => {
+            if root.drag-from == index {
+                if root.drag-y > root.height + 24px {
+                    root.dropped-below(index);
+                } else if root.drag-to >= 0 && root.drag-to != index { root.dropped(index, root.drag-to); }
+                root.just-dragged = true;
+                root.drag-from = -1;
+                root.drag-to = -1;
+            }
+        }
+        clicked => {
+            // Called before release: a key still being dragged is never run (plan 6.45)
+            if root.just-dragged || root.drag-from >= 0 {
+                root.just-dragged = false;
+            } else if root.editing && (root.selecting || self.ctrl || self.shift) {
+                // Ctrl+click picks one more, Shift+click a range (Windows' own ways)
+                root.pick(index, self.shift);
+            } else {
+                root.clicked(index);
+            }
+        }
+    }
+    // The key under the pointer, lifted: 8 px bigger (the software renderer can't scale),
+    // a deeper shadow, and see-through enough to show the landing box under it
+    if root.from >= 0: Rectangle {
+        x: (root.drag-from >= 0 ? root.drag-x : root.col-x(root.to) + 18px) - 4px;
+        y: (root.drag-from >= 0 ? root.drag-y : root.row-y(root.to) - 14px) - 4px;
+        width: root.tile-width + 8px;
+        height: root.tile-height + 8px;
+        opacity: 0.85;
+        border-radius: Theme.radius-m;
+        background: Theme.key;
+        drop-shadow-blur: 28px;
+        drop-shadow-offset-y: 12px;
+        drop-shadow-color: #00000080;
+        KeyTileView {
+            width: 100%;
+            height: 100%;
+            key: root.keys[root.from];
+            editing: true;
+            selected: true;
+        }
+    }
+    if root.editing: Rectangle {
+        x: mod(root.keys.length, root.columns) * (root.tile-width + root.gap);
+        y: floor(root.keys.length / root.columns) * (root.tile-height + root.gap);
+        width: root.tile-width;
+        height: root.tile-height;
+        border-radius: Theme.radius-m;
+        border-width: 1px;
+        border-color: add-touch.has-hover ? Theme.link : Theme.line-2;
+        background: add-touch.has-hover ? Theme.hover : transparent;
+        accessible-role: button;
+        accessible-label: "Add a key";
+        accessible-action-default => { root.add(); }
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.space-2;
+            HorizontalLayout {
+                alignment: center;
+                Icon {
+                    path: "M12 5L12 19 M5 12L19 12";
+                    size: 22px;
+                    color: Theme.link;
+                }
+            }
+            Text {
+                text: "Add a key";
+                font-size: Theme.type-body;
+                font-weight: 600;
+                color: Theme.link;
+                horizontal-alignment: center;
+            }
+        }
+        add-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.add(); }
+        }
+    }
+}
+
+// A row of choices: one picked. Decks, and a deck's pages.
+// A small arrow on a tab
+// The phone on the PC (plan 6.8): the deck as a phone lays it out, in a phone's frame, so
+// you see how it looks there. Upright: three keys across; on its side: three rows (owner,
+// 10 December 2026). The page's keys that don't fit wait below, as on the phone, where
+// they scroll. The dock under the keys: the mic, your pins, Panic.
+// The phone's bar as a row of squares (plan 6.80): the mic, the pinned keys, then Panic,
+// two squares long and red with its icon and name (never colour alone). Panic opens its
+// side panel, where what it does is set (plan 6.89).
+export component BarRow inherits HorizontalLayout {
+    in property <[string]> bar;
+    callback panic();
+    spacing: Theme.space-2;
+    alignment: start;
+    Hint {
+        text: "Phone's bar";
+        vertical-alignment: center;
+        width: 88px;
+    }
+    Rectangle {
+        width: 56px;
+        height: 56px;
+        border-radius: Theme.radius-m;
+        background: Theme.surface-2;
+        border-width: 1px;
+        border-color: Theme.line;
+        accessible-role: text;
+        accessible-label: "Mic, on the phone's bar";
+        Icon { path: Icons.mic; size: 20px; color: Theme.text; }
+    }
+    for name in root.bar: Rectangle {
+        width: 56px;
+        height: 56px;
+        border-radius: Theme.radius-m;
+        background: Theme.surface-2;
+        border-width: 1px;
+        border-color: Theme.line;
+        accessible-role: text;
+        accessible-label: name + ", on the phone's bar";
+        Text {
+            text: name;
+            width: parent.width - 8px;
+            font-size: Theme.type-caption;
+            font-weight: 600;
+            color: Theme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+    }
+    panic-key := Rectangle {
+        width: 120px;
+        height: 56px;
+        border-radius: Theme.radius-m;
+        background: panic-touch.has-hover ? Theme.live.darker(15%) : Theme.live;
+        accessible-role: button;
+        accessible-label: "Panic: hides the stream. Open to change what it does";
+        accessible-action-default => { root.panic(); }
+        HorizontalLayout {
+            alignment: center;
+            spacing: Theme.space-2;
+            Icon { y: (parent.height - self.height) / 2; path: Icons.hide; size: 20px; color: Theme.on-solid; }
+            Text {
+                text: "Panic";
+                color: Theme.on-solid;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+        panic-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.panic(); }
+        }
+        if panic-touch.has-hover: Tooltip {
+            TipBox { text: "Change what Panic does"; }
+        }
+    }
+}
+
+export component PhonePreview {
+    in property <[KeyTile]> keys;
+    in property <[string]> pages;
+    in property <int> page;
+    in property <string> deck-name;
+    in property <[string]> bar;
+    in property <bool> sideways;
+    // Bigger on a big window (plan 6.97)
+    in property <float> scale: 1;
+    callback clicked(int);
+    // Panic on the bar opens its side panel, like any key (plan 6.89)
+    callback panic();
+    // The phone's screen, and its bezel round it
+    property <length> bezel: 10px;
+    // A phone's own rounded corners, outside and on the screen (a picture of a phone, not a card)
+    property <length> frame-corner: 34px;
+    property <length> screen-corner: root.frame-corner - 8px;
+    property <length> long-side: (root.sideways ? 640px : 540px) * root.scale;
+    property <length> short-side: (root.sideways ? 320px : 270px) * root.scale;
+    property <length> gap: 8px;
+    property <length> pad: 12px;
+    // On its side the name and the pages share one line, as on the phone
+    property <length> head: root.sideways ? 44px : 84px;
+    property <length> dock: 64px;
+    width: root.sideways ? root.long-side : root.short-side;
+    height: root.sideways ? root.short-side : root.long-side;
+    accessible-role: groupbox;
+    accessible-label: "Your deck as a phone shows it" + (root.sideways ? ", on its side" : ", upright");
+    // The grid's room, on the screen
+    property <length> screen-w: root.width - 2 * root.bezel;
+    property <length> screen-h: root.height - 2 * root.bezel;
+    property <length> grid-w: root.screen-w - 2 * root.pad - (root.sideways ? root.dock + root.gap : 0px);
+    property <length> grid-h: root.screen-h - root.head - (root.sideways ? root.pad : root.dock + 2 * root.pad);
+    // Square keys: three across upright, six on its side (owner, 11 Dec); the rest scroll
+    property <int> across: root.sideways ? 6 : 3;
+    property <length> key: (root.grid-w - (root.across - 1) * root.gap) / root.across;
+    property <int> rows: ceil(root.keys.length / root.across);
+    // The frame
+    Rectangle {
+        border-radius: root.frame-corner;
+        background: Theme.surface-2;
+        border-width: 1px;
+        border-color: Theme.line-2;
+        drop-shadow-offset-y: 16px;
+        drop-shadow-blur: Theme.light ? 0px : 32px;
+        drop-shadow-color: Theme.shadow-soft;
+    }
+    // The screen
+    Rectangle {
+        x: root.bezel;
+        y: root.bezel;
+        width: root.screen-w;
+        height: root.screen-h;
+        border-radius: root.screen-corner;
+        background: Theme.bg;
+        clip: true;
+        // The deck's name, then the row of pages
+        if root.sideways: HorizontalLayout {
+            x: root.pad;
+            y: 8px;
+            width: parent.width - 2 * root.pad - root.dock - root.gap;
+            height: 28px;
+            spacing: Theme.space-3;
+            alignment: start;
+            Strong {
+                text: root.deck-name;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            for name[index] in root.pages: Rectangle {
+                y: 2px;
+                height: 24px;
+                width: side-chip.preferred-width + 18px;
+                border-radius: self.height / 2;
+                background: index == root.page ? Theme.accent-soft : Theme.surface-1;
+                side-chip := Text {
+                    text: name;
+                    font-size: Theme.type-caption;
+                    font-weight: index == root.page ? 600 : 500;
+                    color: index == root.page ? Theme.link : Theme.text-2;
+                }
+            }
+        }
+        if !root.sideways: VerticalLayout {
+            x: root.pad;
+            y: 10px;
+            width: parent.width - 2 * root.pad;
+            height: root.head - 10px;
+            spacing: Theme.space-2;
+            Strong {
+                text: root.deck-name;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                alignment: start;
+                for name[index] in root.pages: Rectangle {
+                    height: 24px;
+                    width: chip.preferred-width + 18px;
+                    border-radius: self.height / 2;
+                    background: index == root.page ? Theme.accent-soft : Theme.surface-1;
+                    chip := Text {
+                        text: name;
+                        font-size: Theme.type-caption;
+                        font-weight: index == root.page ? 600 : 500;
+                        color: index == root.page ? Theme.link : Theme.text-2;
+                    }
+                }
+            }
+        }
+        // The keys; the ones below scroll into view, as on the phone
+        Flickable {
+            x: root.pad;
+            y: root.head;
+            width: root.grid-w;
+            height: root.grid-h;
+            viewport-height: max(self.height, root.rows * (root.key + root.gap) - root.gap);
+            for key[index] in root.keys: KeyTileView {
+                x: mod(index, root.across) * (root.key + root.gap);
+                y: floor(index / root.across) * (root.key + root.gap);
+                width: root.key;
+                height: root.key;
+                key: key;
+                compact: true;
+                clicked => { root.clicked(index); }
+            }
+        }
+        // The dock: under the keys upright; on its side a rail down the right edge (owner,
+        // 11 Dec), each button a square, Panic two squares long (owner, 12 Dec)
+        Rectangle {
+            property <length> square: 40px;
+            // Places along the dock: the mic, the pins, and two for Panic
+            property <int> count: 3 + root.bar.length;
+            x: root.sideways ? parent.width - root.pad - self.width : (parent.width - self.width) / 2;
+            y: root.sideways ? root.pad : parent.height - root.pad - self.height;
+            width: root.sideways ? self.square + 12px : self.count * self.square + (self.count - 1) * 6px + 12px;
+            height: root.sideways ? self.count * self.square + (self.count - 1) * 6px + 12px : self.square + 12px;
+            border-radius: Theme.radius-m;
+            background: Theme.surface-1;
+            accessible-role: list;
+            accessible-label: "The dock: the mic, " + (root.bar.length > 0 ? root.bar.length + " pinned keys, " : "") + "Panic";
+            for item[index] in root.bar.length + 2: Rectangle {
+                x: root.sideways ? 6px : 6px + index * (parent.square + 6px);
+                y: root.sideways ? 6px + index * (parent.square + 6px) : 6px;
+                property <bool> panic: index == root.bar.length + 1;
+                property <length> long: self.panic ? 2 * parent.square + 6px : parent.square;
+                width: root.sideways ? parent.square : self.long;
+                height: root.sideways ? self.long : parent.square;
+                border-radius: Theme.nested(Theme.radius-m, 6px);
+                background: self.panic ? Theme.live : Theme.surface-3;
+                if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }
+                if index == root.bar.length + 1: Icon { path: Icons.hide; size: 18px; color: Theme.on-solid; }
+                if self.panic: TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.panic(); }
+                }
+                if index > 0 && index <= root.bar.length: Text {
+                    text: root.bar[index - 1];
+                    width: parent.width - 6px;
+                    font-size: Theme.type-caption * 0.7; // a key name drawn at the preview phone's scale
+                    font-weight: 600;
+                    color: Theme.text;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+}
