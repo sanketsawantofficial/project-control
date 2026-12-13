@@ -211,3 +211,19 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 163. **What a key does (5.19):** on the phone, press and hold a scene key: it says "Switches to …" for a moment and does not switch.
 164. **Lock (5.18):** on the phone, Look › Tools in the dock › **Lock the deck**. Tap the lock in the dock: the keys go dim and taps do nothing; Panic and the mic still work. Press and hold the keys: unlocked.
 165. **Sound playing (5.17) and dividers (5.15):** on the phone's Sounds, play a sound: its key has a green ring until it ends. On the PC, name a key "------": on the phone it is a line.
+
+**New in 0.74.0**
+
+166. **Your own colour (4.31):** Settings › Look and feel › accent › **Your own**: the colour picker opens as a small pop-up beside it; Done or a click outside closes it.
+167. **Both streams on Home (6.68):** with the Aitum Vertical plugin, go live on both: Home shows the horizontal stream's figures from OBS and a separate **Vertical stream: On air** line (its plugin shares no speed or dropped frames).
+168. **A new key for the bar (6.78):** Edit deck › the phone's bar › + Add: under the deck's keys, every action is offered as **New key · …**; pick Save a clip: it's on the bar, and on the phone after Save deck.
+169. **About (6.82):** About shows the version in a box you can copy into a report, and the main open-source parts with their licences. On the phone: Settings › This phone › About shows the version and the sign-off.
+170. **Second tap stops a sound (5.17):** on the phone's Sounds, tap a long sound, wait a second, tap it again: it stops and says "Stopped …".
+171. **Labels on PC keys (5.15):** name a key "------": on the PC deck it's a line. Name one "Start the countdown timer now": its words are a little smaller and fit.
+172. **What's new on the phone (6.94):** install this build over the last: the phone shows an **Updated** card once, above the bar, with What's new and Close. It never comes back for this version, and never while live.
+173. **Ready-made page (6.83):** Edit deck › New page: on the empty page choose **Streaming keys**: six keys appear. Save deck. The phone's Chat, before any chat arrives, says where chat comes from.
+174. **Routines travel (6.75):** Settings › Decks in files and backups › save **every deck** to a file, then add it back: the summary says "… routines, off until you turn them on in Routines", and they are there, switched off.
+175. **The phone's own log (6.74):** on the phone, Settings › This phone › **Share this phone's log**: pick an app (email, a chat to yourself): the text lists connects and drops with the time, nothing else.
+176. **USB cable (6.91):** turn the laptop's Wi-Fi off. Plug the Asus in with a data cable, turn on USB tethering on the phone (the pair screen's link opens that setting). Phones › Add a phone, scan. Then: 50 taps timed, Panic timed, pull the cable and plug it back (it should reconnect by itself). Tell me whether the Asus allows USB tethering with no SIM or mobile data off.
+177. **Tones (4.29):** Settings › Look and feel › **Tones on this PC** on: press a key on the phone: a soft tick on the laptop's speakers; Panic: two notes going down. Off again: silence.
+178. **The website (3.7, 3.9):** the home page's first screen shows the laptop with the phone lying on its side in front of it. The guide's Try Panic step plays a 9-second clip of the try-it deck (with Reduce motion on, a still picture instead). On the Asus with Chrome: how long until the first picture shows?
