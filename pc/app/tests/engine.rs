@@ -1620,3 +1620,47 @@ async fn the_starter_routines_record_the_stream_and_save_the_replay() {
     assert_eq!(fake.world().replays_saved, 1, "and saved the replay");
     engine.stop();
 }
+
+/// Plan 8.14: off, the report keeps nothing; on, a phone's tap times, Panic's time, a
+/// reconnect and Mic Guard's dismissals all land in it, on this PC only.
+#[tokio::test]
+async fn the_test_report_keeps_nothing_until_turned_on() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    store::save(&folder.join(store::DECK_FILE), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let mut phone = pair(&engine).await;
+    until_phone(&mut phone, |m| m["type"] == "state").await;
+
+    // Off: a tap time and a Panic leave no trace
+    phone.send(&json!({"type": "health", "tapMs": 90})).await;
+    engine.request(json!({"type": "panic"})).await;
+    engine.request(json!({"type": "undo"})).await;
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    assert_eq!(*engine.view().borrow().report, Default::default());
+
+    engine.change_settings(|s| s.test_report = true);
+    for ms in [120, 80, 95] {
+        phone.send(&json!({"type": "health", "tapMs": ms})).await;
+    }
+    engine.request(json!({"type": "panic"})).await;
+    engine.meant_it();
+    let view = until(&engine, "three taps, a Panic and a dismissal", |view| {
+        view.report.taps.len() == 3 && view.report.panics.len() == 1 && view.report.dismissed == 1
+    })
+    .await;
+    assert_eq!(view.report.taps, [120, 80, 95]);
+    let text = engine.report_text();
+    assert!(
+        text.contains("| Tap to OBS, the middle tap (ms) | 95 |"),
+        "{text}"
+    );
+    assert!(text.contains("| Taps timed | 3 |"), "{text}");
+
+    engine.clear_report();
+    assert_eq!(*engine.view().borrow().report, Default::default());
+    engine.stop();
+}

@@ -1,18 +1,44 @@
 // Where this phone keeps its pairing: the app's private storage, never backed up
-// (allowBackup is off), so the secret never leaves the phone.
+// (allowBackup is off), so the secret never leaves the phone. The secret itself is stored
+// sealed by a key in the Android Keystore, which never leaves it (plan 5.24).
 package dev.projectcontrol.deck
 
 import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import dev.projectcontrol.deck.link.Pairing
+import dev.projectcontrol.deck.link.SecretBox
+import dev.projectcontrol.deck.link.SecretKeep
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+
+/** The Keystore key that seals the pairing secret, made on first use; null if the
+ *  Keystore won't give one (then the secret isn't stored, and the phone pairs again). */
+private fun keystoreKey(): SecretKey? = runCatching {
+    val alias = "pairing-secret"
+    val store = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    (store.getKey(alias, null) as? SecretKey) ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+        init(
+            KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build(),
+        )
+    }.generateKey()
+}.getOrNull()
 
 data class Saved(val pairing: Pairing, val hosts: List<String>, val port: Int)
 
 class PairingStore(context: Context) {
     private val prefs = context.getSharedPreferences("pairing", Context.MODE_PRIVATE)
+    private val box = SecretBox(::keystoreKey)
 
     fun load(): Saved? {
         val id = prefs.getString("phone", null) ?: return null
-        val secret = prefs.getString("secret", null) ?: return null
+        val secret = SecretKeep.read({ prefs.getString(it, null) }, box) ?: return null
+        // A secret kept plain before 0.75.0: sealed now, and the plain copy removed
+        if (prefs.contains(SecretKeep.PLAIN)) keepSecret(secret)
         val fingerprint = prefs.getString("fingerprint", null) ?: return null
         val hosts = prefs.getString("hosts", "").orEmpty().split(',').filter { it.isNotBlank() }
         val port = prefs.getInt("port", 0).takeIf { it > 0 } ?: return null
@@ -20,14 +46,21 @@ class PairingStore(context: Context) {
     }
 
     fun save(saved: Saved) {
+        keepSecret(saved.pairing.secret)
         prefs.edit()
             .putString("phone", saved.pairing.phoneId)
-            .putString("secret", saved.pairing.secret)
             .putString("pc", saved.pairing.pcName)
             .putString("fingerprint", saved.pairing.fingerprint)
             .putString("hosts", saved.hosts.joinToString(","))
             .putInt("port", saved.port)
             .apply()
+    }
+
+    /** Store [secret] sealed, never plain; if it can't be sealed, store none. */
+    private fun keepSecret(secret: String) {
+        val edit = prefs.edit().remove(SecretKeep.PLAIN).remove(SecretKeep.SEALED)
+        SecretKeep.entry(secret, box)?.let { (name, value) -> edit.putString(name, value) }
+        edit.apply()
     }
 
     /** The app version this phone last opened, for What's new once (plan 6.94). */

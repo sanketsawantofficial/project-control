@@ -89,6 +89,16 @@ pub struct FakeVmix {
 
 impl FakeVmix {
     pub async fn start(inputs: &[&str]) -> FakeVmix {
+        let titles: String = inputs
+            .iter()
+            .enumerate()
+            .map(|(i, title)| {
+                format!(
+                    r#"<input key="k{i}" number="{}" type="Capture" title="{title}">{title}</input>"#,
+                    i + 1
+                )
+            })
+            .collect();
         let inputs: Vec<String> = inputs.iter().map(|i| crate::encode(i)).collect();
         let live = Arc::new(Mutex::new(false));
         let streaming = live.clone();
@@ -102,7 +112,9 @@ impl FakeVmix {
                 };
                 return (
                     200,
-                    format!("<vmix><version>27</version><streaming>{on}</streaming></vmix>"),
+                    format!(
+                        "<vmix><version>27</version><inputs>{titles}</inputs><streaming>{on}</streaming></vmix>"
+                    ),
                 );
             }
             match asked.path.split('&').find_map(|p| p.strip_prefix("Input=")) {
@@ -164,7 +176,8 @@ impl FakeElgato {
     }
 }
 
-/// Home Assistant: its token, and one light it flips with light.toggle.
+/// Home Assistant: its token, its API's own check, and one light it flips with
+/// light.toggle.
 pub struct FakeHomeAssistant {
     pub at: Connection,
     asked: Arc<Mutex<Vec<Asked>>>,
@@ -177,6 +190,10 @@ impl FakeHomeAssistant {
         let (at, asked) = serve(Box::new(move |asked: &Asked| {
             if !asked.head.lines().any(|line| line == token) {
                 return (401, "401: Unauthorized".into());
+            }
+            // Its API's own check (plan 9.8)
+            if asked.method == "GET" && asked.path == "/api/" {
+                return (200, json!({"message": "API running."}).to_string());
             }
             let body: Value = serde_json::from_str(&asked.body).unwrap_or(Value::Null);
             if asked.path != "/api/services/light/toggle" || body["entity_id"] != "light.desk" {

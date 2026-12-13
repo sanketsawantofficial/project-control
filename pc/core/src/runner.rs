@@ -117,6 +117,28 @@ pub struct Runner {
     stop_waiting: Notify,
 }
 
+/// One app's check (plan 9.8): passed when every step did, and its steps in words.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AppCheck {
+    pub name: String,
+    pub ok: bool,
+    pub words: String,
+}
+
+impl AppCheck {
+    pub fn from(name: &str, steps: Vec<deck_apps::check::Step>) -> AppCheck {
+        AppCheck {
+            name: name.to_string(),
+            ok: steps.iter().all(|step| step.ok),
+            words: steps
+                .iter()
+                .map(|step| step.words.as_str())
+                .collect::<Vec<_>>()
+                .join(". "),
+        }
+    }
+}
+
 impl Runner {
     pub fn new(obs: Option<Arc<Client>>, laptop: Arc<dyn Laptop>) -> Runner {
         Runner::with_timeout(obs, laptop, TIMEOUT)
@@ -364,6 +386,96 @@ impl Runner {
         }
         lock(&self.other_live).clone_from(&live);
         live
+    }
+
+    /// Settings › Other apps › Check (plan 9.8): every other app that's set up, asked
+    /// only things that change nothing, and VoiceMeeter when it's installed. Each
+    /// app's steps in plain words.
+    pub async fn check_other_apps(&self) -> Vec<AppCheck> {
+        use deck_apps::check;
+        let mut checks = Vec::new();
+        for app in deck_apps::APPS {
+            let Some(at_words) = lock(&self.connections).get(app.id).cloned() else {
+                continue;
+            };
+            let safe = lock(&self.connections)
+                .get(&format!("{}.safe", app.id))
+                .cloned();
+            let token = lock(&self.connections)
+                .get(&format!("{}.token", app.id))
+                .cloned()
+                .unwrap_or_default();
+            let at = match deck_apps::Connection::read(&app, &at_words, &token) {
+                Ok(at) => at,
+                Err(error) => {
+                    checks.push(AppCheck::from(app.name, vec![check::Step::failed(error)]));
+                    continue;
+                }
+            };
+            let steps = match app.id {
+                "vmix" => check::vmix(&at, safe.as_deref()).await,
+                "streamlabs" => check::streamlabs(&at, safe.as_deref()).await,
+                "elgato" => check::elgato(&at).await,
+                _ => check::homeassistant(&at).await,
+            };
+            checks.push(AppCheck::from(app.name, steps));
+        }
+        let laptop = self.laptop.clone();
+        let looked = tokio::task::spawn_blocking(move || laptop.voicemeeter_look())
+            .await
+            .ok()
+            .flatten();
+        if let Some(said) = looked {
+            let step = match said {
+                Ok(words) => check::Step::passed(words),
+                Err(words) => check::Step::failed(words),
+            };
+            checks.push(AppCheck::from("VoiceMeeter", vec![step]));
+        }
+        checks
+    }
+
+    /// OBS, asked only things that change nothing (plan 9.8): its version, its scenes,
+    /// and Panic's safe scene when one is set.
+    pub async fn check_obs(&self, safe: Option<&str>) -> AppCheck {
+        use deck_apps::check::Step;
+        let version = match self.call("GetVersion", Value::Null).await {
+            Ok(version) => version,
+            Err(RequestError::Closed(_)) => {
+                return AppCheck::from(
+                    "OBS",
+                    vec![Step::failed(
+                        "OBS isn't connected: open OBS, and turn on its WebSocket server in Tools",
+                    )],
+                )
+            }
+            Err(error) => {
+                return AppCheck::from("OBS", vec![Step::failed(format!("OBS: {error}"))])
+            }
+        };
+        let mut steps = vec![Step::passed(match version["obsVersion"].as_str() {
+            Some(number) => format!("OBS {number} answered"),
+            None => "OBS answered".into(),
+        })];
+        match self.call("GetSceneList", Value::Null).await {
+            Ok(listed) => {
+                let scenes = crate::live::scene_names(&listed["scenes"]);
+                steps.push(Step::passed(if scenes.len() == 1 {
+                    "1 scene".to_string()
+                } else {
+                    format!("{} scenes", scenes.len())
+                }));
+                if let Some(safe) = safe {
+                    steps.push(if scenes.iter().any(|scene| scene == safe) {
+                        Step::passed(format!("Panic's safe scene {safe} is there"))
+                    } else {
+                        Step::failed(format!("OBS has no scene named {safe} for Panic"))
+                    });
+                }
+            }
+            Err(error) => steps.push(Step::failed(format!("Its scenes: {error}"))),
+        }
+        AppCheck::from("OBS", steps)
     }
 
     /// Where another app is, read from its settings; None when it isn't set up.

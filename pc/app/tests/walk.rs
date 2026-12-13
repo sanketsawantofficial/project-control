@@ -8,10 +8,11 @@ use std::time::Duration;
 
 use deck_app::{ui, Engine, ObsChoice, Options};
 use deck_core::laptop::FakeLaptop;
-use deck_link::Timing;
+use deck_link::server::local_address;
+use deck_link::{StandInPhone, Timing};
 use deck_obs::FakeObs;
 use i_slint_backend_testing::{ElementHandle, ElementRoot};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 
 /// Press the first thing whose spoken words are `label`, as a person would.
 fn press(window: &ui::AppWindow, label: &str) {
@@ -154,6 +155,131 @@ fn a_person_walks_through_the_window() {
             .and_then(|last| last["keys"].as_array())
             .map(Vec::len)
             == Some(6)
+    });
+
+    // Panic's own panel: Add a step adds a step to Panic, and it reaches the file
+    press(&window, "Deck");
+    press(
+        &window,
+        "Panic: hides the stream. Open to change what it does",
+    );
+    let kind = deck_app::setup::panic_kinds()
+        .into_iter()
+        .zip(deck_app::setup::panic_kind_needs())
+        .find(|(_, needs)| needs.is_empty())
+        .map(|(kind, _)| kind)
+        .expect("a Panic step that needs no scene or source");
+    let before = saved_when(&folder, "the deck file", |_| true)["panic"]
+        .as_array()
+        .map_or(0, Vec::len);
+    press(&window, "Pick what Panic should do");
+    press(&window, &kind);
+    press(&window, "Add step");
+    saved_when(&folder, "Panic's new step", |saved| {
+        saved["panic"].as_array().map(Vec::len) == Some(before + 1)
+    });
+
+    // Pair a phone without the camera: the PC asks, and Yes pairs it
+    press(&window, "Phones");
+    press(&window, "Add a phone");
+    let view = engine.snapshot();
+    let address = local_address(view.link.port);
+    let fingerprint = view.link.fingerprint.clone();
+    let asking = runtime.spawn(async move {
+        let mut phone = StandInPhone::connect(address, &fingerprint, false)
+            .await
+            .unwrap();
+        phone.pair_with_numbers("Old tablet").await.unwrap();
+        phone.next().await
+    });
+    until("the PC to ask about Old tablet", || {
+        engine.snapshot().asking.is_some().then_some(())
+    });
+    settle(&window, &engine);
+    press(&window, "Yes, pair it");
+    let paired = runtime.block_on(asking).unwrap().expect("the PC answered");
+    assert_eq!(paired["type"], "paired", "{paired}");
+    until("Old tablet in the phone list", || {
+        engine
+            .snapshot()
+            .phones
+            .iter()
+            .any(|phone| phone.name == "Old tablet")
+            .then_some(())
+    });
+
+    // Settings › Streaming › Check your apps: OBS and vMix each say what they answered,
+    // and vMix is only read (plan 9.8)
+    let vmix = runtime.block_on(deck_apps::fake::FakeVmix::start(&["BRB"]));
+    let mut settings = engine.hub().settings();
+    settings
+        .connections
+        .insert("vmix".into(), format!("127.0.0.1:{}", vmix.at.port));
+    engine.save_settings(settings).unwrap();
+    press(&window, "Settings");
+    // The category in Settings' own list (the sidebar has a Streaming page too)
+    let list = ElementHandle::find_by_accessible_label(&window, "Settings categories")
+        .find(|list| list.size().width > 0.0)
+        .expect("Settings shows its categories");
+    list.query_descendants()
+        .match_accessible_label("Streaming")
+        .find_first()
+        .expect("Streaming among Settings' categories")
+        .invoke_accessible_default_action();
+    assert_eq!(window.get_page(), "settings");
+    // A tall window, so Other apps is in view without scrolling
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1280.0, 3000.0));
+    settle(&window, &engine);
+    press(&window, "Check");
+    let checks = until("Check to say what each app answered", || {
+        let view = engine.snapshot();
+        (!view.checking_apps && !view.app_checks.is_empty()).then_some(view.app_checks)
+    });
+    let names: Vec<&str> = checks.iter().map(|check| check.name.as_str()).collect();
+    assert_eq!(names, ["OBS", "vMix"], "{checks:?}");
+    assert!(checks.iter().all(|check| check.ok), "{checks:?}");
+    settle(&window, &engine);
+    let said = "vMix: vMix 27 answered. It's not live";
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(&window, said).count(),
+        1,
+        "the window shows vMix's answer"
+    );
+    assert!(vmix.asked().iter().all(|path| path == "/api"));
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1280.0, 800.0));
+
+    // Edit deck › a deck's ⋯ › Comes up by itself: pick a program that's open instead
+    // of typing its file name (plan 6.100)
+    laptop.set_open_apps(&["spotify.exe", "obs64.exe"]);
+    press(&window, "Deck");
+    press(&window, "Edit deck");
+    let deck = engine.hub().settings().profiles[0].name.clone();
+    press(&window, &format!("Options for the deck {deck}"));
+    press(&window, "Comes up by itself…");
+    until("the open programs to be read", || {
+        (engine.snapshot().running.len() == 2).then_some(())
+    });
+    settle(&window, &engine);
+    press(&window, "Or pick a program that's open");
+    press(&window, "spotify.exe");
+    settle(&window, &engine);
+    // It shows in the list at once (it stayed hidden until the panel closed)
+    let listed: Vec<String> = window
+        .get_deck()
+        .auto_app_list
+        .iter()
+        .map(|app| app.to_string())
+        .collect();
+    assert_eq!(listed, ["spotify.exe"]);
+    press(&window, "Save deck");
+    saved_when(&folder, "spotify.exe in the deck's programs", |saved| {
+        saved["profiles"][0]["switchWhen"]["apps"]
+            .as_array()
+            .is_some_and(|apps| apps.iter().any(|app| app == "spotify.exe"))
     });
 
     engine.stop();

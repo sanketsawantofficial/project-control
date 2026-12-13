@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-647 on the PC, 313 on the phone (each with its Hindi), 0 flagged.
+660 on the PC, 313 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -224,6 +224,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Select all |  |
 | deck | Done |  |
 | deck | Move to |  |
+| deck | Pick a page |  |
+| deck | Pick a colour |  |
 | deck | Copy |  |
 | deck | Copy them, then paste on any page |  |
 | deck | Removes them now; Undo (Ctrl+Z) puts them back |  |
@@ -244,6 +246,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | zoom.exe |  |
 | deck | A program's file name |  |
 | deck | Add |  |
+| deck | Or pick a program that's open |  |
 | deck | The program's file name, like zoom.exe. Enter adds it. |  |
 | deck | Working hours |  |
 | deck | Start |  |
@@ -259,6 +262,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Scenes in order, with the moments marked above them |  |
 | home | Live ·  |  |
 | home | SENT |  |
+| home | Full ring: every frame sent, every frame drawn, OBS using all the CPU. |  |
 | home | Mic |  |
 | home | Turn on |  |
 | home | Phones |  |
@@ -456,6 +460,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Where Home Assistant is |  |
 | settings | Home Assistant token |  |
 | settings | A long-lived access token. |  |
+| settings | Check your apps |  |
+| settings | Asks each app something that changes nothing, and says what it answered. |  |
+| settings | Asks OBS and each app set up here whether it answers. Nothing in them changes. |  |
 | settings | Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio and Philips Hue aren't here yet. |  |
 | settings | Mic Guard |  |
 | settings | Warns you here and on your phone when you talk while muted, or your mic goes silent while live |  |
@@ -528,6 +535,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | What happened list |  |
 | settings | On the Home page. Kept in a file on this PC only |  |
 | settings | Your settings |  |
+| settings | Test report |  |
+| settings | Time taps and Panic |  |
+| settings | For the speed tests in try-the-app. Off unless you turn it on |  |
+| settings | Paste it into RESULTS.md, or send it to Claude |  |
+| settings | Start again |  |
+| settings | Copy report |  |
 | settings | About |  |
 | settings | What this app promises, and what it's made with |  |
 | settings | Open About |  |

@@ -58,7 +58,7 @@ mod tests {
 }
 
 #[cfg(windows)]
-pub use on_windows::change;
+pub use on_windows::{change, look};
 
 #[cfg(windows)]
 mod on_windows {
@@ -131,6 +131,21 @@ mod on_windows {
         } else {
             Err("VoiceMeeter didn't know that channel".into())
         }
+    }
+
+    /// VoiceMeeter, read only (plan 9.8): Input 1's gain in words, or why it can't be
+    /// read. None when it isn't installed.
+    pub fn look() -> Option<Result<String, String>> {
+        let api = API.get_or_init(load).as_ref()?;
+        if api.login < 0 {
+            return Some(Err("VoiceMeeter didn't let us in".into()));
+        }
+        let name = CString::new("Strip[0].Gain").ok()?;
+        Some(
+            read(api, &name)
+                .map(|gain| format!("VoiceMeeter is open: Input 1 at {gain:.1} dB"))
+                .map_err(|_| "VoiceMeeter isn't open".to_string()),
+        )
     }
 
     /// Change a channel ("Strip[0]") and give its value as VoiceMeeter reads it back.

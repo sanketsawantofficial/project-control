@@ -32,6 +32,11 @@ pub trait Laptop: Send + Sync {
     fn voicemeeter(&self, _channel: &str, _change: &str) -> Result<f32, String> {
         Err("VoiceMeeter works on Windows.".into())
     }
+    /// VoiceMeeter, read and left as it is (plan 9.8): what it says in words, or why it
+    /// can't be reached. None when it isn't installed, so nobody is told about it.
+    fn voicemeeter_look(&self) -> Option<Result<String, String>> {
+        None
+    }
     /// One program's own volume in Windows' mixer (plan 9.5): "up" or "down" a tenth,
     /// or "mute" on/off, for every sound it plays. Gives its level (0 to 100) and
     /// whether it is muted, as Windows reads them back, or `None` when it plays no sound.
@@ -47,6 +52,11 @@ pub trait Laptop: Send + Sync {
     /// Windows' own mic right now: its loudness (0 to 1) and whether Windows has it
     /// muted, for Mic Guard while OBS is closed. A number only; nothing is recorded.
     /// `None` when there is no mic (and everywhere but Windows).
+    /// This app's own CPU time so far (ms), its working set (bytes), and the PC's logical
+    /// processors, for the test report (plan 8.14). `None` where it can't be read.
+    fn own_usage(&self) -> Option<(u64, u64, u32)> {
+        None
+    }
     fn mic_meter(&self) -> Option<(f64, bool)> {
         None
     }
@@ -327,6 +337,13 @@ impl Laptop for FakeLaptop {
 
     fn lock(&self) -> Result<(), String> {
         self.call("lock", "")
+    }
+
+    fn voicemeeter_look(&self) -> Option<Result<String, String>> {
+        self.state()
+            .voicemeeter
+            .as_ref()
+            .map(|_| Ok("VoiceMeeter is open".to_string()))
     }
 
     fn voicemeeter(&self, channel: &str, change: &str) -> Result<f32, String> {

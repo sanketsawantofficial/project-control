@@ -206,6 +206,9 @@ export struct DeckModel {
     // The same, as the side panel shows them (plan 6.64): Mon to Sun, and each program
     auto-day-on: [bool],
     auto-app-list: [string],
+    // Programs with a window open now, not yet in the list: pick one instead of typing
+    // its file name (plan 6.100)
+    running-apps: [string],
     problems: [string],
     // The phone's bar: the pinned keys' names, and whether it has room for another
     bar: [string],
@@ -1417,7 +1420,6 @@ export component FieldRow {
         }
         if root.field.kind == "text": TextField {
             text <=> root.shown;
-            placeholder-text: root.field.hint;
             label: root.field.label;
             error: root.field.error != "";
             edited(text) => { root.changed(root.field.name, text); }
@@ -1427,7 +1429,6 @@ export component FieldRow {
             TextField {
                 horizontal-stretch: 1;
                 text <=> root.shown;
-                placeholder-text: root.field.hint;
                 label: root.field.label;
                 error: root.field.error != "";
                 edited(text) => { root.changed(root.field.name, text); }
@@ -1455,7 +1456,8 @@ export component FieldRow {
             checked: root.shown != "";
             toggled => { root.changed(root.field.name, self.checked ? "cut" : ""); }
         }
-        // One line under the box: the hint, or what is wrong in its place (WCAG 3.3.1)
+        // One line under the box: the hint, or what is wrong in its place (WCAG 3.3.1).
+        // The hint isn't in the box too: it said the same thing twice (plan 6.100)
         if root.field.error != "": HorizontalLayout {
             spacing: Theme.space-2;
             accessible-role: text;
@@ -2312,6 +2314,7 @@ export component DeckScreen inherits Rectangle {
     callback set-auto-apps(string);
     callback set-auto-hours(string, string, string);
     callback add-auto-app(string);
+    callback look-running();
     callback remove-auto-app(int);
     callback pick-step(int);
     callback add-step();
@@ -2591,6 +2594,7 @@ export component DeckScreen inherits Rectangle {
                             moved(index, by) => { root.move-deck(index, by); }
                             auto-asked => {
                                 root.key-clicked(-1);
+                                root.look-running();
                                 root.auto-open = true;
                             }
                         }
@@ -3011,6 +3015,7 @@ export component DeckScreen inherits Rectangle {
                                 Caption { text: "Move to"; vertical-alignment: center; }
                                 Select {
                                     width: 150px;
+                                    placeholder: "Pick a page";
                                     model: root.model.pages;
                                     current-index: -1;
                                     current-value: "";
@@ -3018,7 +3023,8 @@ export component DeckScreen inherits Rectangle {
                                 }
                                 Caption { text: "Colour"; vertical-alignment: center; }
                                 Select {
-                                    width: 120px;
+                                    width: 140px;
+                                    placeholder: "Pick a colour";
                                     model: ["None", "Lilac", "Sky", "Mint", "Peach", "Rose", "Sand"];
                                     current-index: -1;
                                     current-value: "";
@@ -3279,6 +3285,15 @@ export component DeckScreen inherits Rectangle {
                     root.add-auto-app(app-box.text);
                     app-box.text = "";
                 }
+            }
+        }
+        if root.model.running-apps.length > 0: Select {
+            placeholder: "Or pick a program that's open";
+            model: root.model.running-apps;
+            current-value: "";
+            selected(value) => {
+                root.add-auto-app(value);
+                self.current-value = "";
             }
         }
         Caption {

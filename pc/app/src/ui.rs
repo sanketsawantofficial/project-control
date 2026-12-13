@@ -119,6 +119,7 @@ fn home_model(home: &HomeWords) -> HomeModel {
                     name: phone.name.as_str().into(),
                     connected: phone.connected,
                     seen: phone.seen.as_str().into(),
+                    low: phone.low,
                 })
                 .collect(),
         ),
@@ -683,6 +684,18 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
                 .collect(),
         ),
         auto_app_list: model(profile.apps.iter().map(|app| app.as_str().into()).collect()),
+        running_apps: model(
+            view.running
+                .iter()
+                .filter(|name| {
+                    !profile
+                        .apps
+                        .iter()
+                        .any(|app| app.eq_ignore_ascii_case(name))
+                })
+                .map(|name| name.as_str().into())
+                .collect(),
+        ),
         auto_days: profile
             .hours
             .as_ref()
@@ -766,6 +779,11 @@ fn redraw_deck(window: &AppWindow, whole: bool) {
         now.keys = next.keys;
         now.changed = next.changed;
         now.problems = next.problems;
+        // The programs list is no box being typed in: a program added or taken off shows
+        // at once (it stayed as it was until the panel closed), and the open programs come
+        // a moment after "Comes up by itself" opens
+        now.auto_app_list = next.auto_app_list;
+        now.running_apps = next.running_apps;
         window.set_deck(now);
     }
 }
@@ -1141,6 +1159,17 @@ fn settings_model(view: &View) -> SettingsModel {
         alert_obs: settings.alert_obs,
         start_windows: view.starts_with_windows,
         check_updates: settings.check_updates,
+        app_checks: model(
+            view.app_checks
+                .iter()
+                .map(|check| CheckRow {
+                    label: check.name.as_str().into(),
+                    words: check.words.as_str().into(),
+                    ok: check.ok,
+                })
+                .collect(),
+        ),
+        checking_apps: view.checking_apps,
         log_keep: words::log_keep_words(settings.log_days).into(),
         update: view
             .update
@@ -1153,6 +1182,17 @@ fn settings_model(view: &View) -> SettingsModel {
         mini_see_through: settings.mini_see_through,
         suggestions: !settings.suggestions_off,
         counted: words::counted(&view.usage).into(),
+        report_on: settings.test_report,
+        report_rows: model(
+            view.report
+                .rows()
+                .into_iter()
+                .map(|(label, value)| ReportRow {
+                    label: label.into(),
+                    value: value.into(),
+                })
+                .collect(),
+        ),
         mic_light: crate::mic_light::words_for(&crate::mic_light::SHOW_WORDS, &settings.mic_light)
             .into(),
         mic_light_at: crate::mic_light::words_for(
@@ -2141,6 +2181,8 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         change_setting(&doing, |s| setup::set_connection(s, &name, &text));
     });
     let doing = engine.clone();
+    window.on_check_apps(move || doing.check_apps());
+    let doing = engine.clone();
     window.on_set_chat(move |site, text| {
         change_setting(&doing, |s| setup::set_chat(s, &site, &text));
     });
@@ -2502,6 +2544,17 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     window.on_forget_counts(move || doing.forget_counts());
+    let doing = engine.clone();
+    window.on_set_test_report(move |on| {
+        change_setting(&doing, |s| {
+            s.test_report = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_copy_report(move || doing.copy_report());
+    let doing = engine.clone();
+    window.on_clear_report(move || doing.clear_report());
     let doing = engine.clone();
     window.on_favourites_move(move || doing.move_favourites());
     let doing = engine.clone();
@@ -3656,6 +3709,8 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
             edit(&window, false, |editor| editor.set_apps(&text));
         }
     });
+    let doing = engine.clone();
+    window.on_look_running(move || doing.fetch_running());
     // One program more, or one fewer (plan 6.64)
     let weak = window.as_weak();
     window.on_add_auto_app(move |text| {

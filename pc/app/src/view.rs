@@ -27,6 +27,8 @@ pub struct View {
     pub state: Value,
     /// The check before going live, every line, passed or not.
     pub check: Vec<Check>,
+    /// Settings › Test report's figures so far (plan 8.14); empty while it's off.
+    pub report: Arc<deck_core::report::TestReport>,
     /// Mic Guard's alerts showing now: kind, and words.
     pub alerts: BTreeMap<String, String>,
     /// The paired phones, and which are connected now.
@@ -50,6 +52,8 @@ pub struct View {
     pub names: ObsNames,
     /// The Start menu's apps and games, for an app key (read when the editor opens).
     pub apps: Vec<deck_core::laptop::InstalledApp>,
+    /// Programs with a window open, for "Comes up by itself" (read when it opens).
+    pub running: Vec<String>,
     /// The mic's level in dB, while Settings shows its meter ("Try it"): a number only.
     pub mic_level: Option<f64>,
     /// After the stream: the streams of the last 7 days, newest first (this PC only).
@@ -64,6 +68,10 @@ pub struct View {
     pub starts_with_windows: bool,
     /// A newer version on the website, once the update check (off unless turned on) saw it.
     pub update: Option<String>,
+    /// Settings › Other apps › Check (plan 9.8): each app's answer, and whether a
+    /// check is running now.
+    pub app_checks: Vec<deck_core::runner::AppCheck>,
+    pub checking_apps: bool,
     /// Scene pictures on keys (Settings › Effects): each scene's last picture from OBS,
     /// taken when it went on air. Empty while turned off.
     /// How many times each key was pressed, per deck (favourites; this PC only).

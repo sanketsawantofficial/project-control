@@ -1,6 +1,6 @@
 # Stage 1 results
 
-The measurements behind every number we quote. The stage 1 test scripts left with the Python app (3 December 2026); Git history keeps them. Each test prints a RESULTS block: paste it to Claude, or copy its numbers here. Write the real numbers, even the bad ones: this file decides what we build next, and it is the proof behind every number we later quote in public.
+The measurements behind every number we quote. Tests 2 and 3 use the test report built into the apps (Settings › Test report on the PC, plan 8.14): copy it and paste it here, or send it to Claude. The stage 1 test scripts left with the Python app (3 December 2026); Git history keeps them. Write the real numbers, even the bad ones: this file decides what we build next, and it is the proof behind every number we later quote in public.
 
 ## Your setup
 
@@ -26,33 +26,56 @@ The measurements behind every number we quote. The stage 1 test scripts left wit
 | Scene switched from the keyboard (yes or no) | |
 | Anything odd | |
 
-## Test 2: phone page and tap speed
+## Test 2: tap speed and Panic (the rebuilt apps)
+
+Turn on Settings › Test report on the PC first. The phone times each tap from your touch to OBS's answer; the PC times Panic and checks its own CPU and memory every 10 seconds. Nothing leaves the PC. After each run, press Copy report and paste it below (or send it to Claude). Press Start again between the two runs.
+
+**Run 1: laptop idle.** OBS open, not live. 50 taps on a scene key, then Panic 5 times (Undo after each).
+
+| Check | Result |
+| --- | --- |
+| Taps timed | |
+| Tap to OBS, the middle tap (ms) | |
+| Tap to OBS, the 95th-fastest of every 100 (ms) | |
+| Panic until all hidden, the middle and the slowest (ms) | |
+| This app's CPU, the middle and the highest (% of the whole PC) | |
+| This app's memory, the highest (MB) | |
+| Phone reconnects | |
+
+**Run 2: a game and recording running.** The same 50 taps and 5 Panics.
+
+| Check | Result |
+| --- | --- |
+| Taps timed | |
+| Tap to OBS, the middle tap (ms) | |
+| Tap to OBS, the 95th-fastest of every 100 (ms) | |
+| Panic until all hidden, the middle and the slowest (ms) | |
+| This app's CPU, the middle and the highest (% of the whole PC) | |
+| This app's memory, the highest (MB) | |
+| Phone reconnects | |
+
+By hand:
 
 | Check | Result |
 | --- | --- |
 | Did Windows Firewall ask? What did you click? | |
 | Windows network type (Private or Public) | |
-| Did the phone's normal camera open the QR code? | |
-| Seconds for the page to open | |
-| 50 taps, laptop idle: the middle tap, and the 3rd slowest (ms) | |
-| 50 taps, game and recording running: the middle tap, and the 3rd slowest (ms) | |
 | Missed or double taps | |
-| Did a silent looping video keep the screen on? | |
-| Test script's CPU and memory in Task Manager | |
 
-Targets: the middle tap under 150 ms, the 3rd slowest under 300 ms, with the game running.
+Targets (CLAUDE.md): the middle tap under 150 ms and the 95th-fastest under 300 ms, with the game running; Panic all hidden under 300 ms; this app under 2% CPU and 100 MB while streaming.
 
 ## Test 3: Mic Guard
 
+Test report on. Mute the mic **in OBS** first: only a muted mic can raise "talking while muted".
+
 | Check | Result |
 | --- | --- |
-| Does OBS's meter show a level while the mic is muted? (yes or no) | |
-| Level in a quiet room, and while talking (dB) | |
+| Mic Guard warnings | |
+| Mic Guard warnings dismissed (I meant it, Pause) | |
 | 20 tries of talking while muted: how many were caught | |
 | Seconds from starting to talk to the warning | |
-| 20 minutes of fan and keyboard noise: how many false alarms | |
-| Test script's CPU while reading the meter | |
-| Only if OBS's meter failed: did Windows' own meter work? | |
+| 20 minutes of fan and keyboard noise, mic muted in OBS: how many false alarms | |
+| With OBS closed and a call open (Zoom, Meet): did talking while muted in the call warn? | |
 
 Targets: 20 of 20 caught, a warning within 4 seconds, no false alarms.
 

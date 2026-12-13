@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 13 December 2026: an old pairing secret is sealed, not dropped (plan 5.24)
+
+The quality plan said old plain secrets would not be moved over, since 8.8's new signing key removes every install once anyway. 8.8 waits for the owner, so 0.75.0 would have made every phone pair again for nothing. Instead the first open seals the old secret in the Android Keystore and removes the plain copy: no new pairing, and nothing is ever stored plain again.
+
 ## 13 December 2026: a click on a key runs it; its editor only in Edit deck
 
 The owner: "when I click normally on a key it doesn't do its task, it opens the edit menu; only in edit mode should it show the edit menu." In the Deck page's Normal view a click now runs the key, as the Upright and Sideways views and a phone already did (replacing "each one a click from its editor", 11 Dec). Fixed the same day: a dragged key stuck half-way, and a sound's new name jumping back while typing. Both came from each redraw (every few seconds while OBS or a phone reports something) making a new list, which remade the keys and the name boxes on screen; the lists now change in place (`pc/app/tests/redraw.rs`). A drag the window takes away (Alt+Tab, a pop-up) now ends too. In Edit deck, a key dragged down below the keys is pinned to the phone's bar.

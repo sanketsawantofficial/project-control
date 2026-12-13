@@ -52,6 +52,10 @@ mod windows_laptop {
             deck_system::voicemeeter::change(channel, change)
         }
 
+        fn voicemeeter_look(&self) -> Option<Result<String, String>> {
+            deck_system::voicemeeter::look()
+        }
+
         fn app_volume(&self, program: &str, change: &str) -> Result<Option<(u8, bool)>, String> {
             deck_system::volume::app_volume(program, change)
         }
@@ -74,6 +78,10 @@ mod windows_laptop {
 
         fn mic_meter(&self) -> Option<(f64, bool)> {
             Some((deck_system::mic::level()?, deck_system::mic::muted()?))
+        }
+
+        fn own_usage(&self) -> Option<(u64, u64, u32)> {
+            deck_system::usage::own()
         }
 
         fn copy_text(&self, text: &str) -> Result<(), String> {

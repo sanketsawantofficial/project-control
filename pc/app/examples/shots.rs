@@ -146,7 +146,13 @@ fn save(path: &Path, picture: &slint::SharedPixelBuffer<slint::Rgba8Pixel>) {
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let folder = PathBuf::from(args.next().unwrap_or_else(|| "shots".into()));
+    // Always told where: a default folder once filled pc/app/shots with stale pictures
+    let Some(folder) = args.next().map(PathBuf::from) else {
+        eprintln!(
+            "Say where the pictures go: cargo run -p deck-app --example shots -- <folder> [scale]"
+        );
+        std::process::exit(2);
+    };
     let scale: f32 = args.next().and_then(|s| s.parse().ok()).unwrap_or(1.0);
     std::fs::create_dir_all(&folder).expect("a folder for the pictures");
 
@@ -602,6 +608,18 @@ fn main() {
     // Settings › Look: square look tiles (owner, 12 Dec)
     camera.window.set_settings_category(3);
     camera.shoot("settings-look", &engine.snapshot(), 1280, 1100);
+    // Privacy, with the test report on and a stand-in run in it (plan 8.14)
+    let mut timed = engine.snapshot();
+    std::sync::Arc::make_mut(&mut timed.settings).test_report = true;
+    let mut report = deck_core::report::TestReport::default();
+    for ms in [84, 92, 101, 88, 97, 143, 90, 86, 95, 99] {
+        report.tap(ms);
+    }
+    report.panic(160);
+    report.usage(0.8, 58);
+    timed.report = std::sync::Arc::new(report);
+    camera.window.set_settings_category(5);
+    camera.shoot("settings-report", &timed, 1280, 1750);
     // Your own colour (plan 4.31): the strip, the fine slider, the code and a preview
     let mut own = engine.snapshot();
     std::sync::Arc::make_mut(&mut own.settings).accent = "custom".into();

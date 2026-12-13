@@ -123,6 +123,24 @@ async fn the_panel_runs_panic_and_a_hostile_page_cannot_connect() {
     // The tally: the scene OBS has on air, and whether the stream is live
     assert!(first.to_text().unwrap().contains("\"live\":false"));
     assert!(first.to_text().unwrap().contains("\"guard\":null"));
+    // The panel lives inside OBS, so OBS is connected before anyone can press Panic there.
+    // Wait for that here too: on a slow computer (GitHub's Windows one) Panic went out
+    // before the app had reached the stand-in OBS, and the mute never happened
+    let mut said = first.to_text().unwrap().to_string();
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while !said.contains("\"obs\":true") {
+            said = socket
+                .next()
+                .await
+                .unwrap()
+                .unwrap()
+                .to_text()
+                .unwrap()
+                .to_string();
+        }
+    })
+    .await
+    .expect("the panel hears that OBS is connected");
     // Asking for anything else does nothing
     socket
         .send(Message::text(r#"{"type":"press","key":"anything"}"#))

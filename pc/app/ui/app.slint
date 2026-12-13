@@ -1328,6 +1328,7 @@ export component AppWindow inherits Window {
     callback move-tab(int, int);
     callback move-deck(int, int);
     callback add-auto-app(string);
+    callback look-running();
     callback remove-auto-app(int);
     callback toggle-tab(string);
     callback add-line(int);
@@ -1440,6 +1441,7 @@ export component AppWindow inherits Window {
     callback set-alert-obs(bool);
     callback set-start-windows(bool);
     callback set-check-updates(bool);
+    callback check-apps();
     callback open-download();
     callback set-log-keep(string);
     callback set-alert-clips(bool);
@@ -1448,6 +1450,9 @@ export component AppWindow inherits Window {
     callback set-mini-see-through(bool);
     callback set-suggestions(bool);
     callback forget-counts();
+    callback set-test-report(bool);
+    callback copy-report();
+    callback clear-report();
     callback set-mic-light-at(string);
     callback set-on-close(string);
     // Closing the window asks first (module 69)
@@ -1885,6 +1890,7 @@ export component AppWindow inherits Window {
                 move-tab(index, by) => { root.move-tab(index, by); }
                 move-deck(index, by) => { root.move-deck(index, by); }
                 add-auto-app(text) => { root.add-auto-app(text); }
+                look-running => { root.look-running(); }
                 remove-auto-app(index) => { root.remove-auto-app(index); }
                 toggle-tab(name) => { root.toggle-tab(name); }
                 add-line(index) => { root.add-line(index); }
@@ -2015,6 +2021,7 @@ export component AppWindow inherits Window {
                 remove-picture => { root.remove-picture(); }
                 set-chat(where, text) => { root.set-chat(where, text); }
                 set-connection(name, text) => { root.set-connection(name, text); }
+                check-apps => { root.check-apps(); }
                 use-obs(on) => { root.use-obs(on); }
                 look-for-obs => { root.look-for-obs(); }
                 set-password(text) => { root.set-password(text); }
@@ -2032,6 +2039,9 @@ export component AppWindow inherits Window {
                 set-mini-see-through(on) => { root.set-mini-see-through(on); }
                 set-suggestions(on) => { root.set-suggestions(on); }
                 forget-counts => { root.forget-counts(); }
+                set-test-report(on) => { root.set-test-report(on); }
+                copy-report => { root.copy-report(); }
+                clear-report => { root.clear-report(); }
                 set-mic-light-at(words) => { root.set-mic-light-at(words); }
                 set-on-close(value) => { root.set-on-close(value); }
                 set-countdown(words) => { root.set-countdown(words); }
