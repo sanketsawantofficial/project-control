@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the quality plan below, stage A, item 5.20 (alerts never move the phone's keys); 6.98 is done. The night list waits until stage C is done (owner, 13 Dec).
+**Now:** the quality plan below, stage A, item 6.99 (Home tells the truth); 6.98 and 5.20 are done. The night list waits until stage C is done (owner, 13 Dec).
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -201,7 +201,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.17 | **Sound keys show they are playing** (Claude, 12 Dec): a ring runs round the key while its sound plays, a second tap stops it, and Stop all sounds is one tap away on the Sounds page | Part done (0.73.0): a playing sound key on the phone has a green ring, a dot and Playing, and Now playing with Stop all sits under the sounds. Done (0.74.0): a second tap on the playing sound stops it ("Stopped Horn"), on the phone and the PC |
 | 5.18 | **Lock the deck** (Claude, 12 Dec): a lock on the phone so the deck ignores taps (in a pocket, a cat on the desk); Panic and Mic Guard still work; a long press unlocks | Done (0.73.0): Look › Tools in the dock › Lock the deck puts a lock in the dock; locked, a cover over the keys takes every tap and says how to unlock (press and hold); Panic, the mic and Undo in the bar still work |
 | 5.19 | **Press and hold a key to see what it does** (Claude, 12 Dec): a long press on the phone shows the key's steps in plain words ("Switch to BRB, then mute the mic") without running it | Done (0.73.0): a long press on a plain key shows what it does for a moment ("Switches to Gameplay", "Runs 3 steps"), without running it; keys with their own long press keep it |
-| 5.20 | **Alerts never move the phone's keys** (quality plan, 13 Dec): the Mic Guard banner floats over the top of the deck, covered keys take no taps, the dock is never covered; Levels in its own sheet. See [quality-plan.md](quality-plan.md) | To do |
+| 5.20 | **Alerts never move the phone's keys** (quality plan, 13 Dec): the Mic Guard banner floats over the top of the deck, covered keys take no taps, the dock is never covered; Levels in its own sheet. See [quality-plan.md](quality-plan.md) | Done (0.74.2): the banner and Levels lie over the deck; a phone test fails if a key moves or a covered key takes a tap; TalkBack reads the warning first |
 | 5.21 | **Phone icons and states** (quality plan): Record a filled dot, a tip for the hold hand, icons for typed ticks and arrows, the chosen option filled and ticked, light-look edges at 3:1, dock pins named on long press, List always shows names, Mic/Aux on one line, plainer Focus words | To do |
 | 5.22 | **Not connected says what to check** (quality plan): same Wi-Fi, PC app open, network set to Private; Use a USB cable | To do |
 | 5.23 | **Phone logic into shared code** (quality plan): PhoneController split, one type per message, checked against tests/vectors | To do |

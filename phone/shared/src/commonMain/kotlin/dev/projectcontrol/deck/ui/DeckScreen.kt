@@ -3,6 +3,8 @@
 // (never colour alone), and a key that ends a stream must be held (CLAUDE.md).
 package dev.projectcontrol.deck.ui
 
+import androidx.compose.ui.platform.testTag
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -72,6 +74,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -559,13 +563,6 @@ fun DeckScreen(
             }
         }
         if (!side && hasRow) tabStrip(Modifier.padding(vertical = Space.x2))
-        if (showLevels) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-            BasicText(t("Each step of the dial"), modifier = Modifier.padding(top = Space.x2, bottom = Space.x1), style = TextRole.label)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-                DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
-            }
-            for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
-        }
         val hasShift = page?.keys.orEmpty().any { it.shift != null }
         if (!hasShift) shiftOn = false
         if (hasShift && !showSounds) {
@@ -573,16 +570,6 @@ fun DeckScreen(
                 Chip("Shift", shiftOn) { shiftOn = !shiftOn }
                 if (shiftOn) BasicText(t("The next tap runs a key's Shift job"), style = TextRole.label)
             }
-        }
-        for ((kind, words) in alerts) {
-            AlertBanner(
-                words,
-                onMeantIt = if (kind == "mic_guard") onMeantIt else null,
-                onUnmute = if (kind == "mic_guard") onGuardUnmute else null,
-                onPause = onGuardPause,
-                onMicSettings = if (kind == "silent_mic") onMicSettings else null,
-                meter = options.liveLevels,
-            )
         }
         val pausedUntil = (state?.get("guardPausedUntil") as? JsonPrimitive)?.longOrNull?.let(clockAt)
         if (pausedUntil != null) {
@@ -625,6 +612,11 @@ fun DeckScreen(
                 onDragEnd = { goToTab(turnPage(tabHere, swipeTabs.size, moved / density)) },
             ) { _, amount -> moved += amount }
         } else Modifier
+        // The page, with Mic Guard's warnings and Levels laid over its top (plan 5.20): they
+        // never push the keys down, so a tap aimed at a key can't land on another, and the
+        // bottom row never leaves the screen. The bar below is never covered
+        Box(Modifier.weight(1f).testTag("deck-area")) {
+        Column(Modifier.fillMaxSize()) {
         if (focusHere) {
             FocusPage(
                 focus, clock, focusAsk, onFocus, onFocusBreak,
@@ -712,6 +704,36 @@ fun DeckScreen(
                     Icon("lock", Midnight.text, 32.dp)
                     BasicText(unlockWords, style = TextRole.bodyL)
                 }
+            }
+        }
+        }
+        }
+        // Over the keys: what it covers takes no tap, and the keys under it stay where they are
+        if (alerts.isNotEmpty() || showLevels) Column(
+            Modifier.fillMaxWidth().align(Alignment.TopCenter).testTag("deck-cover")
+                // TalkBack reads the warning before the keys it covers
+                .semantics { isTraversalGroup = true; traversalIndex = -1f }
+                .pointerInput(Unit) { detectTapGestures { } },
+        ) {
+            for ((kind, words) in alerts) {
+                AlertBanner(
+                    words,
+                    onMeantIt = if (kind == "mic_guard") onMeantIt else null,
+                    onUnmute = if (kind == "mic_guard") onGuardUnmute else null,
+                    onPause = onGuardPause,
+                    onMicSettings = if (kind == "silent_mic") onMicSettings else null,
+                    meter = options.liveLevels,
+                )
+            }
+            if (showLevels) Column(
+                Modifier.fillMaxWidth().padding(top = Space.x2).background(Midnight.surface1, Shapes.l)
+                    .heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(Space.x3),
+            ) {
+                BasicText(t("Each step of the dial"), modifier = Modifier.padding(bottom = Space.x1), style = TextRole.label)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+                    DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
+                }
+                for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
             }
         }
         }
