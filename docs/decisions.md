@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 13 December 2026: the quality plan goes first (quality-plan.md)
+
+The rating of both apps (PC 4.1, phone 3.7 out of 10) found them well built but barely proven on real hardware. The owner said yes to the quality plan: fixes that would spoil testing, a test report built into the app, then the owner's three short test sittings, then tests, weak screens and code splits. The night list's new features wait until stage C is done. Taken with it: YouTube and Kick chat stay, marked "may stop working" (W1); the signed installer stays a stage 3 wait (W3); Mic Guard with OBS closed keeps its limit rather than opening the mic itself, which would show Windows' mic-in-use icon all day (W4). "V:" on vertical keys and words off on phone keys stay, as the owner chose.
+
 ## 12 December 2026: Imarjja makes it, and the phone app's own id (plan 8.7)
 
 The owner works under **Imarjja**, the organisation shown as the maker: About on the PC ("by Imarjja"), the website's footer and Windows' list of installed apps. The owner's own name is never shown. The phone app's id becomes `com.imarjja.krezcontrol` (was `dev.projectcontrol.deck`; Android ids allow no dash). Both live in `product.toml` (`PUBLISHER`, `APP_ID`). The new id installs beside the old phone app, so the old one is uninstalled and the phone paired again once. The Windows installer keeps its AppId, so the PC app updates in place. Kotlin package names inside the code stay.
