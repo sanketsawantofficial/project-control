@@ -1,7 +1,7 @@
 // About: what this app is, the promises it keeps, and the notices its parts ask for.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Card, Mark, Strong, Label, PageTitle, Muted, Heading } from "parts.slint";
+import { Icon, Card, Mark, Strong, Label, PageHeading, Muted, Heading, Button } from "parts.slint";
 
 component Promise {
     in property <string> icon;
@@ -34,7 +34,10 @@ component Promise {
 export component AboutScreen inherits Rectangle {
     in property <string> app-name;
     in property <string> version;
+    in property <string> publisher;
     in property <string> website;
+    // Opens a page of the website: "guide", "new", "help" or "licenses" (plan 6.82)
+    callback open(string);
     accessible-role: main;
     accessible-label: "About";
 
@@ -59,14 +62,24 @@ export component AboutScreen inherits Rectangle {
             }
             VerticalLayout {
                 spacing: Theme.space-1;
-                PageTitle {
+                PageHeading {
                     text: root.app-name;
                     letter-spacing: -0.4px;
+                    help: false;
                 }
                 Muted {
-                    text: "Version " + root.version + ". A control deck for streaming and work, with a safety net. Works with OBS Studio.";
+                    text: "Version " + root.version + ", by " + root.publisher + ". A control deck for streaming and work, with a safety net. Works with OBS Studio.";
                     wrap: word-wrap;
                 }
+            }
+
+            // Help and what changed, in one row (plan 6.82)
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                alignment: start;
+                Button { text: "What's new"; icon: Icons.info; description: "What changed in this version, on the website"; clicked => { root.open("new"); } }
+                Button { text: "Guide"; description: "How to set up and use every part"; clicked => { root.open("guide"); } }
+                Button { text: "Report a problem"; description: "Opens the help page; nothing is sent by itself"; clicked => { root.open("help"); } }
             }
 
             Card {
@@ -103,6 +116,17 @@ export component AboutScreen inherits Rectangle {
                     text: "IBM Plex fonts and Slint, with other open-source parts. Every part, and its licence, is listed on " + root.website + ".";
                     wrap: word-wrap;
                 }
+                HorizontalLayout {
+                    alignment: start;
+                    Button { text: "Open-source licences"; compact: true; description: "Every part and its licence, on the website"; clicked => { root.open("licenses"); } }
+                }
+            }
+
+            // The sign-off (owner, 12 December 2026)
+            Muted {
+                text: "Made with the love of the universe, by " + root.publisher;
+                horizontal-alignment: center;
+                wrap: word-wrap;
             }
         }
     }

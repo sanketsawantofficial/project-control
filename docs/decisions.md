@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 12 December 2026: Imarjja makes it, and the phone app's own id (plan 8.7)
+
+The owner works under **Imarjja**, the organisation shown as the maker: About on the PC ("by Imarjja"), the website's footer and Windows' list of installed apps. The owner's own name is never shown. The phone app's id becomes `com.imarjja.krezcontrol` (was `dev.projectcontrol.deck`; Android ids allow no dash). Both live in `product.toml` (`PUBLISHER`, `APP_ID`). The new id installs beside the old phone app, so the old one is uninstalled and the phone paired again once. The Windows installer keeps its AppId, so the PC app updates in place. Kotlin package names inside the code stay.
+
 ## 12 December 2026: the fresh orange is the accent (plan 6.72)
 
 The owner: the theme still used the old orange. Orange's accent is now `#F7931E`, the fresh orange its main buttons already had (was `#BF4A0B`), on the PC, the phone and the website, with links `#FFB870`. White doesn't read on it (2.1 to 1), so marks and words on a solid accent are near-black `#17110A` wherever white falls under 4.5 to 1. The other accents stay as they are until the owner picks fresh ones.
@@ -312,7 +316,7 @@ The owner: "use square key what is this wired shape and also that panic btn what
 
 ## 4 December 2026: this phone's own choices (modules 49 and 55)
 
-- **Look › This phone** on the phone: Buzz when I tap, Lock to upright, Hide the phone's bars, Keep the screen on (While connected, the first choice and what the app always did; While live; Phone's setting) and Dim after a minute without a tap. Kept on the phone only, and kept when it unpairs.
+- **Look › This phone** on the phone: Buzz when a tap works, Lock to upright, Hide the phone's bars, Keep the screen on (While connected, the first choice and what the app always did; While live; Phone's setting) and Dim after a minute without a tap. Kept on the phone only, and kept when it unpairs.
 - Dimming never happens over Mic Guard, Panic or the check, nor on a tally light or desk sign. The tap that wakes a dimmed screen never presses a key.
 - The low battery line ("Phone battery 15%: plug it in") shows only while live, at 20% or less and not charging. It's the phone's own reading from Android; nothing goes to the PC.
 - **Rename and Unpair from the phone**: two new phone messages, `rename_me` and `forget_me`, handled by the PC app's engine exactly as its Phones page would (each name used once; unpairing closes the link at once). The hub never sees them. The phone changes its shown name only once the PC says so.

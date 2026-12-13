@@ -367,9 +367,8 @@ pub fn link_for(look: &Look, accent: &Accent) -> Rgb {
     link
 }
 
-/// The look with this id, or the default (the first, AMOLED Black).
-/// The look a new install starts with.
-pub const DEFAULT_LOOK: &str = "amoled";
+/// The look a new install starts with: System, light or dark as Windows is (plan 4.20).
+pub const DEFAULT_LOOK: &str = "system";
 
 /// The looks Settings shows as tiles (plan 6.27), after System; older looks still work.
 pub const SHOWN_LOOKS: [&str; 3] = ["amoled", "daylight", "graphite"];
@@ -502,6 +501,41 @@ pub fn with_contrast(look: &Look, level: &str) -> Look {
 pub const OWN_HUES: (f64, f64) = (175.0, 335.0);
 
 /// A colour from hue (degrees), saturation and lightness (0 to 1).
+/// A typed or pasted colour ("#3B82F6", "3b82f6") as the nearest hue "Your own" can take,
+/// and whether it had to move: red and green are kept for live and on (plan 4.31).
+pub fn hue_from_hex(text: &str) -> Option<(u16, bool)> {
+    let digits = text.trim().trim_start_matches('#');
+    if digits.len() != 6 || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let rgb = u32::from_str_radix(digits, 16).ok()?;
+    let [r, g, b] =
+        [(rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF].map(|c| f64::from(c) / 255.0);
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    let hue = if (max - min).abs() < f64::EPSILON {
+        OWN_HUES.0
+    } else if (max - r).abs() < f64::EPSILON {
+        60.0 * ((g - b) / (max - min)).rem_euclid(6.0)
+    } else if (max - g).abs() < f64::EPSILON {
+        60.0 * ((b - r) / (max - min) + 2.0)
+    } else {
+        60.0 * ((r - g) / (max - min) + 4.0)
+    };
+    // Outside the range: the nearer end, going round the circle
+    let nearest = if (OWN_HUES.0..=OWN_HUES.1).contains(&hue) {
+        hue
+    } else {
+        let to_start = (OWN_HUES.0 - hue).rem_euclid(360.0);
+        let to_end = (hue - OWN_HUES.1).rem_euclid(360.0);
+        if to_start < to_end {
+            OWN_HUES.0
+        } else {
+            OWN_HUES.1
+        }
+    };
+    Some((nearest.round() as u16, (nearest - hue).abs() > 0.5))
+}
+
 pub fn hsl(h: f64, s: f64, l: f64) -> Rgb {
     let a = s * l.min(1.0 - l);
     let channel = |n: f64| {
@@ -516,9 +550,43 @@ pub fn hsl(h: f64, s: f64, l: f64) -> Rgb {
 /// design's lightness and steps darker until white words read on every fill (4.5 to 1),
 /// and the link lighter until it reads on the darkest background (7 to 1).
 pub fn own_accent(hue: f64) -> (Accent, bool) {
+    own_accent_at(hue, 0)
+}
+
+/// The lightness "Your own" starts from when none is picked, as a percentage.
+pub const OWN_LIGHT: u8 = 62;
+
+/// The shades the grid offers for a hue (plan 4.31): from the lightest that white words
+/// read on, five steps darker, as percentages. Every one is readable as it is.
+pub fn own_shades(hue: f64) -> [u8; 6] {
+    let top = own_lightness(hue, OWN_LIGHT);
+    // Even steps down, at most 4 apart, so the darkest still has colour
+    let step = ((top.max(20) - 15) / 5).clamp(1, 4);
+    [0, 1, 2, 3, 4, 5].map(|i| top - i * step)
+}
+
+fn own_lightness(hue: f64, start: u8) -> u8 {
+    let reads = |rgb: Rgb| contrast(0xFFFFFF, rgb) >= 4.5;
+    let hue = hue.clamp(OWN_HUES.0, OWN_HUES.1);
+    let mut l = f64::from(start) / 100.0;
+    while l > 0.2 && !(reads(hsl(hue, 0.75, l + 0.08)) && reads(hsl(hue, 0.75, l + 0.04))) {
+        l -= 0.01;
+    }
+    // Down, never up: a rounded-up shade could miss the mark
+    (l * 100.0 + 1e-6).floor() as u8
+}
+
+/// "Your own" at a picked lightness (a percentage; 0 for the first choice), darkened
+/// until white words read on it.
+pub fn own_accent_at(hue: f64, light: u8) -> (Accent, bool) {
     let hue = hue.clamp(OWN_HUES.0, OWN_HUES.1);
     let reads = |rgb: Rgb| contrast(0xFFFFFF, rgb) >= 4.5;
-    let mut l: f64 = 0.62;
+    let start = if light == 0 {
+        OWN_LIGHT
+    } else {
+        light.clamp(10, 80)
+    };
+    let mut l: f64 = f64::from(start) / 100.0;
     let mut darkened = false;
     while l > 0.2 && !(reads(hsl(hue, 0.75, l + 0.08)) && reads(hsl(hue, 0.75, l + 0.04))) {
         l -= 0.01;
@@ -562,9 +630,9 @@ pub fn own_accent(hue: f64) -> (Accent, bool) {
 
 /// The accent the settings ask for: one of the three, or "Your own" from its hue, with
 /// whether the guard darkened it.
-pub fn accent_for(id: &str, hue: u16) -> (Accent, bool) {
+pub fn accent_for(id: &str, hue: u16, light: u8) -> (Accent, bool) {
     if id == "custom" {
-        own_accent(f64::from(hue))
+        own_accent_at(f64::from(hue), light)
     } else {
         (*accent(id), false)
     }

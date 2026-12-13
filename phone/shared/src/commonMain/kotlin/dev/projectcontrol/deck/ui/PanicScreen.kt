@@ -113,10 +113,10 @@ fun PanicSheet(
                 verticalArrangement = Arrangement.spacedBy(Space.x2),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
-                    BasicText(mark, style = TextStyle(color = colour, fontSize = Type.titleS, fontWeight = FontWeight.Bold))
+                    BasicText(mark, style = TextStyle(fontFamily = AppFonts.sans, color = colour, fontSize = Type.titleS, fontWeight = FontWeight.Bold))
                     Column(Modifier.weight(1f)) {
                         BasicText(t(line.words), style = TextRole.bodyL)
-                        BasicText(status, style = TextStyle(color = colour, fontSize = Type.body))
+                        BasicText(status, style = TextStyle(fontFamily = AppFonts.sans, color = colour, fontSize = Type.body))
                     }
                     if (line.ok && !line.back) {
                         // A set width: the button fills only it, never the words beside it
@@ -124,7 +124,7 @@ fun PanicSheet(
                     }
                 }
                 if (!line.ok && line.problem != null) {
-                    BasicText(line.problem, style = TextStyle(color = Midnight.liveText, fontSize = Type.body, lineHeight = 20.sp))
+                    BasicText(line.problem, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body, lineHeight = 20.sp))
                 }
             }
         }
@@ -219,7 +219,7 @@ fun PanicAsk(onHide: () -> Unit, onCancel: () -> Unit, onPart: (String) -> Unit 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
-                    BasicText(t(label), style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium))
+                    BasicText(t(label), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium))
                     BasicText(t(hint), style = TextRole.label)
                 }
             }

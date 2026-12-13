@@ -95,19 +95,19 @@ fun ClockScreen(
         }
         BasicText(
             t(title),
-            style = TextStyle(color = if (live && !onBreak) Midnight.liveText else Midnight.text2, fontSize = Type.titleS, fontWeight = FontWeight.SemiBold),
+            style = TextStyle(fontFamily = AppFonts.sans, color = if (live && !onBreak) Midnight.liveText else Midnight.text2, fontSize = Type.titleS, fontWeight = FontWeight.SemiBold),
         )
         Spacer(Modifier.size(8.dp))
         BasicText(
             seconds?.let(::streamTimeWords) ?: "–:––",
-            style = TextStyle(color = Midnight.text, fontSize = 88.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = 88.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
         )
         if (planPart != null && planLeft != null) {
             Spacer(Modifier.size(24.dp))
-            BasicText(planPart, style = TextStyle(color = Midnight.text2, fontSize = Type.titleS))
+            BasicText(planPart, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.titleS))
             BasicText(
                 if (planLeft.startsWith("Over by")) t("Over by") + planLeft.removePrefix("Over by") else planLeft,
-                style = TextStyle(
+                style = TextStyle(fontFamily = AppFonts.sans,
                     color = if (planLeft.startsWith("Over by")) Midnight.liveText else Midnight.text,
                     fontSize = 48.sp, fontWeight = FontWeight.SemiBold,
                 ),
@@ -147,7 +147,7 @@ fun HelperScreen(
                 muted -> "Mic muted"
                 else -> "Mic on. Mic Guard is watching."
             }
-            BasicText(t(words), style = TextStyle(color = Midnight.text2, fontSize = Type.titleS))
+            BasicText(t(words), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.titleS))
         }
         for ((kind, words) in alerts) {
             AlertBanner(
@@ -169,7 +169,7 @@ fun HelperScreen(
 private fun JobButton(words: String, back: Color, front: Color, onClick: () -> Unit, big: Boolean = false) {
     BasicText(
         words,
-        style = TextStyle(color = front, fontSize = if (big) Type.title else Type.bodyL, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+        style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = if (big) Type.title else Type.bodyL, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
         modifier = Modifier.fillMaxWidth().heightIn(min = if (big) 96.dp else 48.dp)
             .background(back, Shapes.m)
             .clickable(role = Role.Button, onClick = onClick)
@@ -189,8 +189,8 @@ fun IdentifyScreen(name: String, onDone: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText(t("This is"), style = TextStyle(color = Midnight.onAccent, fontSize = Type.titleS))
-        BasicText(name, style = TextStyle(color = Midnight.onAccent, fontSize = 48.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
+        BasicText(t("This is"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.onAccent, fontSize = Type.titleS))
+        BasicText(name, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.onAccent, fontSize = 48.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
     }
 }
 

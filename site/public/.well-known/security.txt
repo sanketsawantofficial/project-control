@@ -1,0 +1,5 @@
+# How to report a security problem in this app (plan 8.9)
+Contact: https://github.com/sanketsawantofficial/project-control/security/advisories/new
+Expires: 2027-12-31T23:59:59Z
+Preferred-Languages: en, hi
+Policy: https://github.com/sanketsawantofficial/project-control/security/policy

@@ -1025,6 +1025,7 @@ dependencies = [
  "png",
  "qrcodegen",
  "rfd",
+ "ring",
  "serde_json",
  "slint",
  "slint-build",

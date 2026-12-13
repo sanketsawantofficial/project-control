@@ -129,8 +129,8 @@ fn your_own_accent_is_darkened_until_white_reads_and_never_red_or_green() {
     assert!(darkened > 0, "a light hue like cyan needs the guard");
     // Out of range is pulled back in; the three named ones stay as they are
     assert_eq!(own_accent(10.0).0.accent, own_accent(OWN_HUES.0).0.accent);
-    assert_eq!(accent_for("blue", 200).0.id, "blue");
-    assert_eq!(accent_for("custom", 200).0.name, "Your own");
+    assert_eq!(accent_for("blue", 200, 0).0.id, "blue");
+    assert_eq!(accent_for("custom", 200, 0).0.name, "Your own");
     assert_eq!(accent_id("Your own"), "custom");
 }
 
@@ -236,5 +236,50 @@ fn cards_without_an_outline_still_stand_apart_from_the_background() {
             "{} raised cards vanish into the background",
             look.id
         );
+    }
+}
+
+#[test]
+fn a_typed_colour_takes_the_nearest_own_hue() {
+    use deck_app::looks::hue_from_hex;
+    assert_eq!(
+        hue_from_hex("#3B82F6"),
+        Some((217, false)),
+        "a blue is inside"
+    );
+    assert_eq!(
+        hue_from_hex("3b82f6"),
+        Some((217, false)),
+        "no # and small letters"
+    );
+    let (hue, moved) = hue_from_hex("#FF0000").unwrap();
+    assert!(moved && hue == 335, "red moves to the nearest end, pink");
+    let (hue, moved) = hue_from_hex("#00C000").unwrap();
+    assert!(moved && hue == 175, "green moves to teal");
+    assert_eq!(hue_from_hex("blue"), None);
+    assert_eq!(hue_from_hex("#12345"), None);
+}
+
+#[test]
+fn every_shade_in_the_grid_is_readable_and_different() {
+    use deck_app::looks::{contrast, own_accent_at, own_shades};
+    for column in 0..9 {
+        let hue = 175.0 + f64::from(column) * 20.0;
+        let shades = own_shades(hue);
+        let colours: Vec<u32> = shades
+            .iter()
+            .map(|&light| {
+                let (accent, darkened) = own_accent_at(hue, light);
+                assert!(!darkened, "hue {hue} shade {light} is readable as offered");
+                assert!(contrast(0xFFFFFF, accent.accent) >= 4.5);
+                accent.accent
+            })
+            .collect();
+        for pair in colours.windows(2) {
+            assert_ne!(
+                pair[0], pair[1],
+                "hue {hue}: each shade darker than the one above"
+            );
+        }
     }
 }

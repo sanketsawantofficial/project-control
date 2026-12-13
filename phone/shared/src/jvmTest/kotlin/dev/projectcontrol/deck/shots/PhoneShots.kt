@@ -21,6 +21,19 @@ import java.io.File
 import kotlin.test.Test
 
 class PhoneShots {
+    // The pictures in the same type the Android app uses (plan 4.19), from the PC app's copy
+    private fun usePlex() {
+        val fonts = File("../../pc/app/ui/fonts")
+        if (!fonts.isDirectory) return
+        fun plex(file: String, weight: androidx.compose.ui.text.font.FontWeight) =
+            androidx.compose.ui.text.platform.Font(File(fonts, file), weight)
+        dev.projectcontrol.deck.ui.AppFonts.sans = androidx.compose.ui.text.font.FontFamily(
+            plex("IBMPlexSans-Regular.ttf", androidx.compose.ui.text.font.FontWeight.Normal),
+            plex("IBMPlexSans-Medium.ttf", androidx.compose.ui.text.font.FontWeight.Medium),
+            plex("IBMPlexSans-SemiBold.ttf", androidx.compose.ui.text.font.FontWeight.SemiBold),
+        )
+    }
+
     private val folder = System.getProperty("deck.shots").orEmpty()
 
     private fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
@@ -78,6 +91,7 @@ class PhoneShots {
 
     private fun shoot(name: String, high: Int = 740, wide: Int = 360, content: @Composable () -> Unit) {
         if (folder.isEmpty()) return
+        usePlex()
         val scene = ImageComposeScene(wide * 2, high * 2, Density(2f), content = content)
         try {
             scene.render(0) // effects run after the first frame
@@ -115,6 +129,17 @@ class PhoneShots {
             shoot("small-keys-$style") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
         }
         dev.projectcontrol.deck.ui.Midnight.follow(null)
+    }
+
+    /** Light (plan 4.20): the deck and pairing on the Light look. */
+    @Test
+    fun light() {
+        dev.projectcontrol.deck.ui.Midnight.useDay(true)
+        try {
+            shoot("small-light") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
+        } finally {
+            dev.projectcontrol.deck.ui.Midnight.useDay(false)
+        }
     }
 
     @Test

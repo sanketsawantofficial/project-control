@@ -8,8 +8,18 @@ package dev.projectcontrol.deck.ui
  *  or as the phone's own setting says. */
 enum class ScreenOn(val words: String) { Connected("While connected"), Live("While live"), Phone("Phone's setting") }
 
+/** Light or dark (plan 4.20): as the phone's own setting is, or always one. */
+enum class Theme(val words: String) { System("System"), Light("Light"), Dark("Dark") }
+
+/** Whether the phone shows Light now. */
+fun dayNow(theme: Theme, phoneIsDark: Boolean): Boolean = when (theme) {
+    Theme.System -> !phoneIsDark
+    Theme.Light -> true
+    Theme.Dark -> false
+}
+
 data class PhoneOptions(
-    /** Buzz when I tap: a light tick on every key and bar tap. */
+    /** Buzz when a tap works: a tick when the PC confirms a key, two when it fails (plan 6.86). */
     val buzz: Boolean = false,
     /** Lock to upright: the deck never turns on its side. */
     val upright: Boolean = false,
@@ -32,10 +42,12 @@ data class PhoneOptions(
     /** Tools in the dock (plan 5.8), from DOCK_TOOLS, at most DOCK_TOOLS_MAX: each opens a
      *  page the phone already has. Never a key that runs a program, shortcut or website. */
     val dockTools: List<String> = emptyList(),
+    /** Light, dark or as the phone is (plan 4.20); System from the start, like the PC. */
+    val theme: Theme = Theme.System,
 )
 
 /** The tools the dock can hold, in the order it shows them. */
-val DOCK_TOOLS = listOf("sounds", "chat", "preview", "plan", "focus", "levels")
+val DOCK_TOOLS = listOf("sounds", "chat", "preview", "plan", "focus", "levels", "lock")
 
 const val DOCK_TOOLS_MAX = 2
 
@@ -93,12 +105,14 @@ fun encodeOptions(options: PhoneOptions): String = buildList {
     if (!options.liveLevels) add("noLevels")
     if (options.barWords) add("barWords")
     if (options.dockTools.isNotEmpty()) add("dock=" + options.dockTools.joinToString("+"))
+    if (options.theme != Theme.System) add("theme=${options.theme.name}")
     add("screen=${options.screenOn.name}")
 }.joinToString(",")
 
 fun decodeOptions(text: String?): PhoneOptions {
     val parts = text.orEmpty().split(',').map { it.trim() }.toSet()
     val screen = parts.firstOrNull { it.startsWith("screen=") }?.removePrefix("screen=")
+    val theme = parts.firstOrNull { it.startsWith("theme=") }?.removePrefix("theme=")
     val dock = parts.firstOrNull { it.startsWith("dock=") }?.removePrefix("dock=").orEmpty().split('+')
     return PhoneOptions(
         buzz = "buzz" in parts,
@@ -111,8 +125,13 @@ fun decodeOptions(text: String?): PhoneOptions {
         barWords = "barWords" in parts,
         dockTools = DOCK_TOOLS.filter { it in dock }.take(DOCK_TOOLS_MAX),
         screenOn = ScreenOn.entries.firstOrNull { it.name == screen } ?: ScreenOn.Connected,
+        theme = Theme.entries.firstOrNull { it.name == theme } ?: Theme.System,
     )
 }
 
 /** A name for this phone as the PC will keep it: trimmed, and never empty. */
 fun phoneNameToSend(typed: String): String? = typed.trim().takeIf { it.isNotEmpty() }
+
+/** Whether the phone's own setting is dark now, for Theme.System. */
+@androidx.compose.runtime.Composable
+fun phoneIsDark(): Boolean = androidx.compose.foundation.isSystemInDarkTheme()

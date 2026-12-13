@@ -175,7 +175,12 @@ val ICONS: Map<String, String> = mapOf(
 fun iconPath(name: String): String = ICONS[name] ?: ICONS.getValue("app")
 
 /** A key colour's look, the same as the PC's (brand.md). Never red or green: those mean live and on. */
-fun keyColour(name: String): Color? = when (name) {
+fun keyColour(name: String): Color? = keyColourOnDark(name)?.let {
+    // On Light, the same hue darkened until it reads on a key (4.5 to 1 is the floor; 7 is aimed for)
+    if (Midnight.day) Midnight.readableOn(it, Midnight.surface2) else it
+}
+
+private fun keyColourOnDark(name: String): Color? = when (name) {
     "purple" -> Color(0xFFB49CFF)
     "indigo" -> Color(0xFF7FAEFF)
     "teal" -> Color(0xFF4FD8C8)
@@ -204,7 +209,7 @@ fun MeAvatar(deck: dev.projectcontrol.deck.model.Deck, size: Dp) {
         return
     }
     val initial = deck.meName.trim().firstOrNull()?.uppercase() ?: return
-    val colour = keyColour(deck.meColor)
+    val colour = keyColourOnDark(deck.meColor) // the light tone on both looks: its letter is dark
     androidx.compose.foundation.layout.Box(
         Modifier.size(size).clip(circle).background(colour ?: Midnight.surface3),
         contentAlignment = androidx.compose.ui.Alignment.Center,

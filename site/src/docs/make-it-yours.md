@@ -23,7 +23,7 @@ Tap your picture (or the logo) at the top left of the deck. **Settings** rises f
 ![The deck in Hindi: the app's own words change, your key names stay](../img/hindi.jpg)
 
 
-- **Buzz when I tap**: a light tick under your finger on every key and bar tap. **Off** at the start.
+- **Buzz when a tap works**: a light tick when the PC confirms a key worked, two short buzzes when it didn't. **Off** at the start.
 - **Lock to upright**: the deck never turns on its side, however you hold the phone.
 - **Hide the phone's bars**: the clock at the top and the back buttons at the bottom slide away, so the keys get the whole screen. Swipe in from the edge to see them for a moment.
 - **Keep the screen on**: **While connected** (the start) keeps the screen lit while the phone is connected to your PC, like a real control deck. **While live** only while you're streaming, as OBS says. **Phone's setting** lets your phone's own screen timeout decide.

@@ -102,3 +102,20 @@ fn an_existing_routine_opens_with_what_it_had() {
     assert_eq!(editor.time, "07:15");
     assert_eq!(editor.draft, saved);
 }
+
+#[test]
+fn every_starter_routine_has_a_when_and_one_known_step() {
+    use deck_app::routine_editor::{starter, STARTERS};
+    for (i, words) in STARTERS.iter().enumerate() {
+        let routine = starter(i).expect("a starter");
+        assert_eq!(routine.name, *words);
+        assert!(routine.on);
+        assert_eq!(routine.steps.len(), 1);
+        assert!(
+            deck_core::actions::action_type(&routine.steps[0].id).is_some(),
+            "{words}"
+        );
+        assert_ne!(routine.when, deck_core::routines::When::KeyOnly);
+    }
+    assert!(starter(STARTERS.len()).is_none());
+}

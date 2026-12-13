@@ -1118,9 +1118,10 @@ impl Engine {
     /// A ready-made picture (plan 6.26) in the accent colour, kept like a picked one.
     pub fn ready_picture(&self, id: &str) -> Result<String, String> {
         let settings = self.snapshot().settings;
-        let colour = crate::looks::accent_for(&settings.accent, settings.accent_hue)
-            .0
-            .accent;
+        let colour =
+            crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light)
+                .0
+                .accent;
         let (width, height, rgba) = deck_core::pictures::ready_made_pixels(id, colour)
             .ok_or("That picture isn't one of ours")?;
         deck_core::pictures::add_pixels(self.folder(), width, height, rgba)
@@ -1520,14 +1521,42 @@ impl Engine {
     }
 
     /// Save the deck in use (or every deck) to a deck file. Gives the words to show.
-    pub fn export_decks(&self, every: bool, to: &std::path::Path) -> Result<String, String> {
+    pub fn export_decks(
+        &self,
+        every: bool,
+        to: &std::path::Path,
+        password: &str,
+    ) -> Result<String, String> {
         let settings = self.inner.hub.settings();
         let only = (!every).then_some(settings.active);
         let mut text = serde_json::to_string_pretty(&deck_core::share::export(&settings, only))
             .map_err(|error| error.to_string())?;
         text.push('\n');
-        store::write_whole_file(to, text.as_bytes())
+        let bytes = if password.is_empty() {
+            text.into_bytes()
+        } else {
+            crate::locked::lock(text.as_bytes(), password)?
+        };
+        store::write_whole_file(to, &bytes)
             .map_err(|error| format!("Couldn't save the file: {error}"))?;
+        Ok(format!(
+            "Saved {}",
+            to.file_name().unwrap_or_default().to_string_lossy()
+        ))
+    }
+
+    /// Save app logs (plan 6.74): "What happened" with phone names as stand-ins, locked
+    /// when a password is given. Gives the words to show.
+    pub fn save_logs(&self, to: &std::path::Path, password: &str) -> Result<String, String> {
+        let log = self.inner.view.borrow().log.clone();
+        let text = logs_text(&log);
+        let bytes = if password.is_empty() {
+            text.into_bytes()
+        } else {
+            crate::locked::lock(text.as_bytes(), password)?
+        };
+        store::write_whole_file(to, &bytes)
+            .map_err(|error| format!("Couldn't save the logs: {error}"))?;
         Ok(format!(
             "Saved {}",
             to.file_name().unwrap_or_default().to_string_lossy()
@@ -1538,9 +1567,16 @@ impl Engine {
     pub fn read_deck_file(
         &self,
         from: &std::path::Path,
+        password: &str,
     ) -> Result<deck_core::share::Incoming, String> {
-        let bytes =
+        let mut bytes =
             std::fs::read(from).map_err(|error| format!("Couldn't read the file: {error}"))?;
+        if crate::locked::is_locked(&bytes) {
+            if password.is_empty() {
+                return Err("That file is locked: type its password first".into());
+            }
+            bytes = crate::locked::unlock(&bytes, password)?;
+        }
         deck_core::share::read(&bytes, &self.inner.hub.settings())
     }
 
@@ -1567,6 +1603,12 @@ impl Engine {
         store::back_up(&self.inner.deck_path, &self.inner.hub.settings(), false)
             .map(|_| ())
             .map_err(|error| format!("Couldn't make a backup: {error}"))
+    }
+
+    /// Deletes one backup (plan 6.75a); the question was asked on screen.
+    pub fn remove_backup(&self, backup: &std::path::Path) -> Result<(), String> {
+        store::remove_backup(&self.inner.deck_path, backup)
+            .map_err(|error| format!("Couldn't delete that backup: {error}"))
     }
 
     /// Put a backup's decks and settings back. What's here now is kept as a backup first.
@@ -2511,4 +2553,48 @@ pub fn seen_words_at(seen: i64, connected: bool, now: i64) -> String {
         86_400..=172_799 => "Seen yesterday".into(),
         _ => format!("Seen {} days ago", ago / 86_400),
     }
+}
+
+/// The app logs' words (plan 6.74): the version, then each line oldest first, with every
+/// name in "who" (a phone's name) replaced by Phone 1, Phone 2 wherever it appears
+pub fn logs_text(log: &[crate::view::LogEntry]) -> String {
+    let mut names: Vec<String> = Vec::new();
+    for entry in log.iter().rev() {
+        let who = entry.who.trim();
+        if !who.is_empty() && !names.iter().any(|n| n == who) {
+            names.push(who.to_string());
+        }
+    }
+    // Longest first, so a name inside another isn't half replaced
+    let mut swaps: Vec<(String, String)> = names
+        .iter()
+        .enumerate()
+        .map(|(i, name)| (name.clone(), format!("Phone {}", i + 1)))
+        .collect();
+    swaps.sort_by_key(|(name, _)| std::cmp::Reverse(name.len()));
+    let hide = |text: &str| {
+        swaps
+            .iter()
+            .fold(text.to_string(), |text, (name, stand_in)| {
+                text.replace(name, stand_in)
+            })
+    };
+    let mut out = format!(
+        "{} {} app logs\nNames of phones are replaced by Phone 1, Phone 2.\n\n",
+        deck_core::APP_NAME,
+        deck_core::VERSION
+    );
+    for entry in log.iter().rev() {
+        let when = chrono::DateTime::from_timestamp(entry.at, 0)
+            .map(|t| t.format("%Y-%m-%d %H:%M:%S UTC").to_string())
+            .unwrap_or_default();
+        let who = hide(&entry.who);
+        out.push_str(&format!(
+            "{when}  {}  {}  {}\n",
+            entry.tone,
+            hide(&entry.what),
+            who
+        ));
+    }
+    out
 }

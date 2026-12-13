@@ -1,6 +1,6 @@
 ; The PC app's installer, built by Inno Setup in GitHub Actions (apps.yml and
 ; builds.yml). The name and version come in from product.toml:
-;   iscc /DAppName=... /DAppVersion=... /DSourceDir=... /DOutputDir=... /DOutputName=... pc-setup.iss
+;   iscc /DAppName=... /DPublisher=... /DAppVersion=... /DSourceDir=... /DOutputDir=... /DOutputName=... pc-setup.iss
 ; SourceDir holds deck-app.exe.
 ;
 ; Installs for this Windows user only, so no admin password is needed.
@@ -9,6 +9,9 @@
   #error AppName must be given with /DAppName=
 #endif
 #define Shown AppName
+#ifndef Publisher
+  #define Publisher AppName
+#endif
 
 [Setup]
 ; Never change AppId: Windows uses it to find the installed app for updates and uninstall.
@@ -16,7 +19,7 @@ AppId={{6F2B0E8A-4C1D-4B7E-9A53-2D8C7E1F4A90}
 AppName={#Shown}
 AppVersion={#AppVersion}
 AppVerName={#Shown} {#AppVersion}
-AppPublisher={#AppName}
+AppPublisher={#Publisher}
 DefaultDirName={autopf}\{#AppName}\PC app
 DefaultGroupName={#Shown}
 DisableProgramGroupPage=yes

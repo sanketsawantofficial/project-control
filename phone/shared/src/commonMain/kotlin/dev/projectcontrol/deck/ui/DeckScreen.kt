@@ -5,6 +5,7 @@ package dev.projectcontrol.deck.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -118,6 +119,9 @@ const val KEY_GAP = 10
  */
 fun liveAny(state: JsonObject?): Boolean =
     (state?.get("liveAny") as? JsonPrimitive)?.booleanOrNull ?: ((state?.get("live") as? JsonPrimitive)?.booleanOrNull == true)
+
+/** What to do when OBS is closed (plan 6.95), the steps the PC's connection check gives. */
+const val obsClosedHelp = "Open OBS on your PC. In OBS, Tools › WebSocket Server Settings: turn on the server. If it asks for a password, type it in the PC app's Settings › OBS Studio."
 
 /** The top line: what's on air and whether OBS is there, in words. */
 fun statusWords(state: JsonObject?): String {
@@ -389,6 +393,7 @@ fun DeckScreen(
     // Pages come in the PC's order (owner, 11 Dec): arranging them is a PC job, not the phone's
     val tabsShown = strip.map { it.id }
     // Modules switched off on the PC (plan 6.35): Streaming's tools and Work's Focus hide
+    var locked by remember { mutableStateOf(false) }
     val streamingOn = "streaming" !in deck.modulesOff
     val workOn = "work" !in deck.modulesOff
     val dockTools = options.dockTools.mapNotNull { tool ->
@@ -414,6 +419,8 @@ fun DeckScreen(
                 if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
             }
             "levels" -> if (!streamingOn || levelsOf(state).isEmpty()) null else DockTool("gauge", t("Levels"), showLevels) { showLevels = !showLevels }
+            // Lock the deck (plan 5.18): keys ignore taps; Panic, the mic and Undo still work
+            "lock" -> DockTool("lock", t("Lock the deck"), locked) { locked = true }
             else -> null
         }
     }
@@ -500,17 +507,33 @@ fun DeckScreen(
                 (if (side) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f)).heightIn(min = 44.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
-                BasicText(deck.name, maxLines = 1, style = TextStyle(color = Midnight.text, fontSize = if (side) Type.subtitle else Type.titleS, fontWeight = FontWeight.SemiBold))
+                BasicText(deck.name, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.subtitle else Type.titleS, fontWeight = FontWeight.SemiBold))
                 // A note takes the status line for a moment (plan 5.5): never over the keys, and
                 // nothing moves; screen readers hear it as it comes
                 if (note.isNullOrBlank()) {
-                    BasicText(t(statusWords(state)), maxLines = 1, style = TextStyle(color = Midnight.text2, fontSize = if (side) Type.caption else Type.body))
+                    val status = statusWords(state)
+                    // Tap the status to fix it (plan 6.95): OBS closed says why and what to do
+                    var why by remember { mutableStateOf(false) }
+                    val fixable = status == "OBS is closed"
+                    BasicText(
+                        t(status) + if (fixable) "  ›" else "",
+                        maxLines = 1,
+                        modifier = if (fixable) Modifier.heightIn(min = 24.dp).clickable(role = Role.Button, onClickLabel = t("What to do")) { why = !why } else Modifier,
+                        style = TextStyle(fontFamily = AppFonts.sans, color = if (fixable) Midnight.link else Midnight.text2, fontSize = if (side) Type.caption else Type.body),
+                    )
+                    if (fixable && why) {
+                        BasicText(
+                            t(obsClosedHelp),
+                            modifier = Modifier.padding(top = Space.x1),
+                            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.caption),
+                        )
+                    }
                 } else {
                     val said = t(note)
                     BasicText(
                         said, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { contentDescription = said; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
-                        style = TextStyle(color = Midnight.text, fontSize = if (side) Type.caption else Type.body, fontWeight = FontWeight.Medium),
+                        style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.caption else Type.body, fontWeight = FontWeight.Medium),
                     )
                 }
             }
@@ -532,7 +555,7 @@ fun DeckScreen(
         if (open != null) {
             Row(Modifier.padding(top = Space.x2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
                 Chip("Back", false) { folder = null; pageIndex = 0 }
-                BasicText(open.label, style = TextStyle(color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium))
+                BasicText(open.label, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium))
             }
         }
         if (!side && hasRow) tabStrip(Modifier.padding(vertical = Space.x2))
@@ -674,17 +697,31 @@ fun DeckScreen(
                 }
             }
         }
+        // Locked (plan 5.18): a cover over the keys takes every tap; holding it unlocks
+        if (locked) {
+            val unlockWords = t("Deck locked. Press and hold to unlock")
+            val unlockLabel = t("Unlock")
+            Box(
+                Modifier.matchParentSize()
+                    .background(Midnight.bg.copy(alpha = 0.72f), Shapes.l)
+                    .pointerInput(Unit) { detectTapGestures(onLongPress = { locked = false }) }
+                    .semantics { contentDescription = unlockWords; onLongClick(label = unlockLabel) { locked = false; true } },
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+                    Icon("lock", Midnight.text, 32.dp)
+                    BasicText(unlockWords, style = TextRole.bodyL)
+                }
+            }
         }
-        // Where you are among the pages: the one you're on is a longer, filled mark. On its
-        // side the tabs share the top line and show it, so the keys get the room (owner, 12 Dec)
-        if (swipeable && !side) PageDots(swipeTabs.map { tabName(it) }, tabHere) { goToTab(it) }
+        }
         val soundTest = soundTestOn(state)
         if (showSounds && soundTest) {
             Row(
                 Modifier.fillMaxWidth().padding(top = Space.x2).background(Midnight.surface2, Shapes.m).padding(horizontal = Space.x3, vertical = Space.x2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BasicText(t("Test mode: only you hear sounds"), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = Type.body))
+                BasicText(t("Test mode: only you hear sounds"), modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body))
                 Chip("Turn off", false) { onSoundTest(false) }
             }
         } else if (showSounds && sounds.isNotEmpty()) {
@@ -699,14 +736,19 @@ fun DeckScreen(
         }
         if (showSounds && playing != null) {
             Row(Modifier.padding(vertical = Space.x2), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(t("Now playing") + ": " + playing.second, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.okText, fontSize = Type.bodyL))
+                BasicText(t("Now playing") + ": " + playing.second, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.okText, fontSize = Type.bodyL))
                 Chip("Stop all", false, onClick = onStopSound)
             }
         }
         if (battery != null) {
-            BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(color = Midnight.liveText, fontSize = Type.body))
+            BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
+        // Where you are among the pages: the one you're on is a longer, filled mark. On its
+        // side the tabs share the top line and show it, so the keys get the room (owner, 12 Dec).
+        // Always just above the bar, after a page's own controls (Test mode on Sounds), so the
+        // dots never move from page to page (plan 6.92)
+        if (swipeable && !side) PageDots(swipeTabs.map { tabName(it) }, tabHere) { goToTab(it) }
         if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
     }
     if (side && !panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
@@ -733,7 +775,7 @@ fun DeckScreen(
                     calls.forEach { key ->
                         BasicText(
                             if (key.hold) key.label + " · " + t("Hold to use") else key.label,
-                            style = TextStyle(color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
+                            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
                             modifier = Modifier.heightIn(min = 48.dp)
                                 .background(Midnight.surface2, nested(Radius.l, Space.x3))
                                 .then(
@@ -796,7 +838,11 @@ fun DeckScreen(
             Row(Modifier.padding(top = Space.x1, bottom = Space.x3).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) { content() }
 
         if (settingsTab == "Look") {
-        LookSection("Keys", first = true)
+        LookSection("Colours", first = true)
+        Label("Light or dark: System follows the phone")
+        Chips { Theme.entries.forEach { each -> Chip(each.words, each == options.theme) { onOptions(options.copy(theme = each)) } } }
+
+        LookSection("Keys")
         Label("Key size")
         Chips { KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } } }
         Switch("Show words on keys and the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
@@ -810,7 +856,7 @@ fun DeckScreen(
         }
         if (settingsTab == "Dock") {
         LookSection("Dock", first = true)
-        Label("Panic, and the dock on its side")
+        Label("Where Panic and the dock sit when the phone is on its side")
         Chips {
             Chip("Left", panicLeft) { onPanicLeft(true) }
             Chip("Right", !panicLeft) { onPanicLeft(false) }
@@ -838,7 +884,7 @@ fun DeckScreen(
         }
         if (settingsTab == "While live") {
         LookSection("While live", first = true)
-        Switch("Buzz when I tap", options.buzz) { onOptions(options.copy(buzz = it)) }
+        Switch("Buzz when a tap works", options.buzz) { onOptions(options.copy(buzz = it)) }
         Switch("Hold pop-ups while live", options.holdPopups) { onOptions(options.copy(holdPopups = it)) }
         Switch("Scene pictures on Preview", options.scenePictures) { onOptions(options.copy(scenePictures = it)) }
         Switch("Live levels in Mic Guard's warning", options.liveLevels) { onOptions(options.copy(liveLevels = it)) }
@@ -904,7 +950,7 @@ private fun DeckChip(name: String, chosen: Boolean, icon: String = "", onClick: 
     ) {
         // Its own icon from the PC (plan 6.30) when the phone knows it, else the deck icon
         Icon(if (icon in ICONS) icon else "grid", if (chosen) Midnight.text else Midnight.text2, 18.dp)
-        BasicText(name, maxLines = 1, style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
+        BasicText(name, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
     }
 }
 
@@ -959,7 +1005,7 @@ private fun PageDots(names: List<String>, current: Int, onPick: (Int) -> Unit) {
                     .offset(y = (-30).dp)
                     .background(Midnight.surface3, CircleShape)
                     .padding(horizontal = Space.x3, vertical = Space.x1),
-                style = TextStyle(color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.SemiBold),
+                style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.SemiBold),
             )
         }
         Row(
@@ -1054,7 +1100,7 @@ private fun TabChip(tab: Tab, chosen: Boolean, onClick: () -> Unit) {
     ) {
         if (tab is Tab.Extra) Icon(if (tab.id == CHAT_TAB) "chat" else "sound", if (chosen) Midnight.text else Midnight.text2, 18.dp)
         if (tab is Tab.OfPage && tab.page.icon in ICONS) Icon(tab.page.icon, if (chosen) Midnight.text else Midnight.text2, 18.dp)
-        BasicText(name, style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
+        BasicText(name, style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal))
     }
 }
 
@@ -1110,11 +1156,11 @@ fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> U
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = Space.x3).size(width = 36.dp, height = 4.dp).background(Midnight.line2, RoundedCornerShape(2.dp)))
             Row(Modifier.padding(top = Space.x1), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(title, modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
+                BasicText(title, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
                 Box(
                     Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClose).semantics { contentDescription = closeWords },
                     contentAlignment = Alignment.Center,
-                ) { BasicText("✕", style = TextStyle(color = Midnight.text2, fontSize = Type.subtitle)) }
+                ) { BasicText("✕", style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.subtitle)) }
             }
             header?.invoke()
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(bottom = Space.x4)) { content() }
@@ -1186,7 +1232,7 @@ fun onItsSide(width: Int, height: Int): Boolean = width > height && height < 600
 /** Each dock tool's name in Look. */
 val DOCK_TOOL_WORDS = mapOf(
     "sounds" to "Sounds", "chat" to "Chat", "preview" to "Preview",
-    "plan" to "Plan", "focus" to "Focus", "levels" to "Levels",
+    "plan" to "Plan", "focus" to "Focus", "levels" to "Levels", "lock" to "Lock the deck",
 )
 
 /** One of the dock's buttons: its share, and how to draw it at a size. */
@@ -1319,7 +1365,7 @@ private fun BarButton(
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, front, if (showWords) 20.dp else 24.dp)
-        if (showWords) BasicText(words, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(color = front, fontSize = Type.caption, fontWeight = FontWeight.SemiBold))
+        if (showWords) BasicText(words, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.caption, fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -1386,7 +1432,7 @@ private fun SheetTabs(options: List<String>, chosen: String, onPick: (String) ->
                     t(option),
                     maxLines = 1,
                     modifier = Modifier.padding(start = Space.x5, end = Space.x5, top = Space.x4, bottom = Space.x2),
-                    style = TextStyle(color = if (on) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium),
+                    style = TextStyle(fontFamily = AppFonts.sans, color = if (on) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium),
                 )
                 Box(
                     Modifier
@@ -1422,10 +1468,17 @@ private fun ThisPhone(
     BasicText(t("This phone's name on the PC"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
     var name by remember(phoneName) { mutableStateOf(phoneName) }
     Row(Modifier.padding(top = Space.x1), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+        // A box people can see (plan 4.21): an edge that shows, the accent edge while typing
+        val typing = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        val focused by typing.collectIsFocusedAsState()
         androidx.compose.foundation.text.BasicTextField(
             name,
             { name = it.take(40) },
-            modifier = Modifier.weight(1f).background(Midnight.surface2, Shapes.s).padding(Space.x3),
+            interactionSource = typing,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                .background(Midnight.surface2, Shapes.s)
+                .border(if (focused) 2.dp else 1.dp, if (focused) Midnight.accent else Midnight.line2, Shapes.s)
+                .padding(Space.x3),
             singleLine = true,
             textStyle = TextRole.bodyL,
             cursorBrush = androidx.compose.ui.graphics.SolidColor(Midnight.accent),
@@ -1438,7 +1491,7 @@ private fun ThisPhone(
         if (!asking) {
             Chip("Unpair this phone", false) { asking = true }
         } else {
-            BasicText(t("Unpair? You'll scan the QR code again to use it."), modifier = Modifier.weight(1f), style = TextStyle(color = Midnight.liveText, fontSize = Type.label))
+            BasicText(t("Unpair? You'll scan the QR code again to use it."), modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.label))
             Chip("Unpair", true) { asking = false; onUnpair() }
             Chip("Cancel", false) { asking = false }
         }
@@ -1480,7 +1533,7 @@ private fun PillTabs(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                BasicText(words, maxLines = 1, style = TextStyle(color = if (on) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal))
+                BasicText(words, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = if (on) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal))
                 Box(Modifier.padding(top = Space.x1).size(4.dp).background(if (on) Midnight.accent else Color.Transparent, CircleShape))
             }
         }
@@ -1491,7 +1544,7 @@ private fun PillTabs(
 private fun Chip(words: String, chosen: Boolean, own: Boolean = false, onClick: () -> Unit) {
     BasicText(
         if (own) words else t(words),
-        style = TextStyle(color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body),
         modifier = Modifier
             .heightIn(min = 44.dp)
             .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
@@ -1516,7 +1569,7 @@ private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: 
             )
             BasicText(
                 if (level.muted) t("Muted") else "${level.volume}%",
-                style = TextStyle(color = if (level.muted) Midnight.liveText else Midnight.text2, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
+                style = TextStyle(fontFamily = AppFonts.sans, color = if (level.muted) Midnight.liveText else Midnight.text2, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
             )
         }
         Row(Modifier.padding(top = Space.x3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
@@ -1526,7 +1579,7 @@ private fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: 
         }
         BasicText(
             t(if (level.muted) "Unmute" else "Mute"),
-            style = TextStyle(color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             modifier = Modifier
                 .padding(top = Space.x2)
                 .fillMaxWidth()
@@ -1570,6 +1623,13 @@ internal fun KeyTile(
     // Full effects: a key dips a little while pressed; Light and reduced motion keep it still
     val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     var touching by remember { mutableStateOf(false) }
+    var about by remember { mutableStateOf(false) }
+    LaunchedEffect(about) {
+        if (about) {
+            kotlinx.coroutines.delay(2500)
+            about = false
+        }
+    }
     val twoTaps = t("Two taps")
     val slotSaid = slotWords(key)
     val pressed by touch.collectIsPressedAsState()
@@ -1621,7 +1681,11 @@ internal fun KeyTile(
                 }
             }
     } else {
-        Modifier.clickable(interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button) { onPress(key) }
+        // Press and hold shows what the key does, without running it (plan 5.19)
+        Modifier.combinedClickable(
+            interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button,
+            onLongClickLabel = t("What it does"), onLongClick = { about = true },
+        ) { onPress(key) }
     }
     // The minimal key (plan 4.3 and 4.4): no outline; icon over name, centred; a state is an
     // indicator, not words: on air a red dot and a red frame, on a filled green dot, off a
@@ -1653,11 +1717,11 @@ internal fun KeyTile(
             .then(press)
             .padding(if (height < 96) 6.dp else 10.dp),
     ) {
-        // The state, top right: filled for on and live, a ring for off
+        // The state, top right, only when it means something (plan 5.14): a dot for on and
+        // live; off shows nothing (screen readers still hear it)
         when (tone) {
             Tone.Live, Tone.Ok -> Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(dot, CircleShape))
-            Tone.Off -> Box(Modifier.align(Alignment.TopEnd).size(10.dp).border(1.5.dp, Midnight.text3, CircleShape))
-            Tone.Neutral -> {}
+            Tone.Off, Tone.Neutral -> {}
         }
         if (key.hold) Icon("hand", Midnight.text3, 14.dp, Modifier.align(Alignment.TopStart))
         Column(
@@ -1680,10 +1744,28 @@ internal fun KeyTile(
             if (!alone) KeyLabel(key.label, centred = true, strong = scene, small = height < 96)
             if (wordsHere) BasicText(
                 said, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = if (big) TextRole.headingS else TextStyle(color = Midnight.text2, fontSize = Type.caption, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                style = if (big) TextRole.headingS else TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.caption, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )
         }
+        if (about) TipPopup(keyAbout(key))
     }
+}
+
+/** Only dashes, lines and spaces, with at least two dashes: a divider (plan 5.15). */
+fun isDividerLabel(label: String): Boolean =
+    label.count { it == '-' || it == '—' || it == '–' || it == '_' || it == '=' } >= 2 &&
+        label.all { it == '-' || it == '—' || it == '–' || it == '_' || it == '=' || it.isWhitespace() }
+
+/** What a key does, in plain words, for a long press (plan 5.19). Never runs it. */
+fun keyAbout(key: Key): String = when {
+    key.kind == "scene" && key.scene != null -> "Switches to " + key.scene
+    key.kind == "vertical.scene" && key.vscene != null -> "Switches the vertical stream to " + key.vscene
+    key.kind == "group" -> "Opens " + key.label + ": " + key.pages.sumOf { it.keys.size } + " keys"
+    key.kind == "steps" && key.steps == 1 -> "Runs 1 step"
+    key.kind == "steps" -> "Runs " + key.steps + " steps, one after another"
+    key.kind.startsWith("mute") && key.source != null -> "Mutes or unmutes " + key.source
+    key.kind == "none" -> "Does nothing yet: set it up on the PC"
+    else -> key.label + (if (key.needsObs) " (in OBS)" else "")
 }
 
 /** A key's face in the style the PC picked; sound keys wear it too (plan 6.43). */
@@ -1755,20 +1837,20 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
         if (call || didntWork) {
             BasicText(
                 if (didntWork) t("Didn't work") else t("In a call") + " · " + guard.app,
-                style = TextStyle(color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.Medium),
+                style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.Medium),
                 modifier = Modifier.background(Midnight.surface3, Shapes.s).padding(horizontal = Space.x3, vertical = Space.x1),
             )
         }
         BasicText(
             if (listening) t("Listening…") else shown,
-            style = TextStyle(color = if (silent) Midnight.text else Midnight.liveText, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
+            style = TextStyle(fontFamily = AppFonts.sans, color = if (silent) Midnight.text else Midnight.liveText, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
         )
         if (meter && onUnmute != null && guard.db != null) VoiceMeter(guard.db)
         if (silent && !listening) {
             listOf("Is the mic cable in?", "Is the right mic picked in OBS?").forEachIndexed { at, check ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.x2), verticalAlignment = Alignment.CenterVertically) {
-                    BasicText("${at + 1}", style = TextStyle(color = Midnight.text2, fontSize = Type.body, fontWeight = FontWeight.SemiBold))
-                    BasicText(t(check), style = TextStyle(color = Midnight.text, fontSize = Type.body))
+                    BasicText("${at + 1}", style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.body, fontWeight = FontWeight.SemiBold))
+                    BasicText(t(check), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body))
                 }
             }
         }
@@ -1817,13 +1899,13 @@ private fun VoiceMeter(db: Float) {
     val heading = t("Your voice right now")
     Column(Modifier.semantics { contentDescription = "$heading: $word" }, verticalArrangement = Arrangement.spacedBy(Space.x1)) {
         Row(Modifier.fillMaxWidth()) {
-            BasicText(heading, Modifier.weight(1f), style = TextStyle(color = Midnight.liveText, fontSize = Type.label))
-            BasicText(word, style = TextStyle(color = Midnight.liveText, fontSize = Type.label, fontWeight = FontWeight.SemiBold))
+            BasicText(heading, Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.label))
+            BasicText(word, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.label, fontWeight = FontWeight.SemiBold))
         }
         Box(Modifier.fillMaxWidth().heightIn(min = 8.dp).background(Midnight.surface3, RoundedCornerShape(4.dp))) {
             Box(Modifier.fillMaxWidth(voiceFraction(db)).heightIn(min = 8.dp).background(Midnight.liveText, RoundedCornerShape(4.dp)))
         }
-        BasicText(t("A sound level only. Nothing is recorded."), style = TextStyle(color = Midnight.liveText, fontSize = Type.caption))
+        BasicText(t("A sound level only. Nothing is recorded."), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.caption))
     }
 }
 
@@ -1831,7 +1913,7 @@ private fun VoiceMeter(db: Float) {
 private fun AlertButton(words: String, background: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     BasicText(
         words,
-        style = TextStyle(color = if (background == Midnight.accent) Midnight.onAccent else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (background == Midnight.accent) Midnight.onAccent else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
         modifier = modifier
             .heightIn(min = 44.dp)
             .background(background, Shapes.s)
@@ -1853,7 +1935,8 @@ private fun SoundTile(name: String, status: String?, height: Int, onPlay: () -> 
             .heightIn(min = height.dp)
             .fillMaxWidth()
             .background(keyFill(style, null), shape)
-            .border(1.dp, if (style == "outline") Midnight.line2 else Color.Transparent, shape)
+            // A ring round the key while its sound plays (plan 5.17), with the dot and Playing
+            .border(if (status == "Playing") 2.dp else 1.dp, if (status == "Playing") Midnight.ok else if (style == "outline") Midnight.line2 else Color.Transparent, shape)
             .semantics { contentDescription = said }
             .clickable(role = Role.Button, onClick = onPlay)
             .padding(if (height < 96) 6.dp else 10.dp),
@@ -1867,7 +1950,7 @@ private fun SoundTile(name: String, status: String?, height: Int, onPlay: () -> 
             KeyLabel(name, centred = true, strong = true, small = height < 96)
             if (status != null) BasicText(
                 t(status), maxLines = 1,
-                style = TextStyle(color = if (status == "Playing") Midnight.okText else Midnight.text2, fontSize = Type.caption, textAlign = TextAlign.Center),
+                style = TextStyle(fontFamily = AppFonts.sans, color = if (status == "Playing") Midnight.okText else Midnight.text2, fontSize = Type.caption, textAlign = TextAlign.Center),
             )
         }
     }
@@ -1904,11 +1987,16 @@ private fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = 
     // Small keys (the phone's default, owner 10 December 2026) start at 13 sp and may go to
     // 12, never smaller (plan 6.48): Material 3's smallest reading size is 11 sp, and a key
     // is read at arm's length while live. A longer name ends in "…" and TalkBack says it whole
+    // A label of only dashes is a divider (plan 5.15), drawn as a line, not "------…"
+    if (isDividerLabel(label)) {
+        Box(Modifier.fillMaxWidth(0.6f).height(2.dp).background(Midnight.line2, CircleShape))
+        return
+    }
     val base = if (small) 13f else 16f
     val least = if (small) 12f else 13f
     androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = if (centred) Alignment.Center else Alignment.TopStart) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-        val style = TextStyle(
+        val style = TextStyle(fontFamily = AppFonts.sans,
             color = Midnight.text,
             fontSize = base.sp,
             fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Medium,

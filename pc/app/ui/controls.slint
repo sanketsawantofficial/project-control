@@ -4,7 +4,7 @@
 // list on a raised panel with the row under the mouse lit, and every state in words or
 // shape as well as colour.
 import { Theme, Icons } from "theme.slint";
-import { Icon, Body, Strong, TipBox } from "parts.slint";
+import { Icon, Body, Strong, TipBox, KeyCaps, Hint } from "parts.slint";
 
 // The field's look, shared by the text box and the drop-down
 component FieldBox inherits Rectangle {
@@ -33,12 +33,23 @@ export component TextField inherits Rectangle {
     in property <bool> read-only;
     in property <bool> enabled: true;
     in property <bool> error;
+    // A search box (plan 4.21): a magnifier at the start, × to clear once something is
+    // typed, Esc clears, and what matched ("3 keys", "Nothing matches") before the ×
+    in property <bool> search;
+    in property <string> matched;
+    // Its shortcut as key caps at the end while empty (plan 4.22), like ["Ctrl", "F"]
+    in property <[string]> shortcut;
     out property <bool> has-focus: input.has-focus;
     // A password or token box shows its words while Show is on (plan 6.65); hidden at first
     property <bool> showing;
     property <bool> secret: root.input-type == InputType.password;
     callback edited(string);
     callback accepted(string);
+    public function clear() {
+        root.text = "";
+        root.edited("");
+        input.focus();
+    }
     forward-focus: input;
     public function select-all() { input.select-all(); }
     public function copy() { input.copy(); }
@@ -57,10 +68,27 @@ export component TextField inherits Rectangle {
         mouse-cursor: MouseCursor.text;
         clicked => { input.focus(); }
     }
+    // Esc clears a search box first; a second Esc goes on to the page
+    keys := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if (root.search && event.text == Key.Escape && root.text != "") {
+                root.clear();
+                return accept;
+            }
+            reject
+        }
     HorizontalLayout {
         padding-left: Theme.pad-field;
-        padding-right: Theme.pad-field;
+        padding-right: root.search && root.text != "" ? Theme.space-1 : Theme.pad-field;
         spacing: Theme.gap-inline;
+        if root.search: Icon {
+            y: (parent.height - self.height) / 2;
+            path: Icons.search;
+            size: 16px;
+            color: input.has-focus ? Theme.text-2 : Theme.text-3;
+        }
         if root.prefix != "": Text {
             text: root.prefix;
             font-size: Theme.type-body;
@@ -100,6 +128,35 @@ export component TextField inherits Rectangle {
                 accepted => { root.accepted(self.text); }
             }
         }
+        if root.search && root.text != "" && root.matched != "": Hint {
+            text: root.matched;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        if root.text == "" && root.shortcut.length > 0 && !input.has-focus: KeyCaps {
+            keys: root.shortcut;
+        }
+        if root.search && root.text != "": Rectangle {
+            width: 32px;
+            accessible-role: button;
+            accessible-label: "Clear " + root.label;
+            accessible-action-default => { root.clear(); }
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: self.height / 2;
+                background: clear-touch.has-hover ? Theme.surface-3 : transparent;
+                Icon {
+                    path: Icons.close;
+                    size: 14px;
+                    color: clear-touch.has-hover ? Theme.text : Theme.text-3;
+                }
+            }
+            clear-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.clear(); }
+            }
+        }
         if root.suffix != "": Text {
             text: root.suffix;
             font-size: Theme.type-body;
@@ -124,6 +181,7 @@ export component TextField inherits Rectangle {
             }
         }
     }
+    }
 }
 
 // A drop-down: the choice in a field with a chevron; its list on a raised panel, the row
@@ -132,6 +190,8 @@ export component Select inherits Rectangle {
     in property <[string]> model;
     in-out property <string> current-value;
     in-out property <int> current-index: -1;
+    // Shown, dimmed, while nothing is picked
+    in property <string> placeholder;
     in property <bool> enabled: true;
     callback selected(string);
     property <bool> keyboard;
@@ -161,7 +221,8 @@ export component Select inherits Rectangle {
         spacing: Theme.gap-inline;
         Body {
             horizontal-stretch: 1;
-            text: root.current-value;
+            text: root.current-value != "" ? root.current-value : root.placeholder;
+            color: root.current-value != "" ? Theme.text : Theme.text-3;
             vertical-alignment: center;
             overflow: elide;
         }

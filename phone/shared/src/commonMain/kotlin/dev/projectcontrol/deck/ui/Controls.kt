@@ -88,7 +88,7 @@ fun StepSlider(stops: List<Int>, value: Int, label: String, words: @Composable (
             }
             Box(Modifier.offset(x = step * at).size(thumb).background(Midnight.text, CircleShape))
         }
-        BasicText("A", style = TextStyle(color = Midnight.text2, fontSize = Type.titleS, fontWeight = FontWeight.SemiBold))
+        BasicText("A", style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.titleS, fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -104,7 +104,7 @@ fun SquareButton(words: String, label: String, onClick: () -> Unit, chosen: Bool
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(words, style = TextStyle(color = if (chosen) Midnight.onAccent else Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
+        BasicText(words, style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.onAccent else Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -127,7 +127,7 @@ fun SwitchRow(words: String, on: Boolean, line: String? = null, onChange: (Boole
             BasicText(t(words), style = TextRole.bodyL)
             if (line != null) BasicText(t(line), style = TextRole.label)
         }
-        BasicText(t(if (on) "On" else "Off"), style = TextStyle(color = if (on) Midnight.okText else Midnight.text2, fontSize = Type.label, fontWeight = FontWeight.SemiBold))
+        BasicText(t(if (on) "On" else "Off"), style = TextStyle(fontFamily = AppFonts.sans, color = if (on) Midnight.okText else Midnight.text2, fontSize = Type.label, fontWeight = FontWeight.SemiBold))
         Box(
             Modifier
                 .size(width = 48.dp, height = 28.dp)
@@ -152,7 +152,7 @@ fun TipPopup(words: String) {
             modifier = Modifier
                 .background(Midnight.surface3, Shapes.s)
                 .padding(horizontal = Space.x3, vertical = Space.x2),
-            style = TextStyle(color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.Medium),
+            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.label, fontWeight = FontWeight.Medium),
         )
     }
 }

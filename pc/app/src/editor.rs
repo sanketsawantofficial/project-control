@@ -36,7 +36,16 @@ pub struct Editor {
     last_picked: Option<usize>,
     /// Keys copied with Ctrl+C (plan 6.71), ready to paste on any page or deck.
     copied: Vec<Key>,
+    /// The deck before each change, newest last (plans 6.84 and 4.32): Undo steps back
+    /// through them, so a removal needs no question first.
+    history: Vec<Mark>,
 }
+
+/// The deck, the deck open, the page open and the folder open, kept for Undo.
+pub type Mark = (Settings, usize, usize, Option<(usize, usize)>);
+
+/// How many changes Undo can step back through.
+pub const UNDO_STEPS: usize = 50;
 
 /// One key that can go on the phone's bar, for "+ Add" (plan 6.61).
 #[derive(Clone, Debug, PartialEq)]
@@ -175,7 +184,53 @@ impl Editor {
             picked: Vec::new(),
             last_picked: None,
             copied: Vec::new(),
+            history: Vec::new(),
         }
+    }
+
+    // Undo (plans 6.84 and 4.32)
+
+    /// Where the deck is now, to keep if the next change changes it.
+    pub fn mark(&self) -> Mark {
+        (self.settings.clone(), self.deck, self.page, self.folder)
+    }
+
+    /// Keeps the deck as it was before a change, if the change did change it.
+    pub fn keep_for_undo(&mut self, before: Mark) {
+        if before.0 == self.settings {
+            return;
+        }
+        self.history.push(before);
+        if self.history.len() > UNDO_STEPS {
+            self.history.remove(0);
+        }
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.history.is_empty()
+    }
+
+    /// Puts the deck back as it was before the last change, on the page it was on.
+    pub fn undo(&mut self) -> Result<(), String> {
+        let Some((settings, deck, page, folder)) = self.history.pop() else {
+            return Err("Nothing to undo".into());
+        };
+        self.settings = settings;
+        self.deck = deck.min(self.settings.profiles.len().saturating_sub(1));
+        self.folder = folder;
+        self.page = page;
+        self.key = None;
+        self.step = 0;
+        self.slot = None;
+        self.picked.clear();
+        self.last_picked = None;
+        self.opened = None;
+        self.changed = true;
+        if self.page >= self.pages().len() {
+            self.folder = None;
+            self.page = 0;
+        }
+        Ok(())
     }
 
     // Keys from OBS (plan 6.71)

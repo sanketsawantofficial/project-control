@@ -25,6 +25,23 @@ fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
     ModelRc::from(Rc::new(VecModel::from(rows)))
 }
 
+/// The same list with new values, changed in place while it keeps its length: the rows
+/// on screen stay and keep what they hold (an open card, a name being typed). A new list
+/// only when rows come or go (plan 6.76: a phone's settings folded shut every few seconds).
+fn refresh<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>) -> ModelRc<T> {
+    if let Some(list) = current.as_any().downcast_ref::<VecModel<T>>() {
+        if list.row_count() == rows.len() {
+            for (index, row) in rows.into_iter().enumerate() {
+                if list.row_data(index).as_ref() != Some(&row) {
+                    list.set_row_data(index, row);
+                }
+            }
+            return current;
+        }
+    }
+    model(rows)
+}
+
 fn checks(rows: &[CheckWords]) -> ModelRc<CheckRow> {
     model(
         rows.iter()
@@ -481,6 +498,7 @@ fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         keys: model(tiles),
         editing: desk.editor.is_some(),
         changed: desk.editor.as_ref().is_some_and(Editor::changed),
+        can_undo: desk.editor.as_ref().is_some_and(Editor::can_undo),
         selected: selected.map(|index| index as i32).unwrap_or(-1),
         picked: model({
             let picked = desk
@@ -747,10 +765,12 @@ fn edit(window: &AppWindow, whole: bool, change: impl FnOnce(&mut Editor) -> Res
         let mut desk = desk.borrow_mut();
         let desk = &mut *desk;
         if let Some(editor) = desk.editor.as_mut() {
+            let before = editor.mark();
             let mut problems = match change(editor) {
                 Ok(()) => Vec::new(),
                 Err(problem) => vec![problem],
             };
+            editor.keep_for_undo(before);
             problems.extend(editor.take_note());
             desk.problems = problems;
         }
@@ -1141,23 +1161,32 @@ fn settings_model(view: &View) -> SettingsModel {
             crate::looks::look(&settings.look).name.into()
         },
         glow: settings.glow,
-        accent: crate::looks::accent_for(&settings.accent, settings.accent_hue)
-            .0
-            .name
-            .into(),
+        accent: crate::looks::accent_for(
+            &settings.accent,
+            settings.accent_hue,
+            settings.accent_light,
+        )
+        .0
+        .name
+        .into(),
         contrast: crate::looks::contrast_words(&settings.contrast).into(),
         key_style: crate::looks::key_style_words(&settings.key_style).into(),
         look_on_phones: settings.look_on_phones,
         windows_bar: settings.windows_bar,
-        // AMOLED, Light and Dark only (owner, 11 Dec)
+        // System first (plan 4.20), then AMOLED, Light and Dark (owner, 11 Dec)
         look_cards: model({
             let rgb = |c: crate::looks::Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
-            crate::looks::SHOWN_LOOKS
-                .iter()
+            std::iter::once("system")
+                .chain(crate::looks::SHOWN_LOOKS)
                 .map(|id| {
-                    let look = crate::looks::look(id);
+                    let look = crate::looks::resolve(id, false);
                     LookCard {
-                        name: look.name.into(),
+                        name: if id == "system" {
+                            "System".into()
+                        } else {
+                            look.name.into()
+                        },
+                        system: id == "system",
                         bg: rgb(look.bg),
                         side: rgb(look.sidebar.0),
                         card: rgb(look.card.0),
@@ -1190,9 +1219,13 @@ fn settings_model(view: &View) -> SettingsModel {
         ),
         me_tint: slint::Color::from_argb_encoded(
             0xFF00_0000
-                | crate::looks::accent_for(&settings.accent, settings.accent_hue)
-                    .0
-                    .accent,
+                | crate::looks::accent_for(
+                    &settings.accent,
+                    settings.accent_hue,
+                    settings.accent_light,
+                )
+                .0
+                .accent,
         ),
         text_size: i32::from(settings.text_size),
         modules: model(module_cards(settings)),
@@ -1207,12 +1240,56 @@ fn settings_model(view: &View) -> SettingsModel {
         show_games: deck_core::modules::shows(settings, "games"),
         show_shortcuts: deck_core::modules::shows(settings, "shortcuts"),
         accent_hue: f32::from(settings.accent_hue),
-        guard_note: if crate::looks::accent_for(&settings.accent, settings.accent_hue).1 {
-            "The guard darkened your accent a few steps, so white words on it stay readable"
+        guard_note: if crate::looks::accent_for(
+            &settings.accent,
+            settings.accent_hue,
+            settings.accent_light,
+        )
+        .1
+        {
+            "Made a little darker so white words on it stay readable"
         } else {
             "White words on it are readable"
         }
         .into(),
+        own_colours: model(
+            (0..9)
+                .map(|i| {
+                    slint::Color::from_argb_encoded(
+                        0xFF00_0000
+                            | crate::looks::own_accent(175.0 + f64::from(i) * 20.0)
+                                .0
+                                .accent,
+                    )
+                })
+                .collect(),
+        ),
+        own_hex: format!(
+            "#{:06X}",
+            crate::looks::own_accent_at(f64::from(settings.accent_hue), settings.accent_light)
+                .0
+                .accent
+        )
+        .into(),
+        own_grid: model(
+            (0..6)
+                .flat_map(|row| {
+                    (0..9).map(move |column| {
+                        let hue = 175 + column * 20;
+                        let light = crate::looks::own_shades(f64::from(hue))[row];
+                        OwnCell {
+                            colour: slint::Color::from_argb_encoded(
+                                0xFF00_0000
+                                    | crate::looks::own_accent_at(f64::from(hue), light).0.accent,
+                            ),
+                            hue,
+                            light: i32::from(light),
+                        }
+                    })
+                })
+                .collect(),
+        ),
+        accent_light: i32::from(settings.accent_light),
         looks: model(
             crate::looks::LOOKS
                 .iter()
@@ -1298,11 +1375,7 @@ fn settings_model(view: &View) -> SettingsModel {
                 .borrow()
                 .iter()
                 .map(|backup| {
-                    let kind = if backup.auto {
-                        "by itself"
-                    } else {
-                        "made by you"
-                    };
+                    let kind = if backup.auto { "Automatic" } else { "Yours" };
                     format!("{} · {kind}", backup.when).into()
                 })
                 .collect()
@@ -1398,6 +1471,7 @@ pub fn window() -> Result<AppWindow, slint::PlatformError> {
     let window = AppWindow::new()?;
     window.set_app_name(deck_core::APP_NAME.into());
     window.set_version(deck_core::VERSION.into());
+    window.set_publisher(deck_core::PUBLISHER.into());
     window.set_website(SharedString::from(
         deck_core::WEBSITE.trim_start_matches("https://"),
     ));
@@ -1508,7 +1582,8 @@ pub fn show(window: &AppWindow, view: &View) {
     window.set_own_bar(!view.settings.windows_bar);
     show_home(window, view);
     window.set_mode(words::mode(view).into());
-    window.set_phones(model(
+    window.set_phones(refresh(
+        window.get_phones(),
         words::phones(view, Local::now())
             .iter()
             .map(|phone| PhoneItem {
@@ -2304,8 +2379,38 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
         let hue = hue.round().clamp(175.0, 335.0) as u16;
         change_setting(&doing, |s| {
             s.accent_hue = hue;
+            s.accent_light = 0;
             Ok(())
         })
+    });
+    let doing = engine.clone();
+    window.on_set_accent_shade(move |hue, light| {
+        change_setting(&doing, |s| {
+            s.accent_hue = u16::try_from(hue.clamp(175, 335)).unwrap_or(260);
+            s.accent_light = u8::try_from(light.clamp(10, 80)).unwrap_or(0);
+            Ok(())
+        });
+    });
+    let doing = engine.clone();
+    window.on_set_accent_hex(move |text| {
+        let Some((hue, moved)) = crate::looks::hue_from_hex(&text) else {
+            doing.tell(
+                false,
+                "That isn't a colour code. Type six letters and numbers, like #3B82F6",
+            );
+            return;
+        };
+        change_setting(&doing, |s| {
+            s.accent_hue = hue;
+            s.accent_light = 0;
+            Ok(())
+        });
+        if moved {
+            doing.tell(
+                true,
+                "Red and green are kept for live and on, so this is the nearest colour",
+            );
+        }
     });
     let doing = engine.clone();
     window.on_set_effects(move |words| {
@@ -2543,6 +2648,7 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
 fn connect_deck_files(window: &AppWindow, engine: &Engine) {
     read_backups(engine);
     let doing = engine.clone();
+    let weak_password = window.as_weak();
     window.on_save_decks(move |every| {
         let name = if every {
             "All decks.json".to_string()
@@ -2561,13 +2667,38 @@ fn connect_deck_files(window: &AppWindow, engine: &Engine) {
             .set_file_name(&name)
             .save_file()
         {
-            match doing.export_decks(every, &file) {
+            let password = weak_password
+                .upgrade()
+                .map(|w| w.get_file_password().to_string())
+                .unwrap_or_default();
+            match doing.export_decks(every, &file, &password) {
                 Ok(words) => doing.tell(true, words),
                 Err(problem) => doing.tell(false, problem),
             }
         }
         #[cfg(not(windows))]
-        let _ = (&doing, name);
+        let _ = (&doing, name, &weak_password);
+    });
+    let doing = engine.clone();
+    let weak = window.as_weak();
+    window.on_save_logs(move || {
+        #[cfg(windows)]
+        if let Some(file) = rfd::FileDialog::new()
+            .add_filter("Logs", &["txt"])
+            .set_file_name("App logs.txt")
+            .save_file()
+        {
+            let password = weak
+                .upgrade()
+                .map(|w| w.get_file_password().to_string())
+                .unwrap_or_default();
+            match doing.save_logs(&file, &password) {
+                Ok(words) => doing.tell(true, words),
+                Err(problem) => doing.tell(false, problem),
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = (&doing, &weak);
     });
     let doing = engine.clone();
     let weak = window.as_weak();
@@ -2577,7 +2708,11 @@ fn connect_deck_files(window: &AppWindow, engine: &Engine) {
             .add_filter("Decks", &["json"])
             .pick_file()
         {
-            match doing.read_deck_file(&file) {
+            let password = weak
+                .upgrade()
+                .map(|w| w.get_file_password().to_string())
+                .unwrap_or_default();
+            match doing.read_deck_file(&file, &password) {
                 Ok(incoming) => {
                     INCOMING.with(|shown| *shown.borrow_mut() = Some(incoming));
                     if let Some(window) = weak.upgrade() {
@@ -2616,6 +2751,26 @@ fn connect_deck_files(window: &AppWindow, engine: &Engine) {
         match doing.back_up_now() {
             Ok(()) => doing.tell(true, "Backed up"),
             Err(problem) => doing.tell(false, problem),
+        }
+        read_backups(&doing);
+        if let Some(window) = weak.upgrade() {
+            redraw_settings(&window);
+        }
+    });
+    let doing = engine.clone();
+    let weak = window.as_weak();
+    window.on_remove_backup(move |index| {
+        let path = BACKUPS.with(|backups| {
+            backups
+                .borrow()
+                .get(index as usize)
+                .map(|backup| backup.path.clone())
+        });
+        if let Some(path) = path {
+            match doing.remove_backup(&path) {
+                Ok(()) => doing.tell(true, "Backup deleted"),
+                Err(problem) => doing.tell(false, problem),
+            }
         }
         read_backups(&doing);
         if let Some(window) = weak.upgrade() {
@@ -2772,6 +2927,16 @@ fn connect_help(window: &AppWindow, engine: &Engine) {
             ),
         });
         window.set_help_open(true);
+    });
+    let doing = engine.clone();
+    window.on_open_site(move |what| {
+        let page = match what.as_str() {
+            "guide" => "guide.html",
+            "new" => "#new",
+            "licenses" => "licenses.html",
+            _ => "#help",
+        };
+        doing.open_guide(format!("{}/{page}", deck_core::WEBSITE));
     });
     let weak = window.as_weak();
     let doing = engine.clone();
@@ -3319,6 +3484,16 @@ fn connect_deck(window: &AppWindow, engine: &Engine) {
         }
     });
     window.on_remove_key(on(|window| edit(window, true, Editor::remove_key)));
+    window.on_undo_edit(on(|window| {
+        DESK.with(|desk| {
+            let mut desk = desk.borrow_mut();
+            let desk = &mut *desk;
+            if let Some(editor) = desk.editor.as_mut() {
+                desk.problems = editor.undo().err().into_iter().collect();
+            }
+        });
+        redraw_deck(window, true);
+    }));
     window.on_add_page(on(|window| edit(window, true, Editor::add_page)));
     let weak = window.as_weak();
     window.on_rename_page(move |name| {
@@ -3514,7 +3689,8 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
         &settings.contrast,
     );
     theme.set_glow(settings.glow);
-    let (accent, _) = crate::looks::accent_for(&settings.accent, settings.accent_hue);
+    let (accent, _) =
+        crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light);
     let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
     theme.set_key_style(settings.key_style.as_str().into());
     theme.set_text_scale(f32::from(settings.text_size) / 100.0);
@@ -3748,6 +3924,21 @@ fn connect_routines(window: &AppWindow, engine: &Engine) {
             .map(|(words, _)| words.into())
             .collect(),
     ));
+    window.set_routine_starters(model(
+        crate::routine_editor::STARTERS
+            .iter()
+            .map(|w| (*w).into())
+            .collect(),
+    ));
+    let doing = engine.clone();
+    window.on_routine_starter(move |i| {
+        if let Some(routine) = usize::try_from(i)
+            .ok()
+            .and_then(crate::routine_editor::starter)
+        {
+            doing.change_settings(|s| s.routines.push(routine));
+        }
+    });
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_routine_new(move || {
@@ -4028,4 +4219,21 @@ fn picture_image(picture: &deck_core::ppm::Picture) -> slint::Image {
         picture.height,
     );
     slint::Image::from_rgb8(buffer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Plan 6.76: a live figure changing must not rebuild the rows on screen
+    #[test]
+    fn a_list_of_the_same_length_is_changed_in_place() {
+        let first = model(vec![1, 2, 3]);
+        let same = refresh(first.clone(), vec![1, 5, 3]);
+        assert!(same == first, "the same list, so the cards on screen stay");
+        assert_eq!(same.row_data(1), Some(5));
+        let longer = refresh(first.clone(), vec![1, 2, 3, 4]);
+        assert!(longer != first, "a phone came, so a new list");
+        assert_eq!(longer.row_count(), 4);
+    }
 }

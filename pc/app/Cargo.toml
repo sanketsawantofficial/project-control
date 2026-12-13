@@ -18,6 +18,8 @@ futures-util = { version = "0.3", default-features = false, features = ["sink", 
 if-addrs = "0.15"
 # The QR code a phone pairs with
 qrcodegen = "1.8"
+# Locking saved files with a password (plans 6.74, 6.75); already in the app through rustls
+ring = "0.17"
 serde_json = "1"
 tokio = { version = "1.54", features = ["io-util", "macros", "net", "rt", "rt-multi-thread", "sync", "time"] }
 # The OBS panel's live connection (also used by deck-link)

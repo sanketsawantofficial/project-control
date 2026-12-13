@@ -151,8 +151,8 @@ pub fn write_whole_file(path: &Path, bytes: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
-/// How many automatic backups are kept (one a day, the newest).
-pub const AUTO_BACKUPS: usize = 7;
+/// How many automatic backups are kept (one a day, the newest two; owner, 12 Dec, plan 6.75a).
+pub const AUTO_BACKUPS: usize = 2;
 
 /// The backups folder beside the deck file.
 pub fn backup_folder(deck_path: &Path) -> PathBuf {
@@ -225,6 +225,18 @@ pub fn backups(deck_path: &Path) -> Vec<Backup> {
         .collect();
     found.sort_by(|a, b| b.path.cmp(&a.path));
     found
+}
+
+/// Deletes one backup, automatic or made by hand (plan 6.75a). Only a file in the backups
+/// folder that reads as a backup can go.
+pub fn remove_backup(deck_path: &Path, path: &Path) -> io::Result<()> {
+    if !backups(deck_path).iter().any(|backup| backup.path == path) {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "That backup isn't there",
+        ));
+    }
+    fs::remove_file(path)
 }
 
 /// Whether today (UTC) has no automatic backup yet.

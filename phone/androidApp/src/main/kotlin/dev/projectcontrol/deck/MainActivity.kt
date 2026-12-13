@@ -29,12 +29,26 @@ class MainActivity : ComponentActivity() {
         result.contents?.let { phone.scanned(it) }
     }
 
+    /** IBM Plex, the same type as the PC app and the website (plan 4.19) */
+    private fun useOurFonts() {
+        dev.projectcontrol.deck.ui.AppFonts.sans = androidx.compose.ui.text.font.FontFamily(
+            androidx.compose.ui.text.font.Font(R.font.ibm_plex_sans_regular, androidx.compose.ui.text.font.FontWeight.Normal),
+            androidx.compose.ui.text.font.Font(R.font.ibm_plex_sans_medium, androidx.compose.ui.text.font.FontWeight.Medium),
+            androidx.compose.ui.text.font.Font(R.font.ibm_plex_sans_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
+        )
+        dev.projectcontrol.deck.ui.AppFonts.mono = androidx.compose.ui.text.font.FontFamily(
+            androidx.compose.ui.text.font.Font(R.font.ibm_plex_mono_medium, androidx.compose.ui.text.font.FontWeight.Medium),
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Light icons on the Midnight background, behind the status and navigation bars
+        // Light icons on the Midnight background, behind the status and navigation bars;
+        // PhoneApp turns them dark when the phone shows Light (plan 4.20)
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         super.onCreate(savedInstanceState)
         phone = deck.phone // one controller for the window, the notification and the tiles
+        useOurFonts()
         setContent { PhoneApp() }
     }
 
@@ -75,7 +89,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Look › Buzz when I tap: the dial's light tick on every key and bar tap. */
+    /** Look › Buzz when I tap: a light tick on Panic, Undo and Mic at once; keys buzz on
+     *  the PC's answer instead (plan 6.86), so the buzz means it worked. */
     private fun tapped() {
         if (phone.options.buzz) tick()
     }
@@ -183,6 +198,16 @@ class MainActivity : ComponentActivity() {
         // Look › Text size scales every word on top of the phone's own font size
         val density = androidx.compose.ui.platform.LocalDensity.current
         val scaled = androidx.compose.ui.unit.Density(density.density, density.fontScale * phone.textSize / 100f)
+        // Light or dark (plan 4.20): System follows the phone's own dark theme. The bars'
+        // icons turn dark on Light so the clock and battery stay readable
+        val day = dev.projectcontrol.deck.ui.dayNow(phone.options.theme, dev.projectcontrol.deck.ui.phoneIsDark())
+        androidx.compose.runtime.SideEffect { dev.projectcontrol.deck.ui.Midnight.useDay(day) }
+        androidx.compose.runtime.LaunchedEffect(day) {
+            val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            bars.isAppearanceLightStatusBars = day
+            bars.isAppearanceLightNavigationBars = day
+            window.decorView.setBackgroundColor(if (day) 0xFFF2F2F7.toInt() else 0xFF0A0912.toInt())
+        }
         val moving = dev.projectcontrol.deck.ui.effectsOn(phone.effects, weakPhone(), reducedMotion())
         androidx.compose.runtime.CompositionLocalProvider(
             dev.projectcontrol.deck.ui.LocalLanguage provides phone.language,
@@ -261,8 +286,10 @@ class MainActivity : ComponentActivity() {
                 null, {}, "Cancel", phone::pairAgain,
             )
             is Screen.Reaching -> PairScreen(name, pc("Reaching {pc}…", screen.pcName), "This takes a moment.", null, {})
+            // A dropped link says it is trying again by itself (plan 6.88), never a frozen deck
             is Screen.Problem -> PairScreen(
-                name, "Not connected", screen.words,
+                name, if (screen.canRetry) "Reconnecting…" else "Not connected",
+                if (screen.canRetry) screen.words + "\n\n" + t("Trying again every 3 seconds.") else screen.words,
                 if (screen.canRetry) "Try again" else "Scan the QR code", if (screen.canRetry) phone::start else ::scan,
                 "Pair again", phone::pairAgain, icon = "studio",
             )
@@ -282,7 +309,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 DeckScreen(
                     deck, phone.state,
-                    onPress = { tapped(); phone.press(it) }, onSlot = { key, slot -> tapped(); phone.press(key, slot) },
+                    onPress = { phone.press(it) }, onSlot = { key, slot -> phone.press(key, slot) },
                     onPanic = { tapped(); phone.panicTapped() }, onUndo = { tapped(); phone.undo() }, toast = phone.toast, toastHoldable = phone.toast != null && phone.toast == phone.holdableToast,
                     alerts = phone.alerts, onMeantIt = phone::meantIt,
                     onGuardUnmute = phone::guardUnmute, onGuardPause = phone::guardPause, onMicSettings = phone::micSettings, onGuardResume = phone::guardResume,

@@ -1,3 +1,10 @@
+/* One typeface on the phone, the PC and the website (plan 4.19): IBM Plex, SIL Open Font
+   License (fonts/OFL.txt), served from this site, never from a font service. */
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/IBMPlexSans-Regular.ttf") format("truetype"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/IBMPlexSans-Medium.ttf") format("truetype"); }
+@font-face { font-family: "IBM Plex Sans"; font-style: normal; font-weight: 600 700; font-display: swap; src: url("fonts/IBMPlexSans-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/IBMPlexMono-Medium.ttf") format("truetype"); }
+
 /* The design system: one set of tokens and components for the phone, the laptop app and
    the website (docs/design/system.md). Components use semantic tokens only; a theme
    changes semantic tokens only. Written for Chrome 95: nothing newer. */
@@ -101,8 +108,8 @@
   --text-m: var(--type-body-l);
   --text-l: var(--type-title-s);
   --text-xl: var(--type-title-l);
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
-  --mono: ui-monospace, "SF Mono", Consolas, monospace;
+  --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Consolas, monospace;
   --shadow-1: 0 1px 0 var(--surface-top) inset, 0 4px 12px rgba(0, 0, 0, .28);
   --shadow-2: 0 12px 40px rgba(0, 0, 0, .5);
   --speed: .12s; /* quick */

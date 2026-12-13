@@ -43,6 +43,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | rustls | PC | Apache-2.0 OR ISC OR MIT | TLS for the phone link (with ring's crypto: Apache-2.0 AND ISC) |
 | tokio-rustls | PC | MIT OR Apache-2.0 | TLS on the network sockets |
 | rcgen | PC | MIT OR Apache-2.0 | The PC's own certificate, made on first start |
+| ring | PC | Apache-2.0 AND ISC | Already in the app through rustls; used directly to lock saved deck files and app logs with a password (PBKDF2, AES-256-GCM; plans 6.74, 6.75) |
 | if-addrs | PC | MIT OR BSD-3-Clause | This PC's addresses on the home network, for the QR code |
 | chrono | PC | MIT OR Apache-2.0 | Local time, for the greeting, "What happened" and a snippet's {date}, {time} and {day} |
 | qrcodegen | PC | MIT | The QR code a phone pairs with |
@@ -51,7 +52,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | mdns-sd | PC | Apache-2.0 OR MIT | Announces the PC on the home network (`_ctrldeck._tcp`), for pairing without the camera |
 | image | PC app | MIT OR Apache-2.0 | Makes your own key pictures and programs' icons key-sized (PNG and JPEG only). Already in the app through Slint; brings png, zune-jpeg, zune-core, moxcms, byteorder-lite, bytemuck, num-traits (each MIT, Apache-2.0, BSD-3-Clause, Zlib or Unlicense, at our choice): no new package in Cargo.lock |
 | png | PC, pictures only | MIT OR Apache-2.0 | Saves the window's pictures (`examples/shots.rs`); never in the app |
-| IBM Plex Sans and Mono (fonts) | PC | SIL Open Font License 1.1 | The window's type: 5 weights cut down to Latin, with `OFL.txt` beside them in `pc/app/ui/fonts/` |
+| IBM Plex Sans and Mono (fonts) | PC, phone, website | SIL Open Font License 1.1 | The one typeface (plan 4.19): 5 weights cut down to Latin, with `OFL.txt` beside them in `pc/app/ui/fonts/`; the same files in `phone/androidApp/src/main/res/font/` (licence in `assets/fonts/OFL.txt`) and `site/public/fonts/` (with `OFL.txt`) |
 | org.jetbrains.compose.runtime:runtime | Phone | Apache-2.0 | Compose |
 | org.jetbrains.compose.foundation:foundation | Phone | Apache-2.0 | Layout and text |
 | org.jetbrains.compose.ui:ui | Phone | Apache-2.0 | Drawing and touch |

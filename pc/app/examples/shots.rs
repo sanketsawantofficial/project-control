@@ -533,15 +533,6 @@ fn main() {
     {
         camera.window.invoke_tab_picked(page as i32);
     }
-    // The panels (plan 6.10): all four, under the phone
-    let mut panels = engine.snapshot();
-    let settings = std::sync::Arc::make_mut(&mut panels.settings);
-    settings.deck_panels = deck_core::deck::DECK_PANELS
-        .iter()
-        .map(|name| name.to_string())
-        .collect();
-    settings.panels_below = true;
-    camera.shoot("deck-panels", &panels, 1280, 1400);
     camera.window.set_page("home".into());
 
     // About
@@ -609,6 +600,11 @@ fn main() {
     // Settings › Look: square look tiles (owner, 12 Dec)
     camera.window.set_settings_category(3);
     camera.shoot("settings-look", &engine.snapshot(), 1280, 1100);
+    // Your own colour (plan 4.31): the strip, the fine slider, the code and a preview
+    let mut own = engine.snapshot();
+    std::sync::Arc::make_mut(&mut own.settings).accent = "custom".into();
+    std::sync::Arc::make_mut(&mut own.settings).accent_hue = 215;
+    camera.shoot("settings-own-colour", &own, 1280, 1300);
     // The biggest text size: nothing clips (plan 4.17)
     let mut big = engine.snapshot();
     std::sync::Arc::make_mut(&mut big.settings).text_size = 120;
