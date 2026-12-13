@@ -116,6 +116,12 @@ jobs:
         working-directory: pc
         run: cargo build --locked -p deck-link --example stand_in_pc
       - run: gradle -p phone :shared:jvmTest :androidApp:assembleRelease --no-daemon --stacktrace
+      # Android Lint (plan 8.17): a call Android 6 to 9 doesn't have fails the check
+      - name: Android Lint
+        run: gradle -p phone :androidApp:lintRelease --no-daemon
+      - name: What Lint found
+        if: always()
+        run: cat phone/androidApp/build/reports/lint.txt 2>/dev/null || echo "Lint didn't run"
       - name: Size of the app
         run: ls -l phone/androidApp/build/outputs/apk/release/*.apk
 

@@ -78,9 +78,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Android Lint (plan 8.17): GitHub's checks run lintRelease. A call that Android 6 to 9
+    // doesn't have crashes there, so those are errors that stop the check; the rest is
+    // printed for a person to read
     lint {
         checkReleaseBuilds = false
-        abortOnError = false
+        abortOnError = true
+        error += setOf("NewApi", "InlinedApi", "MissingPermission", "WrongConstant")
+        textReport = true
+        textOutput = file("build/reports/lint.txt")
     }
 }
 

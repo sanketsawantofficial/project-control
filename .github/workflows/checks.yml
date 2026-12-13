@@ -38,3 +38,20 @@ jobs:
         with:
           manifest-path: pc/Cargo.toml
           command: check advisories licenses bans sources
+
+  # The stand-in OBS against real OBS 30 on a virtual screen (plan 8.15): every request
+  # the app sends, answered by both. Its own job, since it installs OBS from the internet
+  real-obs:
+    name: Real OBS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Ubuntu's OBS 30 and a virtual screen
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq obs-studio xvfb > /dev/null
+      - run: scripts/real-obs.sh
+      - name: The stand-in answers as real OBS does
+        working-directory: pc
+        env:
+          REAL_OBS_URL: ws://127.0.0.1:4455
+        run: cargo test --locked -p deck-obs --test real_obs -- --nocapture
