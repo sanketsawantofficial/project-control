@@ -51,7 +51,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | after | Make it a key |  |
 | after | Next time |  |
 | after | A note for your next stream. The check before going live shows it. |  |
-| after | Like: charge the phone first |  |
+| after | Charge the phone |  |
 | after | Note for next time |  |
 | after | Keep |  |
 | app | Command palette |  |
