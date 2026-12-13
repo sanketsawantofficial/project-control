@@ -73,6 +73,16 @@ class MainActivity : ComponentActivity() {
         runCatching { startActivity(android.content.Intent.createChooser(send, null)) }
     }
 
+    /**
+     * USB tethering (plan 6.91): the phone's own switch that makes a small network over the
+     * cable. Opens its settings screen, or the network settings when this phone has none.
+     */
+    private fun openTethering() {
+        val tether = android.content.Intent().setClassName("com.android.settings", "com.android.settings.TetherSettings")
+        val network = android.content.Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS)
+        runCatching { startActivity(tether) }.onFailure { runCatching { startActivity(network) } }
+    }
+
     private fun openWhatsNew() {
         updateSeen()
         val page = android.net.Uri.parse(BuildConfig.WEBSITE + "/#new")
@@ -296,6 +306,7 @@ class MainActivity : ComponentActivity() {
                 "Scan the QR code", ::scan,
                 "Pair without the camera", phone::lookForPcs,
                 "Skip for now", phone::skipPairing,
+                link = "No Wi-Fi? Use a USB cable: turn on USB tethering", onLink = ::openTethering,
             )
             Screen.Sample -> SampleScreen(name, phone::backToPairing)
             Screen.Looking -> PairScreen(name, "Looking for your PC…", app("On the same Wi-Fi, with {app} open."), null, {})
@@ -304,6 +315,7 @@ class MainActivity : ComponentActivity() {
                     name, "No PC found",
                     app("Check the PC is on, {app} is open, and both are on the same Wi-Fi. Some routers hide devices from each other: then scan the QR code."),
                     "Look again", phone::lookForPcs, "Scan the QR code", ::scan,
+                    link = "No Wi-Fi? Use a USB cable: turn on USB tethering", onLink = ::openTethering,
                 )
             } else {
                 ChoiceScreen(name, "Which PC is yours?", screen.pcs.map { it.name }) { index -> phone.pairWith(screen.pcs[index]) }

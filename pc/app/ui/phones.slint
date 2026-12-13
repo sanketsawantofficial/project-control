@@ -506,6 +506,11 @@ component PairPanel inherits Rectangle {
             Label { text: "2. Windows asked to allow " + root.app-name + "? Choose Allow. Missed it: Windows Security › Firewall & network protection › Allow an app through firewall › tick " + root.app-name + " for Private."; wrap: word-wrap; }
             Label { text: "3. The Wi-Fi set to Private: Windows Settings › Network & internet › Wi-Fi › your Wi-Fi's name › Private network."; wrap: word-wrap; }
             Label { text: "4. Still nothing: some routers keep devices apart. Restart the router, or ask it to let devices see each other."; wrap: word-wrap; }
+            // No Wi-Fi at all (plan 6.91): the phone's own USB tethering, no driver, no debugging
+            LabelStrong { text: "No Wi-Fi? Use a USB cable"; }
+            Label { text: "1. Plug the phone into this PC with a data cable."; wrap: word-wrap; }
+            Label { text: "2. On the phone, turn on USB tethering: Settings › Network › Hotspot and tethering. The phone app's pair screen has a button for it."; wrap: word-wrap; }
+            Label { text: "3. Close this and choose Add a phone again, so the code lists the cable first, then scan it."; wrap: word-wrap; }
         }
         Rectangle {
             height: 1px;

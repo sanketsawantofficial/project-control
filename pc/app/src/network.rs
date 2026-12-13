@@ -5,23 +5,39 @@ use std::net::{IpAddr, Ipv4Addr, UdpSocket};
 /// This PC's addresses that a phone on the same home network can reach: private IPv4
 /// only, the one the PC itself sends by first. Nothing is sent to find it.
 pub fn home_addresses() -> Vec<String> {
-    let mut found: Vec<Ipv4Addr> = if_addrs::get_if_addrs()
+    let found: Vec<(String, Ipv4Addr)> = if_addrs::get_if_addrs()
         .unwrap_or_default()
         .into_iter()
         .filter(|interface| !interface.is_loopback())
         .filter_map(|interface| match interface.ip() {
-            IpAddr::V4(ip) if ip.is_private() => Some(ip),
+            IpAddr::V4(ip) if ip.is_private() => Some((interface.name, ip)),
             _ => None,
         })
         .collect();
-    found.dedup();
-    if let Some(first) = outgoing_address() {
-        if let Some(at) = found.iter().position(|ip| *ip == first) {
-            found.remove(at);
-            found.insert(0, first);
+    in_order(found, outgoing_address())
+}
+
+/// The order the QR code lists them (plan 6.91): a phone's USB tethering cable first (it
+/// only exists while the phone is plugged in with tethering on, and it's the direct
+/// way), then the one the PC sends by, then the rest. The phone tries every one.
+pub fn in_order(found: Vec<(String, Ipv4Addr)>, outgoing: Option<Ipv4Addr>) -> Vec<String> {
+    let mut list: Vec<(bool, bool, Ipv4Addr)> = Vec::new();
+    for (name, ip) in found {
+        if list.iter().any(|(_, _, seen)| *seen == ip) {
+            continue;
         }
+        list.push((is_cable(&name, ip), Some(ip) == outgoing, ip));
     }
-    found.iter().map(Ipv4Addr::to_string).collect()
+    // Stable: the cable first, then the way out, each keeping the order found
+    list.sort_by_key(|(cable, out, _)| (!cable, !out));
+    list.iter().map(|(_, _, ip)| ip.to_string()).collect()
+}
+
+/// A phone's USB tethering network: Windows names it a Remote NDIS adapter, and Android
+/// gives it 192.168.42.x unless it picks its own.
+pub fn is_cable(name: &str, ip: Ipv4Addr) -> bool {
+    let name = name.to_lowercase();
+    name.contains("ndis") || name.contains("usb") || ip.octets()[..3] == [192, 168, 42]
 }
 
 /// The address this PC would send from: "connecting" a UDP socket only picks the
