@@ -2901,6 +2901,9 @@ export component DeckScreen inherits Rectangle {
                 spacing: Theme.space-5;
                 VerticalLayout {
                     horizontal-stretch: 1;
+                    // On a laptop-sized window the key panel lies over the page: the keys
+                    // and their help line stay to its left, so none hides under it (plan 6.100)
+                    max-width: root.dock-open ? max(240px, root.width - root.dock-width - Theme.margin(root.width) - Theme.space-5) : 100000px;
                     alignment: start;
                     spacing: Theme.space-3;
                     if root.model.keys.length == 0 && !root.model.editing: Text {
@@ -3078,6 +3081,8 @@ export component DeckScreen inherits Rectangle {
             // The phone's bar (plan 6.2), drawn as the phone shows it: the mic, your pins, and
             // Panic filling the rest. The pencil on Panic opens what Panic does.
             if !root.asking-deck && root.model.extra == "" && root.model.editing: Card {
+                // Left of the key panel, like the keys (plan 6.100)
+                max-width: root.dock-open ? max(240px, root.width - root.dock-width - Theme.margin(root.width) - Theme.space-5) : 100000px;
                 VerticalLayout {
                     spacing: Theme.gap-row;
                     Heading {
