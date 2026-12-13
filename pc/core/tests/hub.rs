@@ -251,7 +251,8 @@ async fn a_new_phone_gets_the_deck_and_the_state() {
             Outgoing::All(_)
             | Outgoing::Settings(_)
             | Outgoing::Recap(_)
-            | Outgoing::Pressed(..) => {
+            | Outgoing::Pressed(..)
+            | Outgoing::PanicTook(_) => {
                 panic!("a welcome is for one phone")
             }
         })
@@ -479,6 +480,16 @@ async fn panic_and_undo_from_the_phone() {
     let (ack, sent) = r.ask(json!({"type": "panic"})).await;
     assert_eq!(ack["toast"], "Hidden. Tap Undo to bring it back.");
     assert!(r.fake.world().muted[MIC]);
+    // Timed for the test report, once OBS confirmed it all (plan 8.14)
+    let timed: Vec<u32> = sent
+        .iter()
+        .filter_map(|m| match m {
+            Outgoing::PanicTook(ms) => Some(*ms),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(timed.len(), 1, "one Panic, one time");
+    assert!(timed[0] < 5_000, "{timed:?}");
     assert_eq!(broadcasts(&sent, "state").last().unwrap()["canUndo"], true);
     let (ack, _) = r.ask(json!({"type": "undo"})).await;
     assert_eq!(ack["toast"], "Back as it was");
@@ -1119,7 +1130,10 @@ fn messages(out: &mut mpsc::UnboundedReceiver<Outgoing>) -> Vec<Value> {
     while let Ok(message) = out.try_recv() {
         match message {
             Outgoing::All(value) | Outgoing::To(_, value) => all.push(value),
-            Outgoing::Settings(_) | Outgoing::Recap(_) | Outgoing::Pressed(..) => {}
+            Outgoing::Settings(_)
+            | Outgoing::Recap(_)
+            | Outgoing::Pressed(..)
+            | Outgoing::PanicTook(_) => {}
         }
     }
     all

@@ -119,6 +119,7 @@ fn home_model(home: &HomeWords) -> HomeModel {
                     name: phone.name.as_str().into(),
                     connected: phone.connected,
                     seen: phone.seen.as_str().into(),
+                    low: phone.low,
                 })
                 .collect(),
         ),
@@ -1153,6 +1154,17 @@ fn settings_model(view: &View) -> SettingsModel {
         mini_see_through: settings.mini_see_through,
         suggestions: !settings.suggestions_off,
         counted: words::counted(&view.usage).into(),
+        report_on: settings.test_report,
+        report_rows: model(
+            view.report
+                .rows()
+                .into_iter()
+                .map(|(label, value)| ReportRow {
+                    label: label.into(),
+                    value: value.into(),
+                })
+                .collect(),
+        ),
         mic_light: crate::mic_light::words_for(&crate::mic_light::SHOW_WORDS, &settings.mic_light)
             .into(),
         mic_light_at: crate::mic_light::words_for(
@@ -2502,6 +2514,17 @@ fn connect_settings(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     window.on_forget_counts(move || doing.forget_counts());
+    let doing = engine.clone();
+    window.on_set_test_report(move |on| {
+        change_setting(&doing, |s| {
+            s.test_report = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_copy_report(move || doing.copy_report());
+    let doing = engine.clone();
+    window.on_clear_report(move || doing.clear_report());
     let doing = engine.clone();
     window.on_favourites_move(move || doing.move_favourites());
     let doing = engine.clone();

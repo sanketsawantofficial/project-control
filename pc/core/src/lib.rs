@@ -18,6 +18,7 @@ pub mod plan;
 pub mod ppm;
 pub mod precheck;
 pub mod recap;
+pub mod report;
 pub mod routines;
 pub mod runner;
 pub mod share;

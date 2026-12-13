@@ -1448,6 +1448,9 @@ export component AppWindow inherits Window {
     callback set-mini-see-through(bool);
     callback set-suggestions(bool);
     callback forget-counts();
+    callback set-test-report(bool);
+    callback copy-report();
+    callback clear-report();
     callback set-mic-light-at(string);
     callback set-on-close(string);
     // Closing the window asks first (module 69)
@@ -2032,6 +2035,9 @@ export component AppWindow inherits Window {
                 set-mini-see-through(on) => { root.set-mini-see-through(on); }
                 set-suggestions(on) => { root.set-suggestions(on); }
                 forget-counts => { root.forget-counts(); }
+                set-test-report(on) => { root.set-test-report(on); }
+                copy-report => { root.copy-report(); }
+                clear-report => { root.clear-report(); }
                 set-mic-light-at(words) => { root.set-mic-light-at(words); }
                 set-on-close(value) => { root.set-on-close(value); }
                 set-countdown(words) => { root.set-countdown(words); }

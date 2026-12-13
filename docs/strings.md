@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-647 on the PC, 313 on the phone (each with its Hindi), 0 flagged.
+654 on the PC, 313 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -259,6 +259,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Scenes in order, with the moments marked above them |  |
 | home | Live ·  |  |
 | home | SENT |  |
+| home | Full ring: every frame sent, every frame drawn, OBS using all the CPU. |  |
 | home | Mic |  |
 | home | Turn on |  |
 | home | Phones |  |
@@ -528,6 +529,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | What happened list |  |
 | settings | On the Home page. Kept in a file on this PC only |  |
 | settings | Your settings |  |
+| settings | Test report |  |
+| settings | Time taps and Panic |  |
+| settings | For the speed tests in try-the-app. Off unless you turn it on |  |
+| settings | Paste it into RESULTS.md, or send it to Claude |  |
+| settings | Start again |  |
+| settings | Copy report |  |
 | settings | About |  |
 | settings | What this app promises, and what it's made with |  |
 | settings | Open About |  |

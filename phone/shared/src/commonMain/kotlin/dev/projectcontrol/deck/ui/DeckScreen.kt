@@ -3,6 +3,8 @@
 // (never colour alone), and a key that ends a stream must be held (CLAUDE.md).
 package dev.projectcontrol.deck.ui
 
+import androidx.compose.ui.platform.testTag
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -49,6 +51,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +59,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.offset
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Brush
@@ -72,6 +78,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -559,13 +567,6 @@ fun DeckScreen(
             }
         }
         if (!side && hasRow) tabStrip(Modifier.padding(vertical = Space.x2))
-        if (showLevels) Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState())) {
-            BasicText(t("Each step of the dial"), modifier = Modifier.padding(top = Space.x2, bottom = Space.x1), style = TextRole.label)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-                DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
-            }
-            for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
-        }
         val hasShift = page?.keys.orEmpty().any { it.shift != null }
         if (!hasShift) shiftOn = false
         if (hasShift && !showSounds) {
@@ -573,16 +574,6 @@ fun DeckScreen(
                 Chip("Shift", shiftOn) { shiftOn = !shiftOn }
                 if (shiftOn) BasicText(t("The next tap runs a key's Shift job"), style = TextRole.label)
             }
-        }
-        for ((kind, words) in alerts) {
-            AlertBanner(
-                words,
-                onMeantIt = if (kind == "mic_guard") onMeantIt else null,
-                onUnmute = if (kind == "mic_guard") onGuardUnmute else null,
-                onPause = onGuardPause,
-                onMicSettings = if (kind == "silent_mic") onMicSettings else null,
-                meter = options.liveLevels,
-            )
         }
         val pausedUntil = (state?.get("guardPausedUntil") as? JsonPrimitive)?.longOrNull?.let(clockAt)
         if (pausedUntil != null) {
@@ -625,6 +616,14 @@ fun DeckScreen(
                 onDragEnd = { goToTab(turnPage(tabHere, swipeTabs.size, moved / density)) },
             ) { _, amount -> moved += amount }
         } else Modifier
+        // The page, with Mic Guard's warnings and Levels laid over its top (plan 5.20): they
+        // never push the keys down, so a tap aimed at a key can't land on another, and the
+        // bottom row never leaves the screen. The bar below is never covered
+        val covered = alerts.isNotEmpty() || showLevels
+        var coverBottom by remember { mutableStateOf(0f) }
+        Box(Modifier.weight(1f).testTag("deck-area")) {
+        CompositionLocalProvider(LocalCoverBottom provides if (covered) coverBottom else 0f) {
+        Column(Modifier.fillMaxSize()) {
         if (focusHere) {
             FocusPage(
                 focus, clock, focusAsk, onFocus, onFocusBreak,
@@ -712,6 +711,40 @@ fun DeckScreen(
                     Icon("lock", Midnight.text, 32.dp)
                     BasicText(unlockWords, style = TextRole.bodyL)
                 }
+            }
+        }
+        }
+        }
+        }
+        // Over the keys: what it covers takes no tap, TalkBack skips the keys under it, and
+        // they stay where they are
+        if (covered) Column(
+            Modifier.fillMaxWidth().align(Alignment.TopCenter).testTag("deck-cover")
+                .onGloballyPositioned { coverBottom = it.boundsInRoot().bottom }
+                // TalkBack reads the warning before the keys left in sight
+                .semantics { isTraversalGroup = true; traversalIndex = -1f }
+                .pointerInput(Unit) { detectTapGestures { } },
+        ) {
+            for ((kind, words) in alerts) {
+                AlertBanner(
+                    words,
+                    onMeantIt = if (kind == "mic_guard") onMeantIt else null,
+                    onUnmute = if (kind == "mic_guard") onGuardUnmute else null,
+                    onPause = onGuardPause,
+                    onMicSettings = if (kind == "silent_mic") onMicSettings else null,
+                    meter = options.liveLevels,
+                )
+            }
+            if (showLevels) Column(
+                // As tall as its cards need, up to the whole deck: it scrolls only past that
+                Modifier.fillMaxWidth().weight(1f, fill = false).padding(top = Space.x2).background(Midnight.surface1, Shapes.l)
+                    .verticalScroll(rememberScrollState()).padding(Space.x3),
+            ) {
+                BasicText(t("Each step of the dial"), modifier = Modifier.padding(bottom = Space.x1), style = TextRole.label)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+                    DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
+                }
+                for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
             }
         }
         }
@@ -1722,14 +1755,23 @@ internal fun KeyTile(
         style == "outline" -> Midnight.line2
         else -> Color.Transparent
     }
+    // Under Mic Guard's warning or Levels (plan 5.20): TalkBack skips a key whose middle is
+    // covered, as its tap lands there; a key mostly in sight stays
+    val coverBottom = LocalCoverBottom.current
+    var middle by remember { mutableStateOf(Float.MAX_VALUE) }
+    val hidden = middle < coverBottom
     Box(
         Modifier
             .heightIn(min = height.dp)
             .fillMaxWidth()
+            .onGloballyPositioned { middle = it.positionInRoot().y + it.size.height / 2f }
             .graphicsLayer { scaleX = dip; scaleY = dip }
             .background(fill, shape)
             .border(if (tone == Tone.Live) 2.dp else 1.dp, frame, shape)
-            .semantics { contentDescription = listOf(key.label, said, slotSaid).filter { it.isNotEmpty() }.joinToString(", ") }
+            .then(
+                if (hidden) Modifier.clearAndSetSemantics {}
+                else Modifier.semantics { contentDescription = listOf(key.label, said, slotSaid).filter { it.isNotEmpty() }.joinToString(", ") },
+            )
             .then(press)
             .padding(if (height < 96) 6.dp else 10.dp),
     ) {
@@ -1804,6 +1846,10 @@ class GuardNow(val app: String? = null, val db: Float? = null, val onQuiet: () -
 
 // Not static: only the alert redraws as the level moves, never the whole deck
 val LocalGuardNow = compositionLocalOf { GuardNow() }
+
+/** Where Mic Guard's warning or Levels ends over the deck, in the window's pixels (0: nothing
+ *  covers it). A key above it is hidden from TalkBack, as it takes no tap (plan 5.20). */
+val LocalCoverBottom = compositionLocalOf { 0f }
 
 /** The app's name, version and maker, from product.toml through the Android build (plan 6.82). */
 data class AboutApp(

@@ -241,19 +241,19 @@ class PhoneShots {
             "Meetings",
             listOf(
                 listOf("Mute", "mic", "app.keys", "purple"), listOf("Camera", "camera", "app.keys", "indigo"),
-                listOf("Raise hand", "hand", "app.keys", "teal"), listOf("Share screen", "screen", "app.keys", ""),
-                listOf("Leave call", "door", "app.keys", "orange"), listOf("Busy sign", "sign", "sign.set", ""),
-                listOf("Push to talk", "mic", "mic.push_to_talk", ""), listOf("Notes", "app", "app", "sand"),
+                listOf("Raise hand", "hand", "app.keys", "teal"), listOf("Share screen", "present", "app.keys", ""),
+                listOf("Leave call", "leave", "app.keys", "orange"), listOf("Busy sign", "sign", "sign.set", ""),
+                listOf("Push to talk", "mic", "mic.push_to_talk", ""), listOf("Notes", "note", "app", "sand"),
             ),
         )
         shoot("phone-meetings") { DeckScreen(meetings, noObs, onPress = {}, onPanic = {}) }
         val work = deckOf(
             "Work",
             listOf(
-                listOf("Snap left", "window", "window.left", ""), listOf("Snap right", "window", "window.right", ""),
-                listOf("Next desktop", "screen", "window.desktop", ""), listOf("Play / pause", "play", "media.play", "teal"),
-                listOf("Email sign-off", "type", "type.text", "purple"), listOf("Lock PC", "lock", "lock", "orange"),
-                listOf("Calculator", "app", "app", ""), listOf("Volume up", "volume", "media.volume_up", ""),
+                listOf("Snap left", "snapLeft", "window.left", ""), listOf("Snap right", "snapRight", "window.right", ""),
+                listOf("Next desktop", "desktop", "window.desktop", ""), listOf("Play / pause", "play", "media.play", "teal"),
+                listOf("Email sign-off", "text", "type.text", "purple"), listOf("Lock PC", "lock", "lock", "orange"),
+                listOf("Calculator", "calculator", "app", ""), listOf("Volume up", "volumeUp", "media.volume_up", ""),
             ),
         )
         shoot("phone-work") { DeckScreen(work, noObs, onPress = {}, onPanic = {}) }
@@ -261,7 +261,7 @@ class PhoneShots {
             "Vertical",
             listOf(
                 listOf("V: Gameplay", "vertical", "vertical.scene", "purple"), listOf("V: Just chatting", "vertical", "vertical.scene", ""),
-                listOf("V: Go live", "live", "vertical.stream.start", ""), listOf("V: Save clip", "clip", "vertical.replay.save", "teal"),
+                listOf("V: Go live", "stream", "vertical.stream.start", ""), listOf("V: Save clip", "scissors", "vertical.replay.save", "teal"),
                 listOf("V: Record", "record", "vertical.record.toggle", ""), listOf("Gameplay", "scene", "scene", ""),
             ),
             extra = ""","needsObs": true""",
@@ -295,11 +295,14 @@ class PhoneShots {
         shoot("small-guard", high = 640) {
             DeckScreen(deck, live, onPress = {}, onPanic = {}, alerts = mapOf("mic_guard" to "You're talking, but your mic is muted"))
         }
-        // Fewer pop-ups (plan 5.5): a note in the top line, a key that worked says Done
+        // Fewer pop-ups (plan 5.5): the key that failed says so, and the note in the top line why
         shoot("small-note", high = 640) {
-            DeckScreen(deck, live, onPress = {}, onPanic = {}, toast = "OBS said no: the replay buffer is off", keyWords = mapOf("k5" to "Done"))
+            DeckScreen(deck, live, onPress = {}, onPanic = {}, toast = "OBS said no: the replay buffer is off", keyWords = mapOf("k5" to "Didn't work"))
         }
-        shoot("small-big-text", high = 640) { DeckScreen(deck, live, onPress = {}, onPanic = {}, textSize = 200) }
+        // 200% text as Android gives it, the way EverySizeTest checks it
+        shoot("small-big-text", high = 640) {
+            dev.projectcontrol.deck.ui.AtTextSize(200) { DeckScreen(deck, live, onPress = {}, onPanic = {}, textSize = 200) }
+        }
         // The dock with two tools (plan 5.8), and on its side with the rail on the left
         val withTools = dev.projectcontrol.deck.ui.PhoneOptions(dockTools = listOf("sounds", "levels"))
         shoot("small-dock", high = 640) { DeckScreen(deck, live, onPress = {}, onPanic = {}, sounds = sounds, options = withTools) }

@@ -4,7 +4,7 @@
 // colours, and a licence row for every package.
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { describe, test } from "node:test";
 import { text as vectorsText, vectors } from "../scripts/link-vectors.mjs";
 import { read, tableRows, tomlTables } from "./lib.mjs";
@@ -158,4 +158,11 @@ test("the phone's own look is the PC's AMOLED Black", () => {
   );
   const names = { bg: "bg", surface1: "surface_1", surface2: "surface_2", surface3: "surface_3", line2: "line_2", text: "text", text2: "text_2", text3: "text_3" };
   for (const [kt, rs] of Object.entries(names)) assert.equal(kotlin[kt], rust(rs), `${kt}`);
+});
+
+test("the PC's pictures live in docs only: pc/app/shots stays empty (plan 8.19)", () => {
+  const folder = new URL("../pc/app/shots/", import.meta.url);
+  const pictures = existsSync(folder) ? readdirSync(folder).filter((name) => /\.(png|jpe?g)$/i.test(name)) : [];
+  assert.deepEqual(pictures, [], "old pictures in pc/app/shots: npm run pc-shots writes to docs/design/pc");
+  assert.match(read("pc", "app", "examples", "shots.rs"), /Say where the pictures go/, "the picture tool asks for its folder");
 });
