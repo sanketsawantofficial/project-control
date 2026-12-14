@@ -6,14 +6,14 @@ Everything the owner asked for, once each, in the order we build it. Every item 
 
 The one list of what's being worked on (owner, 14 Dec: "All possible things do it our project"). One thing at a time, from the top of Now. A new wish goes into the Inbox and to Later until the owner moves it. Rows are numbered in the phases below; this list only orders them.
 
-**Now** (in this order; done 14 Dec: 10.1 beta channel, 10.2 updates in the app, 10.3 error reports on the PC, 10.4 backup before an update, 10.6 release checklist)
+**Now** (in this order; done 14 Dec: 10.1 beta channel, 10.2 updates in the app, 10.3 error reports on the PC, 10.4 backup before an update, 10.6 release checklist; and from Next, 10.9 labels and 10.12 known issues)
 
 1. Finish the production plan below: 8.23 and 8.24 (first key press and the phone's first run, in the walk), 8.25 when the owner sends the friend's-PC list.
 2. 8.27 Release 1.0.0-beta.1 to the download site, when the owner says go.
 
 **Next**
 
-10.5 feedback form; 10.9 issue labels and templates; 10.12 known issues list; 10.13 performance limits checked on every build; 10.14 security basics; 10.15 design rules in one place.
+10.5 feedback form; 10.13 performance limits checked on every build; 10.14 security basics; 10.15 design rules in one place.
 
 **Later**
 
@@ -438,13 +438,13 @@ The 16 practices most production apps follow; the owner asked for all of them (1
 | 10.3 | **Error reports, opt-in:** a crash is written to a file on the PC (or phone); the next start offers to copy a report with the logs, names hidden, to send yourself. Nothing leaves the device by itself | Done on the PC (14 Dec); phone with 10.5 |
 | 10.4 | **Settings kept safe across updates:** before a new version changes the deck file, a backup of the old one is kept and named after the version | Done (14 Dec): the deck file copied as it is the first time a new version starts, listed in Settings as Before version X |
 | 10.5 | **Feedback form:** one Report a problem page on the website and in both apps, with the same template | To do |
-| 10.6 | **Release checklist:** the same steps every release (docs/release-checklist.md), the automatic ones checked by GitHub | To do |
+| 10.6 | **Release checklist:** the same steps every release (docs/release-checklist.md), the automatic ones checked by GitHub | Done (14 Dec) |
 | 10.7 | **Protected main (the owner's):** on GitHub, Settings › Branches › Add rule › `main`: require a pull request and the checks Checks, Apps and Version check to pass. GitHub refused this setting from the cloud before, so it is the owner's | Waits: owner |
 | 10.8 | **Help pages:** a short FAQ and first steps on the website, and a privacy policy in plain words | To do |
-| 10.9 | **Issue tracker:** bug, feature and polish labels and two issue templates on GitHub, so bugs and ideas go there, not into chat | To do |
+| 10.9 | **Issue tracker:** bug, feature and polish labels and two issue templates on GitHub, so bugs and ideas go there, not into chat | Done (14 Dec): labels bug, enhancement, polish and known issue; the problem form links the known issues and takes the error report |
 | 10.10 | **The weekly look (the owner's):** once a week, read Now, move anything from Later that should come next, and nothing else | Waits: owner |
 | 10.11 | **A fixed release rhythm:** for example one beta every two weeks, once testers are using it | To do |
-| 10.12 | **Known issues:** a list beside the changelog and on the website, so testers don't report the same thing twice | To do |
+| 10.12 | **Known issues:** a list beside the changelog and on the website, so testers don't report the same thing twice | Done (14 Dec): docs/known-issues.md, shown at the top of the website's What's new |
 | 10.13 | **Performance limits:** start time, memory and download size checked on every build, failing over a set limit | To do: download size already checked (8.13) |
 | 10.14 | **Security basics:** pairing only on the home network, libraries checked weekly for known holes | Done in part: both already hold (5.24, 8.18); listed here to keep them |
 | 10.15 | **Design rules:** one style guide for buttons, colours and words, so both apps feel like one product | Done in part: the style guide and strings.md exist; to be put in one place |

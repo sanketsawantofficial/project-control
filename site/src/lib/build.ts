@@ -30,6 +30,8 @@ export const build = data as {
   files: { setup: Download; apk: Download };
   /** The newest versions from docs/changelog.md; whats-new.html has them all */
   changes: Version[];
+  /** Known issues (docs/known-issues.md), in plain words */
+  known: string[];
   apkQr: string;
 };
 

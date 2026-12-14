@@ -33,6 +33,13 @@ import Changes from "../components/Changes.astro";
 </header>
 
 <main class="wrap whats-new">
+  {build.known.length > 0 && (
+    <section class="change known" id="known-issues">
+      <h2 class="change-head"><span class="ver">Known issues</span></h2>
+      <p class="muted">Problems we know about and are working on, so there's no need to report them again.</p>
+      <ul>{build.known.map((point) => <li>{point}</li>)}</ul>
+    </section>
+  )}
   <Changes versions={versions as Version[]} level={2} />
 </main>
 

@@ -316,6 +316,9 @@ h3 { margin: 0 0 var(--space-2); font-size: 19px; letter-spacing: -.01em; }
 .change-group ul { margin: 0; padding-left: 1.2em; }
 .change-group li { margin: 2px 0; color: var(--text); }
 .whats-new { max-width: 760px; padding-bottom: var(--space-6); }
+.known { padding: var(--space-3) var(--space-4); border-radius: var(--radius-m); background: var(--surface-1); border: 1px solid var(--line); margin-bottom: var(--space-4); }
+.known ul { margin: var(--space-2) 0 0; padding-left: 1.2em; }
+.known li { margin: 2px 0; }
 .faq { display: grid; gap: 10px; max-width: 820px; }
 details { border-radius: var(--radius-m); background: var(--surface-1); border: 1px solid var(--line); transition: border-color .2s ease; }
 details[open] { border-color: var(--link); }

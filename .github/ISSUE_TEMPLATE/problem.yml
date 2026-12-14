@@ -8,6 +8,8 @@ body:
     attributes:
       value: |
         Thanks for telling us. A few lines are enough. Please leave out passwords, stream keys and anything private: this page is public.
+
+        Already on the [known issues](https://github.com/sanketsawantofficial/project-control/blob/main/docs/known-issues.md) list? Then there's no need to report it again.
   - type: textarea
     id: did
     attributes:
@@ -38,3 +40,9 @@ body:
     attributes:
       label: Version
       description: In the PC app it is under Settings › About. Leave it empty if you can't find it.
+  - type: textarea
+    id: report
+    attributes:
+      label: Error report
+      description: If the app offered a report after something went wrong, paste it here. Phone names are already hidden.
+      render: text
