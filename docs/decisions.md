@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 14 December 2026: the production plan goes first (production-plan.md)
+
+After setting the apps up on a friend's PC, the owner judged them not ready even for beta. The bar is now a production app like Elgato's Stream Deck app or Touch Portal. Testing, fixing, the rule that normal mode changes nothing, and the production bar go together, one area at a time, starting with install and first run on a clean PC and phone; then the gap list against other deck apps, shown to the owner before anything new is built; then a release build. The owner's test sittings, the release key and the signed installer stay theirs.
+
 ## 13 December 2026: an old pairing secret is sealed, not dropped (plan 5.24)
 
 The quality plan said old plain secrets would not be moved over, since 8.8's new signing key removes every install once anyway. 8.8 waits for the owner, so 0.75.0 would have made every phone pair again for nothing. Instead the first open seals the old secret in the Android Keystore and removes the plain copy: no new pairing, and nothing is ever stored plain again.

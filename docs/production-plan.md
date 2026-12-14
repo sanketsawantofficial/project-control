@@ -1,0 +1,71 @@
+# The production plan (14 December 2026)
+
+The owner set the apps up on a friend's PC on 13 December, and a lot of basic setup and everyday use broke. The owner's verdict (14 December): not ready even for beta. The bar from now on is a production app of the standard people know from Elgato's Stream Deck app and Touch Portal: clear states, nothing changed by accident, predictable behaviour, plain error messages, and a first run that a non-technical person gets through alone.
+
+This plan goes ahead of everything else in [plan.md](plan.md), including the rest of the quality plan's stages and the night list. The owner's own steps stay as they were: the release key (8.8), the three test sittings (stage B of [quality-plan.md](quality-plan.md)) and the signed installer (a stage 3 wait in [production.md](production.md)).
+
+## The order
+
+The owner asked (14 December) for testing, fixing and these rules to go **together, one area at a time**, not all testing first and fixes later. Each area below gets one pass that does four things before the next area starts:
+
+1. **Test** it the way a person uses it: the walks, the stand-ins, every button.
+2. **Fix** what fails, each fix with its own test.
+3. **Normal mode changes nothing:** keys, decks, pages, sounds, routines and settings change only in an edit mode or a settings form opened on purpose; normal mode only runs things.
+4. **Lift it to the production bar** above.
+
+| Step | Area | Rows |
+|---|---|---|
+| 1 | Install, first start, one copy, updating, start with Windows, uninstall | 8.20, 8.21, 8.22 |
+| 2 | First key press: pairing a phone, connecting OBS, close and reopen | 8.23, 8.24, 8.25 |
+| 3 | The PC deck: keys, pages, Edit deck, the key editor | 6.102, 8.26 |
+| 4 | The phone deck: keys, pages, dials, the dock, its edit mode | 5.28 |
+| 5 | Other apps: vMix, Streamlabs, Elgato lights, Home Assistant, Voicemeeter | 9.10, 9.11 |
+| 6 | Shortcut keys for apps: slides, meetings, editing, Discord, work apps | 6.103 |
+| 7 | Sounds, routines, settings and the OBS panel | rows added as found |
+| 8 | The gap list against other deck apps, shown to the owner; then the owner's picks | 9.12 |
+| 9 | **Release build.** Once every area is done and every GitHub check passes on `develop`, `develop` goes into `main` with the next version and the release build goes up on the download site, the way 0.76.0 did (the owner's yes, 14 December) | 8.27 |
+
+Each area goes into `develop` through pull requests. The owner's stage B sittings and the release key (8.8) stay theirs, unchanged.
+
+## Steps 1 and 2: broken basics
+
+The check for this stage is `walk.yml` (run by hand on GitHub, or by a push to a `test/` branch): `scripts/walk-windows.ps1` installs the Setup file on GitHub's clean Windows computer and walks it through Windows' own accessibility tree, the way Narrator reads it; `scripts/walk-phone.sh` installs the phone app on a clean Android 11 emulator, reads every screen the way TalkBack does, presses every button, turns the phone, makes the text large, switches dark and light, and ends with 3,000 random taps. Each run keeps its pictures and the words on every screen on the `walk-results/pc` and `walk-results/phone` branches.
+
+| No. | What | Found by | State |
+|---|---|---|---|
+| 8.20 | The clean-PC and clean-phone walks (`walk.yml`), run on the downloads people have and on any branch | – | Now |
+| 8.21 | **One copy at a time.** Opening the app again (Start menu, desktop icon, "try without OBS", Windows starting it) brought up a second copy with its own tray icon, which saved over the first copy's settings. Now a second start brings the running copy's window forward and ends | Walk, 0.76.0 | Now |
+| 8.22 | **Updating while the app runs.** Setup stopped (exit code 5) because the running app held its file. Now Setup closes it, and after a quiet update opens it again in the tray. Setup's "Start when Windows starts" and the app's own switch were two separate things, which started two copies at sign-in: now both are the one Windows entry, and uninstalling removes it | Walk, 0.76.0 | Now |
+| 8.23 | **First key press on a clean PC:** the walk goes on from the first start to pairing a phone (the stand-in phone), connecting OBS (fresh OBS with its WebSocket server off, then on with a password), adding a key and pressing it, closing and reopening | – | To do |
+| 8.24 | **The phone's first run against a PC:** the emulator pairs with the PC app running on the same GitHub computer, shows the deck, presses keys, loses and finds the PC again | – | To do |
+| 8.25 | Whatever the owner reports from the friend's PC, each with a walk step that would have caught it | Owner | Waits: the owner's list |
+
+## Normal mode changes nothing (steps 3 and 4)
+
+| No. | What | State |
+|---|---|---|
+| 6.102 | **PC app:** an audit of every page for changes that happen outside Edit deck or a settings form (drags, right-click menus, renames by double-click, delete keys, sliders that save). Each one moves into edit mode or gets an explicit Save; normal mode keeps only running things | To do |
+| 5.28 | **Phone app:** the same audit: long presses, drags, dials and the settings sheet. A key press only ever runs the key; reordering, renaming and pinning only in an edit mode the person turned on | To do |
+
+## Every feature run once, then improved (steps 3 to 7)
+
+| No. | What | State |
+|---|---|---|
+| 8.26 | **Every key action runs:** one test presses all 185 actions through the stand-ins (OBS, the laptop, vMix, Streamlabs, Elgato, Home Assistant), checks each one's words and what it did, and checks every app shortcut is one Windows can press | To do |
+| 6.103 | **Shortcut keys that do the wrong thing.** Google Slides in a browser: "Start the slideshow" pressed F5, which reloads the browser page; Slides needs Ctrl+F5 | Found (14 Dec) |
+| 9.10 | **Other apps' addresses as people type them:** a pasted `http://192.168.1.20:8123/` or Home Assistant's own `homeassistant.local` was refused; only a bare number worked | Found (14 Dec) |
+| 9.11 | **Streamlabs keys say what happened** ("Streamlabs stream starting"), read from Streamlabs, instead of "started or stopped" | Found (14 Dec) |
+| (more) | Each further fault the walks and the sweep find gets a row here | – |
+
+## What other deck apps have that we lack (step 8)
+
+| No. | What | State |
+|---|---|---|
+| 9.12 | The gap list against Elgato's Stream Deck app, Touch Portal, Macro Deck and Loupedeck: each feature, which apps have it, and the effort. Shown to the owner before anything is built | To do |
+| (picks) | The owner's picks, one batch each | Waits: owner |
+
+## What this plan doesn't change
+
+- Testing in the cloud doesn't replace the owner's own laptop and phone. Stage B's sittings remain the proof the scores need.
+- The release key (8.8) and the signed installer stay the owner's steps.
+- Licences, pricing, accounts and store listings stay in stage 6.
