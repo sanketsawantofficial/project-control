@@ -57,6 +57,69 @@ impl Place {
             right - left >= 100 && self.y >= sy && self.y < sy + sh as i32 - 40
         })
     }
+
+    /// The window made to fit one screen (x, y, width, height), at the screen's scale: no
+    /// bigger than the room the taskbar and the title bar leave, and moved in so its right
+    /// and bottom edges show. A screen with less room than `least` gets a maximised window.
+    pub fn fitted(&self, screen: (i32, i32, u32, u32), scale: f32, least: (u32, u32)) -> Place {
+        let (sx, sy, sw, _) = screen;
+        let (room_w, room_h) = room(screen, scale);
+        if room_w < least.0 || room_h < least.1 {
+            return Place {
+                maximised: true,
+                ..*self
+            };
+        }
+        let width = self.width.min(room_w);
+        let height = self.height.min(room_h);
+        let x = self.x.clamp(sx, sx + (sw - width) as i32);
+        let y = self.y.clamp(sy, sy + (room_h - height) as i32);
+        Place {
+            x,
+            y,
+            width,
+            height,
+            maximised: self.maximised,
+        }
+    }
+
+    /// A first start (plan 8.20): the app's own size in the middle of the screen, fitted to
+    /// it, so a small laptop screen shows the whole window and its buttons
+    pub fn first(
+        screen: (i32, i32, u32, u32),
+        scale: f32,
+        want: (u32, u32),
+        least: (u32, u32),
+    ) -> Place {
+        let (sx, sy, _, _) = screen;
+        let (room_w, room_h) = room(screen, scale);
+        let width = want.0.min(room_w);
+        let height = want.1.min(room_h);
+        Place {
+            x: sx + (room_w - width) as i32 / 2 + (SIDES * scale) as i32 / 2,
+            y: sy + (room_h - height) as i32 / 2,
+            width,
+            height,
+            maximised: false,
+        }
+        .fitted(screen, scale, least)
+    }
+}
+
+/// The taskbar's height and the title bar's, in the screen's own pixels at 100 %
+const TASKBAR: f32 = 48.0;
+const TITLE: f32 = 32.0;
+/// A little air at the screen's sides for the window's border
+const SIDES: f32 = 16.0;
+
+/// The inside a window can have on a screen: its width less the borders, its height less
+/// the taskbar and the title bar
+fn room(screen: (i32, i32, u32, u32), scale: f32) -> (u32, u32) {
+    let (_, _, sw, sh) = screen;
+    (
+        sw.saturating_sub((SIDES * scale) as u32),
+        sh.saturating_sub(((TASKBAR + TITLE) * scale) as u32),
+    )
 }
 
 pub fn load(folder: &Path) -> Option<Place> {

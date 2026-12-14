@@ -2,7 +2,7 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the production plan below, step 1 (owner, 14 Dec). Stage B of the quality plan (your three test sittings and the release key) stays yours whenever you are ready; the rest of the quality plan and the night list wait until the production plan is done.
+**Now:** the production plan below, steps 2 to 7 (owner, 14 Dec); step 1 is done. Stage B of the quality plan (your three test sittings and the release key) stays yours whenever you are ready; the rest of the quality plan and the night list wait until the production plan is done.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -14,7 +14,7 @@ The owner's verdict after setting the apps up on a friend's PC (13 Dec): not rea
 
 | Step | Area | Rows | State |
 | --- | --- | --- | --- |
-| 1 | Install, first start, one copy, updating, start with Windows, uninstall | 8.20, 8.21, 8.22 | Now |
+| 1 | Install, first start, one copy, updating, start with Windows, uninstall | 8.20, 8.21, 8.22 | Done |
 | 2 | First key press: pairing, connecting OBS, close and reopen | 8.23, 8.24, 8.25 | To do |
 | 3 | The PC deck: keys, pages, Edit deck, the key editor | 6.102, 8.26 | To do |
 | 4 | The phone deck: keys, pages, dials, the dock, its edit mode | 5.28 | To do |
@@ -386,9 +386,9 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.17 | **Android Lint in the checks** (quality plan), crashes on Android 6 to 9 as errors | Done (13 Dec): GitHub's phone check runs Lint on the release build and prints its report; a call Android 6 to 9 lacks (NewApi, InlinedApi), a missing permission or a wrong constant stops the check. Its first run found the five Quick Settings tiles marked for Android 7 only by a comment: now marked so Lint knows Android 6 never starts them. 36 warnings left for later, none a crash |
 | 8.18 | **cargo-deny** (quality plan): licences in npm run check, security list on GitHub | Done (13 Dec): pc/deny.toml allows only licences without GPL or LGPL (Slint under its royalty-free licence); npm run check runs the licence check (skipped with a note where cargo-deny isn't installed), and GitHub's Checks run the security list too, on pull requests into main and once a week. First run found three holes in serde_json and six pulled library versions: all updated. chrono is marked unmaintained, but Slint needs it, so it is noted and allowed |
 | 8.19 | **Docs and pictures match the code** (quality plan) | Done (0.75.0): feature-map's six rows, status's billing line, the night list's states; RESULTS.md tests 2 and 3 for the rebuilt apps (with 8.14); architecture.md's noise test with the mic muted in OBS; the widget and USB steps were already in try-the-app (63, 176), 0.75.0's steps added; the phone's pictures use real icons and Android's 200% text; the "Done" next to "OBS said no" picture now says Didn't work; pc/app/shots deleted and the picture tool asks for its folder. Tests catch each |
-| 8.20 | **Clean-PC and clean-phone walks** (production plan, owner 14 Dec): `walk.yml` installs the download on GitHub's clean Windows computer and an Android emulator and uses them as a person would, with pictures | Now |
-| 8.21 | **One copy at a time** (found 14 Dec by the walk on 0.76.0): opening the app again started a second copy | To do |
-| 8.22 | **Updating while the app runs** (found 14 Dec): Setup failed with the app open; Setup's and the app's own start-with-Windows started two copies | To do |
+| 8.20 | **Clean-PC and clean-phone walks** (production plan, owner 14 Dec): `walk.yml` installs the download on GitHub's clean Windows computer and an Android emulator and uses them as a person would, with pictures. Also found: the first start's window was bigger than a 1024 × 768 screen; now it fits | Done |
+| 8.21 | **One copy at a time** (found 14 Dec by the walk on 0.76.0): opening the app again started a second copy; now a second start brings the first copy forward | Done |
+| 8.22 | **Updating while the app runs** (found 14 Dec): Setup failed with the app open; Setup's and the app's own start-with-Windows started two copies; now Setup closes and reopens it, and one Windows entry | Done |
 | 8.23 | **First key press on a clean PC:** pairing, OBS with its server off then on, a key added and pressed, close and reopen, in the walk | To do |
 | 8.24 | **The phone's first run against a PC** in the walk: pair, deck, keys, lose and find the PC | To do |
 | 8.25 | **What broke on the friend's PC** (owner, 13 Dec), each with a walk step | Waits: the owner's list |

@@ -318,37 +318,72 @@ fn main() -> Result<(), slint::PlatformError> {
 }
 
 /// The window opens where it was (plan 6.85): size and maximised before it shows, the place
-/// once Windows can say which screens there are, and only when one of them still holds it
+/// once Windows can say which screens there are, and only when one of them still holds it.
+/// A first start, or a kept window bigger than the screen, is fitted to it (plan 8.20).
 fn restore_place(window: &ui::AppWindow, folder: &std::path::Path) {
-    let Some(place) = deck_app::place::load(folder) else {
-        return;
-    };
-    window
-        .window()
-        .set_size(slint::PhysicalSize::new(place.width, place.height));
+    let kept = deck_app::place::load(folder);
+    if let Some(place) = kept {
+        window
+            .window()
+            .set_size(slint::PhysicalSize::new(place.width, place.height));
+    }
     let weak = window.as_weak();
     slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
+        use deck_app::place::Place;
         use slint::winit_030::WinitWindowAccessor;
         let Some(window) = weak.upgrade() else {
             return;
         };
-        let screens: Vec<(i32, i32, u32, u32)> = window
+        type Screen = (i32, i32, u32, u32);
+        let (screens, home): (Vec<Screen>, Option<Screen>) = window
             .window()
             .with_winit_window(|winit| {
-                winit
-                    .available_monitors()
-                    .map(|m| {
-                        (
-                            m.position().x,
-                            m.position().y,
-                            m.size().width,
-                            m.size().height,
-                        )
-                    })
-                    .collect()
+                let of = |m: slint::winit_030::winit::monitor::MonitorHandle| {
+                    (
+                        m.position().x,
+                        m.position().y,
+                        m.size().width,
+                        m.size().height,
+                    )
+                };
+                let home = winit
+                    .current_monitor()
+                    .or_else(|| winit.primary_monitor())
+                    .map(of);
+                (winit.available_monitors().map(of).collect(), home)
             })
             .unwrap_or_default();
-        if place.on_a_screen(&screens) {
+        let scale = window.window().scale_factor();
+        let at_scale = |(w, h): (f32, f32)| ((w * scale) as u32, (h * scale) as u32);
+        let least = at_scale((960.0, 600.0));
+        let place = match kept {
+            Some(place) if place.maximised => place,
+            Some(place) => {
+                let screen = screens
+                    .iter()
+                    .copied()
+                    .find(|s| place.on_a_screen(std::slice::from_ref(s)))
+                    .or(home);
+                match screen {
+                    Some(screen) if place.on_a_screen(&screens) => {
+                        place.fitted(screen, scale, least)
+                    }
+                    // Off every screen: the middle of this one, at a size that fits
+                    Some(screen) => Place::first(screen, scale, (place.width, place.height), least),
+                    None => place,
+                }
+            }
+            None => match home {
+                Some(screen) => Place::first(screen, scale, at_scale((1280.0, 800.0)), least),
+                None => return,
+            },
+        };
+        if kept.map(|k| (k.width, k.height)) != Some((place.width, place.height)) {
+            window
+                .window()
+                .set_size(slint::PhysicalSize::new(place.width, place.height));
+        }
+        if !kept.is_some_and(|k| k.maximised) || place.on_a_screen(&screens) {
             window
                 .window()
                 .set_position(slint::PhysicalPosition::new(place.x, place.y));

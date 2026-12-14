@@ -50,30 +50,53 @@ note "Words on screen: $(wc -l < "$out/$(printf "%02d" "$shot")-first-open.txt")
 crashed
 
 # Every button the app offers, the way a curious person tries them: on each screen,
-# press the first button not pressed before; when the app is left, come back
-pressed="$out/pressed.txt"; : > "$pressed"
-for round in $(seq 1 25); do
-  last=$(ls "$out"/*.xml | sort | tail -1)
-  node "$(dirname "$0")/walk-phone-screen.mjs" "$last" > "$out/buttons-$round.txt"
-  next=""
-  while IFS= read -r line; do
-    words=${line#*| }
-    grep -qxF "$words" "$pressed" && continue
-    next=$line; break
-  done < "$out/buttons-$round.txt"
-  if [ -z "$next" ]; then
-    # A screen that is still busy (looking for the PC) gets a moment before giving up
-    [ "${waited:-0}" = 1 ] && { note "Every button on this screen pressed once"; break; }
-    waited=1; sleep 6; picture "waited-$round"; continue
-  fi
-  waited=0
-  words=${next#*| }; echo "$words" >> "$pressed"
-  adb shell input tap ${next%% |*}; sleep 2
-  note "Pressed: $words"
-  picture "pressed-$round"
-  crashed && open_app
-  in_front || { note "Left the app; coming back"; adb shell input keyevent KEYCODE_BACK; sleep 1; in_front || open_app; picture "back-$round"; }
-done
+# press the first button not pressed before (a tap, or with hold: a long press); when
+# the app is left, come back. $1 names the walk, $2 is "tap" or "hold".
+explore() {
+  local name=$1 how=$2 pressed="$out/pressed-$1.txt" waited=0 next words last
+  : > "$pressed"
+  for round in $(seq 1 30); do
+    last=$(ls "$out"/*.xml | sort | tail -1)
+    node "$(dirname "$0")/walk-phone-screen.mjs" "$last" > "$out/buttons-$name-$round.txt"
+    next=""
+    while IFS= read -r line; do
+      words=${line#*| }
+      grep -qxF "$words" "$pressed" && continue
+      next=$line; break
+    done < "$out/buttons-$name-$round.txt"
+    if [ -z "$next" ]; then
+      # A screen that is still busy (looking for the PC) gets a moment before giving up
+      [ "$waited" = 1 ] && { note "Every button on this screen pressed once"; break; }
+      waited=1; sleep 6; picture "$name-waited-$round"; continue
+    fi
+    waited=0
+    words=${next#*| }; echo "$words" >> "$pressed"
+    set -- ${next%% |*}
+    if [ "$how" = hold ]; then
+      adb shell input swipe "$1" "$2" "$1" "$2" 1200; sleep 2; note "Held: $words"
+    else
+      adb shell input tap "$1" "$2"; sleep 2; note "Pressed: $words"
+    fi
+    picture "$name-$round"
+    crashed && open_app
+    in_front || { note "Left the app; coming back"; adb shell input keyevent KEYCODE_BACK; sleep 1; in_front || open_app; picture "$name-back-$round"; }
+  done
+}
+explore first-run tap
+
+# The sample deck, from a fresh start: every key and tool tapped, then every one held
+# (a long press must only show what a key does, never change it: production plan 5.28)
+note "== The sample deck"
+adb shell pm clear "$pkg" > /dev/null
+open_app; picture sample-start
+sample=$(node "$(dirname "$0")/walk-phone-screen.mjs" "$(ls "$out"/*.xml | sort | tail -1)" | grep -m1 "| See a sample deck")
+if [ -z "$sample" ]; then problem "No 'See a sample deck first' on the first screen"
+else
+  set -- ${sample%% |*}; adb shell input tap "$1" "$2"; sleep 3; picture sample-deck
+  explore sample-tap tap
+  adb shell input keyevent KEYCODE_BACK; sleep 1; in_front || open_app
+  explore sample-hold hold
+fi
 
 note "== Turn the phone on its side and back"
 adb shell settings put system accelerometer_rotation 0

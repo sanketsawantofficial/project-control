@@ -108,6 +108,16 @@ $id = $first[0].Id
 $seen = Words $id "first-start"
 Note "Names on screen: $($seen.Count)"
 if ($seen.Count -lt 5) { Problem "Windows' accessibility tree shows almost nothing (Narrator can't read the app)" }
+# The whole window on the screen, above the taskbar: a small laptop sees every button
+Add-Type -AssemblyName System.Windows.Forms
+$work = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+foreach ($w in Windows-Of $id) {
+  $r = $w.Current.BoundingRectangle
+  Note "Window: $([int]$r.Width) x $([int]$r.Height) at $([int]$r.X),$([int]$r.Y); screen's room: $($work.Width) x $($work.Height)"
+  if ($r.Right -gt $work.Right + 8 -or $r.Bottom -gt $work.Bottom + 8 -or $r.X -lt $work.X - 8 -or $r.Y -lt $work.Y - 8) {
+    Problem "The window is bigger than the screen: part of it, and its buttons, can't be seen"
+  }
+}
 
 # 3. Each page from the side bar, as a person clicks through
 foreach ($page in "Deck", "Phones", "Sounds", "Routines", "Settings", "Home") {
