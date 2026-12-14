@@ -2,9 +2,31 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the production plan below, steps 2 to 7 (owner, 14 Dec); step 1 is done. Stage B of the quality plan (your three test sittings and the release key) stays yours whenever you are ready; the rest of the quality plan and the night list wait until the production plan is done.
+## Now, Next, Later
 
-**Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
+The one list of what's being worked on (owner, 14 Dec: "All possible things do it our project"). One thing at a time, from the top of Now. A new wish goes into the Inbox and to Later until the owner moves it. Rows are numbered in the phases below; this list only orders them.
+
+**Now** (in this order)
+
+1. Finish the production plan below: 8.23 and 8.24 (first key press and the phone's first run, in the walk), 8.25 when the owner sends the friend's-PC list.
+2. 10.1 Beta channel: testers get beta versions, everyone else the last stable one.
+3. 10.2 Updates in the app: the app says a new version is out and opens its download.
+4. 10.3 Error reports, opt-in: after a crash, the app offers a report to copy; nothing is sent by itself.
+5. 10.4 Settings kept safe across updates: a backup before a new version changes the deck file.
+6. 10.6 A release checklist, run the same way every release.
+7. 8.27 Release 1.0.0-beta.1 to the download site.
+
+**Next**
+
+10.5 feedback form; 10.9 issue labels and templates; 10.12 known issues list; 10.13 performance limits checked on every build; 10.14 security basics; 10.15 design rules in one place.
+
+**Later**
+
+10.8 help pages and privacy policy; 10.11 a fixed release rhythm; the quality plan's stages C and D; the 12 Dec lists' rest; 9.20 to 9.23; the Later table at the end.
+
+**The owner's** (only they can do these; steps in rows 10.7, 10.16 and 10.10): protect `main` on GitHub; gather 5 to 10 beta testers; a short weekly look at Now.
+
+**Order of phases** (for rows not in the lists above): 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
 Status words: **Done** (with the release), **Now**, **Next**, **To do**, **Waits** (on the owner or a decision).
 
@@ -16,12 +38,12 @@ The owner's verdict after setting the apps up on a friend's PC (13 Dec): not rea
 | --- | --- | --- | --- |
 | 1 | Install, first start, one copy, updating, start with Windows, uninstall | 8.20, 8.21, 8.22 | Done |
 | 2 | First key press: pairing, connecting OBS, close and reopen | 8.23, 8.24, 8.25 | To do |
-| 3 | The PC deck: keys, pages, Edit deck, the key editor | 6.102, 8.26 | To do |
-| 4 | The phone deck: keys, pages, dials, the dock, its edit mode | 5.28 | To do |
+| 3 | The PC deck: keys, pages, Edit deck, the key editor | 6.102, 8.26 | Done |
+| 4 | The phone deck: keys, pages, dials, the dock, its edit mode | 5.28 | Done |
 | 5 | Other apps: vMix, Streamlabs, Elgato, Home Assistant, Voicemeeter | 9.10, 9.11 | Part: 9.10, 9.11 done |
-| 6 | Shortcut keys for apps | 6.103 | Part: 6.103 done |
-| 7 | Sounds, routines, settings and the OBS panel | as found | To do |
-| 8 | Gap list against other deck apps, shown to the owner; then the owner's picks | 9.12 | To do |
+| 6 | Shortcut keys for apps | 6.103 | Done |
+| 7 | Sounds, routines, settings and the OBS panel | 8.28 | Done; the OBS panel at 220 px wide needs the owner's PC (78) |
+| 8 | Gap list against other deck apps, shown to the owner; then the owner's picks | 9.12 to 9.19 | Done; 9.20 to 9.23 Later |
 | 9 | Release build: develop into main with the next version, on the download site (owner's yes, 14 Dec) | 8.27 | To do |
 
 The owner's stage B sittings, the release key (8.8) and the signed installer stay theirs, unchanged.
@@ -410,6 +432,29 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.27 | **Release build after the production plan** (owner, 14 Dec): develop into main with the next version, release build on the download site like 0.76.0 | To do |
 | 8.28 | **Sounds on a new PC** (production plan, sounds): a board copied without its files, or a damaged list | Done (14 Dec): a sound whose file is gone says so instead of "Playing", and OBS isn't asked to play nothing; a damaged sounds list is moved aside as sounds.broken-<time>.json, never written over. Tested in core/tests/hub.rs and sounds.rs |
 
+## Phase 10: how production apps are run (owner, 14 Dec)
+
+The 16 practices most production apps follow; the owner asked for all of them (14 Dec). Their order is in Now, Next, Later at the top.
+
+| # | Item | State |
+| --- | --- | --- |
+| 10.1 | **Beta channel:** the website and the update check offer the last stable version to everyone, and beta versions to whoever turns on Settings › Get beta versions | To do |
+| 10.2 | **Updates in the app:** when a newer version is out, Home and About say so with its notes and a Download button that opens the download; nothing is downloaded or installed by itself | To do |
+| 10.3 | **Error reports, opt-in:** a crash is written to a file on the PC (or phone); the next start offers to copy a report with the logs, names hidden, to send yourself. Nothing leaves the device by itself | To do |
+| 10.4 | **Settings kept safe across updates:** before a new version changes the deck file, a backup of the old one is kept and named after the version | To do |
+| 10.5 | **Feedback form:** one Report a problem page on the website and in both apps, with the same template | To do |
+| 10.6 | **Release checklist:** the same steps every release (docs/release-checklist.md), the automatic ones checked by GitHub | To do |
+| 10.7 | **Protected main (the owner's):** on GitHub, Settings › Branches › Add rule › `main`: require a pull request and the checks Checks, Apps and Version check to pass. GitHub refused this setting from the cloud before, so it is the owner's | Waits: owner |
+| 10.8 | **Help pages:** a short FAQ and first steps on the website, and a privacy policy in plain words | To do |
+| 10.9 | **Issue tracker:** bug, feature and polish labels and two issue templates on GitHub, so bugs and ideas go there, not into chat | To do |
+| 10.10 | **The weekly look (the owner's):** once a week, read Now, move anything from Later that should come next, and nothing else | Waits: owner |
+| 10.11 | **A fixed release rhythm:** for example one beta every two weeks, once testers are using it | To do |
+| 10.12 | **Known issues:** a list beside the changelog and on the website, so testers don't report the same thing twice | To do |
+| 10.13 | **Performance limits:** start time, memory and download size checked on every build, failing over a set limit | To do: download size already checked (8.13) |
+| 10.14 | **Security basics:** pairing only on the home network, libraries checked weekly for known holes | Done in part: both already hold (5.24, 8.18); listed here to keep them |
+| 10.15 | **Design rules:** one style guide for buttons, colours and words, so both apps feel like one product | Done in part: the style guide and strings.md exist; to be put in one place |
+| 10.16 | **Beta testers (the owner's):** 5 to 10 people who stream or present, each sent the beta and the feedback form after each version | Waits: owner |
+
 ## Later: not now, but not forgotten
 
 Kept here so nobody spends credits on them yet. Each comes back as a numbered item when the owner says so.
@@ -602,3 +647,6 @@ The owner's wishes, oldest first, and the item each became.
 | 13 Dec | Website hero: the phone bigger and centred under the laptop, sideways; the big title overlapping the devices (H1 over them, not below); parallax kept | 3.7 |
 | 13 Dec | Chat as an overlay on the screen over games, resizable, easy to handle, remembering where it was put and its size | 7.4 |
 | 14 Dec | Test both apps like real people would, first-run on a clean PC first (setup broke on a friend's PC); normal mode changes nothing; a production bar like Elgato's Stream Deck app and Touch Portal; add what other deck apps have; testing, fixing and the rules together one area at a time; a release build at the end | Production plan, 5.28, 6.102, 6.103, 8.20 to 8.27, 9.10 to 9.12 |
+| 14 Dec | Neat version numbers the way the industry does it; a What's new by version with points that make sense | 9.24, 9.25 |
+| 14 Dec | Remove the website's hidden dashboard; find other things no longer needed | 9.26; the list is in the report of 14 Dec |
+| 14 Dec | All 16 practices production apps follow; working rules updated so new work goes smoothly | Phase 10; CLAUDE.md |

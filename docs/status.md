@@ -16,7 +16,7 @@ Version on the website: see the footer of the download page. Every update raises
 
 ## What's left
 
-- **Everything still to do, numbered:** [plan.md](plan.md).
+- **What's being worked on:** [plan.md](plan.md) › Now, Next, Later, the one list (14 December). Now: finish the first-run walk, then a beta channel, updates in the app, opt-in error reports, settings kept safe across updates and a release checklist, then the 1.0.0-beta.1 release. The 16 practices production apps follow are phase 10 of the plan; three are yours (protecting main on GitHub, beta testers, a weekly look).
 - **Now: the production plan** ([production-plan.md](production-plan.md)), from 14 December: each area tested as a person would, fixed and lifted in turn. Step 1 is done: a clean Windows computer and an Android emulator on GitHub now install and use the apps as a person would (8.20), and that walk found and these fixes closed: **one copy at a time** (opening it again brings the first copy forward, 8.21); **Setup over a running app** closes and reopens it, with one start-with-Windows entry that uninstalling removes (8.22); **the first start fits small screens** (at 1024 × 768 the first steps' Next was off the screen).
 - **Fixed 13 December (0.74.1): the Deck page and Sounds.** A click on a key runs it (its editor only in Edit deck); a dragged key no longer sticks half-way; drag a key down onto the phone's bar to pin it; a sound's new name no longer jumps back while you type.
 - **Fixed 13 December (0.74.1): Kick and YouTube chat stayed on "Waiting for chat".** Kick changed its chat key; the phone now asks Kick for the current one. YouTube channel links like `youtube.com/channel/UC…` and channel ids are now read. Both tested on live channels.
