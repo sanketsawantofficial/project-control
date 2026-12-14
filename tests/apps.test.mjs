@@ -166,3 +166,23 @@ test("the PC's pictures live in docs only: pc/app/shots stays empty (plan 8.19)"
   assert.deepEqual(pictures, [], "old pictures in pc/app/shots: npm run pc-shots writes to docs/design/pc");
   assert.match(read("pc", "app", "examples", "shots.rs"), /Say where the pictures go/, "the picture tool asks for its folder");
 });
+
+// The deck in a web browser (plan 9.19) signs in in the page's own script, with the
+// browser's crypto: it must make the same proofs as the PC checks.
+describe("the web deck page signs in as a phone does", () => {
+  const page = read("pc", "link", "src", "web_deck.html");
+  const script = page.slice(page.indexOf("function b64("), page.indexOf("function browserName("));
+  const make = (fingerprint) =>
+    new Function("fingerprint", "crypto", "btoa", "atob", `${script}; return proof;`)(fingerprint, globalThis.crypto, btoa, atob);
+  vectors().signIn.forEach((c, i) =>
+    test(`sign-in example ${i}`, async () => {
+      assert.equal(await make(c.fingerprint)(c.secret, c.challenge), c.proof);
+    }),
+  );
+  test("its key colours are the phone's", () => {
+    const kotlin = read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui/Icons.kt");
+    for (const [, name, hex] of page.match(/const COLORS = \{([^}]*)\}/)[1].matchAll(/(\w+): "#([0-9A-F]{6})"/g)) {
+      assert.ok(kotlin.includes(`"${name}" -> Color(0xFF${hex})`), `${name} #${hex}`);
+    }
+  });
+});

@@ -199,6 +199,9 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
         elgato_at: connection(settings, "elgato"),
         homeassistant_at: connection(settings, "homeassistant"),
         homeassistant_token: connection(settings, "homeassistant.token"),
+        hue_at: connection(settings, "hue"),
+        hue_paired: settings.connections.contains_key("hue.token"),
+        pairing_hue: view.pairing_hue,
         obs_words: view.obs.words.as_str().into(),
         obs_connected: view.obs.connected,
         uses_obs: settings.use_obs,
@@ -655,6 +658,8 @@ fn connect_you(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     window.on_check_apps(move || doing.check_apps());
+    let doing = engine.clone();
+    window.on_pair_hue(move || doing.pair_hue());
     let doing = engine.clone();
     window.on_set_chat(move |site, text| {
         change_setting(&doing, |s| setup::set_chat(s, &site, &text));

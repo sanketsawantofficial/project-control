@@ -2655,6 +2655,13 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
             "must be one of {}.",
             crate::actions::ONLY_IF.join(", ")
         )),
+        FieldKind::Compare if !crate::actions::COMPARE.contains(&text) => Some(format!(
+            "must be one of {}.",
+            crate::actions::COMPARE.join(", ")
+        )),
+        FieldKind::Amount if !text.trim().parse::<f64>().is_ok_and(f64::is_finite) => {
+            Some("must be a number, like 1 or -1.".into())
+        }
         FieldKind::Program
             if text.contains(['/', '\\', ':']) || !text.to_lowercase().ends_with(".exe") =>
         {

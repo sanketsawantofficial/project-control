@@ -8,16 +8,23 @@ export interface Download {
   sha256?: string;
 }
 
+/** One version's entry in docs/changelog.md: its groups are New, Improved and Fixed. */
+export interface Version {
+  version: string;
+  date: string;
+  note: string;
+  groups: { name: string; points: string[] }[];
+}
+
 export const build = data as {
   name: string;
   version: string;
   siteUrl: string;
   published: string;
   files: { setup: Download; apk: Download };
-  changes: { version: string; title: string; text: string }[];
+  /** The newest versions from docs/changelog.md; whats-new.html has them all */
+  changes: Version[];
   apkQr: string;
-  /** The owner's Studio, behind the footer logo */
-  owner: string;
 };
 
 /** "14.2 MB", or "download" when the size isn't known (the buttons link to GitHub). */

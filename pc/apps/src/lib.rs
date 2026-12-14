@@ -13,6 +13,7 @@ pub mod elgato;
 pub mod fake;
 pub mod homeassistant;
 pub mod http;
+pub mod hue;
 pub mod streamlabs;
 pub mod vmix;
 pub mod ws;
@@ -24,7 +25,7 @@ pub const TIMEOUT: Duration = Duration::from_secs(3);
 
 /// The apps there are, by the name they have in the settings file, with their usual
 /// port and whether they need a token. The editor's group for each is its `pack`.
-pub const APPS: [App; 4] = [
+pub const APPS: [App; 5] = [
     App {
         id: "vmix",
         name: "vMix",
@@ -47,6 +48,13 @@ pub const APPS: [App; 4] = [
         id: "homeassistant",
         name: "Home Assistant",
         port: 8123,
+        token: true,
+    },
+    // The Hue Bridge's local API; its "token" is the user name pairing gives (plan 9.17)
+    App {
+        id: "hue",
+        name: "Philips Hue",
+        port: 80,
         token: true,
     },
 ];
@@ -106,6 +114,9 @@ impl Connection {
             return Err("That isn't a token".into());
         }
         if app.token && token.is_empty() {
+            if app.id == "hue" {
+                return Err("Pair the Hue Bridge first: press its round button, then Pair".into());
+            }
             return Err(format!("{} needs its token", app.name));
         }
         Ok(Connection {

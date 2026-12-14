@@ -164,6 +164,33 @@ pub async fn homeassistant(at: &Connection) -> Vec<Step> {
     }
 }
 
+/// The Hue Bridge: lists its rooms with the user name pairing gave. Nothing is switched.
+pub async fn hue(at: &Connection) -> Vec<Step> {
+    match crate::hue::groups(at).await {
+        Ok(groups) => {
+            let rooms: Vec<&str> = groups
+                .values()
+                .filter_map(|group| group["name"].as_str())
+                .take(4)
+                .collect();
+            let said = if rooms.is_empty() {
+                "No rooms yet: keys can still switch every light".to_string()
+            } else {
+                format!("{}: {}", plural(groups.len(), "room"), rooms.join(", "))
+            };
+            vec![
+                Step::passed("The Hue Bridge answered and knows this PC"),
+                Step::passed(said),
+            ]
+        }
+        // "isn't open", "didn't answer": about reaching it, so it's named first
+        Err(error) if error.starts_with(|c: char| c.is_lowercase()) => {
+            vec![reach("The Hue Bridge", error)]
+        }
+        Err(error) => vec![Step::passed("The Hue Bridge answered"), Step::failed(error)],
+    }
+}
+
 /// "1 scene", "3 scenes".
 fn plural(count: usize, word: &str) -> String {
     if count == 1 {
@@ -295,6 +322,22 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn the_hue_bridge_lists_its_rooms_and_knows_this_pc() {
+        let bridge = crate::fake::FakeHue::start().await;
+        let steps = hue(&bridge.paired()).await;
+        assert!(all_passed(&steps), "{steps:?}");
+        assert_eq!(steps[1].words, "2 rooms: Desk, Living room");
+        let mut stranger = bridge.at.clone();
+        stranger.token = "someone".into();
+        let steps = hue(&stranger).await;
+        assert!(
+            steps[0].ok && !steps[1].ok && steps[1].words.contains("pair"),
+            "{steps:?}"
+        );
+        assert!(bridge.asked().iter().all(|asked| asked.method == "GET"));
+    }
+
+    #[tokio::test]
     async fn an_app_that_isnt_open_says_so() {
         let at = Connection {
             host: "127.0.0.1".into(),
@@ -306,6 +349,7 @@ mod tests {
             streamlabs(&at, None).await,
             elgato(&at).await,
             homeassistant(&at).await,
+            hue(&at).await,
         ] {
             assert_eq!(steps.len(), 1);
             assert!(

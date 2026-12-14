@@ -369,6 +369,8 @@ fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
                 .as_deref()
                 .and_then(own_picture)
                 .unwrap_or_default(),
+            own_frames: tile.own_picture.as_deref().map_or(1, |id| own_motion(id).0),
+            own_ms: tile.own_picture.as_deref().map_or(0, |id| own_motion(id).1),
         })
         .collect()
 }
@@ -1259,7 +1261,7 @@ fn connect_key_fields(window: &AppWindow, engine: &Engine) {
         if name == "own-picture" {
             #[cfg(windows)]
             if let Some(file) = rfd::FileDialog::new()
-                .add_filter("Pictures", &["png", "jpg", "jpeg"])
+                .add_filter("Pictures", &["png", "jpg", "jpeg", "gif"])
                 .pick_file()
             {
                 match doing.add_picture(&file) {

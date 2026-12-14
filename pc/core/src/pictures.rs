@@ -3,6 +3,11 @@
 //! never breaks the key. A key names its picture as `picture:<id>`, the id being the
 //! first 16 hex digits of the small PNG's SHA-256: never a path, so a deck (or a phone)
 //! can only point at pictures this PC already made.
+//!
+//! A moving picture (plan 9.16) is a GIF made into a strip: its frames, each key-sized,
+//! one under another in one PNG, and beside it `<id>.json` saying how many frames there
+//! are and how long each one shows. Phones and the window play the strip; anything that
+//! shows a picture still (Profile, the icon picker) takes its first frame.
 
 use std::path::{Path, PathBuf};
 
@@ -17,6 +22,17 @@ pub const FOLDER: &str = "pictures";
 pub const PREFIX: &str = "picture:";
 /// A picture file bigger than this isn't read (a photo straight off a camera is fine).
 pub const MAX_FILE: u64 = 20 * 1024 * 1024;
+/// A moving picture keeps at most this many frames: a longer GIF keeps every second one.
+pub const MAX_FRAMES: usize = 48;
+/// A moving picture's strip stays this small, so it reaches a phone in one message.
+pub const MAX_STRIP: usize = 140_000;
+
+/// How a moving picture plays: its strip holds `frames` frames, each shown `ms`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Motion {
+    pub frames: u32,
+    pub ms: u32,
+}
 
 /// The picture's id, when this icon names one.
 pub fn id_of(icon: &str) -> Option<&str> {
@@ -37,7 +53,7 @@ pub fn path(folder: &Path, id: &str) -> PathBuf {
     folder.join(FOLDER).join(format!("{id}.png"))
 }
 
-/// Read a picture the person picked (PNG or JPEG), make it key-sized and keep it.
+/// Read a picture the person picked (PNG, JPEG or GIF), make it key-sized and keep it.
 /// Gives the icon for the key, like "picture:0123456789abcdef".
 pub fn add_file(folder: &Path, file: &Path) -> Result<String, String> {
     let size = std::fs::metadata(file)
@@ -50,19 +66,140 @@ pub fn add_file(folder: &Path, file: &Path) -> Result<String, String> {
         .map_err(|_| "That picture can't be read".to_string())?
         .with_guessed_format()
         .map_err(|_| "That picture can't be read".to_string())?;
-    if !matches!(reader.format(), Some(ImageFormat::Png | ImageFormat::Jpeg)) {
-        return Err("Pick a PNG or JPEG picture".into());
+    let format = reader.format();
+    if !matches!(
+        format,
+        Some(ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::Gif)
+    ) {
+        return Err("Pick a PNG, JPEG or GIF picture".into());
     }
-    let mut limits = Limits::default();
-    limits.max_image_width = Some(8192);
-    limits.max_image_height = Some(8192);
-    limits.max_alloc = Some(256 * 1024 * 1024);
-    reader.limits(limits);
+    if format == Some(ImageFormat::Gif) {
+        let bytes = std::fs::read(file).map_err(|_| "That picture can't be read".to_string())?;
+        return add_gif(folder, &bytes);
+    }
+    reader.limits(limits());
     let picture = reader
         .decode()
         .map_err(|_| "That picture can't be read".to_string())?
         .into_rgba8();
     keep(folder, &picture)
+}
+
+fn limits() -> Limits {
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(8192);
+    limits.max_image_height = Some(8192);
+    limits.max_alloc = Some(256 * 1024 * 1024);
+    limits
+}
+
+/// A GIF: one frame is kept as a still picture, more as a moving one.
+pub fn add_gif(folder: &Path, bytes: &[u8]) -> Result<String, String> {
+    use image::codecs::gif::GifDecoder;
+    use image::{AnimationDecoder, ImageDecoder};
+    let unreadable = || "That GIF can't be read".to_string();
+    let mut decoder = GifDecoder::new(std::io::Cursor::new(bytes)).map_err(|_| unreadable())?;
+    decoder.set_limits(limits()).map_err(|_| unreadable())?;
+    // Frames past a few hundred are never shown: a long GIF stops being read there
+    let mut frames: Vec<(RgbaImage, u32)> = Vec::new();
+    for frame in decoder.into_frames().take(MAX_FRAMES * 8) {
+        let frame = frame.map_err(|_| unreadable())?;
+        let (top, bottom) = frame.delay().numer_denom_ms();
+        let ms = top.checked_div(bottom).unwrap_or(100);
+        // Made key-sized at once: a long, big GIF never sits whole in memory
+        let full = frame.into_buffer();
+        let (w, h) = fitted(full.width().max(1), full.height().max(1));
+        frames.push((image::imageops::thumbnail(&full, w, h), ms));
+    }
+    match frames.len() {
+        0 => Err(unreadable()),
+        1 => keep(folder, &frames[0].0),
+        _ => keep_moving(folder, &frames),
+    }
+}
+
+/// A moving picture: frames made key-sized, one under another, with how long each shows.
+fn keep_moving(folder: &Path, frames: &[(RgbaImage, u32)]) -> Result<String, String> {
+    let mut step = frames.len().div_ceil(MAX_FRAMES).max(1);
+    loop {
+        let kept: Vec<&(RgbaImage, u32)> = frames.iter().step_by(step).collect();
+        let (png, motion) = strip(&kept, step)?;
+        if png.len() <= MAX_STRIP || kept.len() <= 2 {
+            if png.len() > MAX_STRIP {
+                return Err("That GIF is too big to move on a key. Pick a shorter one".into());
+            }
+            let id = id_for(&png);
+            let path = path(folder, &id);
+            if !path.exists() {
+                std::fs::create_dir_all(folder.join(FOLDER))
+                    .and_then(|()| std::fs::write(&path, &png))
+                    .and_then(|()| {
+                        std::fs::write(
+                            motion_path(folder, &id),
+                            format!("{{\"frames\":{},\"ms\":{}}}", motion.frames, motion.ms),
+                        )
+                    })
+                    .map_err(|_| "The picture couldn't be saved".to_string())?;
+            }
+            return Ok(format!("{PREFIX}{id}"));
+        }
+        step *= 2;
+    }
+}
+
+/// The frames, key-sized, in one PNG: and how they play when every `step`th one is kept.
+fn strip(frames: &[&(RgbaImage, u32)], step: usize) -> Result<(Vec<u8>, Motion), String> {
+    let (width, height) = frames[0].0.dimensions();
+    if width == 0 || height == 0 {
+        return Err("That picture is empty".into());
+    }
+    let (w, h) = fitted(width, height);
+    let mut strip = RgbaImage::new(w, h * frames.len() as u32);
+    for (at, (frame, _)) in frames.iter().enumerate() {
+        let small = image::imageops::thumbnail(frame, w, h);
+        image::imageops::replace(&mut strip, &small, 0, i64::from(h) * at as i64);
+    }
+    // As browsers do: a delay under 20 ms plays at 100 ms
+    let each = |ms: u32| if ms < 20 { 100 } else { ms };
+    let total: u32 = frames.iter().map(|(_, ms)| each(*ms)).sum();
+    let ms = (total / frames.len() as u32 * step as u32).clamp(20, 5000);
+    let mut png = Vec::new();
+    strip
+        .write_to(&mut std::io::Cursor::new(&mut png), ImageFormat::Png)
+        .map_err(|_| "The picture couldn't be saved".to_string())?;
+    Ok((
+        png,
+        Motion {
+            frames: frames.len() as u32,
+            ms,
+        },
+    ))
+}
+
+/// A picture's size fitted into [`PICTURE_SIZE`], never made bigger.
+fn fitted(width: u32, height: u32) -> (u32, u32) {
+    let scale = (PICTURE_SIZE as f64 / width.max(height) as f64).min(1.0);
+    (
+        ((width as f64 * scale).round() as u32).max(1),
+        ((height as f64 * scale).round() as u32).max(1),
+    )
+}
+
+fn motion_path(folder: &Path, id: &str) -> PathBuf {
+    folder.join(FOLDER).join(format!("{id}.json"))
+}
+
+/// How a kept picture moves: `None` for a still one.
+pub fn motion(folder: &Path, id: &str) -> Option<Motion> {
+    if !is_id(id) {
+        return None;
+    }
+    let text = std::fs::read_to_string(motion_path(folder, id)).ok()?;
+    let data: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let frames = u32::try_from(data["frames"].as_u64()?).ok()?;
+    let ms = u32::try_from(data["ms"].as_u64()?).ok()?;
+    ((2..=MAX_FRAMES as u32).contains(&frames) && (20..=5000).contains(&ms))
+        .then_some(Motion { frames, ms })
 }
 
 /// Keep a picture given as RGBA pixels (a program's icon): key-sized, as a PNG.
@@ -90,11 +227,7 @@ pub fn small_png(picture: &RgbaImage) -> Result<Vec<u8>, String> {
     if width == 0 || height == 0 {
         return Err("That picture is empty".into());
     }
-    let scale = (PICTURE_SIZE as f64 / width.max(height) as f64).min(1.0);
-    let (w, h) = (
-        ((width as f64 * scale).round() as u32).max(1),
-        ((height as f64 * scale).round() as u32).max(1),
-    );
+    let (w, h) = fitted(width, height);
     let small = image::imageops::thumbnail(picture, w, h);
     let mut png = Vec::new();
     small
@@ -119,7 +252,8 @@ pub fn png(folder: &Path, id: &str) -> Option<Vec<u8>> {
     std::fs::read(path(folder, id)).ok()
 }
 
-/// A kept picture's pixels, for the PC's own window: width, height, RGBA.
+/// A kept picture's pixels, for the PC's own window: width, height, RGBA. A moving
+/// picture gives its whole strip; [`motion`] says how to play it.
 pub fn pixels(folder: &Path, id: &str) -> Option<(u32, u32, Vec<u8>)> {
     let png = png(folder, id)?;
     let picture = image::load_from_memory_with_format(&png, ImageFormat::Png)
@@ -127,6 +261,20 @@ pub fn pixels(folder: &Path, id: &str) -> Option<(u32, u32, Vec<u8>)> {
         .into_rgba8();
     let (width, height) = picture.dimensions();
     Some((width, height, picture.into_raw()))
+}
+
+/// A kept picture's first frame (the whole picture when it doesn't move): for what
+/// shows a picture still.
+pub fn still_pixels(folder: &Path, id: &str) -> Option<(u32, u32, Vec<u8>)> {
+    let (width, height, rgba) = pixels(folder, id)?;
+    match motion(folder, id) {
+        Some(motion) if height % motion.frames == 0 => {
+            let frame = height / motion.frames;
+            let bytes = (width * frame * 4) as usize;
+            Some((width, frame, rgba[..bytes].to_vec()))
+        }
+        _ => Some((width, height, rgba)),
+    }
 }
 
 /// Ready-made pictures for Profile (plan 6.26): small pixel drawings, in the person's colour,

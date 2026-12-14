@@ -216,6 +216,116 @@ impl FakeHomeAssistant {
     }
 }
 
+/// A Hue Bridge: pairs once its button is pressed, has two rooms and a scene, and
+/// answers as the real one does, with its no inside a 200.
+pub struct FakeHue {
+    pub at: Connection,
+    /// Whether the round button was pressed (pairing works for 30 seconds after).
+    pub button: Arc<Mutex<bool>>,
+    /// Each room's lights: on, and brightness out of 254.
+    pub rooms: Arc<Mutex<Vec<(String, bool, i64)>>>,
+    asked: Arc<Mutex<Vec<Asked>>>,
+}
+
+impl FakeHue {
+    pub const USER: &'static str = "paired-pc-user";
+
+    pub async fn start() -> FakeHue {
+        let button = Arc::new(Mutex::new(false));
+        let rooms = Arc::new(Mutex::new(vec![
+            ("Desk".to_string(), true, 100),
+            ("Living room".to_string(), false, 200),
+        ]));
+        let (pressed, lights) = (button.clone(), rooms.clone());
+        let (at, asked) = serve(Box::new(move |asked: &Asked| {
+            let no = |kind: u64, what: &str| {
+                json!([{"error": {"type": kind, "address": "/", "description": what}}]).to_string()
+            };
+            if asked.method == "POST" && asked.path == "/api" {
+                return if *pressed.lock().unwrap() {
+                    (200, json!([{"success": {"username": FakeHue::USER}}]).to_string())
+                } else {
+                    (200, no(101, "link button not pressed"))
+                };
+            }
+            let Some(rest) = asked.path.strip_prefix(&format!("/api/{}", FakeHue::USER)) else {
+                return (200, no(1, "unauthorized user"));
+            };
+            let mut rooms = lights.lock().unwrap();
+            let group = |at: usize, room: &(String, bool, i64)| {
+                (
+                    (at + 1).to_string(),
+                    json!({"name": room.0, "type": "Room", "state": {"any_on": room.1, "all_on": room.1}, "action": {"on": room.1, "bri": room.2}}),
+                )
+            };
+            match (asked.method.as_str(), rest) {
+                ("GET", "/groups") => {
+                    let all: serde_json::Map<String, Value> =
+                        rooms.iter().enumerate().map(|(at, room)| group(at, room)).collect();
+                    (200, Value::Object(all).to_string())
+                }
+                ("GET", "/groups/0") => {
+                    let any = rooms.iter().any(|room| room.1);
+                    (200, json!({"name": "Group 0", "state": {"any_on": any}}).to_string())
+                }
+                ("GET", "/scenes") => (
+                    200,
+                    json!({"s1": {"name": "Relax", "group": "2"}, "s2": {"name": "Relax", "group": "1"}})
+                        .to_string(),
+                ),
+                ("PUT", path) if path.starts_with("/groups/") && path.ends_with("/action") => {
+                    let id = &path["/groups/".len()..path.len() - "/action".len()];
+                    let body: Value = serde_json::from_str(&asked.body).unwrap_or(Value::Null);
+                    let picked: Vec<usize> = match id {
+                        "0" => (0..rooms.len()).collect(),
+                        id => match id.parse::<usize>() {
+                            Ok(n) if (1..=rooms.len()).contains(&n) => vec![n - 1],
+                            _ => return (200, no(3, "resource not available")),
+                        },
+                    };
+                    for at in picked {
+                        let room = &mut rooms[at];
+                        if let Some(on) = body["on"].as_bool() {
+                            room.1 = on;
+                        }
+                        if let Some(step) = body["bri_inc"].as_i64() {
+                            if !room.1 {
+                                return (200, no(201, "device is set to off"));
+                            }
+                            room.2 = (room.2 + step).clamp(1, 254);
+                        }
+                        if body["scene"].is_string() {
+                            room.1 = true;
+                            room.2 = 144;
+                        }
+                    }
+                    (200, json!([{"success": {path: true}}]).to_string())
+                }
+                _ => (200, no(3, "resource not available")),
+            }
+        }))
+        .await;
+        FakeHue {
+            at,
+            button,
+            rooms,
+            asked,
+        }
+    }
+
+    /// Where it is, with the user name pairing gives.
+    pub fn paired(&self) -> Connection {
+        Connection {
+            token: FakeHue::USER.into(),
+            ..self.at.clone()
+        }
+    }
+
+    pub fn asked(&self) -> Vec<Asked> {
+        self.asked.lock().unwrap().clone()
+    }
+}
+
 /// Streamlabs Desktop's remote control: JSON-RPC over a websocket, the token first.
 pub struct FakeStreamlabs {
     pub at: Connection,
@@ -370,6 +480,52 @@ mod tests {
             .await
             .unwrap_err()
             .contains("token"));
+    }
+
+    #[tokio::test]
+    async fn hue_pairs_after_its_button_and_switches_rooms_and_scenes() {
+        use crate::hue::{pair, run, Job};
+        let bridge = FakeHue::start().await;
+        assert!(pair(&bridge.at).await.unwrap_err().contains("round button"));
+        *bridge.button.lock().unwrap() = true;
+        assert_eq!(pair(&bridge.at).await, Ok(FakeHue::USER.into()));
+        assert!(bridge.asked()[0].body.contains("devicetype"));
+        let at = bridge.paired();
+        assert_eq!(run(&at, &Job::Toggle, "desk").await, Ok("Desk off".into()));
+        assert_eq!(
+            run(&at, &Job::Brighter, "Living room").await,
+            Ok("Living room brighter".into())
+        );
+        assert_eq!(
+            bridge.rooms.lock().unwrap()[1],
+            ("Living room".into(), true, 240)
+        );
+        // Dimmer on lights that are off: the bridge's own reason
+        assert!(run(&at, &Job::Dimmer, "Desk")
+            .await
+            .unwrap_err()
+            .contains("off"));
+        assert_eq!(run(&at, &Job::On, "").await, Ok("All lights on".into()));
+        assert!(bridge.rooms.lock().unwrap().iter().all(|room| room.1));
+        assert_eq!(
+            run(&at, &Job::Scene("relax".into()), "Desk").await,
+            Ok("relax in Desk".into())
+        );
+        let sent = bridge.asked().last().unwrap().clone();
+        assert_eq!(
+            (sent.path.as_str(), sent.body.as_str()),
+            ("/api/paired-pc-user/groups/1/action", r#"{"scene":"s2"}"#)
+        );
+        assert!(run(&at, &Job::On, "Attic")
+            .await
+            .unwrap_err()
+            .contains("no room"));
+        let mut stranger = at.clone();
+        stranger.token = "someone".into();
+        assert!(run(&stranger, &Job::On, "Desk")
+            .await
+            .unwrap_err()
+            .contains("pair it again"));
     }
 
     #[tokio::test]

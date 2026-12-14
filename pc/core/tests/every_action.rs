@@ -35,18 +35,21 @@ fn sample(kind: FieldKind) -> &'static str {
         FieldKind::When => "is open",
         FieldKind::Name => "Camera 1",
         FieldKind::Channel => "Input 1",
+        FieldKind::Compare => "is more than",
+        FieldKind::Amount => "-1",
     }
 }
 
 /// Actions the runner leaves to others on purpose: the hub runs these keys itself
 /// (push to talk holds the mic; the clip number and the sign answer the phone), and
 /// Repeat and Only if steer the steps around them (tests/runner.rs runs them as steps).
-const RUN_ELSEWHERE: [&str; 5] = [
+const RUN_ELSEWHERE: [&str; 6] = [
     "mic.push_to_talk",
     "number.clips",
     "sign.set",
     "repeat",
     "only.if",
+    "value.if",
 ];
 
 #[tokio::test]

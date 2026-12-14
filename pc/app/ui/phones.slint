@@ -372,14 +372,24 @@ component PairPanel inherits Rectangle {
     // Windows hides this PC from phones (plan 6.47): what to do, or empty
     in property <string> warning;
     in-out property <bool> help-open;
+    // The deck in a web browser (plan 9.19): the same ticket as an address, and its code
+    in property <string> browser-link;
+    in property <image> browser-qr;
+    in-out property <bool> browser-open;
+    callback copy-browser-link();
     callback close();
     // What goes inside the side editor (plan 4.8): its frame has the header, × and footer
     preferred-height: pair-body.preferred-height;
     min-height: pair-body.min-height;
     pair-body := VerticalLayout {
         spacing: Theme.gap-row;
+        // A tablet, an iPhone or another computer (plan 9.19) gets its own code in the
+        // same place, so whichever is open is the one in view
+        property <bool> for-browser: root.browser-open && root.browser-link != "";
         Muted {
-            text: "Open the " + root.app-name + " app on your phone, tap Pair, and point it at this code.";
+            text: for-browser
+                ? "On a tablet, an iPhone or another computer on this Wi-Fi: scan this code with its camera, or copy the address and open it in its browser."
+                : "Open the " + root.app-name + " app on your phone, tap Pair, and point it at this code.";
             wrap: word-wrap;
         }
         HorizontalLayout {
@@ -390,13 +400,21 @@ component PairPanel inherits Rectangle {
                 border-radius: Theme.radius-m;
                 background: Theme.on-solid;
                 accessible-role: image;
-                accessible-label: "QR code to pair a phone with this PC";
+                accessible-label: for-browser ? "QR code to open the deck in a web browser" : "QR code to pair a phone with this PC";
                 Image {
                     width: 216px;
                     height: 216px;
-                    source: root.qr;
+                    source: for-browser ? root.browser-qr : root.qr;
                     image-rendering: pixelated;
                 }
+            }
+        }
+        if for-browser: HorizontalLayout {
+            alignment: center;
+            Button {
+                text: "Copy address";
+                icon: Icons.link;
+                clicked => { root.copy-browser-link(); }
             }
         }
         // Words, not colour: the code is a key to the deck while it lasts
@@ -469,7 +487,7 @@ component PairPanel inherits Rectangle {
             }
         }
         // The usual reasons a phone can't find the PC, in the order to try them (plan 6.47)
-        Rectangle {
+        if !for-browser: Rectangle {
             height: 44px;
             border-radius: Theme.radius-s;
             background: help-touch.has-hover ? Theme.hover : transparent;
@@ -500,7 +518,7 @@ component PairPanel inherits Rectangle {
                 clicked => { root.help-open = !root.help-open; }
             }
         }
-        if root.help-open: VerticalLayout {
+        if root.help-open && !for-browser: VerticalLayout {
             spacing: Theme.space-2;
             Label { text: "1. Both on the same Wi-Fi: your main one, not a guest Wi-Fi."; wrap: word-wrap; }
             Label { text: "2. Windows asked to allow " + root.app-name + "? Choose Allow. Missed it: Windows Security › Firewall & network protection › Allow an app through firewall › tick " + root.app-name + " for Private."; wrap: word-wrap; }
@@ -516,9 +534,17 @@ component PairPanel inherits Rectangle {
             height: 1px;
             background: Theme.line;
         }
-        Hint {
+        if !for-browser: Hint {
             text: "No camera? On the phone, choose Pair without the camera. When both screens show the same six digits, choose Yes here.";
             wrap: word-wrap;
+        }
+        if for-browser: Hint {
+            text: "The browser says the connection isn't private the first time: it doesn't know this PC's own certificate. Choose Advanced, then continue. Pair only on your own Wi-Fi.";
+            wrap: word-wrap;
+        }
+        if root.browser-link != "": LinkButton {
+            text: root.browser-open ? "Back to the phone app" : "Use a web browser instead";
+            clicked => { root.browser-open = !root.browser-open; }
         }
         Caption {
             text: root.where;
@@ -537,6 +563,10 @@ export component PhonesScreen inherits Rectangle {
     in property <string> where;
     in property <string> warning;
     in-out property <bool> help-open;
+    in property <string> browser-link;
+    in property <image> browser-qr;
+    in-out property <bool> browser-open;
+    callback copy-browser-link();
     in property <[string]> scenes;
     in property <[string]> signs;
     callback add-phone();
@@ -675,6 +705,10 @@ export component PhonesScreen inherits Rectangle {
             where: root.where;
             warning: root.warning;
             help-open <=> root.help-open;
+            browser-link: root.browser-link;
+            browser-qr: root.browser-qr;
+            browser-open <=> root.browser-open;
+            copy-browser-link => { root.copy-browser-link(); }
             close => { root.close-pairing(); }
         }
     }

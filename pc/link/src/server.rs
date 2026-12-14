@@ -26,6 +26,7 @@ use tokio_tungstenite::WebSocketStream;
 use crate::identity::Identity;
 use crate::pairing::{code, commit, proof_holds, random_text, same, unb64, NONCE_BYTES};
 use crate::phones::{PairedPhone, Phones};
+use crate::web::{self, Asked, Replay};
 
 /// The first port tried; the current app uses 8765 onward, so both can run at once.
 pub const LINK_PORT: u16 = 8780;
@@ -88,7 +89,7 @@ pub enum LinkEvent {
     },
 }
 
-type Socket = WebSocketStream<TlsStream<TcpStream>>;
+type Socket = WebSocketStream<Replay<TlsStream<TcpStream>>>;
 
 struct Session {
     phone: String,
@@ -106,6 +107,8 @@ struct Shared {
     pending: Mutex<Option<oneshot::Sender<bool>>>,
     events: mpsc::UnboundedSender<LinkEvent>,
     timing: Timing,
+    /// The deck page for web browsers (plan 9.19), once the app gives its icons.
+    page: Mutex<Option<Arc<String>>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -155,6 +158,7 @@ impl Link {
             pending: Mutex::new(None),
             events,
             timing,
+            page: Mutex::new(None),
         });
         let accepting = shared.clone();
         let accept = tokio::spawn(async move {
@@ -205,6 +209,25 @@ impl Link {
             format!("n={}", encode_component(&self.shared.pc_name)),
         ];
         format!("{}/pair#{}", deck_core::WEBSITE, fragment.join("&"))
+    }
+
+    /// Serve the deck page to web browsers from now on (plan 9.19), drawing keys with
+    /// these icons. Until then a browser gets "not found".
+    pub fn serve_web_deck(&self, icons: &[(&str, &str)]) {
+        let page = web::page(&web::icons_json(icons));
+        *lock(&self.shared.page) = Some(Arc::new(page));
+    }
+
+    /// The address a web browser opens to pair (plan 9.19): this PC on the home
+    /// network, with the ticket, the certificate's fingerprint and the PC's name after
+    /// the `#`, which the browser keeps to itself.
+    pub fn web_link(&self, ticket: &str, address: &str) -> String {
+        let fragment = [
+            format!("t={ticket}"),
+            format!("f={}", self.shared.fingerprint),
+            format!("n={}", encode_component(&self.shared.pc_name)),
+        ];
+        format!("https://{address}:{}/#{}", self.port, fragment.join("&"))
     }
 
     /// Send a message to every signed-in session of one phone.
@@ -341,15 +364,31 @@ impl Refusal {
 
 async fn serve(shared: Arc<Shared>, acceptor: TlsAcceptor, tcp: TcpStream, session_id: u64) {
     let wait = shared.timing.first_message;
-    let Ok(Ok(tls)) = timeout(wait, acceptor.accept(tcp)).await else {
+    let Ok(Ok(mut tls)) = timeout(wait, acceptor.accept(tcp)).await else {
         return; // not TLS, or not ours: nothing to say
     };
+    // A web browser asks for the deck page first (plan 9.19); a phone goes straight on
+    let Ok(Some(head)) = timeout(wait, web::read_head(&mut tls)).await else {
+        return;
+    };
+    match web::asked(&head) {
+        Asked::Link => {}
+        Asked::Page => {
+            let page = lock(&shared.page).clone();
+            web::answer(&mut tls, page.as_deref().map(String::as_str)).await;
+            return;
+        }
+        Asked::Nothing => {
+            web::answer(&mut tls, None).await;
+            return;
+        }
+    }
     let config = WebSocketConfig::default()
         .max_message_size(Some(MAX_MESSAGE))
         .max_frame_size(Some(MAX_MESSAGE));
     let Ok(Ok(socket)) = timeout(
         wait,
-        tokio_tungstenite::accept_async_with_config(tls, Some(config)),
+        tokio_tungstenite::accept_async_with_config(Replay::new(head, tls), Some(config)),
     )
     .await
     else {

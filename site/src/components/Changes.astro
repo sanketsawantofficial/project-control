@@ -1,0 +1,28 @@
+---
+// What changed in each version (docs/changelog.md): the version and its date, then New,
+// Improved and Fixed, each a short list in plain words.
+import type { Version } from "../lib/build";
+
+interface Props {
+  versions: Version[];
+  /** Headings one level down, on a page whose title is already an h1 */
+  level?: 2 | 3;
+}
+const { versions, level = 3 } = Astro.props;
+const Heading = (level === 2 ? "h2" : "h3") as "h2" | "h3";
+const Group = (level === 2 ? "h3" : "h4") as "h3" | "h4";
+---
+<div class="changes">
+  {versions.map((v) => (
+    <section class="change">
+      <Heading class="change-head"><span class="ver">{v.version}</span><span class="when">{v.date}</span></Heading>
+      {v.note && <p class="muted">{v.note}</p>}
+      {v.groups.map((g) => (
+        <div class={`change-group ${g.name.toLowerCase()}`}>
+          <Group class="change-kind">{g.name}</Group>
+          <ul>{g.points.map((p) => <li>{p}</li>)}</ul>
+        </div>
+      ))}
+    </section>
+  ))}
+</div>

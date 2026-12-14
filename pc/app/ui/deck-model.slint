@@ -35,6 +35,9 @@ export struct KeyTile {
     // The key's own picture, in place of its icon (yours, or its program's icon)
     has-own-picture: bool,
     own-picture: image,
+    // A moving picture (a GIF): its frames one under another, each shown own-ms
+    own-frames: int,
+    own-ms: int,
 }
 
 export struct IconChoice {

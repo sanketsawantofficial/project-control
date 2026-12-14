@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Deck</title>
+<style>
+  /* The deck in a web browser (plan 9.19): the phone app's look, on any screen */
+  :root {
+    --bg: #000000; --s1: #0F0F10; --s2: #161618; --s3: #1F1F22; --line: #2A2A2E;
+    --text: #F5F5F7; --text2: #A1A1A8; --accent: #F7931E; --danger: #FF5C5C; --on: #34C77B;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text2); flex: none; }
+  .dot.on { background: var(--on); }
+  button { font: inherit; color: inherit; }
+  .chip { background: var(--s2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .panic { background: var(--danger); color: #000; border: 0; font-weight: 700; border-radius: 10px; padding: 8px 14px; cursor: pointer; }
+  select { font: inherit; color: var(--text); background: var(--s2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 8px; max-width: 40vw; }
+  nav { display: flex; gap: 8px; padding: 10px 14px 0; overflow-x: auto; }
+  main { flex: 1; overflow: auto; padding: 14px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(30vw, 120px), 1fr)); }
+  .key { position: relative; aspect-ratio: 1; border-radius: 18px; background: var(--s2); border: 1px solid var(--line);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px;
+    cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; overflow: hidden; text-align: center; }
+  .key:active, .key.down { transform: scale(0.97); background: var(--s3); }
+  .key.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .key.busy { opacity: 0.6; }
+  .key svg { width: 38%; height: 38%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .key .pic { width: 62%; height: 62%; border-radius: 10px; overflow: hidden; background-repeat: no-repeat; background-size: 100% auto; }
+  .key .label { font-size: 13px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .key .words { font-size: 12px; color: var(--text2); max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .key .words.on { color: var(--accent); }
+  .key .words.over { color: var(--danger); }
+  .key .more { position: absolute; top: 7px; right: 9px; font-size: 11px; color: var(--text2); }
+  .message { max-width: 34em; margin: 12vh auto 0; text-align: center; color: var(--text2); }
+  .message h2 { color: var(--text); font-size: 20px; }
+  .message .code { font-size: 32px; letter-spacing: 0.15em; color: var(--text); font-weight: 700; }
+  #toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--s3); border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; max-width: 90vw;
+    opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  #toast.shown { opacity: 1; }
+  #toast.bad { border-color: var(--danger); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="dot" role="img" aria-label="Not connected"></span>
+  <h1 id="title">Deck</h1>
+  <select id="profiles" class="hidden" aria-label="Deck"></select>
+  <button id="back" class="chip hidden">Back</button>
+  <button id="panic" class="panic hidden">Panic</button>
+</header>
+<nav id="pages" aria-label="Pages"></nav>
+<main id="main"><div class="message" id="message"><h2>Connecting…</h2></div><div class="grid hidden" id="grid"></div></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+const ICONS = /*ICONS*/;
+const COLORS = { purple: "#B49CFF", indigo: "#7FAEFF", teal: "#4FD8C8", orange: "#FFA266", pink: "#FF8FCF", sand: "#E0C48F" };
+const STORE = "deck-browser";
+const LINK_VERSION = 2;
+const $ = (id) => document.getElementById(id);
+
+// What the PC's address gave: a one-time ticket, its certificate's fingerprint and name.
+// Read once, then taken out of the address bar so a screenshot or a bookmark never has it.
+const fromAddress = new URLSearchParams(location.hash.slice(1));
+const ticket = fromAddress.get("t");
+if (location.hash) history.replaceState(null, "", location.pathname);
+let kept = null;
+try { kept = JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) { kept = null; }
+if (ticket) kept = null; // a new pairing replaces the old one
+const fingerprint = fromAddress.get("f") || (kept && kept.fingerprint) || "";
+const pcName = fromAddress.get("n") || (kept && kept.pc) || "";
+
+let socket = null, deck = null, state = {}, words = {}, pictures = {}, nextId = 1;
+let path = [], page = 0, signedIn = false, waits = 0, stopped = false;
+const busy = new Map();
+
+function show(heading, text, code) {
+  $("grid").classList.add("hidden");
+  $("pages").replaceChildren();
+  const box = $("message");
+  box.classList.remove("hidden");
+  box.replaceChildren();
+  const h = document.createElement("h2"); h.textContent = heading; box.append(h);
+  if (code) { const c = document.createElement("p"); c.className = "code"; c.textContent = code; box.append(c); }
+  if (text) { const p = document.createElement("p"); p.textContent = text; box.append(p); }
+}
+
+let toastTimer = 0;
+function toast(text, bad) {
+  if (!text) return;
+  const t = $("toast");
+  t.textContent = text;
+  t.classList.toggle("bad", !!bad);
+  t.classList.add("shown");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("shown"), bad ? 4000 : 2500);
+}
+
+function b64(bytes) {
+  let s = ""; for (const b of new Uint8Array(bytes)) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function unb64(text) {
+  const s = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+
+// The proof a paired browser signs in with: the PC's challenge, signed with its secret
+async function proof(secret, challenge) {
+  const key = await crypto.subtle.importKey("raw", unb64(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const text = "deck-auth/1\n" + challenge + "\n" + fingerprint;
+  return b64(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text)));
+}
+
+function browserName() {
+  const ua = navigator.userAgent;
+  const what = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iPad"
+    : /iPhone/.test(ua) ? "iPhone" : /Android/.test(ua) ? (/Mobile/.test(ua) ? "Android phone" : "Android tablet")
+    : /Windows/.test(ua) ? "Windows PC" : /Mac/.test(ua) ? "Mac" : /CrOS/.test(ua) ? "Chromebook"
+    : /Linux/.test(ua) ? "Linux computer" : "computer";
+  return "Browser on " + what;
+}
+
+function send(message) {
+  if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+}
+
+function connect() {
+  if (!window.crypto || !crypto.subtle) {
+    show("This page needs a secure connection", "Open it with the https:// address the PC shows.");
+    return;
+  }
+  if (!kept && !ticket) {
+    show("Pair this browser first", "On your PC, open Phones, choose Add a phone, then Use a web browser, and open the address it shows (or scan its code) here.");
+    return;
+  }
+  socket = new WebSocket("wss://" + location.host + "/");
+  socket.onmessage = (event) => {
+    let message;
+    try { message = JSON.parse(event.data); } catch (e) { return; }
+    hear(message).catch(() => {});
+  };
+  socket.onclose = () => {
+    $("dot").classList.remove("on");
+    $("dot").setAttribute("aria-label", "Not connected");
+    if (stopped) return;
+    if (signedIn) toast("Lost the PC. Trying again…", true);
+    signedIn = false;
+    // Back off a little each time, up to 10 seconds
+    waits = Math.min(waits + 1, 5);
+    setTimeout(connect, waits * 2000);
+  };
+}
+
+async function hear(message) {
+  switch (message.type) {
+    case "hello":
+      if (kept) {
+        send({ type: "auth", v: LINK_VERSION, phone: kept.phone, proof: await proof(kept.secret, message.challenge) });
+      } else if (ticket) {
+        show("Pairing…", "");
+        send({ type: "pair", v: LINK_VERSION, ticket: ticket, name: browserName() });
+      }
+      break;
+    case "paired":
+      kept = { phone: message.phone, secret: message.secret, fingerprint: fingerprint, pc: pcName };
+      localStorage.setItem(STORE, JSON.stringify(kept));
+      break;
+    case "welcome":
+      signedIn = true; waits = 0;
+      $("dot").classList.add("on");
+      $("dot").setAttribute("aria-label", "Connected");
+      show("Connected", "Waiting for the deck…");
+      break;
+    case "refused":
+      if (["unknown_phone", "bad_proof", "ticket", "version"].includes(message.kind)) {
+        stopped = true;
+        // A used or old address leaves an earlier pairing as it was: only the PC
+        // saying it doesn't know this browser any more forgets it
+        if (message.kind === "unknown_phone" || message.kind === "bad_proof") { localStorage.removeItem(STORE); kept = null; }
+        const words = message.kind === "ticket"
+          ? "That address has been used or is too old. On the PC, open Add a phone again and use the new address."
+          : message.kind === "version" ? "Update the app on your PC, then open this page again."
+          : "This browser isn't paired with the PC any more. On the PC, open Add a phone, then Use a web browser.";
+        show("Not connected", words);
+      } else {
+        toast(message.text, true);
+      }
+      break;
+    case "deck":
+      deck = message; path = []; page = 0;
+      look(message.look);
+      draw();
+      break;
+    case "state":
+      state = message;
+      words = message.keyWords || words;
+      draw();
+      break;
+    case "key_picture":
+      pictures[message.id] = { url: "data:image/png;base64," + message.png, frames: message.frames || 1, ms: message.ms || 0 };
+      draw();
+      break;
+    case "ack": {
+      const key = busy.get(message.id);
+      busy.delete(message.id);
+      if (key) { const el = document.querySelector('[data-key="' + CSS.escape(key) + '"]'); if (el) { el.classList.remove("busy"); const m = el.querySelector(".more"); if (m) m.textContent = ""; } }
+      if (!message.ok) toast(message.toast || "That didn't work.", true);
+      else if (message.toast) toast(message.toast, false);
+      break;
+    }
+    case "progress": {
+      const key = busy.get(message.id);
+      const el = key && document.querySelector('[data-key="' + CSS.escape(key) + '"] .more');
+      if (el) el.textContent = message.step + " of " + message.of;
+      break;
+    }
+    case "alert":
+      toast(message.text, true);
+      break;
+  }
+}
+
+function look(colours) {
+  if (!colours) return;
+  const root = document.documentElement.style;
+  const s = colours.surfaces || {};
+  const set = (name, value) => { if (/^#[0-9A-Fa-f]{6}$/.test(value || "")) root.setProperty(name, value); };
+  set("--accent", colours.accent);
+  set("--bg", s.bg); set("--s1", s.surface1); set("--s2", s.surface2); set("--s3", s.surface3);
+  set("--line", s.line2); set("--text", s.text); set("--text2", s.text2);
+}
+
+// The page in view: the deck's own page, or a folder's
+function where() {
+  let pages = deck.pages || [];
+  for (const id of path) {
+    const key = pages.flatMap((p) => p.keys).find((k) => k.id === id);
+    if (!key || !key.pages) { path = []; return deck.pages || []; }
+    pages = key.pages;
+  }
+  return pages;
+}
+
+function svg(name) {
+  const d = ICONS[name] || ICONS["blank"] || "";
+  const ns = "http://www.w3.org/2000/svg";
+  const s = document.createElementNS(ns, "svg");
+  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS(ns, "path");
+  p.setAttribute("d", d);
+  s.append(p);
+  return s;
+}
+
+function isOn(key) {
+  if (key.scene && state.scene === key.scene) return true;
+  if (/^mute\.|^mic\./.test(key.kind || "") && key.source && key.source === state.micName) return state.mic === "muted";
+  if (key.kind === "record.toggle") return !!state.recording;
+  if (key.kind === "stream.start" || key.kind === "stream.toggle") return !!state.live;
+  return false;
+}
+
+function draw() {
+  if (!deck || !signedIn) return;
+  $("message").classList.add("hidden");
+  $("grid").classList.remove("hidden");
+  $("title").textContent = deck.profile || pcName || "Deck";
+  document.title = (deck.profile || "Deck");
+  $("panic").classList.toggle("hidden", !deck.panic);
+  $("back").classList.toggle("hidden", path.length === 0);
+  const profiles = $("profiles");
+  const names = deck.profiles || [];
+  profiles.classList.toggle("hidden", names.length < 2);
+  if (profiles.options.length !== names.length || [...profiles.options].some((o, i) => o.value !== names[i])) {
+    profiles.replaceChildren(...names.map((n) => { const o = document.createElement("option"); o.value = n; o.textContent = n; return o; }));
+  }
+  profiles.value = deck.profile;
+
+  const pages = where();
+  if (page >= pages.length) page = 0;
+  const nav = $("pages");
+  nav.replaceChildren(...(pages.length > 1 ? pages.map((p, i) => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = p.name || ("Page " + (i + 1));
+    b.setAttribute("aria-pressed", i === page ? "true" : "false");
+    b.onclick = () => { page = i; draw(); };
+    return b;
+  }) : []));
+
+  const keys = (pages[page] || { keys: [] }).keys;
+  $("grid").replaceChildren(...keys.map(keyElement));
+}
+
+function keyElement(key) {
+  const turn = (state.turns || {})[key.id] || 0;
+  const way = key.ways ? key.ways[turn] || key : key;
+  const el = document.createElement("button");
+  el.className = "key";
+  el.dataset.key = key.id;
+  const colour = COLORS[key.color];
+  if (colour) el.style.color = colour;
+  if (isOn(key)) el.classList.add("on");
+  const icon = way.icon || key.icon || "";
+  const picture = icon.startsWith("picture:") ? pictures[icon.slice(8)] : null;
+  if (picture) {
+    const p = document.createElement("div");
+    p.className = "pic";
+    p.style.backgroundImage = "url(" + picture.url + ")";
+    if (picture.frames > 1) animate(p, picture);
+    el.append(p);
+  } else if (icon && !icon.startsWith("picture:")) {
+    el.append(svg(icon));
+  }
+  const label = document.createElement("span");
+  label.className = "label";
+  label.textContent = way.label || key.label || "";
+  label.style.color = "var(--text)";
+  if (!key.iconOnly || !icon) el.append(label);
+  el.setAttribute("aria-label", way.label || key.label || "Key");
+  const said = words[key.id];
+  if (said && said.text) {
+    const w = document.createElement("span");
+    w.className = "words" + (said.tone ? " " + said.tone : "");
+    w.textContent = said.text;
+    el.append(w);
+  } else if (key.ways && key.ways.length > 1) {
+    const w = document.createElement("span");
+    w.className = "words";
+    w.textContent = (turn + 1) + " of " + key.ways.length;
+    el.append(w);
+  }
+  const more = document.createElement("span");
+  more.className = "more";
+  el.append(more);
+  wire(el, key);
+  return el;
+}
+
+// A moving picture: its frames sit one under another in one strip
+function animate(el, picture) {
+  const started = performance.now();
+  const step = () => {
+    if (!el.isConnected) return;
+    const frame = Math.floor((performance.now() - started) / Math.max(picture.ms, 20)) % picture.frames;
+    el.style.backgroundSize = "100% " + (picture.frames * 100) + "%";
+    el.style.backgroundPosition = "0 " + (picture.frames > 1 ? (frame * 100 / (picture.frames - 1)) : 0) + "%";
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function press(key, extra) {
+  const id = nextId++;
+  busy.set(id, key.id);
+  const el = document.querySelector('[data-key="' + CSS.escape(key.id) + '"]');
+  if (el && !extra) el.classList.add("busy");
+  send(Object.assign({ type: "press", id: id, key: key.id }, extra || {}));
+}
+
+function wire(el, key) {
+  if (key.kind === "group") {
+    el.onclick = () => { path.push(key.id); page = 0; draw(); };
+    return;
+  }
+  if (key.hold) {
+    // Push to talk and anything that ends a stream: held, never a plain tap
+    let held = 0, timer = 0;
+    const down = (e) => {
+      e.preventDefault();
+      el.classList.add("down");
+      if (key.kind === "mic.push_to_talk") { press(key, { ptt: "down" }); held = 1; return; }
+      timer = setTimeout(() => { held = 1; press(key); }, 800);
+      toast("Keep holding…", false);
+    };
+    const up = () => {
+      el.classList.remove("down");
+      clearTimeout(timer);
+      if (key.kind === "mic.push_to_talk" && held) press(key, { ptt: "up" });
+      held = 0;
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointerleave", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+    return;
+  }
+  const slots = key.slots || {};
+  let timer = 0, long = false, lastTap = 0, tapWait = 0;
+  el.addEventListener("pointerdown", () => {
+    long = false;
+    if (slots.long_press) timer = setTimeout(() => { long = true; press(key, { slot: "long_press" }); }, 550);
+  });
+  const cancel = () => clearTimeout(timer);
+  el.addEventListener("pointerleave", cancel);
+  el.addEventListener("pointercancel", cancel);
+  el.addEventListener("contextmenu", (e) => e.preventDefault());
+  el.addEventListener("pointerup", () => {
+    clearTimeout(timer);
+    if (long) return;
+    if (slots.double_tap) {
+      const now = performance.now();
+      if (now - lastTap < 300) { clearTimeout(tapWait); lastTap = 0; press(key, { slot: "double_tap" }); return; }
+      lastTap = now;
+      tapWait = setTimeout(() => press(key), 300);
+      return;
+    }
+    press(key);
+  });
+  el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); press(key); } });
+}
+
+$("back").onclick = () => { path.pop(); page = 0; draw(); };
+$("profiles").onchange = (e) => send({ type: "profile", name: e.target.value });
+$("panic").onclick = () => send({ type: "panic", id: nextId++ });
+connect();
+</script>
+</body>
+</html>

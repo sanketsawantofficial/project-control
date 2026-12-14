@@ -256,7 +256,7 @@ pub fn read_backup(path: &Path) -> Result<Settings, String> {
 }
 
 /// `deck.json` becomes `deck.<tag>.json`, or `deck.<tag>-2.json` if that is taken.
-fn free_name(path: &Path, tag: &str) -> PathBuf {
+pub(crate) fn free_name(path: &Path, tag: &str) -> PathBuf {
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let suffix = path
         .extension()
@@ -272,7 +272,7 @@ fn free_name(path: &Path, tag: &str) -> PathBuf {
 }
 
 /// The time now, as 20261127-213045 (UTC), for a file name.
-fn timestamp() -> String {
+pub(crate) fn timestamp() -> String {
     let seconds = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())

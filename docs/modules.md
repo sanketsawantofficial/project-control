@@ -38,7 +38,7 @@ Done = written and checked; Draft = exists but needs a proper pass; — = not st
 | 21 | Website Docs section | Done | Done | Done | Done | — |
 | 22 | Personal setup: template catalogue (data files), "What will you use it for?", app suggestions, OBS optional, Home built from cards | Done | Done | Done | Part: catalogue, chooser, OBS optional, Home adapts (app suggestions later) | — |
 | 23 | Editing, presenting and gaming packs and templates | Done | Done | Done | Done: presenting, gaming, work, editing (Resolve, Premiere Pro, CapCut, Photoshop default shortcuts; untested in each app) | — |
-| 24 | Owner area on the website (encrypted: plans, wireframes, screens, branding) | Done | Done | Done | Done | — |
+| 24 | Owner area on the website | Removed 14 Dec (owner): the docs live in the repository only | — | — | — | — |
 | 25 | Adapts to you: favourites and tidy-up suggestions from local key counts | Done | Done | Done | Done | Rebuilt in 0.64.0: favourites first. The quiet keys into a folder suggestion is not rebuilt yet |
 | 26 | Follows what you do: profiles switch by front app, working hours or going live | Done | Done | Done | Done: front app, going live and working hours (Windows part untested) | — |
 | 27 | Make it yours: key size and density, hand side, colours, bigger text, contrast | Done | Done | Done | Done (key colours and icons; a colour per deck later) | — |
@@ -342,6 +342,6 @@ Not the design screens above (38 to 82, numbered as they were): these are the ei
 | Gaming | The mini deck over games, the mic light, the Gaming deck | Yes |
 | Work and meetings | Meeting keys (mute, camera, leave), work and presenting keys, Focus and the desk sign, alerts by the clock | Yes |
 | Editing | Shortcuts for editing apps, the Editing deck | Yes |
-| Everyday | Keyboard shortcuts, app launchers, media and volume, Voicemeeter, Elgato lights, Home Assistant, clocks | Yes |
+| Everyday | Keyboard shortcuts, app launchers, media and volume, Voicemeeter, Elgato lights, Home Assistant, Philips Hue, clocks | Yes |
 
 Where each step stands: A the model and old settings (done), B Settings › Modules (done), C first run's cards (done), D hiding on the PC with "Module off" keys (done), E phones follow (done), F the website and docs (done).

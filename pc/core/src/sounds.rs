@@ -136,7 +136,8 @@ pub struct Library {
 
 impl Library {
     /// The library in `folder` (sounds.json and the files beside it). A missing or
-    /// broken list is an empty board; a sound whose file is gone is left out.
+    /// broken list is an empty board, and the broken list is moved aside (never written
+    /// over, so its names and groups can be got back); a sound whose file is gone is left out.
     pub fn open(folder: &Path) -> Library {
         let mut library = Library {
             folder: folder.to_path_buf(),
@@ -150,6 +151,10 @@ impl Library {
             return library;
         };
         let Ok(data) = serde_json::from_str::<Value>(&text) else {
+            let list = folder.join("sounds.json");
+            let aside =
+                crate::store::free_name(&list, &format!("broken-{}", crate::store::timestamp()));
+            let _ = std::fs::rename(&list, aside);
             return library;
         };
         library.master = data["master"]

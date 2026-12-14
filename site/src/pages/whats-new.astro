@@ -1,0 +1,46 @@
+---
+// What's new: every version, newest first, from docs/changelog.md (the same entries
+// each GitHub release carries).
+import { build } from "../lib/build";
+import versions from "../data/changelog.json";
+import type { Version } from "../lib/build";
+import PageHead from "../components/PageHead.astro";
+import Brand from "../components/Brand.astro";
+import Changes from "../components/Changes.astro";
+---
+<!doctype html>
+<html lang="en">
+<head>
+<PageHead title={`What's new · ${build.name}`} description="What changed in each version of the apps: what's new, what works better and what was fixed." cover={false} />
+</head>
+<body class="guide-page">
+
+<nav class="top">
+  <div class="wrap top-row">
+    <Brand href="index.html" />
+    <div class="top-links">
+      <a class="keep" href="docs/index.html">Docs</a>
+      <a href="index.html#help">Help</a>
+      <a class="top-cta" href={build.files.setup.url} download>Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="wrap guide-head">
+  <p class="eyebrow">What's new</p>
+  <h1>Every version.</h1>
+  <p class="lead">Newest first. Versions before 1.0.0 are test builds; a test version like 1.0.0-beta.1 comes before its release.</p>
+</header>
+
+<main class="wrap whats-new">
+  <Changes versions={versions as Version[]} level={2} />
+</main>
+
+<footer class="wrap foot">
+  <Brand />
+  <nav class="foot-links"><a href="index.html">Home</a><a href="docs/index.html">Docs</a><a href="whats-new.html">What's new</a><a href="index.html#help">Help</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav>
+  <p>Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
+</footer>
+<script is:inline src="site.js"></script>
+</body>
+</html>

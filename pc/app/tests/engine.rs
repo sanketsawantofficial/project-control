@@ -572,6 +572,65 @@ async fn the_qr_code_pairs_a_phone_and_the_next_phone_gets_a_new_ticket() {
 }
 
 #[tokio::test]
+async fn a_web_browser_gets_the_deck_page_and_pairs_with_the_same_ticket() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let laptop = Arc::new(FakeLaptop::new());
+    let mut opts = options(&folder, &shared, at(&fake));
+    opts.laptop = laptop.clone();
+    let engine = Engine::start(opts).await.unwrap();
+    let view = engine.snapshot();
+    let here = local_address(view.link.port);
+    // The page is there from the start, with the app's own icons
+    let page = deck_link::phone::fetch_page(here, &view.link.fingerprint, "/")
+        .await
+        .unwrap();
+    assert!(page.starts_with("HTTP/1.1 200"), "{page}");
+    assert!(
+        page.contains(deck_app::icons::icon("mic")),
+        "drawn with the app's icons"
+    );
+    // Add a phone shows the browser's address too, with the same ticket as the QR code
+    let link = engine.show_pairing();
+    let ticket = link.split("t=").nth(1).unwrap().split('&').next().unwrap();
+    let view = engine.snapshot();
+    match (&view.browser_pairing, view.link.addresses.first()) {
+        (Some(browser), Some(address)) => {
+            assert!(
+                browser.starts_with(&format!(
+                    "https://{address}:{}/#t={ticket}&f=",
+                    view.link.port
+                )),
+                "{browser}"
+            );
+            engine.copy_browser_link();
+            assert!(laptop
+                .calls()
+                .contains(&("copy_text".into(), browser.clone())));
+        }
+        (None, None) => {} // no home network here: nothing for a browser to open
+        other => panic!("the browser's address follows the PC's: {other:?}"),
+    }
+    // The browser pairs with that ticket; the QR code then gets a new one
+    let mut browser = StandInPhone::connect(here, &view.link.fingerprint, false)
+        .await
+        .unwrap();
+    let paired = browser
+        .pair_with_ticket(ticket, "Browser on iPad")
+        .await
+        .unwrap();
+    assert_eq!(paired["type"], "paired", "{paired}");
+    let view = until(&engine, "the browser in the list", |view| {
+        view.phones.iter().any(|p| p.connected)
+    })
+    .await;
+    assert_eq!(view.phones[0].name, "Browser on iPad");
+    engine.hide_pairing();
+    assert!(engine.snapshot().browser_pairing.is_none());
+    engine.stop();
+}
+
+#[tokio::test]
 async fn pairing_by_matching_numbers_waits_for_yes_on_the_pc() {
     let fake = FakeObs::start().await.unwrap();
     let (folder, shared) = folders();
@@ -1358,6 +1417,50 @@ async fn show_opens_a_saved_clips_folder() {
         engine.snapshot().toast.unwrap().text,
         "That clip isn't kept any more"
     );
+    engine.stop();
+}
+
+#[tokio::test]
+async fn pair_asks_the_hue_bridge_and_keeps_its_answer_on_this_pc() {
+    let bridge = deck_apps::fake::FakeHue::start().await;
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    engine.pair_hue();
+    until(&engine, "asked for the bridge's address", |view| {
+        view.toast
+            .as_ref()
+            .is_some_and(|t| t.text.contains("Type where the Hue Bridge is"))
+    })
+    .await;
+    let place = format!("127.0.0.1:{}", bridge.at.port);
+    engine.change_settings(|settings| {
+        settings.connections.insert("hue".into(), place.clone());
+    });
+    // The round button not pressed: the bridge's own reason, and nothing kept
+    engine.pair_hue();
+    until(&engine, "press the button first", |view| {
+        !view.pairing_hue
+            && view
+                .toast
+                .as_ref()
+                .is_some_and(|t| t.text.contains("round button"))
+    })
+    .await;
+    assert!(!engine.settings().connections.contains_key("hue.token"));
+    *bridge.button.lock().unwrap() = true;
+    engine.pair_hue();
+    until(&engine, "paired", |view| {
+        view.settings
+            .connections
+            .get("hue.token")
+            .map(String::as_str)
+            == Some(deck_apps::fake::FakeHue::USER)
+    })
+    .await;
     engine.stop();
 }
 

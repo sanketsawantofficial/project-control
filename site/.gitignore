@@ -1,3 +1,4 @@
 src/data/build.json
 public/downloads/
-public/s/
+src/data/changelog.json
+public/version.json

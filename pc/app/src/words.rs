@@ -1190,6 +1190,15 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                         .collect(),
                     "",
                 ),
+                FieldKind::Compare => (
+                    "choice",
+                    deck_core::actions::COMPARE
+                        .iter()
+                        .map(|c| c.to_string())
+                        .collect(),
+                    "",
+                ),
+                FieldKind::Amount => ("text", Vec::new(), "A number; empty adds 1"),
                 FieldKind::Keys => ("text", Vec::new(), "Like ctrl+shift+m"),
                 FieldKind::Url => ("text", Vec::new(), "A web address"),
                 FieldKind::Path => ("path", Vec::new(), "A program, file or folder on this PC"),
