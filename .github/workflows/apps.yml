@@ -49,12 +49,25 @@ jobs:
           if ($said -notmatch '\d+\.\d+\.\d+') { throw "The app didn't say its version" }
           $size = (Get-Item $app).Length / 1MB
           Write-Output ("deck-app.exe: {0:N1} MB" -f $size)
-      # Plan 8.13: the window open for 20 seconds stays under the 100 MB promise (CLAUDE.md)
-      - name: The window opens and stays under 100 MB
+      # Plan 8.13, 10.13: the window opens within 10 seconds, and open for 20 seconds stays
+      # under the 100 MB promise (CLAUDE.md)
+      - name: The window opens quickly and stays under 100 MB
         shell: pwsh
         run: |
+          $clock = [System.Diagnostics.Stopwatch]::StartNew()
           $app = Start-Process -FilePath (Resolve-Path target/release/deck-app.exe) -PassThru
-          Start-Sleep -Seconds 20
+          while ($clock.Elapsed.TotalSeconds -lt 20) {
+            $app.Refresh()
+            if ($app.HasExited -or $app.MainWindowHandle -ne 0) { break }
+            Start-Sleep -Milliseconds 100
+          }
+          $opened = [math]::Round($clock.Elapsed.TotalSeconds, 1)
+          if ($app.MainWindowHandle -ne 0) {
+            Write-Output "The window opened in $opened s"
+            "PC app window opened in $opened s (limit 10 s)" >> $env:GITHUB_STEP_SUMMARY
+            if ($opened -gt 10) { Stop-Process -Id $app.Id -Force; throw "The window took $opened s to open, over 10 s" }
+          }
+          Start-Sleep -Seconds ([math]::Max(0, 20 - $clock.Elapsed.TotalSeconds))
           $app.Refresh()
           if ($app.HasExited) { throw "The app closed by itself (exit code $($app.ExitCode))" }
           if ($app.MainWindowHandle -eq 0) { Write-Output "Note: Windows reported no main window handle" }

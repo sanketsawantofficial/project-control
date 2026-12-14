@@ -6,14 +6,14 @@ Everything the owner asked for, once each, in the order we build it. Every item 
 
 The one list of what's being worked on (owner, 14 Dec: "All possible things do it our project"). One thing at a time, from the top of Now. A new wish goes into the Inbox and to Later until the owner moves it. Rows are numbered in the phases below; this list only orders them.
 
-**Now** (in this order; done 14 Dec: 10.1 beta channel, 10.2 updates in the app, 10.3 error reports on the PC, 10.4 backup before an update, 10.6 release checklist; and from Next, 10.9 labels and 10.12 known issues)
+**Now** (in this order; done 14 Dec: 10.1 beta channel, 10.2 updates in the app, 10.3 error reports on the PC, 10.4 backup before an update, 10.6 release checklist; and from Next, 10.9 labels, 10.12 known issues, 10.13 performance limits and 10.15 design rules)
 
 1. Finish the production plan below: 8.23 and 8.24 (first key press and the phone's first run, in the walk), 8.25 when the owner sends the friend's-PC list.
 2. 8.27 Release 1.0.0-beta.1 to the download site, when the owner says go.
 
 **Next**
 
-10.5 feedback form; 10.13 performance limits checked on every build; 10.14 security basics; 10.15 design rules in one place.
+10.5 feedback form (with the phone's error report); 10.14 security basics, to keep as they are.
 
 **Later**
 
@@ -445,9 +445,9 @@ The 16 practices most production apps follow; the owner asked for all of them (1
 | 10.10 | **The weekly look (the owner's):** once a week, read Now, move anything from Later that should come next, and nothing else | Waits: owner |
 | 10.11 | **A fixed release rhythm:** for example one beta every two weeks, once testers are using it | To do |
 | 10.12 | **Known issues:** a list beside the changelog and on the website, so testers don't report the same thing twice | Done (14 Dec): docs/known-issues.md, shown at the top of the website's What's new |
-| 10.13 | **Performance limits:** start time, memory and download size checked on every build, failing over a set limit | To do: download size already checked (8.13) |
+| 10.13 | **Performance limits:** start time, memory and download size checked on every build, failing over a set limit | Done (14 Dec): every Windows build fails if the window takes over 10 s to open, uses over 100 MB, or a download grows over 10% |
 | 10.14 | **Security basics:** pairing only on the home network, libraries checked weekly for known holes | Done in part: both already hold (5.24, 8.18); listed here to keep them |
-| 10.15 | **Design rules:** one style guide for buttons, colours and words, so both apps feel like one product | Done in part: the style guide and strings.md exist; to be put in one place |
+| 10.15 | **Design rules:** one style guide for buttons, colours and words, so both apps feel like one product | Done (14 Dec): docs/design/README.md starts with the design rules in reading order: the style guide, tokens, voice, every word, sizes |
 | 10.16 | **Beta testers (the owner's):** 5 to 10 people who stream or present, each sent the beta and the feedback form after each version | Waits: owner |
 
 ## Later: not now, but not forgotten

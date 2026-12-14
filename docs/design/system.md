@@ -1,6 +1,6 @@
 # Style guide and brand guidelines
 
-One set of rules for the PC app, the phone app and the website, so the three feel like one product (plan 4.18). It covers the mark, colour, type, spacing, corners, states, icons, pop-ups, where actions live, words, first run and accessibility, with a do and don't list at the end. It is also a page in the owner's Studio (Design › Style guide). This page says what the code does today; when the code changes, this page changes in the same pull request. Colours by value are in [build-guide.md](build-guide.md) (section 3); brand words and voice in [brand.md](../brand.md).
+One set of rules for the PC app, the phone app and the website, so the three feel like one product (plan 4.18). It covers the mark, colour, type, spacing, corners, states, icons, pop-ups, where actions live, words, first run and accessibility, with a do and don't list at the end. This page says what the code does today; when the code changes, this page changes in the same pull request. Colours by value are in [build-guide.md](build-guide.md) (section 3); brand words and voice in [brand.md](../brand.md).
 
 **The one token list is [tokens.json](tokens.json)** (plan 4.11): spacing, corners, the type scale, motion, the smallest tap target and the contrast targets. `tests/tokens.test.mjs` fails if the PC, the phone or the website carries a different value, or if a word in either app is sized by a raw number instead of the scale.
 

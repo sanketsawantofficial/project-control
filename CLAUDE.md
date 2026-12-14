@@ -33,7 +33,7 @@ Replies are plain: no fixed last line.
 | Parts, phone-laptop messages, Mic Guard, settings file, security, speed targets | `docs/architecture.md` |
 | Stages, days, waits to start early, what each stage must prove | `docs/roadmap.md` |
 | Prices, fees, licences, running costs | `docs/business.md` |
-| The name, words we use, colours, type, voice, UI rules | `docs/brand.md` |
+| Design rules, start here: style guide, sizes, words, voice | `docs/design/README.md` (then `system.md`, `docs/brand.md`) |
 | Legal must-dos; the licence of every package | `docs/legal-checklist.md` |
 | What we decided and why; open decisions (older ones in `docs/decisions-archive.md`) | `docs/decisions.md` |
 | What's being worked on: Now, Next, Later, every numbered item | `docs/plan.md` |
