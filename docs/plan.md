@@ -420,7 +420,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.20 | **Clean-PC and clean-phone walks** (production plan, owner 14 Dec): `walk.yml` installs the download on GitHub's clean Windows computer and an Android emulator and uses them as a person would, with pictures. Also found: the first start's window was bigger than a 1024 × 768 screen; now it fits | Done |
 | 8.21 | **One copy at a time** (found 14 Dec by the walk on 0.76.0): opening the app again started a second copy; now a second start brings the first copy forward | Done |
 | 8.22 | **Updating while the app runs** (found 14 Dec): Setup failed with the app open; Setup's and the app's own start-with-Windows started two copies; now Setup closes and reopens it, and one Windows entry | Done |
-| 8.23 | **First key press on a clean PC:** pairing, OBS with its server off then on, a key added and pressed, close and reopen, in the walk | To do |
+| 8.23 | **First key press on a clean PC:** pairing, OBS with its server off then on, a key added and pressed, close and reopen, in the walk | Done in part (14 Dec): the walk now presses a key on a clean PC and checks it ran; close, reopen and install over it were already there. Pairing and OBS off then on need a phone and OBS on GitHub's PC: next |
 | 8.24 | **The phone's first run against a PC** in the walk: pair, deck, keys, lose and find the PC | To do |
 | 8.25 | **What broke on the friend's PC** (owner, 13 Dec), each with a walk step | Waits: the owner's list |
 | 8.26 | **Every key action runs once:** a test presses all 185 actions through the stand-ins and checks every app shortcut can be pressed | Done (14 Dec): core/tests/every_action.rs and app/tests/every_shortcut.rs |
