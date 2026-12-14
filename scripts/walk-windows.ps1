@@ -170,21 +170,22 @@ foreach ($page in "Deck", "Phones", "Sounds", "Routines", "Settings", "Home") {
   }
 }
 
-# 3b. The first key press (plan 8.23): a key on the deck page runs, and Home's What
-# happened says so. Play/pause is in the Everyday deck and harmless on GitHub's PC
+# 3b. The first key press (plan 8.23): a key on the deck page runs and says so in a
+# short note at the bottom. Play/pause is in the Everyday deck and harmless on GitHub's PC.
+# (Home's What happened lists OBS, Panic, Mic Guard and phones, not every key.)
 Note "== The first key press"
 if (Press $id "Deck") {
   Start-Sleep -Seconds 2
+  $before = @(Words $id "deck-before-key" | Where-Object { $_ -match "Play/pause" }).Count
   if (Press $id "Play/pause") {
-    Start-Sleep -Seconds 2
+    Start-Sleep -Milliseconds 700
     Picture "key-pressed"
-    if (Press $id "Home") {
-      Start-Sleep -Seconds 2
-      $homeWords = Words $id "after-key"
-      if (-not ($homeWords | Where-Object { $_ -match "Play/pause" })) { Problem "Pressed Play/pause, but Home's What happened doesn't mention it" }
-      else { Note "Home's What happened shows the key press" }
-    }
+    $after = @(Words $id "key-pressed" | Where-Object { $_ -match "Play/pause" }).Count
+    if ($after -le $before) { Problem "Pressed Play/pause, but no note said it ran" }
+    else { Note "The key ran, and a note said so" }
   }
+  Press $id "Home" | Out-Null
+  Start-Sleep -Seconds 2
 }
 
 # 4. The person opens it again from the Start menu, as people do when they can't see it
