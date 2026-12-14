@@ -2,36 +2,28 @@
 
 A Windows app and an Android app that turn a spare Android phone into a control deck for everything on the laptop: work, editing, streaming, gaming and everyday shortcuts. OBS Studio is one app it works with, not the centre (owner, 10 December 2026, plan 9.2). A safety net catches mistakes (talking while muted, forgetting the replay buffer) before anyone sees them. The product is called "KreZ Control" (said "Crazy Control"), the owner's choice on 20 November 2026 (it replaced "KreZ Pad" and "EZ Dock"). The repository (`project-control`) keeps the old working name; users never see it. The name and version live in `product.toml`.
 
-**New here? Read `docs/HANDOFF.md` first:** what the owner asked for, what was done, and what comes next.
+**Start here:** `docs/plan.md` › Now, Next, Later is the one list of what's being worked on. Take the top item of Now; one item at a time. `docs/status.md` says where things stand in plain words; `docs/HANDOFF.md` is the history.
 
 ## Where things stand
 
-- **The rebuild (owner, 27 November 2026) is done:** the product was rebuilt from scratch, and the rebuilt apps are the only apps (owner, 3 December 2026: "this is our main app"; never call them "new"). The PC app is Rust with Slint (`pc/`), the phone app Kotlin with Compose Multiplatform (`phone/`), the website TypeScript with Astro (`site/`). The steps (R1 to R6) are in `docs/rebuild.md`, how the apps work in `docs/rebuild-architecture.md`. All six steps are done (0.41.0): the PC app with its Windows parts, installer and the panel inside OBS; Mic Guard through OBS, and through Windows while OBS is closed; the phone app with pairing, the deck, Mic Guard, the check, Levels, Look, Sounds, the tally light, Twitch, YouTube and Kick chat, and Hindi; the Astro website. Next: the owner tries it all on the laptop and phone (`docs/try-the-app.md`), then the final designs' remaining screens (`docs/modules.md`).
-- The old Python app, the WebView Android app, the Python website and the stage 1 test scripts left the repo on 3 December 2026 (Git history keeps them). Measurements still go in `spikes/RESULTS.md`.
-- The final designs (27 November 2026) are in the design canvas and copied into `docs/design/build-guide.md`, which wins if the two disagree. `docs/modules.md` has one module per screen (38 to 82); 38 to 41 are the base the rest copy.
-- The plan was reviewed on 15 November 2026. `docs/decisions.md` lists what changed, why, and what the owner still has to decide. Read it before proposing a change of direction, and add a line to it when a decision changes. The licence and pricing decisions are on hold until there is a working product; don't raise them again unless a task needs one. The name is a working name: none of the checks in `docs/brand.md` has been run on it, and they must pass before money is spent on it.
-- Free first: build and test every feature free. No accounts, licences or payments until stage 6, after a free beta.
-- Code first (owner, 20 November 2026): work on the project code only. Pricing, Pro features, accounts, backend, store accounts and name searches wait until the owner has used and tested the free app. Don't raise them.
+- The apps: PC in Rust with Slint (`pc/`), phone in Kotlin with Compose Multiplatform (`phone/`), website in Astro (`site/`). They are the only apps; never call them "new". The old Python apps left on 3 December 2026 (Git history keeps them).
+- The goal is a production app on the level of Elgato's Stream Deck app and Touch Portal (owner, 14 December 2026): test as a person would, on a clean PC first, and fix before adding.
+- Free first: no accounts, licences, payments, pricing or store accounts until the owner has used and tested the free app. Don't raise them. Open decisions are at the top of `docs/decisions.md`; add a line there when a decision changes.
 - The owner streams from a low-end Windows laptop with OBS and tests on an old Asus Android phone, about 2 hours a day. Keep explanations short and in plain English.
 
 ## How we work
 
-The owner tests from the download website, so work goes to `main` in batches of a few modules (owner, 28 November 2026; before, after every change): pull request from `develop`, wait for checks, merge. GitHub then rebuilds the release, and Netlify's build waits for that release before publishing, so the website always serves the newest build. Retake the PC app's pictures (`npm run pc-shots`) whenever a screen changes, and the phone's (`npm run phone-shots`) when a phone screen does. Every pull request to `main` raises `VERSION` in `product.toml` (owner, 21 November 2026) by Semantic Versioning, as `docs/versions.md` says (owner, 14 December 2026: 1.0.0-beta.N while testing, then 1.0.0), and renames Unreleased in `docs/changelog.md` to that version and date; the Version check fails otherwise. Every change a person would notice gets a point under Unreleased in `docs/changelog.md` in its own pull request, written for someone who never saw the code. Keep `docs/status.md` ("Where we are") up to date in the same pull request: progress and what's left, in plain words.
+- **The plan:** `docs/plan.md` numbers everything ("do 4.2" means row 4.2), and its Now, Next, Later list orders it (owner, 14 December 2026). A request that arrives during work gets one Inbox row and goes to Later until the owner moves it; say so in one line and finish the item in hand first (owner, 10 December 2026).
+- **Each item:** research how well-made tools do it, build every state (empty, error, offline, every size), walk the real flow with pictures, run `npm run check:changed`, then mark it Done in the plan.
+- **Normal mode changes nothing** (owner, 14 December 2026): outside Edit deck (PC) and an edit mode turned on on purpose (phone), a press only runs the key. No drag, right-click, double-click or slider saves anything there.
+- **Branches** (owner, 5 December 2026): `feature/<name>`, `module/<name>` or `theme/<name>` from `develop`, merged back into `develop` by pull request, then deleted. A cloud session's `claude/...` branch is renamed first.
+- **Each pull request into develop** holds, with the change: a point under Unreleased in `docs/changelog.md` for anything a person would notice (New, Improved or Fixed; plain words, no code or plan numbers, for someone who never saw the code); the plan row and `docs/status.md` updated; new pictures if a screen changed (`npm run pc-shots`, `npm run phone-shots`). The body is Before, After, How.
+- **Releases** (`docs/versions.md`, `docs/release-checklist.md`): `develop` goes into `main` only for a large batch or when the owner asks (GitHub's build minutes are limited). That pull request raises `VERSION` in `product.toml` by Semantic Versioning (1.0.0-beta.N while testing, then 1.0.0) and renames Unreleased in the changelog to that version and date. A number is never used twice. GitHub then builds the downloads, the tag and the named release; the website's What's new is made from the changelog.
+- **Bugs and ideas** go in GitHub Issues (the two forms; labels bug, enhancement), not in chat.
+- **The website** has no hidden pages, passwords or owner-only areas: the owner's docs live in this repository.
+- **Credits are expensive:** read only the docs a task needs, keep docs short, one plan item per batch.
 
-One module or screen at a time, four steps each: basics, design, doc, code (owner, 20 November 2026). The list of modules and where each stands is `docs/modules.md`; update it in the same pull request as the work. Branches (owner, 5 December 2026):
-
-- `main` is what the owner downloads. Only `develop` merges into it, by pull request, with `VERSION` raised, and only for a large batch or when the owner asks (owner, 10 December 2026): GitHub's build minutes are limited.
-- `develop` is the working branch. Every feature, module or theme branch starts from `develop` and merges back into `develop` by pull request, never straight into `main`.
-- Name a branch for what it holds: `module/<name>`, `feature/<name>` or `theme/<name>`. A cloud session's own `claude/...` branch is renamed to one of these before it is merged.
-- After a merge, delete the branch. Never leave old branches behind.
-
-How each piece of work is done (owner, 10 December 2026), in full in `docs/plan.md`, the one numbered list of everything to build ("do 4.2" means its item 4.2; its first lines say what's Now and Next):
-
-- Research first: how well-made tools handle it, and the standard (WCAG 2.2 AA, Nielsen's heuristics, Material 3, Fluent 2). Then build it whole, walk the real flow with screenshots, and run `npm run check:changed` before calling it done.
-- A new request that arrives during work (owner, 10 December 2026, said twice): write one Inbox row in `docs/plan.md` with the plan item it belongs to, say so in one line, and go straight back to the step in hand. Never start on it, research it or change code for it until the plan reaches its item; finish and ship the step in hand first.
-- Credits are expensive: read only the docs a task needs, use `npm run check:changed` (one line per step, a log only on failure), and do one plan step per batch.
-
-Replies are plain: no fixed last line (the owner dropped "Next: Max / Next: Normal" on 5 December 2026).
+Replies are plain: no fixed last line.
 
 ## Read before changing things
 
@@ -44,14 +36,15 @@ Replies are plain: no fixed last line (the owner dropped "Next: Max / Next: Norm
 | The name, words we use, colours, type, voice, UI rules | `docs/brand.md` |
 | Legal must-dos; the licence of every package | `docs/legal-checklist.md` |
 | What we decided and why; open decisions (older ones in `docs/decisions-archive.md`) | `docs/decisions.md` |
+| What's being worked on: Now, Next, Later, every numbered item | `docs/plan.md` |
+| Version numbers, releases and the release checklist | `docs/versions.md`, `docs/release-checklist.md` |
 | Every module, its four steps and where it stands | `docs/modules.md` |
 | Everything the app will do (streaming and work), and its status | `docs/feature-map.md` |
 | The final designs for code: colours, shared parts, key states, sizes, words, tests, flows | `docs/design/build-guide.md` |
-| Wireframes for the planned screens | `docs/design/wireframes.md` |
 | The download website on Netlify | `docs/website.md` |
 | Where every piece of code lives, and the rules for adding more | `docs/code-structure.md` |
 | Current screens, and where they are behind the plan | `docs/design/` |
-| How the owner runs the stage 1 tests; what they measured | `spikes/README.md`, `spikes/RESULTS.md` |
+| What was measured on the owner's laptop and phone | `spikes/RESULTS.md` |
 | The rebuild: the new stack, steps R1 to R6, rules for the new code, their checks | `docs/rebuild.md` |
 | How the apps work: parts, the encrypted link, pairing, data, tests | `docs/rebuild-architecture.md` |
 
@@ -74,9 +67,9 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 
 | Folder | What's in it |
 | --- | --- |
-| `scripts/` | Node scripts, no packages: `product.mjs` gives the builds the name, version and file-name slug; `version-check.mjs`; `pc-shots.mjs` and `phone-shots.mjs` take the apps' pictures; `link-vectors.mjs` writes the link's worked examples; `cloud-setup.sh` prepares cloud sessions |
+| `scripts/` | Node scripts, no packages: `product.mjs` gives the builds the name, version and file-name slug; `semver.mjs`, `version-check.mjs` and `changelog.mjs` (version numbers and release notes); `pc-shots.mjs` and `phone-shots.mjs` take the apps' pictures; `link-vectors.mjs` writes the link's worked examples; `cloud-setup.sh` prepares cloud sessions |
 | `installer/` | `pc-setup.iss`, the Inno Setup script for the PC app's Setup.exe |
-| `.github/workflows/` | `checks.yml` the repo's checks (`npm test`); `apps.yml` builds and tests the three apps; `builds.yml` builds the downloads and publishes "Latest test build" from `main`; `version.yml` |
+| `.github/workflows/` | `checks.yml` the repo's checks (`npm test`); `apps.yml` builds and tests the three apps; `builds.yml` builds the downloads from `main`: "Latest test build" and the version's own release; `version.yml` checks the version and its changelog entry; `walk.yml` a clean PC and phone used as a person would |
 | `spikes/` | `RESULTS.md`: what was measured on the owner's laptop and phone |
 | `tests/` | The repo's checks (`*.test.mjs`, Node's built-in runner): the docs and what the apps share. `tests/vectors/` holds worked examples that Node, Rust and Kotlin all check |
 | `pc/` | The PC app, a Rust workspace: `core/` the brains (no Windows code, no window), `obs/` the OBS client and the stand-in OBS, `apps/` other apps through their local APIs (vMix, Streamlabs Desktop) with stand-ins, `link/` the encrypted phone link, `system/` the Windows parts (the only `unsafe`), `app/` the engine that starts everything (tested without a window) and the Slint window. Rust's version is pinned in `rust-toolchain.toml` |
