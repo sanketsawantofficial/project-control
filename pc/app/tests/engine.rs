@@ -180,6 +180,51 @@ async fn when_obs_closes_it_says_so_and_comes_back_by_itself() {
     engine.stop();
 }
 
+/// The usual first problem on a new PC: OBS is open, but its remote control is off.
+/// The app must say that, not "OBS is closed", and connect once it is turned on.
+#[tokio::test]
+async fn obs_open_with_remote_control_off_is_named_and_found_once_turned_on() {
+    let fake = FakeObs::start().await.unwrap();
+    let port = fake.port();
+    drop(fake); // OBS's remote control is off: nothing answers on its port
+    let laptop = Arc::new(FakeLaptop::new());
+    laptop.set_open_apps(&["explorer.exe", "OBS64.exe"]);
+    let (folder, shared) = folders();
+    let mut start = options(
+        &folder,
+        &shared,
+        ObsChoice::At {
+            url: format!("ws://127.0.0.1:{port}"),
+            password: None,
+        },
+    );
+    start.laptop = laptop.clone();
+    let engine = Engine::start(start).await.unwrap();
+    let view = until(&engine, "the remote-control tip", |view| {
+        view.obs.words == deck_app::engine::OBS_REMOTE_OFF
+    })
+    .await;
+    assert!(!view.obs.connected);
+
+    // With OBS closed too, it says closed
+    laptop.set_open_apps(&["explorer.exe"]);
+    until(&engine, "OBS closed", |view| {
+        view.obs.words.starts_with("OBS is closed")
+    })
+    .await;
+
+    // The person opens OBS and ticks Enable WebSocket server
+    laptop.set_open_apps(&["obs64.exe"]);
+    let _obs = loop {
+        match FakeObs::with_port(FakeOptions::default(), port).await {
+            Ok(fake) => break fake,
+            Err(_) => tokio::time::sleep(Duration::from_millis(20)).await,
+        }
+    };
+    connected(&engine).await;
+    engine.stop();
+}
+
 #[tokio::test]
 async fn a_password_obs_asks_for_is_typed_once_and_kept_on_this_pc() {
     let fake = FakeObs::with(FakeOptions {

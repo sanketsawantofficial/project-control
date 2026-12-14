@@ -7,7 +7,7 @@
 param(
   [Parameter(Mandatory)] [string] $Setup,
   [Parameter(Mandatory)] [string] $Out,
-  [string] $Name = "KreZ Control"
+  [Parameter(Mandatory)] [string] $Name
 )
 $ErrorActionPreference = "Continue"
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -30,6 +30,14 @@ function Picture([string] $what) {
 }
 
 function Copies { @(Get-Process deck-app -ErrorAction SilentlyContinue) }
+
+# Run Setup quietly and wait for Setup only: Start-Process -Wait would also wait for the
+# app that Setup opens again after an update, and so never return
+function Run-Setup([string[]] $more) {
+  $p = Start-Process -FilePath $Setup -ArgumentList (@("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER") + $more) -PassThru
+  if (-not $p.WaitForExit(300000)) { Problem "Setup still running after 5 minutes"; return -1 }
+  $p.ExitCode
+}
 
 # The app's windows, as Windows' accessibility tree sees them
 function Windows-Of([int] $id) {
@@ -79,9 +87,9 @@ function Close-Window([int] $id) {
 
 # 1. Install, as a person does: for this user, no admin
 Note "== Install"
-$p = Start-Process -FilePath $Setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait -PassThru
-Note "Setup exit code: $($p.ExitCode)"
-if ($p.ExitCode -ne 0) { Problem "Setup failed" }
+$code = Run-Setup @()
+Note "Setup exit code: $code"
+if ($code -ne 0) { Problem "Setup failed" }
 $dir = Join-Path $env:LOCALAPPDATA "Programs\$Name\PC app"
 $menu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\$Name.lnk"
 if (-not (Test-Path $menu)) { Problem "No Start menu shortcut" }
@@ -143,9 +151,9 @@ if (Close-Window $id) {
 
 # 7. Install the same version again over the running app (what an update does)
 Note "== Install over the running app"
-$p = Start-Process -FilePath $Setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait -PassThru
-Note "Setup exit code over the running app: $($p.ExitCode)"
-if ($p.ExitCode -ne 0) { Problem "Installing over the running app failed (exit $($p.ExitCode))" }
+$code = Run-Setup @()
+Note "Setup exit code over the running app: $code"
+if ($code -ne 0) { Problem "Installing over the running app failed (exit $code)" }
 Start-Sleep -Seconds 5
 $after = (Copies).Count
 Note "Copies running after setup: $after"
@@ -165,8 +173,8 @@ else { Picture "started-again"; Words $again[0].Id "started-again" | Out-Null }
 # 9. Setup's "Start when Windows starts" and the app's own switch are the same thing
 Note "== Setup with Start when Windows starts"
 Get-Process deck-app -ErrorAction SilentlyContinue | Stop-Process -Force
-$p = Start-Process -FilePath $Setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER","/TASKS=startup" -Wait -PassThru
-Note "Setup exit code: $($p.ExitCode)"
+$code = Run-Setup @("/TASKS=startup")
+Note "Setup exit code: $code"
 $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).$Name
 $lnk = Test-Path (Join-Path ([Environment]::GetFolderPath("Startup")) "$Name.lnk")
 Note "Run entry: $run; startup-folder shortcut: $lnk"
@@ -177,8 +185,10 @@ if (-not $run -and -not $lnk) { Problem "Setup's start-with-Windows choice did n
 Note "== Uninstall"
 $un = Join-Path $dir "unins000.exe"
 if (Test-Path $un) {
-  Start-Process -FilePath $un -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait
-  Start-Sleep -Seconds 3
+  # The uninstaller hands over to a copy of itself and ends at once: wait for the app's file to go
+  Start-Process -FilePath $un -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES"
+  for ($i = 0; $i -lt 60 -and (Test-Path (Join-Path $dir "deck-app.exe")); $i++) { Start-Sleep -Seconds 1 }
+  Start-Sleep -Seconds 2
   $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).$Name
   if ($run) { Problem "Uninstall left the start-with-Windows entry behind: $run" }
   if (Test-Path (Join-Path $dir "deck-app.exe")) { Problem "Uninstall left the app behind" }

@@ -61,7 +61,12 @@ for round in $(seq 1 25); do
     grep -qxF "$words" "$pressed" && continue
     next=$line; break
   done < "$out/buttons-$round.txt"
-  [ -z "$next" ] && { note "Every button on this screen pressed once"; break; }
+  if [ -z "$next" ]; then
+    # A screen that is still busy (looking for the PC) gets a moment before giving up
+    [ "${waited:-0}" = 1 ] && { note "Every button on this screen pressed once"; break; }
+    waited=1; sleep 6; picture "waited-$round"; continue
+  fi
+  waited=0
   words=${next#*| }; echo "$words" >> "$pressed"
   adb shell input tap ${next%% |*}; sleep 2
   note "Pressed: $words"

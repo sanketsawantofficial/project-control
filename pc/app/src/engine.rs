@@ -116,6 +116,11 @@ pub enum ObsChoice {
     },
 }
 
+/// What to tell the person when OBS is open but takes no remote control.
+pub const OBS_REMOTE_OFF: &str = "OBS is open, but its remote control is off. In OBS: Tools › WebSocket Server Settings › tick Enable WebSocket server, then OK.";
+/// OBS Studio's own program names on Windows.
+const OBS_PROGRAMS: [&str; 3] = ["obs64.exe", "obs32.exe", "obs.exe"];
+
 /// How to start.
 pub struct Options {
     /// The app's own folder: the deck, the PC's certificate, the paired phones.
@@ -2359,6 +2364,19 @@ impl Engine {
         });
     }
 
+    /// Whether OBS Studio has a window open on this PC (not the stand-in).
+    async fn obs_is_open(&self) -> bool {
+        if matches!(self.inner.choice, ObsChoice::StandIn) {
+            return false;
+        }
+        let laptop = self.inner.laptop.clone();
+        tokio::task::spawn_blocking(move || laptop.running_apps())
+            .await
+            .unwrap_or_default()
+            .iter()
+            .any(|program| OBS_PROGRAMS.contains(&program.to_lowercase().as_str()))
+    }
+
     /// One try at OBS. The error is what to tell the person.
     async fn connect_obs(&self) -> Result<Client, String> {
         let (url, passwords) = match &self.inner.choice {
@@ -2382,7 +2400,7 @@ impl Engine {
                 let found = find::find_on_this_pc(settings_file.as_slice());
                 if let Some(found) = &found {
                     if !found.enabled && port.is_none() {
-                        return Err("Remote control is off in OBS. In OBS: Tools › WebSocket Server Settings › tick Enable WebSocket server.".into());
+                        return Err(OBS_REMOTE_OFF.into());
                     }
                 }
                 let port = port
@@ -2398,7 +2416,12 @@ impl Engine {
                 Ok(client) => return Ok(client),
                 Err(ConnectError::NeedsPassword | ConnectError::WrongPassword) => continue,
                 Err(ConnectError::NotReachable(_)) => {
-                    return Err("OBS is closed. Open OBS and the deck comes back by itself.".into())
+                    // OBS open with its remote control off looks like OBS closed from
+                    // here: on a new PC that is the usual first problem, so say which
+                    if self.obs_is_open().await {
+                        return Err(OBS_REMOTE_OFF.into());
+                    }
+                    return Err("OBS is closed. Open OBS and the deck comes back by itself.".into());
                 }
                 Err(ConnectError::UnsupportedVersion) => {
                     return Err(

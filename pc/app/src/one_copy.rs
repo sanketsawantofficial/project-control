@@ -13,8 +13,8 @@ use std::time::Duration;
 /// The port the running copy listens on, next to the OBS panel's (47821).
 pub const PORT: u16 = 47822;
 
-const ASK: &str = "KREZ-OPEN";
-const ANSWER: &str = "KREZ-OK";
+const ASK: &str = "deck-app: show your window";
+const ANSWER: &str = "deck-app: shown";
 const WAIT: Duration = Duration::from_millis(1500);
 
 /// What this start of the app found.
