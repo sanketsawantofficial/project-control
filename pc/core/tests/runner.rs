@@ -382,6 +382,37 @@ async fn an_app_key_starts_the_app_only_when_it_isnt_open() {
     assert!(!r.laptop.calls().iter().any(|(call, _)| call == "open_app"));
 }
 
+/// F5 alone reloads Google Slides in a browser: a slideshow key presses Ctrl+F5 there,
+/// as Google's own shortcuts say, and F5 in PowerPoint
+#[tokio::test]
+async fn a_slideshow_starts_in_powerpoint_and_in_google_slides() {
+    for (open, start, from_here) in [
+        ("POWERPNT.EXE", "f5", "shift+f5"),
+        ("chrome.exe", "ctrl+f5", "ctrl+shift+f5"),
+    ] {
+        for (id, keys) in [("present.start", start), ("present.from_here", from_here)] {
+            let r = rig().await;
+            r.laptop.set_open_apps(&[open]);
+            assert!(r.run(act(id, &[])).await.ok, "{id} in {open}");
+            let pressed: Vec<_> = r
+                .laptop
+                .calls()
+                .into_iter()
+                .filter(|(call, _)| call == "hotkey")
+                .map(|(_, keys)| keys)
+                .collect();
+            assert_eq!(pressed, [keys], "{id} in {open}");
+        }
+    }
+    let r = rig().await;
+    r.laptop.set_open_apps(&["notepad.exe"]);
+    let outcome = r.run(act("present.start", &[])).await;
+    assert!(
+        !outcome.ok && outcome.text.contains("isn't open"),
+        "{outcome:?}"
+    );
+}
+
 #[tokio::test]
 async fn a_shortcut_with_no_known_program_just_opens() {
     let r = rig().await;

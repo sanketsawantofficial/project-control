@@ -17,10 +17,19 @@ pub struct Session {
 impl Session {
     pub async fn open(at: &Connection, path: &str) -> Result<Session, String> {
         let url = format!("ws://{}:{}{path}", at.host, at.port);
-        let (socket, _) = timeout(crate::TIMEOUT, tokio_tungstenite::connect_async(url))
+        let work = async {
+            // Only to an address at home, looked up here (Connection::address)
+            let stream = TcpStream::connect(at.address().await?)
+                .await
+                .map_err(|_| "isn't open, or its control is off".to_string())?;
+            let (socket, _) = tokio_tungstenite::client_async(url, MaybeTlsStream::Plain(stream))
+                .await
+                .map_err(|_| "isn't open, or its control is off".to_string())?;
+            Ok::<_, String>(socket)
+        };
+        let socket = timeout(crate::TIMEOUT, work)
             .await
-            .map_err(|_| "didn't answer".to_string())?
-            .map_err(|_| "isn't open, or its control is off".to_string())?;
+            .map_err(|_| "didn't answer".to_string())??;
         Ok(Session { socket })
     }
 

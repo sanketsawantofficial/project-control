@@ -27,7 +27,7 @@ pub async fn request(
 ) -> Result<Answer, String> {
     let address = format!("{}:{}", at.host, at.port);
     let work = async {
-        let mut stream = TcpStream::connect(&address)
+        let mut stream = TcpStream::connect(at.address().await?)
             .await
             .map_err(|_| "isn't open, or its control is off".to_string())?;
         let mut head =
