@@ -6,6 +6,7 @@
 # is a problem. Pictures and the words on screen go to $2; results to $2/walk.txt.
 # Usage: walk-phone.sh APP.apk OUT_DIR PACKAGE
 set -u
+export LC_ALL=C
 apk=$1; out=$2; pkg=$3
 mkdir -p "$out"
 problems=0
@@ -34,20 +35,6 @@ crashed() {
   return 1
 }
 in_front() { adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q "$pkg"; }
-# The centre of the first element whose words start with $1, from the last picture
-centre_of() {
-  local xml="$out/$(printf "%02d" "$shot")-*.xml"
-  grep -o "<node[^>]*\(text\|content-desc\)=\"$1[^\"]*\"[^>]*>" $xml | head -1 |
-    grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' |
-    sed -E 's/bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]"/\1 \2 \3 \4/' |
-    awk '{print int(($1+$3)/2), int(($2+$4)/2)}'
-}
-tap() {
-  local at; at=$(centre_of "$1")
-  if [ -z "$at" ]; then note "No '$1' on screen"; return 1; fi
-  adb shell input tap $at; sleep 2
-  note "Tapped: $1"
-}
 open_app() { adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep 4; }
 
 note "== Install"
@@ -62,18 +49,25 @@ picture first-open
 note "Words on screen: $(wc -l < "$out/$(printf "%02d" "$shot")-first-open.txt")"
 crashed
 
-# Every button the first screens offer, one at a time, coming back between them
-for round in 1 2 3 4 5 6; do
-  words=$(cat "$out/$(printf "%02d" "$shot")"-*.txt 2>/dev/null)
-  # The clickable things on this screen, by their words
-  clickable=$(grep -o '<node[^>]*clickable="true"[^>]*>' "$out/$(printf "%02d" "$shot")"-*.xml 2>/dev/null |
-    grep -o 'text="[^"]\+"\|content-desc="[^"]\+"' | sed 's/^[a-z-]*="//;s/"$//' | head -8)
-  note "Screen $round offers: $(echo "$clickable" | tr '\n' '|')"
-  first=$(echo "$clickable" | head -1)
-  [ -z "$first" ] && break
-  tap "$first" || break
-  picture "after-$round"
+# Every button the app offers, the way a curious person tries them: on each screen,
+# press the first button not pressed before; when the app is left, come back
+pressed="$out/pressed.txt"; : > "$pressed"
+for round in $(seq 1 25); do
+  last=$(ls "$out"/*.xml | sort | tail -1)
+  node "$(dirname "$0")/walk-phone-screen.mjs" "$last" > "$out/buttons-$round.txt"
+  next=""
+  while IFS= read -r line; do
+    words=${line#*| }
+    grep -qxF "$words" "$pressed" && continue
+    next=$line; break
+  done < "$out/buttons-$round.txt"
+  [ -z "$next" ] && { note "Every button on this screen pressed once"; break; }
+  words=${next#*| }; echo "$words" >> "$pressed"
+  adb shell input tap ${next%% |*}; sleep 2
+  note "Pressed: $words"
+  picture "pressed-$round"
   crashed && open_app
+  in_front || { note "Left the app; coming back"; adb shell input keyevent KEYCODE_BACK; sleep 1; in_front || open_app; picture "back-$round"; }
 done
 
 note "== Turn the phone on its side and back"

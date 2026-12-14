@@ -3,7 +3,7 @@
 # twice, close and reopen, update over the running app; on the phone, every first
 # button, turning it, leaving and coming back, big text, dark and light, random taps.
 # Pictures and the words on each screen are kept as the run's files. Run by hand, or by
-# a push to a test/ branch; never on pull requests, to save GitHub's build minutes.
+# a push to a test/ branch (which builds that branch); never on pull requests, to save GitHub's build minutes.
 name: Walk
 
 on:
@@ -15,8 +15,10 @@ on:
   push:
     branches: ["test/**"]
 
+# Write: each job keeps its pictures and words on the walk-results/ branches too, where
+# a cloud session can read them
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: walk-${{ github.ref }}
@@ -30,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: The Setup file people download now
-        if: github.event.inputs.build != 'branch'
+        if: github.event_name != 'push' && github.event.inputs.build != 'branch'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,7 +40,7 @@ jobs:
           gh release download test-build --pattern "*-setup-*.exe" --dir setup
           "SETUP=$((Get-Item setup/*.exe).FullName)" >> $env:GITHUB_ENV
       - name: A Setup file built from this branch
-        if: github.event.inputs.build == 'branch'
+        if: github.event_name == 'push' || github.event.inputs.build == 'branch'
         shell: pwsh
         run: |
           cd pc; cargo build --release --locked -p deck-app; cd ..
@@ -53,6 +55,16 @@ jobs:
         run: |
           ./scripts/walk-windows.ps1 -Setup $env:SETUP -Out walk-pc -Name "$(node scripts/product.mjs name)"
           Get-Content walk-pc/walk.txt >> $env:GITHUB_STEP_SUMMARY
+      - name: Keep the results on the walk-results/pc branch
+        if: always()
+        shell: bash
+        run: |
+          rm -rf /tmp/keep && mkdir -p /tmp/keep && cp -r walk-pc /tmp/keep/
+          cd /tmp/keep
+          git init -q -b walk-results/pc
+          git -c user.name=walk -c user.email=walk@users.noreply.github.com add -A
+          git -c user.name=walk -c user.email=walk@users.noreply.github.com commit -qm "Walk pc: run ${{ github.run_id }} on ${{ github.ref_name }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:walk-results/pc
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -66,23 +78,23 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: The phone app people download now
-        if: github.event.inputs.build != 'branch'
+        if: github.event_name != 'push' && github.event.inputs.build != 'branch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download test-build --pattern "*.apk" --dir apk
           echo "APK=$(ls $PWD/apk/*.apk)" >> $GITHUB_ENV
       - uses: actions/setup-java@v5
-        if: github.event.inputs.build == 'branch'
+        if: github.event_name == 'push' || github.event.inputs.build == 'branch'
         with:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v5
-        if: github.event.inputs.build == 'branch'
+        if: github.event_name == 'push' || github.event.inputs.build == 'branch'
         with:
           gradle-version: "9.9.1"
       - name: A phone app built from this branch
-        if: github.event.inputs.build == 'branch'
+        if: github.event_name == 'push' || github.event.inputs.build == 'branch'
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
           gradle -p phone :androidApp:assembleRelease --no-daemon
@@ -104,6 +116,16 @@ jobs:
           script: scripts/walk-phone.sh "$APK" walk-phone "$APP_ID"
       - if: always()
         run: cat walk-phone/walk.txt >> $GITHUB_STEP_SUMMARY || true
+      - name: Keep the results on the walk-results/phone branch
+        if: always()
+        shell: bash
+        run: |
+          rm -rf /tmp/keep && mkdir -p /tmp/keep && cp -r walk-phone /tmp/keep/
+          cd /tmp/keep
+          git init -q -b walk-results/phone
+          git -c user.name=walk -c user.email=walk@users.noreply.github.com add -A
+          git -c user.name=walk -c user.email=walk@users.noreply.github.com commit -qm "Walk phone: run ${{ github.run_id }} on ${{ github.ref_name }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:walk-results/phone
       - uses: actions/upload-artifact@v4
         if: always()
         with:

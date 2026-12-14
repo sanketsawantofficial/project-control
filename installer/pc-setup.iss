@@ -38,7 +38,9 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
-CloseApplications=yes
+; The running app is closed by [Code] below (it lives in the tray, where Windows' own
+; Restart Manager can't always close it), and opened again after a quiet update
+CloseApplications=no
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -51,6 +53,9 @@ Type: files; Name: "{autoprograms}\{#AppName} (new app).lnk"
 Type: files; Name: "{autoprograms}\{#AppName} (new app) - try without OBS.lnk"
 Type: files; Name: "{autodesktop}\{#AppName} (new app).lnk"
 Type: files; Name: "{userstartup}\{#AppName} (new app).lnk"
+; Setups before 0.77.0 started the app with Windows by a shortcut, beside the app's own
+; Settings switch: the two started two copies. Now both use the one Run entry below.
+Type: files; Name: "{userstartup}\{#Shown}.lnk"
 
 [Files]
 Source: "{#SourceDir}\deck-app.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -59,7 +64,58 @@ Source: "{#SourceDir}\deck-app.exe"; DestDir: "{app}"; Flags: ignoreversion
 Name: "{autoprograms}\{#Shown}"; Filename: "{app}\deck-app.exe"; WorkingDir: "{app}"
 Name: "{autoprograms}\{#Shown} - try without OBS"; Filename: "{app}\deck-app.exe"; Parameters: "--practice"; WorkingDir: "{app}"
 Name: "{autodesktop}\{#Shown}"; Filename: "{app}\deck-app.exe"; WorkingDir: "{app}"; Tasks: desktopicon
-Name: "{userstartup}\{#Shown}"; Filename: "{app}\deck-app.exe"; WorkingDir: "{app}"; Tasks: startup
+
+[Registry]
+; Start with Windows: the same entry the app's Settings switch reads and writes, so the
+; switch shows what Setup chose, and the app opens in the tray as the switch does
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\deck-app.exe"" --tray"; Tasks: startup
 
 [Run]
 Filename: "{app}\deck-app.exe"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#Shown}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+var
+  WasRunning: Boolean;
+
+{ Close the running app before its file is replaced: otherwise Windows keeps the file
+  locked and Setup stops, as a quiet update did before 0.77.0. Phones, OBS and the
+  stream carry on without it. Only this user's copy can be closed without admin. }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+begin
+  Result := '';
+  WasRunning := Exec(ExpandConstant('{sys}\cmd.exe'),
+    '/C tasklist /FI "IMAGENAME eq deck-app.exe" | find /I "deck-app.exe"',
+    '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+  if WasRunning then
+  begin
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM deck-app.exe', '', SW_HIDE,
+      ewWaitUntilTerminated, Code);
+    Sleep(1000);
+  end;
+end;
+
+{ After a quiet update, the app comes back as it was: in the tray }
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Code: Integer;
+begin
+  if (CurStep = ssPostInstall) and WasRunning and WizardSilent then
+    Exec(ExpandConstant('{app}\deck-app.exe'), '--tray', ExpandConstant('{app}'),
+      SW_SHOWNORMAL, ewNoWait, Code);
+end;
+
+{ Uninstalling also removes "start with Windows", however it was turned on }
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Code: Integer;
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM deck-app.exe', '', SW_HIDE,
+      ewWaitUntilTerminated, Code);
+    RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run',
+      '{#AppName}');
+  end;
+end;

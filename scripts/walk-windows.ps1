@@ -146,8 +146,10 @@ Note "== Install over the running app"
 $p = Start-Process -FilePath $Setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait -PassThru
 Note "Setup exit code over the running app: $($p.ExitCode)"
 if ($p.ExitCode -ne 0) { Problem "Installing over the running app failed (exit $($p.ExitCode))" }
-Start-Sleep -Seconds 3
-Note "Copies running after setup: $((Copies).Count)"
+Start-Sleep -Seconds 5
+$after = (Copies).Count
+Note "Copies running after setup: $after"
+if ($after -ne 1) { Problem "After a quiet update the app should be running again, once (found $after)" }
 
 # 8. Quit everything, start again: settings and deck still there
 Get-Process deck-app -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -159,5 +161,28 @@ Start-Sleep -Seconds 10
 $again = Copies
 if ($again.Count -ne 1) { Problem "Expected one copy after starting again, found $($again.Count)" }
 else { Picture "started-again"; Words $again[0].Id "started-again" | Out-Null }
+
+# 9. Setup's "Start when Windows starts" and the app's own switch are the same thing
+Note "== Setup with Start when Windows starts"
+Get-Process deck-app -ErrorAction SilentlyContinue | Stop-Process -Force
+$p = Start-Process -FilePath $Setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER","/TASKS=startup" -Wait -PassThru
+Note "Setup exit code: $($p.ExitCode)"
+$run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).$Name
+$lnk = Test-Path (Join-Path ([Environment]::GetFolderPath("Startup")) "$Name.lnk")
+Note "Run entry: $run; startup-folder shortcut: $lnk"
+if ($lnk -and $run) { Problem "Two ways to start with Windows: two copies would start at sign-in" }
+if (-not $run -and -not $lnk) { Problem "Setup's start-with-Windows choice did nothing" }
+
+# 10. Uninstall leaves nothing that starts at sign-in
+Note "== Uninstall"
+$un = Join-Path $dir "unins000.exe"
+if (Test-Path $un) {
+  Start-Process -FilePath $un -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES" -Wait
+  Start-Sleep -Seconds 3
+  $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).$Name
+  if ($run) { Problem "Uninstall left the start-with-Windows entry behind: $run" }
+  if (Test-Path (Join-Path $dir "deck-app.exe")) { Problem "Uninstall left the app behind" }
+  Note "Copies running after uninstall: $((Copies).Count)"
+}
 
 Note "== Problems found: $script:problems"

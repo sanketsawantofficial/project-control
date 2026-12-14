@@ -58,6 +58,12 @@ fn main() -> Result<(), slint::PlatformError> {
         println!("{} {}", deck_core::APP_NAME, deck_core::VERSION);
         return Ok(());
     }
+    // One copy at a time: opening the app again brings the running copy forward
+    let running = match deck_app::one_copy::claim(deck_app::one_copy::PORT) {
+        deck_app::one_copy::Claim::Other => return Ok(()),
+        deck_app::one_copy::Claim::First(listener) => Some(listener),
+        deck_app::one_copy::Claim::Unknown => None,
+    };
     // Windows that float on top open without taking the focus (module 77)
     slint::BackendSelector::new()
         .backend_name("winit".into())
@@ -118,6 +124,12 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     };
     ui::connect(&window, &engine);
+    if let Some(listener) = running {
+        let shown = window.as_weak();
+        deck_app::one_copy::answer(listener, move || {
+            let _ = shown.upgrade_in_event_loop(|window| bring_forward(&window));
+        });
+    }
     restore_place(&window, engine.folder());
     if let Some(before) =
         deck_app::place::updated_from(engine.folder(), deck_core::VERSION, had_deck)
@@ -345,6 +357,16 @@ fn restore_place(window: &ui::AppWindow, folder: &std::path::Path) {
             window.window().set_maximized(true);
             window.set_maximized(true);
         }
+    });
+}
+
+/// Show the window in front, from the tray or from behind other windows
+fn bring_forward(window: &ui::AppWindow) {
+    use slint::winit_030::WinitWindowAccessor;
+    let _ = window.show();
+    window.window().with_winit_window(|winit| {
+        winit.set_minimized(false);
+        winit.focus_window();
     });
 }
 
