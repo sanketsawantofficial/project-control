@@ -87,16 +87,16 @@ explore first-run tap
 # The sample deck, from a fresh start: every key and tool tapped, then every one held
 # (a long press must only show what a key does, never change it: production plan 5.28)
 note "== The sample deck"
-adb shell pm clear "$pkg" > /dev/null
-open_app; picture sample-start
-sample=$(node "$(dirname "$0")/walk-phone-screen.mjs" "$(ls "$out"/*.xml | sort | tail -1)" | grep -m1 "| See a sample deck")
-if [ -z "$sample" ]; then problem "No 'See a sample deck first' on the first screen"
-else
-  set -- ${sample%% |*}; adb shell input tap "$1" "$2"; sleep 3; picture sample-deck
-  explore sample-tap tap
-  adb shell input keyevent KEYCODE_BACK; sleep 1; in_front || open_app
-  explore sample-hold hold
-fi
+# From a fresh start to the sample deck; false when the first screen doesn't offer it
+to_sample() {
+  adb shell pm clear "$pkg" > /dev/null
+  open_app; picture "sample-start-$1"
+  sample=$(node "$(dirname "$0")/walk-phone-screen.mjs" "$(ls "$out"/*.xml | sort | tail -1)" | grep -m1 "| See a sample deck")
+  [ -n "$sample" ] || { problem "No 'See a sample deck first' on the first screen"; return 1; }
+  set -- ${sample%% |*}; adb shell input tap "$1" "$2"; sleep 3; picture "sample-deck-$1"
+}
+if to_sample tap; then explore sample-tap tap; fi
+if to_sample hold; then explore sample-hold hold; fi
 
 note "== Turn the phone on its side and back"
 adb shell settings put system accelerometer_rotation 0

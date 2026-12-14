@@ -61,8 +61,26 @@ The check for this stage is `walk.yml` (run by hand on GitHub, or by a push to a
 
 | No. | What | State |
 |---|---|---|
-| 9.12 | The gap list against Elgato's Stream Deck app, Touch Portal, Macro Deck and Loupedeck: each feature, which apps have it, and the effort. Shown to the owner before anything is built | To do |
+| 9.12 | The gap list against Elgato's Stream Deck app, Touch Portal, Macro Deck and Loupedeck: each feature, which apps have it, and the effort. Shown to the owner before anything is built | Done (14 Dec): the list below, sent to the owner |
 | (picks) | The owner's picks, one batch each | Waits: owner |
+
+### The gap list (14 Dec)
+
+Checked against [control-decks.md](design/control-decks.md) and the 185 actions in `pc/core/src/actions/table.rs`. Already ours and so not on the list: steps with waits, folders and pages, decks that come up by themselves with an app, two-way keys, long press, two taps and Shift, counters, stopwatch and countdown, per-app volume, routines on a time, an app, going live or a phone, decks saved to and added from a file, templates, text size on a key.
+
+| Gap | Who has it | Effort |
+|---|---|---|
+| Keys with three or more states (each tap the next state, its own picture and words) | Elgato (multi-action switch), Touch Portal | Medium |
+| Values a key can set, count and show, and a step "only if the value is" | Touch Portal, Macro Deck | Large |
+| Sliders on the phone for Windows' volume and one app's volume (now only OBS's) | Touch Portal, Loupedeck (dials) | Small |
+| Moving pictures (GIF) on a key | Elgato, Touch Portal | Medium |
+| A key run from a keyboard shortcut on the PC (a hotkey the app registers; the app still never watches typing) | Touch Portal, Macro Deck | Medium |
+| The deck in a web browser (a tablet, an iPhone, a second PC) | Macro Deck, Bitfocus Companion | Large |
+| An iPhone and iPad app | Elgato, Touch Portal | Large, needs a Mac and an Apple account |
+| Philips Hue lights | Elgato (plugin), Touch Portal (plugin) | Medium |
+| Twitch: add a stream marker, run an ad, make a clip | Elgato, Touch Portal (plugins) | Medium, needs a Twitch sign-in on the PC |
+| A sound key that plays into the mic (heard on stream and in calls) | Elgato (Wave Link), Touch Portal (plugin) | Large, needs a virtual audio device |
+| Plugins and a store | All four | Large, and fetches from the internet (privacy rule): later |
 
 ## What this plan doesn't change
 

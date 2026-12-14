@@ -327,13 +327,30 @@ fn restore_place(window: &ui::AppWindow, folder: &std::path::Path) {
             .window()
             .set_size(slint::PhysicalSize::new(place.width, place.height));
     }
-    let weak = window.as_weak();
-    slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
+    place_when_shown(window.as_weak(), kept, 0);
+}
+
+/// Fits and places the window once Windows has made it: the walk on a clean PC found that
+/// right after the start there is no window yet to ask about screens, and started with
+/// Windows it only shows from the tray. Asks again every 100 ms until it is there.
+fn place_when_shown(
+    weak: slint::Weak<ui::AppWindow>,
+    kept: Option<deck_app::place::Place>,
+    tries: u32,
+) {
+    slint::Timer::single_shot(std::time::Duration::from_millis(100), move || {
         use deck_app::place::Place;
         use slint::winit_030::WinitWindowAccessor;
         let Some(window) = weak.upgrade() else {
             return;
         };
+        if window.window().with_winit_window(|_| ()).is_none() {
+            // Up to a day in the tray: the timer is one call every 100 ms
+            if tries < 864_000 {
+                place_when_shown(weak, kept, tries + 1);
+            }
+            return;
+        }
         type Screen = (i32, i32, u32, u32);
         let (screens, home): (Vec<Screen>, Option<Screen>) = window
             .window()
