@@ -78,6 +78,23 @@ function Press([int] $id, [string] $label) {
   $false
 }
 
+# The same, quietly: false when no such button shows
+function Try-Press([int] $id, [string] $label) {
+  foreach ($w in Windows-Of $id) {
+    $all = $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    foreach ($e in $all) {
+      if ($e.Current.Name -and $e.Current.Name.StartsWith($label)) {
+        try {
+          $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Note "Pressed: $($e.Current.Name)"
+          return $true
+        } catch { }
+      }
+    }
+  }
+  $false
+}
+
 function Close-Window([int] $id) {
   foreach ($w in Windows-Of $id) {
     try { $w.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close(); return $true } catch { }
@@ -118,6 +135,22 @@ foreach ($w in Windows-Of $id) {
     Problem "The window is bigger than the screen: part of it, and its buttons, can't be seen"
   }
 }
+
+# 2b. The first steps, as a person new to it: pick what it's for, no phone yet, a deck
+Note "== The first steps"
+if (-not (Try-Press $id "Everyday")) { Note "No 'Everyday' to tick" }
+$done = $false
+foreach ($step in 1..6) {
+  Start-Sleep -Seconds 2
+  Picture "first-steps-$step"
+  if (Try-Press $id "Open my deck") { $done = $true; break }
+  if (Try-Press $id "Pair later") { continue }
+  if (Try-Press $id "Next") { continue }
+  Words $id "first-steps-stuck" | Out-Null
+  break
+}
+if (-not $done) { Problem "Couldn't get through the first steps to 'Open my deck'" }
+Start-Sleep -Seconds 2
 
 # 3. Each page from the side bar, as a person clicks through
 foreach ($page in "Deck", "Phones", "Sounds", "Routines", "Settings", "Home") {

@@ -44,8 +44,8 @@ The check for this stage is `walk.yml` (run by hand on GitHub, or by a push to a
 
 | No. | What | State |
 |---|---|---|
-| 6.102 | **PC app:** an audit of every page for changes that happen outside Edit deck or a settings form (drags, right-click menus, renames by double-click, delete keys, sliders that save). Each one moves into edit mode or gets an explicit Save; normal mode keeps only running things | To do |
-| 5.28 | **Phone app:** the same audit: long presses, drags, dials and the settings sheet. A key press only ever runs the key; reordering, renaming and pinning only in an edit mode the person turned on | To do |
+| 6.102 | **PC app:** an audit of every page for changes that happen outside Edit deck or a settings form (drags, right-click menus, renames by double-click, delete keys, sliders that save). Each one moves into edit mode or gets an explicit Save; normal mode keeps only running things | Done (14 Dec): checked in the screens' code. A key click only runs it outside Edit deck; dragging, picking several keys (Ctrl, Shift, Select), the + tile, the tabs' ⋯ menu and renaming in place are all inside Edit deck; the Sounds, Routines and Settings pages are forms of their own with Save. The clean-PC walk clicks every page in normal mode |
+| 5.28 | **Phone app:** the same audit: long presses, drags, dials and the settings sheet. A key press only ever runs the key; reordering, renaming and pinning only in an edit mode the person turned on | Done (14 Dec): a long press on a key, the bar or a chat only shows what it does or a tip; renaming and pins live in Settings. The phone walk taps and long-presses every key and button of the sample deck and the first steps, with 0 problems |
 
 ## Every feature run once, then improved (steps 3 to 7)
 
