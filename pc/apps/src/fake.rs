@@ -231,6 +231,7 @@ impl FakeStreamlabs {
         let keep = calls.clone();
         let live = Arc::new(Mutex::new(false));
         let streaming = live.clone();
+        let recording = Arc::new(Mutex::new(false));
         let token = token.to_string();
         let scenes: Vec<Value> = scenes
             .iter()
@@ -268,7 +269,21 @@ impl FakeStreamlabs {
                         } else {
                             "offline"
                         };
-                        json!({"jsonrpc": "2.0", "id": ask["id"], "result": {"streamingStatus": status}})
+                        let record = if *recording.lock().unwrap() {
+                            "recording"
+                        } else {
+                            "offline"
+                        };
+                        json!({"jsonrpc": "2.0", "id": ask["id"], "result": {"streamingStatus": status, "recordingStatus": record}})
+                    } else if method == "toggleStreaming" || method == "toggleRecording" {
+                        let flag = if method == "toggleStreaming" {
+                            &streaming
+                        } else {
+                            &recording
+                        };
+                        let mut on = flag.lock().unwrap();
+                        *on = !*on;
+                        json!({"jsonrpc": "2.0", "id": ask["id"], "result": null})
                     } else {
                         json!({"jsonrpc": "2.0", "id": ask["id"], "result": null})
                     };
@@ -393,5 +408,26 @@ mod tests {
             .contains("no scene named"));
         at.token = "wrong".into();
         assert!(run(&at, &Job::Stream).await.unwrap_err().contains("token"));
+    }
+
+    /// A stream or recording key says which way it went, as Streamlabs had it before
+    #[tokio::test]
+    async fn streamlabs_says_whether_it_starts_or_stops() {
+        let fake = FakeStreamlabs::start("secret", &["Game"]).await;
+        let mut at = fake.at.clone();
+        at.token = "secret".into();
+        for (job, words) in [
+            (Job::Stream, "Streamlabs stream starting"),
+            (Job::Stream, "Streamlabs stream ending"),
+            (Job::Record, "Streamlabs recording starting"),
+            (Job::Record, "Streamlabs recording stopping"),
+        ] {
+            assert_eq!(run(&at, &job).await, Ok(words.to_string()));
+        }
+        fake.set_live(true);
+        assert_eq!(
+            run(&at, &Job::Stream).await,
+            Ok("Streamlabs stream ending".into())
+        );
     }
 }

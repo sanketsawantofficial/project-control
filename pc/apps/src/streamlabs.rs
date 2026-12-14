@@ -69,6 +69,17 @@ pub async fn live(at: &Connection) -> Result<Option<bool>, String> {
         .map(|status| matches!(status, "live" | "reconnecting")))
 }
 
+/// What a stream or recording key did, from Streamlabs' status before the switch:
+/// "offline" starts it; anything else stops it.
+pub fn toggle_words(thing: &str, before: Option<&str>) -> String {
+    match (thing, before) {
+        (_, Some("offline")) => format!("Streamlabs {thing} starting"),
+        ("stream", Some(_)) => "Streamlabs stream ending".into(),
+        (_, Some(_)) => format!("Streamlabs {thing} stopping"),
+        (_, None) => format!("Streamlabs {thing} switched"),
+    }
+}
+
 /// Run one job, and say what Streamlabs confirmed.
 pub async fn run(at: &Connection, job: &Job) -> Result<String, String> {
     let mut session = Session::open(at, PATH).await?;
@@ -105,21 +116,24 @@ pub async fn run(at: &Connection, job: &Job) -> Result<String, String> {
             )?;
             Ok(format!("{name} on air in Streamlabs"))
         }
-        Job::Stream => {
-            result(
+        Job::Stream | Job::Record => {
+            // Which way the switch goes, read first: the key says what happened
+            let model = result(
                 &session
-                    .call(ask("StreamingService", "toggleStreaming", json!([])))
+                    .call(ask("StreamingService", "getModel", json!([])))
                     .await?,
             )?;
-            Ok("Streamlabs: stream started or stopped".into())
-        }
-        Job::Record => {
+            let (method, status, thing) = if *job == Job::Stream {
+                ("toggleStreaming", "streamingStatus", "stream")
+            } else {
+                ("toggleRecording", "recordingStatus", "recording")
+            };
             result(
                 &session
-                    .call(ask("StreamingService", "toggleRecording", json!([])))
+                    .call(ask("StreamingService", method, json!([])))
                     .await?,
             )?;
-            Ok("Streamlabs: recording started or stopped".into())
+            Ok(toggle_words(thing, model[status].as_str()))
         }
         Job::Replay => {
             result(

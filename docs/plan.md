@@ -18,8 +18,8 @@ The owner's verdict after setting the apps up on a friend's PC (13 Dec): not rea
 | 2 | First key press: pairing, connecting OBS, close and reopen | 8.23, 8.24, 8.25 | To do |
 | 3 | The PC deck: keys, pages, Edit deck, the key editor | 6.102, 8.26 | To do |
 | 4 | The phone deck: keys, pages, dials, the dock, its edit mode | 5.28 | To do |
-| 5 | Other apps: vMix, Streamlabs, Elgato, Home Assistant, Voicemeeter | 9.10, 9.11 | To do |
-| 6 | Shortcut keys for apps | 6.103 | To do |
+| 5 | Other apps: vMix, Streamlabs, Elgato, Home Assistant, Voicemeeter | 9.10, 9.11 | Part: 9.10, 9.11 done |
+| 6 | Shortcut keys for apps | 6.103 | Part: 6.103 done |
 | 7 | Sounds, routines, settings and the OBS panel | as found | To do |
 | 8 | Gap list against other deck apps, shown to the owner; then the owner's picks | 9.12 | To do |
 | 9 | Release build: develop into main with the next version, on the download site (owner's yes, 14 Dec) | 8.27 | To do |
@@ -334,7 +334,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.100 | **PC screen fixes** (quality plan): side panels push the grid aside, Select several words, sound rows, Routines in the side frame, Streaming texts wrap, one hint, pick a running program, pairing font, the OBS panel's icons and states | Done (13 Dec): Select several's lists say what they're for; a step's hint shows once; Comes up by itself offers the programs that are open, and a program added or taken off shows at once (it stayed hidden until the panel closed); the pairing words are in the normal font. A sound in the list is Play, a volume slider and More, with moving and removing inside More (seven buttons were four). On a laptop-sized window the key panel lies over the page, and now the keys, their help line and the phone's bar move to its left, so none hides under it. The Streaming page says "This stream" while live, a clip's whole name shows (it was cut to "Rep…"), and the Next time box's example fits. The OBS panel shows OBS and the mic each with a coloured dot (green on, red muted, amber while the app is away), and Panic has its icon. A routine's picked step keeps its buttons inside its border. An open routine's editor stands beside the list, with Save in view, and Recent runs moves under the list |
 | 6.101 | **Split ui.rs and deck.slint** (quality plan); the grid's height worked out once | Done (13 Dec): ui.rs is now ui/ with a file per page, and deck.slint gives its parts to deck-model, deck-keys, deck-tabs and deck-editor. No function in ui/ is over 150 lines, and tests/function-size.test.mjs checks it. The key grid's height is worked out once (the drop onto the bar uses it), and the phone picture's dock depth too, so the keys and the dock never overlap |
 | 6.102 | **Normal mode changes nothing on the PC** (production plan, owner 14 Dec): every page checked for drags, right-click menus, double-click renames and sliders that save outside Edit deck or a settings form | To do |
-| 6.103 | **Shortcut keys that do the wrong thing** (production plan, found 14 Dec): Google Slides in a browser pressed F5, which reloads the page; Slides needs Ctrl+F5 | To do |
+| 6.103 | **Shortcut keys that do the wrong thing** (production plan, found 14 Dec): Google Slides in a browser pressed F5, which reloads the page; Slides needs Ctrl+F5 | Done (14 Dec): F5 in PowerPoint, Ctrl+F5 in Google Slides |
 
 ## Phase 7: features
 
@@ -359,8 +359,8 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 9.6 | **Other streaming apps** beside OBS (Streamlabs Desktop, Meld Studio, vMix), each only where it has a local control API, tested against a stand-in like FakeObs | Done: vMix (any function from its list, through its web API) and Streamlabs Desktop (scene, stream, recording, replay, through its remote control with its token), set up in Settings › Other streaming apps. Meld Studio: no public local API found, so none (12 Dec research found one: plan 6.69). Built on the shape 9.7 uses (`pc/apps`). Untested with the real apps |
 | 9.7 | **Apps on this PC or home network, with no account:** VoiceMeeter, Elgato and Philips Hue lights, Home Assistant, Spotify through media keys; an integration shape so each is one small part | Done: VoiceMeeter (mute, louder, quieter on any input or output, through its own Remote API), the Elgato light (on/off, brighter, dimmer), Home Assistant (any service on one thing, with its token; made on the PC only), all on the shape 9.6 built (`pc/apps`, Settings › Other apps). Spotify: the music keys already do it. Philips Hue: not yet, its pairing needs the bridge's button and its current API is HTTPS only. Untested with the real apps |
 | 9.8 | **A Check button for every app** (quality plan, 13 Dec): OBS, vMix, Streamlabs, VoiceMeeter, Elgato, Home Assistant; read-only requests, pass or fail | Built (13 Dec): one **Check** button in Settings › Streaming › Other apps, not six, so there is one thing to press. It asks OBS (when in use) and each app set up there only things that change nothing: OBS its version, scenes and Panic's safe scene; vMix its state, live or not and Panic's safe input; Streamlabs the token, live or not, scenes and Panic's safe scene; the Elgato light on/off and brightness; Home Assistant whether its API runs with the token; VoiceMeeter Input 1's gain, only when it's installed. One line per app: a tick, or what to fix. Each is tested against its stand-in and shown to change nothing; the walk test presses Check and reads vMix's line, and fails when the button does nothing (tried). Waits for the owner to press it with real OBS |
-| 9.10 | **Other apps' addresses as people type them** (production plan, found 14 Dec): `http://192.168.1.20:8123/` or `homeassistant.local` was refused | To do |
-| 9.11 | **Streamlabs keys say what happened**, read from Streamlabs, not "started or stopped" (found 14 Dec) | To do |
+| 9.10 | **Other apps' addresses as people type them** (production plan, found 14 Dec): `http://192.168.1.20:8123/` or `homeassistant.local` was refused | Done (14 Dec): http:// addresses and .local names read; a name pointing outside is refused when used |
+| 9.11 | **Streamlabs keys say what happened**, read from Streamlabs, not "started or stopped" (found 14 Dec) | Done (14 Dec): reads Streamlabs' state first |
 | 9.12 | **Gap list against other deck apps** (owner, 14 Dec): Elgato's Stream Deck app, Touch Portal, Macro Deck, Loupedeck; feature, which apps have it, effort; shown to the owner before building, then the owner's picks | Done (14 Dec): 11 gaps, in production-plan.md; waits on the owner's picks |
 
 ## Phase 8: release and try
@@ -392,7 +392,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.23 | **First key press on a clean PC:** pairing, OBS with its server off then on, a key added and pressed, close and reopen, in the walk | To do |
 | 8.24 | **The phone's first run against a PC** in the walk: pair, deck, keys, lose and find the PC | To do |
 | 8.25 | **What broke on the friend's PC** (owner, 13 Dec), each with a walk step | Waits: the owner's list |
-| 8.26 | **Every key action runs once:** a test presses all 185 actions through the stand-ins and checks every app shortcut can be pressed | To do |
+| 8.26 | **Every key action runs once:** a test presses all 185 actions through the stand-ins and checks every app shortcut can be pressed | Done (14 Dec): core/tests/every_action.rs and app/tests/every_shortcut.rs |
 | 8.27 | **Release build after the production plan** (owner, 14 Dec): develop into main with the next version, release build on the download site like 0.76.0 | To do |
 
 ## Later: not now, but not forgotten

@@ -51,10 +51,10 @@ The check for this stage is `walk.yml` (run by hand on GitHub, or by a push to a
 
 | No. | What | State |
 |---|---|---|
-| 8.26 | **Every key action runs:** one test presses all 185 actions through the stand-ins (OBS, the laptop, vMix, Streamlabs, Elgato, Home Assistant), checks each one's words and what it did, and checks every app shortcut is one Windows can press | To do |
-| 6.103 | **Shortcut keys that do the wrong thing.** Google Slides in a browser: "Start the slideshow" pressed F5, which reloads the browser page; Slides needs Ctrl+F5 | Found (14 Dec) |
-| 9.10 | **Other apps' addresses as people type them:** a pasted `http://192.168.1.20:8123/` or Home Assistant's own `homeassistant.local` was refused; only a bare number worked | Found (14 Dec) |
-| 9.11 | **Streamlabs keys say what happened** ("Streamlabs stream starting"), read from Streamlabs, instead of "started or stopped" | Found (14 Dec) |
+| 8.26 | **Every key action runs:** one test presses all 185 actions through the stand-ins (OBS, the laptop, vMix, Streamlabs, Elgato, Home Assistant), checks each one's words and what it did, and checks every app shortcut is one Windows can press | Done (14 Dec): `core/tests/every_action.rs` presses all 185 against the stand-ins (each must answer in time with words; five are run by the hub or around other steps, and are named); `app/tests/every_shortcut.rs` reads every app shortcut as Windows will and checks its hint names it |
+| 6.103 | **Shortcut keys that do the wrong thing.** Google Slides in a browser: "Start the slideshow" pressed F5, which reloads the browser page; Slides needs Ctrl+F5 | Done (14 Dec): Start the slideshow and Start from this slide press F5 and Shift+F5 in PowerPoint, Ctrl+F5 and Ctrl+Shift+F5 in Google Slides; tested |
+| 9.10 | **Other apps' addresses as people type them:** a pasted `http://192.168.1.20:8123/` or Home Assistant's own `homeassistant.local` was refused; only a bare number worked | Done (14 Dec): a pasted http:// address with a path, and `.local` names (Home Assistant's, an Elgato light's), now read; a name is looked up when used and refused if it points outside the home network; tested |
+| 9.11 | **Streamlabs keys say what happened** ("Streamlabs stream starting"), read from Streamlabs, instead of "started or stopped" | Done (14 Dec): the key reads Streamlabs' state first, so it says starting, ending or stopping; tested against the stand-in |
 | (more) | Each further fault the walks and the sweep find gets a row here | – |
 
 ## What other deck apps have that we lack (step 8)
