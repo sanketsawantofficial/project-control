@@ -62,7 +62,7 @@ The check for this stage is `walk.yml` (run by hand on GitHub, or by a push to a
 | No. | What | State |
 |---|---|---|
 | 9.12 | The gap list against Elgato's Stream Deck app, Touch Portal, Macro Deck and Loupedeck: each feature, which apps have it, and the effort. Shown to the owner before anything is built | Done (14 Dec): the list below, sent to the owner |
-| (picks) | The owner's picks, one batch each | Waits: owner |
+| (picks) | The owner picked all 11 (14 Dec). Now, one at a time: phone volume sliders (9.13), keys with three or more states (9.14), a PC hotkey runs a key (9.15), GIFs on keys (9.16), Philips Hue (9.17), values keys set and show (9.18), the deck in a web browser (9.19). Later, after the Android app is finished and in production: Twitch (9.20), the iPhone and iPad app (9.21), plugins (9.22), a sound key into the mic (9.23) | Now |
 
 ### The gap list (14 Dec)
 

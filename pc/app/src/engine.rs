@@ -1295,6 +1295,12 @@ impl Engine {
             settings.profiles.len() - 1
         };
         settings.active = at;
+        // The deck picked works as it shows: no key starts out saying Module off
+        let profile = settings.profiles[at].clone();
+        deck_core::modules::switch_on_for(&mut settings, &profile);
+        if template.obs {
+            settings.use_obs = true; // its keys run through OBS
+        }
         let name = settings.profiles[at].name.clone();
         self.save_settings(settings)?;
         self.change_view(|view| view.first_tap = None);
@@ -1543,6 +1549,11 @@ impl Engine {
     }
 
     // The deck and settings
+
+    /// The decks and settings as the app uses them now.
+    pub fn settings(&self) -> Settings {
+        self.inner.hub.settings()
+    }
 
     /// Use and save new settings from the window (the deck editor, Settings).
     /// Change the settings from any thread (a shortcut, a floating window), and save.
@@ -2236,6 +2247,11 @@ impl Engine {
                     .ok()
                     .flatten();
                 hub.set_song(song);
+            }
+            // PC slider keys (plan 9.13): Windows' and programs' volumes, read every 2 s,
+            // only while the deck has one, so a change made in Windows shows on the key
+            if ticks.is_multiple_of(2) && !hub.wants_pc_volumes().is_empty() {
+                hub.read_pc_volumes().await;
             }
             if let Some(switch) = switch {
                 if hub.use_deck(&switch.deck).ok {

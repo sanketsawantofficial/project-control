@@ -936,6 +936,49 @@ async fn ctrl_alt_p_runs_panic_and_other_keys_never_reach_the_app() {
 }
 
 #[tokio::test]
+async fn a_keys_shortcut_runs_it_from_any_app_and_follows_the_deck_in_use() {
+    use deck_app::shortcuts::{FakeShortcuts, KeyShortcuts, PANIC};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let mut deck = streaming_deck();
+    deck.profiles[0].pages[0].keys[0].shortcut = "Ctrl+Alt+1".into();
+    // The app's own shortcut is never given to a key
+    deck.profiles[0].pages[0].keys[1].shortcut = PANIC.into();
+    store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let keys = std::sync::Arc::new(FakeShortcuts::default());
+    let mut following = KeyShortcuts::new(keys.clone());
+    assert_eq!(following.follow(&engine.settings(), &engine), None);
+    assert!(keys.press("Ctrl+Alt+1"));
+    until(&engine, "Gameplay on air", |view| {
+        view.state["scene"] == "Gameplay"
+    })
+    .await;
+    assert!(
+        !keys.press(PANIC),
+        "Panic's keys stay Panic's, never a key's"
+    );
+    // Another deck in use: its keys' shortcuts only, the first deck's given back
+    engine.change_settings(|settings| settings.active = 1);
+    following.follow(&engine.settings(), &engine);
+    assert!(!keys.press("Ctrl+Alt+1"));
+    // One another app holds is named, and the others still work
+    let taken = std::sync::Arc::new(FakeShortcuts::with_taken(&["Ctrl+Alt+2"]));
+    let mut busy = KeyShortcuts::new(taken.clone());
+    engine.change_settings(|settings| {
+        settings.active = 0;
+        settings.profiles[0].pages[0].keys[1].shortcut = "Ctrl+Alt+2".into();
+    });
+    let said = busy.follow(&engine.settings(), &engine).unwrap();
+    assert!(said.contains("Ctrl+Alt+2 (Mic)"), "{said}");
+    assert!(taken.press("Ctrl+Alt+1"));
+    engine.stop();
+}
+
+#[tokio::test]
 async fn ctrl_alt_u_undoes_panic_from_any_app() {
     use deck_app::shortcuts::{self, FakeShortcuts, PANIC, UNDO};
     let fake = FakeObs::start().await.unwrap();
@@ -1318,6 +1361,10 @@ async fn show_opens_a_saved_clips_folder() {
     engine.stop();
 }
 
+fn is_off(engine: &Engine, module: &str) -> bool {
+    !deck_core::modules::is_on(&engine.hub().settings(), module)
+}
+
 #[tokio::test]
 async fn first_run_picks_a_starting_deck_and_says_how_the_first_tap_went() {
     let fake = FakeObs::start().await.unwrap();
@@ -1346,6 +1393,18 @@ async fn first_run_picks_a_starting_deck_and_says_how_the_first_tap_went() {
     let settings = engine.hub().settings();
     assert_eq!((settings.profiles.len(), settings.active), (2, 0));
     assert!(engine.pick_starting_deck("sparkles", &found).is_err());
+    // Everyday picked alone: its screenshot and File Explorer keys still work
+    engine.change_settings(|settings| deck_core::deck::toggle_use(settings, "everyday"));
+    assert!(is_off(&engine, "work"));
+    engine.pick_starting_deck("everyday", &found).unwrap();
+    assert!(
+        !is_off(&engine, "work"),
+        "the Everyday deck's keys need Work"
+    );
+    assert!(is_off(&engine, "streaming"));
+    // Then Streaming's deck: Streaming and OBS come back on for its keys
+    engine.pick_starting_deck("streaming", &found).unwrap();
+    assert!(!is_off(&engine, "streaming") && engine.hub().settings().use_obs);
     // A tap on the phone: the PC says it worked, only once OBS did it
     let mut phone = pair(&engine).await;
     let deck = until_phone(&mut phone, |m| m["type"] == "deck").await;

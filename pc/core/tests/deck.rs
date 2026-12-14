@@ -444,11 +444,47 @@ fn a_two_way_key_has_two_jobs_and_no_more() {
         "second": {"label": "Cam", "action": {"do": "show", "source": "Webcam"}},
     }]}]});
     let settings = read(&data);
-    let second = first_key(&settings).second.as_ref().unwrap();
+    let second = &first_key(&settings).turns[0];
     assert_eq!(second.steps()[0].id, "show");
     let mut nested = data.clone();
     nested["pages"][0]["keys"][0]["second"]["second"] =
         json!({"label": "x", "action": {"do": "show", "source": "W"}});
+    assert!(problems(&nested)[0].contains("nothing more"));
+}
+
+#[test]
+fn a_key_takes_turns_between_up_to_five_jobs() {
+    let job = |scene: &str| json!({"label": scene, "action": {"do": "scene", "name": scene}});
+    let data = json!({"version": 1, "pages": [{"name": "M", "keys": [{
+        "label": "One",
+        "action": {"do": "scene", "name": "One"},
+        "second": job("Two"),
+        "more": [job("Three"), job("Four")],
+    }]}]});
+    let settings = read(&data);
+    let key = first_key(&settings);
+    assert_eq!(key.ways(), 4);
+    let names: Vec<&str> = key.turns.iter().map(|job| job.label.as_str()).collect();
+    assert_eq!(names, ["Two", "Three", "Four"]);
+    assert_eq!(key.job("turn_3").unwrap().label, "Three");
+    assert!(key.job("turn_5").is_none());
+    // Written as older apps read a two-way key, and read back the same
+    let written = key.to_json();
+    assert_eq!(written["second"]["label"], "Two");
+    assert_eq!(written["more"].as_array().unwrap().len(), 2);
+    assert_eq!(read(&settings.to_json()), settings);
+    // Five ways at most, "more" only after "second", and nothing inside a turn
+    let mut six = data.clone();
+    six["pages"][0]["keys"][0]["more"] = json!([job("3"), job("4"), job("5"), job("6")]);
+    assert!(problems(&six)[0].contains("5 ways at most"));
+    let mut alone = data.clone();
+    alone["pages"][0]["keys"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("second");
+    assert!(problems(&alone)[0].contains("after \"second\""));
+    let mut nested = data.clone();
+    nested["pages"][0]["keys"][0]["more"][0]["more"] = json!([job("x")]);
     assert!(problems(&nested)[0].contains("nothing more"));
 }
 

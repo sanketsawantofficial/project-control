@@ -9,10 +9,7 @@ use serde_json::json;
 
 fn view(connected: bool, live: bool) -> View {
     let mut mute = Key::new("Mute", Action::new("mute.toggle", &[]));
-    mute.second = Some(Box::new(Key::new(
-        "Unmute",
-        Action::new("mute.toggle", &[]),
-    )));
+    mute.turns = vec![Key::new("Unmute", Action::new("mute.toggle", &[]))];
     let keys = vec![Key::new("Clip", Action::new("replay.save", &[])), mute];
     View {
         obs: ObsView {

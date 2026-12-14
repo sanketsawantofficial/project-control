@@ -139,14 +139,19 @@ pub struct Key {
     /// One of [`KEY_COLORS`], or empty for none.
     pub color: String,
     pub body: Body,
-    /// A two-way key: the next tap runs this instead, then the first again, and so on.
-    pub second: Option<Box<Key>>,
+    /// What later taps run in turn (plan 9.14): the second tap runs the first of these,
+    /// the next tap the one after, then the key itself again. Empty for an ordinary key;
+    /// one makes a two-way key. At most [`MAX_WAYS`] ways in all.
+    pub turns: Vec<Key>,
     /// What a long press runs instead of the tap. Never on a key you hold to use.
     pub long_press: Option<Box<Key>>,
     /// What two quick taps run. Never anything you hold to use, like Stop stream.
     pub double_tap: Option<Box<Key>>,
     /// What a tap runs while the phone's Shift is on. Never anything you hold to use.
     pub shift: Option<Box<Key>>,
+    /// A keyboard shortcut on the PC that runs this key from any app (plan 9.15), like
+    /// "Ctrl+Alt+1", or empty for none. Only the deck in use listens for its keys'.
+    pub shortcut: String,
 }
 
 impl Key {
@@ -172,7 +177,9 @@ impl Key {
                         .collect(),
                 ),
             },
-            second: renew(&self.second),
+            turns: self.turns.iter().map(Key::with_new_ids).collect(),
+            // A copy never takes the shortcut: one shortcut runs one key
+            shortcut: String::new(),
             long_press: renew(&self.long_press),
             double_tap: renew(&self.double_tap),
             shift: renew(&self.shift),
@@ -187,10 +194,11 @@ impl Key {
             icon: String::new(),
             color: String::new(),
             body: Body::Steps(vec![action]),
-            second: None,
+            turns: Vec::new(),
             long_press: None,
             double_tap: None,
             shift: None,
+            shortcut: String::new(),
         }
     }
 
@@ -209,6 +217,31 @@ impl Key {
             SHIFT => self.shift.as_deref(),
             _ => None,
         }
+    }
+
+    /// The job the key editor shows by name: a slot's, or what a later tap runs
+    /// ("turn_2" is the second tap). None when it has none.
+    pub fn job(&self, name: &str) -> Option<&Key> {
+        match turn_index(name) {
+            Some(index) => self.turns.get(index),
+            None => self.slot(name),
+        }
+    }
+
+    /// The same, to change it.
+    pub fn job_mut(&mut self, name: &str) -> Option<&mut Key> {
+        match (turn_index(name), name) {
+            (Some(index), _) => self.turns.get_mut(index),
+            (None, LONG_PRESS) => self.long_press.as_deref_mut(),
+            (None, DOUBLE_TAP) => self.double_tap.as_deref_mut(),
+            (None, SHIFT) => self.shift.as_deref_mut(),
+            _ => None,
+        }
+    }
+
+    /// How many ways its taps go round: 1 for an ordinary key, 2 for a two-way key.
+    pub fn ways(&self) -> usize {
+        1 + self.turns.len()
     }
 
     pub fn is_folder(&self) -> bool {
@@ -245,8 +278,18 @@ impl Key {
                 data.insert("action".into(), action);
             }
         }
-        if let Some(second) = &self.second {
+        // Written as older apps read a two-way key: "second", then any more ways
+        if !self.shortcut.is_empty() {
+            data.insert("shortcut".into(), json!(self.shortcut));
+        }
+        if let Some(second) = self.turns.first() {
             data.insert("second".into(), second.to_json());
+        }
+        if self.turns.len() > 1 {
+            data.insert(
+                "more".into(),
+                self.turns[1..].iter().map(Key::to_json).collect(),
+            );
         }
         if let Some(job) = &self.long_press {
             data.insert(LONG_PRESS.into(), job.to_json());
@@ -263,6 +306,22 @@ impl Key {
 
 /// The slot for a long press, in the deck file and in a phone's press.
 pub const LONG_PRESS: &str = "long_press";
+
+/// Most ways one key goes round (plan 9.14): five taps, each its own job, then the first again.
+pub const MAX_WAYS: usize = 5;
+
+/// The key editor's names for what later taps run: "turn_2" is the second tap.
+pub const TURNS: [&str; MAX_WAYS - 1] = ["turn_2", "turn_3", "turn_4", "turn_5"];
+
+/// Which later tap a name is, from 0 for the second tap; None for any other name.
+pub fn turn_index(name: &str) -> Option<usize> {
+    TURNS.iter().position(|turn| *turn == name)
+}
+
+/// What a later tap's job may not hold: it runs an action or steps, nothing more.
+const TURN_FIELDS: [&str; 7] = [
+    "folder", "second", "more", "shortcut", LONG_PRESS, DOUBLE_TAP, SHIFT,
+];
 /// The slot for two quick taps.
 pub const DOUBLE_TAP: &str = "double_tap";
 /// The slot for a tap while the phone's Shift is on.
@@ -1262,9 +1321,7 @@ fn collect<'a>(keys: &'a [Key], into: &mut Vec<&'a Key>) {
             }
             Body::Steps(_) => {
                 into.push(key);
-                if let Some(second) = &key.second {
-                    into.push(second);
-                }
+                into.extend(&key.turns);
             }
         }
     }
@@ -2084,11 +2141,19 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
         icon,
         color,
         body,
-        second: None,
+        turns: Vec::new(),
         long_press: None,
         double_tap: None,
         shift: None,
+        shortcut: String::new(),
     };
+    match raw.get("shortcut") {
+        None => {}
+        Some(Value::String(keys)) if keys.chars().count() <= MAX_LABEL => {
+            key.shortcut = keys.trim().to_string();
+        }
+        Some(_) => reader.problem(format!("{at}.shortcut: a short shortcut, like Ctrl+Alt+1.")),
+    }
     if let Some(second) = raw.get("second") {
         let here = format!("{at}.second");
         if key.is_folder() {
@@ -2097,14 +2162,38 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
         }
         if second
             .as_object()
-            .is_some_and(|second| second.contains_key("folder") || second.contains_key("second"))
+            .is_some_and(|second| TURN_FIELDS.iter().any(|inner| second.contains_key(*inner)))
         {
             reader.problem(format!(
                 "{here}: the second job is an action or steps, nothing more."
             ));
             return None;
         }
-        key.second = Some(Box::new(read_key(second, &here, true, reader)?));
+        key.turns.push(read_key(second, &here, true, reader)?);
+    }
+    if let Some(more) = raw.get("more") {
+        let here = format!("{at}.more");
+        let Some(more) = more.as_array().filter(|_| !key.turns.is_empty()) else {
+            reader.problem(format!(
+                "{here}: a list of what more taps run, after \"second\"."
+            ));
+            return None;
+        };
+        if 2 + more.len() > MAX_WAYS {
+            reader.problem(format!("{here}: a key takes {MAX_WAYS} ways at most."));
+            return None;
+        }
+        for (index, job) in more.iter().enumerate() {
+            let here = format!("{here}.{index}");
+            if job
+                .as_object()
+                .is_some_and(|job| TURN_FIELDS.iter().any(|inner| job.contains_key(*inner)))
+            {
+                reader.problem(format!("{here}: an action or steps, nothing more."));
+                return None;
+            }
+            key.turns.push(read_key(job, &here, true, reader)?);
+        }
     }
     for slot in [LONG_PRESS, DOUBLE_TAP, SHIFT] {
         let Some(raw_job) = raw.get(slot) else {
@@ -2116,9 +2205,11 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
             return None;
         }
         if raw_job.as_object().is_some_and(|job| {
-            ["folder", "second", LONG_PRESS, DOUBLE_TAP, SHIFT]
-                .iter()
-                .any(|inner| job.contains_key(*inner))
+            [
+                "folder", "second", "more", "shortcut", LONG_PRESS, DOUBLE_TAP, SHIFT,
+            ]
+            .iter()
+            .any(|inner| job.contains_key(*inner))
         }) {
             reader.problem(format!("{here}: an action or steps, nothing more."));
             return None;

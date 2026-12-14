@@ -1074,7 +1074,14 @@ impl Runner {
                     _ => format!("{named} at {now:+.0} dB"),
                 }))
             }
-            "app.volume.up" | "app.volume.down" | "app.mute.toggle" => {
+            "pc.volume.slider" => {
+                Ok(match laptop.windows_volume("mute").map_err(Fail::Laptop)? {
+                    None => Outcome::failed("No speakers on this PC"),
+                    Some((_, true)) => Outcome::done("PC muted"),
+                    Some((level, false)) => Outcome::done(format!("PC at {level}%")),
+                })
+            }
+            "app.volume.up" | "app.volume.down" | "app.mute.toggle" | "app.volume.slider" => {
                 let program = field("program");
                 let change = match action.id.as_str() {
                     "app.volume.up" => "up",
@@ -1595,6 +1602,27 @@ impl Runner {
             }
         }
         Ok(numbers)
+    }
+
+    /// A slider key's volume on the PC (plan 9.13): Windows' own when `program` is
+    /// empty, else that program's in Windows' mixer. `change` is "read", "set:45" or
+    /// "mute"; the answer is what Windows read back, or None when nothing plays.
+    pub async fn pc_volume(
+        &self,
+        program: &str,
+        change: &str,
+    ) -> Result<Option<(u8, bool)>, String> {
+        let laptop = self.laptop.clone();
+        let (program, change) = (program.to_string(), change.to_string());
+        tokio::task::spawn_blocking(move || {
+            if program.is_empty() {
+                laptop.windows_volume(&change)
+            } else {
+                laptop.app_volume(&program, &change)
+            }
+        })
+        .await
+        .map_err(|_| "Windows didn't answer".to_string())?
     }
 
     /// Ask OBS something directly, within this runner's timeout (the phone's Levels).

@@ -71,7 +71,7 @@ pub fn everything(view: &View) -> Vec<Item> {
     let keys = in_use.every_key();
     let seconds: Vec<&str> = keys
         .iter()
-        .filter_map(|key| key.second.as_ref().map(|second| second.id.as_str()))
+        .flat_map(|key| key.turns.iter().map(|turn| turn.id.as_str()))
         .collect();
     for key in keys {
         // Keys of a module switched off stay out of the results (plan 6.35)

@@ -72,8 +72,9 @@ struct State {
     obs_problem: String,
     /// Other streaming apps that say they're live (plan 6.69): "vMix", "Streamlabs Desktop".
     other_live: Vec<&'static str>,
-    /// Two-way keys whose next tap runs their second job.
-    second: BTreeSet<String>,
+    /// Keys that take turns (plan 9.14) and what their next tap runs: 1 is their second
+    /// job. A key not here runs its first.
+    turn: BTreeMap<String, usize>,
     /// On the stand-in OBS, not the real one: the check says so.
     practice: bool,
     /// Free space where OBS records, in MB, as OBS's stats last said (off air only).
@@ -111,6 +112,9 @@ struct State {
     ticking: bool,
     /// The song Windows says is playing (title, artist), for Now playing keys (plan 6.49).
     song: Option<(String, String)>,
+    /// PC slider keys' volumes as Windows read them (plan 9.13), by program ("" is
+    /// Windows' own volume): level 0 to 100 and mute. A program that plays nothing is out.
+    pc_volumes: BTreeMap<String, (u8, bool)>,
     /// Your own words by name, set by Set words keys and routines (plan 6.51). Kept in
     /// memory, like counters: a restart starts them empty.
     words: BTreeMap<String, String>,
@@ -129,6 +133,22 @@ pub const SLIDER: &str = "volume.slider";
 fn slider_source(key: &Key) -> Option<String> {
     match key.steps() {
         [step] if step.id == SLIDER => step.field("source").map(str::to_string),
+        _ => None,
+    }
+}
+
+/// The PC's own slider keys (plan 9.13): Windows' volume, and one program's volume.
+pub const PC_SLIDER: &str = "pc.volume.slider";
+pub const APP_SLIDER: &str = "app.volume.slider";
+
+/// The program a PC slider key sets ("" for Windows' own volume), from the key itself.
+fn pc_slider(key: &Key) -> Option<String> {
+    match key.steps() {
+        [step] if step.id == PC_SLIDER => Some(String::new()),
+        [step] if step.id == APP_SLIDER => step
+            .field("program")
+            .map(|p| p.trim().to_lowercase())
+            .filter(|p| !p.is_empty()),
         _ => None,
     }
 }
@@ -219,7 +239,7 @@ impl Hub {
             live: None,
             obs_problem: "Looking for OBS".into(),
             other_live: Vec::new(),
-            second: BTreeSet::new(),
+            turn: BTreeMap::new(),
             practice: false,
             disk_free_mb: None,
             windows: WindowsGuard {
@@ -241,6 +261,7 @@ impl Hub {
             show: Default::default(),
             ticking: false,
             song: None,
+            pc_volumes: BTreeMap::new(),
             words: BTreeMap::new(),
         };
         let inner = Arc::new(Inner {
@@ -725,6 +746,42 @@ impl Hub {
             .any(|key| matches!(key.steps(), [step] if step.id == NOW_PLAYING))
     }
 
+    /// The programs the deck's PC slider keys set ("" for Windows' own volume), so the
+    /// PC reads them only while such a key is on the deck (plan 9.13).
+    pub fn wants_pc_volumes(&self) -> Vec<String> {
+        let state = self.state();
+        let mut programs: Vec<String> = all_keys(state.settings.profile())
+            .iter()
+            .filter_map(|key| pc_slider(key))
+            .collect();
+        programs.sort();
+        programs.dedup();
+        programs
+    }
+
+    /// Read the PC slider keys' volumes from Windows; everyone hears the state only when
+    /// one changed. A program that plays nothing shows "Not playing".
+    pub async fn read_pc_volumes(&self) {
+        let mut read = BTreeMap::new();
+        for program in self.wants_pc_volumes() {
+            if let Ok(Some(level)) = self.inner.runner.pc_volume(&program, "read").await {
+                read.insert(program, level);
+            }
+        }
+        self.set_pc_volumes(read);
+    }
+
+    fn set_pc_volumes(&self, read: BTreeMap<String, (u8, bool)>) {
+        {
+            let mut state = self.state();
+            if state.pc_volumes == read {
+                return;
+            }
+            state.pc_volumes = read;
+        }
+        self.send_state();
+    }
+
     /// The song playing now; everyone hears the state only when it changed.
     pub fn set_song(&self, song: Option<(String, String)>) {
         {
@@ -1155,7 +1212,7 @@ impl Hub {
             state.show.clocks.retain(|id, _| kept.contains(id.as_str()));
             state.settings = settings;
             state.deck_id = new_id();
-            state.second.clear();
+            state.turn.clear();
             deck_message(&state)
         };
         self.send(Outgoing::All(deck));
@@ -1534,10 +1591,10 @@ impl Hub {
                     module.name
                 ));
             }
-            let second = key.second.is_some() && state.second.contains(&key.id);
-            (key.clone(), second)
+            let turn = state.turn.get(&key.id).copied().unwrap_or(0);
+            (key.clone(), turn.min(key.turns.len()))
         };
-        let (key, second) = found;
+        let (key, turn) = found;
         // A long press, two taps or Shift run their own job; only a tap flips a two-way key
         let slot = message["slot"].as_str();
         // A counter, stopwatch or countdown: a tap counts, a long press with no job resets
@@ -1560,9 +1617,9 @@ impl Hub {
                     })
                 }
             },
-            None => match (&key.second, second) {
-                (Some(other), true) => other,
-                _ => &key,
+            None => match turn {
+                0 => &key,
+                turn => &key.turns[turn - 1],
             },
         };
         let steps = doing.steps().to_vec();
@@ -1633,12 +1690,14 @@ impl Hub {
             Outcome::failed("That key does nothing yet.")
         };
         let outcome = self.mark_moments(&steps, outcome);
-        if outcome.ok && slot.is_none() && key.second.is_some() {
+        if outcome.ok && slot.is_none() && !key.turns.is_empty() {
             {
+                // The next job next time, then round to the first again
                 let mut state = self.state();
-                if !state.second.remove(&key.id) {
-                    state.second.insert(key.id.clone()); // the other job next time
-                }
+                match (turn + 1) % key.ways() {
+                    0 => state.turn.remove(&key.id),
+                    next => state.turn.insert(key.id.clone(), next),
+                };
             }
             self.send_state();
         }
@@ -2110,7 +2169,7 @@ impl Hub {
             };
             state.settings.active = index;
             state.deck_id = new_id();
-            state.second.clear();
+            state.turn.clear();
             (deck_message(&state), state.settings.clone())
         };
         self.send(Outgoing::All(deck));
@@ -2233,6 +2292,17 @@ impl Hub {
     /// The phone's Levels: the mic's or desktop audio's volume (0 to 100, where OBS's
     /// fader sits) or its mute. Only those two: the phone never names a source.
     async fn level(&self, message: &Value) -> Outcome {
+        // A PC slider key (plan 9.13): Windows' volume or one program's, never OBS
+        let pc = message["key"].as_str().and_then(|id| {
+            let state = self.state();
+            all_keys(state.settings.profile())
+                .into_iter()
+                .find(|key| key.id == id)
+                .and_then(pc_slider)
+        });
+        if let Some(program) = pc {
+            return self.pc_level(&program, message).await;
+        }
         let name = {
             let state = self.state();
             let Some(live) = state.live.as_ref() else {
@@ -2271,6 +2341,45 @@ impl Hub {
     }
 }
 
+impl Hub {
+    /// A PC slider key moved or muted on the phone: Windows sets it, and the key shows
+    /// what Windows read back, never what was asked.
+    async fn pc_level(&self, program: &str, message: &Value) -> Outcome {
+        let change = match (&message["mute"], &message["volume"]) {
+            (Value::Bool(_), _) => "mute".to_string(),
+            (_, Value::Number(volume)) => match volume.as_u64().filter(|v| *v <= 100) {
+                Some(volume) => format!("set:{volume}"),
+                None => return Outcome::failed("The PC couldn't read that. Try again."),
+            },
+            _ => return Outcome::failed("The PC couldn't read that. Try again."),
+        };
+        // Mute is a switch on Windows' side: flip it only when the phone asks for the
+        // other state than the one Windows has
+        if let Value::Bool(want) = message["mute"] {
+            let now = self.state().pc_volumes.get(program).map(|level| level.1);
+            if now == Some(want) {
+                return Outcome::done("");
+            }
+        }
+        let named = if program.is_empty() {
+            "The PC"
+        } else {
+            program
+        };
+        match self.inner.runner.pc_volume(program, &change).await {
+            Ok(Some(level)) => {
+                let mut read = self.state().pc_volumes.clone();
+                read.insert(program.to_string(), level);
+                self.set_pc_volumes(read);
+                Outcome::done("")
+            }
+            Ok(None) if program.is_empty() => Outcome::failed("No speakers on this PC"),
+            Ok(None) => Outcome::failed(format!("{named} isn't playing sound")),
+            Err(error) => Outcome::failed(error),
+        }
+    }
+}
+
 fn alert_message(alert: &Alert) -> Value {
     match alert {
         Alert::Raised { kind, text } => json!({"type": "alert", "kind": kind, "text": text}),
@@ -2293,7 +2402,9 @@ fn state_message(state: &State, runner: &Runner) -> Value {
         message["liveAny"] = json!(true);
     }
     message["canUndo"] = json!(runner.can_undo());
-    message["second"] = json!(state.second.iter().collect::<Vec<_>>());
+    // Older phones read "second"; newer ones which way each key's next tap goes
+    message["second"] = json!(state.turn.keys().collect::<Vec<_>>());
+    message["turns"] = json!(state.turn);
     message["profile"] = json!(state.settings.profile().name);
     message["usesObs"] = json!(state.settings.use_obs);
     message["soundTest"] = json!(state.sound_test);
@@ -2360,6 +2471,23 @@ fn show_words(state: &State, message: &mut Value) {
                     Some(text) => (text.clone(), "on"),
                     None => ("Not set yet".to_string(), ""),
                 })
+            }
+            PC_SLIDER | APP_SLIDER => {
+                match pc_slider(key).and_then(|program| state.pc_volumes.get(&program)) {
+                    Some(&(volume, muted)) => {
+                        let (text, tone) = if muted {
+                            ("Muted".to_string(), "over")
+                        } else {
+                            (format!("{volume}%"), "")
+                        };
+                        words.insert(
+                            key.id.clone(),
+                            json!({"text": text, "tone": tone, "level": volume, "muted": muted}),
+                        );
+                        None
+                    }
+                    None => Some(("Not playing".to_string(), "")),
+                }
             }
             SLIDER => {
                 let found = state.live.as_ref().and_then(|live| {
@@ -2566,8 +2694,8 @@ fn pictures_shown(settings: &Settings) -> BTreeSet<String> {
         if let Some(id) = crate::pictures::id_of(&key.icon) {
             ids.insert(id.to_string());
         }
-        if let Some(second) = &key.second {
-            add(second, ids);
+        for turn in &key.turns {
+            add(turn, ids);
         }
         if let Body::Folder(pages) = &key.body {
             for key in pages.iter().flat_map(|page| &page.keys) {
@@ -2645,15 +2773,27 @@ fn key_info(key: &Key) -> Value {
     if !key.color.is_empty() {
         info["color"] = json!(key.color);
     }
-    if let Some(second) = &key.second {
-        // Two-way: the phone shows what the next tap does
+    if let Some(second) = key.turns.first() {
+        // Taking turns: the phone shows what the next tap does, each way's name and icon
         let other = key_kind(second);
         info["second"] = json!({"label": other["label"], "icon": other["icon"]});
+        let ways: Vec<Value> = std::iter::once(key)
+            .chain(&key.turns)
+            .map(|job| {
+                let kind = key_kind(job);
+                json!({"label": kind["label"], "icon": kind["icon"]})
+            })
+            .collect();
+        info["ways"] = json!(ways);
+        let needs_obs = key
+            .turns
+            .iter()
+            .any(|job| key_kind(job)["needsObs"] == true);
         // Its name says which way the next tap goes
         if let Value::Object(info) = &mut info {
             info.remove("iconOnly");
         }
-        info["needsObs"] = json!(info["needsObs"] == true || other["needsObs"] == true);
+        info["needsObs"] = json!(info["needsObs"] == true || needs_obs);
     }
     // The other jobs: that they're there, and their names, never what they run
     let mut slots = Map::new();

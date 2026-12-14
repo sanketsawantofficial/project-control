@@ -89,6 +89,7 @@ import dev.projectcontrol.deck.model.Deck
 import dev.projectcontrol.deck.model.LONG_PRESS
 import dev.projectcontrol.deck.model.SHIFT
 import dev.projectcontrol.deck.model.shifted
+import dev.projectcontrol.deck.model.turned
 import dev.projectcontrol.deck.model.Key
 import dev.projectcontrol.deck.model.Tone
 import dev.projectcontrol.deck.model.keyState
@@ -220,7 +221,7 @@ internal fun BottomBar(
             add(1f to { m -> BarButton(said, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic, showWords = showWords) })
         }
     }
-    val pinned = pins.map { key ->
+    val pinned = pins.map { turned(it, state) }.map { key ->
         val (words, _) = keyState(key, state)
         val said = listOf(key.label, t(words)).filter { it.isNotEmpty() }.joinToString(", ")
         1f to @Composable { m: Modifier -> BarButton(key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text, m, { onPress(key) }, said, showWords) }
