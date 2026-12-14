@@ -1450,6 +1450,9 @@ export component AppWindow inherits Window {
     callback check-apps();
     callback pair-hue();
     callback open-download();
+    // Home's error report (plan 10.3)
+    callback copy-error-report();
+    callback forget-error-report();
     callback set-log-keep(string);
     callback set-alert-clips(bool);
     callback set-mic-light(string);
@@ -1813,6 +1816,8 @@ export component AppWindow inherits Window {
                 manage-phones => { root.page = "phones"; }
                 download => { root.open-download(); }
                 whats-new => { root.open-site("new"); }
+                copy-error-report => { root.copy-error-report(); }
+                forget-error-report => { root.forget-error-report(); }
                 add-phone => {
                     root.page = "phones";
                     root.add-phone();

@@ -6,13 +6,10 @@ Everything the owner asked for, once each, in the order we build it. Every item 
 
 The one list of what's being worked on (owner, 14 Dec: "All possible things do it our project"). One thing at a time, from the top of Now. A new wish goes into the Inbox and to Later until the owner moves it. Rows are numbered in the phases below; this list only orders them.
 
-**Now** (in this order; done today: 10.1 beta channel, 10.2 updates in the app)
+**Now** (in this order; done 14 Dec: 10.1 beta channel, 10.2 updates in the app, 10.3 error reports on the PC, 10.4 backup before an update, 10.6 release checklist)
 
 1. Finish the production plan below: 8.23 and 8.24 (first key press and the phone's first run, in the walk), 8.25 when the owner sends the friend's-PC list.
-2. 10.3 Error reports, opt-in: after a crash, the app offers a report to copy; nothing is sent by itself.
-3. 10.4 Settings kept safe across updates: a backup before a new version changes the deck file.
-4. 10.6 A release checklist, run the same way every release.
-5. 8.27 Release 1.0.0-beta.1 to the download site.
+2. 8.27 Release 1.0.0-beta.1 to the download site, when the owner says go.
 
 **Next**
 
@@ -438,8 +435,8 @@ The 16 practices most production apps follow; the owner asked for all of them (1
 | --- | --- | --- |
 | 10.1 | **Beta channel:** the website and the update check offer the last stable version to everyone, and beta versions to whoever turns on Settings › Get beta versions | Done (14 Dec): Settings › Beta versions (under Check for updates; on by itself while the app is a test version); version.json names the newest and the newest stable version (1.0.0 or later); the website labels a test version Beta and links the last stable one. Tested in startup.rs. Until 1.0.0 every version is a beta, so the website's buttons stay on the newest |
 | 10.2 | **Updates in the app:** when a newer version is out, Home and About say so with its notes and a Download button that opens the download; nothing is downloaded or installed by itself | Done (14 Dec): a card on Home (never while live) with What's new and Download, as well as Settings; What's new opens the website's whats-new page. The phone has no update check: Android apps update from the website for now |
-| 10.3 | **Error reports, opt-in:** a crash is written to a file on the PC (or phone); the next start offers to copy a report with the logs, names hidden, to send yourself. Nothing leaves the device by itself | To do |
-| 10.4 | **Settings kept safe across updates:** before a new version changes the deck file, a backup of the old one is kept and named after the version | To do |
+| 10.3 | **Error reports, opt-in:** a crash is written to a file on the PC (or phone); the next start offers to copy a report with the logs, names hidden, to send yourself. Nothing leaves the device by itself | Done on the PC (14 Dec); phone with 10.5 |
+| 10.4 | **Settings kept safe across updates:** before a new version changes the deck file, a backup of the old one is kept and named after the version | Done (14 Dec): the deck file copied as it is the first time a new version starts, listed in Settings as Before version X |
 | 10.5 | **Feedback form:** one Report a problem page on the website and in both apps, with the same template | To do |
 | 10.6 | **Release checklist:** the same steps every release (docs/release-checklist.md), the automatic ones checked by GitHub | To do |
 | 10.7 | **Protected main (the owner's):** on GitHub, Settings › Branches › Add rule › `main`: require a pull request and the checks Checks, Apps and Version check to pass. GitHub refused this setting from the cloud before, so it is the owner's | Waits: owner |

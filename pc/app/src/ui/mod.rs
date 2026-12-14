@@ -95,6 +95,7 @@ fn home_model(home: &HomeWords) -> HomeModel {
     HomeModel {
         // Set from the view in show_home: not part of Home's words
         update: Default::default(),
+        crashed: false,
         level: 0.0,
         level_shown: false,
         hears: false,
@@ -394,6 +395,7 @@ fn show_home(window: &AppWindow, view: &View) {
         .map(|version| format!("Version {version} is ready"))
         .unwrap_or_default()
         .into();
+    home_shown.crashed = view.crash.is_some();
     window.set_home(home_shown);
 }
 
@@ -778,6 +780,10 @@ fn connect_help(window: &AppWindow, engine: &Engine) {
         });
         window.set_help_open(true);
     });
+    let doing = engine.clone();
+    window.on_copy_error_report(move || doing.copy_crash_report());
+    let doing = engine.clone();
+    window.on_forget_error_report(move || doing.forget_crash());
     let doing = engine.clone();
     window.on_open_site(move |what| {
         let page = match what.as_str() {

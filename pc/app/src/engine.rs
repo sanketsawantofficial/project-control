@@ -290,6 +290,8 @@ impl Engine {
         // The deck
         let deck_path = options.folder.join(store::DECK_FILE);
         let mut writable = true;
+        // A copy of the deck as the last version left it, before this one saves anything
+        store::keep_before_update(&deck_path, deck_core::VERSION);
         let (settings, problem) = match store::load(&deck_path) {
             Ok(loaded) => (loaded.settings, loaded.problem),
             Err(LoadError::TooNew) => {
@@ -357,6 +359,7 @@ impl Engine {
                     .unwrap_or_default(),
             )),
             log: load_log(&options.folder, settings_days, now()),
+            crash: crate::crash::read(&options.folder),
             link: LinkView {
                 port: link.port(),
                 fingerprint: link.fingerprint().to_string(),
@@ -1672,6 +1675,33 @@ impl Engine {
             "Saved {}",
             to.file_name().unwrap_or_default().to_string_lossy()
         ))
+    }
+
+    /// Home › Copy report (plan 10.3): what went wrong last time and "What happened", phone
+    /// names hidden, on the clipboard for the person to send us themselves.
+    pub fn copy_crash_report(&self) {
+        let (crash, log) = {
+            let view = self.inner.view.borrow();
+            (view.crash.clone(), view.log.clone())
+        };
+        let Some(crash) = crash else { return };
+        let report = crate::crash::report(&crash, &log);
+        match self.inner.laptop.copy_text(&report) {
+            Ok(()) => {
+                self.forget_crash();
+                self.toast(
+                    true,
+                    "Report copied. Send it to us: the contact is on the website",
+                );
+            }
+            Err(words) => self.toast(false, words),
+        }
+    }
+
+    /// Home › Not now: the error report is put away for good.
+    pub fn forget_crash(&self) {
+        crate::crash::forget(&self.inner.folder);
+        self.change_view(|view| view.crash = None);
     }
 
     /// Save app logs (plan 6.74): "What happened" with phone names as stand-ins, locked

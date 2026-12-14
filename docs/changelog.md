@@ -21,9 +21,11 @@ How to write an entry:
 - One key can take turns between up to five actions, the next one on each tap.
 - A shortcut on the PC, like Ctrl+Alt+1, can run any key.
 - Beta versions: turn them on in Settings to hear about test versions before everyone else.
+- If the app stops because something went wrong, the next start offers a report you can copy and send us. Nothing is sent by itself.
 
 ### Improved
 
+- The first time a new version starts, it keeps a copy of your decks and settings as they were. You'll find it under Backups in Settings.
 - With Check for updates on, Home shows when a new version is out, with What's new and Download. Before, the check never got an answer.
 - Installing a new version closes the running app and opens it again, and uninstalling leaves nothing behind.
 - Addresses for Home Assistant, vMix, Streamlabs and Elgato lights work however you type them.

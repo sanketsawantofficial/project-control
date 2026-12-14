@@ -71,6 +71,9 @@ pub struct View {
     pub starts_with_windows: bool,
     /// A newer version on the website, once the update check (off unless turned on) saw it.
     pub update: Option<String>,
+    /// What went wrong last time the app hit an error (plan 10.3), until the person copies
+    /// the report or puts it away. Nothing is sent by itself.
+    pub crash: Option<String>,
     /// Settings › Other apps › Check (plan 9.8): each app's answer, and whether a
     /// check is running now.
     pub app_checks: Vec<deck_core::runner::AppCheck>,

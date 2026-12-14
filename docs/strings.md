@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-680 on the PC, 324 on the phone (each with its Hindi), 0 flagged.
+686 on the PC, 324 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -284,6 +284,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | What changed in each version, on the website |  |
 | home | Download |  |
 | home | Opens the download page in your browser |  |
+| home | Something went wrong last time |  |
+| home | Copy a report and send it to us: it says what went wrong and what happened before, with phone names hidden. Nothing is sent by itself. |  |
+| home | Not now |  |
+| home | Puts this away; no report is kept |  |
+| home | Copy report |  |
+| home | Puts the report on the clipboard, to paste into Report a problem |  |
 | home | Home |  |
 | home | Undo |  |
 | home | Puts back what Panic hid |  |

@@ -189,6 +189,8 @@ pub struct Backup {
     /// "2026-12-04 21:30 UTC"
     pub when: String,
     pub auto: bool,
+    /// Kept before an update to this version (plan 10.4).
+    pub before: Option<String>,
 }
 
 /// Every backup, newest first.
@@ -219,6 +221,7 @@ pub fn backups(deck_path: &Path) -> Vec<Backup> {
                     &time[2..4]
                 ),
                 auto: kind.starts_with("auto"),
+                before: kind.strip_prefix(UPDATE_TAG).map(str::to_string),
                 path: entry.path(),
             })
         })
@@ -237,6 +240,45 @@ pub fn remove_backup(deck_path: &Path, path: &Path) -> io::Result<()> {
         ));
     }
     fs::remove_file(path)
+}
+
+/// The file that says which version last opened the deck.
+pub const LAST_VERSION_FILE: &str = "last-version.txt";
+const UPDATE_TAG: &str = "kept-update-";
+
+/// Settings kept safe across updates (plan 10.4): the first time a new version starts, the
+/// deck file is copied as it is, byte for byte, into the backups, named after the new
+/// version, before anything can be saved over it. Kept until removed, like a backup made
+/// by hand. Gives the copy's path when one was made.
+pub fn keep_before_update(deck_path: &Path, version: &str) -> Option<PathBuf> {
+    let marker = deck_path.with_file_name(LAST_VERSION_FILE);
+    let last = fs::read_to_string(&marker).ok();
+    if last.as_deref().map(str::trim) == Some(version) {
+        return None;
+    }
+    let mut kept = None;
+    if deck_path.is_file() {
+        let safe: String = version
+            .chars()
+            .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+'))
+            .collect();
+        let path = free_name(
+            &backup_folder(deck_path).join("deck.json"),
+            &format!("{}-{UPDATE_TAG}{safe}", timestamp()),
+        );
+        let copied = path
+            .parent()
+            .map(fs::create_dir_all)
+            .unwrap_or(Ok(()))
+            .and_then(|()| fs::copy(deck_path, &path));
+        if copied.is_err() {
+            // Try again next start, rather than mark this version as seen without a copy
+            return None;
+        }
+        kept = Some(path);
+    }
+    let _ = write_whole_file(&marker, version.as_bytes());
+    kept
 }
 
 /// Whether today (UTC) has no automatic backup yet.
@@ -310,5 +352,34 @@ mod tests {
         assert_eq!(civil_date(0), (1970, 1, 1));
         assert_eq!(civil_date(20_784), (2026, 11, 27));
         assert_eq!(civil_date(11_016), (2000, 2, 29));
+    }
+
+    #[test]
+    fn a_new_version_keeps_the_deck_as_it_was_once() {
+        let folder = std::env::temp_dir().join(format!("deck-update-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        let deck = folder.join(DECK_FILE);
+
+        // A fresh install has nothing to keep
+        assert_eq!(keep_before_update(&deck, "1.0.0-beta.1"), None);
+        assert!(backups(&deck).is_empty());
+
+        // The same version again: nothing
+        fs::write(&deck, b"{\"version\": 3, \"old\": true}").unwrap();
+        assert_eq!(keep_before_update(&deck, "1.0.0-beta.1"), None);
+
+        // A new version: the file as it was, byte for byte, kept and named
+        let kept = keep_before_update(&deck, "1.0.0-beta.2").unwrap();
+        assert_eq!(fs::read(&kept).unwrap(), fs::read(&deck).unwrap());
+        let listed = backups(&deck);
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].before.as_deref(), Some("1.0.0-beta.2"));
+        assert!(!listed[0].auto);
+        assert_eq!(keep_before_update(&deck, "1.0.0-beta.2"), None);
+
+        // An app from before this marker existed counts as an update too
+        fs::remove_file(folder.join(LAST_VERSION_FILE)).unwrap();
+        assert!(keep_before_update(&deck, "1.0.0-beta.2").is_some());
+        let _ = fs::remove_dir_all(&folder);
     }
 }

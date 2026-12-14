@@ -546,7 +546,11 @@ fn fill_files(m: &mut SettingsModel) {
             .borrow()
             .iter()
             .map(|backup| {
-                let kind = if backup.auto { "Automatic" } else { "Yours" };
+                let kind = match (&backup.before, backup.auto) {
+                    (Some(version), _) => format!("Before version {version}"),
+                    (None, true) => "Automatic".into(),
+                    (None, false) => "Yours".into(),
+                };
                 format!("{} · {kind}", backup.when).into()
             })
             .collect()
