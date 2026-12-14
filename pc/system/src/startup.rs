@@ -11,17 +11,39 @@ pub fn run_line(program: &str) -> String {
     format!("\"{program}\" --tray")
 }
 
-/// The newer of two versions like "0.58.0", or None when `latest` isn't newer.
+/// The website's version when it is newer than this app's, or None. Versions are
+/// Semantic Versioning (docs/versions.md): "0.58.0", or a test version before its
+/// release, "1.0.0-beta.2", which comes after 1.0.0-beta.1 and before 1.0.0.
 pub fn newer(current: &str, latest: &str) -> Option<String> {
-    let parts = |text: &str| -> Option<Vec<u32>> {
-        text.trim()
-            .trim_start_matches('v')
-            .split('.')
-            .map(|part| part.parse().ok())
-            .collect()
-    };
-    let (now, then) = (parts(current)?, parts(latest)?);
+    let (now, then) = (order(current)?, order(latest)?);
     (then > now).then(|| latest.trim().trim_start_matches('v').to_string())
+}
+
+/// A version as numbers that sort the way versions do: major, minor, patch, then the
+/// test version's place (alpha, beta, rc, then the release last).
+fn order(text: &str) -> Option<[u32; 4]> {
+    let text = text.trim().trim_start_matches('v');
+    let (core, test) = text.split_once('-').unwrap_or((text, ""));
+    let parts: Vec<u32> = core
+        .split('.')
+        .map(|part| part.parse().ok())
+        .collect::<Option<_>>()?;
+    let [major, minor, patch] = parts[..] else {
+        return None;
+    };
+    let place = if test.is_empty() {
+        1000
+    } else {
+        let (stage, step) = test.split_once('.')?;
+        let step: u32 = step.parse().ok().filter(|step| (1..100).contains(step))?;
+        step + match stage {
+            "alpha" => 0,
+            "beta" => 100,
+            "rc" => 200,
+            _ => return None,
+        }
+    };
+    Some([major, minor, patch, place])
 }
 
 /// Windows' network kinds, one a line ("Public", "Private", "DomainAuthenticated"), as
@@ -142,6 +164,23 @@ mod tests {
         assert_eq!(newer("0.58.0", "0.58.0"), None);
         assert_eq!(newer("0.58.0", "0.9.0"), None);
         assert_eq!(newer("0.58.0", "<html>"), None);
+        // Test versions before a release (docs/versions.md)
+        assert_eq!(
+            newer("0.76.0", "1.0.0-beta.1").as_deref(),
+            Some("1.0.0-beta.1")
+        );
+        assert_eq!(
+            newer("1.0.0-beta.1", "1.0.0-beta.2").as_deref(),
+            Some("1.0.0-beta.2")
+        );
+        assert_eq!(
+            newer("1.0.0-beta.9", "1.0.0-rc.1").as_deref(),
+            Some("1.0.0-rc.1")
+        );
+        assert_eq!(newer("1.0.0-rc.1", "1.0.0").as_deref(), Some("1.0.0"));
+        assert_eq!(newer("1.0.0", "1.0.0-beta.3"), None);
+        assert_eq!(newer("1.0.0-beta.2", "1.0.0-beta.2"), None);
+        assert_eq!(newer("1.0.0", "1.0.0-preview.1"), None);
         assert_eq!(
             run_line(r"C:\Apps\deck.exe"),
             "\"C:\\Apps\\deck.exe\" --tray"

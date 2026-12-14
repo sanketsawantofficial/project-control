@@ -76,9 +76,24 @@ fn value(text: &str, name: &str) -> String {
         .unwrap_or_else(|| panic!("{name} is missing from product.toml"))
 }
 
-/// "0.67.0" as Windows' four 16-bit words: major, minor, patch, 0.
+/// A version as Windows' four 16-bit words: major, minor, patch, then the test version's
+/// place (alpha 1 to 99, beta 101 to 199, rc 201 to 299) or 1000 for a release, so
+/// 1.0.0-beta.1 is 1.0.0.101 and 1.0.0 is 1.0.0.1000 (as scripts/semver.mjs does).
 fn packed(version: &str) -> u64 {
-    let mut parts = version.split('.').map(|p| p.parse::<u64>().unwrap_or(0));
+    let (core, test) = version.split_once('-').unwrap_or((version, ""));
+    let mut parts = core.split('.').map(|p| p.parse::<u64>().unwrap_or(0));
     let mut word = || parts.next().unwrap_or(0) & 0xFFFF;
-    (word() << 48) | (word() << 32) | (word() << 16)
+    let (major, minor, patch) = (word(), word(), word());
+    let place = match test.split_once('.') {
+        Some((stage, step)) => {
+            let step = step.parse::<u64>().unwrap_or(0).min(99);
+            match stage {
+                "alpha" => step,
+                "beta" => 100 + step,
+                _ => 200 + step,
+            }
+        }
+        None => 1000,
+    };
+    (major << 48) | (minor << 32) | (patch << 16) | place
 }

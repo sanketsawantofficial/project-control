@@ -1,6 +1,8 @@
 ; The PC app's installer, built by Inno Setup in GitHub Actions (apps.yml and
 ; builds.yml). The name and version come in from product.toml:
-;   iscc /DAppName=... /DPublisher=... /DAppVersion=... /DSourceDir=... /DOutputDir=... /DOutputName=... pc-setup.iss
+;   iscc /DAppName=... /DPublisher=... /DAppVersion=... /DFileVersion=... /DSourceDir=... /DOutputDir=... /DOutputName=... pc-setup.iss
+; AppVersion is the version people see, like 1.0.0-beta.1; FileVersion is the same as
+; Windows' four numbers, like 1.0.0.101 (scripts/semver.mjs, docs/versions.md).
 ; SourceDir holds deck-app.exe.
 ;
 ; Installs for this Windows user only, so no admin password is needed.
@@ -19,6 +21,10 @@ AppId={{6F2B0E8A-4C1D-4B7E-9A53-2D8C7E1F4A90}
 AppName={#Shown}
 AppVersion={#AppVersion}
 AppVerName={#Shown} {#AppVersion}
+#ifdef FileVersion
+VersionInfoVersion={#FileVersion}
+#endif
+VersionInfoProductTextVersion={#AppVersion}
 AppPublisher={#Publisher}
 DefaultDirName={autopf}\{#AppName}\PC app
 DefaultGroupName={#Shown}

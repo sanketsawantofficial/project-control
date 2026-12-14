@@ -48,7 +48,7 @@ jobs:
           $source = Join-Path $env:RUNNER_TEMP "pc-app"; New-Item -ItemType Directory -Force $source | Out-Null
           Copy-Item pc/target/release/deck-app.exe $source
           $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
-          & $iscc "/DAppName=$(node scripts/product.mjs name)" "/DPublisher=$(node scripts/product.mjs publisher)" "/DAppVersion=$(node scripts/product.mjs version)" "/DSourceDir=$source" "/DOutputDir=setup" "/DOutputName=walk-setup" installer\pc-setup.iss
+          & $iscc "/DAppName=$(node scripts/product.mjs name)" "/DPublisher=$(node scripts/product.mjs publisher)" "/DAppVersion=$(node scripts/product.mjs version)" "/DFileVersion=$(node scripts/product.mjs file-version)" "/DSourceDir=$source" "/DOutputDir=setup" "/DOutputName=walk-setup" installer\pc-setup.iss
           "SETUP=$((Get-Item installer/setup/walk-setup.exe, setup/walk-setup.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName)" >> $env:GITHUB_ENV
       - name: Walk
         shell: pwsh

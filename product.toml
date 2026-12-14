@@ -1,6 +1,7 @@
 # The product's name and version: the one place they live. Every build reads them
 # (pc/core/build.rs, phone/androidApp/build.gradle.kts, site/astro.config.mjs, the workflows).
-# Every pull request to main raises VERSION: the last number for fixes, the middle for features.
+# Every pull request to main raises VERSION, following docs/versions.md (Semantic Versioning):
+# 1.0.0-beta.1, 1.0.0-beta.2 while testing, then 1.0.0. Its notes come from docs/changelog.md.
 APP_NAME = "KreZ Control"
 VERSION = "0.76.0"
 # The folder for settings on the PC. Not the product name, so a rename keeps settings.

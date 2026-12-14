@@ -1,4 +1,4 @@
-// Pictures of the PC app's window for the owner's Studio (docs/design/pc/).
+// Pictures of the PC app's window (docs/design/pc/), and the website's copies.
 //
 // Runs the app's picture tool (pc/app/examples/shots.rs: the real engine against a
 // stand-in OBS and a stand-in phone, drawn without a screen) and keeps the states worth
@@ -15,7 +15,7 @@ const OUT = join(ROOT, "docs", "design", "pc");
 // The website's copies (plan 6.35): the PC's deck beside the phone on its side
 const SITE = join(ROOT, "site", "public", "img", "pc");
 const FOR_SITE = ["deck-sideways", "after", "deck-edit", "deck-folder", "deck-steps", "home-live", "phones-pair", "phones-pair-browser", "routines", "settings"];
-// The pictures the Studio shows, in order: file name, then what it shows
+// Every picture, in order: file name, then what it shows
 export const KEEP = [
   ["home-check", "Home, off air: the check finds two things"],
   ["home-go-live", "Home: Go live with things to check"],

@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-677 on the PC, 324 on the phone (each with its Hindi), 0 flagged.
+673 on the PC, 324 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -320,8 +320,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | phones | Cancel |  |
 | phones | Remove  |  |
 | phones | Keep it |  |
-| phones | Open the  |  |
-| phones | QR code to pair a phone with this PC |  |
+| phones | Copy address |  |
 | phones | Don't show this on stream. Anyone who scans it in the next 5 minutes can pair. |  |
 | phones | Waiting for a phone… |  |
 | phones | Phone can't find this PC? |  |
@@ -334,9 +333,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | phones | 2. On the phone, turn on USB tethering: Settings › Network › Hotspot and tethering. The phone app's pair screen has a button for it. |  |
 | phones | 3. Close this and choose Add a phone again, so the code lists the cable first, then scan it. |  |
 | phones | No camera? On the phone, choose Pair without the camera. When both screens show the same six digits, choose Yes here. |  |
-| phones | On a tablet, an iPhone or another computer on this Wi-Fi: scan this code with its camera, or copy the address and open it in its browser. |  |
-| phones | QR code to open the deck in a web browser |  |
-| phones | Copy address |  |
 | phones | The browser says the connection isn't private the first time: it doesn't know this PC's own certificate. Choose Advanced, then continue. Pair only on your own Wi-Fi. |  |
 | phones | Phones |  |
 | phones | Phones and tablets |  |

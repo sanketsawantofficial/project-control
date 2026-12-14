@@ -1,8 +1,10 @@
 # Builds the downloads: the PC app's installer (Setup.exe) and the Android app (an APK).
 # Pull requests into main check both in apps.yml.
 # - Every push to main: the "Latest test build" release is replaced with fresh builds,
-#   so the newest one is always at the same link.
-# - A tag like v0.1.0: a release with that name.
+#   so the newest one is always at the same link, and the version gets its own release
+#   and tag, like v1.0.0-beta.1, once (docs/versions.md). A version is never released twice.
+# - A tag like v1.0.0 pushed by hand: that release, if the push to main didn't make it.
+# Each release's notes are the version's entry in docs/changelog.md.
 # The build jobs hand their files to the publish job through a cache, not an
 # artifact: artifacts count against the account's storage limit, which filled up on
 # 27 November 2026 and stopped every build. Caches have their own space.
@@ -45,7 +47,7 @@ jobs:
           New-Item -ItemType Directory -Force $source, dist/out | Out-Null
           Copy-Item pc/target/release/deck-app.exe $source
           $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
-          & $iscc "/DAppName=$name" "/DPublisher=$publisher" "/DAppVersion=$version" "/DSourceDir=$source" "/DOutputDir=$PWD\dist\out" "/DOutputName=$slug-setup-$version" installer\pc-setup.iss
+          & $iscc "/DAppName=$name" "/DPublisher=$publisher" "/DAppVersion=$version" "/DFileVersion=$(node scripts/product.mjs file-version)" "/DSourceDir=$source" "/DOutputDir=$PWD\dist\out" "/DOutputName=$slug-setup-$version" installer\pc-setup.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-ChildItem dist/out
       - uses: actions/cache/save@v5
@@ -130,6 +132,19 @@ jobs:
         run: |
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/test-build" > "$RUNNER_TEMP/last.json" || echo "{}" > "$RUNNER_TEMP/last.json"
           node scripts/size-check.mjs dist/out "$RUNNER_TEMP/last.json"
+      - name: The release notes, from the changelog
+        run: |
+          version=$(node scripts/product.mjs version)
+          {
+            echo "## What's new in $version"
+            echo
+            node scripts/changelog.mjs notes "$version"
+            echo
+            echo "---"
+            echo
+            cat .github/release-notes.md
+          } > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -137,12 +152,17 @@ jobs:
           # build-info.json lets the website show which build it serves.
           node -e "require('fs').writeFileSync('dist/out/build-info.json', JSON.stringify({build: process.env.GITHUB_RUN_NUMBER, commit: process.env.GITHUB_SHA, date: new Date().toISOString().slice(0, 16) + 'Z'}))"
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            gh release create "$GITHUB_REF_NAME" dist/out/* --title "$GITHUB_REF_NAME" --notes-file .github/release-notes.md
+            if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+              echo "$GITHUB_REF_NAME already has its release"
+            else
+              gh release create "$GITHUB_REF_NAME" dist/out/* --title "$(node scripts/product.mjs name) ${GITHUB_REF_NAME#v}" \
+                --notes-file "$RUNNER_TEMP/notes.md" $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)
+            fi
           else
             gh release delete test-build --yes --cleanup-tag || true
             sleep 5  # let GitHub finish removing the old tag before it is made again
             gh release create test-build dist/out/* --prerelease --target "$GITHUB_SHA" \
-              --title "Latest test build (#$GITHUB_RUN_NUMBER)" --notes-file .github/release-notes.md
+              --title "Latest test build (#$GITHUB_RUN_NUMBER)" --notes-file "$RUNNER_TEMP/notes.md"
             # GitHub can leave the new release as a hidden draft (it happened on build 82):
             # the website then finds no downloads. Publish it, and fail loudly if it won't.
             # GitHub's API can also answer 404 for a few seconds after a release is made
@@ -164,6 +184,23 @@ jobs:
               sleep 5
             done
             [ "$published" = "false" ]
+          fi
+      # The version's own release and tag (v1.0.0-beta.1), made once: the downloads stay
+      # there for good, while "Latest test build" is replaced by the next build. A test
+      # version is marked as a pre-release. If GitHub refuses, the owner can push the tag
+      # by hand and this workflow makes the release (docs/versions.md).
+      - name: The version's own release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node scripts/product.mjs version)
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version already has its release: versions are never released twice"
+          else
+            gh release create "v$version" dist/out/* --target "$GITHUB_SHA" \
+              --title "$(node scripts/product.mjs name) $version" --notes-file "$RUNNER_TEMP/notes.md" \
+              $([[ "$version" == *-* ]] && echo --prerelease || echo --latest)
           fi
       - name: Ask the download website to pick up the new files
         env:
