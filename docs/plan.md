@@ -2,11 +2,29 @@
 
 Everything the owner asked for, once each, in the order we build it. Every item has a number (phase.item) that stays the same, so "do 4.2" always means the same thing. New wishes get the next free number in the phase they belong to; the Inbox at the end records who asked and when.
 
-**Now:** the quality plan below: stage A is done (0.75.0). Next is stage B, your three short test sittings (try-the-app steps 179 to 182 first); meanwhile stage D, item 8.16. The night list waits until stage C is done (owner, 13 Dec).
+**Now:** the production plan below, step 1 (owner, 14 Dec). Stage B of the quality plan (your three test sittings and the release key) stays yours whenever you are ready; the rest of the quality plan and the night list wait until the production plan is done.
 
 **Order of phases:** 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
 Status words: **Done** (with the release), **Now**, **Next**, **To do**, **Waits** (on the owner or a decision).
+
+## The production plan (14 Dec)
+
+The owner's verdict after setting the apps up on a friend's PC (13 Dec): not ready even for beta. This plan goes ahead of everything else, the quality plan's stages C to F and the night list included. Testing, fixing, the edit-mode rule and the production bar go together, one area at a time (owner, 14 Dec). Each area's rows and done-when checks: [production-plan.md](production-plan.md).
+
+| Step | Area | Rows | State |
+| --- | --- | --- | --- |
+| 1 | Install, first start, one copy, updating, start with Windows, uninstall | 8.20, 8.21, 8.22 | Now |
+| 2 | First key press: pairing, connecting OBS, close and reopen | 8.23, 8.24, 8.25 | To do |
+| 3 | The PC deck: keys, pages, Edit deck, the key editor | 6.102, 8.26 | To do |
+| 4 | The phone deck: keys, pages, dials, the dock, its edit mode | 5.28 | To do |
+| 5 | Other apps: vMix, Streamlabs, Elgato, Home Assistant, Voicemeeter | 9.10, 9.11 | To do |
+| 6 | Shortcut keys for apps | 6.103 | To do |
+| 7 | Sounds, routines, settings and the OBS panel | as found | To do |
+| 8 | Gap list against other deck apps, shown to the owner; then the owner's picks | 9.12 | To do |
+| 9 | Release build: develop into main with the next version, on the download site (owner's yes, 14 Dec) | 8.27 | To do |
+
+The owner's stage B sittings, the release key (8.8) and the signed installer stay theirs, unchanged.
 
 ## The quality plan (13 Dec)
 
@@ -209,6 +227,7 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 5.25 | **Chat on coroutines** (quality plan), with a clear message when a source stops working | Done |
 | 5.26 | **Split DeckScreen.kt by part** (quality plan) | Done |
 | 5.27 | **200% text keeps keys readable** (found 13 Dec, when 8.19 made the big-text picture use Android's text size): scene names cut to "Start…" and "Gam…", and a key with a two-line name grows taller than its row. Names wrap to two lines before they're cut, and every key in a row keeps one height. EverySizeTest gains a check that no label is cut at 200% | To do |
+| 5.28 | **Normal mode changes nothing on the phone** (production plan, owner 14 Dec): long presses, drags, dials and the settings sheet change nothing outside an edit mode turned on on purpose; a key press only runs the key | To do |
 ## Phase 6: the PC app's pages
 
 | # | Item | Status |
@@ -314,6 +333,8 @@ The base every screen is drawn with, so it comes before the layouts. Pictures go
 | 6.99 | **Home tells the truth** (quality plan): one battery rule with Phones, a clear Mic card with OBS closed, each ring named, plainer words | Done (0.75.0): Home's phone chip goes amber by the Phones page's battery rule; with OBS closed the Mic card says when Mic Guard works, with no "No mic" chip; each ring carries its name and a line says what a full ring means; "live" said once; "2 things to check before you go live"; "Disk space". Tests: one per state, no line contradicts another, one battery rule |
 | 6.100 | **PC screen fixes** (quality plan): side panels push the grid aside, Select several words, sound rows, Routines in the side frame, Streaming texts wrap, one hint, pick a running program, pairing font, the OBS panel's icons and states | Done (13 Dec): Select several's lists say what they're for; a step's hint shows once; Comes up by itself offers the programs that are open, and a program added or taken off shows at once (it stayed hidden until the panel closed); the pairing words are in the normal font. A sound in the list is Play, a volume slider and More, with moving and removing inside More (seven buttons were four). On a laptop-sized window the key panel lies over the page, and now the keys, their help line and the phone's bar move to its left, so none hides under it. The Streaming page says "This stream" while live, a clip's whole name shows (it was cut to "Rep…"), and the Next time box's example fits. The OBS panel shows OBS and the mic each with a coloured dot (green on, red muted, amber while the app is away), and Panic has its icon. A routine's picked step keeps its buttons inside its border. An open routine's editor stands beside the list, with Save in view, and Recent runs moves under the list |
 | 6.101 | **Split ui.rs and deck.slint** (quality plan); the grid's height worked out once | Done (13 Dec): ui.rs is now ui/ with a file per page, and deck.slint gives its parts to deck-model, deck-keys, deck-tabs and deck-editor. No function in ui/ is over 150 lines, and tests/function-size.test.mjs checks it. The key grid's height is worked out once (the drop onto the bar uses it), and the phone picture's dock depth too, so the keys and the dock never overlap |
+| 6.102 | **Normal mode changes nothing on the PC** (production plan, owner 14 Dec): every page checked for drags, right-click menus, double-click renames and sliders that save outside Edit deck or a settings form | To do |
+| 6.103 | **Shortcut keys that do the wrong thing** (production plan, found 14 Dec): Google Slides in a browser pressed F5, which reloads the page; Slides needs Ctrl+F5 | To do |
 
 ## Phase 7: features
 
@@ -338,6 +359,9 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 9.6 | **Other streaming apps** beside OBS (Streamlabs Desktop, Meld Studio, vMix), each only where it has a local control API, tested against a stand-in like FakeObs | Done: vMix (any function from its list, through its web API) and Streamlabs Desktop (scene, stream, recording, replay, through its remote control with its token), set up in Settings › Other streaming apps. Meld Studio: no public local API found, so none (12 Dec research found one: plan 6.69). Built on the shape 9.7 uses (`pc/apps`). Untested with the real apps |
 | 9.7 | **Apps on this PC or home network, with no account:** VoiceMeeter, Elgato and Philips Hue lights, Home Assistant, Spotify through media keys; an integration shape so each is one small part | Done: VoiceMeeter (mute, louder, quieter on any input or output, through its own Remote API), the Elgato light (on/off, brighter, dimmer), Home Assistant (any service on one thing, with its token; made on the PC only), all on the shape 9.6 built (`pc/apps`, Settings › Other apps). Spotify: the music keys already do it. Philips Hue: not yet, its pairing needs the bridge's button and its current API is HTTPS only. Untested with the real apps |
 | 9.8 | **A Check button for every app** (quality plan, 13 Dec): OBS, vMix, Streamlabs, VoiceMeeter, Elgato, Home Assistant; read-only requests, pass or fail | Built (13 Dec): one **Check** button in Settings › Streaming › Other apps, not six, so there is one thing to press. It asks OBS (when in use) and each app set up there only things that change nothing: OBS its version, scenes and Panic's safe scene; vMix its state, live or not and Panic's safe input; Streamlabs the token, live or not, scenes and Panic's safe scene; the Elgato light on/off and brightness; Home Assistant whether its API runs with the token; VoiceMeeter Input 1's gain, only when it's installed. One line per app: a tick, or what to fix. Each is tested against its stand-in and shown to change nothing; the walk test presses Check and reads vMix's line, and fails when the button does nothing (tried). Waits for the owner to press it with real OBS |
+| 9.10 | **Other apps' addresses as people type them** (production plan, found 14 Dec): `http://192.168.1.20:8123/` or `homeassistant.local` was refused | To do |
+| 9.11 | **Streamlabs keys say what happened**, read from Streamlabs, not "started or stopped" (found 14 Dec) | To do |
+| 9.12 | **Gap list against other deck apps** (owner, 14 Dec): Elgato's Stream Deck app, Touch Portal, Macro Deck, Loupedeck; feature, which apps have it, effort; shown to the owner before building, then the owner's picks | To do |
 
 ## Phase 8: release and try
 
@@ -362,6 +386,14 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.17 | **Android Lint in the checks** (quality plan), crashes on Android 6 to 9 as errors | Done (13 Dec): GitHub's phone check runs Lint on the release build and prints its report; a call Android 6 to 9 lacks (NewApi, InlinedApi), a missing permission or a wrong constant stops the check. Its first run found the five Quick Settings tiles marked for Android 7 only by a comment: now marked so Lint knows Android 6 never starts them. 36 warnings left for later, none a crash |
 | 8.18 | **cargo-deny** (quality plan): licences in npm run check, security list on GitHub | Done (13 Dec): pc/deny.toml allows only licences without GPL or LGPL (Slint under its royalty-free licence); npm run check runs the licence check (skipped with a note where cargo-deny isn't installed), and GitHub's Checks run the security list too, on pull requests into main and once a week. First run found three holes in serde_json and six pulled library versions: all updated. chrono is marked unmaintained, but Slint needs it, so it is noted and allowed |
 | 8.19 | **Docs and pictures match the code** (quality plan) | Done (0.75.0): feature-map's six rows, status's billing line, the night list's states; RESULTS.md tests 2 and 3 for the rebuilt apps (with 8.14); architecture.md's noise test with the mic muted in OBS; the widget and USB steps were already in try-the-app (63, 176), 0.75.0's steps added; the phone's pictures use real icons and Android's 200% text; the "Done" next to "OBS said no" picture now says Didn't work; pc/app/shots deleted and the picture tool asks for its folder. Tests catch each |
+| 8.20 | **Clean-PC and clean-phone walks** (production plan, owner 14 Dec): `walk.yml` installs the download on GitHub's clean Windows computer and an Android emulator and uses them as a person would, with pictures | Now |
+| 8.21 | **One copy at a time** (found 14 Dec by the walk on 0.76.0): opening the app again started a second copy | To do |
+| 8.22 | **Updating while the app runs** (found 14 Dec): Setup failed with the app open; Setup's and the app's own start-with-Windows started two copies | To do |
+| 8.23 | **First key press on a clean PC:** pairing, OBS with its server off then on, a key added and pressed, close and reopen, in the walk | To do |
+| 8.24 | **The phone's first run against a PC** in the walk: pair, deck, keys, lose and find the PC | To do |
+| 8.25 | **What broke on the friend's PC** (owner, 13 Dec), each with a walk step | Waits: the owner's list |
+| 8.26 | **Every key action runs once:** a test presses all 185 actions through the stand-ins and checks every app shortcut can be pressed | To do |
+| 8.27 | **Release build after the production plan** (owner, 14 Dec): develop into main with the next version, release build on the download site like 0.76.0 | To do |
 
 ## Later: not now, but not forgotten
 
@@ -554,3 +586,4 @@ The owner's wishes, oldest first, and the item each became.
 | 12 Dec | While live, sending speed and dropped frames differ for each stream: show them per stream | 6.68 |
 | 13 Dec | Website hero: the phone bigger and centred under the laptop, sideways; the big title overlapping the devices (H1 over them, not below); parallax kept | 3.7 |
 | 13 Dec | Chat as an overlay on the screen over games, resizable, easy to handle, remembering where it was put and its size | 7.4 |
+| 14 Dec | Test both apps like real people would, first-run on a clean PC first (setup broke on a friend's PC); normal mode changes nothing; a production bar like Elgato's Stream Deck app and Touch Portal; add what other deck apps have; testing, fixing and the rules together one area at a time; a release build at the end | Production plan, 5.28, 6.102, 6.103, 8.20 to 8.27, 9.10 to 9.12 |
