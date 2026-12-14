@@ -408,6 +408,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.25 | **What broke on the friend's PC** (owner, 13 Dec), each with a walk step | Waits: the owner's list |
 | 8.26 | **Every key action runs once:** a test presses all 185 actions through the stand-ins and checks every app shortcut can be pressed | Done (14 Dec): core/tests/every_action.rs and app/tests/every_shortcut.rs |
 | 8.27 | **Release build after the production plan** (owner, 14 Dec): develop into main with the next version, release build on the download site like 0.76.0 | To do |
+| 8.28 | **Sounds on a new PC** (production plan, sounds): a board copied without its files, or a damaged list | Done (14 Dec): a sound whose file is gone says so instead of "Playing", and OBS isn't asked to play nothing; a damaged sounds list is moved aside as sounds.broken-<time>.json, never written over. Tested in core/tests/hub.rs and sounds.rs |
 
 ## Later: not now, but not forgotten
 

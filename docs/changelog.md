@@ -33,6 +33,8 @@ How to write an entry:
 - The first start fits small laptop screens.
 - A starting deck no longer has keys that say Module off.
 - With Check for updates on, Home now says when a new version is out (the website never answered before).
+- A sound whose file was deleted, or not copied to a new PC, now says so instead of claiming to play.
+- If the sound board's list gets damaged, it is kept aside and a fresh board starts, so nothing is written over it.
 
 ## 0.76.0 · 14 December 2026
 

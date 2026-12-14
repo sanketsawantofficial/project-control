@@ -19,6 +19,28 @@ fn folder() -> PathBuf {
 }
 
 #[test]
+fn a_broken_list_is_moved_aside_and_never_written_over() {
+    let dir = folder();
+    let mut library = Library::open(&dir);
+    library.add("Horn", "horn.mp3", b"ID3").unwrap();
+    // Half a file, as a power cut or a bad copy can leave it
+    std::fs::write(dir.join("sounds.json"), "{\"sounds\": [{\"id\": ").unwrap();
+    let mut fresh = Library::open(&dir);
+    assert_eq!(fresh.info(), serde_json::json!([]));
+    let aside: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| n.starts_with("sounds.broken-"))
+        .collect();
+    assert_eq!(aside.len(), 1, "{aside:?}");
+    let kept = std::fs::read_to_string(dir.join(&aside[0])).unwrap();
+    assert!(kept.starts_with("{\"sounds\""), "{kept}");
+    // Adding a sound now starts a new list and leaves the old one as it was
+    fresh.add("Bell", "bell.mp3", b"ID3").unwrap();
+    assert_eq!(std::fs::read_to_string(dir.join(&aside[0])).unwrap(), kept);
+}
+
+#[test]
 fn sounds_are_added_changed_kept_and_removed() {
     let dir = folder();
     let mut library = Library::open(&dir);

@@ -1626,6 +1626,13 @@ impl Runner {
         source: &str,
         start_ms: u64,
     ) -> Outcome {
+        // A sound board copied to another PC, or a file deleted by hand: OBS would play
+        // nothing and the phone would still say Playing, so say what's wrong instead.
+        if !path.is_file() {
+            return Outcome::failed(format!(
+                "{name}'s file isn't on this PC any more: add it again on the Sounds page"
+            ));
+        }
         let obs = lock(&self.obs).clone();
         match obs {
             Some(obs) if !on_laptop || test => {

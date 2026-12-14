@@ -1050,6 +1050,23 @@ async fn a_phone_sees_the_board_and_plays_a_sound_into_obs() {
     assert_eq!(r.hub.state_message()["nowPlaying"], Value::Null);
     let (gone, _) = r.ask(json!({"type": "sound", "sound": "nope"})).await;
     assert_eq!(gone["ok"], json!(false));
+    // Its file deleted by hand (or the board copied to another PC without it): the phone
+    // is told, and OBS isn't asked to play nothing
+    std::fs::remove_file(dir.join(&horn.file)).unwrap();
+    let before = r.fake.world().media_actions.len();
+    tokio::time::sleep(std::time::Duration::from_millis(
+        deck_core::sounds::SHORT_WAIT_MS + 50,
+    ))
+    .await;
+    let (missing, _) = r.ask(json!({"type": "sound", "sound": horn.id})).await;
+    assert_eq!(
+        (missing["ok"].clone(), missing["toast"].clone()),
+        (
+            json!(false),
+            json!("Horn's file isn't on this PC any more: add it again on the Sounds page")
+        )
+    );
+    assert_eq!(r.fake.world().media_actions.len(), before);
 }
 
 #[tokio::test]
