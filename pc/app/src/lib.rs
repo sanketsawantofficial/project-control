@@ -15,6 +15,7 @@ pub use deck_core::looks;
 pub mod mic_light;
 pub mod mini_deck;
 pub mod network;
+pub mod one_copy;
 pub mod palette;
 pub mod panel;
 pub mod place;

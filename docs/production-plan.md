@@ -33,9 +33,9 @@ The check for this stage is `walk.yml` (run by hand on GitHub, or by a push to a
 
 | No. | What | Found by | State |
 |---|---|---|---|
-| 8.20 | The clean-PC and clean-phone walks (`walk.yml`), run on the downloads people have and on any branch | – | Now |
-| 8.21 | **One copy at a time.** Opening the app again (Start menu, desktop icon, "try without OBS", Windows starting it) brought up a second copy with its own tray icon, which saved over the first copy's settings. Now a second start brings the running copy's window forward and ends | Walk, 0.76.0 | Now |
-| 8.22 | **Updating while the app runs.** Setup stopped (exit code 5) because the running app held its file. Now Setup closes it, and after a quiet update opens it again in the tray. Setup's "Start when Windows starts" and the app's own switch were two separate things, which started two copies at sign-in: now both are the one Windows entry, and uninstalling removes it | Walk, 0.76.0 | Now |
+| 8.20 | The clean-PC and clean-phone walks (`walk.yml`), run on the downloads people have and on any branch | – | Done (14 Dec): both walks pass with 0 problems. The PC walk installs, starts, opens the app twice, updates over the running app, turns on start with Windows and uninstalls; the phone walk presses every button of the first steps and the sample deck, tap and long press, turned, big text, dark, 3000 random presses. It also found the first start's window bigger than a 1024 × 768 screen, with the first steps' Next off the screen: now a first start fits the screen, and a kept window bigger than the screen is fitted to it |
+| 8.21 | **One copy at a time.** Opening the app again (Start menu, desktop icon, "try without OBS", Windows starting it) brought up a second copy with its own tray icon, which saved over the first copy's settings. Now a second start brings the running copy's window forward and ends | Walk, 0.76.0 | Done (14 Dec): the walk opens it twice and finds one copy |
+| 8.22 | **Updating while the app runs.** Setup stopped (exit code 5) because the running app held its file. Now Setup closes it, and after a quiet update opens it again in the tray. Setup's "Start when Windows starts" and the app's own switch were two separate things, which started two copies at sign-in: now both are the one Windows entry, and uninstalling removes it | Walk, 0.76.0 | Done (14 Dec): the walk updates over the running app (Setup exit 0, one copy after, settings kept), finds one Windows entry and none after uninstalling |
 | 8.23 | **First key press on a clean PC:** the walk goes on from the first start to pairing a phone (the stand-in phone), connecting OBS (fresh OBS with its WebSocket server off, then on with a password), adding a key and pressing it, closing and reopening | – | To do |
 | 8.24 | **The phone's first run against a PC:** the emulator pairs with the PC app running on the same GitHub computer, shows the deck, presses keys, loses and finds the PC again | – | To do |
 | 8.25 | Whatever the owner reports from the friend's PC, each with a walk step that would have caught it | Owner | Waits: the owner's list |
@@ -44,8 +44,8 @@ The check for this stage is `walk.yml` (run by hand on GitHub, or by a push to a
 
 | No. | What | State |
 |---|---|---|
-| 6.102 | **PC app:** an audit of every page for changes that happen outside Edit deck or a settings form (drags, right-click menus, renames by double-click, delete keys, sliders that save). Each one moves into edit mode or gets an explicit Save; normal mode keeps only running things | To do |
-| 5.28 | **Phone app:** the same audit: long presses, drags, dials and the settings sheet. A key press only ever runs the key; reordering, renaming and pinning only in an edit mode the person turned on | To do |
+| 6.102 | **PC app:** an audit of every page for changes that happen outside Edit deck or a settings form (drags, right-click menus, renames by double-click, delete keys, sliders that save). Each one moves into edit mode or gets an explicit Save; normal mode keeps only running things | Done (14 Dec): checked in the screens' code. A key click only runs it outside Edit deck; dragging, picking several keys (Ctrl, Shift, Select), the + tile, the tabs' ⋯ menu and renaming in place are all inside Edit deck; the Sounds, Routines and Settings pages are forms of their own with Save. The clean-PC walk clicks every page in normal mode |
+| 5.28 | **Phone app:** the same audit: long presses, drags, dials and the settings sheet. A key press only ever runs the key; reordering, renaming and pinning only in an edit mode the person turned on | Done (14 Dec): a long press on a key, the bar or a chat only shows what it does or a tip; renaming and pins live in Settings. The phone walk taps and long-presses every key and button of the sample deck and the first steps, with 0 problems |
 
 ## Every feature run once, then improved (steps 3 to 7)
 
@@ -61,8 +61,26 @@ The check for this stage is `walk.yml` (run by hand on GitHub, or by a push to a
 
 | No. | What | State |
 |---|---|---|
-| 9.12 | The gap list against Elgato's Stream Deck app, Touch Portal, Macro Deck and Loupedeck: each feature, which apps have it, and the effort. Shown to the owner before anything is built | To do |
+| 9.12 | The gap list against Elgato's Stream Deck app, Touch Portal, Macro Deck and Loupedeck: each feature, which apps have it, and the effort. Shown to the owner before anything is built | Done (14 Dec): the list below, sent to the owner |
 | (picks) | The owner's picks, one batch each | Waits: owner |
+
+### The gap list (14 Dec)
+
+Checked against [control-decks.md](design/control-decks.md) and the 185 actions in `pc/core/src/actions/table.rs`. Already ours and so not on the list: steps with waits, folders and pages, decks that come up by themselves with an app, two-way keys, long press, two taps and Shift, counters, stopwatch and countdown, per-app volume, routines on a time, an app, going live or a phone, decks saved to and added from a file, templates, text size on a key.
+
+| Gap | Who has it | Effort |
+|---|---|---|
+| Keys with three or more states (each tap the next state, its own picture and words) | Elgato (multi-action switch), Touch Portal | Medium |
+| Values a key can set, count and show, and a step "only if the value is" | Touch Portal, Macro Deck | Large |
+| Sliders on the phone for Windows' volume and one app's volume (now only OBS's) | Touch Portal, Loupedeck (dials) | Small |
+| Moving pictures (GIF) on a key | Elgato, Touch Portal | Medium |
+| A key run from a keyboard shortcut on the PC (a hotkey the app registers; the app still never watches typing) | Touch Portal, Macro Deck | Medium |
+| The deck in a web browser (a tablet, an iPhone, a second PC) | Macro Deck, Bitfocus Companion | Large |
+| An iPhone and iPad app | Elgato, Touch Portal | Large, needs a Mac and an Apple account |
+| Philips Hue lights | Elgato (plugin), Touch Portal (plugin) | Medium |
+| Twitch: add a stream marker, run an ad, make a clip | Elgato, Touch Portal (plugins) | Medium, needs a Twitch sign-in on the PC |
+| A sound key that plays into the mic (heard on stream and in calls) | Elgato (Wave Link), Touch Portal (plugin) | Large, needs a virtual audio device |
+| Plugins and a store | All four | Large, and fetches from the internet (privacy rule): later |
 
 ## What this plan doesn't change
 

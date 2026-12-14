@@ -300,7 +300,7 @@ Every Windows-only part sits behind a small interface with a fake, so the tests 
 - the tray, and our own two shortcuts (Windows' RegisterHotKey);
 - notifications.
 
-The installer is Inno Setup. It adds a firewall rule for private networks only, so the phone can reach the PC at home and nowhere else.
+The installer is Inno Setup, for this user only and without administrator rights, so it adds no firewall rule: Windows asks once, when the app first listens for phones, and the Phones page says how to fix a network Windows calls Public. It closes a running copy before an update and opens it again after a quiet one, and "start with Windows" is one Run entry that Setup and the app's own switch share.
 
 ## Speed and size
 
