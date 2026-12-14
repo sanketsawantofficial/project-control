@@ -565,6 +565,19 @@ fn show_phones(window: &AppWindow, view: &View) {
     if let Some(link) = &view.pairing {
         window.set_pair_qr(qr_for(link));
     }
+    // The deck in a web browser (plan 9.19): its own code, made once per ticket
+    match &view.browser_pairing {
+        Some(link) => {
+            if window.get_pair_browser_link() != link.as_str() {
+                window.set_pair_browser_qr(qr_image(link));
+                window.set_pair_browser_link(link.as_str().into());
+            }
+        }
+        None => {
+            window.set_pair_browser_link(SharedString::new());
+            window.set_pair_browser_open(false);
+        }
+    }
     window.set_pair_where(words::pair_where(view).into());
     window.set_pair_warning(words::pair_warning(view).into());
     match &view.asking {
@@ -674,6 +687,8 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     window.on_close_pairing(move || doing.hide_pairing());
+    let doing = engine.clone();
+    window.on_copy_browser_link(move || doing.copy_browser_link());
     let doing = engine.clone();
     window.on_answer_pairing(move |yes| {
         doing.answer_pairing(yes);
@@ -878,13 +893,26 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
 
 thread_local! {
     /// The app's folder, where key pictures are kept, and the ones already read.
-    static PICTURES: RefCell<(std::path::PathBuf, std::collections::HashMap<String, Option<slint::Image>>)> =
+    static PICTURES: RefCell<(std::path::PathBuf, std::collections::HashMap<String, Option<Shown>>)> =
         RefCell::new(Default::default());
 }
 
+/// A key picture as the window holds it: the image, and its frames and each frame's time.
+type Shown = (slint::Image, (i32, i32));
+
 /// A key's own picture, as the window draws it; `None` if it isn't on this PC (a deck
-/// shared from another PC): then the key shows its usual icon.
+/// shared from another PC): then the key shows its usual icon. A moving picture (plan 9.16)
+/// is its whole strip, played by [`own_motion`].
 pub fn own_picture(id: &str) -> Option<slint::Image> {
+    picture_entry(id).map(|(image, _)| image)
+}
+
+/// How a key's own picture plays: its frames and each frame's time; (1, 0) for a still one.
+pub fn own_motion(id: &str) -> (i32, i32) {
+    picture_entry(id).map_or((1, 0), |(_, motion)| motion)
+}
+
+fn picture_entry(id: &str) -> Option<Shown> {
     PICTURES.with(|pictures| {
         let mut pictures = pictures.borrow_mut();
         let folder = pictures.0.clone();
@@ -896,15 +924,23 @@ pub fn own_picture(id: &str) -> Option<slint::Image> {
                 let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
                     &rgba, width, height,
                 );
-                Some(slint::Image::from_rgba8(buffer))
+                let motion = deck_core::pictures::motion(&folder, id)
+                    .filter(|motion| height % motion.frames == 0)
+                    .map_or((1, 0), |motion| (motion.frames as i32, motion.ms as i32));
+                Some((slint::Image::from_rgba8(buffer), motion))
             })
             .clone()
     })
 }
 
-/// The person's own picture (Settings › Profile), when this PC has it.
+/// The person's own picture (Settings › Profile), when this PC has it: still.
 fn me_picture(settings: &deck_core::deck::Settings) -> Option<slint::Image> {
-    deck_core::pictures::id_of(&settings.me_picture).and_then(own_picture)
+    let id = deck_core::pictures::id_of(&settings.me_picture)?;
+    let folder = PICTURES.with(|pictures| pictures.borrow().0.clone());
+    let (width, height, rgba) = deck_core::pictures::still_pixels(&folder, id)?;
+    let buffer =
+        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&rgba, width, height);
+    Some(slint::Image::from_rgba8(buffer))
 }
 
 /// A scene's picture for a key, as the window draws it.

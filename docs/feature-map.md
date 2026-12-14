@@ -6,7 +6,7 @@ What doesn't change: the safety net (Panic, Mic Guard, pre-stream check) stays f
 
 ## Which module each feature is in (plan 6.35)
 
-Every feature below belongs to one module; a module off hides its features on the PC and the phones, never deleting them. Action packs: OBS, vertical, Streamlabs and vMix are Streaming; meetings, work and presenting are Work and meetings; gaming is Gaming; editing is Editing; laptop, clocks, Elgato, Home Assistant and Voicemeeter are Everyday; the sound action is Sounds; steps, folders and routines are Core. The safety net (section 4) is Safety.
+Every feature below belongs to one module; a module off hides its features on the PC and the phones, never deleting them. Action packs: OBS, vertical, Streamlabs and vMix are Streaming; meetings, work and presenting are Work and meetings; gaming is Gaming; editing is Editing; laptop, clocks, Elgato, Home Assistant, Philips Hue and Voicemeeter are Everyday; the sound action is Sounds; steps, folders and routines are Core. The safety net (section 4) is Safety.
 
 | Module | What it holds | Can be off |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Every feature below belongs to one module; a module off hides its features on th
 | Gaming | The mini deck over games, the mic light, the Gaming deck | Yes |
 | Work and meetings | Meeting keys (mute, camera, leave), work and presenting keys, Focus and the desk sign, alerts by the clock | Yes |
 | Editing | Shortcuts for editing apps, the Editing deck | Yes |
-| Everyday | Keyboard shortcuts, app launchers, media and volume, Voicemeeter, Elgato lights, Home Assistant, clocks | Yes |
+| Everyday | Keyboard shortcuts, app launchers, media and volume, Voicemeeter, Elgato lights, Home Assistant, Philips Hue, clocks | Yes |
 
 ## Personal, not one size fits all
 
@@ -72,6 +72,8 @@ Status: **Done** = in the app now · **Next** = being built · **Planned** = des
 | Hold to use | Keys that must be held (End stream, Leave a call), set by the action registry | Done |
 | Tap and hold | A tap does one thing, holding does another; two taps can do a third | Done (9.5): a key's long press and two taps, each its own job |
 | Timer and counter keys | A countdown or a tally shown on the key itself | Done (9.5): Counter, Stopwatch and Countdown keys, counted on the key (untested on Windows) |
+| Deck in a web browser | A tablet, an iPhone or a second computer pairs from Phones › Add a phone › Use a web browser and gets the deck in its browser, home network only | Done (9.19): pairing, sign in, keys, pages, folders, pictures, hold, long press, double tap, profiles, Panic. Not tried on a real tablet yet |
+| Values on keys | A named value a key sets, adds to or shows, and a step that runs only if a value is something | Done (9.18): Set words, Add to a value, Words on a key and Only if a value… |
 | Automatic profile | A deck comes up when a chosen program comes to the front (opt-in, reads only the program's file name), and the live deck while streaming, with the deck from before coming back | Done (Windows part untested) |
 
 ## 2. What keys can do: action packs
@@ -93,7 +95,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Macros | A key's steps: hold keys down, let keys go (never left held), repeat the steps above (2 to 20), only if a program is in front or open. No recorder | Done (untested on Windows) |
 | Key types | Counter, stopwatch and countdown on the key · app volume and mute (one program) · choose sound output (Windows 11) · shrink, hide all and close windows | Done (untested on Windows) |
 | Other streaming apps | vMix (any function, its web API) · Streamlabs Desktop (scene, stream, recording, replay, its remote control and token). Meld Studio: a WebSocket on the laptop after all, port 13376 (planned: 6.69) | Done (untested with the real apps) |
-| Apps with no account | VoiceMeeter (mute, louder, quieter) · Elgato light (on/off, brighter, dimmer) · Home Assistant (any service, PC only) · Spotify through the music keys. Philips Hue waits on a pairing screen | Done (untested with the real apps) |
+| Apps with no account | VoiceMeeter (mute, louder, quieter) · Elgato light (on/off, brighter, dimmer) · Home Assistant (any service, PC only) · Philips Hue (a room or every light: on, off, on/off, brighter, dimmer, a scene; paired with the bridge's button) · Spotify through the music keys | Done (untested with the real apps) |
 | Laptop, more still | Mute the laptop's mic everywhere · system volume to a level | Mute everywhere done (untested on Windows); volume to a level next |
 | Meetings | Microsoft Teams, Zoom, Google Meet: mute, camera, raise hand, share screen, chat, leave (hold). Brings the app to the front, then presses its own shortcut, so no account is needed | Done (untested on Windows) |
 | Editing apps | Shortcut sets for popular editors: cut, ripple delete, add marker, play/pause, undo, export | Done (the Editing deck) |

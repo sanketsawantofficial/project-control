@@ -342,6 +342,6 @@ Not the design screens above (38 to 82, numbered as they were): these are the ei
 | Gaming | The mini deck over games, the mic light, the Gaming deck | Yes |
 | Work and meetings | Meeting keys (mute, camera, leave), work and presenting keys, Focus and the desk sign, alerts by the clock | Yes |
 | Editing | Shortcuts for editing apps, the Editing deck | Yes |
-| Everyday | Keyboard shortcuts, app launchers, media and volume, Voicemeeter, Elgato lights, Home Assistant, clocks | Yes |
+| Everyday | Keyboard shortcuts, app launchers, media and volume, Voicemeeter, Elgato lights, Home Assistant, Philips Hue, clocks | Yes |
 
 Where each step stands: A the model and old settings (done), B Settings › Modules (done), C first run's cards (done), D hiding on the PC with "Module off" keys (done), E phones follow (done), F the website and docs (done).

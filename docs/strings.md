@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-669 on the PC, 324 on the phone (each with its Hindi), 0 flagged.
+677 on the PC, 324 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -334,6 +334,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | phones | 2. On the phone, turn on USB tethering: Settings › Network › Hotspot and tethering. The phone app's pair screen has a button for it. |  |
 | phones | 3. Close this and choose Add a phone again, so the code lists the cable first, then scan it. |  |
 | phones | No camera? On the phone, choose Pair without the camera. When both screens show the same six digits, choose Yes here. |  |
+| phones | On a tablet, an iPhone or another computer on this Wi-Fi: scan this code with its camera, or copy the address and open it in its browser. |  |
+| phones | QR code to open the deck in a web browser |  |
+| phones | Copy address |  |
+| phones | The browser says the connection isn't private the first time: it doesn't know this PC's own certificate. Choose Advanced, then continue. Pair only on your own Wi-Fi. |  |
 | phones | Phones |  |
 | phones | Phones and tablets |  |
 | phones | Each phone you pair can press your keys. Remove one and it stops at once. |  |
@@ -468,10 +472,14 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Where Home Assistant is |  |
 | settings | Home Assistant token |  |
 | settings | A long-lived access token. |  |
+| settings | Philips Hue |  |
+| settings | The Hue Bridge's address: blank for off. |  |
+| settings | Where the Hue Bridge is |  |
+| settings | Asks the Hue Bridge to let this PC switch its lights. Press the bridge's round button first. |  |
 | settings | Check your apps |  |
 | settings | Asks each app something that changes nothing, and says what it answered. |  |
 | settings | Asks OBS and each app set up here whether it answers. Nothing in them changes. |  |
-| settings | Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio and Philips Hue aren't here yet. |  |
+| settings | Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio isn't here yet. |  |
 | settings | Mic Guard |  |
 | settings | Warns you here and on your phone when you talk while muted, or your mic goes silent while live |  |
 | settings | Mic to watch |  |

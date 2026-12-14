@@ -1076,6 +1076,75 @@ fn a_picked_picture_is_made_key_sized_and_kept_by_the_app() {
     std::fs::remove_dir_all(folder).unwrap();
 }
 
+/// A GIF of these frames: colour, then how long it shows in hundredths of a second.
+fn gif(width: u16, height: u16, frames: &[([u8; 4], u16)]) -> Vec<u8> {
+    use image::codecs::gif::GifEncoder;
+    use image::{Delay, Frame};
+    let mut bytes = Vec::new();
+    {
+        let mut encoder = GifEncoder::new(&mut bytes);
+        for (colour, hundredths) in frames {
+            let picture = image::RgbaImage::from_pixel(
+                u32::from(width),
+                u32::from(height),
+                image::Rgba(*colour),
+            );
+            let delay = Delay::from_numer_denom_ms(u32::from(*hundredths) * 10, 1);
+            encoder
+                .encode_frame(Frame::from_parts(picture, 0, 0, delay))
+                .unwrap();
+        }
+    }
+    bytes
+}
+
+#[test]
+fn a_gif_moves_on_its_key_and_shows_its_first_frame_where_pictures_stand_still() {
+    use deck_core::pictures::{self, Motion};
+    let folder = std::env::temp_dir().join(format!("deck-gifs-{}", deck::new_id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("party.gif");
+    let red = [220, 30, 30, 255];
+    let blue = [30, 30, 220, 255];
+    std::fs::write(&file, gif(200, 100, &[(red, 10), (blue, 10), (red, 10)])).unwrap();
+    let icon = pictures::add_file(&folder, &file).unwrap();
+    let id = pictures::id_of(&icon).unwrap().to_string();
+    assert_eq!(
+        pictures::motion(&folder, &id),
+        Some(Motion { frames: 3, ms: 100 })
+    );
+    // The strip: three key-sized frames, one under another
+    let (width, height, rgba) = pictures::pixels(&folder, &id).unwrap();
+    assert_eq!((width, height), (96, 144));
+    let at = |row: u32| &rgba[(row * width * 4) as usize..][..3];
+    assert_eq!((at(0), at(48), at(96)), (&red[..3], &blue[..3], &red[..3]));
+    // Still, it's the first frame
+    let (w, h, first) = pictures::still_pixels(&folder, &id).unwrap();
+    assert_eq!((w, h, &first[..3]), (96, 48, &red[..3]));
+    // A GIF of one frame is a still picture; a delay of 0 plays as browsers play it
+    std::fs::write(&file, gif(40, 40, &[(blue, 0)])).unwrap();
+    let still = pictures::add_file(&folder, &file).unwrap();
+    assert_eq!(
+        pictures::motion(&folder, pictures::id_of(&still).unwrap()),
+        None
+    );
+    std::fs::write(&file, gif(40, 40, &[(blue, 0), (red, 0)])).unwrap();
+    let fast = pictures::add_file(&folder, &file).unwrap();
+    let fast = pictures::motion(&folder, pictures::id_of(&fast).unwrap()).unwrap();
+    assert_eq!(fast, Motion { frames: 2, ms: 100 });
+    // A long GIF keeps every second frame (or fewer) and plays as long
+    let many: Vec<([u8; 4], u16)> = (0..120u8).map(|n| ([n * 2, 255 - n, n, 255], 5)).collect();
+    std::fs::write(&file, gif(64, 64, &many)).unwrap();
+    let long = pictures::add_file(&folder, &file).unwrap();
+    let long = pictures::motion(&folder, pictures::id_of(&long).unwrap()).unwrap();
+    assert!(long.frames <= pictures::MAX_FRAMES as u32, "{long:?}");
+    assert_eq!(long.frames * long.ms, 120 * 50, "{long:?}");
+    // Not a GIF inside
+    std::fs::write(&file, "GIF89a and then nothing").unwrap();
+    assert!(pictures::add_file(&folder, &file).is_err());
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
 // The tab strip: pages with Sounds and Chat among them
 
 fn three_pages() -> Profile {

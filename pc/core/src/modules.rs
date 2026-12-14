@@ -168,7 +168,7 @@ pub fn module_of_action(id: &str, pack: &str) -> &'static str {
         "meetings" | "work" | "present" => "work",
         "gaming" => "gaming",
         "editing" => "editing",
-        "laptop" | "clocks" | "elgato" | "homeassistant" | "voicemeeter" => "everyday",
+        "laptop" | "clocks" | "elgato" | "homeassistant" | "hue" | "voicemeeter" => "everyday",
         _ => "core",
     }
 }

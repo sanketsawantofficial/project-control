@@ -20,7 +20,7 @@ pub const MEDIA_KEYS: [&str; 6] = [
 pub const MAX_WAIT_SECONDS: f64 = 30.0;
 
 /// The groups the editor shows actions in.
-pub const PACKS: [(&str, &str); 15] = [
+pub const PACKS: [(&str, &str); 16] = [
     ("obs", "OBS"),
     ("laptop", "This laptop"),
     ("clocks", "Timers and counters"),
@@ -36,6 +36,7 @@ pub const PACKS: [(&str, &str); 15] = [
     ("voicemeeter", "VoiceMeeter"),
     ("elgato", "Elgato light"),
     ("homeassistant", "Home Assistant"),
+    ("hue", "Philips Hue"),
 ];
 
 /// What a field holds, which says how it is checked and how the editor asks for it.
@@ -85,6 +86,10 @@ pub enum FieldKind {
     Name,
     /// A VoiceMeeter channel: one of [`VOICEMEETER_CHANNELS`].
     Channel,
+    /// How an Only if a value step compares (plan 9.18): one of [`COMPARE`].
+    Compare,
+    /// A number to add to a value, like 1, -1 or 2.5 (plan 9.18).
+    Amount,
 }
 
 /// VoiceMeeter's channels as a key names them: its inputs (strips) and outputs (buses).
@@ -97,6 +102,8 @@ pub const VOICEMEETER_CHANNELS: [&str; 16] = [
 pub const MAX_REPEAT: u32 = 20;
 /// What an Only if step checks: the program is the one in front, or is open at all.
 pub const ONLY_IF: [&str; 2] = ["is in front", "is open"];
+/// How an Only if a value step compares its value (plan 9.18).
+pub const COMPARE: [&str; 4] = ["is", "is not", "is more than", "is less than"];
 
 /// A break timer runs for at most this many minutes.
 pub const MAX_BREAK_MINUTES: u32 = 120;

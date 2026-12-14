@@ -264,7 +264,12 @@ class PhoneController(
                 chatPart.heardLive(dev.projectcontrol.deck.ui.onAir(message, false) || dev.projectcontrol.deck.ui.onAir(message, true))
                 livePart.heardState(message)
             }
-            "key_picture" -> dev.projectcontrol.deck.ui.KeyPictures.add(text("id").orEmpty(), text("png").orEmpty())
+            "key_picture" -> dev.projectcontrol.deck.ui.KeyPictures.add(
+                text("id").orEmpty(),
+                text("png").orEmpty(),
+                frames = text("frames")?.toIntOrNull() ?: 1,
+                ms = text("ms")?.toIntOrNull() ?: 0,
+            )
             "sounds" -> soundsPart.heard(message)
             "alert" -> deckPart.heardAlert(message)
             "alert_clear" -> deckPart.heardAlertClear(message)

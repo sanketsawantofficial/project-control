@@ -14,7 +14,7 @@ import { ROOT } from "./product.mjs";
 const OUT = join(ROOT, "docs", "design", "pc");
 // The website's copies (plan 6.35): the PC's deck beside the phone on its side
 const SITE = join(ROOT, "site", "public", "img", "pc");
-const FOR_SITE = ["deck-sideways", "after", "deck-edit", "deck-folder", "deck-steps", "home-live", "phones-pair", "routines", "settings"];
+const FOR_SITE = ["deck-sideways", "after", "deck-edit", "deck-folder", "deck-steps", "home-live", "phones-pair", "phones-pair-browser", "routines", "settings"];
 // The pictures the Studio shows, in order: file name, then what it shows
 export const KEEP = [
   ["home-check", "Home, off air: the check finds two things"],
@@ -56,6 +56,7 @@ export const KEEP = [
   ["deck-tabs", "Deck, editing: Sounds moved among the pages with ‹ and ›"],
   ["phones-pair", "Phones: adding a phone with the QR code"],
   ["phones-pair-public", "Phones: Windows calls the Wi-Fi public; the four causes open"],
+  ["phones-pair-browser", "Phones: pairing a web browser, with its own code and address"],
   ["phones-question", "Phones: pairing without the camera, by matching numbers"],
   ["phones-two", "Phones: two paired phones"],
   ["settings", "Settings: the jump list, profile, chat and OBS"],

@@ -235,6 +235,9 @@ export struct SettingsModel {
     elgato-at: string,
     homeassistant-at: string,
     homeassistant-token: string,
+    hue-at: string,
+    hue-paired: bool,
+    pairing-hue: bool,
     // Decks read from a file, waiting for Add decks: one line per deck
     incoming: [string],
     // Keys in those decks to look at first: they run programs, type or press keys
@@ -1044,6 +1047,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-chat(string, string);
     callback set-connection(string, string);
     callback check-apps();
+    callback pair-hue();
     callback use-obs(bool);
     callback look-for-obs();
     callback set-password(string);
@@ -1665,6 +1669,31 @@ export component SettingsScreen inherits Rectangle {
                         changed has-focus => { if !self.has-focus && self.text != root.model.homeassistant-token { root.set-connection("homeassistant.token", self.text); } }
                     }
                 }
+                Line { }
+                Row {
+                    label: "Philips Hue";
+                    info: "The Hue Bridge's address is in the Hue app: Settings, My Hue system, your bridge. Keys talk to the bridge on your home network, never through an account.";
+                    hint: "The Hue Bridge's address: blank for off.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.hue-at;
+                        placeholder-text: "192.168.1.30";
+                        label: "Where the Hue Bridge is";
+                        accepted(text) => { root.set-connection("hue", text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.hue-at { root.set-connection("hue", self.text); } }
+                    }
+                }
+                Row {
+                    label: root.model.hue-paired ? "Paired" : "Pair with the bridge";
+                    hint: root.model.hue-paired ? "Keys can switch your Hue lights. Pair again after resetting the bridge." : "Press the round button on top of the Hue Bridge, then Pair within 30 seconds.";
+                    Button {
+                        text: root.model.pairing-hue ? "Pairing…" : root.model.hue-paired ? "Pair again" : "Pair";
+                        compact: true;
+                        enabled: !root.model.pairing-hue && root.model.hue-at != "";
+                        description: "Asks the Hue Bridge to let this PC switch its lights. Press the bridge's round button first.";
+                        clicked => { root.pair-hue(); }
+                    }
+                }
                 // One click asks every app here, and OBS, something that changes
                 // nothing, and says what each answered (plan 9.8)
                 Line { }
@@ -1683,7 +1712,7 @@ export component SettingsScreen inherits Rectangle {
                     item: row;
                 }
                 Note {
-                    text: "Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio and Philips Hue aren't here yet.";
+                    text: "Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio isn't here yet.";
                 }
             }
 

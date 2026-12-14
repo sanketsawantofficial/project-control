@@ -1071,6 +1071,99 @@ async fn only_if_stops_quietly_when_the_program_is_not_there() {
     assert_eq!(calls(&r), ["hotkey alt+a"]);
 }
 
+#[tokio::test]
+async fn values_count_up_and_steer_the_steps_after_an_only_if_a_value() {
+    let r = rig().await;
+    let add = |by: &str| act("value.add", &[("name", "Round"), ("by", by)]);
+    // Not set yet counts as 0; empty adds 1; -1 takes one away; halves stay plain
+    assert_eq!(r.runner.run(&add(""), false).await, done("Round: 1"));
+    assert_eq!(r.runner.run(&add("2"), false).await, done("Round: 3"));
+    assert_eq!(r.runner.run(&add("-0.5"), false).await, done("Round: 2.5"));
+    assert_eq!(r.runner.run(&add("0.5"), false).await, done("Round: 3"));
+    assert_eq!(r.runner.values()["round"], "3");
+    assert_eq!(
+        r.runner.run(&add("many"), false).await,
+        failed("Add a number, like 1 or -1")
+    );
+    // A value that holds words isn't counted over
+    let guest = act("words.set", &[("name", "Guest"), ("text", " Riya ")]);
+    assert_eq!(r.runner.run(&guest, false).await, done("Guest: Riya"));
+    let wrong = act("value.add", &[("name", "guest")]);
+    assert_eq!(
+        r.runner.run(&wrong, false).await,
+        failed("guest is \"Riya\", not a number")
+    );
+
+    // Only if a value: the steps after it run only when it holds
+    let only = |compare: &str, to: &str| {
+        [
+            act(
+                "value.if",
+                &[("name", "round"), ("compare", compare), ("to", to)],
+            ),
+            act("hotkey", &[("keys", "alt+a")]),
+        ]
+    };
+    let cases = [
+        ("is", "3", None),
+        ("is", "4", Some("round is 3, not 4")),
+        ("is not", "4", None),
+        ("is not", "3", Some("round is 3")),
+        ("is more than", "2", None),
+        ("is more than", "3", Some("round is 3, not more than 3")),
+        ("is less than", "10", None),
+        ("is less than", "1", Some("round is 3, not less than 1")),
+        ("is more than", "lots", Some("round is 3, not a number")),
+    ];
+    for (compare, to, stop) in cases {
+        let outcome = r
+            .runner
+            .run_steps("Next", &only(compare, to), |_, _, _| {})
+            .await;
+        let want = match stop {
+            None => done("Next: done"),
+            Some(why) => done(&format!("Next: stopped at step 1, {why}")),
+        };
+        assert_eq!(outcome, want, "{compare} {to}");
+    }
+    assert_eq!(
+        calls(&r).len(),
+        4,
+        "only the four that held pressed the keys"
+    );
+
+    // Steps run in order: a value set earlier in the same key counts at once,
+    // words compare in any case, and a value not set yet is empty and counts as 0
+    let steps = [
+        act("words.set", &[("name", "mode"), ("text", "Game")]),
+        act(
+            "value.if",
+            &[("name", "MODE"), ("compare", "is"), ("to", "game")],
+        ),
+        act(
+            "value.if",
+            &[("name", "score"), ("compare", "is"), ("to", "")],
+        ),
+        act(
+            "value.if",
+            &[("name", "score"), ("compare", "is less than"), ("to", "1")],
+        ),
+        act("value.add", &[("name", "score"), ("by", "5")]),
+    ];
+    let outcome = r.runner.run_steps("Play", &steps, |_, _, _| {}).await;
+    assert_eq!(outcome, done("Play: done"));
+    assert_eq!(r.runner.values()["score"], "5");
+    let unset = [act(
+        "value.if",
+        &[("name", "lives"), ("compare", "is"), ("to", "3")],
+    )];
+    let outcome = r.runner.run_steps("Lives", &unset, |_, _, _| {}).await;
+    assert_eq!(
+        outcome,
+        done("Lives: stopped at step 1, lives is not set, not 3")
+    );
+}
+
 // More key types (plan 9.5)
 
 #[tokio::test]
@@ -1232,6 +1325,35 @@ async fn a_home_assistant_key_uses_the_pcs_token() {
             .unwrap()
             .laptop_only
     );
+}
+
+#[tokio::test]
+async fn hue_keys_switch_a_room_once_the_bridge_is_paired() {
+    let r = rig().await;
+    let bridge = deck_apps::fake::FakeHue::start().await;
+    let place = format!("127.0.0.1:{}", bridge.at.port);
+    let toggle = act("hue.toggle", &[("room", "Desk")]);
+    r.runner.set_connections(at(&[("hue", place.clone())]));
+    assert_eq!(
+        r.runner.run(&toggle, false).await,
+        failed("Pair the Hue Bridge first: press its round button, then Pair")
+    );
+    r.runner.set_connections(at(&[
+        ("hue", place),
+        ("hue.token", deck_apps::fake::FakeHue::USER.into()),
+    ]));
+    assert_eq!(r.runner.run(&toggle, false).await, done("Desk off"));
+    let everything = act("hue.on", &[]);
+    assert_eq!(
+        r.runner.run(&everything, false).await,
+        done("All lights on")
+    );
+    let scene = act("hue.scene", &[("scene", "Relax"), ("room", "Living room")]);
+    assert_eq!(
+        r.runner.run(&scene, false).await,
+        done("Relax in Living room")
+    );
+    assert!(bridge.rooms.lock().unwrap().iter().all(|room| room.1));
 }
 
 #[tokio::test]

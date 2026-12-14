@@ -115,8 +115,8 @@ struct State {
     /// PC slider keys' volumes as Windows read them (plan 9.13), by program ("" is
     /// Windows' own volume): level 0 to 100 and mute. A program that plays nothing is out.
     pc_volumes: BTreeMap<String, (u8, bool)>,
-    /// Your own words by name, set by Set words keys and routines (plan 6.51). Kept in
-    /// memory, like counters: a restart starts them empty.
+    /// The values by name that phones last heard (plan 6.51 and 9.18): a copy of the
+    /// runner's, which Set words and Add to a value steps change as they run.
     words: BTreeMap<String, String>,
 }
 
@@ -315,7 +315,14 @@ impl Hub {
                 .filter(|id| phone.is_some() || pictures.1.insert(id.clone()))
                 .filter_map(|id| {
                     let png = crate::pictures::png(&folder, &id)?;
-                    Some(json!({"type": "key_picture", "id": id, "png": B64.encode(png)}))
+                    let mut message =
+                        json!({"type": "key_picture", "id": id, "png": B64.encode(png)});
+                    // A moving picture (plan 9.16): the phone plays its strip
+                    if let Some(motion) = crate::pictures::motion(&folder, &id) {
+                        message["frames"] = json!(motion.frames);
+                        message["ms"] = json!(motion.ms);
+                    }
+                    Some(message)
                 })
                 .collect()
         };
@@ -879,31 +886,19 @@ impl Hub {
         self.read_slider_volumes();
     }
 
-    /// Set words steps that ran: their words go on every Words on a key with that name.
-    /// Steps that stopped part way set nothing, as with a mark.
-    fn set_words(&self, steps: &[Action], outcome: &Outcome) {
-        if !outcome.ok || !steps.iter().any(|step| step.id == "words.set") {
-            return;
-        }
-        let now = chrono::Local::now();
+    /// Values that steps set or added to (plan 6.51 and 9.18) go on every Words on a
+    /// key with that name: the runner keeps them as each step runs, and phones hear
+    /// once any changed.
+    fn set_words(&self) {
+        let values = self.inner.runner.values();
         let changed = {
             let mut state = self.state();
-            let mut changed = false;
-            for step in steps.iter().filter(|step| step.id == "words.set") {
-                let name = step.field("name").unwrap_or_default().trim().to_lowercase();
-                if name.is_empty() {
-                    continue;
-                }
-                let text = crate::runner::fill_in(step.field("text").unwrap_or_default(), now);
-                let text: String = text.trim().chars().take(MOST_WORDS).collect();
-                let before = if text.is_empty() {
-                    state.words.remove(&name)
-                } else {
-                    state.words.insert(name, text.clone())
-                };
-                changed |= before.as_deref() != Some(text.as_str()).filter(|t| !t.is_empty());
+            if state.words == values {
+                false
+            } else {
+                state.words = values;
+                true
             }
-            changed
         };
         if changed {
             self.send_state();
@@ -1763,7 +1758,7 @@ impl Hub {
     /// chapter to a recording (it isn't recording, or records a kind without
     /// chapters): the mark is the app's own, timed from OBS's live time.
     fn mark_moments(&self, steps: &[Action], outcome: Outcome) -> Outcome {
-        self.set_words(steps, &outcome);
+        self.set_words();
         let marks = steps.iter().filter(|step| step.id == "chapter.add").count();
         if marks == 0 || !self.streaming() || self.state().recap.is_none() {
             return outcome;

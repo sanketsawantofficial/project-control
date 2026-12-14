@@ -11,6 +11,7 @@ pub mod panel;
 pub mod phone;
 pub mod phones;
 pub mod server;
+pub mod web;
 
 pub use announce::Announcer;
 pub use identity::Identity;

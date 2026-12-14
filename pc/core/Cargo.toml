@@ -13,7 +13,7 @@ deck-obs = { path = "../obs" }
 getrandom = "0.4"
 hmac = "0.13"
 # Your own pictures on keys, made key-sized (PNG and JPEG only; already in the app through Slint)
-image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif"] }
 # Keeps the deck file's fields in a readable order
 serde_json = { version = "1", features = ["preserve_order"] }
 sha2 = "0.11"

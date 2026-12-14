@@ -138,6 +138,9 @@ export component KeyTileView {
                         width: parent.width;
                         height: parent.height;
                         source: root.key.own-picture;
+                        // A GIF plays its strip a frame at a time (plan 9.16)
+                        source-clip-height: root.key.own-frames > 1 ? root.key.own-picture.height / root.key.own-frames : root.key.own-picture.height;
+                        source-clip-y: root.key.own-frames > 1 ? mod(floor(animation-tick() / (max(root.key.own-ms, 20) * 1ms)), root.key.own-frames) * (root.key.own-picture.height / root.key.own-frames) : 0;
                         image-fit: contain;
                         accessible-role: none;
                     }

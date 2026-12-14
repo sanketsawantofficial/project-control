@@ -1866,8 +1866,32 @@ async fn phones_get_each_key_picture_once_and_never_by_path() {
     assert_eq!(pictures(&sent), std::slice::from_ref(&id));
     let png = sent.iter().find(|m| m["type"] == "key_picture").unwrap()["png"].clone();
     assert!(png.as_str().unwrap().len() > 20);
+    let still = sent.iter().find(|m| m["type"] == "key_picture").unwrap();
+    assert!(still["frames"].is_null(), "a still picture doesn't move");
     hub.change_settings(settings.clone());
     assert!(pictures(&messages(&mut out)).is_empty());
+    // A GIF goes with how it plays (plan 9.16)
+    let mut gif = Vec::new();
+    {
+        let mut encoder = image::codecs::gif::GifEncoder::new(&mut gif);
+        for shade in [10u8, 200] {
+            let frame = image::RgbaImage::from_pixel(8, 8, image::Rgba([shade, shade, shade, 255]));
+            let delay = image::Delay::from_numer_denom_ms(250, 1);
+            encoder
+                .encode_frame(image::Frame::from_parts(frame, 0, 0, delay))
+                .unwrap();
+        }
+    }
+    let moving = deck_core::pictures::add_gif(&folder, &gif).unwrap();
+    settings.profiles[0].pages[0].keys[2].icon = moving.clone();
+    hub.change_settings(settings.clone());
+    let sent = messages(&mut out);
+    let message = sent.iter().find(|m| m["type"] == "key_picture").unwrap();
+    assert_eq!(message["id"], moving.trim_start_matches("picture:"));
+    assert_eq!(
+        (message["frames"].as_u64(), message["ms"].as_u64()),
+        (Some(2), Some(250))
+    );
     // A key naming something that isn't a picture id sends nothing
     settings.profiles[0].pages[0].keys[1].icon = "picture:../../secret".into();
     hub.change_settings(settings);
@@ -2357,6 +2381,55 @@ async fn set_words_keys_put_your_own_words_on_keys_with_that_name() {
     assert!(broadcasts(&sent, "state").is_empty());
     r.press("Nobody").await;
     assert_eq!(said(&r)["text"], "Not set yet");
+}
+
+#[tokio::test]
+async fn a_value_key_counts_on_its_words_key_and_a_later_step_checks_it() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    let keys = &mut settings.profiles[0].pages[0].keys;
+    keys.push(key(
+        "Round",
+        Action::new("words.show", &[("name", "Round")]),
+    ));
+    keys.push(key(
+        "Next round",
+        Action::new("value.add", &[("name", "round")]),
+    ));
+    let mut last = key("Last round", Action::new("words.set", &[("name", "Note")]));
+    last.body = Body::Steps(vec![
+        Action::new(
+            "value.if",
+            &[("name", "Round"), ("compare", "is more than"), ("to", "2")],
+        ),
+        Action::new("words.set", &[("name", "Round"), ("text", "Final")]),
+    ]);
+    keys.push(last);
+    r.hub.change_settings(settings);
+    r.drain();
+    let round = r.key_id("Round");
+    let said = |r: &Rig| r.hub.state_message()["keyWords"][&round]["text"].clone();
+    // Round 1, 2: the check stops the other key and changes nothing
+    let (ack, sent) = r.press("Next round").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(said(&r), "1");
+    assert!(
+        !broadcasts(&sent, "state").is_empty(),
+        "every phone hears it"
+    );
+    r.press("Next round").await;
+    let (ack, sent) = r.press("Last round").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(
+        ack["toast"],
+        "Last round: stopped at step 1, Round is 2, not more than 2"
+    );
+    assert!(broadcasts(&sent, "state").is_empty(), "nothing changed");
+    assert_eq!(said(&r), "2");
+    // Round 3: now it goes on
+    r.press("Next round").await;
+    r.press("Last round").await;
+    assert_eq!(said(&r), "Final");
 }
 
 #[tokio::test]

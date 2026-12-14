@@ -332,6 +332,8 @@ impl Engine {
         let link = Arc::new(link);
         // Phones that pair without the camera find the PC this way; without it the QR
         // code still works, as it holds the PC's addresses
+        // Web browsers get the deck page on the same port (plan 9.19), drawn with these icons
+        link.serve_web_deck(crate::icons::ICONS);
         let announcer = if options.announce {
             Announcer::start(&options.pc_name, link.port(), link.fingerprint()).ok()
         } else {
@@ -1142,6 +1144,46 @@ impl Engine {
         });
     }
 
+    /// Settings › Other apps › Philips Hue › Pair (plan 9.17): asks the bridge for a user
+    /// name, which works only in the 30 seconds after its round button was pressed. The
+    /// name is kept as Hue's token, on this PC only.
+    pub fn pair_hue(&self) {
+        if self.snapshot().pairing_hue {
+            return;
+        }
+        let Some(at) = self.inner.hub.settings().connections.get("hue").cloned() else {
+            self.toast(false, "Type where the Hue Bridge is first");
+            return;
+        };
+        let app = deck_apps::App {
+            token: false,
+            ..*deck_apps::app("hue").expect("Hue is an app")
+        };
+        let at = match deck_apps::Connection::read(&app, &at, "") {
+            Ok(at) => at,
+            Err(problem) => return self.toast(false, problem),
+        };
+        self.change_view(|view| view.pairing_hue = true);
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let said = deck_apps::hue::pair(&at).await;
+            engine.change_view(|view| view.pairing_hue = false);
+            match said {
+                Ok(user) => {
+                    engine.change_settings(|settings| {
+                        settings.connections.insert("hue.token".into(), user);
+                    });
+                    engine.toast(true, "Paired with the Hue Bridge");
+                }
+                // "isn't open": about reaching it, so it's named first
+                Err(problem) if problem.starts_with(|c: char| c.is_lowercase()) => {
+                    engine.toast(false, format!("The Hue Bridge {problem}"));
+                }
+                Err(problem) => engine.toast(false, problem),
+            }
+        });
+    }
+
     /// The Start menu's apps and games, for an app key's list. Read on this PC only.
     pub fn fetch_apps(&self) {
         let engine = self.clone();
@@ -1754,16 +1796,45 @@ impl Engine {
     /// The QR code is put away: its ticket stops being renewed (and runs out by itself).
     pub fn hide_pairing(&self) {
         lock(&self.inner.pairing).take();
-        self.change_view(|view| view.pairing = None);
+        self.change_view(|view| {
+            view.pairing = None;
+            view.browser_pairing = None;
+        });
     }
 
     fn new_ticket(&self) -> String {
         let ticket = self.inner.link.new_ticket();
         let addresses = network::home_addresses();
         let link = self.inner.link.pair_link(&ticket, &addresses);
+        // The same ticket opens the deck in a web browser (plan 9.19), at the likeliest address
+        let browser = addresses
+            .first()
+            .map(|address| self.inner.link.web_link(&ticket, address));
         *lock(&self.inner.pairing) = Some((ticket, Instant::now()));
-        self.change_view(|view| view.link.addresses = addresses);
+        self.change_view(|view| {
+            view.link.addresses = addresses;
+            view.browser_pairing = browser;
+        });
         link
+    }
+
+    /// Add a phone › Use a web browser › Copy address (plan 9.19): the address with its
+    /// one-time ticket, to paste on the tablet or computer that will show the deck.
+    pub fn copy_browser_link(&self) {
+        let Some(address) = self.snapshot().browser_pairing else {
+            self.toast(
+                false,
+                "This PC isn't on a home network, so a browser can't reach it.",
+            );
+            return;
+        };
+        match self.inner.laptop.copy_text(&address) {
+            Ok(()) => self.toast(
+                true,
+                "Address copied. Open it in the other device's browser within 5 minutes.",
+            ),
+            Err(problem) => self.toast(false, problem),
+        }
     }
 
     /// The person's answer to "pair this phone?" (matching numbers).
