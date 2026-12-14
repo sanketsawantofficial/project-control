@@ -43,6 +43,21 @@ fn press(window: &ui::AppWindow, label: &str) {
     first.invoke_accessible_default_action();
 }
 
+/// Buttons that say the same word on every row ("More") differ in what a screen reader
+/// hears after it: press the one whose description names the row.
+fn press_described(window: &ui::AppWindow, label: &str, description: &str) {
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(500));
+    ElementHandle::find_by_accessible_label(window, label)
+        .find(|e| e.accessible_description().as_deref() == Some(description))
+        .unwrap_or_else(|| panic!("no \"{label}\" button for \"{description}\""))
+        .invoke_accessible_default_action();
+}
+
+fn described(window: &ui::AppWindow, label: &str, description: &str) -> bool {
+    ElementHandle::find_by_accessible_label(window, label)
+        .any(|e| e.accessible_description().as_deref() == Some(description))
+}
+
 /// Let the window catch up with what the engine knows.
 fn settle(window: &ui::AppWindow, engine: &Engine) {
     for _ in 0..3 {
@@ -281,6 +296,49 @@ fn a_person_walks_through_the_window() {
             .as_array()
             .is_some_and(|apps| apps.iter().any(|app| app == "spotify.exe"))
     });
+
+    // Sounds as a list: a row is Play, its volume and More; moving and removing are inside
+    // More (plan 6.100)
+    for name in ["Air horn.wav", "Drum roll.wav"] {
+        let file = folder.join(name);
+        std::fs::write(&file, b"RIFF").unwrap();
+        engine.add_sound(&file).unwrap();
+    }
+    engine.set_sounds_pads(false);
+    until("the sounds to be added", || {
+        (engine.snapshot().sounds.len() == 2).then_some(())
+    });
+    press(&window, "Sounds");
+    settle(&window, &engine);
+    assert!(!described(&window, "Move down", "Move down: Air horn"));
+    press_described(&window, "More", "More settings: Air horn");
+    press_described(&window, "Move down", "Move down: Air horn");
+    until("Air horn to move down", || {
+        let sounds = engine.snapshot().sounds.clone();
+        (sounds.last().map(|sound| sound.name.as_str()) == Some("Air horn")).then_some(())
+    });
+
+    // A key open in the panel on a laptop-sized window: the keys move left of the panel,
+    // so none hides under it (plan 6.100)
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1280.0, 800.0));
+    press(&window, "Deck");
+    press(&window, "Edit deck");
+    // Six keys, enough for a row that runs under the panel
+    press(&window, deck_app::editor::PAGE_STARTERS[0]);
+    settle(&window, &engine);
+    window.invoke_key_clicked(0);
+    settle(&window, &engine);
+    let panel_left = 1280.0 - 420.0;
+    let add = ElementHandle::find_by_accessible_label(&window, "Add a key")
+        .find(|e| e.size().width > 0.0)
+        .expect("the Add a key tile");
+    let right = add.absolute_position().x + add.size().width;
+    assert!(
+        right <= panel_left,
+        "Add a key ends at {right}, under the panel at {panel_left}"
+    );
 
     engine.stop();
 }

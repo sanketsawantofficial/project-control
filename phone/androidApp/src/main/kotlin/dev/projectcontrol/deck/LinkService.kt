@@ -35,7 +35,7 @@ class LinkService : Service() {
         running = true
         starting = false
         if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel(CHANNEL, translate("While live", deck.phone.language), NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(CHANNEL, translate("While live", deck.phone.choices.language), NotificationManager.IMPORTANCE_LOW)
             channel.setSound(null, null) // never a sound
             channel.setShowBadge(false)
             getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
@@ -45,8 +45,8 @@ class LinkService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val phone = deck.phone
         when (intent?.action) {
-            MIC -> phone.mic()
-            CLIP -> phone.quick("clip") { said -> Toast.makeText(this, translate(said, phone.language), Toast.LENGTH_SHORT).show() }
+            MIC -> phone.deckPart.mic()
+            CLIP -> phone.quick("clip") { said -> Toast.makeText(this, translate(said, phone.choices.language), Toast.LENGTH_SHORT).show() }
             STOP -> return finish().let { START_NOT_STICKY }
         }
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
@@ -70,7 +70,7 @@ class LinkService : Service() {
      *  the link trying meanwhile; show what's true now. */
     private fun follow() {
         val phone = deck.phone
-        if (endsBackgroundLink(phone.connected, phone.state)) return finish()
+        if (endsBackgroundLink(phone.connected, phone.deckPart.state)) return finish()
         val now = android.os.SystemClock.elapsedRealtime()
         if (phone.connected) {
             lostSince = 0
@@ -88,7 +88,7 @@ class LinkService : Service() {
 
     private fun words(): List<String> {
         val phone = deck.phone
-        val (title, line) = liveNotice(phone.connected, phone.state, phone.alerts.values.firstOrNull())
+        val (title, line) = liveNotice(phone.connected, phone.deckPart.state, phone.deckPart.alerts.values.firstOrNull())
         return listOf(title, line)
     }
 
@@ -96,7 +96,7 @@ class LinkService : Service() {
         val phone = deck.phone
         val words = words()
         shown = words
-        val language = phone.language
+        val language = phone.choices.language
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -115,7 +115,7 @@ class LinkService : Service() {
         if (phone.connected) {
             // From the mic's state, not the line shown: during Mic Guard's warning the line
             // is the warning, and Unmute is what it needs
-            val mic = micState(phone.state)
+            val mic = micState(phone.deckPart.state)
             if (mic != null) builder.addAction(0, translate(if (mic) "Unmute" else "Mute", language), action(MIC))
             builder.addAction(0, translate("Save clip", language), action(CLIP))
         }

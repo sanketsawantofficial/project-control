@@ -496,25 +496,39 @@ export component SoundsScreen inherits Rectangle {
                                     overflow: elide;
                                 }
                             }
+                            // Four things on a row, not seven (plan 6.100): Play, its volume,
+                            // and More. Moving and removing are inside More
+                            Button { text: "Play"; compact: true; description: "Play " + row.name; clicked => { root.play(row.id); } }
+                            Slider {
+                                width: 120px;
+                                minimum: 0;
+                                maximum: 100;
+                                step: 5;
+                                value: row.volume;
+                                accessible-label: "Volume of " + row.name;
+                                released(value) => { root.volume(row.id, round(value / 5) * 5 - row.volume); }
+                            }
                             Muted {
-                                text: "Volume " + row.volume + "%";
+                                text: row.volume + "%";
+                                min-width: 40px;
+                                horizontal-alignment: right;
                                 vertical-alignment: center;
                             }
-                            Button { text: "−"; compact: true; description: "Quieter: " + row.name; clicked => { root.volume(row.id, -5); } }
-                            Button { text: "+"; compact: true; description: "Louder: " + row.name; clicked => { root.volume(row.id, 5); } }
-                            Button { text: "Play"; compact: true; clicked => { root.play(row.id); } }
-                            Button { compact: true; icon: "M12 19L12 5 M6 11L10.59 6.41Q12 5 13.41 6.41L18 11"; description: "Move up: " + row.name; enabled: index > 0; clicked => { root.move(row.id, index - 1); } }
-                            Button { compact: true; icon: "M12 5L12 19 M6 13L10.59 17.59Q12 19 13.41 17.59L18 13"; description: "Move down: " + row.name; enabled: index < root.model.rows.length - 1; clicked => { root.move(row.id, index + 1); } }
                             Button {
                                 text: root.open == row.id ? "Less" : "More";
                                 compact: true;
                                 description: (root.open == row.id ? "Fewer settings: " : "More settings: ") + row.name;
                                 clicked => { root.open = root.open == row.id ? "" : row.id; }
                             }
-                            Button { text: "Remove"; compact: true; clicked => { root.asking-id = row.id; root.asking-name = row.name; } }
                         }
                         if root.open == row.id: VerticalLayout {
                             spacing: Theme.space-3;
+                            HorizontalLayout {
+                                spacing: Theme.space-3;
+                                Text { text: "Place in the list"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                                Button { text: "Move up"; compact: true; description: "Move up: " + row.name; enabled: index > 0; clicked => { root.move(row.id, index - 1); } }
+                                Button { text: "Move down"; compact: true; description: "Move down: " + row.name; enabled: index < root.model.rows.length - 1; clicked => { root.move(row.id, index + 1); } }
+                            }
                             HorizontalLayout {
                                 spacing: Theme.space-3;
                                 Text { text: "Name"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; width: 110px; }
@@ -561,6 +575,10 @@ export component SoundsScreen inherits Rectangle {
                                 Text { text: "Plays for: " + row.length; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
                                 Button { text: "Shorter"; compact: true; description: "Play it for less time"; clicked => { root.length(row.id, -1); } }
                                 Button { text: "Longer"; compact: true; description: "Play it for more time"; clicked => { root.length(row.id, 1); } }
+                            }
+                            HorizontalLayout {
+                                alignment: end;
+                                Button { text: "Remove"; compact: true; description: "Remove " + row.name; clicked => { root.asking-id = row.id; root.asking-name = row.name; } }
                             }
                         }
                     }

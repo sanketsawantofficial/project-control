@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-660 on the PC, 313 on the phone (each with its Hindi), 0 flagged.
+665 on the PC, 323 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -51,7 +51,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | after | Make it a key |  |
 | after | Next time |  |
 | after | A note for your next stream. The check before going live shows it. |  |
-| after | Like: charge the phone first |  |
+| after | Charge the phone |  |
 | after | Note for next time |  |
 | after | Keep |  |
 | app | Command palette |  |
@@ -115,74 +115,74 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | controls | Clear  |  |
 | controls | Show  |  |
 | controls | Remove  |  |
-| deck | Add a key |  |
-| deck | Phone's bar |  |
-| deck | Mic, on the phone's bar |  |
-| deck | Panic: hides the stream. Open to change what it does |  |
-| deck | Panic |  |
-| deck | Change what Panic does |  |
-| deck | Your deck as a phone shows it |  |
-| deck | The dock: the mic,  |  |
-| deck | New name |  |
-| deck | Needs OBS Studio |  |
-| deck | Icons |  |
-| deck | No icon |  |
-| deck | Options for the deck  |  |
-| deck | Deck options |  |
-| deck | Rename |  |
-| deck | Change icon |  |
-| deck | Move left |  |
-| deck | Move right |  |
-| deck | Comes up by itself… |  |
-| deck | Remove deck |  |
-| deck | Pages on the phone |  |
-| deck | Options for  |  |
-| deck | Add a line after |  |
-| deck | Remove line |  |
-| deck | Remove page |  |
-| deck | Browse… |  |
-| deck | Type the name |  |
-| deck | Auto |  |
-| deck | This key |  |
-| deck | Module off |  |
-| deck | Turn on  |  |
-| deck | Turn on |  |
-| deck | Name on the key |  |
-| deck | Colour |  |
-| deck | Icon |  |
-| deck | Your own picture… |  |
-| deck | When it's |  |
-| deck | Tapped |  |
-| deck | Long pressed |  |
-| deck | Tapped twice |  |
-| deck | On Shift |  |
-| deck | Add a step |  |
-| deck | Step  |  |
-| deck | Changing |  |
-| deck | Up |  |
-| deck | Run this step earlier |  |
-| deck | Down |  |
-| deck | Run this step later |  |
-| deck | Remove |  |
-| deck | Remove this step |  |
-| deck | Open the folder |  |
-| deck | Keys that open apps, files, websites or shortcuts can only be made here on the PC. Phones can use them. |  |
-| deck | Earlier |  |
-| deck | Move this key one place earlier |  |
-| deck | Later |  |
-| deck | Move this key one place later |  |
-| deck | Try this key |  |
-| deck | Runs it now, as a phone would |  |
-| deck | Save, and use this deck, to try it |  |
-| deck | Make it a folder |  |
-| deck | Pin to the phone's bar |  |
-| deck | Find an action |  |
-| deck | All types |  |
-| deck | Back to the kinds of action |  |
-| deck | No action matches. Try another word, or all groups. |  |
-| deck | Look in all groups |  |
-| deck | PC only |  |
-| deck | Use ⋯ on the tab to move it. Phones get the new order when you save. |  |
+| deck-editor | Needs OBS Studio |  |
+| deck-editor | Browse… |  |
+| deck-editor | Type the name |  |
+| deck-editor | Auto |  |
+| deck-editor | This key |  |
+| deck-editor | Module off |  |
+| deck-editor | Turn on  |  |
+| deck-editor | Turn on |  |
+| deck-editor | Name on the key |  |
+| deck-editor | Colour |  |
+| deck-editor | Icon |  |
+| deck-editor | Your own picture… |  |
+| deck-editor | When it's |  |
+| deck-editor | Tapped |  |
+| deck-editor | Long pressed |  |
+| deck-editor | Tapped twice |  |
+| deck-editor | On Shift |  |
+| deck-editor | Add a step |  |
+| deck-editor | Step  |  |
+| deck-editor | Changing |  |
+| deck-editor | Up |  |
+| deck-editor | Run this step earlier |  |
+| deck-editor | Down |  |
+| deck-editor | Run this step later |  |
+| deck-editor | Remove |  |
+| deck-editor | Remove this step |  |
+| deck-editor | Open the folder |  |
+| deck-editor | Keys that open apps, files, websites or shortcuts can only be made here on the PC. Phones can use them. |  |
+| deck-editor | Earlier |  |
+| deck-editor | Move this key one place earlier |  |
+| deck-editor | Later |  |
+| deck-editor | Move this key one place later |  |
+| deck-editor | Try this key |  |
+| deck-editor | Runs it now, as a phone would |  |
+| deck-editor | Save, and use this deck, to try it |  |
+| deck-editor | Make it a folder |  |
+| deck-editor | Pin to the phone's bar |  |
+| deck-editor | Find an action |  |
+| deck-editor | All types |  |
+| deck-editor | Back to the kinds of action |  |
+| deck-editor | No action matches. Try another word, or all groups. |  |
+| deck-editor | Look in all groups |  |
+| deck-editor | PC only |  |
+| deck-keys | Add a key |  |
+| deck-keys | Phone's bar |  |
+| deck-keys | Mic, on the phone's bar |  |
+| deck-keys | Panic: hides the stream. Open to change what it does |  |
+| deck-keys | Panic |  |
+| deck-keys | Change what Panic does |  |
+| deck-keys | Your deck as a phone shows it |  |
+| deck-keys | The dock: the mic,  |  |
+| deck-tabs | New name |  |
+| deck-tabs | Icons |  |
+| deck-tabs | No icon |  |
+| deck-tabs | Options for the deck  |  |
+| deck-tabs | Deck options |  |
+| deck-tabs | Rename |  |
+| deck-tabs | Change icon |  |
+| deck-tabs | Move left |  |
+| deck-tabs | Move right |  |
+| deck-tabs | Comes up by itself… |  |
+| deck-tabs | Remove deck |  |
+| deck-tabs | Pages on the phone |  |
+| deck-tabs | Options for  |  |
+| deck-tabs | Add a line after |  |
+| deck-tabs | Remove line |  |
+| deck-tabs | Remove page |  |
+| deck-tabs | Use ⋯ on the tab to move it. Phones get the new order when you save. |  |
 | deck | Find a key |  |
 | deck | Find a key, Ctrl+F |  |
 | deck | Edit deck |  |
@@ -210,7 +210,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Use this deck |  |
 | deck | Remove  |  |
 | deck | Keep it |  |
+| deck | Remove |  |
 | deck | Remove this page and its keys? It goes when you save. |  |
+| deck | Remove page |  |
 | deck | Inside the folder  |  |
 | deck | Back to the deck |  |
 | deck | No keys on this page yet. Edit deck to add some. |  |
@@ -225,6 +227,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Done |  |
 | deck | Move to |  |
 | deck | Pick a page |  |
+| deck | Colour |  |
 | deck | Pick a colour |  |
 | deck | Copy |  |
 | deck | Copy them, then paste on any page |  |
@@ -236,6 +239,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Add a key to the phone's bar |  |
 | deck | Panic: hides the stream |  |
 | deck | The bar's keys |  |
+| deck | Add a key |  |
 | deck | Pick a key of this deck (the pin follows it: change the key and the pin changes too), or a new key just for the bar, further down. Folders and keys you hold to use stay on the deck. |  |
 | deck | No key can go on the bar yet. Add a key to a page first. |  |
 | deck | Pin  |  |
@@ -642,11 +646,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Louder |  |
 | sounds | Quieter |  |
 | sounds | More settings |  |
-| sounds | Volume  |  |
-| sounds | Quieter:  |  |
-| sounds | Louder:  |  |
 | sounds | Play |  |
+| sounds | Volume of  |  |
+| sounds | Place in the list |  |
+| sounds | Move up |  |
 | sounds | Move up:  |  |
+| sounds | Move down |  |
 | sounds | Move down:  |  |
 | sounds | Name |  |
 | sounds | Name of  |  |
@@ -804,7 +809,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Dark | गहरा |  |
 | System | सिस्टम |  |
 | Light or dark: System follows the phone | हल्का या गहरा: सिस्टम फ़ोन के जैसा चलता है |  |
-| Focus: a ring counts down your block; when it ends it asks Done?, quietly. | फ़ोकस: एक घेरा आपका समय गिनता है; खत्म होने पर चुपचाप पूछता है: हो गया? |  |
+| Pick how long to focus. A ring counts down, then quietly asks if you're done. | चुनें कितनी देर फ़ोकस करना है। एक घेरा समय गिनता है, फिर चुपचाप पूछता है: हो गया? |  |
 | You're talking while muted in your call | आप कॉल में म्यूट रहते हुए बोल रहे हैं |  |
 | In a call | कॉल में |  |
 | Listening… | सुन रहे हैं… |  |
@@ -836,11 +841,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Hold to end the stream | स्ट्रीम खत्म करने के लिए दबाए रखें |  |
 | Keep your finger down until the bar fills. A quick tap does nothing. Panic is free, always. | बार भरने तक उंगली दबाए रखें। जल्दी का टैप कुछ नहीं करता। Panic हमेशा मुफ़्त है। |  |
 | Desk sign follows focus | डेस्क साइन फ़ोकस के साथ चले |  |
-| Focus while a block runs, Free after it. | समय चलते समय Focus, बाद में Free. |  |
+| It says Focus while the timer runs, and Free after. | टाइमर चलते समय Focus, बाद में Free दिखाता है। |  |
 | Done? | हो गया? |  |
-| Your block is over. | आपका समय पूरा हुआ। |  |
+| Time's up. | आपका समय पूरा हुआ। |  |
 | Take a 5-minute break | 5 मिनट का ब्रेक लें |  |
-| Another block | एक और ब्लॉक |  |
+| Focus again | फिर से फ़ोकस करें |  |
 | Finish | खत्म करें |  |
 | Break | ब्रेक |  |
 | Stop | रोकें |  |
@@ -942,6 +947,16 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Reaching &#123;pc}… | &#123;pc} से जुड़ रहे हैं… |  |
 | This takes a moment. | इसमें थोड़ा समय लगता है। |  |
 | Not connected | जुड़ा नहीं |  |
+| YouTube chat stopped: the site changed | YouTube चैट रुक गई: साइट बदल गई |  |
+| Kick chat stopped: the site changed | Kick चैट रुक गई: साइट बदल गई |  |
+| Kick chat stopped: Kick isn't letting the phone in | Kick चैट रुक गई: Kick फ़ोन को अंदर नहीं आने दे रहा |  |
+| Twitch chat stopped: the phone can't reach Twitch | Twitch चैट रुक गई: फ़ोन Twitch तक नहीं पहुँच पा रहा |  |
+| Check these: | ये देखें: |  |
+| Your phone and PC are on the same Wi-Fi | फ़ोन और PC एक ही Wi-Fi पर हों |  |
+| &#123;app} is open on the PC | PC पर &#123;app} खुला हो |  |
+| Windows calls this Wi-Fi Private: on the PC, Settings, Network, your Wi-Fi, Private network | Windows में यह Wi-Fi Private हो: PC पर Settings, Network, आपका Wi-Fi, Private network |  |
+| Scene not in OBS | यह सीन OBS में नहीं है |  |
+| Press and hold this key to use it | इस बटन को इस्तेमाल करने के लिए दबाए रखें |  |
 | Try again | फिर कोशिश करें |  |
 | Pair again | फिर से जोड़ें |  |
 | Cancel | रद्द करें |  |

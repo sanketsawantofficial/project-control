@@ -80,6 +80,8 @@ async fn obs_gets_the_page_and_strangers_get_nothing() {
     assert!(page.starts_with("HTTP/1.1 200"), "{page}");
     assert!(page.contains(deck_core::APP_NAME));
     assert!(page.contains("connect-src 'self'"));
+    // OBS and the mic each show a coloured dot beside their words (plan 6.100)
+    assert!(page.contains(r#"<span class="dot"></span><span id="obs-words">"#));
     let guessed = get(port, "/panel?k=guess", &host, None).await;
     assert!(guessed.starts_with("HTTP/1.1 403"));
     let rebound = get(

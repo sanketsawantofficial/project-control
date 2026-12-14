@@ -1,0 +1,224 @@
+// The Deck page's data from the window's code (plan 6.101: split from deck.slint).
+
+// Which panels the Deck page shows beside the phone, and where (plan 6.10)
+export struct DeckPanels {
+    mic: bool,
+    sounds: bool,
+    check: bool,
+    below: bool,
+}
+
+export struct KeyTile {
+    id: string,
+    label: string,
+    // A label of only dashes: a line across the key, not "------"
+    divider: bool,
+    // A long label: one step smaller before it ends in …
+    long: bool,
+    // The icon's path on the 24-unit grid
+    icon: string,
+    state: string,
+    // "live", "ok", "off" or "neutral"
+    tone: string,
+    has-color: bool,
+    color: color,
+    folder: bool,
+    // A scene key: the name alone, centred and semibold
+    scene: bool,
+    // Held to use: a hand in the corner
+    hold: bool,
+    // The state in words under the name (a number or a clock); every other state is a dot
+    words: bool,
+    // The scene's picture from OBS (Settings › Effects › Scene pictures on keys)
+    has-picture: bool,
+    picture: image,
+    // The key's own picture, in place of its icon (yours, or its program's icon)
+    has-own-picture: bool,
+    own-picture: image,
+}
+
+export struct IconChoice {
+    name: string,
+    path: string,
+}
+
+// A template for a new deck (plan 6.29): what it's for, its icon, and its first keys
+export struct TemplateCard {
+    id: string,
+    name: string,
+    line: string,
+    icon: string,
+    // The first four keys' names, and how many more it has
+    chips: [string],
+    more: int,
+    // Needs OBS Studio to be any use
+    obs: bool,
+    // Its place in its group's grid; with "Only decks that work without OBS", -1 when hidden
+    at: int,
+    at-no-obs: int,
+}
+
+// Starting decks, then ready decks by group (plan 9.3)
+export struct TemplateGroup {
+    heading: string,
+    cards: [TemplateCard],
+    count: int,
+    count-no-obs: int,
+}
+
+// A key "+ Add" can pin to the phone's bar (plan 6.61)
+export struct BarChoiceItem {
+    id: string,
+    label: string,
+    place: string,
+}
+
+export struct LibraryItem {
+    id: string,
+    label: string,
+    group: string,
+    pc-only: bool,
+    // The icon the new key gets (plan 6.31)
+    icon: string,
+}
+
+export struct FieldItem {
+    name: string,
+    label: string,
+    // "text", "choice" or "switch"
+    kind: string,
+    value: string,
+    choices: [string],
+    required: bool,
+    hint: string,
+    // What is wrong with it, said under the box (plan 6.65); empty when nothing
+    error: string,
+}
+
+// One tab of the phone's strip: a page, Sounds or Chat
+export struct TabItem {
+    name: string,
+    // "page", "sounds", "chat", a phone tool ("preview", "plan", "focus", "levels") or
+    // "line", a short line between tabs (plan 6.25)
+    kind: string,
+    // Hidden on this deck's phones (Sounds, Chat and the tools)
+    hidden: bool,
+    // A page's own icon (plan 6.30), or empty
+    icon: string,
+}
+
+export struct DeckModel {
+    decks: [string],
+    // Each deck's own icon (plan 6.30), or empty for the deck icon
+    deck-icons: [string],
+    // The icons a tab can wear
+    tab-icons: [IconChoice],
+    deck: int,
+    // The deck shown is the one on the phones
+    in-use: bool,
+    pages: [string],
+    page: int,
+    // The phone's strip: pages with Sounds and Chat among them (a folder: its pages)
+    tabs: [TabItem],
+    // The tab shown
+    tab: int,
+    // About how wide the decks and the pages are on one row: past the room there, they
+    // take a row each (plan 6.97)
+    tab-row: length,
+    // Sounds or Chat shown in the keys' place: "", "sounds" or "chat"
+    extra: string,
+    // How many sounds the phones get, and whether any chat channel is set
+    sound-count: int,
+    has-chat: bool,
+    keys: [KeyTile],
+    editing: bool,
+    changed: bool,
+    // Edit deck can step back (plans 6.84 and 4.32)
+    can-undo: bool,
+    // -1: no key picked
+    selected: int,
+    // The picked key's id and its step shown: the editor's boxes refresh when these change
+    key-id: string,
+    // The switched-off module the picked key needs (plan 6.35), by name; "" when none
+    key-module-off: string,
+    key-module-id: string,
+    key-label: string,
+    key-color: string,
+    // The icon picked by name, or "" for the action's own
+    key-icon: string,
+    // Every built-in icon, while editing
+    icons: [IconChoice],
+    // The key shows a picture of its own
+    key-icon-own: bool,
+    icon-groups: [string],
+    icon-group: string,
+    key-action: string,
+    key-group: string,
+    key-folder: bool,
+    key-steps: int,
+    // The job shown: "" (a tap), "long_press" or "double_tap"; empty while it does nothing
+    slot: string,
+    slot-empty: bool,
+    // Not held to use, and not a folder
+    can-long-press: bool,
+    // New deck from a template: the choices, while editing
+    templates: [TemplateGroup],
+    // "Long press: Scene. Two taps: Record", or "" when it does only one thing
+    slots-said: string,
+    key-pc-only: bool,
+    // What each step does, in order: "Scene", "Wait"…
+    steps: [string],
+    // The step whose fields are shown
+    step: int,
+    // Editing a folder key's own pages
+    in-folder: bool,
+    folder-name: string,
+    // Try this key: the key is saved and its deck is on the phones
+    can-try: bool,
+    // Find a key: "Streaming › Main › Gameplay"
+    found: [string],
+    // Favourites: "You press Clip, Mark and Mute most", or "" for nothing to suggest
+    favourites: string,
+    fields: [FieldItem],
+    // The library: while adding a key, or changing what one does
+    library-open: bool,
+    adding: bool,
+    adding-step: bool,
+    library: [LibraryItem],
+    groups: [string],
+    // How many actions each group has, beside groups (plan 6.70)
+    group-counts: [int],
+    // The words typed in Find an action
+    query: string,
+    group: string,
+    deck-name: string,
+    page-name: string,
+    // Comes up by itself
+    auto-live: bool,
+    auto-apps: string,
+    auto-days: string,
+    auto-start: string,
+    auto-end: string,
+    // The same, as the side panel shows them (plan 6.64): Mon to Sun, and each program
+    auto-day-on: [bool],
+    auto-app-list: [string],
+    // Programs with a window open now, not yet in the list: pick one instead of typing
+    // its file name (plan 6.100)
+    running-apps: [string],
+    problems: [string],
+    // The phone's bar: the pinned keys' names, and whether it has room for another
+    bar: [string],
+    bar-full: bool,
+    // Keys picked together (plan 6.59): one per key on the page, and how many
+    picked: [bool],
+    picked-count: int,
+    // Keys copied, ready to paste (plan 6.71)
+    copied-count: int,
+    // OBS's scenes not on a key yet (plan 6.71)
+    obs-missing: int,
+    // The bar's keys change with the page (plan 6.61); this page has pins of its own
+    bar-per-page: bool,
+    bar-own: bool,
+    bar-page: string,
+    bar-choices: [BarChoiceItem],
+}

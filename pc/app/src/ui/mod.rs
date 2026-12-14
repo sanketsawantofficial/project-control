@@ -1,0 +1,935 @@
+//! The window: the engine's view drawn with the words of `words.rs`, and the window's
+//! buttons wired to the engine. Nothing here decides anything; it only shows and asks.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+use chrono::Local;
+use qrcodegen::{QrCode, QrCodeEcc};
+use slint::{
+    ComponentHandle, Image, Model, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, VecModel,
+};
+
+use deck_core::actions::{action_type, PACKS};
+use deck_core::deck::Tab;
+
+use crate::editor::{self, Editor};
+use crate::engine::Engine;
+use crate::setup;
+use crate::view::View;
+use crate::words::{self, CheckWords, HomeWords, SideWords};
+
+slint::include_modules!();
+
+mod after;
+mod deck;
+mod deck_files;
+mod routines;
+mod settings;
+mod sounds;
+
+use after::*;
+pub(crate) use deck::colour;
+use deck::*;
+use deck_files::*;
+use routines::*;
+use settings::*;
+use sounds::*;
+
+/// A button's work on the window, while the window is still open.
+fn on(window: &AppWindow, work: fn(&AppWindow)) -> impl Fn() + 'static {
+    let weak = window.as_weak();
+    move || {
+        if let Some(window) = weak.upgrade() {
+            work(&window);
+        }
+    }
+}
+
+fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
+    ModelRc::from(Rc::new(VecModel::from(rows)))
+}
+
+/// The same list with new values, changed in place while it keeps its length: the rows
+/// on screen stay and keep what they hold (an open card, a name being typed). A new list
+/// only when rows come or go (plan 6.76: a phone's settings folded shut every few seconds).
+fn refresh<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>) -> ModelRc<T> {
+    if let Some(list) = current.as_any().downcast_ref::<VecModel<T>>() {
+        if list.row_count() == rows.len() {
+            for (index, row) in rows.into_iter().enumerate() {
+                if list.row_data(index).as_ref() != Some(&row) {
+                    list.set_row_data(index, row);
+                }
+            }
+            return current;
+        }
+    }
+    model(rows)
+}
+
+fn checks(rows: &[CheckWords]) -> ModelRc<CheckRow> {
+    model(
+        rows.iter()
+            .map(|row| CheckRow {
+                label: row.label.as_str().into(),
+                words: row.words.as_str().into(),
+                ok: row.ok,
+            })
+            .collect(),
+    )
+}
+
+fn side_model(side: &SideWords) -> Side {
+    Side {
+        chip: side.chip.as_str().into(),
+        tone: side.tone.into(),
+        obs: side.obs.as_str().into(),
+        obs_ok: side.obs_ok,
+        phones: side.phones.as_str().into(),
+        phones_ok: side.phones_ok,
+        phones_online: side.phones_online as i32,
+    }
+}
+
+fn home_model(home: &HomeWords) -> HomeModel {
+    HomeModel {
+        level: 0.0,
+        level_shown: false,
+        hears: false,
+        greeting: home.greeting.as_str().into(),
+        headline: home.headline.as_str().into(),
+        live: home.live,
+        obs_connected: home.obs_connected,
+        uses_obs: home.uses_obs,
+        can_undo: home.can_undo,
+        stats: model(
+            home.stats
+                .iter()
+                .map(|stat| Stat {
+                    label: stat.label.as_str().into(),
+                    value: stat.value.as_str().into(),
+                    sub: stat.sub.as_str().into(),
+                    tone: stat.tone.into(),
+                })
+                .collect(),
+        ),
+        rings: model(
+            home.rings
+                .iter()
+                .map(|ring| HealthRing {
+                    label: ring.label.as_str().into(),
+                    value: ring.value.as_str().into(),
+                    part: f32::from(ring.part) / 100.0,
+                    kind: ring.kind.into(),
+                })
+                .collect(),
+        ),
+        check_title: home.check_title.as_str().into(),
+        check_summary: home.check_summary.as_str().into(),
+        check_done: home.check_done,
+        check_total: home.check_total,
+        checks_left: checks(&home.checks_left),
+        checks_right: checks(&home.checks_right),
+        problems: checks(&home.problems),
+        fix: home.fix.as_str().into(),
+        fix_words: home.fix_words.as_str().into(),
+        mic: home.mic.as_str().into(),
+        mic_name: home.mic_name.as_str().into(),
+        mic_guard: home.mic_guard,
+        phones: model(
+            home.phones
+                .iter()
+                .map(|phone| PhoneRow {
+                    id: phone.id.as_str().into(),
+                    name: phone.name.as_str().into(),
+                    connected: phone.connected,
+                    seen: phone.seen.as_str().into(),
+                    low: phone.low,
+                })
+                .collect(),
+        ),
+        more_phones: home.more_phones.as_str().into(),
+        decks: model(
+            home.decks
+                .iter()
+                .map(|deck| DeckRow {
+                    name: deck.name.as_str().into(),
+                    detail: deck.detail.as_str().into(),
+                    in_use: deck.in_use,
+                })
+                .collect(),
+        ),
+        log: model(
+            home.log
+                .iter()
+                .map(|row| LogRow {
+                    time: row.time.as_str().into(),
+                    what: row.what.as_str().into(),
+                    who: row.who.as_str().into(),
+                    tone: row.tone.into(),
+                })
+                .collect(),
+        ),
+        last_stream: home.last_stream.as_str().into(),
+        last_when: home.last_when.as_str().into(),
+        stretches: model(
+            home.stretches
+                .iter()
+                .map(|stretch| StretchRow {
+                    scene: stretch.scene.as_str().into(),
+                    share: stretch.share as f32 / 1000.0,
+                    length: stretch.length.as_str().into(),
+                })
+                .collect(),
+        ),
+        ticks: model(
+            home.ticks
+                .iter()
+                .map(|tick| TickRow {
+                    at: tick.at as f32 / 1000.0,
+                    kind: tick.kind.as_str().into(),
+                })
+                .collect(),
+        ),
+        last_counts: model(home.last_counts.iter().map(|c| c.as_str().into()).collect()),
+    }
+}
+
+/// The QR code a phone pairs with: one pixel per module, a quiet edge of four, dark on
+/// white (cameras read that best). The window draws it large with sharp edges.
+pub fn qr_image(link: &str) -> Image {
+    let Ok(code) = QrCode::encode_text(link, QrCodeEcc::Medium) else {
+        return Image::default();
+    };
+    const EDGE: i32 = 4;
+    let size = (code.size() + EDGE * 2) as u32;
+    let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(size, size);
+    for (index, pixel) in pixels.make_mut_slice().iter_mut().enumerate() {
+        let x = (index as u32 % size) as i32 - EDGE;
+        let y = (index as u32 / size) as i32 - EDGE;
+        *pixel = if code.get_module(x, y) {
+            Rgb8Pixel::new(0x0A, 0x09, 0x12)
+        } else {
+            Rgb8Pixel::new(0xFF, 0xFF, 0xFF)
+        };
+    }
+    Image::from_rgb8(pixels)
+}
+
+thread_local! {
+    /// The QR code shown now, made again only when its link changes.
+    static QR: RefCell<(String, Image)> = RefCell::new((String::new(), Image::default()));
+}
+
+fn qr_for(link: &str) -> Image {
+    QR.with(|cached| {
+        let mut cached = cached.borrow_mut();
+        if cached.0 != link {
+            *cached = (link.to_string(), qr_image(link));
+        }
+        cached.1.clone()
+    })
+}
+
+/// Where the Deck screen is: the deck and page shown, and the editor's working copy
+/// while editing. It lives on the window's thread.
+#[derive(Default)]
+struct Desk {
+    /// OBS's scenes as last seen, for "Add OBS's scenes" (plan 6.71).
+    obs_scenes: Vec<String>,
+    deck: usize,
+    page: usize,
+    editor: Option<Editor>,
+    library_open: bool,
+    adding: bool,
+    /// The library picks a step to add, not a key.
+    adding_step: bool,
+    /// Find a key's results.
+    found: Vec<editor::Spot>,
+    query: String,
+    group: String,
+    /// The icon picker's group; empty until picked, then it opens on the key's own.
+    icon_group: String,
+    problems: Vec<String>,
+    /// A box that refused what was typed (plan 6.65): the key's id, the field's name and
+    /// what is wrong, said under that box instead of at the top of the page.
+    field_error: Option<(String, String, String)>,
+    /// The deck shown follows the one on the phones until the person picks another.
+    picked: bool,
+    /// OBS's names the editor's fields last offered.
+    names: crate::view::ObsNames,
+    /// Sounds or Chat shown in the keys' place: "", "sounds" or "chat".
+    extra: &'static str,
+}
+
+thread_local! {
+    /// Where the settings file is, for Settings to say.
+    static FILE: RefCell<String> = const { RefCell::new(String::new()) };
+    /// The panel inside OBS's address, with its key, for Settings to show.
+    static PANEL: RefCell<String> = const { RefCell::new(String::new()) };
+    static DESK: RefCell<Desk> = RefCell::new(Desk::default());
+    /// The palette's last picks, for its Recent group.
+    static PICKED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// The view the window last drew, for the Deck screen's own changes.
+    static LATEST: RefCell<View> = RefCell::new(View::default());
+    /// Decks read from a file, shown in Settings until Add decks or Cancel.
+    static INCOMING: RefCell<Option<deck_core::share::Incoming>> = const { RefCell::new(None) };
+    /// The deck file's copies, newest first, as Settings lists them.
+    static BACKUPS: RefCell<Vec<deck_core::store::Backup>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Closing the window: keep the answer the person asked to remember.
+pub fn remember_close(engine: &Engine, choice: &str) {
+    change_setting(engine, |s| {
+        s.on_close = choice.to_string();
+        Ok(())
+    });
+}
+
+/// The window, made once with what never changes.
+/// Where the top bar's parts are now (plan 6.6), for Windows to know which of it is the
+/// caption; none while Windows' own title bar is on.
+pub fn bar_shape(window: &AppWindow) -> Option<deck_system::frame::Bar> {
+    if !window.get_own_bar() {
+        return None;
+    }
+    let bar = window.global::<Bar>();
+    let button = bar.get_button();
+    let buttons = window.get_bar_buttons_x();
+    let search = window.get_bar_search_x();
+    Some(deck_system::frame::Bar {
+        height: bar.get_height(),
+        controls: vec![
+            {
+                let fold = window.get_bar_fold_x();
+                (fold, fold + bar.get_fold())
+            },
+            (search, search + window.get_bar_search_w()),
+            (buttons, buttons + button),
+            (buttons + 2.0 * button, buttons + 3.0 * button),
+        ],
+        maximize: Some((buttons + button, buttons + 2.0 * button)),
+    })
+}
+
+/// Hand the top bar to Windows once the window exists, and again whenever Windows makes
+/// the window anew (after it was closed to the tray). Keep the timer for the app's life.
+pub fn keep_bar(window: &AppWindow) -> slint::Timer {
+    let shown = window.as_weak();
+    let given = std::cell::Cell::new(0isize);
+    let timer = slint::Timer::default();
+    timer.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_millis(500),
+        move || {
+            let Some(window) = shown.upgrade() else {
+                return;
+            };
+            // Windows light or dark, for the System look (plan 6.27): repaint on a change
+            follow_system_theme(&window);
+            let handle = crate::floats::handle(window.window());
+            if handle == 0 || handle == given.get() {
+                return;
+            }
+            let asking = window.as_weak();
+            let hovering = window.as_weak();
+            let taken = deck_system::frame::take_over(
+                handle,
+                move || asking.upgrade().and_then(|window| bar_shape(&window)),
+                move |on| {
+                    if let Some(window) = hovering.upgrade() {
+                        window.set_max_hover(on);
+                    }
+                },
+            );
+            if taken {
+                given.set(handle);
+            }
+        },
+    );
+    timer
+}
+
+pub fn window() -> Result<AppWindow, slint::PlatformError> {
+    let window = AppWindow::new()?;
+    window.set_app_name(deck_core::APP_NAME.into());
+    window.set_version(deck_core::VERSION.into());
+    window.set_publisher(deck_core::PUBLISHER.into());
+    window.set_website(SharedString::from(
+        deck_core::WEBSITE.trim_start_matches("https://"),
+    ));
+    Ok(window)
+}
+
+thread_local! {
+    /// Whether this PC asks for Light effects: asked of Windows once, at start.
+    static PC_ASKS_LIGHT: bool = deck_system::effects::wants_light();
+}
+
+fn pc_asks_light() -> bool {
+    PC_ASKS_LIGHT.with(|asks| *asks)
+}
+
+thread_local! {
+    /// The view's revision last drawn in full
+    static DRAWN: Cell<Option<u64>> = const { Cell::new(None) };
+}
+
+/// Home: the stream's figures, the mic's level and what to do next.
+fn show_home(window: &AppWindow, view: &View) {
+    let home = words::home(view, Local::now());
+    if let Some(on_air) = home.stats.first() {
+        window.set_clock(on_air.value.as_str().into());
+    }
+    let mut home_shown = home_model(&home);
+    let level = view.mic_level;
+    home_shown.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
+    home_shown.level_shown = level.is_some() && view.settings.mic_guard.on;
+    home_shown.hears = level.is_some_and(|db| db >= view.settings.mic_guard.threshold_db);
+    window.set_home(home_shown);
+}
+
+/// Draw the next view whole, whatever its revision: for a view changed by hand.
+pub fn draw_whole() {
+    DRAWN.with(|drawn| drawn.set(None));
+}
+
+/// Rows drawn again in place: only the rows that changed are drawn again, and the list
+/// itself stays, so nothing around it is laid out anew (plan 6.39).
+fn rows<T: Clone + PartialEq + 'static>(old: ModelRc<T>, new: Vec<T>) -> ModelRc<T> {
+    if let Some(list) = old.as_any().downcast_ref::<VecModel<T>>() {
+        if list.row_count() == new.len() {
+            for (at, row) in new.into_iter().enumerate() {
+                if list.row_data(at).as_ref() != Some(&row) {
+                    list.set_row_data(at, row);
+                }
+            }
+        } else {
+            list.set_vec(new);
+        }
+        return old;
+    }
+    model(new)
+}
+
+/// Home's live figures and the mic's level, the rest of Home as it was.
+fn show_figures(window: &AppWindow, view: &View) {
+    let words = words::home(view, Local::now());
+    if let Some(on_air) = words.stats.first() {
+        window.set_clock(on_air.value.as_str().into());
+    }
+    let fresh = home_model(&words);
+    let mut home = window.get_home();
+    home.stats = rows(home.stats, fresh.stats.iter().collect());
+    home.rings = rows(home.rings, fresh.rings.iter().collect());
+    let level = view.mic_level;
+    home.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
+    home.level_shown = level.is_some() && view.settings.mic_guard.on;
+    home.hears = level.is_some_and(|db| db >= view.settings.mic_guard.threshold_db);
+    window.set_home(home);
+}
+
+/// Draw the view. Called on the window's own thread, each time the view changes.
+pub fn show(window: &AppWindow, view: &View) {
+    // Only a live figure changed: redraw those, not every page (plan 6.39)
+    let figures_only =
+        DRAWN.with(|drawn| drawn.replace(Some(view.revision)) == Some(view.revision));
+
+    // A view changed by hand (the pictures) keeps its revision: draw it whole
+    let figures_only = figures_only
+        && LATEST.with(|latest| std::sync::Arc::ptr_eq(&latest.borrow().settings, &view.settings));
+    if figures_only {
+        show_figures(window, view);
+        let mut settings = window.get_settings();
+        let level = view.mic_level;
+        settings.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
+        settings.level_shown = level.is_some();
+        settings.hears = level.is_some_and(|db| db >= view.settings.mic_guard.threshold_db);
+        window.set_settings(settings);
+        LATEST.with(|latest| {
+            let mut latest = latest.borrow_mut();
+            latest.mic_level = view.mic_level;
+            latest.stream = view.stream.clone();
+        });
+        return;
+    }
+    window.set_side(side_model(&words::side(view)));
+    window.set_folded(view.settings.sidebar_folded);
+    let panel = |name: &str| view.settings.deck_panels.iter().any(|shown| shown == name);
+    window.set_deck_panels(DeckPanels {
+        mic: panel("mic"),
+        sounds: panel("sounds"),
+        check: panel("check"),
+        below: view.settings.panels_below,
+    });
+    window.set_own_bar(!view.settings.windows_bar);
+    show_home(window, view);
+    window.set_mode(words::mode(view).into());
+    show_phones(window, view);
+    window.set_problem(view.problem.clone().unwrap_or_default().into());
+    window.set_first_run(!view.settings.welcomed);
+    // First-time tips (plan 6.73): none in first run or while live
+    window.set_page_tips(model(
+        crate::tips::unseen(
+            &view.settings.seen_tips,
+            view.settings.welcomed,
+            words::live_any(&view.state),
+        )
+        .into_iter()
+        .map(|(page, title, text)| PageTip {
+            page: page.into(),
+            title: title.into(),
+            text: text.into(),
+        })
+        .collect(),
+    ));
+    if !view.settings.welcomed {
+        show_first_run(window, view);
+    }
+    window.set_settings(settings_model(view));
+    window.set_countdown(view.settings.countdown as i32);
+    window.global::<Theme>().set_light(words::effects_light(
+        &view.settings.effects,
+        pc_asks_light(),
+    ));
+    window
+        .global::<Theme>()
+        .set_still(view.settings.reduce_motion);
+    paint(&window.global::<Theme>(), &view.settings);
+    let mut sounds = sounds_model(view);
+    window.set_panel_sounds(model(sounds.rows.iter().take(8).collect()));
+    // The rows change in place: a new list remade the name box being typed in, and the
+    // name jumped back to the old one mid-word (owner, 13 Dec)
+    sounds.rows = refresh(window.get_sounds().rows, sounds.rows.iter().collect());
+    window.set_sounds(sounds);
+    show_after(window, view);
+    show_routines(window, view);
+    LATEST.with(|latest| *latest.borrow_mut() = view.clone());
+    // While editing, the editor's fields are drawn again only when OBS's names change,
+    // so a box being typed in keeps its place
+    let whole = DESK.with(|desk| {
+        let mut desk = desk.borrow_mut();
+        let names_changed = desk.names != view.names;
+        desk.names = view.names.clone();
+        desk.editor.is_none() || names_changed
+    });
+    redraw_deck(window, whole);
+    if let Some(toast) = &view.toast {
+        if window.get_toast_serial() != toast.serial as i32 {
+            window.set_toast_text(toast.text.as_str().into());
+            window.set_toast_ok(toast.ok);
+            window.set_toast_serial(toast.serial as i32);
+        }
+    }
+}
+
+/// The Phones page: each phone, pairing and the phone asking to join.
+fn show_phones(window: &AppWindow, view: &View) {
+    window.set_phones(refresh(
+        window.get_phones(),
+        words::phones(view, Local::now())
+            .iter()
+            .map(|phone| PhoneItem {
+                id: phone.id.as_str().into(),
+                name: phone.name.as_str().into(),
+                connected: phone.connected,
+                status: phone.status.as_str().into(),
+                detail: phone.detail.as_str().into(),
+                job: phone.job.as_str().into(),
+                job_part: phone.job_part.as_str().into(),
+                meta: phone.meta.as_str().into(),
+                network: phone.network.as_str().into(),
+                battery: phone.battery.as_str().into(),
+                battery_low: phone.battery_low,
+                answers: phone.answers.as_str().into(),
+                warn: phone.warn.as_str().into(),
+                effects: phone.effects.as_str().into(),
+                effects_note: phone.effects_note.as_str().into(),
+            })
+            .collect(),
+    ));
+    window.set_phone_scenes(model(
+        view.names
+            .scenes
+            .iter()
+            .map(|scene| scene.as_str().into())
+            .collect(),
+    ));
+    window.set_phone_signs(model(
+        deck_core::deck::DESK_SIGNS
+            .iter()
+            .map(|sign| (*sign).into())
+            .collect(),
+    ));
+    window.set_pairing(view.pairing.is_some());
+    if let Some(link) = &view.pairing {
+        window.set_pair_qr(qr_for(link));
+    }
+    window.set_pair_where(words::pair_where(view).into());
+    window.set_pair_warning(words::pair_warning(view).into());
+    match &view.asking {
+        Some(asking) => {
+            window.set_asking_phone(asking.name.as_str().into());
+            window.set_asking_code(words::code_words(&asking.code).into());
+        }
+        None => {
+            window.set_asking_phone(SharedString::new());
+            window.set_asking_code(SharedString::new());
+        }
+    }
+}
+
+/// First run: the starting decks and the first tap to try.
+fn show_first_run(window: &AppWindow, view: &View) {
+    let found = found(view);
+    window.set_starting_decks(model(
+        crate::templates::for_uses(&view.settings.uses)
+            .into_iter()
+            .filter(|template| template.id != "blank")
+            .map(|template| {
+                template_card(
+                    template.id,
+                    template.name,
+                    template.line,
+                    template_icon(template.id),
+                    template.preview(&found),
+                    template.obs,
+                )
+            })
+            .collect(),
+    ));
+    // A deck counts as picked once it has keys
+    let deck = view.settings.profile();
+    let filled = deck.pages.iter().any(|page| !page.keys.is_empty());
+    window.set_starting_deck(if filled {
+        deck.name.as_str().into()
+    } else {
+        SharedString::new()
+    });
+    let (title, text) = words::first_tap_words(view);
+    window.set_try_title(title.into());
+    window.set_try_text(text.into());
+    window.set_tried(view.first_tap.is_some());
+    window.set_tried_ok(view.first_tap.as_ref().is_some_and(|tap| tap.ok));
+}
+
+/// Time on air ticks once a second while live, from OBS's own start time.
+pub fn tick(window: &AppWindow, view: &View) {
+    if !words::live_any(&view.state) {
+        return;
+    }
+    if let Some(since) = words::live_any_since(&view.state) {
+        let shown = words::clock(Local::now().timestamp() - since);
+        if window.get_clock() != shown.as_str() {
+            window.set_clock(shown.into());
+        }
+    }
+}
+
+/// The window's buttons, each sent to the engine.
+pub fn connect(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    window.on_panic(move || doing.panic());
+    let doing = engine.clone();
+    window.on_undo(move || doing.undo());
+    let doing = engine.clone();
+    window.on_go_live(move || doing.go_live(false));
+    let doing = engine.clone();
+    window.on_fix(move |what| doing.fix(&what));
+    let doing = engine.clone();
+    window.on_use_deck(move |name| doing.use_deck(&name));
+    let doing = engine.clone();
+    let doing_tips = engine.clone();
+    let doing_again = engine.clone();
+    window.on_tip_seen(move |page| {
+        change_setting(&doing_tips, |settings| {
+            if !settings.seen_tips.iter().any(|seen| seen == page.as_str()) {
+                settings.seen_tips.push(page.to_string());
+            }
+            Ok(())
+        });
+    });
+    window.on_show_tips_again(move || {
+        change_setting(&doing_again, |settings| {
+            settings.seen_tips.clear();
+            Ok(())
+        });
+    });
+    window.on_first_run_done(move || {
+        change_setting(&doing, |settings| {
+            settings.welcomed = true;
+            Ok(())
+        });
+    });
+    let doing = engine.clone();
+    window.on_pick_starting_deck(move |id| {
+        let found = LATEST.with(|latest| found(&latest.borrow()));
+        if let Err(problem) = doing.pick_starting_deck(&id, &found) {
+            doing.tell(false, problem);
+        }
+    });
+    let doing = engine.clone();
+    window.on_add_phone(move || {
+        doing.show_pairing();
+    });
+    let doing = engine.clone();
+    window.on_close_pairing(move || doing.hide_pairing());
+    let doing = engine.clone();
+    window.on_answer_pairing(move |yes| {
+        doing.answer_pairing(yes);
+    });
+    let doing = engine.clone();
+    window.on_rename_phone(move |id, name| match doing.rename_phone(&id, &name) {
+        Ok(_) => SharedString::new(),
+        Err(problem) => problem.into(),
+    });
+    let doing = engine.clone();
+    window.on_phones_shown(move || doing.fetch_names()); // the tally light's scenes
+    let doing = engine.clone();
+    window.on_set_phone_job(move |id, job, part| {
+        change_setting(&doing, |settings| {
+            let job = LATEST.with(|latest| words::phone_job(&latest.borrow(), &job, &part))?;
+            match job {
+                Some(job) => settings.phone_jobs.insert(id.to_string(), job),
+                None => settings.phone_jobs.remove(id.as_str()),
+            };
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_forget_phone(move |id| {
+        doing.forget_phone(&id);
+    });
+    let doing = engine.clone();
+    window.on_set_phone_effects(move |id, effects| {
+        if let Err(problem) = doing.set_phone_effects(&id, &effects) {
+            doing.tell(false, problem);
+        }
+    });
+    let doing = engine.clone();
+    window.on_identify_phone(move |id| {
+        if let Err(problem) = doing.identify_phone(&id) {
+            doing.tell(false, problem);
+        }
+    });
+    connect_deck(window, engine);
+    connect_help(window, engine);
+    connect_sounds(window, engine);
+    connect_after(window, engine);
+    connect_routines(window, engine);
+    connect_settings(window, engine);
+}
+
+thread_local! {
+    /// The mic's level is read while (Home, Settings) shows it.
+    static LEVEL_ON: RefCell<(bool, bool)> = const { RefCell::new((true, false)) };
+    /// After the stream's words last drawn: the page is drawn again only when they
+    /// change, so a mark being renamed keeps its box.
+    static AFTER_SHOWN: RefCell<Option<words::AfterWords>> = const { RefCell::new(None) };
+}
+
+/// Help (plan 6.66): the ? beside the page's name, or F1, opens the page's help; "More on
+/// the website" opens its guide in the browser.
+fn connect_help(window: &AppWindow, engine: &Engine) {
+    let weak = window.as_weak();
+    window.on_open_help(move || {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let editing = DESK.with(|desk| desk.borrow().editor.is_some());
+        let topic = crate::help::topic(window.get_page().as_str(), editing);
+        window.set_help(HelpTopic {
+            title: topic.title.into(),
+            line: topic.line.into(),
+            steps: model(topic.steps.iter().map(|step| (*step).into()).collect()),
+            words: model(
+                topic
+                    .words
+                    .iter()
+                    .map(|(name, meaning)| HelpWord {
+                        name: (*name).into(),
+                        meaning: (*meaning).into(),
+                    })
+                    .collect(),
+            ),
+        });
+        window.set_help_open(true);
+    });
+    let doing = engine.clone();
+    window.on_open_site(move |what| {
+        let page = match what.as_str() {
+            "guide" => "guide.html",
+            "new" => "#new",
+            "licenses" => "licenses.html",
+            _ => "#help",
+        };
+        doing.open_guide(format!("{}/{page}", deck_core::WEBSITE));
+    });
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_open_guide(move || {
+        if let Some(window) = weak.upgrade() {
+            let editing = DESK.with(|desk| desk.borrow().editor.is_some());
+            let topic = crate::help::topic(window.get_page().as_str(), editing);
+            doing.open_guide(crate::help::guide_url(topic));
+        }
+    });
+}
+
+/// Read Windows' light or dark setting through the window; repaint when it changed and
+/// the person picked System.
+fn follow_system_theme(window: &AppWindow) {
+    use slint::winit_030::WinitWindowAccessor;
+    let Some(light) = window.window().with_winit_window(|winit| {
+        winit.theme() == Some(slint::winit_030::winit::window::Theme::Light)
+    }) else {
+        return;
+    };
+    let before = SYSTEM_LIGHT.swap(light, std::sync::atomic::Ordering::Relaxed);
+    if before != light {
+        LATEST.with(|latest| {
+            let view = latest.borrow();
+            if view.settings.look == "system" {
+                paint(&window.global::<Theme>(), &view.settings);
+            }
+        });
+    }
+}
+
+/// Windows is set to light (for the System look, plan 6.27); found when the window opens.
+pub static SYSTEM_LIGHT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Settings › Look: the window's surfaces, text and accent. Red, green and yellow stay.
+/// The mini deck's window takes the same look (it has a Theme of its own).
+pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
+    use crate::looks::Rgb;
+    let system_light = SYSTEM_LIGHT.load(std::sync::atomic::Ordering::Relaxed);
+    let look = crate::looks::with_contrast(
+        crate::looks::resolve(&settings.look, system_light),
+        &settings.contrast,
+    );
+    theme.set_glow(settings.glow);
+    let (accent, _) =
+        crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light);
+    let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
+    theme.set_key_style(settings.key_style.as_str().into());
+    theme.set_text_scale(f32::from(settings.text_size) / 100.0);
+    theme.set_bg(rgb(look.bg));
+    theme.set_surface_1(rgb(look.surface_1));
+    theme.set_surface_2(rgb(look.surface_2));
+    theme.set_surface_3(rgb(look.surface_3));
+    theme.set_sunken(rgb(look.sunken));
+    theme.set_line(rgb(look.line));
+    theme.set_card_outline(look.card_outline);
+    theme.set_line_2(rgb(look.line_2));
+    theme.set_line_strong(rgb(look.line_strong));
+    theme.set_text(rgb(look.text));
+    theme.set_text_2(rgb(look.text_2));
+    theme.set_text_3(rgb(look.text_3));
+    theme.set_glow_top(rgb(look.glow_top));
+    theme.set_card_top(rgb(look.card.0));
+    theme.set_card_bottom(rgb(look.card.1));
+    theme.set_card_raised_top(rgb(look.card_raised.0));
+    theme.set_card_raised_bottom(rgb(look.card_raised.1));
+    theme.set_button_top(rgb(look.button.0));
+    theme.set_button_bottom(rgb(look.button.1));
+    theme.set_button_hover_top(rgb(look.button_hover.0));
+    theme.set_button_hover_bottom(rgb(look.button_hover.1));
+    theme.set_sidebar_top(rgb(look.sidebar.0));
+    theme.set_sidebar_bottom(rgb(look.sidebar.1));
+    theme.set_nav_on_top(rgb(look.nav_on.0));
+    theme.set_nav_on_bottom(rgb(look.nav_on.1));
+    theme.set_accent(rgb(accent.accent));
+    theme.set_accent_hi(rgb(accent.hi));
+    theme.set_accent_lo(rgb(accent.lo));
+    let soft = accent.soft;
+    theme.set_accent_soft(slint::Color::from_argb_u8(
+        (soft & 0xFF) as u8,
+        (soft >> 24) as u8,
+        (soft >> 16 & 0xFF) as u8,
+        (soft >> 8 & 0xFF) as u8,
+    ));
+    theme.set_accent_line(rgb(accent.line));
+    theme.set_on_accent(rgb(crate::looks::on_accent(accent.accent)));
+    let link = crate::looks::link_for(&look, &accent);
+    theme.set_link(rgb(link));
+    theme.set_focus(rgb(link));
+    theme.set_day(look.day);
+    theme.set_live_text(rgb(look.live_text));
+    theme.set_ok_text(rgb(look.ok_text));
+    theme.set_warn_text(rgb(look.warn_text));
+    match crate::looks::bright_primary(&settings.accent) {
+        Some((top, bottom, hover_top, hover_bottom, words)) => {
+            theme.set_primary_top(rgb(top));
+            theme.set_primary_bottom(rgb(bottom));
+            theme.set_primary_hover_top(rgb(hover_top));
+            theme.set_primary_hover_bottom(rgb(hover_bottom));
+            theme.set_on_primary(rgb(words));
+        }
+        None => {
+            theme.set_primary_top(rgb(accent.hi));
+            theme.set_primary_bottom(rgb(accent.lo));
+            theme.set_primary_hover_top(rgb(accent.primary_hover.0));
+            theme.set_primary_hover_bottom(rgb(accent.primary_hover.1));
+            theme.set_on_primary(rgb(0xFFFFFF));
+        }
+    }
+}
+
+thread_local! {
+    /// The app's folder, where key pictures are kept, and the ones already read.
+    static PICTURES: RefCell<(std::path::PathBuf, std::collections::HashMap<String, Option<slint::Image>>)> =
+        RefCell::new(Default::default());
+}
+
+/// A key's own picture, as the window draws it; `None` if it isn't on this PC (a deck
+/// shared from another PC): then the key shows its usual icon.
+pub fn own_picture(id: &str) -> Option<slint::Image> {
+    PICTURES.with(|pictures| {
+        let mut pictures = pictures.borrow_mut();
+        let folder = pictures.0.clone();
+        pictures
+            .1
+            .entry(id.to_string())
+            .or_insert_with(|| {
+                let (width, height, rgba) = deck_core::pictures::pixels(&folder, id)?;
+                let buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+                    &rgba, width, height,
+                );
+                Some(slint::Image::from_rgba8(buffer))
+            })
+            .clone()
+    })
+}
+
+/// The person's own picture (Settings › Profile), when this PC has it.
+fn me_picture(settings: &deck_core::deck::Settings) -> Option<slint::Image> {
+    deck_core::pictures::id_of(&settings.me_picture).and_then(own_picture)
+}
+
+/// A scene's picture for a key, as the window draws it.
+fn picture_image(picture: &deck_core::ppm::Picture) -> slint::Image {
+    let buffer = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::clone_from_slice(
+        &picture.rgb,
+        picture.width,
+        picture.height,
+    );
+    slint::Image::from_rgb8(buffer)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Plan 6.76: a live figure changing must not rebuild the rows on screen
+    #[test]
+    fn a_list_of_the_same_length_is_changed_in_place() {
+        let first = model(vec![1, 2, 3]);
+        let same = refresh(first.clone(), vec![1, 5, 3]);
+        assert!(same == first, "the same list, so the cards on screen stay");
+        assert_eq!(same.row_data(1), Some(5));
+        let longer = refresh(first.clone(), vec![1, 2, 3, 4]);
+        assert!(longer != first, "a phone came, so a new list");
+        assert_eq!(longer.row_count(), 4);
+    }
+}

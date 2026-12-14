@@ -51,7 +51,7 @@ class DeckApp : Application() {
         DeckWidget.refresh(this)
         kotlinx.coroutines.MainScope().launch {
             androidx.compose.runtime.snapshotFlow {
-                dev.projectcontrol.deck.ui.widgetLook(phone.connected, phone.state, phone.alerts.values.firstOrNull()) to phone.language
+                dev.projectcontrol.deck.ui.widgetLook(phone.connected, phone.deckPart.state, phone.deckPart.alerts.values.firstOrNull()) to phone.choices.language
             }.distinctUntilChanged().collect { DeckWidget.refresh(this@DeckApp) }
         }
     }

@@ -144,7 +144,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 100. **Sound names:** open Sounds on the phone. Are the names big and bold, whole on up to two lines?
 101. **Phone cards:** on the PC, Phones. Each phone has one **⋯**: Rename, Identify, Phone settings (Opens on and Animations) and Remove. Under the name, one line says what it opens on.
 102. **Your profile:** the bottom of the sidebar shows your picture and name; click it: Profile opens. Pick a ready-made picture (heart, star…): does it show there and on the phone? Every slider (text size, the sounds' volume) is in your accent colour.
-103. **Deck tabs in two rows:** on the Deck page your decks (Streaming, Meetings…) are the top row, and the chosen deck's pages (Main, Sounds, Chat…) the row under it. In Edit deck, New deck sits by the decks and New page by the pages. A deck's or page's **⋯ › Change icon** picks its tab's icon; the phone shows it too.
+103. **Deck tabs:** on the Deck page your decks (Streaming, Meetings…) and the chosen deck's pages (Main, Sounds, Chat…) share one row when the window has room, with a thin line between them and Normal, Upright and Sideways at its end; on a smaller window, and in Edit deck, they get a row each: New deck sits by the decks and New page by the pages. A deck's or page's **⋯ › Change icon** picks its tab's icon; the phone shows it too.
 104. **Normal, Upright, Sideways:** on the Deck page, **Normal** shows your keys as a plain grid (click one to change it); **Upright** and **Sideways** show the phone. Can you scroll the phone's keys to see the ones below? Sideways shows six keys across. The Mic card is gone from the Deck page.
 105. **Phone on its side:** turn the phone: six square keys across, the rest a scroll away.
 106. **Vertical keys:** Edit deck › add **Vertical: switch scene**, pick a vertical scene: the key is named **V: …** and shows no icon. Give it an icon in the editor: it shows.
@@ -234,3 +234,10 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 180. **Warnings over the keys (5.20):** mute the mic in OBS and talk. The warning should lie over the top of the deck: the keys below it don't move, and tapping where a covered key sits does nothing. **Unmute** on the warning should still work. Open Levels from the dock: both cards in full, nothing cut off.
 181. **Home tells the truth (6.99):** let the phone's battery drop under 20% (not charging): Home's phone chip should turn amber, as on the Phones page. Close OBS: the Mic card should say Mic Guard works while another app (a call) has the mic open, with no "No mic" chip. Live: each ring on Home should carry its name (Sent, Drawn, CPU).
 182. **Test report (8.14):** Settings › Privacy and data › **Test report** on. Tap a scene key on the phone 10 times and press Panic once (then Undo). Taps timed should say 10, with the middle tap and the 95th in ms, and Panic's time. Wait a minute: this app's CPU and memory should fill in; compare the memory with Task Manager's Details tab. **Copy report** and paste it to me. This is what your test sittings use.
+
+**Coming in the next version (on develop now)**
+
+183. **Pick a program that's open (6.100):** open Spotify (or any app) first. Deck › the deck tab's ⋯ › **Comes up by itself** › **Pick an open program**: choose it and it shows in the list at once. Save deck, then switch to Spotify: that deck comes up on the phone.
+184. **Sounds list (6.100):** Sounds, list view: each row has Play, a volume slider and **More**; More has Move up, Move down and Remove.
+185. **Deck page (6.97):** on a 1920 screen the decks, the pages and Normal, Upright, Sideways sit on one row; on the laptop they take two rows and no tab hides. Upright and Sideways: the phone picture sits in the middle.
+186. **Panel inside OBS (6.100):** the panel's OBS line has a coloured dot with words (Connecting…, then Connected), and Panic has its eye icon.

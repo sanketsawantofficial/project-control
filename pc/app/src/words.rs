@@ -1400,7 +1400,8 @@ pub struct AfterWords {
     /// Its id: when OBS said it went live.
     pub started: i64,
     pub live: bool,
-    /// "4 Dec, 9:30 PM to 11:44 PM · kept on this PC only".
+    /// "After the stream: 4 Dec, 9:30 PM to 11:44 PM · kept on this PC only", or
+    /// "This stream: Today, 9:30 PM, live now · …" while live.
     pub title: String,
     pub chips: Vec<String>,
     pub marks: Vec<MarkWords>,
@@ -1479,8 +1480,14 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
         empty: false,
         started: recap.started,
         live,
+        // While live it's this stream, not one that's over (plan 6.100)
         title: format!(
-            "{}{end} · kept on this PC only",
+            "{}: {}{end} · kept on this PC only",
+            if live {
+                "This stream"
+            } else {
+                "After the stream"
+            },
             day_and_time(recap.started, now)
         ),
         chips,
