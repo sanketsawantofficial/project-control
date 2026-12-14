@@ -170,6 +170,23 @@ foreach ($page in "Deck", "Phones", "Sounds", "Routines", "Settings", "Home") {
   }
 }
 
+# 3b. The first key press (plan 8.23): a key on the deck page runs, and Home's What
+# happened says so. Play/pause is in the Everyday deck and harmless on GitHub's PC
+Note "== The first key press"
+if (Press $id "Deck") {
+  Start-Sleep -Seconds 2
+  if (Press $id "Play/pause") {
+    Start-Sleep -Seconds 2
+    Picture "key-pressed"
+    if (Press $id "Home") {
+      Start-Sleep -Seconds 2
+      $home = Words $id "after-key"
+      if (-not ($home | Where-Object { $_ -match "Play/pause" })) { Problem "Pressed Play/pause, but Home's What happened doesn't mention it" }
+      else { Note "Home's What happened shows the key press" }
+    }
+  }
+}
+
 # 4. The person opens it again from the Start menu, as people do when they can't see it
 Note "== Open it a second time"
 Invoke-Item $menu
