@@ -180,8 +180,8 @@ if (Press $id "Deck") {
     Picture "key-pressed"
     if (Press $id "Home") {
       Start-Sleep -Seconds 2
-      $home = Words $id "after-key"
-      if (-not ($home | Where-Object { $_ -match "Play/pause" })) { Problem "Pressed Play/pause, but Home's What happened doesn't mention it" }
+      $homeWords = Words $id "after-key"
+      if (-not ($homeWords | Where-Object { $_ -match "Play/pause" })) { Problem "Pressed Play/pause, but Home's What happened doesn't mention it" }
       else { Note "Home's What happened shows the key press" }
     }
   }
