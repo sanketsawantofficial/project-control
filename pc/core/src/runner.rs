@@ -1105,6 +1105,20 @@ impl Runner {
                     Some(false) => Ok(Outcome::done("Mic on for every app")),
                 }
             }
+            "present.start" | "present.from_here" => {
+                // PowerPoint starts its show with F5; Google Slides in a browser needs
+                // Ctrl too (Google's own shortcut), since F5 alone reloads the page
+                if laptop.focus_app(&["powerpnt.exe"]).map_err(Fail::Laptop)? {
+                    return done(laptop.hotkey(kind.keys), kind.label.to_string());
+                }
+                if !laptop.focus_app(&kind.focus[1..]).map_err(Fail::Laptop)? {
+                    return Ok(Outcome::failed(format!("{} isn't open", kind.app)));
+                }
+                done(
+                    laptop.hotkey(&format!("ctrl+{}", kind.keys)),
+                    kind.label.to_string(),
+                )
+            }
             _ if !kind.keys.is_empty() => {
                 // A micro control: bring its app to the front, then press its shortcut
                 if !kind.focus.is_empty() && !laptop.focus_app(kind.focus).map_err(Fail::Laptop)? {
