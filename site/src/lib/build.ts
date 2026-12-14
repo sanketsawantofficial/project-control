@@ -19,6 +19,12 @@ export interface Version {
 export const build = data as {
   name: string;
   version: string;
+  /** A test version (a dash in its number): shown as Beta */
+  beta: boolean;
+  /** The newest stable version (1.0.0 or later), or null */
+  stable: string | null;
+  /** Its release on GitHub, when the newest is a beta and a stable one exists */
+  stableUrl: string;
   siteUrl: string;
   published: string;
   files: { setup: Download; apk: Download };

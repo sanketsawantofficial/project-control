@@ -737,3 +737,6 @@ button:disabled, button[aria-disabled="true"], a[aria-disabled="true"] { opacity
   .try-clip video { display: none; }
   .try-clip img { display: block; }
 }
+
+/* A test version's label beside its number (plan 10.1) */
+.beta-tag { margin-left: 0.5em; padding: 0 0.45em; border: 1px solid currentColor; border-radius: 999px; font-size: 0.8em; }

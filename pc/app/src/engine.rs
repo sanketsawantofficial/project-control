@@ -709,7 +709,7 @@ impl Engine {
         });
     }
 
-    /// Settings › Download: the website's download page, in the browser.
+    /// Settings › Download and Home's update card: the website's download page.
     pub fn open_download(&self) {
         let engine = self.clone();
         tokio::spawn(async move {
@@ -778,15 +778,22 @@ impl Engine {
     async fn check_for_updates(self) {
         let mut stop = self.inner.stop.subscribe();
         let mut asked: Option<std::time::Instant> = None;
+        // Asked again at once when Beta versions is switched
+        let mut asked_beta = None;
         loop {
-            let wanted = self.inner.hub.settings().check_updates;
-            let due = asked.is_none_or(|at| at.elapsed() >= Duration::from_secs(24 * 3600));
+            let (wanted, beta) = {
+                let settings = self.inner.hub.settings();
+                (settings.check_updates, settings.beta_updates)
+            };
+            let due = asked.is_none_or(|at| at.elapsed() >= Duration::from_secs(24 * 3600))
+                || asked_beta != Some(beta);
             if !wanted {
                 if asked.take().is_some() {
                     self.change_view(|view| view.update = None);
                 }
             } else if due {
                 asked = Some(std::time::Instant::now());
+                asked_beta = Some(beta);
                 let laptop = self.inner.laptop.clone();
                 let url = format!("{}/version.json", deck_core::WEBSITE);
                 let answer = tokio::task::spawn_blocking(move || laptop.fetch_text(&url))
@@ -795,8 +802,14 @@ impl Engine {
                     .flatten();
                 let latest = answer
                     .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-                    .and_then(|data| data["version"].as_str().map(str::to_string))
-                    .and_then(|latest| deck_system::startup::newer(deck_core::VERSION, &latest));
+                    .and_then(|data| {
+                        deck_system::startup::offered(
+                            deck_core::VERSION,
+                            data["version"].as_str(),
+                            data["stable"].as_str(),
+                            beta,
+                        )
+                    });
                 self.change_view(|view| view.update = latest);
             }
             tokio::select! {

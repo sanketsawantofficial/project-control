@@ -71,7 +71,8 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           </dl>
         </details>
       )}
-      <p class="build" id="build" data-stamp={build.published}><span class="live-dot" aria-hidden="true"></span><span>{buildLine}</span><span id="ago"></span> · <a href="#new">What's new</a></p>
+      <p class="build" id="build" data-stamp={build.published}><span class="live-dot" aria-hidden="true"></span><span>{buildLine}</span>{build.beta && <span class="beta-tag">Beta</span>}<span id="ago"></span> · <a href="#new">What's new</a></p>
+      {build.stableUrl && <p class="note-line">This is a test version. The last stable one is <a href={build.stableUrl}>version {build.stable}</a>.</p>}
     </div>
 
     <div class="devices depth">

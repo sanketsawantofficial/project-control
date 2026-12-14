@@ -309,6 +309,11 @@ fn main() {
     camera.shoot("deck-favourites", &engine.snapshot(), 1280, 800);
     camera.window.set_page("home".into());
 
+    // A newer version is out (plan 10.2): Home's card, never while live
+    let mut newer = engine.snapshot();
+    newer.update = Some("1.0.0-beta.2".into());
+    camera.shoot("home-update", &newer, 1280, 800);
+
     // Live, with OBS's figures
     fake.set_muted("Mic/Aux", false);
     fake.set_replay_buffer(true);

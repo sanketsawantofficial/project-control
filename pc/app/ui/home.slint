@@ -102,6 +102,8 @@ export struct HomeModel {
     stretches: [StretchRow],
     ticks: [TickRow],
     last-counts: [string],
+    // "Version 1.0.0-beta.2 is ready" when a newer one is out (plan 10.2); empty otherwise
+    update: string,
 }
 
 // The last stream: its scenes as one bar (each named below with its time, so never
@@ -771,6 +773,57 @@ export component LogCard inherits Card {
     }
 }
 
+// A newer version is out (plan 10.2): what's in it and where to get it. Nothing downloads
+// or installs by itself.
+component UpdateCard inherits Card {
+    in property <string> text;
+    callback download();
+    callback whats-new();
+    accessible-role: AccessibleRole.groupbox;
+    accessible-label: root.text;
+    HorizontalLayout {
+        spacing: Theme.space-4;
+        Icon {
+            y: (parent.height - self.height) / 2;
+            path: Icons.download;
+            size: 22px;
+            color: Theme.link;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Theme.space-1;
+            Strong { text: root.text; }
+            Muted {
+                text: "Download it, then run Setup over this one. Your decks, phones and settings stay.";
+                wrap: word-wrap;
+            }
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: Theme.space-3;
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: "What's new";
+                    description: "What changed in each version, on the website";
+                    clicked => { root.whats-new(); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: "Download";
+                    kind: "primary";
+                    icon: Icons.download;
+                    description: "Opens the download page in your browser";
+                    clicked => { root.download(); }
+                }
+            }
+        }
+    }
+}
+
 export component HomeScreen inherits Rectangle {
     in property <HomeModel> model;
     // Time on air, ticking while live
@@ -783,6 +836,8 @@ export component HomeScreen inherits Rectangle {
     callback manage-phones();
     callback add-phone();
     callback after();
+    callback download();
+    callback whats-new();
     property <bool> wide: root.width >= 860px;
 
     accessible-role: main;
@@ -827,6 +882,13 @@ export component HomeScreen inherits Rectangle {
                         }
                     }
                 }
+            }
+
+            // A newer version, never while live (plan 10.2)
+            if root.model.update != "" && !root.model.live: UpdateCard {
+                text: root.model.update;
+                download => { root.download(); }
+                whats-new => { root.whats-new(); }
             }
 
             // Live now, from OBS

@@ -1446,6 +1446,7 @@ export component AppWindow inherits Window {
     callback set-alert-obs(bool);
     callback set-start-windows(bool);
     callback set-check-updates(bool);
+    callback set-beta-updates(bool);
     callback check-apps();
     callback pair-hue();
     callback open-download();
@@ -1810,6 +1811,8 @@ export component AppWindow inherits Window {
                 fix(what) => { root.fix(what); }
                 use-deck(name) => { root.use-deck(name); }
                 manage-phones => { root.page = "phones"; }
+                download => { root.open-download(); }
+                whats-new => { root.open-site("new"); }
                 add-phone => {
                     root.page = "phones";
                     root.add-phone();
@@ -2043,6 +2046,7 @@ export component AppWindow inherits Window {
                 set-alert-obs(on) => { root.set-alert-obs(on); }
                 set-start-windows(on) => { root.set-start-windows(on); }
                 set-check-updates(on) => { root.set-check-updates(on); }
+                set-beta-updates(on) => { root.set-beta-updates(on); }
                 open-download => { root.open-download(); }
                 set-log-keep(words) => { root.set-log-keep(words); }
                 set-alert-clips(on) => { root.set-alert-clips(on); }

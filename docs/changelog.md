@@ -20,9 +20,11 @@ How to write an entry:
 - Volume sliders on keys, for Windows or for one app like Spotify or a game.
 - One key can take turns between up to five actions, the next one on each tap.
 - A shortcut on the PC, like Ctrl+Alt+1, can run any key.
+- Beta versions: turn them on in Settings to hear about test versions before everyone else.
 
 ### Improved
 
+- With Check for updates on, Home shows when a new version is out, with What's new and Download. Before, the check never got an answer.
 - Installing a new version closes the running app and opens it again, and uninstalling leaves nothing behind.
 - Addresses for Home Assistant, vMix, Streamlabs and Elgato lights work however you type them.
 - Start slideshow works in Google Slides too.
@@ -32,7 +34,6 @@ How to write an entry:
 - Opening the app a second time brings the open one to the front instead of starting another copy.
 - The first start fits small laptop screens.
 - A starting deck no longer has keys that say Module off.
-- With Check for updates on, Home now says when a new version is out (the website never answered before).
 - A sound whose file was deleted, or not copied to a new PC, now says so instead of claiming to play.
 - If the sound board's list gets damaged, it is kept aside and a fresh board starts, so nothing is written over it.
 

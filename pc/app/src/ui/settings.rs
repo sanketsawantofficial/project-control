@@ -267,6 +267,7 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
     m.alert_obs = settings.alert_obs;
     m.start_windows = view.starts_with_windows;
     m.check_updates = settings.check_updates;
+    m.beta_updates = settings.beta_updates;
     m.app_checks = model(
         view.app_checks
             .iter()
@@ -1012,6 +1013,13 @@ fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     window.on_set_check_updates(move |on| {
         change_setting(&doing, |s| {
             s.check_updates = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_beta_updates(move |on| {
+        change_setting(&doing, |s| {
+            s.beta_updates = on;
             Ok(())
         })
     });
