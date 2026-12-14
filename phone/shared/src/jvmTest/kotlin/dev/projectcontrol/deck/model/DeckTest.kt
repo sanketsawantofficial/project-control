@@ -43,6 +43,32 @@ class DeckTest {
     }
 
     @Test
+    fun aKeyThatTakesTurnsShowsWhatItsNextTapRuns() {
+        val turns = readDeck(
+            json(
+                """{"type":"deck","id":"d2","pages":[{"id":"p1","name":"Main","keys":[
+                  {"id":"t1","label":"Gameplay","icon":"scene","kind":"scene","needsObs":false,"hold":false,"scene":"Gameplay",
+                   "second":{"label":"Chatting","icon":"chat"},
+                   "ways":[{"label":"Gameplay","icon":"scene"},{"label":"Chatting","icon":"chat"},{"label":"BRB","icon":"coffee"}]}
+                ]}]}""",
+            ),
+        )!!.pages[0].keys[0]
+        assertEquals(3, turns.ways.size)
+        val first = json("""{"obs":"connected","scene":"Other"}""")
+        assertEquals(turns, turned(turns, first), "the first tap is the key as it is")
+        assertEquals("1 of 3", keyState(turns, first).first)
+        val third = json("""{"obs":"connected","scene":"Other","turns":{"t1":2}}""")
+        assertEquals("BRB", turned(turns, third).label)
+        assertEquals("coffee", turned(turns, third).icon)
+        assertEquals("t1", turned(turns, third).id, "a tap still goes to the same key")
+        assertEquals("3 of 3", keyState(turns, third).first)
+        // A turn the PC doesn't know reads as the first; a key's own state comes first
+        assertEquals("Gameplay", turned(turns, json("""{"turns":{"t1":9}}""")).label)
+        assertEquals("Showing", keyState(turns, json("""{"obs":"connected","scene":"Gameplay","turns":{"t1":1}}""")).first)
+        assertEquals(key("k1"), turned(key("k1"), third), "a key without turns stays as it is")
+    }
+
+    @Test
     fun onShiftAKeyShowsItsShiftJobAsAPlainTap() {
         val shown = shifted(key("k7"))
         assertEquals("Game", shown.label)

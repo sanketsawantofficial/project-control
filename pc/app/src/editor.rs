@@ -7,7 +7,7 @@ use deck_core::actions::{action_type, ActionType, FieldKind, ACTIONS, PACKS};
 use deck_core::deck::{
     self, Action, Body, Key, Page, Profile, Settings, DOUBLE_TAP, KEY_COLORS, LONG_PRESS,
     MAX_BAR_KEYS, MAX_FOLDER_PAGES, MAX_KEYS_PER_PAGE, MAX_LABEL, MAX_PAGES, MAX_PROFILES,
-    MAX_STEPS, SHIFT,
+    MAX_STEPS, SHIFT, TURNS,
 };
 
 /// The editor's working copy, and where the person is in it.
@@ -645,15 +645,41 @@ impl Editor {
 
     // Tap, long press, two taps
 
-    /// Edit what a tap does (None), or a long press or two taps.
+    /// Edit what a tap does (None), or a long press or two taps, or what a later tap
+    /// runs ("turn_2"): one already there, or the next one to add.
     pub fn pick_slot(&mut self, slot: Option<&str>) {
+        let turns = self
+            .selected()
+            .filter(|key| !key.is_folder())
+            .map_or(0, |key| key.turns.len() + 1);
         self.slot = match slot {
             Some(LONG_PRESS) => Some(LONG_PRESS),
             Some(DOUBLE_TAP) => Some(DOUBLE_TAP),
             Some(SHIFT) => Some(SHIFT),
-            _ => None,
+            Some(name) => deck::turn_index(name)
+                .filter(|index| *index < turns)
+                .map(|index| TURNS[index]),
+            None => None,
         };
         self.step = 0;
+    }
+
+    /// The shown job is a later tap's: its name and icon are its own, shown on the
+    /// phone while it's next.
+    fn on_turn(&self) -> bool {
+        self.slot.and_then(deck::turn_index).is_some()
+    }
+
+    /// What the name and icon boxes change: a later tap's own, or the key's.
+    fn face_mut(&mut self) -> Result<&mut Key, String> {
+        let slot = self.slot.filter(|_| self.on_turn());
+        let key = self.selected_mut()?;
+        match slot {
+            Some(slot) => key
+                .job_mut(slot)
+                .ok_or_else(|| "Pick what it does first".into()),
+            None => Ok(key),
+        }
     }
 
     /// What the shown job runs: the key itself for a tap, or its slot's job (None while
@@ -662,7 +688,7 @@ impl Editor {
         let key = self.selected()?;
         match self.slot {
             None => Some(key),
-            Some(slot) => key.slot(slot),
+            Some(slot) => key.job(slot),
         }
     }
 
@@ -676,9 +702,16 @@ impl Editor {
     pub fn clear_slot(&mut self) -> Result<(), String> {
         let slot = self.slot.ok_or("A tap always does something")?;
         let key = self.selected_mut()?;
-        match slot {
-            LONG_PRESS => key.long_press = None,
-            DOUBLE_TAP => key.double_tap = None,
+        match (slot, deck::turn_index(slot)) {
+            (_, Some(index)) => {
+                // The taps after it move up one; the editor goes back to the first tap
+                if index < key.turns.len() {
+                    key.turns.remove(index);
+                }
+                self.slot = None;
+            }
+            (LONG_PRESS, _) => key.long_press = None,
+            (DOUBLE_TAP, _) => key.double_tap = None,
             _ => key.shift = None,
         }
         self.step = 0;
@@ -699,27 +732,11 @@ impl Editor {
                 if key.is_folder() {
                     return Err("A folder opens on a tap, nothing more".into());
                 }
-                let job = match slot {
-                    LONG_PRESS => &mut key.long_press,
-                    DOUBLE_TAP => &mut key.double_tap,
-                    _ => &mut key.shift,
-                };
-                let job = job.as_mut().ok_or("Pick what it does first")?;
+                let job = key.job_mut(slot).ok_or("Pick what it does first")?;
                 change(job)?;
             }
         }
-        if key.long_press.is_some() && key.holds() {
-            return Err(
-                "A key you hold to use, like Stop stream, can't do something else on a long press. Remove the long press first."
-                    .into(),
-            );
-        }
-        if key.double_tap.as_ref().is_some_and(|job| job.holds()) {
-            return Err("Something you hold to use, like Stop stream, can't be two taps".into());
-        }
-        if key.shift.as_ref().is_some_and(|job| job.holds()) {
-            return Err("Something you hold to use, like Stop stream, can't be on Shift".into());
-        }
+        key_rules(&key)?;
         *self.selected_mut()? = key;
         Ok(())
     }
@@ -776,7 +793,7 @@ impl Editor {
             return Ok(());
         }
         key.body = Body::Folder(vec![Page::new("Page 1", Vec::new())]);
-        key.second = None;
+        key.turns.clear();
         key.long_press = None;
         key.double_tap = None;
         key.shift = None;
@@ -813,7 +830,6 @@ impl Editor {
             }
             steps.push(Action::new(kind.id, &[]));
             last = steps.len() - 1;
-            key.second = None;
             Ok(())
         })?;
         self.step = last;
@@ -1097,7 +1113,20 @@ impl Editor {
 
     pub fn set_label(&mut self, label: &str) -> Result<(), String> {
         let label = clean(label, "key")?;
-        self.selected_mut()?.label = label;
+        self.face_mut()?.label = label;
+        Ok(())
+    }
+
+    /// A shortcut on the PC that runs this key from any app (plan 9.15), as typed, or ""
+    /// for none. Kept the one way the app writes it once it reads as a shortcut; until
+    /// then it stays as typed and the box says what's wrong.
+    pub fn set_shortcut(&mut self, keys: &str) -> Result<(), String> {
+        let keys: String = keys.trim().chars().take(MAX_LABEL).collect();
+        let key = self.selected_mut()?;
+        if key.is_folder() && !keys.is_empty() {
+            return Err("A folder opens on the phone, so it has no shortcut".into());
+        }
+        key.shortcut = deck_system::keys::name(&keys).unwrap_or(keys);
         Ok(())
     }
 
@@ -1116,7 +1145,7 @@ impl Editor {
         if !icon.is_empty() && !built_in && deck_core::pictures::id_of(icon).is_none() {
             return Err("That isn't one of the icons".into());
         }
-        self.selected_mut()?.icon = icon.to_string();
+        self.face_mut()?.icon = icon.to_string();
         Ok(())
     }
 
@@ -1135,7 +1164,10 @@ impl Editor {
                     "This key is held to use, so its long press is taken".to_string()
                 });
             }
-            if key.slot(slot).is_none() {
+            if key.job(slot).is_none() {
+                if key.is_folder() {
+                    return Err("A folder opens on a tap, nothing more".into());
+                }
                 if kind.step_only {
                     return Err(format!(
                         "\"{}\" can only be one of several steps",
@@ -1153,12 +1185,15 @@ impl Editor {
                         "Something you hold to use, like Stop stream, can't be on Shift".into(),
                     );
                 }
-                let key = self.selected_mut()?;
-                match slot {
-                    LONG_PRESS => key.long_press = Some(Box::new(job)),
-                    DOUBLE_TAP => key.double_tap = Some(Box::new(job)),
+                let mut key = key.clone();
+                match (slot, deck::turn_index(slot)) {
+                    (_, Some(_)) => key.turns.push(job),
+                    (LONG_PRESS, _) => key.long_press = Some(Box::new(job)),
+                    (DOUBLE_TAP, _) => key.double_tap = Some(Box::new(job)),
                     _ => key.shift = Some(Box::new(job)),
                 }
+                key_rules(&key)?;
+                *self.selected_mut()? = key;
                 self.step = 0;
                 return Ok(());
             }
@@ -1197,7 +1232,6 @@ impl Editor {
                 Body::Steps(steps) if steps.len() > 1 => steps[step] = action,
                 body => {
                     *body = Body::Steps(vec![action]);
-                    key.second = None;
                 }
             }
             Ok(())
@@ -1719,6 +1753,21 @@ impl Editor {
     /// The working copy, checked exactly as the deck file is. Problems are in words,
     /// with the deck, page and key they are about.
     pub fn check(&self) -> Result<Settings, Vec<String>> {
+        // A shortcut that can't be pressed, or runs something else already (plan 9.15)
+        let wrong: Vec<String> = self
+            .settings
+            .profiles
+            .iter()
+            .flat_map(|profile| {
+                profile.every_key().into_iter().filter_map(|key| {
+                    shortcut_problem(profile, key)
+                        .map(|problem| format!("{}: {problem}", key.label))
+                })
+            })
+            .collect();
+        if !wrong.is_empty() {
+            return Err(wrong);
+        }
         match deck::parse(&self.settings.to_json()) {
             Ok(parsed) => Ok(parsed.settings),
             Err(error) => Err(error
@@ -1847,4 +1896,67 @@ pub fn readable(problem: &str, settings: &Settings) -> String {
     } else {
         format!("{}: {field}{words}", place.join(" › "))
     }
+}
+
+/// A key's rules for its other jobs, checked before a change is kept: nothing held
+/// becomes two taps or Shift, a held key has no long press, and a key that takes turns
+/// (plan 9.14) holds nothing and no job that works on a key of its own.
+fn key_rules(key: &Key) -> Result<(), String> {
+    if key.long_press.is_some() && key.holds() {
+        return Err(
+                "A key you hold to use, like Stop stream, can't do something else on a long press. Remove the long press first."
+                    .into(),
+            );
+    }
+    if key.double_tap.as_ref().is_some_and(|job| job.holds()) {
+        return Err("Something you hold to use, like Stop stream, can't be two taps".into());
+    }
+    if key.shift.as_ref().is_some_and(|job| job.holds()) {
+        return Err("Something you hold to use, like Stop stream, can't be on Shift".into());
+    }
+    if !key.turns.is_empty() {
+        let jobs = || std::iter::once(key).chain(&key.turns);
+        if jobs().any(Key::holds) {
+            return Err(
+                "Something you hold to use, like Stop stream, can't take turns with other jobs"
+                    .into(),
+            );
+        }
+        if jobs().any(|job| job.steps().iter().any(takes_no_turns)) {
+            return Err("That one works on a key of its own, not one that takes turns".into());
+        }
+    }
+    Ok(())
+}
+
+/// A step a key taking turns can't run: one that works on a key of its own, or a slider
+/// or push to talk, which the phone opens or holds instead of a tap.
+fn takes_no_turns(step: &Action) -> bool {
+    step.key_only() || step.id.ends_with(".slider") || step.id == "mic.push_to_talk"
+}
+
+/// What's wrong with a key's shortcut, or None when it has none or it's fine: it must
+/// read as a shortcut, not be one of the app's own, and run no other key of its deck.
+pub fn shortcut_problem(deck: &Profile, key: &Key) -> Option<String> {
+    if key.shortcut.is_empty() {
+        return None;
+    }
+    let Ok(keys) = deck_system::keys::name(&key.shortcut) else {
+        return Some(
+            "Write a shortcut like Ctrl+Alt+1: Ctrl, Alt or Win, then a letter, a digit or F1 to F24".into(),
+        );
+    };
+    if let Some((_, what, _)) = crate::shortcuts::ALL
+        .iter()
+        .find(|(own, _, _)| deck_system::keys::name(own).ok().as_ref() == Some(&keys))
+    {
+        return Some(format!("{keys} runs {what} already"));
+    }
+    deck.every_key()
+        .into_iter()
+        .find(|other| {
+            other.id != key.id
+                && deck_system::keys::name(&other.shortcut).ok().as_ref() == Some(&keys)
+        })
+        .map(|other| format!("{keys} runs {} already", other.label))
 }

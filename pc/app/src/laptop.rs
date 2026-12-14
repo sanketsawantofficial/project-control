@@ -60,6 +60,10 @@ mod windows_laptop {
             deck_system::volume::app_volume(program, change)
         }
 
+        fn windows_volume(&self, change: &str) -> Result<Option<(u8, bool)>, String> {
+            deck_system::volume::windows_volume(change)
+        }
+
         fn mic_everywhere(&self, change: &str) -> Result<Option<bool>, String> {
             deck_system::mic::microphone(change)
         }

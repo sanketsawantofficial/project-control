@@ -89,6 +89,7 @@ import dev.projectcontrol.deck.model.Deck
 import dev.projectcontrol.deck.model.LONG_PRESS
 import dev.projectcontrol.deck.model.SHIFT
 import dev.projectcontrol.deck.model.shifted
+import dev.projectcontrol.deck.model.turned
 import dev.projectcontrol.deck.model.Key
 import dev.projectcontrol.deck.model.Tone
 import dev.projectcontrol.deck.model.keyState
@@ -103,7 +104,7 @@ import kotlinx.serialization.json.contentOrNull
 
 @Composable
 internal fun KeyTile(
-    key: Key,
+    tile: Key,
     state: JsonObject?,
     onPress: (Key) -> Unit,
     height: Int = 96,
@@ -114,6 +115,8 @@ internal fun KeyTile(
     /** List view (plan 5.21): a key always shows its name there, even an icon-only one. */
     list: Boolean = false,
 ) {
+    // A key that takes turns shows what its next tap runs (plan 9.14)
+    val key = turned(tile, state)
     val (words, tone) = if (waiting != null) {
         waiting to when (waiting) {
             "Didn't work" -> Tone.Off

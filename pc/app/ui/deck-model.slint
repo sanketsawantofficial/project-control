@@ -156,8 +156,16 @@ export struct DeckModel {
     key-group: string,
     key-folder: bool,
     key-steps: int,
-    // The job shown: "" (a tap), "long_press" or "double_tap"; empty while it does nothing
+    // The job shown: "" (a tap), "long_press", "double_tap", "shift", or a later tap
+    // ("turn_2"); empty while it does nothing
     slot: string,
+    // How many ways its taps go round (plan 9.14): 1 for an ordinary key; at most max-ways
+    ways: int,
+    max-ways: int,
+    // Its shortcut on the PC (plan 9.15), as typed; what it does, or what's wrong with it
+    key-shortcut: string,
+    shortcut-said: string,
+    shortcut-wrong: bool,
     slot-empty: bool,
     // Not held to use, and not a folder
     can-long-press: bool,

@@ -212,3 +212,17 @@ pub fn key_module_off(key: &crate::deck::Key, settings: &Settings) -> Option<&'s
         (!is_on(settings, id)).then(|| module(id)).flatten()
     })
 }
+
+/// Switches on every module a deck's keys need (first run's starting deck): a deck picked
+/// to start with works as it shows, with no key saying Module off. Returns the modules
+/// switched on.
+pub fn switch_on_for(settings: &mut Settings, profile: &crate::deck::Profile) -> Vec<&'static str> {
+    let mut on: Vec<&'static str> = Vec::new();
+    for key in profile.every_key() {
+        if let Some(module) = key_module_off(key, settings) {
+            settings.modules_off.retain(|off| off != module.id);
+            on.push(module.id);
+        }
+    }
+    on
+}

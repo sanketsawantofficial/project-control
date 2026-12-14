@@ -43,6 +43,12 @@ pub trait Laptop: Send + Sync {
     fn app_volume(&self, _program: &str, _change: &str) -> Result<Option<(u8, bool)>, String> {
         Err("App volume works on Windows.".into())
     }
+    /// Windows' own volume, the speakers in use (plan 9.13): "up", "down", "set:45",
+    /// "mute" on/off or "read". Gives the level (0 to 100) and mute as Windows reads them
+    /// back, or `None` when the PC has no speakers. App volume takes "set:" and "read" too.
+    fn windows_volume(&self, _change: &str) -> Result<Option<(u8, bool)>, String> {
+        Err("Windows' volume works on Windows.".into())
+    }
     /// Bring the first open program of `targets` to the front ("zoom.exe", or
     /// "chrome.exe|Meet" for a window whose title has "Meet"). False if none is open.
     fn focus_app(&self, targets: &[&str]) -> Result<bool, String>;
@@ -202,6 +208,8 @@ struct FakeState {
     voicemeeter: Option<BTreeMap<String, f32>>,
     /// Programs playing sound: their level and mute.
     app_levels: Vec<(String, u8, bool)>,
+    /// Windows' own volume and mute; `None`: no speakers.
+    windows_level: Option<(u8, bool)>,
 }
 
 impl FakeLaptop {
@@ -254,6 +262,11 @@ impl FakeLaptop {
         self.state()
             .app_levels
             .push((program.to_string(), level, false));
+    }
+
+    /// Windows' own volume, unmuted; `None`: no speakers.
+    pub fn set_windows_level(&self, level: Option<u8>) {
+        self.state().windows_level = level.map(|level| (level, false));
     }
 
     pub fn set_front(&self, app: &str) {
@@ -375,12 +388,18 @@ impl Laptop for FakeLaptop {
         else {
             return Ok(None);
         };
-        match change {
-            "up" => app.1 = (app.1 + 10).min(100),
-            "down" => app.1 = app.1.saturating_sub(10),
-            _ => app.2 = !app.2,
-        }
+        change_level(&mut app.1, &mut app.2, change)?;
         Ok(Some((app.1, app.2)))
+    }
+
+    fn windows_volume(&self, change: &str) -> Result<Option<(u8, bool)>, String> {
+        self.call("windows_volume", change)?;
+        let mut state = self.state();
+        let Some((level, muted)) = state.windows_level.as_mut() else {
+            return Ok(None);
+        };
+        change_level(level, muted, change)?;
+        Ok(Some((*level, *muted)))
     }
 
     fn mic_everywhere(&self, change: &str) -> Result<Option<bool>, String> {
@@ -516,4 +535,23 @@ impl Laptop for NotYet {
     fn running_apps(&self) -> Vec<String> {
         Vec::new()
     }
+}
+
+/// A stand-in's level after a change: as Windows would, a tenth up or down, a level set,
+/// the mute flipped, or nothing for "read".
+fn change_level(level: &mut u8, muted: &mut bool, change: &str) -> Result<(), String> {
+    match change {
+        "up" => *level = (*level + 10).min(100),
+        "down" => *level = level.saturating_sub(10),
+        "mute" => *muted = !*muted,
+        "read" => {}
+        _ => match change
+            .strip_prefix("set:")
+            .and_then(|n| n.parse::<u8>().ok())
+        {
+            Some(to) if to <= 100 => *level = to,
+            _ => return Err(format!("'{change}' isn't a volume change")),
+        },
+    }
+    Ok(())
 }

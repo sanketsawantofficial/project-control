@@ -347,7 +347,7 @@ fun DeckScreen(
             key.kind == "group" -> folder = key
             // A slider key opens its slider once the PC knows the volume; until then a
             // press answers why (OBS is closed)
-            key.kind == SLIDER_KIND && sliderLevel(key, state) != null -> sliderKey = key
+            key.kind in SLIDER_KINDS && sliderLevel(key, state) != null -> sliderKey = key
             else -> onPress(key)
         }
     }
@@ -751,7 +751,7 @@ fun DeckScreen(
         BottomSheet(key.label, onClose = { sliderKey = null }) {
             val level = sliderLevel(key, state)
             if (level == null) {
-                BasicText(t("OBS is closed"), modifier = Modifier.padding(vertical = Space.x4), style = TextRole.label)
+                BasicText(t(sliderWaiting(key)), modifier = Modifier.padding(vertical = Space.x4), style = TextRole.label)
             } else {
                 LevelRow(level, onVolume, onMute, dialStep.step, onTick)
             }

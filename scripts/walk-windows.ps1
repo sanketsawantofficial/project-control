@@ -140,11 +140,14 @@ foreach ($w in Windows-Of $id) {
 Note "== The first steps"
 if (-not (Try-Press $id "Everyday")) { Note "No 'Everyday' to tick" }
 $done = $false
-foreach ($step in 1..6) {
+$deckPicked = $false
+foreach ($step in 1..8) {
   Start-Sleep -Seconds 2
   Picture "first-steps-$step"
   if (Try-Press $id "Open my deck") { $done = $true; break }
   if (Try-Press $id "Pair later") { continue }
+  # Step 3 waits for a starting deck to be picked, as a person picks one
+  if (-not $deckPicked -and (Try-Press $id "Everyday:")) { $deckPicked = $true; continue }
   if (Try-Press $id "Next") { continue }
   Words $id "first-steps-stuck" | Out-Null
   break
@@ -154,6 +157,12 @@ Start-Sleep -Seconds 2
 
 # 3. Each page from the side bar, as a person clicks through
 foreach ($page in "Deck", "Phones", "Sounds", "Routines", "Settings", "Home") {
+  # Sounds shows only when its module is on; the first steps above left it off
+  if ($page -eq "Sounds") {
+    if (Try-Press $id $page) { Start-Sleep -Seconds 2; Picture "page-$page"; Words $id "page-$page" | Out-Null }
+    else { Note "Sounds isn't in the side bar: its module is off" }
+    continue
+  }
   if (Press $id $page) {
     Start-Sleep -Seconds 2
     Picture "page-$page"

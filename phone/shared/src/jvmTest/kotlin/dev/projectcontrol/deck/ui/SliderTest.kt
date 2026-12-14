@@ -19,4 +19,17 @@ class SliderTest {
         // Its "which" names the key, so the PC sets only that key's own sound
         assertEquals(LevelView("key:k1", "Desktop Audio", true, 40), level)
     }
+
+    @Test
+    fun windowsAndAProgramsVolumeAreSlidersToo() {
+        // Plan 9.13: the PC's own volume and one program's open the same slider
+        val pc = Key("k2", "PC", "", "pc.volume.slider", needsObs = false, hold = false)
+        val app = Key("k3", "Music", "", "app.volume.slider", needsObs = false, hold = false)
+        assert(pc.kind in SLIDER_KINDS && app.kind in SLIDER_KINDS)
+        assertEquals(LevelView("key:k2", "PC", false, 60), sliderLevel(pc, state("""{"keyWords":{"k2":{"text":"60%","level":60,"muted":false}}}""")))
+        // A program that plays nothing has no slider; its sheet says so, not "OBS is closed"
+        assertNull(sliderLevel(app, state("""{"keyWords":{"k3":{"text":"Not playing"}}}""")))
+        assertEquals("Not playing", sliderWaiting(app))
+        assertEquals("OBS is closed", sliderWaiting(key))
+    }
 }

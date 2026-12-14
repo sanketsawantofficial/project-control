@@ -149,6 +149,12 @@ fn main() -> Result<(), slint::PlatformError> {
     // Ctrl+Alt+P runs Panic from any app, window or not
     #[cfg(windows)]
     deck_app::shortcuts::connect(&engine, &deck_app::shortcuts::WindowsShortcuts);
+    // Keys of the deck in use that run from a shortcut in any app (plan 9.15)
+    #[cfg(windows)]
+    deck_app::shortcuts::follow_keys(
+        &engine,
+        std::sync::Arc::new(deck_app::shortcuts::WindowsShortcuts),
+    );
 
     // What the engine says, drawn as it changes
     let latest: Rc<RefCell<View>> = Rc::new(RefCell::new(engine.snapshot()));

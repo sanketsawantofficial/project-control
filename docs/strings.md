@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-665 on the PC, 323 on the phone (each with its Hindi), 0 flagged.
+669 on the PC, 324 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -124,6 +124,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Turn on  |  |
 | deck-editor | Turn on |  |
 | deck-editor | Name on the key |  |
+| deck-editor | Shortcut on this PC |  |
+| deck-editor | Ctrl+Alt+1 |  |
 | deck-editor | Colour |  |
 | deck-editor | Icon |  |
 | deck-editor | Your own picture… |  |
@@ -132,6 +134,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Long pressed |  |
 | deck-editor | Tapped twice |  |
 | deck-editor | On Shift |  |
+| deck-editor | Each tap |  |
+| deck-editor | Tap  |  |
 | deck-editor | Add a step |  |
 | deck-editor | Step  |  |
 | deck-editor | Changing |  |
@@ -691,6 +695,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Off | बंद |  |
 | Live | लाइव |  |
 | Muted | म्यूट |  |
+| Not playing | नहीं चल रहा |  |
 | Showing | दिख रहा है |  |
 | Recording | रिकॉर्डिंग |  |
 | Folder | फ़ोल्डर |  |

@@ -37,10 +37,7 @@ fn settings() -> Settings {
             key("Mic", Action::new("mute.toggle", &[("source", MIC)])),
             key("Hello", Action::new("hotkey", &[("keys", "ctrl+h")])),
             Key {
-                second: Some(Box::new(key(
-                    "Cam",
-                    Action::new("show", &[("source", "Webcam")]),
-                ))),
+                turns: vec![key("Cam", Action::new("show", &[("source", "Webcam")]))],
                 ..key("Cam", Action::new("hide", &[("source", "Webcam")]))
             },
             Key {
@@ -68,10 +65,7 @@ fn settings() -> Settings {
                     "Game",
                     Action::new("scene", &[("name", "Gameplay")]),
                 ))),
-                second: Some(Box::new(key(
-                    "Back",
-                    Action::new("scene", &[("name", "Gameplay")]),
-                ))),
+                turns: vec![key("Back", Action::new("scene", &[("name", "Gameplay")]))],
                 ..key("Chat", Action::new("scene", &[("name", "Just Chatting")]))
             },
         ],
@@ -395,6 +389,50 @@ async fn a_two_way_key_takes_turns() {
     assert_eq!(r.hub.state_message()["second"], json!([r.key_id("Cam")]));
     assert_eq!(r.press("Cam").await.0["toast"], "Webcam showing");
     assert_eq!(r.hub.state_message()["second"], json!([]));
+}
+
+#[tokio::test]
+async fn a_key_takes_turns_between_three_jobs_and_says_which_is_next() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    let cam = settings.profiles[0].pages[0]
+        .keys
+        .iter_mut()
+        .find(|key| key.label == "Cam")
+        .unwrap();
+    cam.turns
+        .push(key("Gaming", Action::new("scene", &[("name", "Gameplay")])));
+    r.hub.change_settings(settings);
+    let id = r.key_id("Cam");
+    // The phone is told each way's name, in order
+    let deck = r.hub.deck_message();
+    let info = deck["pages"][0]["keys"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|key| key["id"] == json!(id))
+        .unwrap()
+        .clone();
+    let names: Vec<&str> = info["ways"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|way| way["label"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Cam", "Cam", "Gaming"]);
+    assert_eq!(r.press("Cam").await.0["toast"], "Webcam hidden");
+    assert_eq!(r.hub.state_message()["turns"][&id], 1);
+    assert_eq!(r.press("Cam").await.0["toast"], "Webcam showing");
+    assert_eq!(r.hub.state_message()["turns"][&id], 2);
+    assert_eq!(r.hub.state_message()["second"], json!([id]));
+    r.press("Cam").await;
+    assert_eq!(r.fake.world().current_scene, "Gameplay");
+    // Round to the first again
+    assert_eq!(r.hub.state_message()["turns"], json!({}));
+    // A long press runs its own job and leaves the turn as it is
+    assert_eq!(r.press("Cam").await.0["toast"], "Webcam hidden");
+    r.press_slot("Cam", "long_press").await;
+    assert_eq!(r.hub.state_message()["turns"][&id], 1);
 }
 
 #[tokio::test]
@@ -2395,4 +2433,82 @@ fn our_own_tones_are_short_wav_files() {
         assert!(file.len() < 20_000, "short: {} bytes", file.len());
     }
     assert!(wav(Tone::Panic).len() > wav(Tone::Press).len());
+}
+
+/// PC slider keys (plan 9.13): Windows' own volume and one program's, with OBS closed.
+/// The key shows what Windows read back; the phone's slider sets it; a press mutes.
+#[tokio::test]
+async fn pc_slider_keys_show_and_set_windows_and_a_programs_volume() {
+    let laptop = Arc::new(FakeLaptop::new());
+    laptop.set_windows_level(Some(60));
+    laptop.set_app_level("spotify.exe", 30);
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let mut settings = settings();
+    let keys = &mut settings.profiles[0].pages[0].keys;
+    keys.push(key("PC", Action::new("pc.volume.slider", &[])));
+    keys.push(key(
+        "Music",
+        Action::new("app.volume.slider", &[("program", "Spotify.exe")]),
+    ));
+    keys.push(key(
+        "Game",
+        Action::new("app.volume.slider", &[("program", "game.exe")]),
+    ));
+    let (hub, mut out) = Hub::new(settings, runner);
+    let id = |label: &str| {
+        hub.settings().profiles[0].pages[0]
+            .keys
+            .iter()
+            .find(|k| k.label == label)
+            .unwrap()
+            .id
+            .clone()
+    };
+    let (pc, music, game) = (id("PC"), id("Music"), id("Game"));
+    assert_eq!(
+        hub.wants_pc_volumes(),
+        vec!["".to_string(), "game.exe".into(), "spotify.exe".into()]
+    );
+    hub.read_pc_volumes().await;
+    let words = |hub: &Hub| hub.state_message()["keyWords"].clone();
+    assert_eq!(words(&hub)[&pc]["level"], 60);
+    assert_eq!(words(&hub)[&music]["text"], "30%");
+    // A program playing nothing says so, and has no slider
+    assert_eq!(words(&hub)[&game]["text"], "Not playing");
+    assert!(words(&hub)[&game]["level"].is_null());
+    // The phone's slider sets Windows' volume, with OBS closed
+    let ask = |message: Value| {
+        let hub = hub.clone();
+        async move { hub.handle(PHONE, &message).await }
+    };
+    ask(json!({"type": "level", "key": pc, "volume": 25, "id": 1})).await;
+    ask(json!({"type": "level", "key": music, "mute": true, "id": 2})).await;
+    ask(json!({"type": "level", "key": game, "volume": 50, "id": 3})).await;
+    let acks: Vec<Value> = messages(&mut out)
+        .into_iter()
+        .filter(|m| m["type"] == "ack")
+        .collect();
+    assert_eq!(acks[0]["ok"], true, "{acks:?}");
+    assert_eq!(acks[1]["ok"], true, "{acks:?}");
+    assert_eq!(acks[2]["ok"], false, "{acks:?}");
+    assert_eq!(acks[2]["toast"], "game.exe isn't playing sound");
+    assert_eq!(words(&hub)[&pc]["text"], "25%");
+    assert_eq!(words(&hub)[&music]["text"], "Muted");
+    // Asking to mute what is muted changes nothing
+    ask(json!({"type": "level", "key": music, "mute": true, "id": 4})).await;
+    assert_eq!(words(&hub)[&music]["muted"], true);
+    assert!(laptop
+        .calls()
+        .contains(&("windows_volume".into(), "set:25".into())));
+    // A press of the PC's own key mutes Windows
+    let deck = hub.deck_message()["id"].as_str().unwrap().to_string();
+    ask(json!({"type": "press", "deck": deck, "key": pc, "id": 5})).await;
+    let ack = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "ack")
+        .unwrap();
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert!(laptop
+        .calls()
+        .contains(&("windows_volume".into(), "mute".into())));
 }
