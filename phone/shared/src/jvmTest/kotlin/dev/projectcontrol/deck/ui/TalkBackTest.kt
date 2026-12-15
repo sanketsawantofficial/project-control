@@ -80,17 +80,19 @@ class TalkBackTest {
             SemanticsProperties.ToggleableState in config
     }
 
+    /** What each screen gives TalkBack with no words, gathered so one run names them all. */
+    private val silentEverywhere = mutableListOf<String>()
+
     private fun walk(name: String, width: Int = 390, height: Int = 844, content: @Composable () -> Unit) {
         runDesktopComposeUiTest(width, height) {
             setContent(content)
             waitForIdle()
             val nodes = onAllNodes(doing).fetchSemanticsNodes()
             assertTrue(nodes.isNotEmpty(), "$name: nothing to use")
-            val silent = nodes.filter { words(it).isEmpty() }.map { node ->
+            silentEverywhere += nodes.filter { words(it).isEmpty() }.map { node ->
                 val actions = node.config.map { it.key.name }.joinToString()
-                "at ${node.positionInRoot} (${node.size}): $actions"
+                "$name, at ${node.positionInRoot} (${node.size}): $actions"
             }
-            assertEquals(emptyList(), silent, "$name: things TalkBack can use but can't name")
         }
     }
 
@@ -144,6 +146,7 @@ class TalkBackTest {
             )
         }
         walk("the tour") { TourCard(0, {}, {}) }
+        assertEquals(emptyList(), silentEverywhere.distinct(), "things TalkBack can use but can't name")
     }
 
     @Test
