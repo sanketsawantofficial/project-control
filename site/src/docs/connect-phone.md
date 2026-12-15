@@ -20,6 +20,20 @@ Don't show the QR code on stream: anyone who scans it in the next 5 minutes can 
 
 If the phone says **No PC found**, check the PC is on with the app open and both are on the same Wi-Fi. Some routers hide devices from each other: then use the QR code.
 
+## With a web browser (tablet, iPhone, second computer)
+
+No app needed: any device with a browser on the same Wi-Fi can be the deck.
+
+1. On the PC, open **Phones**, press **Add a phone**, then **Use a web browser**.
+2. On the other device, scan that QR code with its camera, or press **Copy address** on the PC and open the address in the device's browser.
+
+![Phones, pairing a web browser](../img/pc/phones-pair-browser.jpg)
+
+3. The browser warns that it doesn't know the PC's certificate. That is expected: the certificate is the PC's own. Choose **Advanced**, then continue. Do this only on your own Wi-Fi.
+4. Your deck appears. Next time, open the same page again (or keep it on the home screen) and it signs in by itself.
+
+The address works once, for 5 minutes. The browser shows under **Phones** as **Browser on iPad** (or iPhone, Windows PC and so on), and **Remove** takes it away like a phone. Keys, pages, folders, pictures, hold and push to talk, long press, double tap, profiles and **Panic** all work; Chat, Tally light and the other phone jobs need the Android app.
+
 ## Phone can't find the PC?
 
 The PC's pairing panel helps: if Windows calls your Wi-Fi a public network, which hides the PC from phones, a yellow note says so. Press **Phone can't find this PC?** for the four causes, in order:

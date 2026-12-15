@@ -57,6 +57,7 @@ private val HINDI = mapOf(
     "Off" to "बंद",
     "Live" to "लाइव",
     "Muted" to "म्यूट",
+    "Not playing" to "नहीं चल रहा",
     "Showing" to "दिख रहा है",
     "Recording" to "रिकॉर्डिंग",
     "Folder" to "फ़ोल्डर",

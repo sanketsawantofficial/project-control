@@ -105,6 +105,12 @@ import kotlinx.serialization.json.contentOrNull
 /** The slider key's kind: its sound's volume on the key, a slider when tapped (plan 6.50). */
 const val SLIDER_KIND = "volume.slider"
 
+/** Every slider key: OBS's sound, Windows' own volume and one program's (plan 9.13). */
+val SLIDER_KINDS = setOf(SLIDER_KIND, "pc.volume.slider", "app.volume.slider")
+
+/** What a slider key's sheet says while the PC hasn't given its volume. */
+fun sliderWaiting(key: Key): String = if (key.kind == SLIDER_KIND) "OBS is closed" else "Not playing"
+
 /**
  * A slider key's sound as the PC says (its keyWords), or null while OBS hasn't said.
  * Its "which" names the key, so the PC sets only that key's own sound.

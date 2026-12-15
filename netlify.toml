@@ -28,9 +28,8 @@
   [headers.values]
     Content-Type = "application/vnd.android.package-archive"
 
-# The owner area: unlisted, never indexed, never cached
+# What the PC app's update check reads: kept short in caches so a new version shows soon
 [[headers]]
-  for = "/s/*"
+  for = "/version.json"
   [headers.values]
-    X-Robots-Tag = "noindex, nofollow, noarchive"
-    Cache-Control = "no-store"
+    Cache-Control = "public, max-age=300"

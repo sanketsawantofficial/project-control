@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import QRCode from "qrcode";
-import { buildStudio } from "./studio.mjs";
+import { GROUPS, released } from "../../scripts/changelog.mjs";
 
 const root = new URL("../", import.meta.url);
 const home = readFileSync(new URL("../product.toml", root), "utf8");
@@ -61,21 +61,30 @@ async function download(asset) {
   return Buffer.from(await answer.arrayBuffer());
 }
 
-// What's new, in users' words: the release notes at the top of docs/status.md
-// ("0.66.0: **A new look.** More words…"). They live in the repo, so every build has them.
-function releaseNotes(text, count = 4) {
-  return [...text.matchAll(/^(\d+\.\d+\.\d+): \*\*(.+?)\*\*(.*)$/gm)].slice(0, count).map(([, version, title, rest]) => {
-    const plain = rest.replace(/\*\*/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/`/g, "");
-    // A bold heading is either a sentence of its own or the start of one: keep the words joined
-    const first = plain.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? plain;
-    const short = first.length > 200 ? `${first.slice(0, 197).trimEnd()}…` : first;
-    return { version, title, text: /^[\s:;,]/.test(short) ? short : ` ${short}` };
-  });
+// What's new, in users' words: docs/changelog.md, the same list each GitHub release is
+// made from, so the site and the releases never differ. The home page shows the newest
+// three versions; whats-new.html shows them all.
+function versionsShown(list) {
+  return list.map(({ version, shown, groups, note }) => ({
+    version,
+    date: shown,
+    note,
+    groups: GROUPS.filter((group) => groups[group]?.length).map((group) => ({ name: group, points: groups[group] })),
+  }));
 }
 
 const files = {};
 let published = "";
-const changes = releaseNotes(readFileSync(new URL("../docs/status.md", root), "utf8"));
+const everyVersion = versionsShown(released(readFileSync(new URL("../docs/changelog.md", root), "utf8")));
+const changes = everyVersion.slice(0, 3);
+// Known issues (plan 10.12): the points under "## Now" in docs/known-issues.md
+const knownText = readFileSync(new URL("../docs/known-issues.md", root), "utf8");
+const known = (knownText.split(/^## Now$/m)[1] ?? "").split("\n").filter((line) => line.startsWith("- ")).map((line) => line.slice(2).trim());
+// The beta channel (plan 10.1): the newest stable version, 1.0.0 or later with no dash.
+// Versions before 1.0.0 were test builds, so there is none until 1.0.0 is out.
+const stable = everyVersion.map((v) => v.version).find((v) => v && !v.includes("-") && Number(v.split(".")[0]) >= 1) ?? null;
+const beta = version.includes("-");
+const stableUrl = beta && stable ? `https://github.com/${repo}/releases/tag/v${stable}` : "";
 if (token) {
   const found = await waitForRelease();
   published = found.published_at ?? "";
@@ -103,17 +112,12 @@ const apkQr = siteUrl && files.apk.url.startsWith("downloads/")
   ? await QRCode.toString(`${siteUrl}/${files.apk.url}`, { type: "svg", errorCorrectionLevel: "M", margin: 2 })
   : "";
 
-// The owner's Studio: Netlify's OWNER_PASSPHRASE, or "mango" until one is set (owner, 21 November 2026)
-const buildLine = `Version ${version}` + (published ? ` · ${published.slice(0, 10)}` : "");
-const owner = buildStudio({
-  root: new URL("../", root),
-  site: root,
-  passphrase: (process.env.OWNER_PASSPHRASE ?? "").trim() || "mango",
-  appName: name,
-  buildLine,
-});
-
-const build = { name, version, siteUrl, published, files, changes, apkQr, owner };
+const build = { name, version, beta, stable, stableUrl, siteUrl, published, files, changes, known, apkQr };
 mkdirSync(new URL("src/data/", root), { recursive: true });
 writeFileSync(new URL("src/data/build.json", root), JSON.stringify(build, null, 1) + "\n");
+writeFileSync(new URL("src/data/changelog.json", root), JSON.stringify(everyVersion, null, 1) + "\n");
+// What the PC app's update check reads (Settings › Check for updates): the newest version,
+// and the newest stable one for whoever doesn't want betas (plan 10.1). Nothing else.
+mkdirSync(new URL("public/", root), { recursive: true });
+writeFileSync(new URL("public/version.json", root), JSON.stringify({ version, stable }) + "\n");
 console.log(`Website data for ${name} ${version} written`);

@@ -28,6 +28,10 @@ To put a key on the phone's bottom bar, press **+** on **The phone's bar** card 
 
 **Icon** shows the action's own icon. **Choose an icon** opens the built-in icons in groups (Stream, Sound, Apps, Layout, Work), on the key's own group; **Auto** goes back to the action's own. **When it's** picks the job you're changing: **Tapped**, **Long pressed**, **Tapped twice** or **On Shift**. Pick Long pressed, then **Pick** an action, and a long press on the phone runs that instead of the tap. **No long press**, **No second tap** and **Nothing on Shift** take them away. On the phone, **Shift** shows above the keys when a key on the page has a Shift job: tap Shift, then the key, and Shift turns off by itself. A key you hold to use, like Stop stream, has no long press (holding is how it's used), and nothing you hold to use can be two taps or on Shift. Only keys with two taps wait a moment after a tap, to see whether a second one comes; every other key answers at once. Pinned keys on the phone's bar do their tap only.
 
+**Each tap** makes a key take turns: **Add a second tap**, then **Pick** what the second tap runs, and give it its own name and icon. Add tap 3, 4 and 5 the same way. Each tap runs the next one, then tap 1 again, and the phone shows the name and icon of what the next tap runs, with "2 of 3" under it. **Remove this tap** takes one out, and the taps after it move up. Nothing you hold to use, no counter or timer, and no slider can take turns.
+
+**Shortcut on this PC** runs the key from any app on the PC, without the phone: type keys like Ctrl+Alt+1. A shortcut needs Ctrl, Alt or Win with a letter, a digit or F1 to F24, or F13 to F24 alone. The app's own shortcuts and one another key uses are refused before saving, and only the deck in use answers its shortcuts. The app asks Windows for just those keys; it never watches what you type.
+
 ## Find a key
 
 On a big deck, type in **Find a key** at the top of the Deck page, or press **Ctrl+F**: a key's name, a scene, a source, or what it does. Click a result and its deck and page open; in **Edit deck**, the key is picked too, even inside a folder.

@@ -37,7 +37,7 @@ A Rust workspace. Each crate has one job, and only `system` touches Windows.
 
 - `src/pages/`: the pages, built ahead of time, sharing `src/components/` (`PageHead`, `Brand`); `src/docs/` the help pages and `src/legal/` the privacy policy, terms and licences, all in Markdown.
 - `public/`: `design.css` (the tokens), `site.css`, pictures and the Slint badge.
-- `scripts/prepare.mjs` fetches the latest downloads' details; `scripts/studio.mjs` and `studio/` make the owner's encrypted Studio.
+- `scripts/prepare.mjs` fetches the latest downloads' details and writes What's new from `docs/changelog.md`.
 
 ## Builds: `.github/workflows/`
 

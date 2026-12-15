@@ -71,7 +71,30 @@ data class Key(
     val iconOnly: Boolean = false,
     /** The switched-off module this key needs, by name (plan 6.35); empty when none. */
     val moduleOff: String = "",
+    /**
+     * A key that takes turns (plan 9.14): each tap's name and icon in order, the first
+     * being the key itself. Empty for a key that does the same on every tap.
+     */
+    val ways: List<Way> = emptyList(),
 )
+
+/** One of the jobs a key takes turns between: its name and icon. */
+data class Way(val label: String, val icon: String)
+
+/** Which of its ways a key's next tap runs, from 0, as the PC said; 0 when it hasn't. */
+fun turnOf(key: Key, state: JsonObject?): Int {
+    if (key.ways.size < 2) return 0
+    val turn = ((state?.get("turns") as? JsonObject)?.get(key.id) as? JsonPrimitive)?.intOrNull ?: 0
+    return if (turn in key.ways.indices) turn else 0
+}
+
+/** How a key that takes turns shows: the name and icon of what its next tap runs. */
+fun turned(key: Key, state: JsonObject?): Key {
+    val turn = turnOf(key, state)
+    if (turn == 0) return key
+    val way = key.ways[turn]
+    return key.copy(label = way.label, icon = way.icon, iconOnly = false)
+}
 
 /** The slot names a press sends, as the PC knows them. */
 const val LONG_PRESS = "long_press"
@@ -144,6 +167,9 @@ private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().map
         shiftIcon = ((key["slots"] as? JsonObject)?.get(SHIFT) as? JsonObject)?.text("icon").orEmpty(),
         iconOnly = key.flag("iconOnly"),
         moduleOff = key.text("moduleOff").orEmpty().take(40),
+        ways = (key["ways"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+            .map { Way(it.text("label").orEmpty().take(40), it.text("icon").orEmpty().take(40)) }
+            .take(5),
     )
 }
 
@@ -168,6 +194,14 @@ fun keyState(key: Key, state: JsonObject?): Pair<String, Tone> {
     val connected = state?.text("obs") == "connected"
     if (key.needsObs && !connected) return "OBS is closed" to Tone.Off
     state ?: return "" to Tone.Neutral
+    val said = actionState(key, state)
+    // A key that takes turns says which tap is next when its action says nothing
+    if (said.first.isEmpty() && key.ways.size > 1) return "${turnOf(key, state) + 1} of ${key.ways.size}" to Tone.Neutral
+    return said
+}
+
+/** What a key's action says now, from OBS's state. */
+private fun actionState(key: Key, state: JsonObject): Pair<String, Tone> {
     val live = state.flag("live")
     return when (key.kind) {
         "scene" -> if (key.scene != null && key.scene == state.text("scene")) {

@@ -94,6 +94,94 @@ fn a_key_takes_a_built_in_icon_or_its_actions_own() {
 }
 
 #[test]
+fn a_key_takes_turns_between_jobs_made_tap_by_tap() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    // Only the next tap can be added: tap 4 waits for tap 3
+    editor.pick_slot(Some("turn_3"));
+    assert_eq!(editor.slot, None);
+    editor.pick_slot(Some("turn_2"));
+    assert_eq!(editor.slot, Some("turn_2"));
+    assert!(editor.doing().is_none(), "nothing on tap 2 yet");
+    editor.set_action("scene").unwrap();
+    editor.set_field("name", "Just Chatting").unwrap();
+    editor.set_label("Chatting").unwrap();
+    editor.set_icon("chat").unwrap();
+    editor.pick_slot(Some("turn_3"));
+    editor.set_action("scene").unwrap();
+    editor.set_field("name", "BRB").unwrap();
+    let key = editor.selected().unwrap().clone();
+    assert_eq!(key.ways(), 3);
+    assert_eq!(key.label, "Gameplay", "a later tap's name is its own");
+    assert_eq!(key.turns[0].label, "Chatting");
+    assert_eq!(key.turns[0].icon, "chat");
+    assert_eq!(key.turns[1].steps()[0].field("name"), Some("BRB"));
+    // Changing tap 1 keeps the others
+    editor.pick_slot(None);
+    editor.set_action("scene").unwrap();
+    editor.set_field("name", "Starting soon").unwrap();
+    assert_eq!(editor.selected().unwrap().ways(), 3);
+    // Nothing held, and no key-of-its-own job, takes turns
+    editor.pick_slot(Some("turn_4"));
+    assert!(editor.set_action("stream.stop").is_err());
+    assert!(editor.set_action("counter").is_err());
+    assert!(editor.set_action("volume.slider").is_err());
+    editor.pick_slot(None);
+    assert!(
+        editor.set_action("stream.stop").is_err(),
+        "tap 1 can't be held either"
+    );
+    // Removing tap 2 moves tap 3 up
+    editor.pick_slot(Some("turn_2"));
+    editor.clear_slot().unwrap();
+    assert_eq!(editor.slot, None);
+    let key = editor.selected().unwrap();
+    assert_eq!(key.ways(), 2);
+    assert_eq!(key.turns[0].steps()[0].field("name"), Some("BRB"));
+    // Saved and read back the same
+    let saved = editor.check().unwrap();
+    assert_eq!(saved.profiles[0].pages[0].keys[0].turns.len(), 1);
+}
+
+#[test]
+fn a_key_takes_a_shortcut_on_the_pc_written_one_way() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.set_shortcut("ctrl + alt + 1").unwrap();
+    assert_eq!(editor.selected().unwrap().shortcut, "Ctrl+Alt+1");
+    // Half typed, it stays as typed and the save says what's wrong
+    editor.select(Some(1));
+    editor.set_shortcut("Ctrl+").unwrap();
+    assert_eq!(editor.selected().unwrap().shortcut, "Ctrl+");
+    let wrong = editor.check().unwrap_err();
+    assert!(
+        wrong[0].starts_with("Mic: Write a shortcut like Ctrl+Alt+1"),
+        "{wrong:?}"
+    );
+    // One shortcut runs one key, and never one of the app's own
+    editor.set_shortcut("Ctrl+Alt+1").unwrap();
+    let wrong = editor.check().unwrap_err().join("\n");
+    assert!(
+        wrong.contains("Mic: Ctrl+Alt+1 runs Gameplay already"),
+        "{wrong}"
+    );
+    editor.set_shortcut("Ctrl+Alt+P").unwrap();
+    let wrong = editor.check().unwrap_err().join("\n");
+    assert!(
+        wrong.contains("Mic: Ctrl+Alt+P runs Panic already"),
+        "{wrong}"
+    );
+    editor.set_shortcut("F13").unwrap();
+    let saved = editor.check().unwrap();
+    assert_eq!(saved.profiles[0].pages[0].keys[1].shortcut, "F13");
+    // Copied, a key leaves its shortcut behind
+    assert_eq!(
+        saved.profiles[0].pages[0].keys[1].with_new_ids().shortcut,
+        ""
+    );
+}
+
+#[test]
 fn a_key_does_something_else_on_a_long_press_or_two_taps() {
     let mut editor = Editor::new(deck());
     editor.select(Some(0));

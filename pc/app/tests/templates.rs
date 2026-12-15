@@ -130,3 +130,32 @@ fn music_keys_in_a_template_have_their_key_and_name() {
     assert_eq!(next.steps()[0].field("key"), Some("next"));
     assert!(!everyday.obs);
 }
+
+#[test]
+fn a_starting_deck_picked_in_first_run_has_no_key_switched_off() {
+    use deck_core::deck::toggle_use;
+    use deck_core::modules::{key_module_off, switch_on_for};
+    for template in TEMPLATES.iter().filter(|t| !t.uses.is_empty()) {
+        for used in template.uses {
+            let mut settings = Settings::default();
+            toggle_use(&mut settings, used);
+            let profile = Profile::new(template.name, template.pages(&found()));
+            switch_on_for(&mut settings, &profile);
+            for key in profile.every_key() {
+                assert_eq!(
+                    key_module_off(key, &settings).map(|m| m.name),
+                    None,
+                    "{} picked for {used}: {}",
+                    template.id,
+                    key.label
+                );
+            }
+            // Only what the deck needs comes on: the other modules stay as picked
+            assert!(
+                !settings.modules_off.is_empty(),
+                "{} for {used}",
+                template.id
+            );
+        }
+    }
+}

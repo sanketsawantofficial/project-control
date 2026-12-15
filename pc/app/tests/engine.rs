@@ -180,6 +180,51 @@ async fn when_obs_closes_it_says_so_and_comes_back_by_itself() {
     engine.stop();
 }
 
+/// The usual first problem on a new PC: OBS is open, but its remote control is off.
+/// The app must say that, not "OBS is closed", and connect once it is turned on.
+#[tokio::test]
+async fn obs_open_with_remote_control_off_is_named_and_found_once_turned_on() {
+    let fake = FakeObs::start().await.unwrap();
+    let port = fake.port();
+    drop(fake); // OBS's remote control is off: nothing answers on its port
+    let laptop = Arc::new(FakeLaptop::new());
+    laptop.set_open_apps(&["explorer.exe", "OBS64.exe"]);
+    let (folder, shared) = folders();
+    let mut start = options(
+        &folder,
+        &shared,
+        ObsChoice::At {
+            url: format!("ws://127.0.0.1:{port}"),
+            password: None,
+        },
+    );
+    start.laptop = laptop.clone();
+    let engine = Engine::start(start).await.unwrap();
+    let view = until(&engine, "the remote-control tip", |view| {
+        view.obs.words == deck_app::engine::OBS_REMOTE_OFF
+    })
+    .await;
+    assert!(!view.obs.connected);
+
+    // With OBS closed too, it says closed
+    laptop.set_open_apps(&["explorer.exe"]);
+    until(&engine, "OBS closed", |view| {
+        view.obs.words.starts_with("OBS is closed")
+    })
+    .await;
+
+    // The person opens OBS and ticks Enable WebSocket server
+    laptop.set_open_apps(&["obs64.exe"]);
+    let _obs = loop {
+        match FakeObs::with_port(FakeOptions::default(), port).await {
+            Ok(fake) => break fake,
+            Err(_) => tokio::time::sleep(Duration::from_millis(20)).await,
+        }
+    };
+    connected(&engine).await;
+    engine.stop();
+}
+
 #[tokio::test]
 async fn a_password_obs_asks_for_is_typed_once_and_kept_on_this_pc() {
     let fake = FakeObs::with(FakeOptions {
@@ -523,6 +568,65 @@ async fn the_qr_code_pairs_a_phone_and_the_next_phone_gets_a_new_ticket() {
 
     engine.hide_pairing();
     assert!(engine.snapshot().pairing.is_none());
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_web_browser_gets_the_deck_page_and_pairs_with_the_same_ticket() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let laptop = Arc::new(FakeLaptop::new());
+    let mut opts = options(&folder, &shared, at(&fake));
+    opts.laptop = laptop.clone();
+    let engine = Engine::start(opts).await.unwrap();
+    let view = engine.snapshot();
+    let here = local_address(view.link.port);
+    // The page is there from the start, with the app's own icons
+    let page = deck_link::phone::fetch_page(here, &view.link.fingerprint, "/")
+        .await
+        .unwrap();
+    assert!(page.starts_with("HTTP/1.1 200"), "{page}");
+    assert!(
+        page.contains(deck_app::icons::icon("mic")),
+        "drawn with the app's icons"
+    );
+    // Add a phone shows the browser's address too, with the same ticket as the QR code
+    let link = engine.show_pairing();
+    let ticket = link.split("t=").nth(1).unwrap().split('&').next().unwrap();
+    let view = engine.snapshot();
+    match (&view.browser_pairing, view.link.addresses.first()) {
+        (Some(browser), Some(address)) => {
+            assert!(
+                browser.starts_with(&format!(
+                    "https://{address}:{}/#t={ticket}&f=",
+                    view.link.port
+                )),
+                "{browser}"
+            );
+            engine.copy_browser_link();
+            assert!(laptop
+                .calls()
+                .contains(&("copy_text".into(), browser.clone())));
+        }
+        (None, None) => {} // no home network here: nothing for a browser to open
+        other => panic!("the browser's address follows the PC's: {other:?}"),
+    }
+    // The browser pairs with that ticket; the QR code then gets a new one
+    let mut browser = StandInPhone::connect(here, &view.link.fingerprint, false)
+        .await
+        .unwrap();
+    let paired = browser
+        .pair_with_ticket(ticket, "Browser on iPad")
+        .await
+        .unwrap();
+    assert_eq!(paired["type"], "paired", "{paired}");
+    let view = until(&engine, "the browser in the list", |view| {
+        view.phones.iter().any(|p| p.connected)
+    })
+    .await;
+    assert_eq!(view.phones[0].name, "Browser on iPad");
+    engine.hide_pairing();
+    assert!(engine.snapshot().browser_pairing.is_none());
     engine.stop();
 }
 
@@ -887,6 +991,49 @@ async fn ctrl_alt_p_runs_panic_and_other_keys_never_reach_the_app() {
     })
     .await;
     assert!(fake.world().muted[MIC]);
+    engine.stop();
+}
+
+#[tokio::test]
+async fn a_keys_shortcut_runs_it_from_any_app_and_follows_the_deck_in_use() {
+    use deck_app::shortcuts::{FakeShortcuts, KeyShortcuts, PANIC};
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let mut deck = streaming_deck();
+    deck.profiles[0].pages[0].keys[0].shortcut = "Ctrl+Alt+1".into();
+    // The app's own shortcut is never given to a key
+    deck.profiles[0].pages[0].keys[1].shortcut = PANIC.into();
+    store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    let keys = std::sync::Arc::new(FakeShortcuts::default());
+    let mut following = KeyShortcuts::new(keys.clone());
+    assert_eq!(following.follow(&engine.settings(), &engine), None);
+    assert!(keys.press("Ctrl+Alt+1"));
+    until(&engine, "Gameplay on air", |view| {
+        view.state["scene"] == "Gameplay"
+    })
+    .await;
+    assert!(
+        !keys.press(PANIC),
+        "Panic's keys stay Panic's, never a key's"
+    );
+    // Another deck in use: its keys' shortcuts only, the first deck's given back
+    engine.change_settings(|settings| settings.active = 1);
+    following.follow(&engine.settings(), &engine);
+    assert!(!keys.press("Ctrl+Alt+1"));
+    // One another app holds is named, and the others still work
+    let taken = std::sync::Arc::new(FakeShortcuts::with_taken(&["Ctrl+Alt+2"]));
+    let mut busy = KeyShortcuts::new(taken.clone());
+    engine.change_settings(|settings| {
+        settings.active = 0;
+        settings.profiles[0].pages[0].keys[1].shortcut = "Ctrl+Alt+2".into();
+    });
+    let said = busy.follow(&engine.settings(), &engine).unwrap();
+    assert!(said.contains("Ctrl+Alt+2 (Mic)"), "{said}");
+    assert!(taken.press("Ctrl+Alt+1"));
     engine.stop();
 }
 
@@ -1274,6 +1421,54 @@ async fn show_opens_a_saved_clips_folder() {
 }
 
 #[tokio::test]
+async fn pair_asks_the_hue_bridge_and_keeps_its_answer_on_this_pc() {
+    let bridge = deck_apps::fake::FakeHue::start().await;
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    engine.pair_hue();
+    until(&engine, "asked for the bridge's address", |view| {
+        view.toast
+            .as_ref()
+            .is_some_and(|t| t.text.contains("Type where the Hue Bridge is"))
+    })
+    .await;
+    let place = format!("127.0.0.1:{}", bridge.at.port);
+    engine.change_settings(|settings| {
+        settings.connections.insert("hue".into(), place.clone());
+    });
+    // The round button not pressed: the bridge's own reason, and nothing kept
+    engine.pair_hue();
+    until(&engine, "press the button first", |view| {
+        !view.pairing_hue
+            && view
+                .toast
+                .as_ref()
+                .is_some_and(|t| t.text.contains("round button"))
+    })
+    .await;
+    assert!(!engine.settings().connections.contains_key("hue.token"));
+    *bridge.button.lock().unwrap() = true;
+    engine.pair_hue();
+    until(&engine, "paired", |view| {
+        view.settings
+            .connections
+            .get("hue.token")
+            .map(String::as_str)
+            == Some(deck_apps::fake::FakeHue::USER)
+    })
+    .await;
+    engine.stop();
+}
+
+fn is_off(engine: &Engine, module: &str) -> bool {
+    !deck_core::modules::is_on(&engine.hub().settings(), module)
+}
+
+#[tokio::test]
 async fn first_run_picks_a_starting_deck_and_says_how_the_first_tap_went() {
     let fake = FakeObs::start().await.unwrap();
     let (folder, shared) = folders();
@@ -1301,6 +1496,18 @@ async fn first_run_picks_a_starting_deck_and_says_how_the_first_tap_went() {
     let settings = engine.hub().settings();
     assert_eq!((settings.profiles.len(), settings.active), (2, 0));
     assert!(engine.pick_starting_deck("sparkles", &found).is_err());
+    // Everyday picked alone: its screenshot and File Explorer keys still work
+    engine.change_settings(|settings| deck_core::deck::toggle_use(settings, "everyday"));
+    assert!(is_off(&engine, "work"));
+    engine.pick_starting_deck("everyday", &found).unwrap();
+    assert!(
+        !is_off(&engine, "work"),
+        "the Everyday deck's keys need Work"
+    );
+    assert!(is_off(&engine, "streaming"));
+    // Then Streaming's deck: Streaming and OBS come back on for its keys
+    engine.pick_starting_deck("streaming", &found).unwrap();
+    assert!(!is_off(&engine, "streaming") && engine.hub().settings().use_obs);
     // A tap on the phone: the PC says it worked, only once OBS did it
     let mut phone = pair(&engine).await;
     let deck = until_phone(&mut phone, |m| m["type"] == "deck").await;

@@ -85,7 +85,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     let slot = desk.editor.as_ref().and_then(|e| e.slot);
     let doing = key.and_then(|key| match slot {
         None => Some(key),
-        Some(slot) => key.slot(slot),
+        Some(slot) => key.job(slot),
     });
     let action = doing.and_then(|key| key.steps().get(step));
     let kind = action.and_then(|action| action_type(&action.id));
@@ -150,6 +150,18 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     };
     fill_comes_up(&mut m, profile, view);
     fill_key(&mut m, key, doing, kind, slot, &settings);
+    // Its shortcut on the PC (plan 9.15): as typed, and what it does or what's wrong
+    m.key_shortcut = key.map(|k| k.shortcut.as_str()).unwrap_or_default().into();
+    let problem = key.and_then(|k| editor::shortcut_problem(profile, k));
+    m.shortcut_wrong = problem.is_some();
+    m.shortcut_said = match (problem, key.map(|k| k.shortcut.as_str())) {
+        (Some(problem), _) => problem,
+        (None, Some(keys)) if !keys.is_empty() => {
+            format!("Press {keys} in any app on this PC to run this key")
+        }
+        _ => "Optional: a shortcut like Ctrl+Alt+1 runs this key from any app on this PC. Needs Ctrl, Alt or Win, or F13 to F24 alone".into(),
+    }
+    .into();
     fill_icons(&mut m, key, desk, shown_group);
     fill_deck_lists(&mut m, &settings);
     fill_editor_counts(&mut m, desk, view, keys.len());
@@ -204,10 +216,17 @@ fn fill_key(
         .map(|module| module.id)
         .unwrap_or_default()
         .into();
-    m.key_label = key.map(|k| k.label.as_str()).unwrap_or_default().into();
+    // A later tap's own name and icon while it's shown (plan 9.14); the key's otherwise
+    let face = match slot.and_then(deck_core::deck::turn_index) {
+        Some(_) => doing,
+        None => key,
+    };
+    m.key_label = face.map(|k| k.label.as_str()).unwrap_or_default().into();
     m.key_color = key.map(|k| k.color.as_str()).unwrap_or_default().into();
-    m.key_icon = key.map(|k| k.icon.as_str()).unwrap_or_default().into();
-    m.key_icon_own = key.is_some_and(|k| deck_core::pictures::id_of(&k.icon).is_some());
+    m.key_icon = face.map(|k| k.icon.as_str()).unwrap_or_default().into();
+    m.key_icon_own = face.is_some_and(|k| deck_core::pictures::id_of(&k.icon).is_some());
+    m.ways = key.map_or(1, |k| k.ways() as i32);
+    m.max_ways = deck_core::deck::MAX_WAYS as i32;
     m.key_action = kind.map(|k| k.label).unwrap_or_default().into();
     m.key_group = kind
         .map(|k| editor::pack_name(k.pack))
@@ -350,6 +369,8 @@ fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
                 .as_deref()
                 .and_then(own_picture)
                 .unwrap_or_default(),
+            own_frames: tile.own_picture.as_deref().map_or(1, |id| own_motion(id).0),
+            own_ms: tile.own_picture.as_deref().map_or(0, |id| own_motion(id).1),
         })
         .collect()
 }
@@ -1158,6 +1179,12 @@ fn connect_key_fields(window: &AppWindow, engine: &Engine) {
         }
     });
     let weak = window.as_weak();
+    window.on_set_shortcut(move |text| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, false, |editor| editor.set_shortcut(&text));
+        }
+    });
+    let weak = window.as_weak();
     window.on_set_color(move |name| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| editor.set_color(&name));
@@ -1234,7 +1261,7 @@ fn connect_key_fields(window: &AppWindow, engine: &Engine) {
         if name == "own-picture" {
             #[cfg(windows)]
             if let Some(file) = rfd::FileDialog::new()
-                .add_filter("Pictures", &["png", "jpg", "jpeg"])
+                .add_filter("Pictures", &["png", "jpg", "jpeg", "gif"])
                 .pick_file()
             {
                 match doing.add_picture(&file) {

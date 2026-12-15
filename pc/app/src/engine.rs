@@ -116,6 +116,11 @@ pub enum ObsChoice {
     },
 }
 
+/// What to tell the person when OBS is open but takes no remote control.
+pub const OBS_REMOTE_OFF: &str = "OBS is open, but its remote control is off. In OBS: Tools › WebSocket Server Settings › tick Enable WebSocket server, then OK.";
+/// OBS Studio's own program names on Windows.
+const OBS_PROGRAMS: [&str; 3] = ["obs64.exe", "obs32.exe", "obs.exe"];
+
 /// How to start.
 pub struct Options {
     /// The app's own folder: the deck, the PC's certificate, the paired phones.
@@ -285,6 +290,8 @@ impl Engine {
         // The deck
         let deck_path = options.folder.join(store::DECK_FILE);
         let mut writable = true;
+        // A copy of the deck as the last version left it, before this one saves anything
+        store::keep_before_update(&deck_path, deck_core::VERSION);
         let (settings, problem) = match store::load(&deck_path) {
             Ok(loaded) => (loaded.settings, loaded.problem),
             Err(LoadError::TooNew) => {
@@ -327,6 +334,8 @@ impl Engine {
         let link = Arc::new(link);
         // Phones that pair without the camera find the PC this way; without it the QR
         // code still works, as it holds the PC's addresses
+        // Web browsers get the deck page on the same port (plan 9.19), drawn with these icons
+        link.serve_web_deck(crate::icons::ICONS);
         let announcer = if options.announce {
             Announcer::start(&options.pc_name, link.port(), link.fingerprint()).ok()
         } else {
@@ -350,6 +359,7 @@ impl Engine {
                     .unwrap_or_default(),
             )),
             log: load_log(&options.folder, settings_days, now()),
+            crash: crate::crash::read(&options.folder),
             link: LinkView {
                 port: link.port(),
                 fingerprint: link.fingerprint().to_string(),
@@ -702,7 +712,7 @@ impl Engine {
         });
     }
 
-    /// Settings › Download: the website's download page, in the browser.
+    /// Settings › Download and Home's update card: the website's download page.
     pub fn open_download(&self) {
         let engine = self.clone();
         tokio::spawn(async move {
@@ -771,15 +781,22 @@ impl Engine {
     async fn check_for_updates(self) {
         let mut stop = self.inner.stop.subscribe();
         let mut asked: Option<std::time::Instant> = None;
+        // Asked again at once when Beta versions is switched
+        let mut asked_beta = None;
         loop {
-            let wanted = self.inner.hub.settings().check_updates;
-            let due = asked.is_none_or(|at| at.elapsed() >= Duration::from_secs(24 * 3600));
+            let (wanted, beta) = {
+                let settings = self.inner.hub.settings();
+                (settings.check_updates, settings.beta_updates)
+            };
+            let due = asked.is_none_or(|at| at.elapsed() >= Duration::from_secs(24 * 3600))
+                || asked_beta != Some(beta);
             if !wanted {
                 if asked.take().is_some() {
                     self.change_view(|view| view.update = None);
                 }
             } else if due {
                 asked = Some(std::time::Instant::now());
+                asked_beta = Some(beta);
                 let laptop = self.inner.laptop.clone();
                 let url = format!("{}/version.json", deck_core::WEBSITE);
                 let answer = tokio::task::spawn_blocking(move || laptop.fetch_text(&url))
@@ -788,8 +805,14 @@ impl Engine {
                     .flatten();
                 let latest = answer
                     .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-                    .and_then(|data| data["version"].as_str().map(str::to_string))
-                    .and_then(|latest| deck_system::startup::newer(deck_core::VERSION, &latest));
+                    .and_then(|data| {
+                        deck_system::startup::offered(
+                            deck_core::VERSION,
+                            data["version"].as_str(),
+                            data["stable"].as_str(),
+                            beta,
+                        )
+                    });
                 self.change_view(|view| view.update = latest);
             }
             tokio::select! {
@@ -1137,6 +1160,46 @@ impl Engine {
         });
     }
 
+    /// Settings › Other apps › Philips Hue › Pair (plan 9.17): asks the bridge for a user
+    /// name, which works only in the 30 seconds after its round button was pressed. The
+    /// name is kept as Hue's token, on this PC only.
+    pub fn pair_hue(&self) {
+        if self.snapshot().pairing_hue {
+            return;
+        }
+        let Some(at) = self.inner.hub.settings().connections.get("hue").cloned() else {
+            self.toast(false, "Type where the Hue Bridge is first");
+            return;
+        };
+        let app = deck_apps::App {
+            token: false,
+            ..*deck_apps::app("hue").expect("Hue is an app")
+        };
+        let at = match deck_apps::Connection::read(&app, &at, "") {
+            Ok(at) => at,
+            Err(problem) => return self.toast(false, problem),
+        };
+        self.change_view(|view| view.pairing_hue = true);
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let said = deck_apps::hue::pair(&at).await;
+            engine.change_view(|view| view.pairing_hue = false);
+            match said {
+                Ok(user) => {
+                    engine.change_settings(|settings| {
+                        settings.connections.insert("hue.token".into(), user);
+                    });
+                    engine.toast(true, "Paired with the Hue Bridge");
+                }
+                // "isn't open": about reaching it, so it's named first
+                Err(problem) if problem.starts_with(|c: char| c.is_lowercase()) => {
+                    engine.toast(false, format!("The Hue Bridge {problem}"));
+                }
+                Err(problem) => engine.toast(false, problem),
+            }
+        });
+    }
+
     /// The Start menu's apps and games, for an app key's list. Read on this PC only.
     pub fn fetch_apps(&self) {
         let engine = self.clone();
@@ -1290,6 +1353,12 @@ impl Engine {
             settings.profiles.len() - 1
         };
         settings.active = at;
+        // The deck picked works as it shows: no key starts out saying Module off
+        let profile = settings.profiles[at].clone();
+        deck_core::modules::switch_on_for(&mut settings, &profile);
+        if template.obs {
+            settings.use_obs = true; // its keys run through OBS
+        }
         let name = settings.profiles[at].name.clone();
         self.save_settings(settings)?;
         self.change_view(|view| view.first_tap = None);
@@ -1539,6 +1608,11 @@ impl Engine {
 
     // The deck and settings
 
+    /// The decks and settings as the app uses them now.
+    pub fn settings(&self) -> Settings {
+        self.inner.hub.settings()
+    }
+
     /// Use and save new settings from the window (the deck editor, Settings).
     /// Change the settings from any thread (a shortcut, a floating window), and save.
     pub fn change_settings(&self, change: impl FnOnce(&mut Settings)) {
@@ -1601,6 +1675,33 @@ impl Engine {
             "Saved {}",
             to.file_name().unwrap_or_default().to_string_lossy()
         ))
+    }
+
+    /// Home › Copy report (plan 10.3): what went wrong last time and "What happened", phone
+    /// names hidden, on the clipboard for the person to send us themselves.
+    pub fn copy_crash_report(&self) {
+        let (crash, log) = {
+            let view = self.inner.view.borrow();
+            (view.crash.clone(), view.log.clone())
+        };
+        let Some(crash) = crash else { return };
+        let report = crate::crash::report(&crash, &log);
+        match self.inner.laptop.copy_text(&report) {
+            Ok(()) => {
+                self.forget_crash();
+                self.toast(
+                    true,
+                    "Report copied. Send it to us: the contact is on the website",
+                );
+            }
+            Err(words) => self.toast(false, words),
+        }
+    }
+
+    /// Home › Not now: the error report is put away for good.
+    pub fn forget_crash(&self) {
+        crate::crash::forget(&self.inner.folder);
+        self.change_view(|view| view.crash = None);
     }
 
     /// Save app logs (plan 6.74): "What happened" with phone names as stand-ins, locked
@@ -1738,16 +1839,45 @@ impl Engine {
     /// The QR code is put away: its ticket stops being renewed (and runs out by itself).
     pub fn hide_pairing(&self) {
         lock(&self.inner.pairing).take();
-        self.change_view(|view| view.pairing = None);
+        self.change_view(|view| {
+            view.pairing = None;
+            view.browser_pairing = None;
+        });
     }
 
     fn new_ticket(&self) -> String {
         let ticket = self.inner.link.new_ticket();
         let addresses = network::home_addresses();
         let link = self.inner.link.pair_link(&ticket, &addresses);
+        // The same ticket opens the deck in a web browser (plan 9.19), at the likeliest address
+        let browser = addresses
+            .first()
+            .map(|address| self.inner.link.web_link(&ticket, address));
         *lock(&self.inner.pairing) = Some((ticket, Instant::now()));
-        self.change_view(|view| view.link.addresses = addresses);
+        self.change_view(|view| {
+            view.link.addresses = addresses;
+            view.browser_pairing = browser;
+        });
         link
+    }
+
+    /// Add a phone › Use a web browser › Copy address (plan 9.19): the address with its
+    /// one-time ticket, to paste on the tablet or computer that will show the deck.
+    pub fn copy_browser_link(&self) {
+        let Some(address) = self.snapshot().browser_pairing else {
+            self.toast(
+                false,
+                "This PC isn't on a home network, so a browser can't reach it.",
+            );
+            return;
+        };
+        match self.inner.laptop.copy_text(&address) {
+            Ok(()) => self.toast(
+                true,
+                "Address copied. Open it in the other device's browser within 5 minutes.",
+            ),
+            Err(problem) => self.toast(false, problem),
+        }
     }
 
     /// The person's answer to "pair this phone?" (matching numbers).
@@ -2232,6 +2362,11 @@ impl Engine {
                     .flatten();
                 hub.set_song(song);
             }
+            // PC slider keys (plan 9.13): Windows' and programs' volumes, read every 2 s,
+            // only while the deck has one, so a change made in Windows shows on the key
+            if ticks.is_multiple_of(2) && !hub.wants_pc_volumes().is_empty() {
+                hub.read_pc_volumes().await;
+            }
             if let Some(switch) = switch {
                 if hub.use_deck(&switch.deck).ok {
                     self.tell(true, switch.words);
@@ -2359,6 +2494,19 @@ impl Engine {
         });
     }
 
+    /// Whether OBS Studio has a window open on this PC (not the stand-in).
+    async fn obs_is_open(&self) -> bool {
+        if matches!(self.inner.choice, ObsChoice::StandIn) {
+            return false;
+        }
+        let laptop = self.inner.laptop.clone();
+        tokio::task::spawn_blocking(move || laptop.running_apps())
+            .await
+            .unwrap_or_default()
+            .iter()
+            .any(|program| OBS_PROGRAMS.contains(&program.to_lowercase().as_str()))
+    }
+
     /// One try at OBS. The error is what to tell the person.
     async fn connect_obs(&self) -> Result<Client, String> {
         let (url, passwords) = match &self.inner.choice {
@@ -2382,7 +2530,7 @@ impl Engine {
                 let found = find::find_on_this_pc(settings_file.as_slice());
                 if let Some(found) = &found {
                     if !found.enabled && port.is_none() {
-                        return Err("Remote control is off in OBS. In OBS: Tools › WebSocket Server Settings › tick Enable WebSocket server.".into());
+                        return Err(OBS_REMOTE_OFF.into());
                     }
                 }
                 let port = port
@@ -2398,7 +2546,12 @@ impl Engine {
                 Ok(client) => return Ok(client),
                 Err(ConnectError::NeedsPassword | ConnectError::WrongPassword) => continue,
                 Err(ConnectError::NotReachable(_)) => {
-                    return Err("OBS is closed. Open OBS and the deck comes back by itself.".into())
+                    // OBS open with its remote control off looks like OBS closed from
+                    // here: on a new PC that is the usual first problem, so say which
+                    if self.obs_is_open().await {
+                        return Err(OBS_REMOTE_OFF.into());
+                    }
+                    return Err("OBS is closed. Open OBS and the deck comes back by itself.".into());
                 }
                 Err(ConnectError::UnsupportedVersion) => {
                     return Err(

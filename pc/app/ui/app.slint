@@ -1157,6 +1157,10 @@ export component AppWindow inherits Window {
     in property <string> pair-where;
     in property <string> pair-warning;
     in-out property <bool> pair-help-open;
+    in property <string> pair-browser-link;
+    in property <image> pair-browser-qr;
+    in-out property <bool> pair-browser-open;
+    callback copy-browser-link();
     in property <string> asking-phone;
     in property <string> asking-code;
     // The Deck screen and its editor
@@ -1364,6 +1368,7 @@ export component AppWindow inherits Window {
     callback library-pick(string);
     callback library-close();
     callback set-label(string);
+    callback set-shortcut(string);
     callback set-color(string);
     callback set-icon(string);
     callback icon-group(string);
@@ -1441,8 +1446,13 @@ export component AppWindow inherits Window {
     callback set-alert-obs(bool);
     callback set-start-windows(bool);
     callback set-check-updates(bool);
+    callback set-beta-updates(bool);
     callback check-apps();
+    callback pair-hue();
     callback open-download();
+    // Home's error report (plan 10.3)
+    callback copy-error-report();
+    callback forget-error-report();
     callback set-log-keep(string);
     callback set-alert-clips(bool);
     callback set-mic-light(string);
@@ -1804,6 +1814,10 @@ export component AppWindow inherits Window {
                 fix(what) => { root.fix(what); }
                 use-deck(name) => { root.use-deck(name); }
                 manage-phones => { root.page = "phones"; }
+                download => { root.open-download(); }
+                whats-new => { root.open-site("new"); }
+                copy-error-report => { root.copy-error-report(); }
+                forget-error-report => { root.forget-error-report(); }
                 add-phone => {
                     root.page = "phones";
                     root.add-phone();
@@ -1919,6 +1933,7 @@ export component AppWindow inherits Window {
                 save-key => { root.save-key(); }
                 cancel-key => { root.cancel-key(); }
                 set-label(text) => { root.set-label(text); }
+                set-shortcut(text) => { root.set-shortcut(text); }
                 set-color(name) => { root.set-color(name); }
                 set-icon(name) => { root.set-icon(name); }
                 icon-group(group) => { root.icon-group(group); }
@@ -1989,6 +2004,10 @@ export component AppWindow inherits Window {
                 where: root.pair-where;
                 warning: root.pair-warning;
                 help-open <=> root.pair-help-open;
+                browser-link: root.pair-browser-link;
+                browser-qr: root.pair-browser-qr;
+                browser-open <=> root.pair-browser-open;
+                copy-browser-link => { root.copy-browser-link(); }
                 add-phone => { root.add-phone(); }
                 close-pairing => { root.close-pairing(); }
                 rename(id, name) => { return root.rename-phone(id, name); }
@@ -2022,6 +2041,7 @@ export component AppWindow inherits Window {
                 set-chat(where, text) => { root.set-chat(where, text); }
                 set-connection(name, text) => { root.set-connection(name, text); }
                 check-apps => { root.check-apps(); }
+                pair-hue => { root.pair-hue(); }
                 use-obs(on) => { root.use-obs(on); }
                 look-for-obs => { root.look-for-obs(); }
                 set-password(text) => { root.set-password(text); }
@@ -2031,6 +2051,7 @@ export component AppWindow inherits Window {
                 set-alert-obs(on) => { root.set-alert-obs(on); }
                 set-start-windows(on) => { root.set-start-windows(on); }
                 set-check-updates(on) => { root.set-check-updates(on); }
+                set-beta-updates(on) => { root.set-beta-updates(on); }
                 open-download => { root.open-download(); }
                 set-log-keep(words) => { root.set-log-keep(words); }
                 set-alert-clips(on) => { root.set-alert-clips(on); }

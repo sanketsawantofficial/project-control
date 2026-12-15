@@ -1,6 +1,6 @@
 //! The real PC link with nothing behind it, for the phone app's tests
 //! (phone/shared, jvmTest): it prints one line of JSON (port, fingerprint, a pairing
-//! ticket), sends a small deck to each phone that signs in, answers "panic" with an ack,
+//! ticket, and a web address with a second ticket for a browser), sends a small deck to each phone that signs in, answers "panic" with an ack,
 //! and stops when its standard input closes.
 //!
 //!     cargo run -q -p deck-link --example stand_in_pc
@@ -21,9 +21,15 @@ async fn main() {
     )
     .await
     .expect("the link");
+    link.serve_web_deck(&[("scene", "<svg viewBox='0 0 24 24'></svg>")]);
     println!(
         "{}",
-        json!({"port": link.port(), "fingerprint": link.fingerprint(), "ticket": link.new_ticket()})
+        json!({
+            "port": link.port(),
+            "fingerprint": link.fingerprint(),
+            "ticket": link.new_ticket(),
+            "web": link.web_link(&link.new_ticket(), "127.0.0.1"),
+        })
     );
     // Stop when the test closes our input
     let (done, mut stopped) = tokio::sync::oneshot::channel::<()>();
@@ -42,6 +48,10 @@ async fn main() {
                          "needsObs": true, "hold": false, "scene": "Gameplay"}]}],
                     "bar": [], "panic": true, "usesObs": true,
                 })),
+                Some(LinkEvent::Message { phone, message }) if message["type"] == "press" => {
+                    link.send(&phone, &json!({"type": "ack", "id": message["id"], "ok": true,
+                        "toast": format!("Pressed {}", message["key"].as_str().unwrap_or("?"))}))
+                }
                 Some(LinkEvent::Message { phone, message }) if message["type"] == "panic" => {
                     link.send(&phone, &json!({"type": "ack", "id": message["id"], "ok": true}))
                 }

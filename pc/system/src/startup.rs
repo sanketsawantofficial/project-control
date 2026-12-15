@@ -11,17 +11,56 @@ pub fn run_line(program: &str) -> String {
     format!("\"{program}\" --tray")
 }
 
-/// The newer of two versions like "0.58.0", or None when `latest` isn't newer.
+/// The website's version when it is newer than this app's, or None. Versions are
+/// Semantic Versioning (docs/versions.md): "0.58.0", or a test version before its
+/// release, "1.0.0-beta.2", which comes after 1.0.0-beta.1 and before 1.0.0.
 pub fn newer(current: &str, latest: &str) -> Option<String> {
-    let parts = |text: &str| -> Option<Vec<u32>> {
-        text.trim()
-            .trim_start_matches('v')
-            .split('.')
-            .map(|part| part.parse().ok())
-            .collect()
-    };
-    let (now, then) = (parts(current)?, parts(latest)?);
+    let (now, then) = (order(current)?, order(latest)?);
     (then > now).then(|| latest.trim().trim_start_matches('v').to_string())
+}
+
+/// The version to offer (plan 10.1): the newest of all when beta versions are wanted, else
+/// the newest stable one (no dash). `newest` and `stable` are the website's two answers;
+/// a website that names no stable version offers `newest` only when it has no dash.
+pub fn offered(
+    current: &str,
+    newest: Option<&str>,
+    stable: Option<&str>,
+    beta: bool,
+) -> Option<String> {
+    let pick = if beta {
+        newest
+    } else {
+        stable.or(newest.filter(|version| !version.contains('-')))
+    };
+    newer(current, pick?)
+}
+
+/// A version as numbers that sort the way versions do: major, minor, patch, then the
+/// test version's place (alpha, beta, rc, then the release last).
+fn order(text: &str) -> Option<[u32; 4]> {
+    let text = text.trim().trim_start_matches('v');
+    let (core, test) = text.split_once('-').unwrap_or((text, ""));
+    let parts: Vec<u32> = core
+        .split('.')
+        .map(|part| part.parse().ok())
+        .collect::<Option<_>>()?;
+    let [major, minor, patch] = parts[..] else {
+        return None;
+    };
+    let place = if test.is_empty() {
+        1000
+    } else {
+        let (stage, step) = test.split_once('.')?;
+        let step: u32 = step.parse().ok().filter(|step| (1..100).contains(step))?;
+        step + match stage {
+            "alpha" => 0,
+            "beta" => 100,
+            "rc" => 200,
+            _ => return None,
+        }
+    };
+    Some([major, minor, patch, place])
 }
 
 /// Windows' network kinds, one a line ("Public", "Private", "DomainAuthenticated"), as
@@ -135,6 +174,34 @@ mod tests {
     }
 
     #[test]
+    fn a_beta_is_offered_only_to_who_wants_betas() {
+        let (beta, stable) = (Some("1.0.1-beta.2"), Some("1.0.0"));
+        // Everyone on an older stable version gets the stable one
+        assert_eq!(
+            offered("0.76.0", beta, stable, false).as_deref(),
+            Some("1.0.0")
+        );
+        assert_eq!(offered("1.0.0", beta, stable, false), None);
+        // Testers get the beta
+        assert_eq!(
+            offered("1.0.0", beta, stable, true).as_deref(),
+            Some("1.0.1-beta.2")
+        );
+        // No stable version yet: betas only for testers
+        assert_eq!(offered("0.76.0", Some("1.0.0-beta.1"), None, false), None);
+        assert_eq!(
+            offered("0.76.0", Some("1.0.0-beta.1"), None, true).as_deref(),
+            Some("1.0.0-beta.1")
+        );
+        // A website that only names its newest version, when it is a release
+        assert_eq!(
+            offered("0.76.0", Some("0.77.0"), None, false).as_deref(),
+            Some("0.77.0")
+        );
+        assert_eq!(offered("0.76.0", None, None, true), None);
+    }
+
+    #[test]
     fn only_a_newer_version_counts() {
         assert_eq!(newer("0.58.0", "0.59.0").as_deref(), Some("0.59.0"));
         assert_eq!(newer("0.58.0", "0.58.1").as_deref(), Some("0.58.1"));
@@ -142,6 +209,23 @@ mod tests {
         assert_eq!(newer("0.58.0", "0.58.0"), None);
         assert_eq!(newer("0.58.0", "0.9.0"), None);
         assert_eq!(newer("0.58.0", "<html>"), None);
+        // Test versions before a release (docs/versions.md)
+        assert_eq!(
+            newer("0.76.0", "1.0.0-beta.1").as_deref(),
+            Some("1.0.0-beta.1")
+        );
+        assert_eq!(
+            newer("1.0.0-beta.1", "1.0.0-beta.2").as_deref(),
+            Some("1.0.0-beta.2")
+        );
+        assert_eq!(
+            newer("1.0.0-beta.9", "1.0.0-rc.1").as_deref(),
+            Some("1.0.0-rc.1")
+        );
+        assert_eq!(newer("1.0.0-rc.1", "1.0.0").as_deref(), Some("1.0.0"));
+        assert_eq!(newer("1.0.0", "1.0.0-beta.3"), None);
+        assert_eq!(newer("1.0.0-beta.2", "1.0.0-beta.2"), None);
+        assert_eq!(newer("1.0.0", "1.0.0-preview.1"), None);
         assert_eq!(
             run_line(r"C:\Apps\deck.exe"),
             "\"C:\\Apps\\deck.exe\" --tray"

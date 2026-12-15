@@ -30,10 +30,29 @@ pub fn parse(keys: &str) -> Result<Combo, String> {
         }
     }
     let key = key.ok_or_else(|| format!("{keys} has no key"))?;
-    if modifiers & (CTRL | ALT | WIN) == 0 {
+    // F13 to F24 are on no typing keyboard: macro pads send them, so they may stand alone
+    if modifiers & (CTRL | ALT | WIN) == 0 && !(F13..=F24).contains(&key) {
         return Err(format!("{keys} needs Ctrl, Alt or Win"));
     }
     Ok(Combo { modifiers, key })
+}
+
+const F13: u32 = 0x7C;
+const F24: u32 = 0x87;
+
+/// A shortcut written the one way the app shows it: "ctrl + alt + p" is "Ctrl+Alt+P".
+pub fn name(keys: &str) -> Result<String, String> {
+    let combo = parse(keys)?;
+    let mut parts: Vec<String> = [(CTRL, "Ctrl"), (ALT, "Alt"), (SHIFT, "Shift"), (WIN, "Win")]
+        .iter()
+        .filter(|(bit, _)| combo.modifiers & bit != 0)
+        .map(|(_, word)| word.to_string())
+        .collect();
+    parts.push(match combo.key {
+        0x70..=0x87 => format!("F{}", combo.key - 0x6F),
+        key => char::from_u32(key).map(String::from).unwrap_or_default(),
+    });
+    Ok(parts.join("+"))
 }
 
 /// A letter, a digit or F1 to F24, as Windows numbers them.
@@ -71,6 +90,19 @@ mod tests {
         assert_eq!(parse("Alt+F9").unwrap().key, 0x78);
         assert_eq!(parse("Ctrl+Shift+1").unwrap().key, '1' as u32);
         assert!(parse("Ctrl+F25").is_err());
+    }
+
+    #[test]
+    fn a_shortcut_is_written_one_way() {
+        assert_eq!(name("ctrl + alt + p").unwrap(), "Ctrl+Alt+P");
+        assert_eq!(name("shift+win+ctrl+1").unwrap(), "Ctrl+Shift+Win+1");
+        assert_eq!(name("alt+f9").unwrap(), "Alt+F9");
+        assert_eq!(
+            name("F13").unwrap(),
+            "F13",
+            "a macro pad's key stands alone"
+        );
+        assert!(name("F12").is_err(), "F12 is on every keyboard");
     }
 
     #[test]

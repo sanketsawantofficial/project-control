@@ -1,6 +1,7 @@
 //! The PC app without its window: everything the window shows and does, so all of it
 //! is tested on any computer (`tests/engine.rs`). `main.rs` puts the Slint window on it.
 
+pub mod crash;
 pub mod editor;
 pub mod engine;
 pub mod floats;
@@ -15,6 +16,7 @@ pub use deck_core::looks;
 pub mod mic_light;
 pub mod mini_deck;
 pub mod network;
+pub mod one_copy;
 pub mod palette;
 pub mod panel;
 pub mod place;

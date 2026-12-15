@@ -83,6 +83,55 @@ impl ServerCertVerifier for Pinned {
     }
 }
 
+/// TLS to the PC at `address`, trusting only the certificate `fingerprint`.
+async fn tls_to(
+    address: SocketAddr,
+    fingerprint: &str,
+    tls12_only: bool,
+) -> Result<TlsStream<TcpStream>, String> {
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let versions: &[&rustls::SupportedProtocolVersion] = if tls12_only {
+        &[&rustls::version::TLS12]
+    } else {
+        &[&rustls::version::TLS13, &rustls::version::TLS12]
+    };
+    let config = rustls::ClientConfig::builder_with_provider(provider.clone())
+        .with_protocol_versions(versions)
+        .map_err(|e| e.to_string())?
+        .dangerous()
+        .with_custom_certificate_verifier(Arc::new(Pinned {
+            fingerprint: fingerprint.to_string(),
+            provider,
+        }))
+        .with_no_client_auth();
+    let tcp = TcpStream::connect(address)
+        .await
+        .map_err(|e| e.to_string())?;
+    let name = ServerName::try_from("deck.local").map_err(|e| e.to_string())?;
+    TlsConnector::from(Arc::new(config))
+        .connect(name, tcp)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// What a web browser gets for one plain request (plan 9.19), as `GET <path>`: the
+/// whole answer, head and body, as text.
+pub async fn fetch_page(
+    address: SocketAddr,
+    fingerprint: &str,
+    path: &str,
+) -> Result<String, String> {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut tls = tls_to(address, fingerprint, false).await?;
+    let request = format!("GET {path} HTTP/1.1\r\nHost: deck.local\r\nAccept: text/html\r\n\r\n");
+    tls.write_all(request.as_bytes())
+        .await
+        .map_err(|e| e.to_string())?;
+    let mut answer = Vec::new();
+    let _ = tokio::time::timeout(Duration::from_secs(5), tls.read_to_end(&mut answer)).await;
+    Ok(String::from_utf8_lossy(&answer).into_owned())
+}
+
 /// One connection from a stand-in phone.
 pub struct StandInPhone {
     socket: WebSocketStream<TlsStream<TcpStream>>,
@@ -100,29 +149,7 @@ impl StandInPhone {
         fingerprint: &str,
         tls12_only: bool,
     ) -> Result<StandInPhone, String> {
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
-        let versions: &[&rustls::SupportedProtocolVersion] = if tls12_only {
-            &[&rustls::version::TLS12]
-        } else {
-            &[&rustls::version::TLS13, &rustls::version::TLS12]
-        };
-        let config = rustls::ClientConfig::builder_with_provider(provider.clone())
-            .with_protocol_versions(versions)
-            .map_err(|e| e.to_string())?
-            .dangerous()
-            .with_custom_certificate_verifier(Arc::new(Pinned {
-                fingerprint: fingerprint.to_string(),
-                provider,
-            }))
-            .with_no_client_auth();
-        let tcp = TcpStream::connect(address)
-            .await
-            .map_err(|e| e.to_string())?;
-        let name = ServerName::try_from("deck.local").map_err(|e| e.to_string())?;
-        let tls = TlsConnector::from(Arc::new(config))
-            .connect(name, tcp)
-            .await
-            .map_err(|e| e.to_string())?;
+        let tls = tls_to(address, fingerprint, tls12_only).await?;
         let (socket, _) = tokio_tungstenite::client_async("wss://deck.local/", tls)
             .await
             .map_err(|e| e.to_string())?;

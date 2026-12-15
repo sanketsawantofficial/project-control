@@ -295,6 +295,7 @@ export component KeyEditor inherits Card {
     // The icon grid is open
     property <bool> picking-icon;
     callback set-label(string);
+    callback set-shortcut(string);
     callback set-color(string);
     callback set-icon(string);
     callback icon-group(string);
@@ -362,6 +363,29 @@ export component KeyEditor inherits Card {
             text: root.model.key-label;
             label: "Name on the key";
             edited(text) => { root.set-label(text); }
+        }
+    }
+    // A shortcut on the PC (plan 9.15): Windows tells the app only when it's pressed
+    if !root.model.key-folder: VerticalLayout {
+        // The box shows the key's shortcut when another key is picked, as the name does
+        property <string> for-key: root.model.key-id;
+        changed for-key => {
+            shortcut-field.text = root.model.key-shortcut;
+        }
+        spacing: Theme.space-2;
+        LabelStrong {
+            text: "Shortcut on this PC";
+        }
+        shortcut-field := TextField {
+            text: root.model.key-shortcut;
+            label: "Shortcut on this PC";
+            placeholder-text: "Ctrl+Alt+1";
+            error: root.model.shortcut-wrong;
+            edited(text) => { root.set-shortcut(text); }
+        }
+        Caption {
+            text: root.model.shortcut-said;
+            wrap: word-wrap;
         }
     }
     VerticalLayout {
@@ -442,7 +466,7 @@ export component KeyEditor inherits Card {
                 current-value: root.model.icon-group;
                 selected(group) => { root.icon-group(group); }
             }
-            // A PNG or JPEG of your own, made key-sized and kept by the app
+            // A PNG, JPEG or GIF of your own, made key-sized and kept by the app
             Button {
                 compact: true;
                 kind: "secondary";
@@ -516,6 +540,40 @@ export component KeyEditor inherits Card {
             wrap: word-wrap;
         }
     }
+    // Taps that take turns (plan 9.14): each tap runs the next job, then the first again
+    if !root.model.key-folder && root.model.can-long-press: VerticalLayout {
+        property <bool> new-turn: root.model.slot == "turn_" + (root.model.ways + 1);
+        spacing: Theme.space-2;
+        LabelStrong {
+            text: "Each tap";
+        }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            for way in (root.model.ways > 1 || new-turn ? root.model.ways : 0): Button {
+                compact: true;
+                kind: (way == 0 ? root.model.slot == "" : root.model.slot == "turn_" + (way + 1)) ? "primary" : "secondary";
+                text: "Tap " + (way + 1);
+                clicked => { root.pick-slot(way == 0 ? "" : "turn_" + (way + 1)); }
+            }
+            if new-turn: Button {
+                compact: true;
+                kind: "primary";
+                text: "Tap " + (root.model.ways + 1);
+                clicked => { root.pick-slot("turn_" + (root.model.ways + 1)); }
+            }
+            if root.model.ways < root.model.max-ways && !new-turn: Button {
+                compact: true;
+                kind: "secondary";
+                text: root.model.ways == 1 ? "Add a second tap" : "Add tap " + (root.model.ways + 1);
+                clicked => { root.pick-slot("turn_" + (root.model.ways + 1)); }
+            }
+        }
+        Caption {
+            text: root.model.ways > 1 ? "Each tap runs the next one, then tap 1 again. The phone shows what the next tap does." : "A key can do something else on each tap, like scene one, scene two, then back to the first. Up to " + root.model.max-ways + " taps.";
+            wrap: word-wrap;
+        }
+    }
     if !root.model.key-folder: VerticalLayout {
         spacing: Theme.space-2;
         HorizontalLayout {
@@ -526,7 +584,7 @@ export component KeyEditor inherits Card {
                 horizontal-stretch: 1;
             }
             if root.model.slot != "" && !root.model.slot-empty: LinkButton {
-                text: root.model.slot == "long_press" ? "No long press" : root.model.slot == "shift" ? "Nothing on Shift" : "No second tap";
+                text: root.model.slot == "long_press" ? "No long press" : root.model.slot == "shift" ? "Nothing on Shift" : root.model.slot == "double_tap" ? "No second tap" : "Remove this tap";
                 clicked => { root.clear-slot(); }
             }
             if !root.model.slot-empty: LinkButton {

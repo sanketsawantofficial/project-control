@@ -558,3 +558,70 @@ async fn paired_phones_are_remembered_across_restarts() {
     );
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+// The deck in a web browser (plan 9.19)
+
+#[tokio::test]
+async fn a_browser_gets_the_deck_page_on_the_same_port_and_nothing_else() {
+    use deck_link::phone::fetch_page;
+    let (link, _events) = link().await;
+    let at = local_address(link.port());
+    // Until the app gives its icons, there is no page
+    let answer = fetch_page(at, link.fingerprint(), "/").await.unwrap();
+    assert!(answer.starts_with("HTTP/1.1 404"), "{answer}");
+    link.serve_web_deck(&[("mic", "M12 3L12 14")]);
+    let answer = fetch_page(at, link.fingerprint(), "/").await.unwrap();
+    assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+    assert!(answer.contains("Content-Security-Policy: default-src 'none'"));
+    assert!(answer.contains("connect-src 'self'"));
+    assert!(
+        answer.contains(r#""mic":"M12 3L12 14""#),
+        "the icons are in it"
+    );
+    assert!(
+        !answer.contains(link.fingerprint()),
+        "the page holds nothing of this PC"
+    );
+    for path in ["/phones.json", "/../panel.key", "/favicon.ico"] {
+        let answer = fetch_page(at, link.fingerprint(), path).await.unwrap();
+        assert!(answer.starts_with("HTTP/1.1 404"), "{path}: {answer}");
+    }
+    // The phone app's link still works on the same port, after a page was served
+    let phone = phone(&link).await;
+    assert_eq!(phone.hello["type"], "hello");
+}
+
+#[tokio::test]
+async fn the_browser_address_carries_a_ticket_that_pairs_like_a_qr_code() {
+    let (link, _events) = link().await;
+    let ticket = link.new_ticket();
+    let address = link.web_link(&ticket, "192.168.1.20");
+    let (start, fragment) = address.split_once('#').unwrap();
+    assert_eq!(start, format!("https://192.168.1.20:{}/", link.port()));
+    for part in [
+        format!("t={ticket}"),
+        format!("f={}", link.fingerprint()),
+        "n=Streaming%20PC".to_string(),
+    ] {
+        assert!(
+            fragment.split('&').any(|p| p == part),
+            "{part} in {fragment}"
+        );
+    }
+    // The page pairs with that ticket, then signs in as the page does: the challenge
+    // and the fingerprint from the address, signed with the secret it got
+    let mut browser = phone(&link).await;
+    let answer = browser
+        .pair_with_ticket(&ticket, "Browser on iPad")
+        .await
+        .unwrap();
+    assert_eq!(answer["type"], "paired", "{answer}");
+    assert_eq!(answer["name"], "Browser on iPad");
+    let (id, secret) = (
+        answer["phone"].as_str().unwrap().to_string(),
+        answer["secret"].as_str().unwrap().to_string(),
+    );
+    let mut again = phone(&link).await;
+    let welcome = again.sign_in(&id, &secret).await.unwrap();
+    assert_eq!(welcome["type"], "welcome", "{welcome}");
+}

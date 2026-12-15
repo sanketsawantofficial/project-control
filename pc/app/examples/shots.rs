@@ -309,6 +309,16 @@ fn main() {
     camera.shoot("deck-favourites", &engine.snapshot(), 1280, 800);
     camera.window.set_page("home".into());
 
+    // A newer version is out (plan 10.2): Home's card, never while live
+    let mut newer = engine.snapshot();
+    newer.update = Some("1.0.0-beta.2".into());
+    camera.shoot("home-update", &newer, 1280, 800);
+
+    // Something went wrong last time (plan 10.3): the report to copy, never while live
+    let mut crashed = engine.snapshot();
+    crashed.crash = Some("What: example".into());
+    camera.shoot("home-crash", &crashed, 1280, 800);
+
     // Live, with OBS's figures
     fake.set_muted("Mic/Aux", false);
     fake.set_replay_buffer(true);
@@ -478,6 +488,18 @@ fn main() {
     public.link.public_network = true;
     camera.window.set_pair_help_open(true);
     camera.shoot("phones-pair-public", &public, 1280, 900);
+    camera.window.set_pair_help_open(false);
+    // The deck in a web browser: its own code and address (plan 9.19)
+    camera.window.set_pair_browser_open(true);
+    // A PC on a home Wi-Fi, as a person's would be (the address is made up)
+    let mut browser = engine.snapshot();
+    browser.link.addresses = vec!["192.168.1.20".into()];
+    browser.browser_pairing = Some(format!(
+        "https://192.168.1.20:{}/#t=shot&f={}&n=Riya%27s%20PC",
+        browser.link.port, browser.link.fingerprint
+    ));
+    camera.shoot("phones-pair-browser", &browser, 1280, 900);
+    camera.window.set_pair_browser_open(false);
     let view = engine.snapshot();
     let (address, fingerprint) = (local_address(view.link.port), view.link.fingerprint.clone());
     let asking = runtime.spawn(async move {

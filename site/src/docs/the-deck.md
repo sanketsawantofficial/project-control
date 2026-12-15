@@ -39,7 +39,7 @@ The plan is kept on the PC, so every phone shows the same part. Make or change i
 
 ## Your own words on a key
 
-Under **Timers and counters** in Edit deck: a **Words on a key** key shows words you name, like *Guest* or *Round*. A **Set words** key (or a step in a routine or a key with several steps) puts words on every key with that name: "Guest: Riya", "Round 3", "Back at {time}". Empty words clear it. The words stay until the app closes.
+Under **Timers and counters** in Edit deck: a **Words on a key** key shows words you name, like *Guest* or *Round*. A **Set words** key (or a step in a routine or a key with several steps) puts words on every key with that name: "Guest: Riya", "Round 3", "Back at {time}". Empty words clear it. The words stay until the app closes. An **Add to a value** key counts instead: each press adds 1 (or the number you give, like -1) to the value with that name, so a *Round* key goes 1, 2, 3. In a key with several steps, an **Only if a value…** step lets the steps after it run only when a value is, is not, is more than or is less than something, like *Round is more than 2*.
 
 ## Preview
 

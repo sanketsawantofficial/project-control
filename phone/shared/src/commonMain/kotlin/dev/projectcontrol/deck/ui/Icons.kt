@@ -6,6 +6,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -200,12 +205,7 @@ fun MeAvatar(deck: dev.projectcontrol.deck.model.Deck, size: Dp) {
     val picture = deck.mePicture.takeIf { it.isNotEmpty() }?.let { KeyPictures.of(it) }
     val circle = androidx.compose.foundation.shape.CircleShape
     if (picture != null) {
-        androidx.compose.foundation.Image(
-            picture,
-            contentDescription = null,
-            modifier = Modifier.size(size).clip(circle),
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-        )
+        PictureView(picture, Modifier.size(size).clip(circle), crop = true)
         return
     }
     val initial = deck.meName.trim().firstOrNull()?.uppercase() ?: return
@@ -231,12 +231,7 @@ fun Icon(name: String, color: Color, size: Dp = 22.dp, modifier: Modifier = Modi
     // A key's own picture, once the PC has sent it
     val picture = KeyPictures.of(name)
     if (picture != null) {
-        androidx.compose.foundation.Image(
-            picture,
-            contentDescription = null,
-            modifier = modifier.size(size + 6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)),
-            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-        )
+        PictureView(picture, modifier.size(size + 6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp)))
         return
     }
     val path = remember(name) { PathParser().parsePathString(iconPath(name)).toPath() }
@@ -247,5 +242,38 @@ fun Icon(name: String, color: Color, size: Dp = 22.dp, modifier: Modifier = Modi
             // Record is a filled dot in its ring (plan 5.21), as every recorder shows it
             if (name == "record") drawCircle(color, radius = 3.9f, center = androidx.compose.ui.geometry.Offset(12f, 12f))
         }
+    }
+}
+
+/**
+ * A key's own picture, fitted (or filling, [crop]) and centred. A GIF plays its frames in
+ * turn while it's on screen (plan 9.16). Decoration only.
+ */
+@Composable
+fun PictureView(picture: KeyPicture, modifier: Modifier, crop: Boolean = false) {
+    var elapsed by remember(picture) { mutableLongStateOf(0L) }
+    if (picture.frames > 1) {
+        LaunchedEffect(picture) {
+            val start = withFrameMillis { it }
+            while (true) {
+                kotlinx.coroutines.delay(picture.ms.toLong())
+                elapsed = withFrameMillis { it } - start
+            }
+        }
+    }
+    val frame = picture.frameAt(elapsed)
+    Canvas(modifier) {
+        val sw = picture.strip.width.toFloat()
+        val sh = picture.frameHeight.toFloat()
+        val scale = if (crop) maxOf(size.width / sw, size.height / sh) else minOf(size.width / sw, size.height / sh)
+        val w = sw * scale
+        val h = sh * scale
+        drawImage(
+            picture.strip,
+            srcOffset = androidx.compose.ui.unit.IntOffset(0, frame * picture.frameHeight),
+            srcSize = androidx.compose.ui.unit.IntSize(picture.strip.width, picture.frameHeight),
+            dstOffset = androidx.compose.ui.unit.IntOffset(((size.width - w) / 2).toInt(), ((size.height - h) / 2).toInt()),
+            dstSize = androidx.compose.ui.unit.IntSize(w.toInt(), h.toInt()),
+        )
     }
 }

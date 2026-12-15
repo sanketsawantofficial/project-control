@@ -115,6 +115,9 @@ pub struct Runner {
     /// How long an app key waits for its window, and the bell Panic rings to stop it.
     window_wait: Mutex<Duration>,
     stop_waiting: Notify,
+    /// Values by name (plan 6.51 and 9.18), in lowercase: what Set words and Add to a
+    /// value keys gave them. Kept in memory: a restart starts them empty.
+    values: Mutex<std::collections::BTreeMap<String, String>>,
 }
 
 /// One app's check (plan 9.8): passed when every step did, and its steps in words.
@@ -165,7 +168,103 @@ impl Runner {
             sent: Mutex::new(None),
             window_wait: Mutex::new(WINDOW_WAIT),
             stop_waiting: Notify::new(),
+            values: Mutex::new(Default::default()),
         }
+    }
+
+    /// Every value with a name now (plan 9.18), by its name in lowercase.
+    pub fn values(&self) -> std::collections::BTreeMap<String, String> {
+        lock(&self.values).clone()
+    }
+
+    /// A Set words step: these words become the value of this name; empty words
+    /// clear it. Run as the step comes, so a later Only if a value step sees it.
+    fn set_value(&self, action: &Action) -> Outcome {
+        let key = value_name(action);
+        let name = action.field("name").unwrap_or_default().trim();
+        if key.is_empty() {
+            return Outcome::failed("Give the value a name first");
+        }
+        let text = fill_in(
+            action.field("text").unwrap_or_default(),
+            chrono::Local::now(),
+        );
+        let text: String = text.trim().chars().take(crate::hub::MOST_WORDS).collect();
+        let mut values = lock(&self.values);
+        if text.is_empty() {
+            values.remove(&key);
+            Outcome::done(format!("{name} cleared"))
+        } else {
+            values.insert(key, text.clone());
+            Outcome::done(format!("{name}: {text}"))
+        }
+    }
+
+    /// An Add to a value step: the value goes up by the amount (down when it's below
+    /// 0). A value not set yet counts as 0; one that holds words, not a number, stays.
+    fn add_to_value(&self, action: &Action) -> Outcome {
+        let key = value_name(action);
+        let name = action.field("name").unwrap_or_default().trim();
+        if key.is_empty() {
+            return Outcome::failed("Give the value a name first");
+        }
+        let by = action.field("by").unwrap_or_default().trim();
+        let by = if by.is_empty() {
+            Ok(1.0)
+        } else {
+            by.parse::<f64>()
+        };
+        let Some(by) = by.ok().filter(|by| by.is_finite()) else {
+            return Outcome::failed("Add a number, like 1 or -1");
+        };
+        let mut values = lock(&self.values);
+        let now = values.get(&key).map(String::as_str).unwrap_or("0");
+        let Some(now) = number_of(now) else {
+            return Outcome::failed(format!("{name} is \"{now}\", not a number"));
+        };
+        let total = plain_number(now + by);
+        values.insert(key, total.clone());
+        Outcome::done(format!("{name}: {total}"))
+    }
+
+    /// An Only if a value step: whether the steps after it go on.
+    fn value_holds(&self, step: &Action) -> Result<(), String> {
+        let key = value_name(step);
+        let name = step.field("name").unwrap_or_default().trim();
+        let compare = step.field("compare").unwrap_or("is");
+        let to = step.field("to").unwrap_or_default().trim();
+        let values = lock(&self.values);
+        let now = values.get(&key).map(String::as_str).unwrap_or_default();
+        let shown = if now.is_empty() { "not set" } else { now };
+        let holds = match compare {
+            "is" => now.to_lowercase() == to.to_lowercase(),
+            "is not" => now.to_lowercase() != to.to_lowercase(),
+            more_or_less => {
+                let (Some(now), Some(to)) = (
+                    number_of(if now.is_empty() { "0" } else { now }),
+                    number_of(to),
+                ) else {
+                    return Err(format!("{name} is {shown}, not a number"));
+                };
+                if more_or_less == "is more than" {
+                    now > to
+                } else {
+                    now < to
+                }
+            }
+        };
+        if holds {
+            return Ok(());
+        }
+        let to = if to.is_empty() { "empty" } else { to };
+        Err(match compare {
+            "is not" => format!("{name} is {shown}"),
+            "is" => format!("{name} is {shown}, not {to}"),
+            more_or_less => format!(
+                "{name} is {shown}, not {} {to}",
+                more_or_less.trim_start_matches("is ")
+            ),
+        })
     }
 
     /// OBS connected (or, with `None`, went away). Panic's Undo stays: it names scenes
@@ -305,6 +404,14 @@ impl Runner {
                     index += 1;
                     continue;
                 }
+                if step.id == "value.if" {
+                    on_step(number, total, 0.0);
+                    if let Err(why) = self.value_holds(step) {
+                        return Outcome::done(format!("{name}: stopped at step {number}, {why}"));
+                    }
+                    index += 1;
+                    continue;
+                }
                 let wait = if step.id == "wait" {
                     step.field("seconds")
                         .and_then(|s| s.parse::<f64>().ok())
@@ -416,6 +523,7 @@ impl Runner {
                 "vmix" => check::vmix(&at, safe.as_deref()).await,
                 "streamlabs" => check::streamlabs(&at, safe.as_deref()).await,
                 "elgato" => check::elgato(&at).await,
+                "hue" => check::hue(&at).await,
                 _ => check::homeassistant(&at).await,
             };
             checks.push(AppCheck::from(app.name, steps));
@@ -588,6 +696,18 @@ impl Runner {
             }
             "homeassistant.service" => {
                 deck_apps::homeassistant::run(&at, &field("service"), &field("entity")).await
+            }
+            hue if hue.starts_with("hue.") => {
+                use deck_apps::hue::Job;
+                let job = match hue {
+                    "hue.on" => Job::On,
+                    "hue.off" => Job::Off,
+                    "hue.brighter" => Job::Brighter,
+                    "hue.dimmer" => Job::Dimmer,
+                    "hue.scene" => Job::Scene(field("scene")),
+                    _ => Job::Toggle,
+                };
+                deck_apps::hue::run(&at, &job, &field("room")).await
             }
             id => {
                 use deck_apps::streamlabs::Job;
@@ -1074,7 +1194,14 @@ impl Runner {
                     _ => format!("{named} at {now:+.0} dB"),
                 }))
             }
-            "app.volume.up" | "app.volume.down" | "app.mute.toggle" => {
+            "pc.volume.slider" => {
+                Ok(match laptop.windows_volume("mute").map_err(Fail::Laptop)? {
+                    None => Outcome::failed("No speakers on this PC"),
+                    Some((_, true)) => Outcome::done("PC muted"),
+                    Some((level, false)) => Outcome::done(format!("PC at {level}%")),
+                })
+            }
+            "app.volume.up" | "app.volume.down" | "app.mute.toggle" | "app.volume.slider" => {
                 let program = field("program");
                 let change = match action.id.as_str() {
                     "app.volume.up" => "up",
@@ -1091,10 +1218,10 @@ impl Runner {
                 )
             }
             "routine.run" => Ok(Outcome::failed("A routine runs from a key of its own")),
-            // The words themselves are kept by the hub, after the steps ran (plan 6.51)
-            "words.set" => Ok(Outcome::done(format!("{} set", field("name")))),
+            "words.set" => Ok(self.set_value(action)),
+            "value.add" => Ok(self.add_to_value(action)),
             "words.show" => Ok(Outcome::done(
-                "Shows the words a Set words key gives it".to_string(),
+                "Shows the value a Set words or Add to a value key gives it".to_string(),
             )),
             "mic.all.toggle" | "mic.all.mute" | "mic.all.unmute" => {
                 let change = action.id.trim_start_matches("mic.all.");
@@ -1104,6 +1231,20 @@ impl Runner {
                     Some(true) => Ok(Outcome::done("Mic muted for every app")),
                     Some(false) => Ok(Outcome::done("Mic on for every app")),
                 }
+            }
+            "present.start" | "present.from_here" => {
+                // PowerPoint starts its show with F5; Google Slides in a browser needs
+                // Ctrl too (Google's own shortcut), since F5 alone reloads the page
+                if laptop.focus_app(&["powerpnt.exe"]).map_err(Fail::Laptop)? {
+                    return done(laptop.hotkey(kind.keys), kind.label.to_string());
+                }
+                if !laptop.focus_app(&kind.focus[1..]).map_err(Fail::Laptop)? {
+                    return Ok(Outcome::failed(format!("{} isn't open", kind.app)));
+                }
+                done(
+                    laptop.hotkey(&format!("ctrl+{}", kind.keys)),
+                    kind.label.to_string(),
+                )
             }
             _ if !kind.keys.is_empty() => {
                 // A micro control: bring its app to the front, then press its shortcut
@@ -1485,6 +1626,13 @@ impl Runner {
         source: &str,
         start_ms: u64,
     ) -> Outcome {
+        // A sound board copied to another PC, or a file deleted by hand: OBS would play
+        // nothing and the phone would still say Playing, so say what's wrong instead.
+        if !path.is_file() {
+            return Outcome::failed(format!(
+                "{name}'s file isn't on this PC any more: add it again on the Sounds page"
+            ));
+        }
         let obs = lock(&self.obs).clone();
         match obs {
             Some(obs) if !on_laptop || test => {
@@ -1581,6 +1729,27 @@ impl Runner {
             }
         }
         Ok(numbers)
+    }
+
+    /// A slider key's volume on the PC (plan 9.13): Windows' own when `program` is
+    /// empty, else that program's in Windows' mixer. `change` is "read", "set:45" or
+    /// "mute"; the answer is what Windows read back, or None when nothing plays.
+    pub async fn pc_volume(
+        &self,
+        program: &str,
+        change: &str,
+    ) -> Result<Option<(u8, bool)>, String> {
+        let laptop = self.laptop.clone();
+        let (program, change) = (program.to_string(), change.to_string());
+        tokio::task::spawn_blocking(move || {
+            if program.is_empty() {
+                laptop.windows_volume(&change)
+            } else {
+                laptop.app_volume(&program, &change)
+            }
+        })
+        .await
+        .map_err(|_| "Windows didn't answer".to_string())?
     }
 
     /// Ask OBS something directly, within this runner's timeout (the phone's Levels).
@@ -1852,6 +2021,30 @@ fn number(value: f64) -> String {
 
 /// A snippet's fill-ins, as the time is when it's typed: {date} "4 December 2026",
 /// {time} "3:05 PM", {day} "Friday". Anything else in braces stays as written.
+/// A value's name as it's kept: trimmed and in lowercase, so Round and round are one.
+fn value_name(action: &Action) -> String {
+    action
+        .field("name")
+        .unwrap_or_default()
+        .trim()
+        .to_lowercase()
+}
+
+/// A value read as a number, if it is one: "3", " -1.5 ".
+fn number_of(text: &str) -> Option<f64> {
+    text.trim().parse::<f64>().ok().filter(|n| n.is_finite())
+}
+
+/// A number as a key shows it: 4, -1, 2.5; never 4.0 or 0.30000000000000004.
+fn plain_number(value: f64) -> String {
+    let rounded = (value * 1_000_000.0).round() / 1_000_000.0;
+    if rounded.fract() == 0.0 && rounded.abs() < 1e15 {
+        format!("{}", rounded as i64)
+    } else {
+        format!("{rounded}")
+    }
+}
+
 pub fn fill_in(text: &str, now: chrono::DateTime<chrono::Local>) -> String {
     text.replace("{date}", &now.format("%-d %B %Y").to_string())
         .replace("{time}", &now.format("%-I:%M %p").to_string())

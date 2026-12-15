@@ -38,19 +38,6 @@ The Docs section (`/docs/`) is built from `website/docs/*.md`: one short page pe
 
 Each help page ends with **Did this help? Yes / No**. It uses Netlify Forms and sends only the page's name and the answer, when pressed. In Netlify: **Site configuration** › **Forms** › **Enable form detection**, then deploy again. The answers are under **Forms** › `did-this-help`.
 
-## 4. Your private Studio (plans, wireframes, screens, branding)
-
-The website has a private area for you only. Everything in it is encrypted with a passphrase you choose; without it the files are unreadable, and nothing on the site points to it except one hidden link.
-
-**For now it opens with `mango`** (the owner's choice, 21 November 2026): nothing to set up. A single short word is easy to guess, so for real secrets set your own passphrase on Netlify as below; it replaces `mango` at the next deploy.
-
-1. Choose a passphrase: four or more random words is good, like `orange piano river candle`. Don't reuse a password.
-2. On Netlify: Site configuration › **Environment variables** › **Add a variable**. Key: `OWNER_PASSPHRASE`, value: your passphrase.
-3. Deploys › **Trigger deploy** › **Deploy site** (once; after that every build includes it).
-4. To open it: on the website, click the **small logo at the bottom-left, in the footer** (it looks like a normal logo). Type your passphrase. Tick "Remember on this device" on your own laptop if you like.
-
-To change the passphrase, change the variable and deploy again: the old link and passphrase stop working. If the variable is removed, the private area is no longer built.
-
 ## Contact address for the legal pages
 
 The privacy policy and terms show a contact address only when you set one; it is never written in the code.

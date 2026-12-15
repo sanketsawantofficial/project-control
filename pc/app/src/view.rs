@@ -35,6 +35,9 @@ pub struct View {
     pub phones: Vec<PhoneView>,
     /// The QR code's link, while the Phones screen shows it.
     pub pairing: Option<String>,
+    /// The same ticket as an address a web browser opens (plan 9.19), while the QR
+    /// code shows; none when this PC has no home network address.
+    pub browser_pairing: Option<String>,
     /// A phone asks to pair by matching numbers: show its code and ask Yes or No.
     pub asking: Option<Asking>,
     /// The decks and settings in use.
@@ -68,10 +71,15 @@ pub struct View {
     pub starts_with_windows: bool,
     /// A newer version on the website, once the update check (off unless turned on) saw it.
     pub update: Option<String>,
+    /// What went wrong last time the app hit an error (plan 10.3), until the person copies
+    /// the report or puts it away. Nothing is sent by itself.
+    pub crash: Option<String>,
     /// Settings › Other apps › Check (plan 9.8): each app's answer, and whether a
     /// check is running now.
     pub app_checks: Vec<deck_core::runner::AppCheck>,
     pub checking_apps: bool,
+    /// Settings › Other apps › Philips Hue › Pair: asking the bridge now (plan 9.17).
+    pub pairing_hue: bool,
     /// Scene pictures on keys (Settings › Effects): each scene's last picture from OBS,
     /// taken when it went on air. Empty while turned off.
     /// How many times each key was pressed, per deck (favourites; this PC only).

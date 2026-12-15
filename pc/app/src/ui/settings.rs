@@ -199,6 +199,9 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
         elgato_at: connection(settings, "elgato"),
         homeassistant_at: connection(settings, "homeassistant"),
         homeassistant_token: connection(settings, "homeassistant.token"),
+        hue_at: connection(settings, "hue"),
+        hue_paired: settings.connections.contains_key("hue.token"),
+        pairing_hue: view.pairing_hue,
         obs_words: view.obs.words.as_str().into(),
         obs_connected: view.obs.connected,
         uses_obs: settings.use_obs,
@@ -264,6 +267,7 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
     m.alert_obs = settings.alert_obs;
     m.start_windows = view.starts_with_windows;
     m.check_updates = settings.check_updates;
+    m.beta_updates = settings.beta_updates;
     m.app_checks = model(
         view.app_checks
             .iter()
@@ -542,7 +546,11 @@ fn fill_files(m: &mut SettingsModel) {
             .borrow()
             .iter()
             .map(|backup| {
-                let kind = if backup.auto { "Automatic" } else { "Yours" };
+                let kind = match (&backup.before, backup.auto) {
+                    (Some(version), _) => format!("Before version {version}"),
+                    (None, true) => "Automatic".into(),
+                    (None, false) => "Yours".into(),
+                };
                 format!("{} · {kind}", backup.when).into()
             })
             .collect()
@@ -655,6 +663,8 @@ fn connect_you(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     window.on_check_apps(move || doing.check_apps());
+    let doing = engine.clone();
+    window.on_pair_hue(move || doing.pair_hue());
     let doing = engine.clone();
     window.on_set_chat(move |site, text| {
         change_setting(&doing, |s| setup::set_chat(s, &site, &text));
@@ -1007,6 +1017,13 @@ fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     window.on_set_check_updates(move |on| {
         change_setting(&doing, |s| {
             s.check_updates = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_beta_updates(move |on| {
+        change_setting(&doing, |s| {
+            s.beta_updates = on;
             Ok(())
         })
     });

@@ -19,6 +19,18 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 14 December 2026: Now, Next, Later and the 16 production practices
+
+The owner asked for every practice production apps follow, and for the working rules to keep new work smooth. The plan's top is now one Now, Next, Later list: one item at a time from Now, new wishes to Later until the owner moves them. The practices are phase 10. CLAUDE.md was shortened to the rules a session needs, and a check holds the cheap ones (the list names real rows; the website has no hidden area). Protecting main, gathering testers and the weekly look are the owner's, since GitHub refused repository settings from the cloud.
+
+## 14 December 2026: Semantic Versioning and one changelog
+
+The owner asked for neat version numbers, the way the industry does it, and a What's new that makes sense. Versions follow Semantic Versioning (docs/versions.md): the next is 1.0.0-beta.1 and production is 1.0.0. docs/changelog.md is the one place release notes are written, and the website and GitHub releases are made from it, so they can't disagree. The number is suggested from the changelog's groups rather than from pull request labels, which would be a second place to keep in step. The website's hidden dashboard was removed at the owner's ask: keeping it up cost more than it gave.
+
+## 14 December 2026: the production plan goes first (production-plan.md)
+
+After setting the apps up on a friend's PC, the owner judged them not ready even for beta. The bar is now a production app like Elgato's Stream Deck app or Touch Portal. Testing, fixing, the rule that normal mode changes nothing, and the production bar go together, one area at a time, starting with install and first run on a clean PC and phone; then the gap list against other deck apps, shown to the owner before anything new is built; then a release build. The owner's test sittings, the release key and the signed installer stay theirs.
+
 ## 13 December 2026: an old pairing secret is sealed, not dropped (plan 5.24)
 
 The quality plan said old plain secrets would not be moved over, since 8.8's new signing key removes every install once anyway. 8.8 waits for the owner, so 0.75.0 would have made every phone pair again for nothing. Instead the first open seals the old secret in the Android Keystore and removes the plain copy: no new pairing, and nothing is ever stored plain again.

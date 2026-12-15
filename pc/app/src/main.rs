@@ -58,6 +58,12 @@ fn main() -> Result<(), slint::PlatformError> {
         println!("{} {}", deck_core::APP_NAME, deck_core::VERSION);
         return Ok(());
     }
+    // One copy at a time: opening the app again brings the running copy forward
+    let running = match deck_app::one_copy::claim(deck_app::one_copy::PORT) {
+        deck_app::one_copy::Claim::Other => return Ok(()),
+        deck_app::one_copy::Claim::First(listener) => Some(listener),
+        deck_app::one_copy::Claim::Unknown => None,
+    };
     // Windows that float on top open without taking the focus (module 77)
     slint::BackendSelector::new()
         .backend_name("winit".into())
@@ -97,6 +103,8 @@ fn main() -> Result<(), slint::PlatformError> {
         #[cfg(not(windows))]
         let laptop: Arc<dyn deck_core::laptop::Laptop> = Arc::new(deck_core::laptop::NotYet);
         let mut options = Options::for_this_pc(laptop);
+        // What went wrong, kept for an opt-in report on the next start (plan 10.3)
+        deck_app::crash::install(options.folder.clone());
         options.obs = if asked.practice {
             ObsChoice::StandIn
         } else {
@@ -118,6 +126,12 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     };
     ui::connect(&window, &engine);
+    if let Some(listener) = running {
+        let shown = window.as_weak();
+        deck_app::one_copy::answer(listener, move || {
+            let _ = shown.upgrade_in_event_loop(|window| bring_forward(&window));
+        });
+    }
     restore_place(&window, engine.folder());
     if let Some(before) =
         deck_app::place::updated_from(engine.folder(), deck_core::VERSION, had_deck)
@@ -137,6 +151,12 @@ fn main() -> Result<(), slint::PlatformError> {
     // Ctrl+Alt+P runs Panic from any app, window or not
     #[cfg(windows)]
     deck_app::shortcuts::connect(&engine, &deck_app::shortcuts::WindowsShortcuts);
+    // Keys of the deck in use that run from a shortcut in any app (plan 9.15)
+    #[cfg(windows)]
+    deck_app::shortcuts::follow_keys(
+        &engine,
+        std::sync::Arc::new(deck_app::shortcuts::WindowsShortcuts),
+    );
 
     // What the engine says, drawn as it changes
     let latest: Rc<RefCell<View>> = Rc::new(RefCell::new(engine.snapshot()));
@@ -306,37 +326,89 @@ fn main() -> Result<(), slint::PlatformError> {
 }
 
 /// The window opens where it was (plan 6.85): size and maximised before it shows, the place
-/// once Windows can say which screens there are, and only when one of them still holds it
+/// once Windows can say which screens there are, and only when one of them still holds it.
+/// A first start, or a kept window bigger than the screen, is fitted to it (plan 8.20).
 fn restore_place(window: &ui::AppWindow, folder: &std::path::Path) {
-    let Some(place) = deck_app::place::load(folder) else {
-        return;
-    };
-    window
-        .window()
-        .set_size(slint::PhysicalSize::new(place.width, place.height));
-    let weak = window.as_weak();
-    slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
+    let kept = deck_app::place::load(folder);
+    if let Some(place) = kept {
+        window
+            .window()
+            .set_size(slint::PhysicalSize::new(place.width, place.height));
+    }
+    place_when_shown(window.as_weak(), kept, 0);
+}
+
+/// Fits and places the window once Windows has made it: the walk on a clean PC found that
+/// right after the start there is no window yet to ask about screens, and started with
+/// Windows it only shows from the tray. Asks again every 100 ms until it is there.
+fn place_when_shown(
+    weak: slint::Weak<ui::AppWindow>,
+    kept: Option<deck_app::place::Place>,
+    tries: u32,
+) {
+    slint::Timer::single_shot(std::time::Duration::from_millis(100), move || {
+        use deck_app::place::Place;
         use slint::winit_030::WinitWindowAccessor;
         let Some(window) = weak.upgrade() else {
             return;
         };
-        let screens: Vec<(i32, i32, u32, u32)> = window
+        if window.window().with_winit_window(|_| ()).is_none() {
+            // Up to a day in the tray: the timer is one call every 100 ms
+            if tries < 864_000 {
+                place_when_shown(weak, kept, tries + 1);
+            }
+            return;
+        }
+        type Screen = (i32, i32, u32, u32);
+        let (screens, home): (Vec<Screen>, Option<Screen>) = window
             .window()
             .with_winit_window(|winit| {
-                winit
-                    .available_monitors()
-                    .map(|m| {
-                        (
-                            m.position().x,
-                            m.position().y,
-                            m.size().width,
-                            m.size().height,
-                        )
-                    })
-                    .collect()
+                let of = |m: slint::winit_030::winit::monitor::MonitorHandle| {
+                    (
+                        m.position().x,
+                        m.position().y,
+                        m.size().width,
+                        m.size().height,
+                    )
+                };
+                let home = winit
+                    .current_monitor()
+                    .or_else(|| winit.primary_monitor())
+                    .map(of);
+                (winit.available_monitors().map(of).collect(), home)
             })
             .unwrap_or_default();
-        if place.on_a_screen(&screens) {
+        let scale = window.window().scale_factor();
+        let at_scale = |(w, h): (f32, f32)| ((w * scale) as u32, (h * scale) as u32);
+        let least = at_scale((960.0, 600.0));
+        let place = match kept {
+            Some(place) if place.maximised => place,
+            Some(place) => {
+                let screen = screens
+                    .iter()
+                    .copied()
+                    .find(|s| place.on_a_screen(std::slice::from_ref(s)))
+                    .or(home);
+                match screen {
+                    Some(screen) if place.on_a_screen(&screens) => {
+                        place.fitted(screen, scale, least)
+                    }
+                    // Off every screen: the middle of this one, at a size that fits
+                    Some(screen) => Place::first(screen, scale, (place.width, place.height), least),
+                    None => place,
+                }
+            }
+            None => match home {
+                Some(screen) => Place::first(screen, scale, at_scale((1280.0, 800.0)), least),
+                None => return,
+            },
+        };
+        if kept.map(|k| (k.width, k.height)) != Some((place.width, place.height)) {
+            window
+                .window()
+                .set_size(slint::PhysicalSize::new(place.width, place.height));
+        }
+        if !kept.is_some_and(|k| k.maximised) || place.on_a_screen(&screens) {
             window
                 .window()
                 .set_position(slint::PhysicalPosition::new(place.x, place.y));
@@ -345,6 +417,16 @@ fn restore_place(window: &ui::AppWindow, folder: &std::path::Path) {
             window.window().set_maximized(true);
             window.set_maximized(true);
         }
+    });
+}
+
+/// Show the window in front, from the tray or from behind other windows
+fn bring_forward(window: &ui::AppWindow) {
+    use slint::winit_030::WinitWindowAccessor;
+    let _ = window.show();
+    window.window().with_winit_window(|winit| {
+        winit.set_minimized(false);
+        winit.focus_window();
     });
 }
 

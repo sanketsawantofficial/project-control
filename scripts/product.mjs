@@ -1,8 +1,9 @@
 // The product's name, version and file-name slug from product.toml, for the builds.
 //
-//     node scripts/product.mjs name|version|slug
+//     node scripts/product.mjs name|version|file-version|slug|publisher
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { fileVersion } from "./semver.mjs";
 
 export const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -27,10 +28,17 @@ export function slug(name = product("APP_NAME")) {
 }
 
 if (isMain(import.meta.url)) {
-  const answers = { name: () => product("APP_NAME"), version: () => product("VERSION"), slug: () => slug(), publisher: () => product("PUBLISHER") };
+  const answers = {
+    name: () => product("APP_NAME"),
+    version: () => product("VERSION"),
+    // Windows' four numbers for the version (scripts/semver.mjs)
+    "file-version": () => fileVersion(product("VERSION")),
+    slug: () => slug(),
+    publisher: () => product("PUBLISHER"),
+  };
   const what = process.argv[2] ?? "";
   if (!(what in answers)) {
-    console.error("say: name, version, slug or publisher");
+    console.error("say: name, version, file-version, slug or publisher");
     process.exit(1);
   }
   console.log(answers[what]());

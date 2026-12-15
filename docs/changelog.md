@@ -1,0 +1,223 @@
+# What's new
+
+Every version of the apps, newest first. The website's What's new and each GitHub release are made from this file, so this is the one place to write it. How versions are numbered and released: [versions.md](versions.md).
+
+How to write an entry:
+
+- Add it under **Unreleased** in the same pull request as the change. At release, Unreleased becomes the new version with its date.
+- One point per change a person would notice: what they can now do, or what no longer goes wrong. "Keys can show a moving GIF", not "GIF decoder added".
+- Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
+- Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
+
+## 1.0.0-beta.1 · 15 December 2026
+
+### New
+
+- Use a tablet, an iPhone or a second computer as your deck: it opens in the device's web browser, with no app to install.
+- Keys can show a moving GIF, on the PC and on the phone.
+- Control Philips Hue lights from a key: switch a room on or off, make it brighter or dimmer, or pick a scene.
+- Count things on a key, like rounds or wins, and let a key's steps go on only when a count is reached.
+- Volume sliders on keys, for Windows or for one app like Spotify or a game.
+- One key can take turns between up to five actions, the next one on each tap.
+- A shortcut on the PC, like Ctrl+Alt+1, can run any key.
+- Beta versions: turn them on in Settings to hear about test versions before everyone else.
+- If the app stops because something went wrong, the next start offers a report you can copy and send us. Nothing is sent by itself.
+
+### Improved
+
+- The first time a new version starts, it keeps a copy of your decks and settings as they were. You'll find it under Backups in Settings.
+- With Check for updates on, Home shows when a new version is out, with What's new and Download. Before, the check never got an answer.
+- Installing a new version closes the running app and opens it again, and uninstalling leaves nothing behind.
+- Addresses for Home Assistant, vMix, Streamlabs and Elgato lights work however you type them.
+- Start slideshow works in Google Slides too.
+
+### Fixed
+
+- Opening the app a second time brings the open one to the front instead of starting another copy.
+- The first start fits small laptop screens.
+- A starting deck no longer has keys that say Module off.
+- A sound whose file was deleted, or not copied to a new PC, now says so instead of claiming to play.
+- If the sound board's list gets damaged, it is kept aside and a fresh board starts, so nothing is written over it.
+
+## 0.76.0 · 14 December 2026
+
+### Improved
+
+- Each sound has Play, its volume and More on its own row.
+- On a laptop, keys stay beside the key panel instead of under it.
+- The Streaming page shows the stream in progress and whole clip names.
+- The panel inside OBS shows with a coloured dot whether OBS and your mic are working.
+- The phone has clearer icons, tips when it isn't connected, and smoother chat.
+
+## 0.75.0 · 13 December 2026
+
+### New
+
+- A test report you can turn on in Settings › Privacy and data, to time your taps and Panic.
+
+### Improved
+
+- The phone keeps its pairing in Android's own safe place for keys, and stays paired when you update.
+
+### Fixed
+
+- The Deck page fits every laptop width.
+- Mic Guard's warning no longer pushes the phone's keys down, and keys under it can't be tapped by mistake.
+- Home's battery warning, mic card and status rings now match what the phone and OBS say.
+
+## 0.74.1 · 13 December 2026
+
+### Fixed
+
+- Kick chat works again.
+- YouTube chat takes channel links like youtube.com/channel/… and channel ids.
+- On the Deck page a click runs the key; its editor opens only in Edit deck.
+- A dragged key no longer sticks half-way.
+- A sound's new name no longer jumps back while you type.
+- On a wide screen, keys are no longer hidden under the phone's bar.
+
+## 0.74.0 · 13 December 2026
+
+### New
+
+- Connect the phone with a USB cable when there is no Wi-Fi.
+- The phone's bar can hold any kind of key.
+- An empty page offers ready Streaming, Work or Music keys.
+- About shows the version to copy and the licences, on the phone too.
+- The phone shows What's new once after an update.
+
+### Improved
+
+- Home shows each stream on its own line when both are live.
+- Tap a playing sound's key again to stop it.
+- Long names shrink to fit on the PC's keys.
+
+## 0.73.0 · 12 December 2026
+
+### New
+
+- Light, Dark or System look on the PC, the phone and the website.
+- Undo in Edit deck, with Ctrl+Z.
+- Lock your deck files and logs with a password.
+- Two automatic backups of your decks, kept until you delete them.
+- Three ready-made routines to start from.
+
+### Improved
+
+- One clear font everywhere.
+- The window opens where you left it.
+- The phone buzzes once when a tap works and twice when it fails, and says Reconnecting… when the Wi-Fi drops.
+
+## 0.72.0 · 12 December 2026
+
+### New
+
+- Select several keys and move, colour, copy or remove them together.
+- Copy and paste keys with Ctrl+C and Ctrl+V, and add all of OBS's scenes at once.
+- Press ? or F1 on any page for help with that page.
+- Each page can have its own phone bar.
+
+### Improved
+
+- Save and Cancel stay in view in the key panel, and Ctrl+S saves.
+- Panic's steps read in the order they run, with your own scenes and sources to pick from.
+- vMix and Streamlabs count as live, and Panic cuts them to a safe scene even with OBS closed.
+- The app asks before removing a page or a sound.
+
+## 0.71.0 · 12 December 2026
+
+### New
+
+- A volume slider key for any sound in OBS: tap it on the phone for a dial.
+- Your own words on a key, like "Guest: Riya" or "Round 3".
+- A web request key for smart lights or a home server on your own network.
+
+## 0.70.0 · 12 December 2026
+
+### New
+
+- A Now playing key shows the song and artist, and plays or pauses.
+- Nine more ready decks, among them OBS Studio Mode, Zoom, Google Meet, Slack and Key Light.
+
+### Improved
+
+- The PC app uses less power: it redraws only what changed.
+- When a phone can't find the PC, the pairing panel says whether Windows is hiding it and lists the usual causes.
+- Names on the phone's keys never shrink too small to read.
+
+## 0.69.0 · 11 December 2026
+
+### New
+
+- Pick what you use (Streaming, Sounds, Gaming, Work, Editing, Everyday); the rest is hidden, never deleted.
+- After each stream, the Streaming page lists its scene changes and marks as chapters ready to paste.
+- Your profile and picture at the bottom of the sidebar.
+
+### Improved
+
+- Adding a key is quicker: one search across every group, and each action shows its icon.
+- New deck shows every ready deck as a card with its first keys.
+
+## 0.68.0 · 11 December 2026
+
+### Improved
+
+- A calmer Deck page and a simpler Sounds page.
+- Settings in seven short pages, as in Windows.
+- Panic can do more, a safe scene for the vertical stream included.
+- A fresh look, with a soft glow in your colour and a new logo.
+
+### Fixed
+
+- The last sound no longer plays by itself when OBS opens.
+
+## 0.67.0 · 10 December 2026
+
+### New
+
+- AMOLED Black, the new default look, and three key styles: Soft, Solid and Outline.
+- No OBS needed: the first start asks what the deck is for.
+- Ready decks for Premiere Pro, DaVinci Resolve, CapCut, Photoshop, Teams, Discord and more.
+- Keys for VoiceMeeter, Elgato lights, Home Assistant, vMix and Streamlabs Desktop.
+- Counter, stopwatch, countdown and app volume keys, and steps that hold keys down or repeat.
+- Drag and drop keys, sounds and routine steps.
+
+### Improved
+
+- The phone works on its side, with square keys and a dock for the mic and Panic.
+- 150 icons to pick from, and app keys show the app's own logo.
+
+## 0.66.1 · 10 December 2026
+
+Nothing you'd notice: the apps work as before.
+
+## 0.66.0 · 5 December 2026
+
+### New
+
+- Two new looks: Daylight for bright rooms, and Neon Coast.
+
+### Improved
+
+- In Edit deck, a key's editor opens as a panel from the right.
+
+## 0.65.0 · 5 December 2026
+
+### New
+
+- Sounds and Chat are tabs beside your pages, which you can move or hide on phones.
+- Find anything on the PC with Ctrl+K.
+
+## 0.64.0 · 5 December 2026
+
+### New
+
+- The Deck page can put the keys you press most at the front, only when you say so.
+
+### Fixed
+
+- Three colours that were too faint are now easy to read.
+
+## Earlier
+
+Versions before 0.64.0 were early test builds.

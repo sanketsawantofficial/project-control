@@ -8,7 +8,7 @@ Open **Settings** in the sidebar. Each change saves by itself.
 | **Profile** | Your name (Home greets you by it) and your picture, your own or a ready-made one |
 | **Chat on your phone** | Your Twitch, YouTube and Kick channels. See [Live chat](live-chat.html) |
 | **OBS Studio** | **Use OBS** (off for work only), the connection, the panel inside OBS, and OBS's password if needed. See [Use it for work](work.html) |
-| **Other apps** | Where vMix, Streamlabs Desktop, an Elgato light and Home Assistant are, on this PC or your home network. **Check** asks OBS and each app set up here something that changes nothing, then shows a tick for each one that answered, or what to fix. VoiceMeeter is checked too when it's installed |
+| **Other apps** | Where vMix, Streamlabs Desktop, an Elgato light, Home Assistant and the Philips Hue Bridge are, on this PC or your home network. For Hue, press the round button on the bridge, then **Pair** within 30 seconds. **Check** asks OBS and each app set up here something that changes nothing, then shows a tick for each one that answered, or what to fix. VoiceMeeter is checked too when it's installed |
 | **Panic** | The safe scene, and what Panic mutes |
 | **Mic Guard** | On or off, the mic to watch, how long before it warns, and how loud counts as talking |
 | **Before you go live** | The check that runs every time you go live, and **Count down first** (Off, 3, 5 or 10 seconds). Free, always |

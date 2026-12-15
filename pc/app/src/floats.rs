@@ -172,6 +172,14 @@ impl Floats {
                     .as_deref()
                     .and_then(crate::ui::own_picture)
                     .unwrap_or_default(),
+                own_frames: tile
+                    .own_picture
+                    .as_deref()
+                    .map_or(1, |id| crate::ui::own_motion(id).0),
+                own_ms: tile
+                    .own_picture
+                    .as_deref()
+                    .map_or(0, |id| crate::ui::own_motion(id).1),
             })
             .collect();
         mini.set_keys(std::rc::Rc::new(slint::VecModel::from(tiles)).into());

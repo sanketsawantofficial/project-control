@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-665 on the PC, 323 on the phone (each with its Hindi), 0 flagged.
+686 on the PC, 324 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -124,6 +124,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Turn on  |  |
 | deck-editor | Turn on |  |
 | deck-editor | Name on the key |  |
+| deck-editor | Shortcut on this PC |  |
+| deck-editor | Ctrl+Alt+1 |  |
 | deck-editor | Colour |  |
 | deck-editor | Icon |  |
 | deck-editor | Your own picture… |  |
@@ -132,6 +134,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Long pressed |  |
 | deck-editor | Tapped twice |  |
 | deck-editor | On Shift |  |
+| deck-editor | Each tap |  |
+| deck-editor | Tap  |  |
 | deck-editor | Add a step |  |
 | deck-editor | Step  |  |
 | deck-editor | Changing |  |
@@ -275,6 +279,17 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Shows a QR code to scan with the phone app |  |
 | home | What happened |  |
 | home | Nothing yet. OBS coming and going, Panic, Mic Guard and phones show here. |  |
+| home | Download it, then run Setup over this one. Your decks, phones and settings stay. |  |
+| home | What's new |  |
+| home | What changed in each version, on the website |  |
+| home | Download |  |
+| home | Opens the download page in your browser |  |
+| home | Something went wrong last time |  |
+| home | Copy a report and send it to us: it says what went wrong and what happened before, with phone names hidden. Nothing is sent by itself. |  |
+| home | Not now |  |
+| home | Puts this away; no report is kept |  |
+| home | Copy report |  |
+| home | Puts the report on the clipboard, to paste into Report a problem |  |
 | home | Home |  |
 | home | Undo |  |
 | home | Puts back what Panic hid |  |
@@ -316,8 +331,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | phones | Cancel |  |
 | phones | Remove  |  |
 | phones | Keep it |  |
-| phones | Open the  |  |
-| phones | QR code to pair a phone with this PC |  |
+| phones | Copy address |  |
 | phones | Don't show this on stream. Anyone who scans it in the next 5 minutes can pair. |  |
 | phones | Waiting for a phone… |  |
 | phones | Phone can't find this PC? |  |
@@ -330,6 +344,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | phones | 2. On the phone, turn on USB tethering: Settings › Network › Hotspot and tethering. The phone app's pair screen has a button for it. |  |
 | phones | 3. Close this and choose Add a phone again, so the code lists the cable first, then scan it. |  |
 | phones | No camera? On the phone, choose Pair without the camera. When both screens show the same six digits, choose Yes here. |  |
+| phones | The browser says the connection isn't private the first time: it doesn't know this PC's own certificate. Choose Advanced, then continue. Pair only on your own Wi-Fi. |  |
 | phones | Phones |  |
 | phones | Phones and tablets |  |
 | phones | Each phone you pair can press your keys. Remove one and it stops at once. |  |
@@ -464,10 +479,14 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Where Home Assistant is |  |
 | settings | Home Assistant token |  |
 | settings | A long-lived access token. |  |
+| settings | Philips Hue |  |
+| settings | The Hue Bridge's address: blank for off. |  |
+| settings | Where the Hue Bridge is |  |
+| settings | Asks the Hue Bridge to let this PC switch its lights. Press the bridge's round button first. |  |
 | settings | Check your apps |  |
 | settings | Asks each app something that changes nothing, and says what it answered. |  |
 | settings | Asks OBS and each app set up here whether it answers. Nothing in them changes. |  |
-| settings | Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio and Philips Hue aren't here yet. |  |
+| settings | Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio isn't here yet. |  |
 | settings | Mic Guard |  |
 | settings | Warns you here and on your phone when you talk while muted, or your mic goes silent while live |  |
 | settings | Mic to watch |  |
@@ -596,6 +615,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Opens in the tray when you sign in to Windows, so phones and Ctrl+Alt+P work at once |  |
 | settings | Check for updates |  |
 | settings | Once a day, asks our website for its version number. Nothing about you is sent, and nothing downloads by itself |  |
+| settings | Beta versions |  |
+| settings | Hear about test versions too, before everyone else. They can have problems; your decks are backed up first |  |
 | settings | Download it from the website, then run Setup. Your decks and phones stay |  |
 | settings | Download |  |
 | settings | Effects |  |
@@ -691,6 +712,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Off | बंद |  |
 | Live | लाइव |  |
 | Muted | म्यूट |  |
+| Not playing | नहीं चल रहा |  |
 | Showing | दिख रहा है |  |
 | Recording | रिकॉर्डिंग |  |
 | Folder | फ़ोल्डर |  |
