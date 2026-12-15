@@ -123,9 +123,13 @@ fun Snowfall(modifier: Modifier = Modifier) {
     if (moving) {
         LaunchedEffect(Unit) {
             val start = withFrameMillis { it }
-            while (true) withFrameMillis { now = it - start }
+            // Falls for a few seconds, then stops: nothing keeps drawing on a still screen
+            while (now < SNOW_MS) withFrameMillis { now = it - start }
         }
     }
+    // The last second fades the flakes out; with effects off they stay, still
+    val fade = if (moving) ((SNOW_MS - now) / 1000f).coerceIn(0f, 1f) else 1f
+    if (fade == 0f) return
     Canvas(modifier.fillMaxSize().clearAndSetSemantics { }) {
         for (i in 0 until FLAKES) {
             // Each flake has its own lane, size and speed, from its number alone
@@ -135,12 +139,13 @@ fun Snowfall(modifier: Modifier = Modifier) {
             val fall = size.height + 20.dp.toPx()
             val y = ((now / 1000f) * speed.dp.toPx() + i * fall / FLAKES) % fall - 10.dp.toPx()
             val x = lane * size.width + sin((now / 1000f + i).toDouble() * PI / 3).toFloat() * 8.dp.toPx()
-            drawCircle(white.copy(alpha = 0.35f + (i % 3) * 0.1f), radius = r, center = Offset(x, y))
+            drawCircle(white.copy(alpha = (0.35f + (i % 3) * 0.1f) * fade), radius = r, center = Offset(x, y))
         }
     }
 }
 
 private const val FLAKES = 18
+private const val SNOW_MS = 6_000L
 
 /** A first-run screen's background: the page colour, then, in the season, snow behind
  *  the words and the lights along the top. */

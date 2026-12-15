@@ -21,7 +21,7 @@ Decisions up to 22 November 2026, from the first app, are in [decisions-archive.
 
 ## 15 December 2026: a Christmas look, on by itself each season
 
-The owner asked for a Christmas theme on the website and both apps, and approved the plan (plan 4.34). It goes ahead of the walk-test items and out as 1.0.0-beta.2. The website normally changes only with a major release; this is an exception the owner approved, because the decorations turn themselves on from 1 December and off on 7 January by each device's date, with no release. Decorations only: no red, nothing on the deck, Panic, the check or alerts, and the PC's snow falls once so the window stays within its CPU limit.
+The owner asked for a Christmas theme on the website and both apps, and approved the plan (plan 4.34). It goes ahead of the walk-test items and out as 1.0.0-beta.2. The website normally changes only with a major release; this is an exception the owner approved, because the decorations turn themselves on from 1 December and off on 7 January by each device's date, with no release. Decorations only: no red, nothing on the deck, Panic, the check or alerts, and the snow falls once for a few seconds, on the PC and the phone, so nothing keeps drawing.
 
 ## 14 December 2026: Now, Next, Later and the 16 production practices
 
