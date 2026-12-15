@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -149,6 +150,7 @@ internal fun KeyTile(
     }
     val holdTipWords = t(HOLD_TIP)
     val twoTaps = t("Two taps")
+    val useIt = t("Use it")
     val slotSaid = slotWords(key)
     val pressed by touch.collectIsPressedAsState()
     val dip by androidx.compose.animation.core.animateFloatAsState(if ((pressed || touching) && LocalEffects.current) 0.96f else 1f)
@@ -191,7 +193,17 @@ internal fun KeyTile(
                 )
             }
             .semantics {
-                if (key.longPress != null) onLongClick(label = key.longPress) { onSlot(key, LONG_PRESS); true }
+                // TalkBack can't make a pointer gesture: the same jobs as actions it lists
+                // (plan 8.29). A hold key's double tap says how to use it, as a tap does;
+                // TalkBack's double tap and hold, a deliberate act, runs it
+                role = Role.Button
+                if (key.hold) {
+                    onClick(label = holdTipWords) { holdTip = true; true }
+                    onLongClick(label = useIt) { onPress(key); true }
+                } else {
+                    onClick { onPress(key); true }
+                    if (key.longPress != null) onLongClick(label = key.longPress) { onSlot(key, LONG_PRESS); true }
+                }
                 if (key.doubleTap != null) {
                     customActions = listOf(
                         androidx.compose.ui.semantics.CustomAccessibilityAction(twoTaps + ": " + key.doubleTap) { onSlot(key, DOUBLE_TAP); true },

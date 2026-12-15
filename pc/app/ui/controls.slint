@@ -192,6 +192,8 @@ export component Select inherits Rectangle {
     in-out property <int> current-index: -1;
     // Shown, dimmed, while nothing is picked
     in property <string> placeholder;
+    // What Narrator says it is, when the row's own words aren't on the field: the row's label
+    in property <string> label;
     in property <bool> enabled: true;
     callback selected(string);
     property <bool> keyboard;
@@ -205,7 +207,7 @@ export component Select inherits Rectangle {
     height: 40px;
     accessible-role: combobox;
     // A screen reader says what the list is for, as the dimmed words do on screen
-    accessible-label: root.placeholder;
+    accessible-label: root.label != "" ? root.label : root.placeholder;
     accessible-value: root.current-value;
     accessible-enabled: root.enabled;
     accessible-action-default => { list.show(); }

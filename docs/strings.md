@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-687 on the PC, 324 on the phone (each with its Hindi), 0 flagged.
+693 on the PC, 325 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -37,6 +37,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | after | Copy  |  |
 | after | Streaming |  |
 | after | Back to Home |  |
+| after | Which stream |  |
 | after | Chapters |  |
 | after | Each scene change and each mark, timed from when OBS went live. Mic taps and small things never make a chapter. Paste them into the video's description. |  |
 | after | Vertical stream |  |
@@ -128,6 +129,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Ctrl+Alt+1 |  |
 | deck-editor | Colour |  |
 | deck-editor | Icon |  |
+| deck-editor | Icon group |  |
 | deck-editor | Your own picture… |  |
 | deck-editor | When it's |  |
 | deck-editor | Tapped |  |
@@ -361,6 +363,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Routine name |  |
 | routines | When |  |
 | routines | Time, hours and minutes |  |
+| routines | Which days |  |
 | routines | zoom.exe |  |
 | routines | The program's file name |  |
 | routines | The program's file name, as Task Manager shows it. Only the name is read, never a window. |  |
@@ -370,6 +373,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Move this step earlier |  |
 | routines | Move this step later |  |
 | routines | Remove this step |  |
+| routines | Add a step |  |
 | routines | Delete |  |
 | routines | Cancel |  |
 | routines | Save |  |
@@ -401,6 +405,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Remove  |  |
 | settings | At once |  |
 | settings | Panic does these together, in one go. Undo puts them back. |  |
+| settings | Safe scene |  |
 | settings | Mute the mic on Panic |  |
 | settings | Use  |  |
 | settings | Mute desktop sound on Panic |  |
@@ -446,6 +451,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Connection |  |
 | settings | Panel inside OBS |  |
 | settings | In OBS: Docks, Custom Browser Docks, paste this address. Keep it private: it can run Panic. |  |
+| settings | Panel inside OBS address |  |
 | settings | Copy |  |
 | settings | OBS's password |  |
 | settings | Only if OBS's own settings file can't be read. Kept on this PC only. |  |
@@ -720,6 +726,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Hold to use | दबाए रखें |  |
 | Long press | देर तक दबाएँ |  |
 | Two taps | दो बार टैप |  |
+| Use it | चलाएँ |  |
 | Shift | शिफ़्ट |  |
 | The next tap runs a key's Shift job | अगला टैप कुंजी का शिफ़्ट काम चलाएगा |  |
 | OBS is closed | OBS बंद है |  |
