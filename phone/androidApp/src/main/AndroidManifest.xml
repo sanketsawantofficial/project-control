@@ -109,5 +109,15 @@
             </intent-filter>
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
         </service>
+        <!-- The watch deck: the app's own watch app writes here, through Google's Wear OS
+             data layer, which only lets this app's watch app (same id, same key) in -->
+        <service
+            android:name=".WatchListener"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/krez" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

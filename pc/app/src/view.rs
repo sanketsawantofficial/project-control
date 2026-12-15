@@ -29,7 +29,7 @@ pub struct View {
     pub check: Vec<Check>,
     /// Settings › Test report's figures so far (plan 8.14); empty while it's off.
     pub report: Arc<deck_core::report::TestReport>,
-    /// Mic Guard's alerts showing now: kind, and words.
+    /// Mic Guard's and the stream's alerts showing now: kind, and words.
     pub alerts: BTreeMap<String, String>,
     /// The paired phones, and which are connected now.
     pub phones: Vec<PhoneView>,

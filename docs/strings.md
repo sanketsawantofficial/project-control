@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-693 on the PC, 326 on the phone (each with its Hindi), 0 flagged.
+693 on the PC, 339 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -1032,3 +1032,16 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Hold to speak | बोलने के लिए दबाए रखें |  |
 | Start talking | बोलना शुरू करें |  |
 | Stop talking | बोलना बंद करें |  |
+| Stream health | स्ट्रीम की सेहत |  |
+| OBS lost the stream server and is trying to reconnect. | OBS का स्ट्रीम सर्वर से संपर्क टूट गया, वह फिर से जुड़ने की कोशिश कर रहा है। |  |
+| Not live | लाइव नहीं |  |
+| The stream's figures show here while OBS is live. | OBS के लाइव रहते स्ट्रीम के आँकड़े यहाँ दिखते हैं। |  |
+| Stream looks healthy | स्ट्रीम ठीक चल रही है |  |
+| Stream needs a look | स्ट्रीम पर एक नज़र डालें |  |
+| On air for | लाइव समय |  |
+| Sending | भेजने की रफ़्तार |  |
+| Dropped frames | छूटे फ़्रेम |  |
+| OBS's processor | OBS का प्रोसेसर |  |
+| Open the app on your phone | अपने फ़ोन पर ऐप खोलें |  |
+| No phone in reach | कोई फ़ोन पास नहीं |  |
+| Hold for Panic | पैनिक के लिए दबाए रखें |  |

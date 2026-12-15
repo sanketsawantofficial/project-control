@@ -149,7 +149,8 @@ fun HelperScreen(
             }
             BasicText(t(words), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.titleS))
         }
-        for ((kind, words) in alerts) {
+        for ((_, words) in streamAlerts(alerts)) HealthBanner(words, onHide = null)
+        for ((kind, words) in guardAlerts(alerts)) {
             AlertBanner(
                 words,
                 onMeantIt = if (kind == "mic_guard") onMeantIt else null,

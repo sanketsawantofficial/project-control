@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by scripts/logo.mjs: the KreZ mark (plan 4.16), in the 66dp safe zone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.11752" android:scaleY="0.11752" android:translateX="9.635" android:translateY="20.565">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M389 355H640L594 407Q586 416 572 416H408Q398 416 391 409L369 386Q366 382 370 378Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M192 153H256L219 272L342 153H424L287 290L232 338L207 313L175 416H111Z M511 221H602L464 356H389Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M437 153H622Q644 153 634 175L602 217H373Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M290 294L396 416H301L235 341Z"/>
+    </group>
+</vector>

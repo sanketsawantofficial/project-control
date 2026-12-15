@@ -4,6 +4,7 @@
 pub mod actions;
 pub mod autoswitch;
 pub mod deck;
+pub mod health;
 pub mod hub;
 pub mod laptop;
 pub mod levels;

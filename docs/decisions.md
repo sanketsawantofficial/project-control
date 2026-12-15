@@ -19,6 +19,14 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 16 December 2026: stream health, the tablet's Live panel and the watch deck
+
+The owner picked 6, 7 and 8 from the list of next features (plan 7.5 to 7.7).
+
+- **Stream health is judged on the PC**, from OBS's own figures, and sent as warnings like Mic Guard's: one source, so every phone, the tray and the widget say the same, and nothing is guessed. Dropped frames warn at 2% of the last 10 seconds (at least 10 frames); the sending speed warns under half of the stream's usual speed (the middle of its healthy readings), never in the first 20 seconds and never under 300 kbps usual; 6 seconds with nothing sent, or OBS reconnecting, warn at once. A warning clears when the stream is clearly better (dropped under 0.5%, speed back over three quarters of usual) and all clear when the stream ends. They are not counted in the recap's Mic Guard catches. On the phone they can be hidden for this stream; they come back if they clear and happen again.
+- **The tablet's Live panel** is a third side panel beside Chat and Work, shown first when there's no chat. Upright tablets (600 to 899 dp wide) keep five columns and no panel: a panel would push keys under 96 dp.
+- **The watch deck goes through the phone**, never straight to the PC: the watch has no pairing secret, and the phone already holds the one link. It uses Google's Wear OS data layer (Google Play services, the Android SDK licence, not GPL), which joins only apps with the same id and signing key, so the watch app shares the phone app's. A phone without Google Play services has no watch link and nothing else changes. Panic on the watch runs after a 0.8 second hold, with no second question: Settings › Panic › Ask first asks on the phone's own button only, as Ctrl+Alt+P and the tray don't ask either. The watch shows the first six plain keys of the deck's first page; folders, sliders, number keys and keys held to end a stream stay on the phone. The website's download page gains the watch app with the next major release; until then it is in each GitHub release.
+
 ## 15 December 2026: a Christmas look, on by itself each season
 
 The owner asked for a Christmas theme on the website and both apps, and approved the plan (plan 4.34). It goes ahead of the walk-test items and out as 1.0.0-beta.2. The website normally changes only with a major release; this is an exception the owner approved, because the decorations turn themselves on from 1 December and off on 7 January by each device's date, with no release. Decorations only: no red, nothing on the deck, Panic, the check or alerts, and the snow falls once for a few seconds, on the PC and the phone, so nothing keeps drawing.

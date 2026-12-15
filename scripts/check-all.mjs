@@ -31,7 +31,7 @@ export const PARTS = {
   },
   phone: {
     paths: ["phone/", "product.toml", "tests/vectors/"],
-    steps: [["gradle", "gradle", ["-p", "phone", ":shared:jvmTest", ":androidApp:assembleRelease", "-q"], "."]],
+    steps: [["gradle", "gradle", ["-p", "phone", ":shared:jvmTest", ":androidApp:assembleRelease", ":wearApp:assembleRelease", "-q"], "."]],
   },
   site: {
     paths: ["site/", "docs/", "product.toml"],

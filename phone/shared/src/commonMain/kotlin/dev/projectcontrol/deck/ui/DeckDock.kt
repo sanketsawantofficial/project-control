@@ -120,7 +120,14 @@ fun callKeys(deck: Deck): kotlin.collections.List<Key> =
         .distinctBy { it.id }
 
 /** What sits beside the keys on a wide tablet. */
-enum class SidePanel { Chat, Work }
+enum class SidePanel { Live, Chat, Work }
+
+/** The panel a wide tablet opens on: chat when the deck has it, else Live while Streaming is on, else Work. */
+fun firstPanel(hasChat: Boolean, streaming: Boolean): SidePanel = when {
+    hasChat -> SidePanel.Chat
+    streaming -> SidePanel.Live
+    else -> SidePanel.Work
+}
 
 const val SIDE_PANEL_WIDTH = 300
 

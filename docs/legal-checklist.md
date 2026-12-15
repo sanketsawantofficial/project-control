@@ -65,6 +65,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | com.google.zxing:core | Phone | Apache-2.0 | Reading the QR code (3.3.0, the last that runs on Android 6) |
 | com.squareup.okhttp3:okhttp | Phone | Apache-2.0 | The encrypted WebSocket to the PC, its certificate pinned (4.12.0) |
 | com.squareup.okio:okio (through OkHttp) | Phone | Apache-2.0 | OkHttp's input and output |
+| com.google.android.gms:play-services-wearable | Phone and watch | Android Software Development Kit License (Google's, free, not open source) | The watch deck's link between the phone app and its own watch app (19.0.0). Brings play-services-base, -basement and -tasks under the same licence. No GPL or LGPL; it carries messages only between this app and its watch app, never to the internet. Phones without Google Play services simply have no watch link |
 | org.jetbrains.kotlinx:kotlinx-serialization-json | Phone | Apache-2.0 | The link's messages (R4), and reading the worked examples in tests |
 | astro | Website, build only | MIT | Builds the pages |
 | @astrojs/check | Website, build only | MIT | Checks the TypeScript |
@@ -75,7 +76,8 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 What they bring with them was checked too (27 November 2026):
 
 - **The PC app:** 383 Rust crates in the Windows build (checked again on 28 November 2026 with the Phones screen). ring, under rustls, is Apache-2.0 AND ISC; none carries the old OpenSSL licence. All are MIT, Apache-2.0, BSD, Zlib, ISC, BSL-1.0, Unicode-3.0 or CC0, except Slint's own crates, which are licensed as slint.
-- **The Android app:** only AndroidX, JetBrains (Compose, Kotlin) and Guava's small `listenablefuture` libraries, all Apache-2.0.
+- **The Android app:** only AndroidX, JetBrains (Compose, Kotlin) and Guava's small `listenablefuture` libraries, all Apache-2.0, and since 16 December 2026 Google Play services' Wearable library for the watch deck (see its row).
+- **The watch app (Wear OS):** the same libraries as the Android app, no others.
 - **The website's build:** MIT, ISC, BSD, Apache-2.0, BlueOak, CC0 and MPL-2.0 packages. One exception: Astro's optional image tool, sharp, brings libvips (LGPL-3.0). It runs only while the site builds; nothing of it is in the published pages, and no image goes through it yet.
 - **The tools:** Rust's standard library (MIT OR Apache-2.0), Kotlin's (Apache-2.0), Gradle and the Android Gradle plugin (Apache-2.0) build the apps.
 
