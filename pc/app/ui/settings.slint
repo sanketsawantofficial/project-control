@@ -148,6 +148,9 @@ export struct SettingsModel {
     accent-light: int,
     look-on-phones: bool,
     glow: bool,
+    // Festive touches (plan 4.34): the switch, and whether today is in the season
+    festive: bool,
+    festive-season: bool,
     look-cards: [LookCard],
     accent-dots: [AccentDot],
     ready-pictures: [ReadyPicture],
@@ -1087,6 +1090,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-accent-shade(int, int);
     callback set-look-on-phones(bool);
     callback set-glow(bool);
+    callback set-festive(bool);
     callback set-text-size(int);
     // A module's id and its switch
     callback set-module(string, bool);
@@ -2215,6 +2219,18 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
+                    label: "Festive touches";
+                    hint: root.model.festive-season
+                        ? "Christmas lights, a little snow and a Santa hat, until 6 January"
+                        : "Christmas lights, a little snow and a Santa hat, from 1 December to 6 January";
+                    Switch {
+                        label: "Festive touches";
+                        on: root.model.festive;
+                        toggled(on) => { root.set-festive(on); }
+                    }
+                }
+                Line { }
+                Row {
                     label: "Use on phones too";
                     info: "Your phones take the PC's look, accent, contrast and key style. A light look stays on the PC: phones keep a dark one.";
                     hint: "Phones take the look, accent, contrast and key style. A light look stays on the PC";
@@ -2285,7 +2301,7 @@ export component SettingsScreen inherits Rectangle {
                 shown: root.category == 5;
                 title: "Test report";
                 note: "Times taps and Panic on this PC only. Nothing leaves it";
-                icon: "M12 4A9 9 0 1 0 12.01 4Z M12 8L12 13L15 15";
+                icon: "M12 4A9 9 0 1 0 12.01 4Z M12 8L12 11.2Q12 13 13.5 14L15 15";
                 Row {
                     label: "Time taps and Panic";
                     info: "While on, each phone times its taps from your touch to OBS's answer, and this PC times Panic until everything is hidden and checks its own CPU and memory every 10 seconds. Kept in memory on this PC only, until you quit.";

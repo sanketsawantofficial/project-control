@@ -1,0 +1,110 @@
+// Festive touches (plan 4.34): a Christmas look from 1 December to 6 January while
+// Settings › Look › Festive touches is on (Theme.festive, set from pc/core's season.rs).
+// It only decorates: keys, words, the colours of state and the safety screens stay as
+// they are. No red bulbs, because red means live and muted. Every piece is hidden from
+// Narrator. Nothing moves for long: the snow falls once, then is gone, so the window
+// stays within its CPU limit, and with Reduce motion or Light effects it doesn't fall.
+
+import { Theme } from "theme.slint";
+
+export global Festive {
+    out property <color> gold: #FFC56B;
+    out property <color> white: #FFF4E0;
+    out property <color> pine: #4FB286;
+    out property <color> wire: Theme.day ? #B9B5C4 : #3A3A40;
+    out property <color> hat: #D9443F;
+    out property <color> fur: #F5F5F7;
+    // The snow has fallen once this run: it isn't drawn again
+    in-out property <bool> snowed: false;
+}
+
+// A string of lights, still: a drooping wire with a bulb in each dip
+export component FestiveLights inherits Rectangle {
+    height: 22px;
+    accessible-role: none;
+    property <int> count: max(1, floor(self.width / 44px));
+    property <length> step: self.width / self.count;
+    for i in root.count: Rectangle {
+        x: i * root.step;
+        width: root.step;
+        height: root.height;
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: root.step / 1px;
+            viewbox-height: 22;
+            stroke: Festive.wire;
+            stroke-width: 1.5px;
+            commands: "M0 2Q\{root.step / 2px} 18 \{root.step / 1px} 2";
+        }
+        property <color> bulb: mod(i, 3) == 0 ? Festive.gold : mod(i, 3) == 1 ? (Theme.day ? #E2C27E : Festive.white) : Festive.pine;
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: 7px;
+            width: 12px;
+            height: 12px;
+            border-radius: self.width / 2;
+            background: bulb.with-alpha(0.25);
+        }
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: 10px;
+            width: 6px;
+            height: 6px;
+            border-radius: self.width / 2;
+            background: bulb;
+        }
+    }
+}
+
+// A small Santa hat, drawn on a 24 grid, for the corner of the mark
+export component SantaHat inherits Rectangle {
+    accessible-role: none;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: Festive.hat;
+        commands: "M4 17C5 10 9 5 14 4.5C17 4.2 19.5 6.5 19.5 11L17.5 11C17 13 18 15 19 17Z";
+    }
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        fill: Festive.fur;
+        commands: "M4.75 16L18.25 16A2.25 2.25 0 0 1 18.25 20.5L4.75 20.5A2.25 2.25 0 0 1 4.75 16Z M17.3 11.5A2.2 2.2 0 1 0 21.7 11.5A2.2 2.2 0 1 0 17.3 11.5Z";
+    }
+}
+
+// Snow that falls once over a page when it first shows, about 4 seconds, then is gone
+export component Snowfall inherits Rectangle {
+    accessible-role: none;
+    clip: true;
+    property <bool> go: false;
+    // Starts a moment after the page shows, so the fall is seen, not skipped
+    Timer {
+        interval: 300ms;
+        running: !root.go;
+        triggered => { root.go = true; }
+    }
+    // Done: the page drops the snow, so nothing is drawn after the fall
+    Timer {
+        interval: 4600ms;
+        running: root.go && !Festive.snowed;
+        triggered => { Festive.snowed = true; }
+    }
+    for i in 16: Rectangle {
+        property <float> lane: mod(i * 61, 100) / 100;
+        x: self.lane * root.width;
+        y: root.go ? root.height + 12px : -12px - mod(i * 37, 160) * 1px;
+        width: (3 + mod(i, 3)) * 1px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Theme.day ? #AEBBD0 : Festive.white;
+        opacity: root.go ? 0 : 0.7;
+        animate y { duration: 3400ms + mod(i, 5) * 200ms; easing: linear; }
+        animate opacity { duration: 4000ms; easing: ease-in; }
+    }
+}

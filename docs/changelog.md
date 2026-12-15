@@ -9,6 +9,13 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### New
+
+- From 1 December to 6 January the apps and the website wear Christmas lights, a little snow and a Santa hat. Turn it off in Settings › Look › Festive touches.
+- Five festive key icons: a Christmas tree, an ornament, a candy cane, a snowflake and a Santa hat.
+
 ## 1.0.0-beta.1 · 15 December 2026
 
 ### New

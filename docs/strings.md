@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-686 on the PC, 324 on the phone (each with its Hindi), 0 flagged.
+687 on the PC, 324 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -545,6 +545,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Soft: a gentle fall of the key's colour. Solid: one flat tone. Outline: a thin line on the background |  |
 | settings | Background glow |  |
 | settings | A soft glow of your accent behind each page, for depth |  |
+| settings | Festive touches |  |
 | settings | Use on phones too |  |
 | settings | Phones take the look, accent, contrast and key style. A light look stays on the PC |  |
 | settings | Privacy |  |

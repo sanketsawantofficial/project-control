@@ -21,6 +21,7 @@ pub mod recap;
 pub mod report;
 pub mod routines;
 pub mod runner;
+pub mod season;
 pub mod share;
 pub mod sounds;
 pub mod store;

@@ -424,6 +424,7 @@ component TopBar inherits Rectangle {
         Mark {
             y: (parent.height - self.height) / 2;
             size: 24px;
+            hat: true;
         }
         if !root.narrow: Strong {
             text: root.app-name;
@@ -734,8 +735,8 @@ component FirstRun inherits Rectangle {
                     if root.step == 0: HorizontalLayout {
                         spacing: Theme.space-3;
                         for item in [
-                            { name: "Core", line: "Deck, phones, Home", icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z" },
-                            { name: "Safety", line: "Panic, Mic Guard, the check", icon: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" },
+                            { name: "Core", line: "Deck, phones, Home", icon: "M5 3L8 3Q10 3 10 5L10 8Q10 10 8 10L5 10Q3 10 3 8L3 5Q3 3 5 3Z M16 3L19 3Q21 3 21 5L21 8Q21 10 19 10L16 10Q14 10 14 8L14 5Q14 3 16 3Z M5 14L8 14Q10 14 10 16L10 19Q10 21 8 21L5 21Q3 21 3 19L3 16Q3 14 5 14Z M16 14L19 14Q21 14 21 16L21 19Q21 21 19 21L16 21Q14 21 14 19L14 16Q14 14 16 14Z" },
+                            { name: "Safety", line: "Panic, Mic Guard, the check", icon: "M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z" },
                         ]: Rectangle {
                             height: 56px;
                             horizontal-stretch: 1;
@@ -1483,6 +1484,7 @@ export component AppWindow inherits Window {
     callback set-accent-shade(int, int);
     callback set-look-on-phones(bool);
     callback set-glow(bool);
+    callback set-festive(bool);
     callback set-windows-bar(bool);
     callback set-text-size(int);
     callback set-module(string, bool);
@@ -2080,6 +2082,7 @@ export component AppWindow inherits Window {
                 set-accent-shade(hue, light) => { root.set-accent-shade(hue, light); }
                 set-look-on-phones(on) => { root.set-look-on-phones(on); }
                 set-glow(on) => { root.set-glow(on); }
+                set-festive(on) => { root.set-festive(on); }
                 set-windows-bar(on) => { root.set-windows-bar(on); }
                 set-text-size(size) => { root.set-text-size(size); }
                 set-module(id, on) => { root.set-module(id, on); }

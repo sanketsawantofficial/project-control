@@ -155,6 +155,10 @@ fn main() {
     };
     let scale: f32 = args.next().and_then(|s| s.parse().ok()).unwrap_or(1.0);
     std::fs::create_dir_all(&folder).expect("a folder for the pictures");
+    // A day outside the festive season (plan 4.34), so the pictures don't change with the
+    // calendar; the festive picture pins Christmas Eve for itself
+    let summer = chrono::NaiveDate::from_ymd_opt(2026, 7, 15).expect("a day");
+    deck_core::season::pin_today(Some(summer));
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
@@ -610,6 +614,11 @@ fn main() {
         view.settings.look == deck_core::looks::DEFAULT_LOOK
     });
     camera.window.set_page("home".into());
+
+    // Festive touches (plan 4.34): the lights, the hat and the season's line on Christmas Eve
+    deck_core::season::pin_today(chrono::NaiveDate::from_ymd_opt(2026, 12, 24));
+    camera.shoot("home-festive", &engine.snapshot(), 1280, 800);
+    deck_core::season::pin_today(Some(summer));
 
     // Settings: the top, then every section in a tall window, with the mic's level live
     fake.world().levels.insert("Mic/Aux".into(), 0.2);
