@@ -332,7 +332,9 @@ fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> U
             Modifier.fillMaxSize()
                 .graphicsLayer { alpha = shown.value }
                 .background(Midnight.scrim)
-                .clickable(role = Role.Button, onClickLabel = closeWords, onClick = onClose),
+                .clickable(role = Role.Button, onClickLabel = closeWords, onClick = onClose)
+                // TalkBack names the dimmed part, as Material's own sheets do (plan 8.29)
+                .semantics { contentDescription = closeWords },
         )
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()

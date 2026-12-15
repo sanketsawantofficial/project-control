@@ -143,6 +143,7 @@ fun ChatPage(
                 BasicText(t(words), modifier = Modifier.weight(1f), style = TextRole.label)
             }
         }
+        val pinOrHide = t("Pin or hide")
         LazyColumn(Modifier.weight(1f).padding(top = Space.x3), state = list, verticalArrangement = Arrangement.spacedBy(Space.x3)) {
             if (shown.isEmpty()) {
                 item {
@@ -159,10 +160,11 @@ fun ChatPage(
             }
             items(shown.size) { index ->
                 val line = shown[index]
+                // One node per message, so TalkBack reads the words with the hold (plan 8.29)
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .semantics { onLongClick(label = "Pin or hide") { held = line; true } }
+                        .semantics(mergeDescendants = true) { onLongClick(label = pinOrHide) { held = line; true } }
                         .pointerInput(line) { detectTapGestures(onLongPress = { held = line }) },
                 ) { Line(line) }
             }

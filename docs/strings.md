@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-693 on the PC, 325 on the phone (each with its Hindi), 0 flagged.
+693 on the PC, 326 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -727,6 +727,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Long press | देर तक दबाएँ |  |
 | Two taps | दो बार टैप |  |
 | Use it | चलाएँ |  |
+| Pin or hide | पिन करें या छिपाएँ |  |
 | Shift | शिफ़्ट |  |
 | The next tap runs a key's Shift job | अगला टैप कुंजी का शिफ़्ट काम चलाएगा |  |
 | OBS is closed | OBS बंद है |  |
