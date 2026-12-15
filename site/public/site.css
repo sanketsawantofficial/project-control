@@ -548,21 +548,36 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .hero-phone .device.sideways { width: 100%; padding: 7px; border-radius: 30px; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .85); }
 .hero-phone .device.sideways::before { top: -3px; right: 22%; width: 56px; height: 3px; border-radius: 3px 3px 0 0; }
 .hero-phone .device-screen { border-radius: 24px; }
-/* The fade: clear at the phone's middle, the page colour a little below the phone, the
-   full width of the screen */
-.hero-center .devices::after {
+/* The fade is an arc (owner, 15 Dec): a wide ellipse whose top touches the phone's
+   middle, so the page colour rises highest under the phone and curves down over the
+   laptop's sides, hiding its bottom corners. --arc-rx and --arc-ry are the ellipse's
+   radii; its centre sits --arc-ry below the phone's middle. A thin accent line runs
+   along the curve just under the phone and fades out towards the sides. */
+.hero-center { --arc-rx: calc(var(--dev-w) * 1.02); --arc-ry: calc(var(--dev-w) * .5); }
+.hero-center .devices::after,
+.hero-center .devices::before {
   content: "";
   position: absolute;
-  z-index: 2;
   left: calc(50% - 50vw);
   width: 100vw;
   top: calc(var(--win-h) * var(--mid));
   bottom: -90px; /* past the laptop's shadow */
-  background: linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg) 60%, transparent) 19%, var(--bg) 40%);
   pointer-events: none;
 }
+.hero-center .devices::after {
+  z-index: 2;
+  background: radial-gradient(var(--arc-rx) var(--arc-ry) at 50% var(--arc-ry), var(--bg) 0%, var(--bg) 74%, color-mix(in srgb, var(--bg) 55%, transparent) 86%, transparent 100%),
+    linear-gradient(to bottom, transparent 45%, var(--bg) 76%);
+}
+.hero-center .devices::before {
+  z-index: 2;
+  background: radial-gradient(var(--arc-rx) var(--arc-ry) at 50% var(--arc-ry), transparent 75.2%, color-mix(in srgb, var(--accent) 90%, transparent) 76%, transparent 77.8%),
+    radial-gradient(var(--arc-rx) var(--arc-ry) at 50% var(--arc-ry), transparent 72%, color-mix(in srgb, var(--accent) 16%, transparent) 76%, transparent 81%);
+  -webkit-mask-image: linear-gradient(to right, transparent 8%, #000 38%, #000 62%, transparent 92%);
+  mask-image: linear-gradient(to right, transparent 8%, #000 38%, #000 62%, transparent 92%);
+}
 /* The words start just under the phone, over the laptop's faded lower part */
-.hero-center .hero-copy { position: relative; z-index: 3; margin-top: calc((var(--win-h) * (1 - var(--mid)) - var(--ph-h) / 2 - 22px) * -1); }
+.hero-center .hero-copy { position: relative; z-index: 3; margin-top: calc((var(--win-h) * (1 - var(--mid)) - var(--ph-h) / 2 - 34px) * -1); }
 .hero-center .hero-main { display: flex; flex-direction: column; align-items: center; }
 .hero-center h1 { font-size: clamp(32px, min(5vw, 6.6svh), 64px); margin-bottom: 12px; }
 .hero-center .lead { max-width: 780px; margin-bottom: 24px; font-size: clamp(16px, min(2.1vw, 2.3svh), 20px); }
@@ -572,11 +587,11 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .hero .glow { will-change: transform; }
 @media (max-width: 700px) {
   .hero:has(.hero-center) { padding-top: 16px; }
-  .hero-center { --dev-w: min(100vw - 24px, max(240px, (100svh - 420px) * 1.5)); --pf: .58; --frame: 8px; --mid: .44; }
+  .hero-center { --dev-w: min(100vw - 24px, max(240px, (100svh - 420px) * 1.5)); --pf: .58; --frame: 8px; --mid: .44; --arc-rx: calc(var(--dev-w) * 1.05); --arc-ry: calc(var(--dev-w) * .7); }
   .hero-phone .device.sideways { padding: 4px; border-radius: 16px; }
   .hero-phone .device-screen { border-radius: 12px; }
   .hero-phone .device.sideways::before { display: none; }
-  .hero-center .hero-copy { margin-top: calc((var(--win-h) * (1 - var(--mid)) - var(--ph-h) / 2 - 14px) * -1); }
+  .hero-center .hero-copy { margin-top: calc((var(--win-h) * (1 - var(--mid)) - var(--ph-h) / 2 - 22px) * -1); }
   .hero-center .pill { font-size: 12.5px; padding: 5px 12px; }
   .hero-center h1 { font-size: clamp(28px, min(8.6vw, 5svh), 36px); }
   .hero-center .lead { font-size: 15.5px; line-height: 1.5; margin-bottom: 16px; }
