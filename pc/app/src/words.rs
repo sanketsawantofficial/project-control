@@ -81,6 +81,8 @@ pub struct LogWords {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HomeWords {
     pub greeting: String,
+    /// The season's line under the greeting (plan 4.34), empty outside it
+    pub season: String,
     pub headline: String,
     pub live: bool,
     pub obs_connected: bool,
@@ -216,6 +218,16 @@ pub fn greeting(name: &str, hour: u32) -> String {
         part.into()
     } else {
         format!("{part}, {name}")
+    }
+}
+
+/// Festive touches (plan 4.34): "Merry Christmas from" and the app's name, from 1 December to
+/// 6 January while the switch is on; nothing otherwise.
+pub fn season(festive: bool, today: chrono::NaiveDate) -> String {
+    if deck_core::season::on(festive, today) {
+        format!("Merry Christmas from {}", deck_core::APP_NAME)
+    } else {
+        String::new()
     }
 }
 
@@ -635,6 +647,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         last_counts,
         last_stream,
         greeting: greeting(&view.settings.me_name, now.hour()),
+        season: season(view.settings.festive, deck_core::season::today()),
         headline,
         live,
         obs_connected: connected,

@@ -30,9 +30,10 @@ val WELCOME = listOf(
 
 @Composable
 fun WelcomeScreen(name: String, onStart: () -> Unit, onSample: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6)) {
+    FestiveBackdrop { Column(Modifier.fillMaxSize().safeDrawingPadding().padding(Space.x6)) {
         BasicText(name, style = TextRole.muted)
-        Box(Modifier.padding(top = Space.x7)) { Mark(64.dp) }
+        Box(Modifier.padding(top = Space.x7)) { FestiveMark(64.dp) }
+        if (Season.on) BasicText(t(GREETING), modifier = Modifier.padding(top = Space.x4), style = TextRole.label)
         BasicText(
             t("Your phone, a control deck for your PC"),
             modifier = Modifier.padding(top = Space.x6),
@@ -54,5 +55,5 @@ fun WelcomeScreen(name: String, onStart: () -> Unit, onSample: () -> Unit) {
             Button("Get started", Midnight.accent, Midnight.onAccent, onStart)
             Button("See a sample deck first", Color.Transparent, Midnight.text2, onSample)
         }
-    }
+    } }
 }

@@ -55,6 +55,7 @@ export const KEEP = [
   ["look-daylight-deck", "Daylight: the Deck page"],
   ["look-neon-coast", "Neon Coast, the special look: Home"],
   ["look-neon-coast-deck", "Neon Coast: the Deck page"],
+  ["home-festive", "Home in December: Christmas lights, a Santa hat and a little snow"],
   ["deck-tabs", "Deck, editing: Sounds moved among the pages with ‹ and ›"],
   ["phones-pair", "Phones: adding a phone with the QR code"],
   ["phones-pair-public", "Phones: Windows calls the Wi-Fi public; the four causes open"],

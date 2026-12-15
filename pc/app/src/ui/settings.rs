@@ -324,6 +324,8 @@ fn fill_look(m: &mut SettingsModel, view: &View) {
         crate::looks::look(&settings.look).name.into()
     };
     m.glow = settings.glow;
+    m.festive = settings.festive;
+    m.festive_season = deck_core::season::in_window(deck_core::season::today());
     m.accent =
         crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light)
             .0
@@ -795,6 +797,13 @@ fn connect_look(window: &AppWindow, engine: &Engine) {
     window.on_set_glow(move |on| {
         change_setting(&doing, |s| {
             s.glow = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_festive(move |on| {
+        change_setting(&doing, |s| {
+            s.festive = on;
             Ok(())
         })
     });

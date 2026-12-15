@@ -958,6 +958,9 @@ pub struct Settings {
     pub look_on_phones: bool,
     /// Settings › Look: a soft accent glow behind each page (plan 6.28), on unless turned off.
     pub glow: bool,
+    /// Settings › Look › Festive touches (plan 4.34): the Christmas look from 1 December
+    /// to 6 January (`season`), on the PC and phones; on unless turned off.
+    pub festive: bool,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
     pub alert_obs: bool,
     /// While live and the window is closed, a tray pop-up when OBS saves a clip; clicking
@@ -1100,6 +1103,7 @@ impl Default for Settings {
             modules_off: Vec::new(),
             look_on_phones: true,
             glow: true,
+            festive: true,
             alert_obs: true,
             alert_clips: true,
             on_close: "ask".into(),
@@ -1250,6 +1254,9 @@ impl Settings {
         }
         if !self.glow {
             data.insert("glow".into(), json!(false));
+        }
+        if !self.festive {
+            data.insert("festive".into(), json!(false));
         }
         if self.key_style != "soft" {
             data.insert("keyStyle".into(), json!(self.key_style));
@@ -1600,6 +1607,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         },
         look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
         glow: data.get("glow") != Some(&json!(false)),
+        festive: data.get("festive") != Some(&json!(false)),
         sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
         deck_panels: match data.get("deckPanels").and_then(Value::as_array) {
             Some(names) => DECK_PANELS

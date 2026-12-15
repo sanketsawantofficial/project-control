@@ -46,10 +46,10 @@ fun PairScreen(
     /** Numbered things to check (plan 5.22), "{app}" standing for `name`. */
     checks: List<String> = emptyList(),
 ) {
-    Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6)) {
+    FestiveBackdrop { Column(Modifier.fillMaxSize().safeDrawingPadding().padding(Space.x6)) {
         BasicText(name, style = TextRole.muted)
         if (icon == "mark") {
-            Box(Modifier.padding(top = Space.x7)) { Mark(64.dp) }
+            Box(Modifier.padding(top = Space.x7)) { FestiveMark(64.dp) }
         } else {
             Box(
                 Modifier.padding(top = Space.x7).size(64.dp).background(Midnight.surface2, Shapes.l),
@@ -88,7 +88,7 @@ fun PairScreen(
             if (second != null) Button(second, Midnight.surface2, Midnight.text, onSecond)
             if (third != null) Button(third, Color.Transparent, Midnight.text2, onThird)
         }
-    }
+    } }
 }
 
 @Composable

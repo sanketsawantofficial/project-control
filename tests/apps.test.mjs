@@ -186,3 +186,16 @@ describe("the web deck page signs in as a phone does", () => {
     }
   });
 });
+
+test("the PC, the phone and the website use the same festive dates", () => {
+  // Plan 4.34: 1 December to 6 January, in pc/core/src/season.rs, the phone's Festive.kt
+  // and the website's theme.js
+  const rust = read("pc", "core", "src", "season.rs");
+  const from = rust.match(/pub const FROM: \(u32, u32\) = \((\d+), (\d+)\);/).slice(1).map(Number);
+  const to = rust.match(/pub const TO: \(u32, u32\) = \((\d+), (\d+)\);/).slice(1).map(Number);
+  const kotlin = read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui/Festive.kt");
+  assert.deepEqual(kotlin.match(/val FROM = (\d+) to (\d+)/).slice(1).map(Number), from);
+  assert.deepEqual(kotlin.match(/val TO = (\d+) to (\d+)/).slice(1).map(Number), to);
+  const site = read("site", "public", "theme.js");
+  assert.ok(site.includes(`(month === ${from[0]} && day >= ${from[1]}) || (month === ${to[0]} && day <= ${to[1]})`), "theme.js has the same dates");
+});

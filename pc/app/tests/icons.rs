@@ -30,8 +30,8 @@ fn the_picker_opens_on_the_keys_own_group() {
 }
 
 #[test]
-fn about_150_icons_in_9_groups() {
-    // Plan 7.3
-    assert_eq!(ICONS.len(), 150);
-    assert_eq!(GROUPS.len(), 9);
+fn about_155_icons_in_10_groups() {
+    // Plan 7.3, and 4.34's festive group
+    assert_eq!(ICONS.len(), 155);
+    assert_eq!(GROUPS.len(), 10);
 }

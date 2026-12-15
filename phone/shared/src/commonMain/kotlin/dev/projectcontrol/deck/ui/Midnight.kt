@@ -58,6 +58,7 @@ object Midnight {
             else -> "soft"
         }
         glow = (look?.get("glow") as? JsonPrimitive)?.contentOrNull != "false"
+        Season.switchedOn = (look?.get("festive") as? JsonPrimitive)?.contentOrNull != "false"
         accent = accentSent ?: MidnightBase.accent
         link = if (day) readableOn(accent, PhoneDay.bg) else linkSent ?: MidnightBase.link
         // A dark look's surfaces, all or none: a half-sent set falls back to the phone's own

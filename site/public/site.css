@@ -743,3 +743,46 @@ button:disabled, button[aria-disabled="true"], a[aria-disabled="true"] { opacity
 
 /* A test version's label beside its number (plan 10.1) */
 .beta-tag { margin-left: 0.5em; padding: 0 0.45em; border: 1px solid currentColor; border-radius: 999px; font-size: 0.8em; }
+
+/* Festive touches (plan 4.34): shown only while theme.js marks the season (1 December to
+   6 January). Decorations only, hidden from screen readers; no red bulbs, because red
+   means live. The lights fade slowly (far under three flashes a second) and the snow
+   drifts; both stop with reduced motion. */
+.festive { display: none; }
+:root[data-season="festive"] .festive { display: block; }
+.brand { position: relative; }
+.festive-hat { position: absolute; left: 17px; top: -11px; width: 22px; height: 22px; pointer-events: none; }
+.festive-hat .hat { fill: #D9443F; }
+.festive-hat .fur { fill: #F5F5F7; }
+.festive-lights { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
+.festive-lights .wire { fill: none; stroke: #3A3A40; stroke-width: 1.5; }
+.festive-lights .bulb { fill: none; }
+.festive-lights .gold { fill: #FFC56B; }
+.festive-lights .white { fill: #FFF4E0; }
+.festive-lights .pine { fill: #4FB286; }
+.festive-lights .bulb-glow { opacity: .25; }
+.festive-lights .twinkle { animation: festive-twinkle 2.4s ease-in-out infinite alternate; }
+[data-theme="light"] .festive-lights .wire { stroke: #B9B5C4; }
+[data-theme="light"] .festive-lights .white { fill: #E2C27E; }
+.festive-snow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.festive-snow i { position: absolute; top: -12px; width: 5px; height: 5px; border-radius: 50%; background: #FFF4E0; opacity: .55; animation: festive-fall 14s linear infinite; }
+[data-theme="light"] .festive-snow i { background: #AEBBD0; }
+.festive-snow i:nth-child(1) { left: 6%; animation-delay: -1s; }
+.festive-snow i:nth-child(2) { left: 14%; width: 4px; height: 4px; animation-duration: 17s; animation-delay: -6s; }
+.festive-snow i:nth-child(3) { left: 23%; animation-duration: 12s; animation-delay: -9s; }
+.festive-snow i:nth-child(4) { left: 31%; width: 3px; height: 3px; animation-duration: 19s; animation-delay: -3s; }
+.festive-snow i:nth-child(5) { left: 40%; animation-duration: 15s; animation-delay: -11s; }
+.festive-snow i:nth-child(6) { left: 49%; width: 4px; height: 4px; animation-duration: 13s; animation-delay: -5s; }
+.festive-snow i:nth-child(7) { left: 58%; animation-duration: 18s; animation-delay: -14s; }
+.festive-snow i:nth-child(8) { left: 66%; width: 3px; height: 3px; animation-duration: 16s; animation-delay: -2s; }
+.festive-snow i:nth-child(9) { left: 74%; animation-duration: 12s; animation-delay: -7s; }
+.festive-snow i:nth-child(10) { left: 82%; width: 4px; height: 4px; animation-duration: 20s; animation-delay: -12s; }
+.festive-snow i:nth-child(11) { left: 89%; animation-duration: 14s; animation-delay: -4s; }
+.festive-snow i:nth-child(12) { left: 96%; width: 3px; height: 3px; animation-duration: 17s; animation-delay: -10s; }
+.festive-greeting { color: var(--text-2); font-weight: 600; }
+@keyframes festive-twinkle { from { opacity: .35; } to { opacity: 1; } }
+@keyframes festive-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(12px, 900px, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .festive-lights .twinkle { animation: none; }
+  :root[data-season="festive"] .festive-snow { display: none; }
+}
