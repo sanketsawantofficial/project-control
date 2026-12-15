@@ -45,12 +45,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
     <div class="hero-copy">
       <p class="pill"><span class="dot" aria-hidden="true"></span>Free during the beta · Windows and Android · No account</p>
       <h1>Phone as laptop <span class="accent">control deck</span>.</h1>
-      <p class="lead">{build.name} turns a spare Android phone into a control deck for your laptop. Tap keys on the phone to run things on the laptop: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games. A safety net (Panic, Mic Guard, the pre-stream check) catches mistakes before anyone sees them.</p>
-      <ul class="counts" aria-label="What it has">
-        <li><b class="roll" data-to={counts.modules}>{counts.modules}</b><span>modules</span></li>
-        <li><b class="roll" data-to={atLeast(counts.actions)} data-plus>{atLeast(counts.actions)}+</b><span>key actions</span></li>
-        <li><b class="roll" data-to={atLeast(counts.templates)} data-plus>{atLeast(counts.templates)}+</b><span>ready decks</span></li>
-      </ul>
+      <p class="lead">{build.name} turns a spare Android phone into a control deck for your laptop: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games, one tap each.</p>
 
       <div class="downloads">
         <a class="dl primary" id="dl-windows" href={build.files.setup.url} download>
@@ -75,16 +70,25 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
       )}
       <p class="build" id="build" data-stamp={build.published}><span class="live-dot" aria-hidden="true"></span><span>{buildLine}</span>{build.beta && <span class="beta-tag">Beta</span>}<span id="ago"></span> · <a href="#new">What's new</a></p>
       {build.stableUrl && <p class="note-line">This is a test version. The last stable one is <a href={build.stableUrl}>version {build.stable}</a>.</p>}
+      <ul class="counts" aria-label="What it has">
+        <li><b class="roll" data-to={counts.modules}>{counts.modules}</b><span>modules</span></li>
+        <li><b class="roll" data-to={atLeast(counts.actions)} data-plus>{atLeast(counts.actions)}+</b><span>key actions</span></li>
+        <li><b class="roll" data-to={atLeast(counts.templates)} data-plus>{atLeast(counts.templates)}+</b><span>ready decks</span></li>
+      </ul>
     </div>
 
+    <!-- The laptop, the phone on its side over its bottom edge, then a fade to the page
+         colour that the words sit on (owner, 15 Dec) -->
     <div class="devices depth">
-      <div class="window" data-depth="0.06">
+      <div class="window" data-depth="0.04">
         <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span></div>
         <img src="img/pc/home-live.jpg" alt="The Windows app's Home page while live: the check, the stream's figures from OBS and Mic Guard" width="1280" height="800">
       </div>
-      <div class="device floating sideways" data-depth="-0.12">
-        <div class="device-screen">
-          <img src="img/deck-side.jpg" alt="The phone app on its side: the deck in three rows, the mic and Panic beside it" width="1480" height="720">
+      <div class="hero-phone">
+        <div class="device sideways" data-depth="-0.04">
+          <div class="device-screen">
+            <img src="img/deck-side.jpg" alt="The phone app on its side: the deck in three rows, the mic and Panic beside it" width="1480" height="720">
+          </div>
         </div>
       </div>
     </div>

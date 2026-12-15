@@ -177,17 +177,6 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
 .device.small { width: 220px; padding: 8px; border-radius: 40px; }
 .device.small .device-screen { border-radius: 32px; }
 .device.center { margin: var(--space-4) auto; }
-.device.floating { position: absolute; right: -8px; bottom: 0; width: 176px; padding: 7px; border-radius: 34px; }
-.device.floating .device-screen { border-radius: 28px; }
-.device.floating .device-status { height: 22px; padding: 2px 16px 0; font-size: 9px; }
-.device.floating .device-status::after { top: 6px; width: 8px; height: 8px; margin-left: -4px; }
-.device.floating .device-icons { transform: scale(.75); transform-origin: right center; }
-.device.floating .device-home { height: 14px; }
-.device.floating .device-home::after { top: 5px; width: 60px; margin-left: -30px; height: 3px; }
-/* The hero's phone lying on its side (plan 3.7): the deck on it, landscape, in front of the laptop */
-.device.floating.sideways { width: 340px; right: -16px; bottom: -8px; padding: 7px; border-radius: 30px; }
-.device.sideways::before { top: -3px; right: 90px; width: 56px; height: 3px; border-radius: 3px 3px 0 0; }
-.device.floating.sideways .device-screen { border-radius: 24px; }
 
 /* ---------- Sections ---------- */
 main > section { padding-top: 112px; }
@@ -463,10 +452,6 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .top-links { gap: 14px; }
   .hero { padding-top: 40px; }
   .dl { width: 100%; }
-  .device.floating { width: 128px; right: 0; padding: 5px; border-radius: 26px; }
-  .device.floating .device-screen { border-radius: 21px; }
-  .device.floating.sideways { width: 200px; right: 0; bottom: -4px; padding: 5px; border-radius: 20px; }
-  .device.floating.sideways .device-screen { border-radius: 16px; }
   .device { width: 230px; }
   .gstep { grid-template-columns: 1fr; }
   .cta { padding: 28px 20px; }
@@ -538,13 +523,46 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .hero-center .smartscreen { max-width: 560px; }
 /* Devices first (owner, 12 Dec, said twice; plan 3.7): the laptop and phone on top, the
    words and Download under them. The heading stays first in the page's order for screen
-   readers; only the picture moves up. */
-.hero-center .devices { order: -1; width: min(920px, 100%); margin: 8px 0 64px; }
-.hero-center .devices .window { transform: none; }
-.hero-center .device.floating { right: -24px; bottom: -8px; width: 200px; }
+   readers; only the picture moves up.
+   The stack (owner, 15 Dec): the laptop in the middle, the phone on its side over the
+   laptop's bottom edge at half its width, then a fade to the page colour from about half
+   way down the phone; the title, a short line and Download sit on that colour. */
+/* Narrower on short screens, so the title still shows in the first screenful */
+.hero-center .devices { order: -1; position: relative; width: min(960px, 100%, max(560px, (100svh - 300px) * 1.35)); margin: 8px 0 0; }
+.hero-center .devices .window { position: relative; z-index: 0; transform: none; }
+/* The phone is half the laptop's width; it covers the laptop's bottom by about 55% of
+   its own height (margin-top in % is of the laptop's width) */
+.hero-phone { position: relative; z-index: 1; width: 50%; margin: -13.5% auto 0; }
+.hero-phone .device.sideways { width: 100%; padding: 7px; border-radius: 30px; }
+.hero-phone .device.sideways::before { top: -3px; right: 22%; width: 56px; height: 3px; border-radius: 3px 3px 0 0; }
+.hero-phone .device-screen { border-radius: 24px; }
+/* The fade: clear above the phone's middle, the page colour by its bottom edge, the full
+   width of the screen */
+.hero-center .devices::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  top: 58%;
+  bottom: -1px;
+  background: linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg) 55%, transparent) 30%, var(--bg) 82%);
+  pointer-events: none;
+}
+.hero-center .hero-copy { position: relative; z-index: 3; margin-top: -4%; }
+.hero-center .counts { margin: var(--space-6) 0 0; }
 .depth [data-depth] { will-change: transform; transition: transform .1s linear; }
 .hero .glow { will-change: transform; }
-@media (max-width: 700px) { .hero-center .device.floating { width: 128px; right: -6px; padding: 5px; border-radius: 24px; } .hero-center .device.floating .device-screen { border-radius: 20px; } .hero-center .device.floating .device-status { display: none; } .counts { gap: 16px 28px; } }
+@media (max-width: 700px) {
+  .hero-center .devices { width: 100%; }
+  .hero-phone { width: 62%; margin-top: -16.5%; }
+  .hero-phone .device.sideways { padding: 4px; border-radius: 16px; }
+  .hero-phone .device-screen { border-radius: 12px; }
+  .hero-phone .device.sideways::before { display: none; }
+  .hero-center .devices::after { top: 52%; }
+  .hero-center .hero-copy { margin-top: -7%; }
+  .counts { gap: 16px 28px; }
+}
 @media (prefers-reduced-motion: reduce) { .depth [data-depth] { transform: none !important; } }
 
 /* ---------- Try it here: a phone on its side, the dock on the right ---------- */

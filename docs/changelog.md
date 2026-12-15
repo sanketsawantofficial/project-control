@@ -9,6 +9,12 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### Improved
+
+- The website's first screen shows the laptop with the phone on its side in front of it, fading into the title, a short line and the download buttons.
+
 ## 1.0.0-beta.2 · 15 December 2026
 
 ### New
