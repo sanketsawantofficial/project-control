@@ -203,6 +203,11 @@ export component KeyGrid {
     callback dropped(int, int);
     // A key let go below the keys, where the phone's bar is: pin it there (owner, 13 Dec)
     callback dropped-below(int);
+    // A key being dragged, and where its middle is in the window: the page shows a place
+    // to drop it on the phone's bar even when the bar is scrolled out of sight (owner,
+    // 16 Dec), and says here when the key is over it
+    callback dragging(bool, length, length);
+    in property <bool> over-bar;
     // Square keys, like an icon pack (owner, 10 December 2026); outside Edit deck they
     // grow with the window, up to six across (plan 6.97)
     in property <length> tile: 120px;
@@ -220,7 +225,9 @@ export component KeyGrid {
     // A drag ends in a release; the click that follows it is not a click
     property <bool> just-dragged;
     property <int> from: root.drag-from >= 0 ? root.drag-from : root.shot-from;
-    property <int> to: root.drag-from >= 0 ? root.drag-to : root.shot-to;
+    // Over the bar, or below the keys, it lands on no place among them
+    property <bool> off-grid: root.drag-from >= 0 && (root.over-bar || root.drag-y > root.grid-height + 24px);
+    property <int> to: root.drag-from >= 0 ? (root.off-grid ? -1 : root.drag-to) : root.shot-to;
     pure function col-x(i: int) -> length { return mod(i, root.columns) * (root.tile-width + root.gap); }
     pure function row-y(i: int) -> length { return floor(i / root.columns) * (root.tile-height + root.gap); }
     // The place under a point, never past the last key (so never the Add tile)
@@ -272,16 +279,18 @@ export component KeyGrid {
                 root.drag-x = root.col-x(index) + dx;
                 root.drag-y = root.row-y(index) + dy;
                 root.drag-to = root.place-at(root.drag-x + root.tile-width / 2, root.drag-y + root.tile-height / 2);
+                root.dragging(true, root.absolute-position.x + root.drag-x + root.tile-width / 2, root.absolute-position.y + root.drag-y + root.tile-height / 2);
             }
         }
         release => {
             if root.drag-from == index {
-                if root.drag-y > root.grid-height + 24px {
+                if root.off-grid {
                     root.dropped-below(index);
                 } else if root.drag-to >= 0 && root.drag-to != index { root.dropped(index, root.drag-to); }
                 root.just-dragged = true;
                 root.drag-from = -1;
                 root.drag-to = -1;
+                root.dragging(false, 0, 0);
             }
         }
         clicked => {

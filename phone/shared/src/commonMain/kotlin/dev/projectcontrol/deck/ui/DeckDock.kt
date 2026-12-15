@@ -325,6 +325,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.WorkPanel(
         DESK_SIGNS.forEach { sign -> Chip(sign, false) { onPutUpSign(sign) } }
     }
     val calls = callKeys(deck)
+    val useIt = t("Use it")
     if (calls.isNotEmpty()) {
         BasicText(t("Call keys"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
         Row(Modifier.padding(top = Space.x1).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
@@ -335,7 +336,11 @@ internal fun androidx.compose.foundation.layout.ColumnScope.WorkPanel(
                     modifier = Modifier.heightIn(min = 48.dp)
                         .background(Midnight.surface2, nested(Radius.l, Space.x3))
                         .then(
-                            if (key.hold) Modifier.pointerInput(key.id) { detectTapGestures(onLongPress = { press(key) }) }
+                            if (key.hold) {
+                                // TalkBack's double tap and hold runs it, as a hold does (plan 8.29)
+                                Modifier.pointerInput(key.id) { detectTapGestures(onLongPress = { press(key) }) }
+                                    .semantics { role = Role.Button; onLongClick(label = useIt) { press(key); true } }
+                            }
                             else Modifier.clickable(role = Role.Button) { press(key) },
                         )
                         .padding(horizontal = Space.x3, vertical = Space.x4),

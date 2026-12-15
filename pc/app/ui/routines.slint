@@ -178,6 +178,7 @@ component RoutineEditorCard inherits Card {
             text: "When";
         }
         Select {
+            label: "When";
             model: root.whens;
             current-value: root.draft.when;
             selected(value) => { root.when(value); }
@@ -192,6 +193,7 @@ component RoutineEditorCard inherits Card {
                 edited(text) => { root.time(text); }
             }
             Select {
+                label: "Which days";
                 horizontal-stretch: 1;
                 model: root.days;
                 current-value: root.draft.days;
@@ -304,6 +306,7 @@ component RoutineEditorCard inherits Card {
             browse(name) => { root.browse(name); }
         }
         Select {
+            label: "Add a step";
             model: root.library-words;
             current-value: root.adding;
             selected(value) => {
