@@ -17,6 +17,9 @@ How to write an entry:
 
 ### Fixed
 
+- In Edit deck, a key on the phone's bar now opens in the key panel like any other key, so you can rename it, give it an icon or colour, or change what it does.
+- Dragging a key to the phone's bar works even when the bar is below the window: a drop box shows while you drag.
+- Keys on the phone's bar can be dragged along the bar to swap them, or up to the deck to take them off it.
 - With TalkBack on the phone, hold keys, keys with a long-press or two-tap job and the volume dials can now be used: TalkBack lists what each one does.
 
 ## 1.0.0-beta.2 · 15 December 2026

@@ -120,7 +120,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Browse… |  |
 | deck-editor | Type the name |  |
 | deck-editor | Auto |  |
-| deck-editor | This key |  |
 | deck-editor | Module off |  |
 | deck-editor | Turn on  |  |
 | deck-editor | Turn on |  |
@@ -241,6 +240,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Keep |  |
 | deck | The phone's bar |  |
 | deck | Mic |  |
+| deck | Opens it in the key panel. Drag it along the bar to move it, or up to the deck to take it off |  |
 | deck | Unpin  |  |
 | deck | Add a key to the phone's bar |  |
 | deck | Panic: hides the stream |  |

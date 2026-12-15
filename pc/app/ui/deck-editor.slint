@@ -324,8 +324,11 @@ export component KeyEditor inherits Card {
             label-field.text = root.model.key-label;
         }
     }
+    // A key of the phone's bar's own (owner, 16 Dec): on the bar a key does one thing
+    // on a tap, can't move among the page's keys or be a folder, and is already pinned
+    property <bool> on-bar: root.model.pin-selected >= 0;
     Subheading {
-        text: "This key";
+        text: root.on-bar ? "This key, on the phone's bar" : "This key";
     }
     // Its module is switched off (plan 6.35): say so, with the fix in one click
     if root.model.key-module-off != "": Rectangle {
@@ -500,7 +503,7 @@ export component KeyEditor inherits Card {
         height: 1px;
         background: Theme.line;
     }
-    if !root.model.key-folder: VerticalLayout {
+    if !root.model.key-folder && !root.on-bar: VerticalLayout {
         spacing: Theme.space-2;
         LabelStrong {
             text: "When it's";
@@ -717,7 +720,7 @@ export component KeyEditor inherits Card {
         height: 1px;
         background: Theme.line;
     }
-    HorizontalLayout {
+    if !root.on-bar: HorizontalLayout {
         spacing: Theme.space-2;
         Button {
             compact: true;
@@ -734,7 +737,7 @@ export component KeyEditor inherits Card {
             clicked => { root.move-key(1); }
         }
     }
-    if !root.model.key-folder: HorizontalLayout {
+    if !root.model.key-folder && !root.on-bar: HorizontalLayout {
         spacing: Theme.space-2;
         Button {
             compact: true;
@@ -753,7 +756,7 @@ export component KeyEditor inherits Card {
         if root.model.can-try: Rectangle { }
     }
     // The panel is narrow: the two links get a row of their own
-    if !root.model.key-folder && (!root.model.in-folder || !root.model.bar-full): HorizontalLayout {
+    if !root.model.key-folder && !root.on-bar && (!root.model.in-folder || !root.model.bar-full): HorizontalLayout {
         spacing: Theme.space-4;
         alignment: start;
         if !root.model.in-folder: LinkButton {
