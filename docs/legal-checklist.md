@@ -58,6 +58,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | org.jetbrains.compose.foundation:foundation | Phone | Apache-2.0 | Layout and text |
 | org.jetbrains.compose.ui:ui | Phone | Apache-2.0 | Drawing and touch |
 | androidx.activity:activity-compose | Phone | Apache-2.0 | Shows Compose in the Android app |
+| androidx.fragment:fragment | Phone | Apache-2.0 | 1.8.5, already under Google Play services' Wearable library at an older version; named so the QR scanner's activity result gets a Fragment that handles it (Android Lint) |
 | androidx.core:core | Phone | Apache-2.0 | 1.18.0, already under activity-compose. Hides the phone's bars for Look › Hide the phone's bars; named on its own so its version is fixed |
 | org.jetbrains.compose.ui:ui-test | Phone, tests only | Apache-2.0 | Same version as Compose. Lays out the screens at every size in the jvm tests (`EverySizeTest`). Never in the Android app |
 | org.jetbrains.skiko:skiko-awt-runtime-linux-x64 | Phone, tests only | Apache-2.0 | 0.150.2. Skia's Linux library, so `scripts/phone_shots.py` can draw the app's own screens for the website. Never in the Android app |

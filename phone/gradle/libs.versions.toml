@@ -14,6 +14,9 @@ zxing-embedded = "4.3.0"
 zxing-core = "3.3.0"
 # The watch deck's link between phone and watch (Wear OS data layer)
 play-services-wearable = "19.0.0"
+# Google Play services brings an old Fragment; 1.3.0 or newer is needed by the QR scanner's
+# activity result (Android Lint). Not used by our own code
+fragment = "1.8.5"
 
 [libraries]
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
@@ -31,6 +34,7 @@ zxing-embedded = { module = "com.journeyapps:zxing-android-embedded", version.re
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing-core" }
 # The watch deck: messages between this app and its own watch app only. Android SDK licence
 play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version.ref = "play-services-wearable" }
+fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 
 [plugins]

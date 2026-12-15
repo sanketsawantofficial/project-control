@@ -85,7 +85,7 @@ class WatchActivity : ComponentActivity() {
 
     private val heard = MessageClient.OnMessageReceivedListener { event ->
         if (event.path == WATCH_DECK) {
-            shown = readWatchDeck(event.data ?: ByteArray(0))
+            shown = readWatchDeck(event.data)
             noPhone = false
         }
     }
@@ -175,7 +175,7 @@ private fun WatchScreen(deck: WatchDeck, noPhone: Boolean, send: (String, ByteAr
 }
 
 @Composable
-private fun Words(text: String, color: Color, size: Int, bold: Boolean = false, modifier: Modifier = Modifier) {
+private fun Words(text: String, color: Color, size: Int, modifier: Modifier = Modifier, bold: Boolean = false) {
     BasicText(
         text,
         modifier.fillMaxWidth(),

@@ -62,7 +62,7 @@ object WatchBridge {
 class WatchListener : WearableListenerService() {
     override fun onMessageReceived(event: MessageEvent) {
         val path = event.path
-        val data = event.data ?: ByteArray(0)
+        val data = event.data
         Handler(Looper.getMainLooper()).post { WatchBridge.heard(applicationContext, path, data) }
     }
 }
