@@ -1,0 +1,438 @@
+//! The phone's bar in Edit deck (owner, 16 Dec): a key dragged from the deck down onto the
+//! bar is pinned there, and a pinned key opens in the key panel like any other key. Driven
+//! with the mouse, as a person does, in the same window the app's pictures are drawn in.
+//! One test: the window's platform can be set once per run.
+
+use std::cell::Cell;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Duration;
+
+use deck_app::{ui, Engine, ObsChoice, Options};
+use deck_core::deck::{Action, Key, Page, Pin, Profile, Settings};
+use deck_core::laptop::FakeLaptop;
+use deck_link::Timing;
+use deck_obs::FakeObs;
+use i_slint_backend_testing::ElementHandle;
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::{ComponentHandle, LogicalPosition, Model, PhysicalSize, PlatformError};
+
+struct Headless {
+    window: Rc<MinimalSoftwareWindow>,
+    clock: Rc<Cell<Duration>>,
+}
+
+impl Platform for Headless {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(self.window.clone())
+    }
+    fn duration_since_start(&self) -> Duration {
+        self.clock.get()
+    }
+}
+
+thread_local! {
+    static CLOCK: std::cell::RefCell<Option<Rc<Cell<Duration>>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Move the test's clock on and draw a frame, as the screen would.
+fn tick(window: &ui::AppWindow, by: Duration) {
+    CLOCK.with(|clock| {
+        let clock = clock.borrow();
+        let clock = clock.as_ref().unwrap();
+        clock.set(clock.get() + by);
+    });
+    slint::platform::update_timers_and_animations();
+    let _ = window.window().take_snapshot();
+}
+
+fn settle(window: &ui::AppWindow, engine: &Engine) {
+    for _ in 0..4 {
+        std::thread::sleep(Duration::from_millis(60));
+        ui::show(window, &engine.snapshot());
+        tick(window, Duration::from_millis(400));
+    }
+}
+
+fn shown(window: &ui::AppWindow, label: &str) -> Vec<ElementHandle> {
+    ElementHandle::find_by_accessible_label(window, label)
+        .filter(|e| e.size().width > 0.0 && e.computed_opacity() > 0.0)
+        .collect()
+}
+
+fn press(window: &ui::AppWindow, label: &str) {
+    shown(window, label)
+        .first()
+        .unwrap_or_else(|| panic!("nothing on screen says \"{label}\""))
+        .invoke_accessible_default_action();
+}
+
+fn middle(e: &ElementHandle) -> LogicalPosition {
+    let p = e.absolute_position();
+    let s = e.size();
+    LogicalPosition::new(p.x + s.width / 2.0, p.y + s.height / 2.0)
+}
+
+fn mouse(window: &ui::AppWindow, event: WindowEvent) {
+    window.window().dispatch_event(event);
+    tick(window, Duration::from_millis(16));
+}
+
+/// Press, move there in small steps, and let go: a person dragging with the mouse.
+fn drag(window: &ui::AppWindow, from: LogicalPosition, to: LogicalPosition) {
+    grab(window, from);
+    move_to(window, from, to);
+    let button = PointerEventButton::Left;
+    mouse(
+        window,
+        WindowEvent::PointerReleased {
+            position: to,
+            button,
+        },
+    );
+}
+
+fn grab(window: &ui::AppWindow, at: LogicalPosition) {
+    let button = PointerEventButton::Left;
+    mouse(window, WindowEvent::PointerMoved { position: at });
+    mouse(
+        window,
+        WindowEvent::PointerPressed {
+            position: at,
+            button,
+        },
+    );
+}
+
+fn move_to(window: &ui::AppWindow, from: LogicalPosition, to: LogicalPosition) {
+    for step in 1..=20 {
+        let f = step as f32 / 20.0;
+        let position =
+            LogicalPosition::new(from.x + (to.x - from.x) * f, from.y + (to.y - from.y) * f);
+        mouse(window, WindowEvent::PointerMoved { position });
+    }
+}
+
+fn click(window: &ui::AppWindow, at: LogicalPosition) {
+    let button = PointerEventButton::Left;
+    mouse(window, WindowEvent::PointerMoved { position: at });
+    mouse(
+        window,
+        WindowEvent::PointerPressed {
+            position: at,
+            button,
+        },
+    );
+    mouse(
+        window,
+        WindowEvent::PointerReleased {
+            position: at,
+            button,
+        },
+    );
+}
+
+/// Turn the mouse wheel over the page, as a person scrolls down to the bar.
+fn scroll_down(window: &ui::AppWindow) {
+    let position = LogicalPosition::new(500.0, 400.0);
+    mouse(window, WindowEvent::PointerMoved { position });
+    for _ in 0..10 {
+        mouse(
+            window,
+            WindowEvent::PointerScrolled {
+                position,
+                delta_x: 0.0,
+                delta_y: -200.0,
+            },
+        );
+    }
+    tick(window, Duration::from_millis(500));
+}
+
+fn bar(window: &ui::AppWindow) -> Vec<String> {
+    window
+        .get_deck()
+        .bar
+        .iter()
+        .map(|s| s.to_string())
+        .collect()
+}
+
+#[test]
+fn keys_drag_onto_the_phones_bar_and_open_from_it() {
+    let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    let clock = Rc::new(Cell::new(Duration::ZERO));
+    slint::platform::set_platform(Box::new(Headless {
+        window: adapter.clone(),
+        clock: clock.clone(),
+    }))
+    .unwrap();
+    CLOCK.with(|c| *c.borrow_mut() = Some(clock));
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let fake = runtime.block_on(FakeObs::start()).unwrap();
+    let folder = std::env::temp_dir().join(format!("deck-bar-keys-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("pc")).unwrap();
+    // Eighteen keys: with the key panel open the page runs past the window, and the
+    // phone's bar under it is out of sight, as on the owner's laptop
+    let keys = (1..=18)
+        .map(|n| {
+            let name = format!("Scene {n}");
+            Key::new(&name, Action::new("scene", &[("name", &name)]))
+        })
+        .collect();
+    let settings = Settings {
+        profiles: vec![Profile::new("Streaming", vec![Page::new("Main", keys)])],
+        welcomed: true,
+        seen_tips: deck_app::tips::TIPS
+            .iter()
+            .map(|tip| tip.0.to_string())
+            .collect(),
+        ..Settings::default()
+    };
+    deck_core::store::save(
+        &folder.join("pc").join(deck_core::store::DECK_FILE),
+        &settings,
+    )
+    .unwrap();
+    let options = Options {
+        folder: folder.join("pc"),
+        obs: ObsChoice::At {
+            url: fake.url(),
+            password: None,
+        },
+        port: Some(0),
+        laptop: Arc::new(FakeLaptop::new()),
+        pc_name: "Streaming PC".into(),
+        timing: Timing::default(),
+        retry: Duration::from_millis(50),
+        stats_every: Duration::from_millis(100),
+        announce: false,
+    };
+    let engine = runtime.block_on(Engine::start(options)).unwrap();
+    let _inside = runtime.enter();
+    let window = ui::window().unwrap();
+    ui::connect(&window, &engine);
+    window.show().unwrap();
+    // The owner's laptop: 1366 × 768
+    adapter
+        .window()
+        .dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.0 });
+    adapter.set_size(PhysicalSize::new(1366, 768));
+    ui::draw_whole();
+    settle(&window, &engine);
+    press(&window, "Deck");
+    settle(&window, &engine);
+    press(&window, "Edit deck");
+    settle(&window, &engine);
+    assert!(window.get_deck().editing, "Edit deck didn't open");
+    assert!(bar(&window).is_empty());
+
+    // 1. With "Scene 2" open in the key panel, the bar is below the window. Drag the key
+    // down: a place to drop it on the bar shows at the bottom, and it's pinned there
+    let key = shown(&window, "Scene 2")
+        .into_iter()
+        .next()
+        .expect("Scene 2 on screen");
+    click(&window, middle(&key));
+    settle(&window, &engine);
+    assert_eq!(
+        window.get_deck().selected,
+        1,
+        "Scene 2 didn't open in the key panel"
+    );
+    let tray = shown(&window, "The phone's bar")
+        .into_iter()
+        .find(|e| format!("{:?}", e.accessible_role()).contains("List"));
+    assert!(
+        tray.is_none_or(|t| middle(&t).y > 768.0),
+        "this check needs the bar out of sight"
+    );
+    let key = shown(&window, "Scene 2").into_iter().next().unwrap();
+    let from = middle(&key);
+    let down = LogicalPosition::new(from.x, from.y + 60.0);
+    grab(&window, from);
+    move_to(&window, from, down);
+    let zone = shown(&window, "Drop here to pin it to the phone's bar")
+        .into_iter()
+        .next()
+        .expect("no place to drop the key on the bar while it's dragged");
+    let to = middle(&zone);
+    move_to(&window, down, to);
+    assert!(
+        !shown(&window, "Let go to pin it to the phone's bar").is_empty(),
+        "the drop place doesn't say the key is over it"
+    );
+    mouse(
+        &window,
+        WindowEvent::PointerReleased {
+            position: to,
+            button: PointerEventButton::Left,
+        },
+    );
+    settle(&window, &engine);
+    assert_eq!(
+        bar(&window),
+        ["Scene 2"],
+        "a key dragged onto the bar isn't pinned"
+    );
+    assert!(
+        shown(&window, "Drop here to pin it to the phone's bar").is_empty(),
+        "the drop place stayed after the drag"
+    );
+    assert_eq!(
+        window.get_deck().keys.row_count(),
+        18,
+        "the dragged key left the page"
+    );
+    // Back to the keys alone: the bar shows under them again
+    window.invoke_key_clicked(-1);
+    settle(&window, &engine);
+
+    // 2. Dragging inside the deck still moves the key, and pins nothing
+    let first = shown(&window, "Scene 1").into_iter().next().unwrap();
+    let third = shown(&window, "Scene 3").into_iter().next().unwrap();
+    drag(&window, middle(&first), middle(&third));
+    settle(&window, &engine);
+    let order: Vec<String> = window
+        .get_deck()
+        .keys
+        .iter()
+        .map(|k| k.label.to_string())
+        .collect();
+    assert_eq!(
+        order[2], "Scene 1",
+        "a drag inside the deck didn't move the key: {order:?}"
+    );
+    assert_eq!(bar(&window), ["Scene 2"]);
+
+    // 3. A pin opens in the key panel like any key: its name can change, and the bar shows it
+    scroll_down(&window);
+    let pin = shown(&window, "Scene 2, pinned")
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| {
+            let near: Vec<String> =
+                ElementHandle::find_by_accessible_label(&window, "Scene 2, pinned")
+                    .map(|e| {
+                        format!(
+                            "{:?} {:?} {}",
+                            e.absolute_position(),
+                            e.size(),
+                            e.computed_opacity()
+                        )
+                    })
+                    .collect();
+            panic!("the pin isn't on screen: {near:?}")
+        });
+    click(&window, middle(&pin));
+    settle(&window, &engine);
+    let deck = window.get_deck();
+    assert_eq!(
+        deck.key_label, "Scene 2",
+        "the key panel didn't open on the pinned key"
+    );
+    assert!(deck.selected >= 0, "a linked pin opens its key on the page");
+
+    // 4. A key of the bar's own ("+ Add", a new key just for the bar) opens there too
+    window.invoke_key_clicked(-1);
+    settle(&window, &engine);
+    press(&window, "Add a key to the phone's bar");
+    settle(&window, &engine);
+    let choice = window
+        .get_deck()
+        .bar_choices
+        .iter()
+        .find(|c| c.id.starts_with("new:"))
+        .expect("a new key just for the bar");
+    window.invoke_bar_link(choice.id.clone());
+    settle(&window, &engine);
+    let own = choice.label.to_string();
+    assert_eq!(bar(&window), ["Scene 2".to_string(), own.clone()]);
+    scroll_down(&window);
+    let pin = shown(&window, &format!("{own}, pinned"))
+        .into_iter()
+        .next()
+        .expect("its pin");
+    click(&window, middle(&pin));
+    settle(&window, &engine);
+    let deck = window.get_deck();
+    assert_eq!(
+        deck.pin_selected, 1,
+        "the bar's own key didn't open in the key panel"
+    );
+    assert_eq!(deck.key_label, own.as_str());
+    window.invoke_set_label("Mute all".into());
+    settle(&window, &engine);
+    assert_eq!(
+        bar(&window),
+        ["Scene 2", "Mute all"],
+        "renaming the bar's own key didn't show"
+    );
+    // The page's keys are untouched by it
+    assert_eq!(window.get_deck().keys.row_count(), 18);
+
+    // 5. Pins move along the bar by dragging, and the panel's key goes with its place
+    let own_pin = shown(&window, "Mute all, pinned")
+        .into_iter()
+        .next()
+        .unwrap();
+    let first_pin = shown(&window, "Scene 2, pinned")
+        .into_iter()
+        .next()
+        .unwrap();
+    drag(&window, middle(&own_pin), middle(&first_pin));
+    settle(&window, &engine);
+    assert_eq!(
+        bar(&window),
+        ["Mute all", "Scene 2"],
+        "dragging a pin along the bar didn't move it"
+    );
+    assert_eq!(window.get_deck().pin_selected, 0);
+
+    // 6. Remove in its panel takes it off the bar
+    window.invoke_remove_key();
+    settle(&window, &engine);
+    assert_eq!(bar(&window), ["Scene 2"]);
+    assert_eq!(window.get_deck().pin_selected, -1);
+
+    // 7. A pin dragged up off the bar goes back to the deck: a link just comes off
+    let pin = shown(&window, "Scene 2, pinned")
+        .into_iter()
+        .next()
+        .unwrap();
+    let at = middle(&pin);
+    drag(&window, at, LogicalPosition::new(at.x, at.y - 120.0));
+    settle(&window, &engine);
+    assert!(
+        bar(&window).is_empty(),
+        "a pin dragged up off the bar stayed on it"
+    );
+    assert_eq!(window.get_deck().keys.row_count(), 18);
+    // Ctrl+Z puts it back, for the save below
+    window.invoke_undo_edit();
+    settle(&window, &engine);
+    assert_eq!(bar(&window), ["Scene 2"]);
+
+    // The saved deck keeps the link and the page's keys
+    window.invoke_save_deck();
+    settle(&window, &engine);
+    let path = folder.join("pc").join(deck_core::store::DECK_FILE);
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    let saved = loop {
+        let saved = deck_core::store::load(&path).unwrap().settings;
+        if !saved.profiles[0].bar.is_empty() || std::time::Instant::now() > deadline {
+            break saved;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+        settle(&window, &engine);
+    };
+    assert_eq!(saved.profiles[0].pages[0].keys.len(), 18);
+    assert!(
+        matches!(saved.profiles[0].bar.as_slice(), [Pin::Link(_)]),
+        "the saved bar isn't the one link: {:?}",
+        saved.profiles[0].bar
+    );
+    let _ = std::fs::remove_dir_all(&folder);
+}

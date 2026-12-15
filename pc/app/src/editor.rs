@@ -25,6 +25,9 @@ pub struct Editor {
     /// Inside a folder: the deck page that holds it and its place there. `page` and
     /// `key` are then the folder's own.
     pub folder: Option<(usize, usize)>,
+    /// A key of the phone's bar's own being edited: its place among the pins of the page
+    /// open. `key` is then None.
+    pub pin: Option<usize>,
     changed: bool,
     /// The deck as it was when the key panel opened on a key: Cancel puts it back (plan 6.63).
     opened: Option<Box<Opened>>,
@@ -47,6 +50,10 @@ pub type Mark = (Settings, usize, usize, Option<(usize, usize)>);
 /// How many changes Undo can step back through.
 pub const UNDO_STEPS: usize = 50;
 
+/// Where a key is on a deck: its page, the folder that holds it (the deck page and the
+/// folder key's place), and its place on that page.
+type Place = (usize, Option<(usize, usize)>, usize);
+
 /// One key that can go on the phone's bar, for "+ Add" (plan 6.61).
 #[derive(Clone, Debug, PartialEq)]
 pub struct BarChoice {
@@ -65,6 +72,7 @@ struct Opened {
     page: usize,
     folder: Option<(usize, usize)>,
     key: Option<usize>,
+    pin: Option<usize>,
 }
 
 /// One key found by Find a key: where it is, and how to say so.
@@ -178,6 +186,7 @@ impl Editor {
             step: 0,
             slot: None,
             folder: None,
+            pin: None,
             changed: false,
             opened: None,
             note: None,
@@ -220,6 +229,7 @@ impl Editor {
         self.folder = folder;
         self.page = page;
         self.key = None;
+        self.pin = None;
         self.step = 0;
         self.slot = None;
         self.picked.clear();
@@ -437,6 +447,7 @@ impl Editor {
             )
         });
         self.key = None;
+        self.pin = None;
         self.clear_picked();
         Ok(())
     }
@@ -474,6 +485,7 @@ impl Editor {
             Self::picked_words(gone.len())
         ));
         self.key = None;
+        self.pin = None;
         self.clear_picked();
         Ok(())
     }
@@ -509,6 +521,7 @@ impl Editor {
             page: self.page,
             folder: self.folder,
             key,
+            pin: self.pin,
         }));
     }
 
@@ -526,6 +539,7 @@ impl Editor {
             page,
             folder,
             key,
+            pin,
         } = *opened;
         self.settings = settings;
         self.changed = changed;
@@ -533,6 +547,9 @@ impl Editor {
         self.folder = folder;
         self.page = page.min(self.pages().len().saturating_sub(1));
         self.select(key);
+        if key.is_none() && pin.is_some() {
+            self.pin = pin.filter(|at| self.own_pin(*at).is_some());
+        }
         true
     }
 
@@ -595,10 +612,27 @@ impl Editor {
 
     /// The key being edited.
     pub fn selected(&self) -> Option<&Key> {
+        if let Some(at) = self.pin {
+            return self.own_pin(at);
+        }
         self.key.and_then(|index| self.page().keys.get(index))
     }
 
+    /// The bar's own key at `at` among the pins of the page open (not a link).
+    fn own_pin(&self, at: usize) -> Option<&Key> {
+        match self.profile().pins_for(self.deck_page()).get(at) {
+            Some(deck::Pin::Key(key)) => Some(key),
+            _ => None,
+        }
+    }
+
     fn selected_mut(&mut self) -> Result<&mut Key, String> {
+        if let Some(at) = self.pin {
+            return match self.pins_mut().get_mut(at) {
+                Some(deck::Pin::Key(key)) => Ok(key),
+                _ => Err("That key isn't on the bar any more".to_string()),
+            };
+        }
         let index = self.key.ok_or("Pick a key first")?;
         self.page_mut()
             .keys
@@ -614,6 +648,7 @@ impl Editor {
             self.deck = index;
             self.page = 0;
             self.key = None;
+            self.pin = None;
             self.step = 0;
             self.folder = None;
             self.clear_picked();
@@ -625,6 +660,7 @@ impl Editor {
             self.opened = None;
             self.page = index;
             self.key = None;
+            self.pin = None;
             self.step = 0;
             self.clear_picked();
         }
@@ -639,8 +675,69 @@ impl Editor {
             None => self.opened = None,
         }
         self.key = key;
+        self.pin = None;
         self.step = 0;
         self.slot = None;
+    }
+
+    /// Edit a key on the phone's bar (owner, 16 Dec: a pin gets the same options as any
+    /// key). A pin that links to a key opens that key, on its page or in its folder, so
+    /// the change shows on the page and on the bar. A key of the bar's own opens here.
+    pub fn select_pin(&mut self, at: usize) -> Result<(), String> {
+        let pin = self
+            .profile()
+            .pins_for(self.deck_page())
+            .get(at)
+            .cloned()
+            .ok_or("That key isn't on the bar any more")?;
+        match pin {
+            deck::Pin::Link(id) => {
+                let (page, folder, key) = self
+                    .find_key(&id)
+                    .ok_or("That key isn't on this deck any more")?;
+                self.clear_picked();
+                if (self.folder, self.page) != (folder, page) {
+                    self.opened = None;
+                    self.key = None;
+                }
+                self.folder = folder;
+                self.page = page;
+                self.select(Some(key));
+            }
+            deck::Pin::Key(_) => {
+                self.clear_picked();
+                let again = self.pin == Some(at) && self.opened.is_some();
+                self.key = None;
+                self.pin = Some(at);
+                self.step = 0;
+                self.slot = None;
+                // Cancel puts back what it is now, as for a key on a page
+                if !again {
+                    self.remember(None);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Where the key with `id` is on this deck: its page, the folder that holds it (the
+    /// deck page and the folder key's place), and its place on that page.
+    fn find_key(&self, id: &str) -> Option<Place> {
+        for (page_at, page) in self.profile().pages.iter().enumerate() {
+            for (key_at, key) in page.keys.iter().enumerate() {
+                if key.id == id {
+                    return Some((page_at, None, key_at));
+                }
+                if let Body::Folder(inner) = &key.body {
+                    for (inner_at, inner_page) in inner.iter().enumerate() {
+                        if let Some(found) = inner_page.keys.iter().position(|k| k.id == id) {
+                            return Some((inner_at, Some((page_at, key_at)), found));
+                        }
+                    }
+                }
+            }
+        }
+        None
     }
 
     // Tap, long press, two taps
@@ -768,6 +865,7 @@ impl Editor {
         self.folder = Some((self.page, key));
         self.page = 0;
         self.key = None;
+        self.pin = None;
         self.opened = None;
         self.step = 0;
         Ok(())
@@ -778,6 +876,7 @@ impl Editor {
         if let Some((page, key)) = self.folder.take() {
             self.page = page;
             self.key = Some(key);
+            self.pin = None;
             self.remember(Some(key));
             self.step = 0;
         }
@@ -785,6 +884,9 @@ impl Editor {
 
     /// The picked key becomes a folder with one empty page; what it did goes.
     pub fn make_folder(&mut self) -> Result<(), String> {
+        if self.pin.is_some() {
+            return Err("A key on the phone's bar can't be a folder".into());
+        }
         if self.folder.is_some() {
             return Err("A folder can't hold another folder".into());
         }
@@ -894,6 +996,7 @@ impl Editor {
         let page = self.page_mut();
         page.keys.push(key);
         self.key = Some(self.page().keys.len() - 1);
+        self.pin = None;
         self.step = 0;
         Ok(())
     }
@@ -913,6 +1016,7 @@ impl Editor {
             self.page_mut().keys.push(key);
         }
         self.key = None;
+        self.pin = None;
         Ok(())
     }
 
@@ -1061,16 +1165,67 @@ impl Editor {
             return Err("That key isn't on the bar any more".into());
         }
         self.pins_mut().remove(index);
+        // The bar's own key open in the key panel keeps its place, or closes with its pin
+        self.pin = match self.pin {
+            Some(at) if at == index => None,
+            Some(at) if at > index => Some(at - 1),
+            other => other,
+        };
         Ok(())
     }
 
+    /// A pin dragged along the bar to another place (owner, 16 Dec).
+    pub fn move_pin(&mut self, from: usize, to: usize) -> Result<(), String> {
+        let count = self.profile().pins_for(self.deck_page()).len();
+        if from >= count || to >= count {
+            return Err("That key isn't on the bar any more".into());
+        }
+        if from == to {
+            return Ok(());
+        }
+        let pins = self.pins_mut();
+        let pin = pins.remove(from);
+        pins.insert(to, pin);
+        self.pin = self.pin.map(|at| deck_core::order::follow(at, from, to));
+        Ok(())
+    }
+
+    /// A pin dragged up off the bar, back to the deck (owner, 16 Dec). A link's key is on
+    /// the deck already, so it just comes off the bar; a key of the bar's own goes to the
+    /// end of the page open, keeping what it does, so nothing made is lost.
+    pub fn pin_to_deck(&mut self, at: usize) -> Result<(), String> {
+        let pin = self
+            .profile()
+            .pins_for(self.deck_page())
+            .get(at)
+            .cloned()
+            .ok_or("That key isn't on the bar any more")?;
+        if let deck::Pin::Key(key) = pin {
+            if self.page().keys.len() >= MAX_KEYS_PER_PAGE {
+                return Err(format!(
+                    "This page holds {MAX_KEYS_PER_PAGE} keys. Make room, or unpin it with ×"
+                ));
+            }
+            self.page_mut().keys.push(key);
+            self.unpin(at)?;
+            self.select(Some(self.page().keys.len() - 1));
+            self.note = Some("It's off the phone's bar, at the end of this page".into());
+            return Ok(());
+        }
+        self.unpin(at)
+    }
+
     pub fn remove_key(&mut self) -> Result<(), String> {
+        if let Some(at) = self.pin.take() {
+            return self.unpin(at);
+        }
         let index = self.key.ok_or("Pick a key first")?;
         if index >= self.page().keys.len() {
             return Err("That key isn't there any more".into());
         }
         let gone = self.page_mut().keys.remove(index);
         self.key = None;
+        self.pin = None;
         // Its pins go with it (plan 6.61), and a folder's keys' pins too
         let mut ids = vec![gone.id.clone()];
         if let Body::Folder(pages) = &gone.body {
@@ -1154,6 +1309,12 @@ impl Editor {
     /// two taps shown, it's what that does; an empty slot gets a job named after it.
     pub fn set_action(&mut self, action: &str) -> Result<(), String> {
         let kind = action_type(action).ok_or("That action isn't in the list")?;
+        if self.pin.is_some() && kind.hold {
+            return Err(format!(
+                "{} is held to use, so it stays on the deck, off the bar",
+                kind.label
+            ));
+        }
         let step = self.step;
         if let Some(slot) = self.slot {
             let key = self.selected().ok_or("Pick a key first")?;
@@ -1465,6 +1626,7 @@ impl Editor {
         self.pages_mut().push(Page::new(&name, Vec::new()));
         self.page = self.pages().len() - 1;
         self.key = None;
+        self.pin = None;
         Ok(())
     }
 
@@ -1555,6 +1717,7 @@ impl Editor {
         self.pages_mut().remove(page);
         self.page = page.saturating_sub(1);
         self.key = None;
+        self.pin = None;
         Ok(())
     }
 

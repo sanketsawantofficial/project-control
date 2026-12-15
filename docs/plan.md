@@ -37,6 +37,7 @@ The owner's verdict after setting the apps up on a friend's PC (13 Dec): not rea
 | 4 | The phone deck: keys, pages, dials, the dock, its edit mode | 5.28 | Done |
 | 5 | Other apps: vMix, Streamlabs, Elgato, Home Assistant, Voicemeeter | 9.10, 9.11 | Part: 9.10, 9.11 done |
 | 6 | Shortcut keys for apps | 6.103 | Done |
+| 6.104 | **Keys on the phone's bar, edited and dragged like deck keys** (owner, 16 Dec: a key added to the phone's dock had no edit options, and a key couldn't be dragged from the deck to the dock) | Done (16 Dec): the phone has no edit mode, so the bar is arranged in the PC's Edit deck. A pinned key now opens in the key panel when clicked: a link opens its deck key, and a key made just for the bar gets name, icon, colour and action (no folder, no hold actions, no moving between pages). While a key is dragged, a drop box shows at the bottom of the keys, so the bar can be reached when it sits below the window (the key panel open, or a full page). A pinned key drags along the bar to swap, or up to the deck to unpin; a key made for the bar goes to the end of the page. Renaming a bar key now shows on the bar while typing. Tests: pc/app/tests/bar_keys.rs drives it with the mouse; editor.rs covers the rules |
 | 7 | Sounds, routines, settings and the OBS panel | 8.28 | Done; the OBS panel at 220 px wide needs the owner's PC (78) |
 | 8 | Gap list against other deck apps, shown to the owner; then the owner's picks | 9.12 to 9.19 | Done; 9.20 to 9.23 Later |
 | 9 | Release build: develop into main with the next version, on the download site (owner's yes, 14 Dec) | 8.27 | Done: 1.0.0-beta.1, 15 Dec |
@@ -649,3 +650,4 @@ The owner's wishes, oldest first, and the item each became.
 | 14 Dec | All 16 practices production apps follow; working rules updated so new work goes smoothly | Phase 10; CLAUDE.md |
 | 15 Dec | A Christmas theme on the website and both apps, with festive vectors and icons, as a cosmetic change; plan first, then build | 4.34 |
 | 15 Dec | Do the upgrades from the 0.76.0 rating that need nothing from the owner | 8.29 (the installer, one copy, Slides, addresses, the 185-action test and the hold tip were already done: 8.20 to 8.22, 6.103, 9.10, 8.26, 5.21) |
+| 16 Dec | On the phone's dock, an added key has no edit options like other keys, and a key can't be dragged from the deck to the dock | 6.104 |

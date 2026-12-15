@@ -220,6 +220,8 @@ export struct DeckModel {
     // The phone's bar: the pinned keys' names, and whether it has room for another
     bar: [string],
     bar-full: bool,
+    // The bar's own key open in the key panel (-1: none); a linked pin opens its key
+    pin-selected: int,
     // Keys picked together (plan 6.59): one per key on the page, and how many
     picked: [bool],
     picked-count: int,

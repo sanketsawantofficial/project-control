@@ -75,7 +75,15 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         .unwrap_or(0);
     let tab_items = tab_items(&strip, &pages, profile, &settings);
     let tiles = key_tiles(keys, view);
-    let key = selected.and_then(|index| keys.get(index));
+    // The key panel's key: one on the page, or one of the phone's bar's own
+    let pin = desk.editor.as_ref().and_then(|editor| editor.pin);
+    let key = match pin {
+        Some(at) => match profile.pins_for(deck_page).get(at) {
+            Some(deck_core::deck::Pin::Key(key)) => Some(key),
+            _ => None,
+        },
+        None => selected.and_then(|index| keys.get(index)),
+    };
     let shown_group = if desk.icon_group.is_empty() {
         crate::icon_groups::group_of(key.map(|k| k.icon.as_str()).unwrap_or_default())
     } else {
@@ -119,6 +127,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         changed: desk.editor.as_ref().is_some_and(Editor::changed),
         can_undo: desk.editor.as_ref().is_some_and(Editor::can_undo),
         selected: selected.map(|index| index as i32).unwrap_or(-1),
+        pin_selected: pin.map(|at| at as i32).unwrap_or(-1),
         templates: model(if desk.editor.is_some() {
             template_groups(view, &settings)
         } else {
@@ -127,7 +136,8 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         step: step as i32,
         in_folder: folder_name.is_some(),
         folder_name: folder_name.unwrap_or_default().into(),
-        can_try: desk.editor.as_ref().is_some_and(|e| !e.changed())
+        can_try: pin.is_none()
+            && desk.editor.as_ref().is_some_and(|e| !e.changed())
             && deck == settings.active
             && key.is_some_and(|k| !k.is_folder()),
         found: model(desk.found.iter().map(|s| s.words.as_str().into()).collect()),
@@ -150,7 +160,16 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     };
     fill_comes_up(&mut m, profile, view);
     fill_key(&mut m, key, doing, kind, slot, &settings);
-    // Its shortcut on the PC (plan 9.15): as typed, and what it does or what's wrong
+    fill_shortcut(&mut m, profile, key);
+    fill_icons(&mut m, key, desk, shown_group);
+    fill_deck_lists(&mut m, &settings);
+    fill_editor_counts(&mut m, desk, view, keys.len());
+    fill_bar(&mut m, profile, &bar_keys, deck_page, desk);
+    m
+}
+
+/// A key's shortcut on the PC (plan 9.15): as typed, and what it does or what's wrong.
+fn fill_shortcut(m: &mut DeckModel, profile: &Profile, key: Option<&Key>) {
     m.key_shortcut = key.map(|k| k.shortcut.as_str()).unwrap_or_default().into();
     let problem = key.and_then(|k| editor::shortcut_problem(profile, k));
     m.shortcut_wrong = problem.is_some();
@@ -162,11 +181,6 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         _ => "Optional: a shortcut like Ctrl+Alt+1 runs this key from any app on this PC. Needs Ctrl, Alt or Win, or F13 to F24 alone".into(),
     }
     .into();
-    fill_icons(&mut m, key, desk, shown_group);
-    fill_deck_lists(&mut m, &settings);
-    fill_editor_counts(&mut m, desk, view, keys.len());
-    fill_bar(&mut m, profile, &bar_keys, deck_page, desk);
-    m
 }
 
 /// The deck tabs and the icons a tab can have.
@@ -641,6 +655,10 @@ pub(super) fn redraw_deck(window: &AppWindow, whole: bool) {
         // a moment after "Comes up by itself" opens
         now.auto_app_list = next.auto_app_list;
         now.running_apps = next.running_apps;
+        // A pinned key's new name shows on the phone's bar as it's typed (owner, 16 Dec)
+        if !now.bar.iter().eq(next.bar.iter()) {
+            now.bar = next.bar;
+        }
         window.set_deck(now);
     }
 }
@@ -1074,6 +1092,26 @@ fn connect_key_panel(window: &AppWindow) {
         }
     });
     window.on_key_folder_make(on(window, |window| edit(window, true, Editor::make_folder)));
+    let weak = window.as_weak();
+    window.on_fill_page(move |index| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.fill_page(usize::try_from(index).unwrap_or(usize::MAX))
+            });
+        }
+    });
+    connect_bar(window);
+    window.on_key_folder_open(on(window, |window| edit(window, true, Editor::open_folder)));
+    window.on_key_folder_close(on(window, |window| {
+        edit(window, true, |editor| {
+            editor.close_folder();
+            Ok(())
+        })
+    }));
+}
+
+/// The phone's bar in Edit deck: pinning, linking, and its own keys opened, moved and taken off.
+fn connect_bar(window: &AppWindow) {
     window.on_key_pin(on(window, |window| edit(window, true, Editor::pin)));
     let weak = window.as_weak();
     window.on_bar_link(move |id| {
@@ -1081,14 +1119,6 @@ fn connect_key_panel(window: &AppWindow) {
             edit(&window, true, |editor| match id.strip_prefix("new:") {
                 Some(kind) => editor.bar_new(kind),
                 None => editor.link(&id),
-            });
-        }
-    });
-    let weak = window.as_weak();
-    window.on_fill_page(move |index| {
-        if let Some(window) = weak.upgrade() {
-            edit(&window, true, |editor| {
-                editor.fill_page(usize::try_from(index).unwrap_or(usize::MAX))
             });
         }
     });
@@ -1102,18 +1132,36 @@ fn connect_key_panel(window: &AppWindow) {
         }
     });
     let weak = window.as_weak();
+    window.on_key_open_pin(move |index| {
+        if let Some(window) = weak.upgrade() {
+            DESK.with(|desk| {
+                let mut desk = desk.borrow_mut();
+                desk.library_open = false;
+                desk.icon_group.clear();
+            });
+            edit(&window, true, |editor| editor.select_pin(index as usize));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_key_move_pin(move |from, to| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.move_pin(from as usize, to as usize)
+            });
+        }
+    });
+    let weak = window.as_weak();
+    window.on_key_pin_to_deck(move |index| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.pin_to_deck(index as usize));
+        }
+    });
+    let weak = window.as_weak();
     window.on_key_unpin(move |index| {
         if let Some(window) = weak.upgrade() {
             edit(&window, true, |editor| editor.unpin(index as usize));
         }
     });
-    window.on_key_folder_open(on(window, |window| edit(window, true, Editor::open_folder)));
-    window.on_key_folder_close(on(window, |window| {
-        edit(window, true, |editor| {
-            editor.close_folder();
-            Ok(())
-        })
-    }));
 }
 
 /// Trying a key, and Find a key.
