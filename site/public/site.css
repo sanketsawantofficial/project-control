@@ -527,8 +527,12 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
    The stack (owner, 15 Dec): the laptop in the middle, the phone on its side over the
    laptop's bottom edge at half its width, then a fade to the page colour from about half
    way down the phone; the title, a short line and Download sit on that colour. */
-/* Narrower on short screens, so the title still shows in the first screenful */
-.hero-center .devices { order: -1; position: relative; width: min(960px, 100%, max(560px, (100svh - 300px) * 1.35)); margin: 8px 0 0; }
+/* One screenful (owner, 15 Dec): the laptop, the phone, the title, the line and Download all
+   show without scrolling, so the laptop's width follows the screen's height. --dev-w is
+   the laptop's width; the rest is sized from it. */
+.hero:has(.hero-center) { padding-top: 28px; }
+.hero-center { --dev-w: min(960px, 100vw - 32px, max(340px, (100svh - 400px) * 1.45)); }
+.hero-center .devices { order: -1; position: relative; width: var(--dev-w); margin: 8px 0 0; }
 .hero-center .devices .window { position: relative; z-index: 0; transform: none; }
 /* The phone is half the laptop's width; it covers the laptop's bottom by about 55% of
    its own height (margin-top in % is of the laptop's width) */
@@ -549,18 +553,26 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   background: linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg) 55%, transparent) 30%, var(--bg) 82%);
   pointer-events: none;
 }
-.hero-center .hero-copy { position: relative; z-index: 3; margin-top: -4%; }
+.hero-center .hero-copy { position: relative; z-index: 3; margin-top: calc(var(--dev-w) * -0.07); }
+.hero-center h1 { font-size: clamp(32px, min(5vw, 6.6svh), 64px); margin-bottom: 12px; }
+.hero-center .lead { max-width: 780px; margin-bottom: 22px; font-size: clamp(16px, min(2.1vw, 2.3svh), 20px); }
+.hero-center .pill-under { margin: var(--space-4) 0 0; }
 .hero-center .counts { margin: var(--space-6) 0 0; }
 .depth [data-depth] { will-change: transform; transition: transform .1s linear; }
 .hero .glow { will-change: transform; }
 @media (max-width: 700px) {
-  .hero-center .devices { width: 100%; }
   .hero-phone { width: 62%; margin-top: -16.5%; }
   .hero-phone .device.sideways { padding: 4px; border-radius: 16px; }
   .hero-phone .device-screen { border-radius: 12px; }
   .hero-phone .device.sideways::before { display: none; }
   .hero-center .devices::after { top: 52%; }
-  .hero-center .hero-copy { margin-top: -7%; }
+  .hero-center .hero-copy { margin-top: calc(var(--dev-w) * -0.1); }
+  .hero:has(.hero-center) { padding-top: 16px; }
+  .hero-center { --dev-w: min(100vw - 32px, max(220px, (100svh - 470px) * 1.35)); }
+  .hero-center h1 { font-size: clamp(28px, min(8.6vw, 5svh), 36px); }
+  .hero-center .lead { font-size: 15.5px; line-height: 1.5; margin-bottom: 16px; }
+  .hero-center .downloads { gap: 8px; }
+  .hero-center .downloads .dl { min-height: 52px; padding-top: 6px; padding-bottom: 6px; }
   .counts { gap: 16px 28px; }
 }
 @media (prefers-reduced-motion: reduce) { .depth [data-depth] { transform: none !important; } }

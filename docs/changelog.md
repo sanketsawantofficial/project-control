@@ -13,7 +13,7 @@ How to write an entry:
 
 ### Improved
 
-- The website's first screen shows the laptop with the phone on its side in front of it, fading into the title, a short line and the download buttons.
+- The website's first screen now shows the laptop, the phone on its side, the title and the download buttons together, with no scrolling.
 
 ## 1.0.0-beta.2 · 15 December 2026
 
