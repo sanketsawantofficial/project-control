@@ -32,7 +32,7 @@ After that, every release rebuilds the website.
 
 ## Docs
 
-The Docs section (`/docs/`) is built from `website/docs/*.md`: one short page per task, for people using the app, about what works today. Add a page by writing a new `.md` file there and adding it to `PAGES` in `website/docs_pages.py`.
+The Docs section (`/docs/`) is built from `site/src/docs/*.md`: one short page per task, for people using the app, about what works today. Add a page by writing a new `.md` file there and adding it to `PAGES` in `site/src/lib/docs.ts`.
 
 ## Did this help (once)
 
