@@ -13,7 +13,7 @@ How to write an entry:
 
 ### Improved
 
-- The website's first screen now shows the laptop, the phone on its side, the title and the download buttons together, with no scrolling.
+- The website's first screen is new: the title and downloads on top, then the laptop and phone joined by an encrypted link, with deck keys popping out.
 
 ## 1.0.0-beta.2 · 15 December 2026
 
