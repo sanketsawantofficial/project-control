@@ -70,5 +70,17 @@ fn a_secret_that_isnt_base64url_is_refused() {
 #[test]
 fn the_name_and_version_come_from_the_one_place() {
     assert!(!deck_core::APP_NAME.is_empty());
-    assert_eq!(deck_core::VERSION.split('.').count(), 3);
+    // Semantic Versioning (docs/versions.md): three numbers, then maybe a test label like -beta.1
+    let (numbers, label) = deck_core::VERSION
+        .split_once('-')
+        .unwrap_or((deck_core::VERSION, ""));
+    assert_eq!(numbers.split('.').count(), 3, "{}", deck_core::VERSION);
+    assert!(numbers.split('.').all(|n| n.parse::<u64>().is_ok()));
+    assert!(
+        label.is_empty()
+            || ["alpha.", "beta.", "rc."]
+                .iter()
+                .any(|kind| label.starts_with(kind)),
+        "{label}"
+    );
 }
