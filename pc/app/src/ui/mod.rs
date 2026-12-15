@@ -100,6 +100,7 @@ fn home_model(home: &HomeWords) -> HomeModel {
         level_shown: false,
         hears: false,
         greeting: home.greeting.as_str().into(),
+        season: home.season.as_str().into(),
         headline: home.headline.as_str().into(),
         live: home.live,
         obs_connected: home.obs_connected,
@@ -838,6 +839,10 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
         &settings.contrast,
     );
     theme.set_glow(settings.glow);
+    theme.set_festive(deck_core::season::on(
+        settings.festive,
+        deck_core::season::today(),
+    ));
     let (accent, _) =
         crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light);
     let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);

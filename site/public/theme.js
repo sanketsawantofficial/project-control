@@ -21,6 +21,13 @@
   apply();
   if (query && query.addEventListener) query.addEventListener('change', apply);
 
+  // Festive touches (plan 4.34): Christmas lights, snow and a hat from 1 December to
+  // 6 January, by this device's date (the same dates as the apps, pc/core/src/season.rs).
+  // Decorations only; without this file the page stays plain.
+  var today = new Date();
+  var month = today.getMonth() + 1, day = today.getDate();
+  if ((month === 12 && day >= 1) || (month === 1 && day <= 6)) root.setAttribute('data-season', 'festive');
+
   // The switch goes in the footer: three choices, the one in use pressed
   document.addEventListener('DOMContentLoaded', function () {
     var foot = document.querySelector('.foot');

@@ -1854,6 +1854,11 @@ async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
     settings.look = "daylight".into();
     r.hub.change_settings(settings.clone());
     assert!(r.hub.deck_message()["look"].get("surfaces").is_none());
+    // Festive touches (plan 4.34): the PC's switch goes with the look
+    assert_eq!(r.hub.deck_message()["look"]["festive"], true);
+    settings.festive = false;
+    r.hub.change_settings(settings.clone());
+    assert_eq!(r.hub.deck_message()["look"]["festive"], false);
     settings.look_on_phones = false;
     r.hub.change_settings(settings);
     assert!(r.hub.deck_message()["look"].is_null());

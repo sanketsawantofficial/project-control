@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 15 December 2026: a Christmas look, on by itself each season
+
+The owner asked for a Christmas theme on the website and both apps, and approved the plan (plan 4.34). It goes ahead of the walk-test items and out as 1.0.0-beta.2. The website normally changes only with a major release; this is an exception the owner approved, because the decorations turn themselves on from 1 December and off on 7 January by each device's date, with no release. Decorations only: no red, nothing on the deck, Panic, the check or alerts, and the snow falls once for a few seconds, on the PC and the phone, so nothing keeps drawing.
+
 ## 14 December 2026: Now, Next, Later and the 16 production practices
 
 The owner asked for every practice production apps follow, and for the working rules to keep new work smooth. The plan's top is now one Now, Next, Later list: one item at a time from Now, new wishes to Later until the owner moves them. The practices are phase 10. CLAUDE.md was shortened to the rules a session needs, and a check holds the cheap ones (the list names real rows; the website has no hidden area). Protecting main, gathering testers and the weekly look are the owner's, since GitHub refused repository settings from the cloud.

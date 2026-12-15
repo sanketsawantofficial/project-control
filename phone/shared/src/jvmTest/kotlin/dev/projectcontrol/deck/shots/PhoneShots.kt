@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.Density
 import dev.projectcontrol.deck.chat.ChatLine
 import dev.projectcontrol.deck.model.readDeck
 import dev.projectcontrol.deck.ui.DeckScreen
+import dev.projectcontrol.deck.ui.Season
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -92,6 +93,7 @@ class PhoneShots {
     private fun shoot(name: String, high: Int = 740, wide: Int = 360, content: @Composable () -> Unit) {
         if (folder.isEmpty()) return
         usePlex()
+        Season.pinned = 7 to 15 // a summer day: the pictures stay plain in December
         val scene = ImageComposeScene(wide * 2, high * 2, Density(2f), content = content)
         try {
             scene.render(0) // effects run after the first frame

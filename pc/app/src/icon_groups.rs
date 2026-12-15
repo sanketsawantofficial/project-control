@@ -196,8 +196,19 @@ pub static GROUPS: &[(&str, &[&str])] = &[
             "link",
             "bookmark",
             "tag",
-            "gift",
             "flame",
+        ],
+    ),
+    // Plan 4.34: for the holidays, and kept all year
+    (
+        "Festive",
+        &[
+            "tree",
+            "ornament",
+            "gift",
+            "candyCane",
+            "snowflake",
+            "santaHat",
         ],
     ),
 ];

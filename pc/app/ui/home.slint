@@ -2,6 +2,7 @@
 // within reach. Everything on it is what OBS and the phones confirmed.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
+import { Festive, FestiveLights, Snowfall } from "festive.slint";
 import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, Ring, Label, LabelStrong, Caption, Strong, Subheading, Heading, Hint, PageHeading, Muted } from "parts.slint";
 
 export struct StretchRow {
@@ -69,6 +70,8 @@ export struct HomeModel {
     level-shown: bool,
     hears: bool,
     greeting: string,
+    // The season's line under the greeting (plan 4.34), empty outside it
+    season: string,
     headline: string,
     live: bool,
     obs-connected: bool,
@@ -907,6 +910,9 @@ export component HomeScreen inherits Rectangle {
             padding-bottom: Theme.space-7;
             spacing: Theme.space-6;
 
+            // Festive touches (plan 4.34): a string of lights over the heading
+            if root.model.season != "": FestiveLights { }
+
             // The heading; Panic and Go live live on the phone, the tray and the Deck page (plan 6.24)
             HorizontalLayout {
                 spacing: Theme.space-4;
@@ -920,6 +926,9 @@ export component HomeScreen inherits Rectangle {
                     Muted {
                         text: root.model.headline;
                         wrap: word-wrap;
+                    }
+                    if root.model.season != "": Caption {
+                        text: root.model.season;
                     }
                 }
                 HorizontalLayout {
@@ -1030,5 +1039,10 @@ export component HomeScreen inherits Rectangle {
                 }
             }
         }
+    }
+    // Festive touches (plan 4.34): snow falls once over Home, never while live
+    if root.model.season != "" && !Theme.still && !Theme.light && !Festive.snowed && !root.model.live: Snowfall {
+        width: 100%;
+        height: 100%;
     }
 }

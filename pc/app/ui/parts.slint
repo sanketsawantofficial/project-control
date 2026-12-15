@@ -2,6 +2,7 @@
 // make a second version of one. Every state has a word; colour only helps.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
+import { SantaHat } from "festive.slint";
 
 // Text roles (plan 2.6, docs/design/tokens.json "text"): the size, weight and colour
 // of each kind of words, defined once. Use these, not a Text with its own font-size.
@@ -883,6 +884,8 @@ export component Mark {
     // The owner's KZ (plan 4.16, scripts/logo.mjs): white bars with orange sweeps on the
     // black tile, each layer with its own gradient
     in property <length> size: 24px;
+    // Wears the season's hat while Festive touches are on (the title bar, Home)
+    in property <bool> hat: false;
     width: root.size;
     height: root.size;
     accessible-role: image;
@@ -938,6 +941,13 @@ export component Mark {
             fill: @linear-gradient(135deg, #FFC21A 0%, #FF4D00 100%);
             commands: "M290 294L396 416H301L235 341Z";
         }
+    }
+    // Festive touches (plan 4.34): a Santa hat on the top corner, where the mark asks for it
+    if root.hat && Theme.festive: SantaHat {
+        x: root.size * 0.52;
+        y: -root.size * 0.34;
+        width: root.size * 0.66;
+        height: self.width;
     }
 }
 
