@@ -9,6 +9,16 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### Improved
+
+- Narrator names every box and drop-down in the PC app, so you hear "Mic to watch" or "Corner" instead of just "combo box".
+
+### Fixed
+
+- With TalkBack on the phone, hold keys, keys with a long-press or two-tap job and the volume dials can now be used: TalkBack lists what each one does.
+
 ## 1.0.0-beta.2 · 15 December 2026
 
 ### New

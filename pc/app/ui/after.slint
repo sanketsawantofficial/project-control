@@ -254,6 +254,7 @@ export component AfterScreen inherits Rectangle {
                     }
                 }
                 if root.model.streams.length > 1: Select {
+                    label: "Which stream";
                     width: 200px;
                     model: root.model.streams;
                     current-index: root.model.chosen;

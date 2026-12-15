@@ -58,4 +58,9 @@ tasks.named<Test>("jvmTest") {
     // The real PC link with nothing behind it (pc/link/examples/stand_in_pc.rs)
     systemProperty("deck.shots", System.getProperty("deck.shots") ?: "")
     systemProperty("deck.standInPc", rootProject.file("../pc/target/debug/examples/stand_in_pc").absolutePath)
+    // A failed check prints its whole message in GitHub's log, which is all we can read there
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
 }

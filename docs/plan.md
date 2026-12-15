@@ -427,6 +427,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.26 | **Every key action runs once:** a test presses all 185 actions through the stand-ins and checks every app shortcut can be pressed | Done (14 Dec): core/tests/every_action.rs and app/tests/every_shortcut.rs |
 | 8.27 | **Release build after the production plan** (owner, 14 Dec): develop into main with the next version, release build on the download site like 0.76.0 | Done: 1.0.0-beta.1 (owner's go, 15 Dec) |
 | 8.28 | **Sounds on a new PC** (production plan, sounds): a board copied without its files, or a damaged list | Done (14 Dec): a sound whose file is gone says so instead of "Playing", and OBS isn't asked to play nothing; a damaged sounds list is moved aside as sounds.broken-<time>.json, never written over. Tested in core/tests/hub.rs and sounds.rs |
+| 8.29 | **Screen readers on every page** (owner, 15 Dec: the upgrades that need nothing from the owner): Narrator names every control on every PC page; TalkBack can name and use every phone control without a finger gesture. The owner's 20-minute walk stays 8.12 | Done (15 Dec): 21 PC drop-downs and boxes had no name (Settings, Edit deck, Routines, After the stream, first start); now each says its row. On the phone, hold keys, keys with a long-press or two-tap job, and the call keys gave TalkBack nothing to press, and the level dials couldn't be set: each now lists its actions, and a hold key runs only on TalkBack's double tap and hold. pc/app/tests/screen_reader.rs walks every page and Settings category; tests/screen-reader.test.mjs catches a new nameless box; TalkBackTest walks every phone screen |
 
 ## Phase 10: how production apps are run (owner, 14 Dec)
 
@@ -647,3 +648,4 @@ The owner's wishes, oldest first, and the item each became.
 | 14 Dec | Remove the website's hidden dashboard; find other things no longer needed | 9.26; the list is in the report of 14 Dec |
 | 14 Dec | All 16 practices production apps follow; working rules updated so new work goes smoothly | Phase 10; CLAUDE.md |
 | 15 Dec | A Christmas theme on the website and both apps, with festive vectors and icons, as a cosmetic change; plan first, then build | 4.34 |
+| 15 Dec | Do the upgrades from the 0.76.0 rating that need nothing from the owner | 8.29 (the installer, one copy, Slides, addresses, the 185-action test and the hold tip were already done: 8.20 to 8.22, 6.103, 9.10, 8.26, 5.21) |
