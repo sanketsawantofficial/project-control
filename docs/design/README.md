@@ -1,4 +1,16 @@
-# Design screenshots
+# Design
+
+## Design rules: start here (plan 10.15)
+
+Both apps and the website follow one set of rules, so they feel like one product. Read them in this order:
+
+1. [system.md](system.md): the style guide. Colour, type, spacing, corners, buttons, states, icons, pop-ups and where actions live, with a do and don't list.
+2. [tokens.json](tokens.json): every size and spacing value. A test fails if an app carries another value.
+3. [../brand.md](../brand.md): the name, the voice and the words we use and don't.
+4. [../strings.md](../strings.md): every word in both apps, made from the code. A test flags words that break the voice rules.
+5. [sizes.md](sizes.md): how screens fit every size and rotation.
+6. [build-guide.md](build-guide.md): the final designs in detail, for building a new screen.
+
 
 ## The final designs (27 November 2026)
 

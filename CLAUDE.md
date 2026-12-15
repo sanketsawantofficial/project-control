@@ -19,7 +19,7 @@ A Windows app and an Android app that turn a spare Android phone into a control 
 - **Branches** (owner, 5 December 2026): `feature/<name>`, `module/<name>` or `theme/<name>` from `develop`, merged back into `develop` by pull request, then deleted. A cloud session's `claude/...` branch is renamed first.
 - **Each pull request into develop** holds, with the change: a point under Unreleased in `docs/changelog.md` for anything a person would notice (New, Improved or Fixed; plain words, no code or plan numbers, for someone who never saw the code); the plan row and `docs/status.md` updated; new pictures if a screen changed (`npm run pc-shots`, `npm run phone-shots`). The body is Before, After, How.
 - **Releases** (`docs/versions.md`, `docs/release-checklist.md`): `develop` goes into `main` only for a large batch or when the owner asks (GitHub's build minutes are limited). That pull request raises `VERSION` in `product.toml` by Semantic Versioning (1.0.0-beta.N while testing, then 1.0.0) and renames Unreleased in the changelog to that version and date. A number is never used twice. GitHub then builds the downloads, the tag and the named release; the website's What's new is made from the changelog.
-- **Bugs and ideas** go in GitHub Issues (the two forms; labels bug, enhancement), not in chat.
+- **Bugs and ideas** go in GitHub Issues (the two forms; labels bug, enhancement, polish, known issue), not in chat. A confirmed bug that won't be fixed in the next version goes in docs/known-issues.md, and comes out in the PR that fixes it.
 - **The website** has no hidden pages, passwords or owner-only areas: the owner's docs live in this repository.
 - **Credits are expensive:** read only the docs a task needs, keep docs short, one plan item per batch.
 
@@ -33,7 +33,7 @@ Replies are plain: no fixed last line.
 | Parts, phone-laptop messages, Mic Guard, settings file, security, speed targets | `docs/architecture.md` |
 | Stages, days, waits to start early, what each stage must prove | `docs/roadmap.md` |
 | Prices, fees, licences, running costs | `docs/business.md` |
-| The name, words we use, colours, type, voice, UI rules | `docs/brand.md` |
+| Design rules, start here: style guide, sizes, words, voice | `docs/design/README.md` (then `system.md`, `docs/brand.md`) |
 | Legal must-dos; the licence of every package | `docs/legal-checklist.md` |
 | What we decided and why; open decisions (older ones in `docs/decisions-archive.md`) | `docs/decisions.md` |
 | What's being worked on: Now, Next, Later, every numbered item | `docs/plan.md` |
@@ -74,7 +74,7 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 | `tests/` | The repo's checks (`*.test.mjs`, Node's built-in runner): the docs and what the apps share. `tests/vectors/` holds worked examples that Node, Rust and Kotlin all check |
 | `pc/` | The PC app, a Rust workspace: `core/` the brains (no Windows code, no window), `obs/` the OBS client and the stand-in OBS, `apps/` other apps through their local APIs (vMix, Streamlabs Desktop) with stand-ins, `link/` the encrypted phone link, `system/` the Windows parts (the only `unsafe`), `app/` the engine that starts everything (tested without a window) and the Slint window. Rust's version is pinned in `rust-toolchain.toml` |
 | `phone/` | The phone app, Kotlin with Gradle: `shared/` the link and the screens (Android now, iPhone later), `androidApp/` the Android app. Every version in `gradle/libs.versions.toml` |
-| `site/` | The website, Astro and TypeScript: `src/pages/`, `src/styles/`, `scripts/prepare.mjs` (downloads, What's new from `docs/changelog.md`); `netlify.toml` at the top tells Netlify how to build it |
+| `site/` | The website, Astro and TypeScript: `src/pages/`, `src/styles/`, `scripts/prepare.mjs` (downloads, What's new from `docs/changelog.md` and `docs/known-issues.md`); `netlify.toml` at the top tells Netlify how to build it |
 
 ## Code conventions
 

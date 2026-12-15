@@ -175,6 +175,7 @@ export struct SettingsModel {
     // Starting and updates
     start-windows: bool,
     check-updates: bool,
+    beta-updates: bool,
     // Other apps › Check (plan 9.8): each app's answer, and a check running now
     app-checks: [CheckRow],
     checking-apps: bool,
@@ -1057,6 +1058,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-alert-obs(bool);
     callback set-start-windows(bool);
     callback set-check-updates(bool);
+    callback set-beta-updates(bool);
     callback open-download();
     callback set-log-keep(string);
     callback set-alert-clips(bool);
@@ -2607,6 +2609,16 @@ export component SettingsScreen inherits Rectangle {
                         label: "Check for updates";
                         on: root.model.check-updates;
                         toggled(on) => { root.set-check-updates(on); }
+                    }
+                }
+                if root.model.check-updates: Line { }
+                if root.model.check-updates: Row {
+                    label: "Beta versions";
+                    hint: "Hear about test versions too, before everyone else. They can have problems; your decks are backed up first";
+                    Switch {
+                        label: "Beta versions";
+                        on: root.model.beta-updates;
+                        toggled(on) => { root.set-beta-updates(on); }
                     }
                 }
                 if root.model.update != "": Line { }

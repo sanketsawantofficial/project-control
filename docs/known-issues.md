@@ -1,0 +1,14 @@
+# Known issues
+
+Problems we know about and haven't fixed yet, so testers don't report them twice. The website's What's new page shows this list.
+
+How to keep it:
+
+- Add a point when a problem is confirmed and won't be fixed in the next version. Give its GitHub issue the **known issue** label.
+- Plain words, one short sentence each: what goes wrong, and what to do meanwhile.
+- Take the point out in the pull request that fixes it, which adds a Fixed point to the changelog.
+
+## Now
+
+- Version 0.76.0 can't tell you a newer version is out, because it can't read the new version numbers. Download the new one from the website once.
+- The phone app doesn't check for updates. Download the newest one from the website, or turn on updates in the store you got it from.

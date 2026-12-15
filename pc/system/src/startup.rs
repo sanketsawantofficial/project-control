@@ -19,6 +19,23 @@ pub fn newer(current: &str, latest: &str) -> Option<String> {
     (then > now).then(|| latest.trim().trim_start_matches('v').to_string())
 }
 
+/// The version to offer (plan 10.1): the newest of all when beta versions are wanted, else
+/// the newest stable one (no dash). `newest` and `stable` are the website's two answers;
+/// a website that names no stable version offers `newest` only when it has no dash.
+pub fn offered(
+    current: &str,
+    newest: Option<&str>,
+    stable: Option<&str>,
+    beta: bool,
+) -> Option<String> {
+    let pick = if beta {
+        newest
+    } else {
+        stable.or(newest.filter(|version| !version.contains('-')))
+    };
+    newer(current, pick?)
+}
+
 /// A version as numbers that sort the way versions do: major, minor, patch, then the
 /// test version's place (alpha, beta, rc, then the release last).
 fn order(text: &str) -> Option<[u32; 4]> {
@@ -154,6 +171,34 @@ mod tests {
         assert_eq!(public_only("Public\r\nPrivate\r\n"), Some(false));
         assert_eq!(public_only("DomainAuthenticated"), Some(false));
         assert_eq!(public_only(""), None);
+    }
+
+    #[test]
+    fn a_beta_is_offered_only_to_who_wants_betas() {
+        let (beta, stable) = (Some("1.0.1-beta.2"), Some("1.0.0"));
+        // Everyone on an older stable version gets the stable one
+        assert_eq!(
+            offered("0.76.0", beta, stable, false).as_deref(),
+            Some("1.0.0")
+        );
+        assert_eq!(offered("1.0.0", beta, stable, false), None);
+        // Testers get the beta
+        assert_eq!(
+            offered("1.0.0", beta, stable, true).as_deref(),
+            Some("1.0.1-beta.2")
+        );
+        // No stable version yet: betas only for testers
+        assert_eq!(offered("0.76.0", Some("1.0.0-beta.1"), None, false), None);
+        assert_eq!(
+            offered("0.76.0", Some("1.0.0-beta.1"), None, true).as_deref(),
+            Some("1.0.0-beta.1")
+        );
+        // A website that only names its newest version, when it is a release
+        assert_eq!(
+            offered("0.76.0", Some("0.77.0"), None, false).as_deref(),
+            Some("0.77.0")
+        );
+        assert_eq!(offered("0.76.0", None, None, true), None);
     }
 
     #[test]

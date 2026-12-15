@@ -77,6 +77,14 @@ const files = {};
 let published = "";
 const everyVersion = versionsShown(released(readFileSync(new URL("../docs/changelog.md", root), "utf8")));
 const changes = everyVersion.slice(0, 3);
+// Known issues (plan 10.12): the points under "## Now" in docs/known-issues.md
+const knownText = readFileSync(new URL("../docs/known-issues.md", root), "utf8");
+const known = (knownText.split(/^## Now$/m)[1] ?? "").split("\n").filter((line) => line.startsWith("- ")).map((line) => line.slice(2).trim());
+// The beta channel (plan 10.1): the newest stable version, 1.0.0 or later with no dash.
+// Versions before 1.0.0 were test builds, so there is none until 1.0.0 is out.
+const stable = everyVersion.map((v) => v.version).find((v) => v && !v.includes("-") && Number(v.split(".")[0]) >= 1) ?? null;
+const beta = version.includes("-");
+const stableUrl = beta && stable ? `https://github.com/${repo}/releases/tag/v${stable}` : "";
 if (token) {
   const found = await waitForRelease();
   published = found.published_at ?? "";
@@ -104,11 +112,12 @@ const apkQr = siteUrl && files.apk.url.startsWith("downloads/")
   ? await QRCode.toString(`${siteUrl}/${files.apk.url}`, { type: "svg", errorCorrectionLevel: "M", margin: 2 })
   : "";
 
-const build = { name, version, siteUrl, published, files, changes, apkQr };
+const build = { name, version, beta, stable, stableUrl, siteUrl, published, files, changes, known, apkQr };
 mkdirSync(new URL("src/data/", root), { recursive: true });
 writeFileSync(new URL("src/data/build.json", root), JSON.stringify(build, null, 1) + "\n");
 writeFileSync(new URL("src/data/changelog.json", root), JSON.stringify(everyVersion, null, 1) + "\n");
-// What the PC app's update check reads (Settings › Check for updates): the version only
+// What the PC app's update check reads (Settings › Check for updates): the newest version,
+// and the newest stable one for whoever doesn't want betas (plan 10.1). Nothing else.
 mkdirSync(new URL("public/", root), { recursive: true });
-writeFileSync(new URL("public/version.json", root), JSON.stringify({ version }) + "\n");
+writeFileSync(new URL("public/version.json", root), JSON.stringify({ version, stable }) + "\n");
 console.log(`Website data for ${name} ${version} written`);

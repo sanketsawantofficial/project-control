@@ -908,6 +908,9 @@ pub struct Settings {
     pub reduce_motion: bool,
     /// Ask the website for a newer version (off unless turned on).
     pub check_updates: bool,
+    /// Settings › Beta versions: offer test versions too, not only stable ones (plan 10.1).
+    /// On by itself while this app is a test version, so a tester hears of the next one.
+    pub beta_updates: bool,
     /// After the stream › Next time: a note the check before going live shows.
     pub next_time: String,
     /// The phone asks "Hide the stream now?" before Panic (off: one tap hides).
@@ -1071,6 +1074,7 @@ impl Default for Settings {
             scene_pictures: false,
             reduce_motion: false,
             check_updates: false,
+            beta_updates: crate::VERSION.contains('-'),
             next_time: String::new(),
             panic_ask_first: false,
             countdown: 0,
@@ -1166,6 +1170,10 @@ impl Settings {
         }
         if self.check_updates {
             data.insert("checkUpdates".into(), json!(true));
+        }
+        // Written only when it differs from what this version starts with
+        if self.beta_updates != crate::VERSION.contains('-') {
+            data.insert("betaUpdates".into(), json!(self.beta_updates));
         }
         if !self.next_time.trim().is_empty() {
             data.insert("nextTime".into(), json!(self.next_time.trim()));
@@ -1552,6 +1560,10 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         scene_pictures: data.get("scenePictures") == Some(&json!(true)),
         reduce_motion: data.get("reduceMotion") == Some(&json!(true)),
         check_updates: data.get("checkUpdates") == Some(&json!(true)),
+        beta_updates: data
+            .get("betaUpdates")
+            .and_then(Value::as_bool)
+            .unwrap_or_else(|| crate::VERSION.contains('-')),
         next_time: data
             .get("nextTime")
             .and_then(Value::as_str)

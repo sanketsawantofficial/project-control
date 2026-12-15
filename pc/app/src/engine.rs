@@ -290,6 +290,8 @@ impl Engine {
         // The deck
         let deck_path = options.folder.join(store::DECK_FILE);
         let mut writable = true;
+        // A copy of the deck as the last version left it, before this one saves anything
+        store::keep_before_update(&deck_path, deck_core::VERSION);
         let (settings, problem) = match store::load(&deck_path) {
             Ok(loaded) => (loaded.settings, loaded.problem),
             Err(LoadError::TooNew) => {
@@ -357,6 +359,7 @@ impl Engine {
                     .unwrap_or_default(),
             )),
             log: load_log(&options.folder, settings_days, now()),
+            crash: crate::crash::read(&options.folder),
             link: LinkView {
                 port: link.port(),
                 fingerprint: link.fingerprint().to_string(),
@@ -709,7 +712,7 @@ impl Engine {
         });
     }
 
-    /// Settings › Download: the website's download page, in the browser.
+    /// Settings › Download and Home's update card: the website's download page.
     pub fn open_download(&self) {
         let engine = self.clone();
         tokio::spawn(async move {
@@ -778,15 +781,22 @@ impl Engine {
     async fn check_for_updates(self) {
         let mut stop = self.inner.stop.subscribe();
         let mut asked: Option<std::time::Instant> = None;
+        // Asked again at once when Beta versions is switched
+        let mut asked_beta = None;
         loop {
-            let wanted = self.inner.hub.settings().check_updates;
-            let due = asked.is_none_or(|at| at.elapsed() >= Duration::from_secs(24 * 3600));
+            let (wanted, beta) = {
+                let settings = self.inner.hub.settings();
+                (settings.check_updates, settings.beta_updates)
+            };
+            let due = asked.is_none_or(|at| at.elapsed() >= Duration::from_secs(24 * 3600))
+                || asked_beta != Some(beta);
             if !wanted {
                 if asked.take().is_some() {
                     self.change_view(|view| view.update = None);
                 }
             } else if due {
                 asked = Some(std::time::Instant::now());
+                asked_beta = Some(beta);
                 let laptop = self.inner.laptop.clone();
                 let url = format!("{}/version.json", deck_core::WEBSITE);
                 let answer = tokio::task::spawn_blocking(move || laptop.fetch_text(&url))
@@ -795,8 +805,14 @@ impl Engine {
                     .flatten();
                 let latest = answer
                     .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-                    .and_then(|data| data["version"].as_str().map(str::to_string))
-                    .and_then(|latest| deck_system::startup::newer(deck_core::VERSION, &latest));
+                    .and_then(|data| {
+                        deck_system::startup::offered(
+                            deck_core::VERSION,
+                            data["version"].as_str(),
+                            data["stable"].as_str(),
+                            beta,
+                        )
+                    });
                 self.change_view(|view| view.update = latest);
             }
             tokio::select! {
@@ -1659,6 +1675,33 @@ impl Engine {
             "Saved {}",
             to.file_name().unwrap_or_default().to_string_lossy()
         ))
+    }
+
+    /// Home › Copy report (plan 10.3): what went wrong last time and "What happened", phone
+    /// names hidden, on the clipboard for the person to send us themselves.
+    pub fn copy_crash_report(&self) {
+        let (crash, log) = {
+            let view = self.inner.view.borrow();
+            (view.crash.clone(), view.log.clone())
+        };
+        let Some(crash) = crash else { return };
+        let report = crate::crash::report(&crash, &log);
+        match self.inner.laptop.copy_text(&report) {
+            Ok(()) => {
+                self.forget_crash();
+                self.toast(
+                    true,
+                    "Report copied. Send it to us: the contact is on the website",
+                );
+            }
+            Err(words) => self.toast(false, words),
+        }
+    }
+
+    /// Home › Not now: the error report is put away for good.
+    pub fn forget_crash(&self) {
+        crate::crash::forget(&self.inner.folder);
+        self.change_view(|view| view.crash = None);
     }
 
     /// Save app logs (plan 6.74): "What happened" with phone names as stand-ins, locked

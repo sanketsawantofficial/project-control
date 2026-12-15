@@ -6,19 +6,14 @@ Everything the owner asked for, once each, in the order we build it. Every item 
 
 The one list of what's being worked on (owner, 14 Dec: "All possible things do it our project"). One thing at a time, from the top of Now. A new wish goes into the Inbox and to Later until the owner moves it. Rows are numbered in the phases below; this list only orders them.
 
-**Now** (in this order)
+**Now** (in this order; done 14 Dec: 10.1 beta channel, 10.2 updates in the app, 10.3 error reports on the PC, 10.4 backup before an update, 10.6 release checklist; and from Next, 10.9 labels, 10.12 known issues, 10.13 performance limits and 10.15 design rules)
 
 1. Finish the production plan below: 8.23 and 8.24 (first key press and the phone's first run, in the walk), 8.25 when the owner sends the friend's-PC list.
-2. 10.1 Beta channel: testers get beta versions, everyone else the last stable one.
-3. 10.2 Updates in the app: the app says a new version is out and opens its download.
-4. 10.3 Error reports, opt-in: after a crash, the app offers a report to copy; nothing is sent by itself.
-5. 10.4 Settings kept safe across updates: a backup before a new version changes the deck file.
-6. 10.6 A release checklist, run the same way every release.
-7. 8.27 Release 1.0.0-beta.1 to the download site.
+2. 8.27 Release 1.0.0-beta.1 to the download site, when the owner says go.
 
 **Next**
 
-10.5 feedback form; 10.9 issue labels and templates; 10.12 known issues list; 10.13 performance limits checked on every build; 10.14 security basics; 10.15 design rules in one place.
+10.5 feedback form (with the phone's error report); 10.14 security basics, to keep as they are.
 
 **Later**
 
@@ -425,7 +420,7 @@ The owner (10 Dec): it is a control app for work, editing, streaming, gaming and
 | 8.20 | **Clean-PC and clean-phone walks** (production plan, owner 14 Dec): `walk.yml` installs the download on GitHub's clean Windows computer and an Android emulator and uses them as a person would, with pictures. Also found: the first start's window was bigger than a 1024 × 768 screen; now it fits | Done |
 | 8.21 | **One copy at a time** (found 14 Dec by the walk on 0.76.0): opening the app again started a second copy; now a second start brings the first copy forward | Done |
 | 8.22 | **Updating while the app runs** (found 14 Dec): Setup failed with the app open; Setup's and the app's own start-with-Windows started two copies; now Setup closes and reopens it, and one Windows entry | Done |
-| 8.23 | **First key press on a clean PC:** pairing, OBS with its server off then on, a key added and pressed, close and reopen, in the walk | To do |
+| 8.23 | **First key press on a clean PC:** pairing, OBS with its server off then on, a key added and pressed, close and reopen, in the walk | Done in part (14 Dec): the walk now presses a key on a clean PC and checks it ran; close, reopen and install over it were already there. Pairing and OBS off then on need a phone and OBS on GitHub's PC: next |
 | 8.24 | **The phone's first run against a PC** in the walk: pair, deck, keys, lose and find the PC | To do |
 | 8.25 | **What broke on the friend's PC** (owner, 13 Dec), each with a walk step | Waits: the owner's list |
 | 8.26 | **Every key action runs once:** a test presses all 185 actions through the stand-ins and checks every app shortcut can be pressed | Done (14 Dec): core/tests/every_action.rs and app/tests/every_shortcut.rs |
@@ -438,21 +433,21 @@ The 16 practices most production apps follow; the owner asked for all of them (1
 
 | # | Item | State |
 | --- | --- | --- |
-| 10.1 | **Beta channel:** the website and the update check offer the last stable version to everyone, and beta versions to whoever turns on Settings › Get beta versions | To do |
-| 10.2 | **Updates in the app:** when a newer version is out, Home and About say so with its notes and a Download button that opens the download; nothing is downloaded or installed by itself | To do |
-| 10.3 | **Error reports, opt-in:** a crash is written to a file on the PC (or phone); the next start offers to copy a report with the logs, names hidden, to send yourself. Nothing leaves the device by itself | To do |
-| 10.4 | **Settings kept safe across updates:** before a new version changes the deck file, a backup of the old one is kept and named after the version | To do |
+| 10.1 | **Beta channel:** the website and the update check offer the last stable version to everyone, and beta versions to whoever turns on Settings › Get beta versions | Done (14 Dec): Settings › Beta versions (under Check for updates; on by itself while the app is a test version); version.json names the newest and the newest stable version (1.0.0 or later); the website labels a test version Beta and links the last stable one. Tested in startup.rs. Until 1.0.0 every version is a beta, so the website's buttons stay on the newest |
+| 10.2 | **Updates in the app:** when a newer version is out, Home and About say so with its notes and a Download button that opens the download; nothing is downloaded or installed by itself | Done (14 Dec): a card on Home (never while live) with What's new and Download, as well as Settings; What's new opens the website's whats-new page. The phone has no update check: Android apps update from the website for now |
+| 10.3 | **Error reports, opt-in:** a crash is written to a file on the PC (or phone); the next start offers to copy a report with the logs, names hidden, to send yourself. Nothing leaves the device by itself | Done on the PC (14 Dec); phone with 10.5 |
+| 10.4 | **Settings kept safe across updates:** before a new version changes the deck file, a backup of the old one is kept and named after the version | Done (14 Dec): the deck file copied as it is the first time a new version starts, listed in Settings as Before version X |
 | 10.5 | **Feedback form:** one Report a problem page on the website and in both apps, with the same template | To do |
-| 10.6 | **Release checklist:** the same steps every release (docs/release-checklist.md), the automatic ones checked by GitHub | To do |
+| 10.6 | **Release checklist:** the same steps every release (docs/release-checklist.md), the automatic ones checked by GitHub | Done (14 Dec) |
 | 10.7 | **Protected main (the owner's):** on GitHub, Settings › Branches › Add rule › `main`: require a pull request and the checks Checks, Apps and Version check to pass. GitHub refused this setting from the cloud before, so it is the owner's | Waits: owner |
 | 10.8 | **Help pages:** a short FAQ and first steps on the website, and a privacy policy in plain words | To do |
-| 10.9 | **Issue tracker:** bug, feature and polish labels and two issue templates on GitHub, so bugs and ideas go there, not into chat | To do |
+| 10.9 | **Issue tracker:** bug, feature and polish labels and two issue templates on GitHub, so bugs and ideas go there, not into chat | Done (14 Dec): labels bug, enhancement, polish and known issue; the problem form links the known issues and takes the error report |
 | 10.10 | **The weekly look (the owner's):** once a week, read Now, move anything from Later that should come next, and nothing else | Waits: owner |
 | 10.11 | **A fixed release rhythm:** for example one beta every two weeks, once testers are using it | To do |
-| 10.12 | **Known issues:** a list beside the changelog and on the website, so testers don't report the same thing twice | To do |
-| 10.13 | **Performance limits:** start time, memory and download size checked on every build, failing over a set limit | To do: download size already checked (8.13) |
+| 10.12 | **Known issues:** a list beside the changelog and on the website, so testers don't report the same thing twice | Done (14 Dec): docs/known-issues.md, shown at the top of the website's What's new |
+| 10.13 | **Performance limits:** start time, memory and download size checked on every build, failing over a set limit | Done (14 Dec): every Windows build fails if the window takes over 10 s to open, uses over 100 MB, or a download grows over 10% |
 | 10.14 | **Security basics:** pairing only on the home network, libraries checked weekly for known holes | Done in part: both already hold (5.24, 8.18); listed here to keep them |
-| 10.15 | **Design rules:** one style guide for buttons, colours and words, so both apps feel like one product | Done in part: the style guide and strings.md exist; to be put in one place |
+| 10.15 | **Design rules:** one style guide for buttons, colours and words, so both apps feel like one product | Done (14 Dec): docs/design/README.md starts with the design rules in reading order: the style guide, tokens, voice, every word, sizes |
 | 10.16 | **Beta testers (the owner's):** 5 to 10 people who stream or present, each sent the beta and the feedback form after each version | Waits: owner |
 
 ## Later: not now, but not forgotten

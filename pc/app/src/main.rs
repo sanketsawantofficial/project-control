@@ -103,6 +103,8 @@ fn main() -> Result<(), slint::PlatformError> {
         #[cfg(not(windows))]
         let laptop: Arc<dyn deck_core::laptop::Laptop> = Arc::new(deck_core::laptop::NotYet);
         let mut options = Options::for_this_pc(laptop);
+        // What went wrong, kept for an opt-in report on the next start (plan 10.3)
+        deck_app::crash::install(options.folder.clone());
         options.obs = if asked.practice {
             ObsChoice::StandIn
         } else {

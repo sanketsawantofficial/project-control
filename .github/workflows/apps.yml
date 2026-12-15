@@ -49,12 +49,39 @@ jobs:
           if ($said -notmatch '\d+\.\d+\.\d+') { throw "The app didn't say its version" }
           $size = (Get-Item $app).Length / 1MB
           Write-Output ("deck-app.exe: {0:N1} MB" -f $size)
-      # Plan 8.13: the window open for 20 seconds stays under the 100 MB promise (CLAUDE.md)
-      - name: The window opens and stays under 100 MB
+      # Plan 8.13, 10.13: the window opens within 10 seconds, and open for 20 seconds stays
+      # under the 100 MB promise (CLAUDE.md)
+      - name: The window opens quickly and stays under 100 MB
         shell: pwsh
         run: |
+          # Opened means a real window (not the small hidden one) shows its words to
+          # Windows' accessibility tree, as a person or Narrator would see it
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $UIA = [System.Windows.Automation.AutomationElement]
+          $clock = [System.Diagnostics.Stopwatch]::StartNew()
           $app = Start-Process -FilePath (Resolve-Path target/release/deck-app.exe) -PassThru
-          Start-Sleep -Seconds 20
+          $shown = $false
+          while (-not $shown -and $clock.Elapsed.TotalSeconds -lt 20) {
+            $app.Refresh()
+            if ($app.HasExited) { break }
+            $cond = New-Object System.Windows.Automation.PropertyCondition($UIA::ProcessIdProperty, $app.Id)
+            foreach ($w in $UIA::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)) {
+              if ($w.Current.BoundingRectangle.Width -gt 300) {
+                $named = $w.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition($UIA::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)))
+                if ($named) { $shown = $true }
+              }
+            }
+            if (-not $shown) { Start-Sleep -Milliseconds 100 }
+          }
+          $opened = [math]::Round($clock.Elapsed.TotalSeconds, 1)
+          if ($shown) {
+            Write-Output "The window opened in $opened s"
+            "PC app window opened in $opened s (limit 10 s)" >> $env:GITHUB_STEP_SUMMARY
+            if ($opened -gt 10) { Stop-Process -Id $app.Id -Force; throw "The window took $opened s to open, over 10 s" }
+          } elseif (-not $app.HasExited) {
+            Write-Output "::warning::Windows' accessibility tree showed no window with buttons within 20 s, so the opening time wasn't measured"
+          }
+          Start-Sleep -Seconds ([math]::Max(0, 20 - $clock.Elapsed.TotalSeconds))
           $app.Refresh()
           if ($app.HasExited) { throw "The app closed by itself (exit code $($app.ExitCode))" }
           if ($app.MainWindowHandle -eq 0) { Write-Output "Note: Windows reported no main window handle" }

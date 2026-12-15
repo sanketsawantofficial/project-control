@@ -24,6 +24,12 @@ Order: 1.0.0-alpha.3 < 1.0.0-beta.1 < 1.0.0-beta.2 < 1.0.0-rc.1 < 1.0.0 < 1.0.1.
 - The next release is **1.0.0-beta.1**. Fixes found while testing come out as 1.0.0-beta.2, beta.3.
 - **1.0.0** is the day the apps are ready for everyone (production). After that, fixes are 1.0.1, new features 1.1.0.
 
+## The beta channel
+
+- **Settings › Beta versions** (under Check for updates) decides what the PC app offers: the newest version of all, or only the newest stable one. It is on by itself while the installed app is a test version, so a tester hears of the next beta.
+- The website's `version.json` names both: `{"version": newest, "stable": newest stable}`. Stable means 1.0.0 or later with no dash, so until 1.0.0 there is none and betas go only to people with Beta versions on.
+- The website labels a test version **Beta**, and once a stable version exists it links that version's release on GitHub beside the download.
+
 ## Rules that always hold
 
 - **A number is never used twice.** Once a version is on the website, the next build has a new number, even if it only fixes a typo.
