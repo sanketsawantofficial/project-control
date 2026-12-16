@@ -13,6 +13,7 @@ How to write an entry:
 
 ### Improved
 
+- The website's first screen is new: the title and downloads on top, then the laptop and phone joined by an encrypted link, with deck keys popping out.
 - Narrator names every box and drop-down in the PC app, so you hear "Mic to watch" or "Corner" instead of just "combo box".
 
 ### Fixed
