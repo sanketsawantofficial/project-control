@@ -296,8 +296,8 @@ export component DeckScreen inherits Rectangle {
                 if root.model.editing: VerticalLayout {
                     alignment: center;
                     Button {
-                        text: root.model.changed ? "Cancel" : "Close";
-                        description: "Leaves the deck as it was";
+                        text: root.model.changed ? "Discard changes" : "Close";
+                        description: root.model.changed ? "Not saved yet. Leaves the deck as it was" : "Leaves the deck as it was";
                         clicked => { root.cancel(); }
                     }
                 }

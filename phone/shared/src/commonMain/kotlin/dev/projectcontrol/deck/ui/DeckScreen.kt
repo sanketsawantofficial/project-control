@@ -476,7 +476,8 @@ fun DeckScreen(
                     val chosen = when (tab.id) {
                         CHAT_TAB -> chatShown
                         SOUNDS_TAB -> showSounds && !chatShown
-                        else -> !chatShown && !showSounds && (tab as? Tab.OfPage)?.page == page
+                        // The Plan or Focus sheet open: that tool is chosen, not the page under it
+                        else -> !chatShown && !showSounds && !showPlan && !showFocus && (tab as? Tab.OfPage)?.page == page
                     }
                     TabChip(tab, chosen) {
                         showPlan = false

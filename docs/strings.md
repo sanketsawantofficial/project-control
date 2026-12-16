@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-706 on the PC, 336 on the phone (each with its Hindi), 0 flagged.
+704 on the PC, 336 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -82,7 +82,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | We read OBS's own settings file on this PC to find the password. Nothing leaves your PC. |  |
 | app | Panic cuts to |  |
 | app | QR code to pair a phone with this PC |  |
-| app | Open the phone app and tap Pair, then point the phone at this code. It joins over your own Wi-Fi. Don't show the code on stream. |  |
 | app | ✓ Picked |  |
 | app | See all  |  |
 | app | Next, if you like |  |
@@ -194,7 +193,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Change keys, pages and the phone's bar. Phones get the deck when you save |  |
 | deck | Undo |  |
 | deck | Puts back the last change |  |
-| deck | Leaves the deck as it was |  |
 | deck | Save deck |  |
 | deck | Saves the deck and sends it to every phone |  |
 | deck | Live now. Opens Home |  |
@@ -917,7 +915,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | The phone can't reach your PC, so it can't say what's on air. | फ़ोन आपके PC तक नहीं पहुंच रहा, इसलिए बता नहीं सकता कि ऑन एयर क्या है। |  |
 | Tally off | टैली बंद |  |
 | You're talking, but your mic is muted | आप बोल रहे हैं, पर आपका माइक म्यूट है |  |
-| I meant it | जानबूझकर किया |  |
+| Keep it muted | म्यूट ही रखें |  |
 | Unmute | माइक चालू करें |  |
 | Unmuting… | चालू हो रहा है… |  |
 | Pause 10 min | 10 मिनट रोकें |  |

@@ -623,6 +623,9 @@ component FirstRun inherits Rectangle {
     in property <SettingsModel> settings;
     in property <bool> pairing;
     in property <image> qr;
+    // The same pairing as a web address (plan 9.19), for an iPhone or a tablet
+    in property <image> browser-qr;
+    property <bool> by-browser;
     in property <[TemplateCard]> starting-decks;
     in property <string> deck-now;
     in property <string> try-title;
@@ -921,7 +924,7 @@ component FirstRun inherits Rectangle {
                             Image {
                                 width: 160px;
                                 height: 160px;
-                                source: root.qr;
+                                source: root.by-browser ? root.browser-qr : root.qr;
                                 image-rendering: pixelated;
                             }
                         }
@@ -936,8 +939,14 @@ component FirstRun inherits Rectangle {
                                 text: root.settings.phones > 0 ? "Add another any time under Phones." : "This code changes every few minutes.";
                             }
                             if root.settings.phones == 0: Label {
-                                text: "Open the phone app and tap Pair, then point the phone at this code. It joins over your own Wi-Fi. Don't show the code on stream.";
+                                text: root.by-browser
+                                    ? "On an iPhone, a tablet or another computer on this Wi-Fi, scan this code with the camera. The deck opens in its browser, with nothing to install. Don't show the code on stream."
+                                    : "Open the Android app and tap Pair, then point the phone at this code. It joins over your own Wi-Fi. Don't show the code on stream.";
                                 wrap: word-wrap;
+                            }
+                            if root.settings.phones == 0 && root.pairing: LinkButton {
+                                text: root.by-browser ? "Back to the Android app" : "iPhone or tablet? Use its browser";
+                                clicked => { root.by-browser = !root.by-browser; }
                             }
                         }
                     }
@@ -2261,6 +2270,7 @@ export component AppWindow inherits Window {
         settings: root.settings;
         pairing: root.pairing;
         qr: root.pair-qr;
+        browser-qr: root.pair-browser-qr;
         starting-decks: root.starting-decks;
         deck-now: root.starting-deck;
         try-title: root.try-title;

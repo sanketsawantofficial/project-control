@@ -243,7 +243,7 @@ private val HINDI = mapOf(
     "Tally off" to "टैली बंद",
     // Mic Guard and the check
     "You're talking, but your mic is muted" to "आप बोल रहे हैं, पर आपका माइक म्यूट है",
-    "I meant it" to "जानबूझकर किया",
+    "Keep it muted" to "म्यूट ही रखें",
     "Unmute" to "माइक चालू करें",
     "Unmuting…" to "चालू हो रहा है…",
     "Pause 10 min" to "10 मिनट रोकें",

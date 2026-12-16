@@ -171,7 +171,9 @@ fun CheckScreen(
                 }
             }
         }
-        Button(if (problems.isEmpty()) "Go live" else "Go live anyway", Midnight.live, Color.White, onGoLive)
+        // With something to fix, the fixes above lead: Go live anyway is there, but quiet
+        if (problems.isEmpty()) Button("Go live", Midnight.live, Color.White, onGoLive)
+        else Button("Go live anyway", Midnight.surface2, Midnight.live, onGoLive)
         Button("Not now", Midnight.surface2, Midnight.text, onClose)
     }
 }

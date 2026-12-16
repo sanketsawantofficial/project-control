@@ -285,7 +285,7 @@ internal fun BarButton(
     said: String = words,
     showWords: Boolean = false,
     /** A pinned key's own gestures, in place of a tap (see [pinGestures]). */
-    gestures: (@Composable () -> Modifier)? = null,
+    gestures: Modifier? = null,
 ) {
     // A long press shows its name for a moment (plan 5.21), as the deck's tool row does
     var tip by remember { mutableStateOf(false) }
@@ -298,7 +298,7 @@ internal fun BarButton(
     Column(
         modifier
             .background(back, nested(Radius.l, Space.x2))
-            .then(gestures?.invoke() ?: Modifier.combinedClickable(role = Role.Button, onLongClick = { tip = true }, onClick = onClick))
+            .then(gestures ?: Modifier.combinedClickable(role = Role.Button, onLongClick = { tip = true }, onClick = onClick))
             .semantics { contentDescription = said }
             .padding(horizontal = Space.x2, vertical = Space.x2),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -315,10 +315,13 @@ internal fun BarButton(
  * while held, and a long press or two taps run the key's other jobs. Null for a key that
  * only taps, which keeps the dock's own long press (its name, for a moment).
  */
-internal fun pinGestures(key: Key, onPress: (Key) -> Unit, onSlot: (Key, String) -> Unit): (@Composable () -> Modifier)? = when {
-    key.kind == dev.projectcontrol.deck.model.PUSH_TO_TALK -> @Composable {
-        val talkStart = t("Start talking")
-        val talkStop = t("Stop talking")
+@Composable
+internal fun pinGestures(key: Key, onPress: (Key) -> Unit, onSlot: (Key, String) -> Unit): Modifier? {
+    val talkStart = t("Start talking")
+    val talkStop = t("Stop talking")
+    val twoTaps = t("Two taps")
+    return when {
+    key.kind == dev.projectcontrol.deck.model.PUSH_TO_TALK ->
         Modifier
             .pointerInput(key.id) {
                 detectTapGestures(
@@ -336,9 +339,7 @@ internal fun pinGestures(key: Key, onPress: (Key) -> Unit, onSlot: (Key, String)
                     androidx.compose.ui.semantics.CustomAccessibilityAction(talkStop) { onSlot(key, dev.projectcontrol.deck.model.PTT_UP); true },
                 )
             }
-    }
-    key.longPress != null || key.doubleTap != null -> @Composable {
-        val twoTaps = t("Two taps")
+    key.longPress != null || key.doubleTap != null ->
         Modifier
             .pointerInput(key.id, key.longPress, key.doubleTap) {
                 detectTapGestures(
@@ -355,8 +356,8 @@ internal fun pinGestures(key: Key, onPress: (Key) -> Unit, onSlot: (Key, String)
                     customActions = listOf(androidx.compose.ui.semantics.CustomAccessibilityAction("$twoTaps: $words") { onSlot(key, DOUBLE_TAP); true })
                 }
             }
-    }
     else -> null
+    }
 }
 
 /** The tablet's Work panel beside the keys: Focus, the desk sign, call keys and snippets. */

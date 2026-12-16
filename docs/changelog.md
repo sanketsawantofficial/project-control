@@ -20,6 +20,12 @@ How to write an entry:
 
 ### Improved
 
+- The PC's first run can show a code for an iPhone or tablet, which opens the deck in its browser.
+- The picked choice in the PC's switch-style controls is outlined in the accent colour, so it's easy to see.
+- On the phone's check before going live, Go live anyway stays quiet while there's something to fix.
+- On the phone, Hold to end the stream is outlined in red, so it doesn't look like Done.
+- Wait steps say their unit, like "Wait: 30 s", and Mic Guard's "I meant it" now says Keep it muted.
+- In Edit deck, Cancel is now Discard changes while there's something unsaved.
 - A key's steps and the deck's page tabs can be dragged to a new place, as routine steps already could.
 - A sound's menu on the PC can move it earlier or later.
 - The website's first screen is new: the title and downloads on top, then the laptop and phone joined by an encrypted link, with deck keys popping out.
@@ -28,6 +34,7 @@ How to write an entry:
 
 ### Fixed
 
+- On the phone, the page tab no longer stays lit while Plan or Focus is open.
 - Making a key a folder no longer throws away what the key did: it becomes the first key inside the folder.
 - Deleting a routine asks first, because it can't be undone.
 - Pressing Panic a second time no longer breaks Undo: Undo now puts back how things were before the first Panic, not the BRB scene and muted mic.
