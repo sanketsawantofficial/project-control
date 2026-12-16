@@ -264,3 +264,91 @@ internal fun AlertButton(words: String, background: Color, onClick: () -> Unit, 
             .padding(horizontal = Space.x3, vertical = Space.x3),
     )
 }
+
+// The stream's health (owner's pick, 16 Dec): the PC judges OBS's own stream status and
+// warns when frames drop, the sending speed falls, nothing is sent or OBS is reconnecting.
+// The phone shows the PC's words in a slim banner over the top of the keys, and buzzes once.
+
+/** The PC's stream warnings, in the order a person should read them. */
+val STREAM_HEALTH = listOf("stream_reconnecting", "stream_speed", "stream_dropped")
+
+/** Whether a warning is the stream's (not Mic Guard's). */
+fun isStreamHealth(kind: String): Boolean = kind in STREAM_HEALTH
+
+/** Mic Guard's warnings, as they came. */
+fun guardAlerts(alerts: Map<String, String>): Map<String, String> = alerts.filterKeys { !isStreamHealth(it) }
+
+/** The stream's warnings not hidden on this phone, most urgent first. */
+fun streamAlerts(alerts: Map<String, String>, hidden: Set<String> = emptySet()): List<Pair<String, String>> =
+    STREAM_HEALTH.mapNotNull { kind -> alerts[kind]?.takeIf { kind !in hidden }?.let { kind to it } }
+
+/** A stream warning: the PC's words and Hide. Hidden, it stays away until it clears and comes back. */
+@Composable
+internal fun HealthBanner(words: String, onHide: (() -> Unit)?) {
+    val shown = t(words)
+    val said = t("Stream health") + ". " + shown
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = Space.x2)
+            .background(Midnight.surface2, Shapes.m)
+            .border(1.dp, Midnight.liveLine, Shapes.m)
+            .semantics(mergeDescendants = true) { contentDescription = said; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+            .padding(start = Space.x3, top = Space.x2, bottom = Space.x2, end = Space.x2)
+            .testTag("stream-health"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.x3),
+    ) {
+        Icon("alert", Midnight.liveText, 20.dp)
+        BasicText(shown, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium))
+        if (onHide != null) AlertButton(t("Hide"), Midnight.surface3, onHide)
+    }
+}
+
+/** The figures a Live panel shows, as (label, words), from the PC's numbers: dashes until OBS says. */
+fun liveFigures(numbers: JsonObject?): List<Pair<String, String>> = listOf(
+    "On air for" to numberWords("number.live", numbers),
+    "Sending" to numberWords("number.speed", numbers),
+    "Dropped frames" to numberWords("number.dropped", numbers),
+    "OBS's processor" to numberWords("number.cpu", numbers),
+)
+
+/** The tablet's Live panel beside the keys: the stream's figures and how it's doing. */
+@Composable
+internal fun androidx.compose.foundation.layout.ColumnScope.LivePanel(
+    state: JsonObject?,
+    numbers: JsonObject?,
+    alerts: Map<String, String>,
+) {
+    val live = liveAny(state)
+    Column(
+        Modifier.weight(1f).padding(top = Space.x3).verticalScroll(rememberScrollState()).testTag("live-panel"),
+        verticalArrangement = Arrangement.spacedBy(Space.x2),
+    ) {
+        if (!live) {
+            BasicText(t("Not live"), style = TextRole.heading)
+            BasicText(t("The stream's figures show here while OBS is live."), style = TextRole.muted)
+            return@Column
+        }
+        val warnings = streamAlerts(alerts)
+        BasicText(
+            t(if (warnings.isEmpty()) "Stream looks healthy" else "Stream needs a look"),
+            style = TextStyle(fontFamily = AppFonts.sans, color = if (warnings.isEmpty()) Midnight.okText else Midnight.liveText, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
+        )
+        for ((_, words) in warnings) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+                Icon("alert", Midnight.liveText, 18.dp)
+                BasicText(t(words), style = TextRole.muted)
+            }
+        }
+        for ((label, words) in liveFigures(numbers)) {
+            Column(
+                Modifier.fillMaxWidth().background(Midnight.surface2, Shapes.s).padding(Space.x3)
+                    .semantics(mergeDescendants = true) {},
+            ) {
+                BasicText(t(label), style = TextRole.label)
+                BasicText(words, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.titleS, fontWeight = FontWeight.SemiBold))
+            }
+        }
+    }
+}

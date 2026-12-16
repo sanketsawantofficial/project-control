@@ -1,4 +1,5 @@
-# Builds the downloads: the PC app's installer (Setup.exe) and the Android app (an APK).
+# Builds the downloads: the PC app's installer (Setup.exe), the Android app (an APK) and
+# the watch deck for Wear OS (an APK).
 # Pull requests into main check both in apps.yml.
 # - Every push to main: the "Latest test build" release is replaced with fresh builds,
 #   so the newest one is always at the same link, and the version gets its own release
@@ -84,7 +85,7 @@ jobs:
           else
             echo "Release key: none yet, the test key signs this build"
           fi
-      - run: gradle -p phone :androidApp:assembleRelease --no-daemon
+      - run: gradle -p phone :androidApp:assembleRelease :wearApp:assembleRelease --no-daemon
         env:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
@@ -94,6 +95,8 @@ jobs:
           version=$(node scripts/product.mjs version)
           mkdir -p dist/out
           cp phone/androidApp/build/outputs/apk/release/androidApp-release.apk "dist/out/$slug-android-$version.apk"
+          # The watch deck: installed on a Wear OS watch beside the phone app
+          cp phone/wearApp/build/outputs/apk/release/wearApp-release.apk "dist/out/$slug-watch-$version.apk"
           ls -l dist/out
       - uses: actions/cache/save@v5
         with:
@@ -124,7 +127,7 @@ jobs:
       - name: Every download is there
         run: |
           ls -l dist/out
-          ls dist/out/*-setup-*.exe dist/out/*-android-*.apk > /dev/null
+          ls dist/out/*-setup-*.exe dist/out/*-android-*.apk dist/out/*-watch-*.apk > /dev/null
       # Size checked every build (plan 8.13): no download more than 10% over the last build
       - name: Sizes against the last build
         env:

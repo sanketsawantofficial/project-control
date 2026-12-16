@@ -54,6 +54,12 @@ class DeckApp : Application() {
                 dev.projectcontrol.deck.ui.widgetLook(phone.connected, phone.deckPart.state, phone.deckPart.alerts.values.firstOrNull()) to phone.choices.language
             }.distinctUntilChanged().collect { DeckWidget.refresh(this@DeckApp) }
         }
+        // A paired watch follows the same: sent only when what it shows changes
+        kotlinx.coroutines.MainScope().launch {
+            androidx.compose.runtime.snapshotFlow { WatchBridge.now(this@DeckApp).decodeToString() }
+                .distinctUntilChanged()
+                .collect { WatchBridge.send(this@DeckApp, it.encodeToByteArray()) }
+        }
     }
 
     /** Asked for notifications once this run (Android 13 and newer). */

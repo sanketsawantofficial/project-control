@@ -11,6 +11,12 @@ How to write an entry:
 
 ## Unreleased
 
+### New
+
+- While you're live, the phone and the PC warn you when OBS drops frames, sends far slower than usual or loses the stream server.
+- On a tablet held sideways, a Live panel beside the keys shows the stream's time, sending speed, dropped frames and any warning.
+- A Wear OS watch app: Panic (press and hold), the mic and the first six keys of your deck on your wrist, through your phone.
+
 ### Improved
 
 - The website's first screen is new: the title and downloads on top, then the laptop and phone joined by an encrypted link, with deck keys popping out.

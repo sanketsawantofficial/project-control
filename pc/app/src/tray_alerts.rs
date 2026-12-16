@@ -1,5 +1,5 @@
 //! What the tray says while the window is closed (module 69): a pop-up, without a sound
-//! (OBS could broadcast it), when Mic Guard warns, and, while live, when a phone loses
+//! (OBS could broadcast it), when Mic Guard or the stream's health warns, and, while live, when a phone loses
 //! its link or OBS stops answering, or OBS saves a clip. Settings can turn off OBS's and
 //! the clips'; Mic Guard's and a lost phone's always show while live.
 
@@ -48,7 +48,12 @@ pub fn news(before: &Seen, view: &View) -> Vec<(String, String)> {
     let mut said = Vec::new();
     for (kind, text) in &view.alerts {
         if !before.alerts.contains(kind) {
-            said.push(("Mic Guard".to_string(), text.clone()));
+            let title = if deck_core::health::is_stream(kind) {
+                "Stream health"
+            } else {
+                "Mic Guard"
+            };
+            said.push((title.to_string(), text.clone()));
         }
     }
     let settings = &view.settings;
