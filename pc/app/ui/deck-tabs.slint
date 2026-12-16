@@ -97,6 +97,11 @@ export component EditTab inherits Rectangle {
     callback menu-asked(length, length);
     callback renamed(string);
     callback rename-done;
+    // Dragged sideways while editing (plan 7.1): how far, when let go
+    callback dropped(length);
+    property <bool> dragging;
+    property <bool> just-dragged;
+    opacity: root.dragging ? 0.5 : 1;
     height: 36px;
     border-radius: Theme.radius-s;
     background: root.chosen ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
@@ -104,8 +109,21 @@ export component EditTab inherits Rectangle {
     border-width: root.chosen ? 1px : 0px;
     border-color: Theme.line-2;
     tab-touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.picked(); }
+        mouse-cursor: root.dragging ? MouseCursor.grabbing : MouseCursor.pointer;
+        clicked => {
+            if root.just-dragged { root.just-dragged = false; } else { root.picked(); }
+        }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down { root.just-dragged = false; }
+            if e.kind == PointerEventKind.up && root.dragging {
+                root.dragging = false;
+                root.just-dragged = true;
+                root.dropped(self.mouse-x - self.pressed-x);
+            }
+        }
+        moved => {
+            if root.editing && !root.renaming && !root.dragging && abs(self.mouse-x - self.pressed-x) > 12px { root.dragging = true; }
+        }
     }
     HorizontalLayout {
         padding-left: root.renaming ? Theme.space-1 : Theme.space-3;
@@ -374,6 +392,9 @@ export component TabStrip {
             accessible-item-selected: index == root.current;
             accessible-action-default => { root.picked(index); }
             picked => { root.picked(index); }
+            dropped(dx) => {
+                if item.kind != "line" { root.moved(index, round(dx / (self.width + 4px))); }
+            }
             renamed(text) => { root.renamed(text); }
             rename-done => { root.renaming = false; }
             menu-asked(x, y) => {

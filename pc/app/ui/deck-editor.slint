@@ -307,10 +307,15 @@ export component KeyEditor inherits Card {
     callback change-action();
     callback move-key(int);
     callback pick-step(int);
+    // A step card being dragged, and where it would land
+    property <int> step-drag-from: -1;
+    property <int> step-drag-to: -1;
+    property <bool> step-just-dragged;
     callback add-step();
     callback drop-step();
     callback shift-step(int);
     callback make-folder();
+    callback duplicate();
     callback open-folder();
     callback try-key();
     callback pin();
@@ -599,9 +604,17 @@ export component KeyEditor inherits Card {
         }
         // Steps as cards, numbered (plan 6.70): the one being changed is outlined and
         // says so; it moves or goes with its own buttons
+        // A card can also be dragged to a new place (plan 7.1), as in a routine
         if root.model.steps.length > 1: VerticalLayout {
             spacing: Theme.space-2;
             for name[index] in root.model.steps: Rectangle {
+                opacity: index == root.step-drag-from ? 0.4 : 1;
+                if root.step-drag-from >= 0 && root.step-drag-to == index && index != root.step-drag-from: Rectangle {
+                    y: root.step-drag-to < root.step-drag-from ? -6px : parent.height + 4px;
+                    height: 2px;
+                    border-radius: self.height / 2;
+                    background: Theme.link;
+                }
                 border-radius: Theme.radius-s;
                 border-width: index == root.model.step ? 2px : 1px;
                 border-color: index == root.model.step ? Theme.accent-line : Theme.line;
@@ -610,8 +623,28 @@ export component KeyEditor inherits Card {
                 accessible-label: "Step " + (index + 1) + ": " + name + (index == root.model.step ? ", being changed" : "");
                 accessible-action-default => { root.pick-step(index); }
                 card-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.pick-step(index); }
+                    mouse-cursor: self.pressed && root.step-drag-from >= 0 ? MouseCursor.grabbing : MouseCursor.pointer;
+                    clicked => {
+                        if root.step-just-dragged { root.step-just-dragged = false; } else { root.pick-step(index); }
+                    }
+                    pointer-event(e) => {
+                        if e.kind == PointerEventKind.down { root.step-just-dragged = false; }
+                        if e.kind == PointerEventKind.up && root.step-drag-from == index {
+                            if root.step-drag-to >= 0 && root.step-drag-to != index {
+                                root.pick-step(index);
+                                root.shift-step(root.step-drag-to - index);
+                            }
+                            root.step-just-dragged = true;
+                            root.step-drag-from = -1;
+                            root.step-drag-to = -1;
+                        }
+                    }
+                    moved => {
+                        if root.step-drag-from < 0 && abs(self.mouse-y - self.pressed-y) > 8px { root.step-drag-from = index; }
+                        if root.step-drag-from == index {
+                            root.step-drag-to = clamp(index + round((self.mouse-y - self.pressed-y) / (parent.height + 8px)), 0, root.model.steps.length - 1);
+                        }
+                    }
                 }
                 VerticalLayout {
                     padding: Theme.space-3;
@@ -748,7 +781,7 @@ export component KeyEditor inherits Card {
             clicked => { root.try-key(); }
         }
         if !root.model.can-try: Caption {
-            text: "Save, and use this deck, to try it";
+            text: "Save first to try this kind of key";
             vertical-alignment: center;
             wrap: word-wrap;
             horizontal-stretch: 1;
@@ -756,9 +789,13 @@ export component KeyEditor inherits Card {
         if root.model.can-try: Rectangle { }
     }
     // The panel is narrow: the two links get a row of their own
-    if !root.model.key-folder && !root.on-bar && (!root.model.in-folder || !root.model.bar-full): HorizontalLayout {
+    if !root.model.key-folder && !root.on-bar: HorizontalLayout {
         spacing: Theme.space-4;
         alignment: start;
+        LinkButton {
+            text: "Duplicate";
+            clicked => { root.duplicate(); }
+        }
         if !root.model.in-folder: LinkButton {
             text: "Make it a folder";
             clicked => { root.make-folder(); }
@@ -863,7 +900,10 @@ export component Library inherits Card {
                 spacing: Theme.space-2;
                 padding-top: Theme.space-2;
                 Hint {
-                    text: "No action matches. Try another word, or all groups.";
+                    // Actions of a switched-off module are hidden (plan 6.35): say which, and where
+                    text: root.model.library-off != ""
+                        ? "Matching actions are in a module that's off: " + root.model.library-off + ". Turn it on in Settings › Your setup › Modules."
+                        : "No action matches. Try another word, or all groups.";
                     wrap: word-wrap;
                 }
                 if root.model.group != root.model.groups[0]: HorizontalLayout {

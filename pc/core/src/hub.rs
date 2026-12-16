@@ -375,6 +375,17 @@ impl Hub {
 
     /// Play a board sound, for a phone or the PC's own Sounds page.
     pub async fn play_sound(&self, id: &str) -> Outcome {
+        self.play_sound_as(id, false).await
+    }
+
+    /// Hear a sound before using it: into OBS for the streamer's headphones only, as in
+    /// the phone's test mode, so viewers never hear a preview (or on the PC when OBS is
+    /// closed, when nothing is going out).
+    pub async fn listen_to_sound(&self, id: &str) -> Outcome {
+        self.play_sound_as(id, true).await
+    }
+
+    async fn play_sound_as(&self, id: &str, preview: bool) -> Outcome {
         let found = self.with_sounds(|library| {
             library.get(id).map(|sound| {
                 (
@@ -449,7 +460,7 @@ impl Hub {
                 .and_then(|live| live.state().desktop.clone());
             (
                 state.settings.sounds_on_laptop,
-                state.sound_test,
+                state.sound_test || preview,
                 source,
                 play,
                 desktop,
@@ -1564,6 +1575,31 @@ impl Hub {
             Ok(_) => Outcome::done(format!("{scene} in Preview")),
             Err(error) => Outcome::failed(error.to_string()),
         }
+    }
+
+    /// Try this key from the key panel before it's saved (plan 6.63): its steps run as
+    /// they are in the panel. Keys whose job lives in the saved deck (push to talk, a
+    /// routine, a counter, the show plan) are tried once saved; see [`can_try_unsaved`].
+    pub async fn try_unsaved(&self, key: &Key) -> Outcome {
+        if !can_try_unsaved(key) {
+            return Outcome::failed("Save first to try this key");
+        }
+        if let Some(module) = crate::modules::key_module_off(key, &self.settings()) {
+            return Outcome::failed(format!("Module off: turn on {} in Settings", module.name));
+        }
+        let steps = key.steps().to_vec();
+        let outcome = match steps.as_slice() {
+            [] => Outcome::failed("That key does nothing yet."),
+            [step] => self.inner.runner.run(step, false).await,
+            _ => {
+                self.inner
+                    .runner
+                    .run_steps(&key.label, &steps, |_, _, _| {})
+                    .await
+            }
+        };
+        self.send_state();
+        outcome
     }
 
     async fn press(&self, phone: &str, message: &Value, id: &Value) -> Outcome {
@@ -2979,4 +3015,24 @@ fn phone_look(settings: &Settings) -> Value {
         });
     }
     look
+}
+
+/// Whether a key can be tried from the key panel before Save: it has steps, isn't a
+/// folder, and none of its steps needs the saved deck (push to talk, a desk sign, a
+/// routine, a counter or clock, the show plan or a break).
+pub fn can_try_unsaved(key: &Key) -> bool {
+    !key.is_folder()
+        && !key.steps().is_empty()
+        && key.steps().iter().all(|step| {
+            !step.runs_routine()
+                && !crate::plan::CLOCK_KEYS.contains(&step.id.as_str())
+                && ![
+                    PUSH_TO_TALK,
+                    "sign.set",
+                    "number.clips",
+                    "plan.next",
+                    "break.timer",
+                ]
+                .contains(&step.id.as_str())
+        })
 }

@@ -1008,10 +1008,13 @@ component FirstRun inherits Rectangle {
                             font-weight: 600;
                             color: Theme.text-3;
                         }
+                        // Only what isn't done yet: Mic Guard may be on already, and Sounds off
                         for next in [
-                            { label: "Turn on Mic Guard: talking while muted", page: "settings", go: "Open" },
-                            { label: "Add your first sound", page: "sounds", go: "Add" },
+                            { label: "Turn on Mic Guard: talking while muted", page: "settings", go: "Open", show: !root.settings.guard-on },
+                            { label: "Add your first sound", page: "sounds", go: "Add", show: root.settings.show-sounds },
                         ]: HorizontalLayout {
+                            visible: next.show;
+                            height: next.show ? self.preferred-height : 0px;
                             spacing: Theme.space-2;
                             Text {
                                 text: next.label;
@@ -1301,6 +1304,7 @@ export component AppWindow inherits Window {
     callback after-choose(int);
     callback sound-add();
     callback sound-play(string);
+    callback sound-listen(string);
     callback sound-stop();
     callback sound-volume(string, int);
     callback sound-master(int);
@@ -1396,6 +1400,7 @@ export component AppWindow inherits Window {
     in property <int> shot-drag-to: -1;
     in property <bool> shot-new-deck;
     callback remove-key();
+    callback key-duplicate();
     callback undo-edit();
     callback add-page();
     callback rename-page(string);
@@ -1464,6 +1469,7 @@ export component AppWindow inherits Window {
     callback set-mic-light(string);
     callback set-mini-deck(bool);
     callback set-mini-see-through(bool);
+    callback set-mini-page(string);
     callback set-suggestions(bool);
     callback forget-counts();
     callback set-test-report(bool);
@@ -1965,6 +1971,7 @@ export component AppWindow inherits Window {
                 shot-new-deck: root.shot-new-deck;
                 shot-drag-to: root.shot-drag-to;
                 remove-key => { root.remove-key(); }
+                key-duplicate => { root.key-duplicate(); }
                 undo-edit => { root.undo-edit(); }
                 add-page => { root.add-page(); }
                 rename-page(name) => { root.rename-page(name); }
@@ -2068,6 +2075,7 @@ export component AppWindow inherits Window {
                 set-mic-light(words) => { root.set-mic-light(words); }
                 set-mini-deck(on) => { root.set-mini-deck(on); }
                 set-mini-see-through(on) => { root.set-mini-see-through(on); }
+                set-mini-page(name) => { root.set-mini-page(name); }
                 set-suggestions(on) => { root.set-suggestions(on); }
                 forget-counts => { root.forget-counts(); }
                 set-test-report(on) => { root.set-test-report(on); }
@@ -2131,6 +2139,7 @@ export component AppWindow inherits Window {
                 model: root.sounds;
                 add => { root.sound-add(); }
                 play(id) => { root.sound-play(id); }
+                listen(id) => { root.sound-listen(id); }
                 stop => { root.sound-stop(); }
                 volume(id, step) => { root.sound-volume(id, step); }
                 master(step) => { root.sound-master(step); }

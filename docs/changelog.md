@@ -11,13 +11,38 @@ How to write an entry:
 
 ## Unreleased
 
+### New
+
+- In Edit deck, Duplicate (Ctrl+D) copies a key next to itself, and the Delete key removes the key you're editing. Ctrl+Z puts it back.
+- Picked keys can move into a folder on the page, or out of the folder you're in, from the Move to list.
+- Pick which page the mini deck shows in Settings › On top of your games.
+- On the PC's Sounds page, Listen plays a sound only to you, so you can check it without viewers hearing it.
+
 ### Improved
 
+- A key's steps and the deck's page tabs can be dragged to a new place, as routine steps already could.
+- A sound's menu on the PC can move it earlier or later.
 - The website's first screen is new: the title and downloads on top, then the laptop and phone joined by an encrypted link, with deck keys popping out.
+- The website has a menu on phones, says the Android app pairs by scanning the laptop's code, and offers both downloads at the end of the page.
 - Narrator names every box and drop-down in the PC app, so you hear "Mic to watch" or "Corner" instead of just "combo box".
 
 ### Fixed
 
+- Making a key a folder no longer throws away what the key did: it becomes the first key inside the folder.
+- Deleting a routine asks first, because it can't be undone.
+- Pressing Panic a second time no longer breaks Undo: Undo now puts back how things were before the first Panic, not the BRB scene and muted mic.
+- On the phone, Pair again asks before it forgets your PC.
+- On the phone's Panic sheet, Done is the main button, and Undo all asks before it puts everything back on stream.
+- On the phone, a pinned key in the dock now works like it does on the deck: push to talk stays on while you hold it, and long-press and two-tap jobs run.
+- Going live on the phone says so when OBS hasn't confirmed you're on air after 20 seconds, instead of waiting forever.
+- The phone's show plan says which scene Next will put on air.
+- The PC's mini deck no longer shows keys that must be held, like End stream, or push to talk, so one click can't end a stream or leave the mic on.
+- Try this key works before you save, for most keys.
+- In Edit deck, inside a folder, the toolbar offers New page instead of New deck.
+- The key panel's button now says Save deck, because it saves the whole deck.
+- When an action is hidden because its module is off, the key panel says which module, and where to turn it on.
+- A routine set to run when you go live now runs as you go live, and the "wait while I'm live" choice is no longer offered for stream routines.
+- The PC's first run no longer suggests turning on Mic Guard when it's already on, or adding a sound when Sounds is off.
 - In Edit deck, a key on the phone's bar now opens in the key panel like any other key, so you can rename it, give it an icon or colour, or change what it does.
 - Dragging a key to the phone's bar works even when the bar is below the window: a drop box shows while you drag.
 - Keys on the phone's bar can be dragged along the bar to swap them, or up to the deck to take them off it.

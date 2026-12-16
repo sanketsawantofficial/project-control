@@ -298,6 +298,7 @@ class MainActivity : ComponentActivity() {
                 LinkService.start(this@MainActivity)
             }
         }
+        val forgetAsked = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
         when (val screen = phone.screen) {
             Screen.Unpaired -> if (!phone.choices.welcomed) {
                 dev.projectcontrol.deck.ui.WelcomeScreen(name, onStart = { phone.welcome() }, onSample = { phone.welcome(sample = true) })
@@ -327,12 +328,17 @@ class MainActivity : ComponentActivity() {
                 null, {}, "Cancel", phone::pairAgain,
             )
             is Screen.Reaching -> PairScreen(name, pc("Reaching {pc}…", screen.pcName), "This takes a moment.", null, {})
-            // A dropped link says it is trying again by itself (plan 6.88), never a frozen deck
-            is Screen.Problem -> PairScreen(
+            // Pair again forgets this PC, so it asks first: a dropped link usually comes back
+            is Screen.Problem -> if (forgetAsked.value) PairScreen(
+                name, "Forget this PC?",
+                pc("You'll need to scan the QR code on {pc} again. Your deck stays on the PC.", ""),
+                "Keep it", { forgetAsked.value = false },
+                "Forget and pair again", { forgetAsked.value = false; phone.pairAgain() }, icon = "studio",
+            ) else PairScreen(
                 name, if (screen.canRetry) "Reconnecting…" else "Not connected",
                 if (screen.canRetry) screen.words + "\n\n" + t("Trying again every 3 seconds.") else screen.words,
                 if (screen.canRetry) "Try again" else "Scan the QR code", if (screen.canRetry) phone::start else ::scan,
-                "Pair again", phone::pairAgain, icon = "studio",
+                "Pair again", { forgetAsked.value = true }, icon = "studio",
                 // Plan 5.22: what to check, and the cable, while it can't reach the PC
                 link = dev.projectcontrol.deck.ui.CABLE_LINK, onLink = ::openTethering,
                 checks = dev.projectcontrol.deck.ui.NOT_CONNECTED_CHECKS,

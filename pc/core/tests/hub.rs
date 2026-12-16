@@ -1488,6 +1488,23 @@ async fn test_mode_is_said_in_the_state_and_starts_off() {
     assert_eq!(r.hub.state_message()["soundTest"], false);
 }
 
+#[tokio::test]
+async fn listening_on_the_pc_plays_only_to_the_streamer() {
+    let r = rig().await;
+    let dir = std::env::temp_dir().join(format!("deck-hub-listen-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut library = deck_core::sounds::Library::open(&dir);
+    let horn = library.add("Horn", "horn.mp3", b"ID3").unwrap();
+    r.hub.set_sounds(library);
+    let outcome = r.hub.listen_to_sound(&horn.id).await;
+    assert_eq!(outcome.text, "Playing Horn: only you hear it");
+    assert_eq!(
+        r.hub.state_message()["soundTest"],
+        false,
+        "test mode stays as it was"
+    );
+}
+
 // Preview's transition (module 45)
 
 #[tokio::test]

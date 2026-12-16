@@ -39,6 +39,17 @@ class LivePartTest {
     }
 
     @Test
+    fun goingLiveSaysSoWhenObsTakesLong() {
+        part.goLiveAnyway()
+        assertEquals(GoLive.Starting, part.goLive)
+        pace.advance(START_WAIT_MS)
+        assertEquals(GoLive.Slow, part.goLive)
+        part.heardState(JsonObject(mapOf("live" to JsonPrimitive(true), "obs" to JsonPrimitive("connected"))))
+        assertFalse(part.checkOpen)
+        assertEquals(GoLive.Checking, part.goLive)
+    }
+
+    @Test
     fun theCheckOpensWithWhatStillStandsAndClosesOnceOnAir() {
         val ack = Json.parseToJsonElement(
             """{"type":"ack","check":[{"id":"obs","ok":"true","words":"OBS is open"},{"id":"mic","ok":"false","words":"Your mic is muted","fix":"unmute","fixWords":"Unmute"}],"passed":["OBS is open"]}""",

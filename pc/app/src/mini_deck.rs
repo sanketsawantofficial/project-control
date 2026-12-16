@@ -44,22 +44,32 @@ pub fn shape(keys: usize) -> Vec<(f32, f32, f32, f32)> {
     parts
 }
 
-/// The keys it shows: the first six of the deck in use's first page that run something.
-/// A folder opens its own keys on the Deck page and the phone, so it's left out.
+/// The keys it shows: the first six that run something on the page picked for it in
+/// Settings, or the deck in use's first page.
+/// A folder opens its own keys on the Deck page and the phone, so it's left out. So are
+/// keys that must be held (End stream) and push to talk: the mini deck takes clicks, and a
+/// click must never end a stream or leave a mic on.
 pub fn keys(view: &View) -> Vec<Key> {
     let profile = view.settings.profile();
     profile
         .pages
-        .first()
+        .iter()
+        .find(|page| page.id == view.settings.mini_page)
+        .or_else(|| profile.pages.first())
         .map(|page| {
             page.keys
                 .iter()
-                .filter(|key| !key.is_folder())
+                .filter(|key| !key.is_folder() && !key.holds() && !held_to_talk(key))
                 .take(KEYS)
                 .cloned()
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// Push to talk: on while held, which a click can't do.
+fn held_to_talk(key: &Key) -> bool {
+    key.steps().iter().any(|step| step.id == "mic.push_to_talk")
 }
 
 /// Where it opens: where it was left, if that's still on a screen, or else the bottom

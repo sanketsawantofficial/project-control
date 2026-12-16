@@ -65,6 +65,9 @@ sealed interface GoLive {
 
     /** Asked OBS to start; waiting for OBS to say it has. */
     data object Starting : GoLive
+
+    /** Asked a while ago and OBS still hasn't said it's on air. */
+    data object Slow : GoLive
 }
 
 @Composable
@@ -85,6 +88,10 @@ fun CheckScreen(
         is GoLive.Counting -> return Counting(stage.left, onCancelCountdown)
         GoLive.Starting -> return Big(
             t("Going live…"), t("Waiting for OBS to say you're on air."),
+            Midnight.bg, Midnight.text, "Close", onClose,
+        )
+        GoLive.Slow -> return Big(
+            t("Still waiting for OBS"), t("OBS hasn't said you're on air yet. Look at OBS: the stream may still be connecting, or it may not have started."),
             Midnight.bg, Midnight.text, "Close", onClose,
         )
         GoLive.Checking -> Unit

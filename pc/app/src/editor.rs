@@ -453,6 +453,100 @@ impl Editor {
     }
 
     /// Give every picked key one colour ("" for none).
+    /// Where picked keys can go (plan 6.59): the pages of this level, then, inside a
+    /// folder, out of it, or, on a deck page, into each folder on the page.
+    pub fn move_choices(&self) -> Vec<String> {
+        let mut choices: Vec<String> = self.pages().iter().map(|p| p.name.clone()).collect();
+        if self.folder.is_some() {
+            choices.push("Out of the folder".into());
+        } else {
+            for (at, key) in self.page().keys.iter().enumerate() {
+                if key.is_folder() && !self.picked.contains(&at) {
+                    choices.push(format!("Into {}", key.label));
+                }
+            }
+        }
+        choices
+    }
+
+    /// Move the picked keys to the place `choice` names in [`move_choices`].
+    pub fn move_picked_choice(&mut self, choice: usize) -> Result<(), String> {
+        let pages = self.pages().len();
+        if choice < pages {
+            return self.move_picked(choice);
+        }
+        if self.picked.is_empty() {
+            return Err("Pick some keys first".into());
+        }
+        if let Some((deck_page, _)) = self.folder {
+            if choice != pages {
+                return Err("That place isn't there any more".into());
+            }
+            let room = MAX_KEYS_PER_PAGE.saturating_sub(self.profile().pages[deck_page].keys.len());
+            let moving: Vec<usize> = self.picked.iter().copied().take(room).collect();
+            if moving.is_empty() {
+                return Err(format!("The page that holds this folder is full: a page holds {MAX_KEYS_PER_PAGE} keys"));
+            }
+            let mut keys = Vec::new();
+            for at in moving.iter().rev() {
+                keys.push(self.page_mut().keys.remove(*at));
+            }
+            keys.reverse();
+            let count = keys.len();
+            self.profile_mut().pages[deck_page].keys.extend(keys);
+            self.note = Some(format!("Moved {} out of the folder", Self::picked_words(count)));
+        } else {
+            let folders: Vec<usize> = self
+                .page()
+                .keys
+                .iter()
+                .enumerate()
+                .filter(|(at, key)| key.is_folder() && !self.picked.contains(at))
+                .map(|(at, _)| at)
+                .collect();
+            let target = *folders.get(choice - pages).ok_or("That folder isn't there any more")?;
+            let name = self.page().keys[target].label.clone();
+            let room = match &self.page().keys[target].body {
+                Body::Folder(inner) => MAX_KEYS_PER_PAGE.saturating_sub(inner.first().map_or(0, |p| p.keys.len())),
+                Body::Steps(_) => 0,
+            };
+            // A folder can't go inside a folder
+            let moving: Vec<usize> = self
+                .picked
+                .iter()
+                .copied()
+                .filter(|at| !self.page().keys[*at].is_folder())
+                .take(room)
+                .collect();
+            if moving.is_empty() {
+                return Err(format!("{name} has no room, or the picked keys are folders, which can't go in a folder"));
+            }
+            let wanted = self.picked.len();
+            let mut keys = Vec::new();
+            for at in moving.iter().rev() {
+                keys.push(self.page_mut().keys.remove(*at));
+            }
+            keys.reverse();
+            let count = keys.len();
+            let target = target - moving.iter().filter(|at| **at < target).count();
+            if let Body::Folder(inner) = &mut self.page_mut().keys[target].body {
+                if inner.is_empty() {
+                    inner.push(Page::new("Page 1", Vec::new()));
+                }
+                inner[0].keys.extend(keys);
+            }
+            self.note = Some(if count == wanted {
+                format!("Moved {} into {name}", Self::picked_words(count))
+            } else {
+                format!("Moved {count} of {wanted} into {name}: a folder holds no folders, and its page holds {MAX_KEYS_PER_PAGE} keys")
+            });
+        }
+        self.key = None;
+        self.pin = None;
+        self.clear_picked();
+        Ok(())
+    }
+
     pub fn color_picked(&mut self, color: &str) -> Result<(), String> {
         if !color.is_empty() && !KEY_COLORS.contains(&color) {
             return Err("That isn't one of the key colours".into());
@@ -894,13 +988,45 @@ impl Editor {
         if key.is_folder() {
             return Ok(());
         }
-        key.body = Body::Folder(vec![Page::new("Page 1", Vec::new())]);
+        // What the key did isn't lost: it becomes the folder's first key
+        let kept = (!key.steps().is_empty() || !key.turns.is_empty()).then(|| key.with_new_ids());
+        let had = kept.is_some();
+        key.body = Body::Folder(vec![Page::new("Page 1", kept.into_iter().collect())]);
         key.turns.clear();
         key.long_press = None;
         key.double_tap = None;
         key.shift = None;
         key.icon = "folder".into();
         self.slot = None;
+        if had {
+            self.note = Some("It's a folder now. What the key did is the first key inside it".into());
+        }
+        Ok(())
+    }
+
+    /// A copy of the key being edited, right after it, picked to edit (Ctrl+D).
+    pub fn duplicate_key(&mut self) -> Result<(), String> {
+        if self.pin.is_some() {
+            return Err("Pick a key on the deck to duplicate".into());
+        }
+        let index = self.key.ok_or("Pick a key first")?;
+        let copy = self
+            .page()
+            .keys
+            .get(index)
+            .ok_or("That key isn't there any more")?
+            .with_new_ids();
+        if self.page().keys.len() >= MAX_KEYS_PER_PAGE {
+            return Err(format!(
+                "This page is full: it holds {MAX_KEYS_PER_PAGE} keys"
+            ));
+        }
+        self.clear_picked();
+        self.page_mut().keys.insert(index + 1, copy);
+        self.key = Some(index + 1);
+        self.slot = None;
+        self.step = 0;
+        self.note = Some("Duplicated. You're editing the copy".into());
         Ok(())
     }
 
@@ -964,8 +1090,10 @@ impl Editor {
                 return Err("A folder opens its own keys; it has no steps".into());
             };
             let to = step as isize + by;
-            if to >= 0 && (to as usize) < steps.len() {
-                steps.swap(step, to as usize);
+            // A drag moves a step past others: the steps between close up
+            if to >= 0 && (to as usize) < steps.len() && step < steps.len() {
+                let held = steps.remove(step);
+                steps.insert(to as usize, held);
                 moved = to as usize;
             }
             Ok(())

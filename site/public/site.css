@@ -453,8 +453,18 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .foot-about { grid-column: 1 / -1; }
   main > section { padding-top: 80px; }
 }
+/* The phone's menu: the links that don't fit, folded away */
+.top-menu { display: none; position: relative; }
+.top-menu summary { list-style: none; cursor: pointer; color: var(--text-2); font-size: 15px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+.top-menu summary::-webkit-details-marker { display: none; }
+.top-menu summary::after { content: ""; width: 7px; height: 7px; margin-left: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.top-menu[open] summary { color: var(--text); }
+.top-menu-list { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 190px; display: flex; flex-direction: column; padding: 6px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface-2); box-shadow: 0 16px 40px rgba(0, 0, 0, .35); }
+.top-links .top-menu-list a { display: flex; padding: 0 12px; border-radius: 10px; color: var(--text); }
+.top-links .top-menu-list a:hover { background: var(--surface-3); }
 @media (max-width: 600px) {
-  .top-links a:not(.top-cta):not(.keep) { display: none; }
+  .top-links > a:not(.top-cta):not(.keep) { display: none; }
+  .top-menu { display: block; }
   .brand span { white-space: nowrap; }
   .top-links { gap: 14px; }
   .hero { padding-top: 40px; }

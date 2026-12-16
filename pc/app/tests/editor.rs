@@ -1104,3 +1104,67 @@ fn pins_move_along_the_bar_and_back_to_the_deck() {
     assert!(saved.profiles[0].bar.is_empty());
     assert!(!matches!(saved.profiles[0].bar.first(), Some(Pin::Key(_))));
 }
+
+#[test]
+fn a_key_made_a_folder_keeps_what_it_did_as_the_first_key_inside() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(1));
+    editor.make_folder().unwrap();
+    editor.open_folder().unwrap();
+    assert_eq!(labels(&editor), ["Mic"]);
+    assert_eq!(editor.page().keys[0].steps()[0].id, "mute.toggle");
+    assert!(editor.take_note().unwrap().contains("first key inside"));
+}
+
+#[test]
+fn a_key_is_duplicated_right_after_itself_and_the_copy_is_picked() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.duplicate_key().unwrap();
+    assert_eq!(labels(&editor), ["Gameplay", "Gameplay", "Mic", "Clip"]);
+    assert_eq!(editor.key, Some(1));
+    assert_ne!(editor.page().keys[0].id, editor.page().keys[1].id);
+    editor.select(None);
+    assert!(editor.duplicate_key().is_err());
+}
+
+#[test]
+fn picked_keys_move_into_a_folder_and_back_out() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(2));
+    editor.make_folder().unwrap();
+    editor.select(None);
+    // Gameplay and Mic go into the Clip folder
+    editor.pick(0, false);
+    editor.pick(1, true);
+    let choices = editor.move_choices();
+    assert_eq!(choices, ["Main", "Into Clip"]);
+    editor.move_picked_choice(1).unwrap();
+    assert_eq!(labels(&editor), ["Clip"]);
+    editor.select(Some(0));
+    editor.open_folder().unwrap();
+    assert_eq!(labels(&editor), ["Clip", "Gameplay", "Mic"]);
+    // Mic comes back out
+    editor.pick(2, false);
+    assert_eq!(editor.move_choices(), ["Page 1", "Out of the folder"]);
+    editor.move_picked_choice(1).unwrap();
+    assert_eq!(labels(&editor), ["Clip", "Gameplay"]);
+    editor.close_folder();
+    assert_eq!(labels(&editor), ["Clip", "Mic"]);
+}
+
+#[test]
+fn a_dragged_step_moves_past_others_and_the_rest_close_up() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.add_step("wait").unwrap();
+    editor.add_step("replay.save").unwrap();
+    let ids = |editor: &Editor| -> Vec<String> {
+        editor.selected().unwrap().steps().iter().map(|a| a.id.clone()).collect()
+    };
+    assert_eq!(ids(&editor), ["scene", "wait", "replay.save"]);
+    editor.select_step(0);
+    editor.move_step(2).unwrap();
+    assert_eq!(ids(&editor), ["wait", "replay.save", "scene"]);
+    assert_eq!(editor.step, 2);
+}

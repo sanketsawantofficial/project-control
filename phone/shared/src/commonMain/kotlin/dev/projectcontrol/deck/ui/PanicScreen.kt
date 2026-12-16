@@ -130,8 +130,19 @@ fun PanicSheet(
             }
         }
         if (failed > 0) Button("Try again", Midnight.live, Color.White, onTryAgain)
-        if (items != null && items.any { it.ok && !it.back }) Button("Undo all", Midnight.surface2, Midnight.text, onUndoAll)
-        Button("Done", Midnight.surface2, Midnight.text, onDone)
+        // Done keeps everything hidden, so it's the main button. Undo all puts it all back on
+        // stream at once, so it asks first, in place: a second tap brings it back.
+        Button("Done", Midnight.accent, Midnight.onAccent, onDone)
+        if (items != null && items.any { it.ok && !it.back }) {
+            var sure by remember { mutableStateOf(false) }
+            if (sure) {
+                BasicText(t("Put everything back on stream now?"), style = TextRole.bodyL)
+                Button("Yes, undo all", Midnight.surface3, Midnight.text) { sure = false; onUndoAll() }
+                Button("Keep it hidden", Midnight.surface2, Midnight.text) { sure = false }
+            } else {
+                Button("Undo all", Midnight.surface2, Midnight.text) { sure = true }
+            }
+        }
         if (live) HoldToEnd(onEndStream)
     }
 }

@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-693 on the PC, 326 on the phone (each with its Hindi), 0 flagged.
+706 on the PC, 336 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -154,13 +154,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Move this key one place later |  |
 | deck-editor | Try this key |  |
 | deck-editor | Runs it now, as a phone would |  |
-| deck-editor | Save, and use this deck, to try it |  |
+| deck-editor | Save first to try this kind of key |  |
+| deck-editor | Duplicate |  |
 | deck-editor | Make it a folder |  |
 | deck-editor | Pin to the phone's bar |  |
 | deck-editor | Find an action |  |
 | deck-editor | All types |  |
 | deck-editor | Back to the kinds of action |  |
-| deck-editor | No action matches. Try another word, or all groups. |  |
 | deck-editor | Look in all groups |  |
 | deck-editor | PC only |  |
 | deck-keys | Add a key |  |
@@ -206,6 +206,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Decks |  |
 | deck | How the phone is held |  |
 | deck | New page |  |
+| deck | Adds a page to  |  |
 | deck | Start from a template. You can change every key later. |  |
 | deck | Start empty |  |
 | deck | Name your deck (or keep the template's name) |  |
@@ -308,7 +309,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | parts | Removes it now. Undo (Ctrl+Z) puts it back |  |
 | parts | Cancel |  |
 | parts | Puts this back as it was when the panel opened |  |
-| parts | Save |  |
+| parts | Save deck |  |
 | parts | Saves the whole deck and sends it to every phone |  |
 | parts | Step  |  |
 | parts | Help for this page |  |
@@ -374,6 +375,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Move this step later |  |
 | routines | Remove this step |  |
 | routines | Add a step |  |
+| routines | Delete  |  |
+| routines | Yes, delete |  |
+| routines | Keep it |  |
 | routines | Delete |  |
 | routines | Cancel |  |
 | routines | Save |  |
@@ -529,8 +533,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Alert when OBS saves a clip |  |
 | settings | On top of your games |  |
 | settings | Mini deck |  |
-| settings | Six keys of the deck in use, on top. Ctrl+Alt+K from any app. Drag its top to move it |  |
+| settings | Six keys of the page you pick below, on top. Ctrl+Alt+K from any app. Drag its top to move it |  |
 | settings | Show the mini deck |  |
+| settings | Its keys |  |
+| settings | The page of the deck in use whose first six keys it shows. Keys you hold, like End stream, stay on the phone |  |
+| settings | Page for the mini deck |  |
 | settings | See-through |  |
 | settings | The mini deck lets your game show through it a little. Clicks between its keys always go to the game |  |
 | settings | Make the mini deck see-through |  |
@@ -670,12 +677,18 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Play  |  |
 | sounds | New name for  |  |
 | sounds | Options for  |  |
+| sounds | Listen (only you hear it) |  |
 | sounds | Rename |  |
 | sounds | Louder |  |
 | sounds | Quieter |  |
+| sounds | Move earlier |  |
+| sounds | Move later |  |
 | sounds | More settings |  |
 | sounds | Play |  |
 | sounds | Volume of  |  |
+| sounds | Play only to you (viewers don't hear it) |  |
+| sounds | Listen |  |
+| sounds | Listen to  |  |
 | sounds | Place in the list |  |
 | sounds | Move up |  |
 | sounds | Move up:  |  |
@@ -932,6 +945,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Didn't work | नहीं हुआ |  |
 | Bring back | वापस लाएं |  |
 | Undo all | सब वापस लें |  |
+| Put everything back on stream now? | सब कुछ अभी स्ट्रीम पर वापस लाएँ? |  |
+| Yes, undo all | हाँ, सब वापस लें |  |
+| Keep it hidden | छिपा रहने दें |  |
 | Hide the stream now? | अभी स्ट्रीम छिपाएं? |  |
 | Hide it | छिपाएं |  |
 | Fix the safe ones | सुरक्षित वाले ठीक करें |  |
@@ -941,6 +957,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Going live in | लाइव होने में |  |
 | Going live… | लाइव हो रहे हैं… |  |
 | Waiting for OBS to say you're on air. | OBS के ऑन एयर बताने का इंतज़ार। |  |
+| Still waiting for OBS | अब भी OBS का इंतज़ार |  |
+| OBS hasn't said you're on air yet. Look at OBS: the stream may still be connecting, or it may not have started. | OBS ने अभी तक ऑन एयर नहीं बताया। OBS देखें: स्ट्रीम अभी जुड़ रही हो सकती है, या शुरू नहीं हुई। |  |
 | Open OBS on your PC, then try again. | अपने PC पर OBS खोलें, फिर कोशिश करें। |  |
 | Close | बंद करें |  |
 | Updated | अपडेट हुआ |  |
@@ -990,6 +1008,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Press and hold this key to use it | इस बटन को इस्तेमाल करने के लिए दबाए रखें |  |
 | Try again | फिर कोशिश करें |  |
 | Pair again | फिर से जोड़ें |  |
+| Forget this PC? | यह PC भूल जाएँ? |  |
+| You'll need to scan the QR code on &#123;pc} again. Your deck stays on the PC. | आपको &#123;pc} पर QR कोड फिर से स्कैन करना होगा। आपका डेक PC पर रहता है। |  |
+| Keep it | रहने दें |  |
+| Next puts &#123;scene} on air | Next दबाने पर &#123;scene} ऑन एयर होगा |  |
+| Forget and pair again | भूलें और फिर से जोड़ें |  |
 | Cancel | रद्द करें |  |
 | Connected | जुड़ गया |  |
 | Waiting for your deck… | आपके डेक का इंतज़ार… |  |

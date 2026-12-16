@@ -157,6 +157,8 @@ component RoutineEditorCard inherits Card {
     callback cancel();
     callback delete();
     property <string> adding: "Add a step…";
+    // Delete asks first: a routine can't be got back
+    property <bool> asking-delete;
     // The drag: the step held, and the place it would land
     property <int> drag-from: -1;
     property <int> drag-to: -1;
@@ -213,7 +215,8 @@ component RoutineEditorCard inherits Card {
                 wrap: word-wrap;
             }
         }
-        Check {
+        // Waiting for the stream to end makes no sense for routines about the stream itself
+        if root.draft.when != "I go live" && root.draft.when != "The stream ends" && root.draft.when != "Only when I run it": Check {
             text: "Not for streaming: wait while I'm live, then run";
             checked: root.draft.waits;
             toggled => { root.waits(self.checked); }
@@ -328,13 +331,32 @@ component RoutineEditorCard inherits Card {
                 horizontal-stretch: 1;
             }
         }
-        HorizontalLayout {
+        if root.asking-delete: HorizontalLayout {
             spacing: Theme.space-3;
             alignment: end;
+            Label {
+                text: "Delete " + (root.draft.name == "" ? "this routine" : root.draft.name) + "? It can't be undone.";
+                vertical-alignment: center;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
             Button {
+                text: "Yes, delete";
+                kind: "danger";
+                clicked => { root.asking-delete = false; root.delete(); }
+            }
+            Button {
+                text: "Keep it";
+                clicked => { root.asking-delete = false; }
+            }
+        }
+        if !root.asking-delete: HorizontalLayout {
+            spacing: Theme.space-3;
+            alignment: end;
+            if !root.draft.new: Button {
                 text: "Delete";
                 kind: "danger";
-                clicked => { root.delete(); }
+                clicked => { root.asking-delete = true; }
             }
             Button {
                 text: "Cancel";

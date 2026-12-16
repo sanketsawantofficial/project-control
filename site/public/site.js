@@ -293,4 +293,14 @@
           function () { thank("Couldn't send it. No harm done."); });
     });
   }
+  // The phone's menu closes once a link in it is picked, or on a tap outside it
+  var menu = document.querySelector('.top-menu');
+  if (menu) {
+    menu.addEventListener('click', function (event) {
+      if (event.target.closest && event.target.closest('a')) { menu.open = false; }
+    });
+    document.addEventListener('click', function (event) {
+      if (menu.open && !menu.contains(event.target)) { menu.open = false; }
+    });
+  }
 }());

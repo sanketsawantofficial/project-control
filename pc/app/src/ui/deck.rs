@@ -24,6 +24,12 @@ pub fn tab_row_width<'a>(
     decks.map(tab).sum::<f32>() + 25.0 + pages.map(tab).sum::<f32>()
 }
 
+/// Where picked keys can go, as the Move to list shows them.
+fn move_choices(desk: &Desk) -> ModelRc<SharedString> {
+    let choices = desk.editor.as_ref().map(Editor::move_choices).unwrap_or_default();
+    model(choices.into_iter().map(Into::into).collect())
+}
+
 pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     let settings = match &desk.editor {
         Some(editor) => editor.settings().clone(),
@@ -106,6 +112,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         deck: deck as i32,
         in_use: deck == settings.active,
         pages: model(pages.iter().map(|p| p.name.as_str().into()).collect()),
+        move_choices: move_choices(desk),
         page: page as i32,
         tab_row: tab_row_width(
             settings.profiles.iter().map(|p| p.name.as_str()),
@@ -136,10 +143,12 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         step: step as i32,
         in_folder: folder_name.is_some(),
         folder_name: folder_name.unwrap_or_default().into(),
+        // Saved and in use: tried as a phone would press it. Otherwise its steps run as
+        // they are in the panel, for keys that don't need the saved deck
         can_try: pin.is_none()
-            && desk.editor.as_ref().is_some_and(|e| !e.changed())
-            && deck == settings.active
-            && key.is_some_and(|k| !k.is_folder()),
+            && key.is_some_and(|k| !k.is_folder())
+            && ((desk.editor.as_ref().is_some_and(|e| !e.changed()) && deck == settings.active)
+                || key.is_some_and(deck_core::hub::can_try_unsaved)),
         found: model(desk.found.iter().map(|s| s.words.as_str().into()).collect()),
         favourites: favourites_words(view, deck == settings.active).into(),
         fields: model(fields),
@@ -147,6 +156,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         adding: desk.adding,
         adding_step: desk.adding_step,
         library: model(library),
+        library_off: library_off(desk, &settings).into(),
         groups: model(groups),
         group: if desk.group.is_empty() {
             ALL_GROUPS.into()
@@ -448,6 +458,31 @@ fn library_items(desk: &Desk, settings: &Settings) -> Vec<LibraryItem> {
     } else {
         Vec::new()
     }
+}
+
+/// When the library shows nothing for the words typed, the switched-off modules whose
+/// actions would match ("Gaming, Sounds"), so the person knows where they went.
+fn library_off(desk: &Desk, settings: &Settings) -> String {
+    if !desk.library_open || !library_items(desk, settings).is_empty() {
+        return String::new();
+    }
+    let list = if desk.adding_step {
+        editor::step_library(&desk.query, &desk.group)
+    } else {
+        editor::library(&desk.query, &desk.group)
+    };
+    let mut names: Vec<&str> = Vec::new();
+    for kind in list {
+        let id = deck_core::modules::module_of_action(kind.id, kind.pack);
+        if !deck_core::modules::is_on(settings, id) {
+            if let Some(module) = deck_core::modules::module(id) {
+                if !names.contains(&module.name) {
+                    names.push(module.name);
+                }
+            }
+        }
+    }
+    names.join(", ")
 }
 
 /// The library's groups and how many actions each has.
@@ -1176,8 +1211,28 @@ fn connect_find(window: &AppWindow, engine: &Engine) {
         if !model.can_try || model.selected < 0 {
             return;
         }
-        if let Some(key) = model.keys.row_data(model.selected as usize) {
-            doing.try_key(&key.id);
+        let saved_and_used = DESK
+            .with(|desk| desk.borrow().editor.as_ref().is_some_and(|e| !e.changed()))
+            && model.in_use;
+        if saved_and_used {
+            if let Some(key) = model.keys.row_data(model.selected as usize) {
+                doing.try_key(&key.id);
+            }
+            return;
+        }
+        // Not saved yet: the key as it is in the panel
+        let draft = DESK.with(|desk| {
+            let desk = desk.borrow();
+            let editor = desk.editor.as_ref()?;
+            editor
+                .pages()
+                .get(editor.page)?
+                .keys
+                .get(model.selected as usize)
+                .cloned()
+        });
+        if let Some(key) = draft {
+            doing.try_unsaved(key);
         }
     });
     let weak = window.as_weak();
@@ -1386,7 +1441,7 @@ fn connect_key_moves(window: &AppWindow) {
     let weak = window.as_weak();
     window.on_keys_move(move |to| {
         if let (Some(window), Ok(to)) = (weak.upgrade(), usize::try_from(to)) {
-            edit(&window, true, |editor| editor.move_picked(to));
+            edit(&window, true, |editor| editor.move_picked_choice(to));
         }
     });
     let weak = window.as_weak();
@@ -1416,6 +1471,7 @@ fn connect_key_moves(window: &AppWindow) {
         }
     });
     window.on_remove_key(on(window, |window| edit(window, true, Editor::remove_key)));
+    window.on_key_duplicate(on(window, |window| edit(window, true, Editor::duplicate_key)));
     window.on_undo_edit(on(window, |window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
@@ -1496,8 +1552,18 @@ fn connect_pages_and_decks(window: &AppWindow) {
     let weak = window.as_weak();
     window.on_move_tab(move |index, by| {
         if let Some(window) = weak.upgrade() {
+            // A drag moves past several tabs: one step at a time, so the page open follows
             edit(&window, true, |editor| {
-                editor.move_tab(index as usize, by as isize)
+                let step = by.signum() as isize;
+                let mut at = index as usize;
+                for done in 0..by.unsigned_abs() {
+                    if let Err(problem) = editor.move_tab(at, step) {
+                        // Dragged past the end: it stops at the end
+                        return if done == 0 { Err(problem) } else { Ok(()) };
+                    }
+                    at = at.saturating_add_signed(step);
+                }
+                Ok(())
             });
         }
     });
