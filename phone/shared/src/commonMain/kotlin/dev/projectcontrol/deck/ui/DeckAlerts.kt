@@ -217,7 +217,7 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
             }
             else -> null
         }
-        if (onMeantIt != null) answers += t("I meant it") to onMeantIt
+        if (onMeantIt != null) answers += t("Keep it muted") to onMeantIt
         if (silent) {
             answers += t("Open mic settings") to onMicSettings!!
             answers += t("I'm quiet on purpose") to guard.onQuiet

@@ -186,7 +186,10 @@ pub fn step_words(step: &Action) -> String {
         .unwrap_or("Unknown step");
     match step.field("source").or(step.field("name")) {
         Some(target) => format!("{what}: {target}"),
-        None => what.to_string(),
+        None => match step.field("seconds") {
+            Some(seconds) => format!("{what}: {seconds} s"),
+            None => what.to_string(),
+        },
     }
 }
 

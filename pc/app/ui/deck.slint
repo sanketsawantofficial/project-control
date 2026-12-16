@@ -120,6 +120,7 @@ export component DeckScreen inherits Rectangle {
     in property <bool> shot-auto;
     in property <int> shot-drag-to: -1;
     callback remove-key();
+    callback key-duplicate();
     callback undo-edit();
     callback add-page();
     callback rename-page(string);
@@ -214,6 +215,15 @@ export component DeckScreen inherits Rectangle {
                 root.keys-paste();
                 return accept;
             }
+            // Ctrl+D duplicates the key being edited; Delete removes it (Ctrl+Z puts it back)
+            if (root.model.editing && root.model.selected >= 0 && event.modifiers.control && (event.text == "d" || event.text == "D")) {
+                root.key-duplicate();
+                return accept;
+            }
+            if (root.model.editing && (root.model.selected >= 0 || root.model.pin-selected >= 0) && event.text == Key.Delete) {
+                root.remove-key();
+                return accept;
+            }
             if (event.text == Key.Escape && root.selecting) {
                 root.keys-pick-none();
                 root.selecting = false;
@@ -286,8 +296,8 @@ export component DeckScreen inherits Rectangle {
                 if root.model.editing: VerticalLayout {
                     alignment: center;
                     Button {
-                        text: root.model.changed ? "Cancel" : "Close";
-                        description: "Leaves the deck as it was";
+                        text: root.model.changed ? "Discard changes" : "Close";
+                        description: root.model.changed ? "Not saved yet. Leaves the deck as it was" : "Leaves the deck as it was";
                         clicked => { root.cancel(); }
                     }
                 }
@@ -531,13 +541,15 @@ export component DeckScreen inherits Rectangle {
                         clicked => { root.add-page(); }
                     }
                 }
+                // Inside a folder, a new page goes in the folder (a new deck is made outside it)
                 if root.model.editing && root.model.in-folder: VerticalLayout {
                     alignment: center;
                     Button {
                         compact: true;
-                        text: root.picking-template ? "Close" : "New deck";
-                        icon: root.picking-template ? "" : "M12 5v14 M5 12h14";
-                        clicked => { root.picking-template = !root.picking-template; }
+                        text: "New page";
+                        description: "Adds a page to " + root.model.folder-name;
+                        icon: "M12 5L12 19 M5 12L19 12";
+                        clicked => { root.add-page(); }
                     }
                 }
             }
@@ -833,6 +845,11 @@ export component DeckScreen inherits Rectangle {
                             }
                         }
                     }
+                    // Keys that would fail: their scene isn't in OBS any more (plan 6.105)
+                    if root.model.editing && root.model.lost-keys != "": Hint {
+                        text: "These keys switch to a scene OBS doesn't have any more: " + root.model.lost-keys + ". Pick one to choose another scene.";
+                        wrap: word-wrap;
+                    }
                     if root.model.editing && !root.selecting: HorizontalLayout {
                         spacing: Theme.space-3;
                         Hint {
@@ -902,7 +919,7 @@ export component DeckScreen inherits Rectangle {
                                 Select {
                                     width: 150px;
                                     placeholder: "Pick a page";
-                                    model: root.model.pages;
+                                    model: root.model.move-choices;
                                     current-index: -1;
                                     current-value: "";
                                     selected(value) => { root.keys-move(self.current-index); }
@@ -1358,6 +1375,7 @@ export component DeckScreen inherits Rectangle {
             drop-step => { root.drop-step(); }
             shift-step(by) => { root.shift-step(by); }
             make-folder => { root.make-folder(); }
+            duplicate => { root.key-duplicate(); }
             pin => { root.pin(); }
             open-folder => { root.open-folder(); }
             try-key => { root.try-key(); }

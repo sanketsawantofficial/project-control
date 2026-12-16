@@ -327,6 +327,21 @@ fn a_routine_not_for_streaming_waits_while_live_then_runs_once() {
 }
 
 #[test]
+fn a_go_live_routine_runs_as_you_go_live_even_if_set_to_wait() {
+    let mut live = routine("live", When::GoLive);
+    live.waits_while_live = true;
+    let routines = vec![live];
+    let mut watcher = Watcher::new();
+    let mut now = seen();
+    watcher.tick(&routines, &now);
+    now.live = true;
+    let due = watcher.tick(&routines, &now);
+    assert_eq!(ids(&due), ["live"]);
+    assert!(!due[0].held);
+    assert!(watcher.waiting().is_empty());
+}
+
+#[test]
 fn recent_runs_keep_the_last_twenty_newest_first() {
     let mut runs = Vec::new();
     for at in 0..25 {

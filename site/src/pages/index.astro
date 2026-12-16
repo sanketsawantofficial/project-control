@@ -32,6 +32,16 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
       <a href="#how">How it works</a>
       <a href="docs/privacy.html">Privacy</a>
       <a class="keep" href="docs/index.html">Docs</a>
+      <!-- On a phone the links above fold into this menu: no script needed -->
+      <details class="top-menu">
+        <summary>Menu</summary>
+        <div class="top-menu-list">
+          <a href="#features">Features</a>
+          <a href="#modules">Modules</a>
+          <a href="#how">How it works</a>
+          <a href="docs/privacy.html">Privacy</a>
+        </div>
+      </details>
       <a class="top-cta" href="#download">Download</a>
     </div>
   </div>
@@ -201,9 +211,9 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           </svg>
         </div>
         <span class="how-num">2</span>
-        <h3>Scan the QR code</h3>
-        <p>With your phone's camera. The deck opens in the browser: nothing to install.</p>
-        <span class="how-tag">Any Android phone</span>
+        <h3>Pair your phone</h3>
+        <p>Open the Android app and scan the QR code on the laptop. No app? The same code opens the deck in any phone's browser.</p>
+        <span class="how-tag">Android 6 or newer, or any browser</span>
       </li>
       <li class="how-step">
         <div class="how-art">
@@ -225,7 +235,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         </div>
         <span class="how-num">3</span>
         <h3>Tap a key</h3>
-        <p>The laptop does it in OBS, and the key lights up only once OBS confirms.</p>
+        <p>The laptop runs it, and a key for OBS lights up only once OBS confirms.</p>
         <span class="how-tag">Confirmed, never guessed</span>
       </li>
     </ol>
@@ -559,10 +569,16 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         <h2>Ready when you are.</h2>
         <p class="muted">Free. No account. Works on the phone you already have.</p>
       </div>
-      <a class="dl primary" href={build.files.setup.url} download>
-        <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L12 15 M7 10L10.59 13.59Q12 15 13.41 13.59L17 10 M5 20L19 20"/></svg>
-        <span class="dl-text"><b>Download for Windows</b><small>Free · {size(build.files.setup)}</small></span>
-      </a>
+      <div class="downloads">
+        <a class="dl primary" href={build.files.setup.url} download>
+          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L12 15 M7 10L10.59 13.59Q12 15 13.41 13.59L17 10 M5 20L19 20"/></svg>
+          <span class="dl-text"><b>Download for Windows</b><small>Free · {size(build.files.setup)}</small></span>
+        </a>
+        <a class="dl" href={build.files.apk.url} download>
+          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18L13 18"/></svg>
+          <span class="dl-text"><b>Android app</b><small>Free · {size(build.files.apk)}</small></span>
+        </a>
+      </div>
     </div>
   </section>
 </main>
@@ -576,7 +592,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
     </div>
     <nav class="foot-col" aria-label="Get it"><b>Get it</b><a href="#download">Download</a><a href="guide.html">Install guide</a><a href="#new">What's new</a></nav>
     <nav class="foot-col" aria-label="Learn"><b>Learn</b><a href="docs/index.html">Docs</a><a href="docs/live-chat.html">Live chat</a><a href="docs/work.html">Use it for work</a></nav>
-    <nav class="foot-col" aria-label="Help"><b>Help</b><a href="#help">Common questions</a><a href="docs/check-connection.html">When something doesn't work</a><a href="docs/privacy.html">Privacy</a></nav>
+    <nav class="foot-col" aria-label="Help"><b>Help</b><a href="#help">Common questions</a><a href="docs/check-connection.html">When something doesn't work</a><a href="docs/privacy.html">What stays on your devices</a></nav>
     <nav class="foot-col" aria-label="Legal"><b>Legal</b><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a><a href="licenses.html">Open-source licences</a></nav>
   </div>
   <div class="wrap foot foot-small">

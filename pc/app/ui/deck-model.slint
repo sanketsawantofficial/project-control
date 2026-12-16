@@ -120,6 +120,8 @@ export struct DeckModel {
     // The deck shown is the one on the phones
     in-use: bool,
     pages: [string],
+    // Where picked keys can go: the pages, then out of the folder or into a folder
+    move-choices: [string],
     page: int,
     // The phone's strip: pages with Sounds and Chat among them (a folder: its pages)
     tabs: [TabItem],
@@ -196,6 +198,8 @@ export struct DeckModel {
     adding: bool,
     adding-step: bool,
     library: [LibraryItem],
+    // Nothing matches, but actions in switched-off modules would: their names ("Gaming")
+    library-off: string,
     groups: [string],
     // How many actions each group has, beside groups (plan 6.70)
     group-counts: [int],
@@ -229,6 +233,8 @@ export struct DeckModel {
     copied-count: int,
     // OBS's scenes not on a key yet (plan 6.71)
     obs-missing: int,
+    // Keys whose scene OBS no longer has, by name ("Gameplay, BRB")
+    lost-keys: string,
     // The bar's keys change with the page (plan 6.61); this page has pins of its own
     bar-per-page: bool,
     bar-own: bool,

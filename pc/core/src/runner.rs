@@ -1344,8 +1344,9 @@ impl Runner {
         }
     }
 
-    /// `fresh`: a new Panic, whose Undo replaces the last one's; otherwise a retry, whose
-    /// Undo joins it.
+    /// `fresh`: a new Panic; otherwise a retry. Either way, while an earlier Panic's Undo
+    /// is still waiting, the new Undo joins it, so Undo puts back how it was before the
+    /// first Panic and not the BRB scene and muted mic the first one left.
     async fn hide(
         &self,
         numbered: &[(usize, &Action)],
@@ -1370,7 +1371,7 @@ impl Runner {
         // Panic cut away (steps without a scene act there, and Undo goes back there)
         let current = {
             let mut last = lock(&self.last_panic);
-            if fresh || last.1.is_empty() {
+            if (fresh && lock(&self.undo).is_empty()) || last.1.is_empty() {
                 last.1 = on_air;
             }
             last.1.clone()
@@ -1533,14 +1534,11 @@ impl Runner {
         }
         undo.reverse();
         {
+            // These go back first, then what the earlier Panic changed, so the last word is
+            // how it was before the first Panic
             let mut kept = lock(&self.undo);
-            if fresh {
-                *kept = undo;
-            } else {
-                // Tried again: these go back first, then what worked the first time
-                undo.extend(kept.drain(..));
-                *kept = undo;
-            }
+            undo.extend(kept.drain(..));
+            *kept = undo;
         }
         let mut outcome = if problems.is_empty() {
             Outcome::done("Hidden. Tap Undo to bring it back.")

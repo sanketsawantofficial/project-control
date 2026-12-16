@@ -82,6 +82,8 @@ export component SoundsScreen inherits Rectangle {
     in property <SoundsModel> model;
     callback add();
     callback play(string);
+    // Hear it first: only the streamer hears it, never the stream
+    callback listen(string);
     callback stop();
     callback volume(string, int);
     callback master(int);
@@ -437,9 +439,12 @@ export component SoundsScreen inherits Rectangle {
                         VerticalLayout {
                             padding: Theme.space-2;
                             spacing: Theme.space-1;
+                            PadLine { text: "Listen (only you hear it)"; clicked => { root.listen(root.model.rows[root.menu-for].id); } }
                             PadLine { text: "Rename"; clicked => { root.renaming = root.model.rows[root.menu-for].id; } }
                             PadLine { text: "Louder"; clicked => { root.volume(root.model.rows[root.menu-for].id, 5); } }
                             PadLine { text: "Quieter"; clicked => { root.volume(root.model.rows[root.menu-for].id, -5); } }
+                            if root.menu-for > 0: PadLine { text: "Move earlier"; clicked => { root.move(root.model.rows[root.menu-for].id, root.menu-for - 1); } }
+                            if root.menu-for < root.model.rows.length - 1: PadLine { text: "Move later"; clicked => { root.move(root.model.rows[root.menu-for].id, root.menu-for + 1); } }
                             PadLine {
                                 text: "More settings";
                                 clicked => {
@@ -523,6 +528,11 @@ export component SoundsScreen inherits Rectangle {
                         }
                         if root.open == row.id: VerticalLayout {
                             spacing: Theme.space-3;
+                            HorizontalLayout {
+                                spacing: Theme.space-3;
+                                Text { text: "Play only to you (viewers don't hear it)"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
+                                Button { text: "Listen"; compact: true; description: "Listen to " + row.name + ": only you hear it"; clicked => { root.listen(row.id); } }
+                            }
                             HorizontalLayout {
                                 spacing: Theme.space-3;
                                 Text { text: "Place in the list"; font-size: Theme.type-body; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }

@@ -289,6 +289,15 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
     m.alert_clips = settings.alert_clips;
     m.mini_deck = settings.mini_deck;
     m.mini_see_through = settings.mini_see_through;
+    let pages = &settings.profile().pages;
+    m.mini_pages = model(pages.iter().map(|p| p.name.as_str().into()).collect());
+    m.mini_page = pages
+        .iter()
+        .find(|p| p.id == settings.mini_page)
+        .or_else(|| pages.first())
+        .map(|p| p.name.as_str())
+        .unwrap_or_default()
+        .into();
     m.suggestions = !settings.suggestions_off;
     m.counted = words::counted(&view.usage).into();
     m.report_on = settings.test_report;
@@ -1086,6 +1095,20 @@ fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     window.on_set_mini_see_through(move |on| {
         change_setting(&doing, |s| {
             s.mini_see_through = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_mini_page(move |name| {
+        change_setting(&doing, |s| {
+            let id = s
+                .profile()
+                .pages
+                .iter()
+                .find(|p| p.name == name.as_str())
+                .map(|p| p.id.clone())
+                .ok_or("That page isn't there any more")?;
+            s.mini_page = id;
             Ok(())
         })
     });

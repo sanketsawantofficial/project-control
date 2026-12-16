@@ -30,6 +30,33 @@ export const PAGES: [string, string, string][] = [
   ["coming-soon", "Coming soon", "Help"],
 ];
 
+/** What each page is for, on the docs home's cards: the first sentence of a page often
+ * reads oddly alone ("Privacy: No account."). Pages left out use their first sentence. */
+export const SUMMARIES: Record<string, string> = {
+  "getting-started": "Install the Windows app, turn on OBS's remote control, and find anything with Ctrl+K.",
+  "connect-phone": "Pair with the QR code, without a camera, or in a web browser, and what to try if it can't find the PC.",
+  "the-deck": "Levels, the show plan and timers, your own words on keys, and Preview.",
+  "decks": "Your first deck, switching decks, and decks that come up by themselves.",
+  "work": "Meeting and app keys, decks that switch by themselves, and the Focus ring.",
+  "edit-deck": "Add, find and change keys, pages and folders, and keys with several steps.",
+  "share-decks": "Save your decks to a file, and add decks from a file.",
+  "make-it-yours": "Only the modules you use, the phone's look, the bottom bar, colours and icons.",
+  "panic-undo": "Hide the stream in one tap, choose what Panic does, and bring it back with Undo.",
+  "before-live": "What the check looks at before you go live, and the countdown.",
+  "vertical": "A 9:16 stream next to your normal one, with the Aitum Vertical plugin.",
+  "mic-guard": "A warning when you talk while muted, or when your mic goes silent.",
+  "after-the-stream": "Marks for good moments, chapters for YouTube, and every scene change.",
+  "routines": "Steps that run by themselves: at a time, when an app opens, or when you go live.",
+  "live-chat": "Read your stream's chat on the phone, and how it stays private.",
+  "sounds": "Add your own sounds, set them up, and play them from your phone.",
+  "obs-panel": "Panic, Undo and Mic Guard inside OBS, with no plugin.",
+  "android-app": "Install the Android app, Quick Settings tiles and the home screen widget.",
+  "settings": "Closing the window or quitting, backups, and starting over.",
+  "check-connection": "What to try when the phone can't connect or a key does nothing.",
+  "privacy": "Our promises, and what goes where.",
+  "coming-soon": "What we're building next.",
+};
+
 const docs = import.meta.glob<string>("../docs/*.md", { query: "?raw", import: "default", eager: true });
 const legal = import.meta.glob<string>("../legal/*.md", { query: "?raw", import: "default", eager: true });
 

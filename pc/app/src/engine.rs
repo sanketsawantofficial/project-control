@@ -631,6 +631,15 @@ impl Engine {
         });
     }
 
+    pub fn listen_to_sound(&self, id: &str) {
+        let engine = self.clone();
+        let id = id.to_string();
+        self.inner.runtime.spawn(async move {
+            let outcome = engine.inner.hub.listen_to_sound(&id).await;
+            engine.tell(outcome.ok, outcome.text);
+        });
+    }
+
     pub fn stop_sound(&self) {
         let engine = self.clone();
         self.inner.runtime.spawn(async move {
@@ -995,6 +1004,15 @@ impl Engine {
     pub fn try_key(&self, key: &str) {
         let deck = self.inner.hub.deck_message()["id"].clone();
         self.send(json!({"type": "press", "deck": deck, "key": key, "try": true}));
+    }
+
+    /// Try a key that isn't saved yet: its steps as they are in the key panel.
+    pub fn try_unsaved(&self, key: deck_core::deck::Key) {
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let outcome = engine.inner.hub.try_unsaved(&key).await;
+            engine.tell(outcome.ok, outcome.text);
+        });
     }
 
     /// The day number for favourites' counts (days since 1970, by the PC's clock).

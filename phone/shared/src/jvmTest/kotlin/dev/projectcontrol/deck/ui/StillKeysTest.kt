@@ -116,7 +116,7 @@ class StillKeysTest {
             }
             waitForIdle()
             onAllNodesWithText("Unmute")[0].performClick()
-            onNodeWithText("I meant it").performClick()
+            onNodeWithText("Keep it muted").performClick()
             onNodeWithText("Pause 10 min").performClick()
             onAllNodesWithContentDescription("Louder")[0].performClick()
             onAllNodesWithText("Mute")[0].performClick()

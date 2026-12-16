@@ -10,7 +10,12 @@ thread_local! {
 
 /// The step list's words, "OBS · Change scene", and the action each one adds.
 pub(super) fn step_choices() -> Vec<(String, &'static str)> {
-    editor::step_library("", "")
+    step_choices_for("")
+}
+
+/// The steps that match words typed in Find a step; all of them for none.
+fn step_choices_for(words: &str) -> Vec<(String, &'static str)> {
+    editor::step_library(words, "")
         .into_iter()
         .map(|kind| {
             (
@@ -100,6 +105,8 @@ pub(super) fn routines_model(view: &View) -> RoutinesModel {
                             // "Change scene: Gameplay": the action, and what it's set to
                             let label = action_type(&step.id).map(|k| k.label).unwrap_or("?");
                             match step.fields.iter().find(|(name, _)| name != "uuid") {
+                                // A wait says its unit: "Wait: 30 s"
+                                Some((name, value)) if name == "seconds" => format!("{label}: {value} s").into(),
                                 Some((_, value)) => format!("{label}: {value}").into(),
                                 None => label.into(),
                             }
@@ -172,6 +179,17 @@ pub(super) fn connect_routines(window: &AppWindow, engine: &Engine) {
             .map(|(words, _)| words.into())
             .collect(),
     ));
+    let weak = window.as_weak();
+    window.on_routine_find_steps(move |words| {
+        if let Some(window) = weak.upgrade() {
+            window.set_routine_steps(model(
+                step_choices_for(words.trim())
+                    .into_iter()
+                    .map(|(words, _)| words.into())
+                    .collect(),
+            ));
+        }
+    });
     window.set_page_starters(model(
         crate::editor::PAGE_STARTERS
             .iter()

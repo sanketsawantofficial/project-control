@@ -13,17 +13,49 @@ How to write an entry:
 
 ### New
 
+- In Edit deck, a line names the keys that switch to a scene OBS doesn't have any more.
+- Routines have Find a step, so you don't scroll a list of about 190 steps.
+- In Edit deck, Duplicate (Ctrl+D) copies a key next to itself, and the Delete key removes the key you're editing. Ctrl+Z puts it back.
+- Picked keys can move into a folder on the page, or out of the folder you're in, from the Move to list.
+- Pick which page the mini deck shows in Settings › On top of your games.
+- On the PC's Sounds page, Listen plays a sound only to you, so you can check it without viewers hearing it.
 - While you're live, the phone and the PC warn you when OBS drops frames, sends far slower than usual or loses the stream server.
 - On a tablet held sideways, a Live panel beside the keys shows the stream's time, sending speed, dropped frames and any warning.
 - A Wear OS watch app: Panic (press and hold), the mic and the first six keys of your deck on your wrist, through your phone.
 
 ### Improved
 
+- The PC's first run can show a code for an iPhone or tablet, which opens the deck in its browser.
+- The picked choice in the PC's switch-style controls is outlined in the accent colour, so it's easy to see.
+- On the phone's check before going live, Go live anyway stays quiet while there's something to fix.
+- On the phone, Hold to end the stream is outlined in red, so it doesn't look like Done.
+- Wait steps say their unit, like "Wait: 30 s", and Mic Guard's "I meant it" now says Keep it muted.
+- In Edit deck, Cancel is now Discard changes while there's something unsaved.
+- A key's steps and the deck's page tabs can be dragged to a new place, as routine steps already could.
+- A sound's menu on the PC can move it earlier or later.
 - The website's first screen is new: the title and downloads on top, then the laptop and phone joined by an encrypted link, with deck keys popping out.
+- The website has a menu on phones, says the Android app pairs by scanning the laptop's code, and offers both downloads at the end of the page.
 - Narrator names every box and drop-down in the PC app, so you hear "Mic to watch" or "Corner" instead of just "combo box".
 
 ### Fixed
 
+- In the PC's first run, Find it for me says why OBS didn't connect, and OBS's password can be typed in right there.
+- On the phone, the page tab no longer stays lit while Plan or Focus is open.
+- Making a key a folder no longer throws away what the key did: it becomes the first key inside the folder.
+- Deleting a routine asks first, because it can't be undone.
+- Pressing Panic a second time no longer breaks Undo: Undo now puts back how things were before the first Panic, not the BRB scene and muted mic.
+- On the phone, Pair again asks before it forgets your PC.
+- On the phone's Panic sheet, Done is the main button, and Undo all asks before it puts everything back on stream.
+- On the phone, a pinned key in the dock now works like it does on the deck: push to talk stays on while you hold it, and long-press and two-tap jobs run.
+- Going live on the phone says so when OBS hasn't confirmed you're on air after 20 seconds, instead of waiting forever.
+- The phone's show plan says which scene Next will put on air.
+- The PC's mini deck no longer shows keys that must be held, like End stream, or push to talk, so one click can't end a stream or leave the mic on.
+- Try this key works before you save, for most keys.
+- In Edit deck, inside a folder, the toolbar offers New page instead of New deck.
+- The key panel's button now says Save deck, because it saves the whole deck.
+- When an action is hidden because its module is off, the key panel says which module, and where to turn it on.
+- A routine set to run when you go live now runs as you go live, and the "wait while I'm live" choice is no longer offered for stream routines.
+- The PC's first run no longer suggests turning on Mic Guard when it's already on, or adding a sound when Sounds is off.
 - In Edit deck, a key on the phone's bar now opens in the key panel like any other key, so you can rename it, give it an icon or colour, or change what it does.
 - Dragging a key to the phone's bar works even when the bar is below the window: a drop box shows while you drag.
 - Keys on the phone's bar can be dragged along the bar to swap them, or up to the deck to take them off it.

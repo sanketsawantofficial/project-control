@@ -190,6 +190,9 @@ export struct SettingsModel {
     mic-light: string,
     mini-deck: bool,
     mini-see-through: bool,
+    // The pages of the deck in use, and the one the mini deck shows
+    mini-pages: [string],
+    mini-page: string,
     // Favourites: count presses on this PC to suggest them (on), and how many are counted
     suggestions: bool,
     counted: string,
@@ -1069,6 +1072,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-mic-light(string);
     callback set-mini-deck(bool);
     callback set-mini-see-through(bool);
+    callback set-mini-page(string);
     callback set-suggestions(bool);
     callback forget-counts();
     callback set-test-report(bool);
@@ -1998,11 +2002,23 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Mini deck";
                     info: "A small deck that floats over your game, so you can press keys without leaving it. It never shows on stream.";
-                    hint: "Six keys of the deck in use, on top. Ctrl+Alt+K from any app. Drag its top to move it";
+                    hint: "Six keys of the page you pick below, on top. Ctrl+Alt+K from any app. Drag its top to move it";
                     Switch {
                         label: "Show the mini deck";
                         on: root.model.mini-deck;
                         toggled(on) => { root.set-mini-deck(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Its keys";
+                    hint: "The page of the deck in use whose first six keys it shows. Keys you hold, like End stream, stay on the phone";
+                    Select {
+                        label: "Page for the mini deck";
+                        width: 180px;
+                        model: root.model.mini-pages;
+                        current-value: root.model.mini-page;
+                        selected(value) => { root.set-mini-page(value); }
                     }
                 }
                 Line { }
