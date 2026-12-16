@@ -149,15 +149,17 @@ jobs:
         env:
           NODE_TLS_REJECT_UNAUTHORIZED: "0"
         run: node tests/web-deck.mjs pc/link/src/web_deck.html pc/target/debug/examples/stand_in_pc
-      - run: gradle -p phone :shared:jvmTest :androidApp:assembleRelease --no-daemon --stacktrace
+      - run: gradle -p phone :shared:jvmTest :androidApp:assembleRelease :wearApp:assembleRelease --no-daemon --stacktrace
       # Android Lint (plan 8.17): a call Android 6 to 9 doesn't have fails the check
       - name: Android Lint
-        run: gradle -p phone :androidApp:lintRelease --no-daemon
+        run: gradle -p phone :androidApp:lintRelease :wearApp:lintRelease --no-daemon
       - name: What Lint found
         if: always()
-        run: cat phone/androidApp/build/reports/lint.txt 2>/dev/null || echo "Lint didn't run"
+        run: |
+          cat phone/androidApp/build/reports/lint.txt 2>/dev/null || echo "Lint didn't run"
+          cat phone/wearApp/build/reports/lint.txt 2>/dev/null || echo "Lint didn't run on the watch app"
       - name: Size of the app
-        run: ls -l phone/androidApp/build/outputs/apk/release/*.apk
+        run: ls -l phone/androidApp/build/outputs/apk/release/*.apk phone/wearApp/build/outputs/apk/release/*.apk
 
   site:
     name: Website

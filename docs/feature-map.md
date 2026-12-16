@@ -114,7 +114,9 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | --- | --- | --- |
 | Live scene pictures on keys | A scene key shows a small, slowly refreshed picture of that scene (OBS's own screenshot request), so you see what you're switching to | Done (off until turned on in Look) |
 | Mark this moment | One tap adds a chapter mark to the recording (OBS's record chapter request), so editing later is quick | Done |
-| Tablet layout | Bigger keys on a tablet, and bigger keys on any page with only a few, chosen automatically | Done |
+| Tablet layout | Bigger keys on a tablet, and bigger keys on any page with only a few, chosen automatically; on a tablet held sideways, side panels for Live (the stream's figures and warnings), Chat and Work | Done (Live panel 7.6, untried on a real tablet) |
+| Stream health warnings | While live, a warning on the phone, the tray and the widget when OBS drops frames, the sending speed falls well below usual, or OBS loses the stream server | Done (7.5, untried on a real stream) |
+| Watch deck | A Wear OS watch app: Panic held on purpose, the mic and the first six keys, through the phone | Done (7.7, untried on a real watch) |
 | Starter sounds | A few original sounds for the soundboard, made once with ElevenLabs (owner's account) and shipped as files; only if the account's plan allows commercial use. Never meme or copyrighted sounds | Later |
 | A plugin inside OBS | Not needed: the OBS panel (Docks › Custom Browser Docks) does the job. A real plugin would be GPL in its own repository (decision of 15 November) | Replaced by the panel |
 

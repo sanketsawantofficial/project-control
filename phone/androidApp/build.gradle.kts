@@ -102,4 +102,8 @@ dependencies {
     // The scanner without its newer zxing core, which Android 6 can't run
     implementation(libs.zxing.embedded) { isTransitive = false }
     implementation(libs.zxing.core)
+    // The watch deck's link to the watch app; without Google Play services it does nothing
+    implementation(libs.play.services.wearable)
+    // ...which brings an old Fragment; this lifts it to one the scanner's activity result works with
+    implementation(libs.fragment)
 }

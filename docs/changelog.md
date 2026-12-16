@@ -19,6 +19,9 @@ How to write an entry:
 - Picked keys can move into a folder on the page, or out of the folder you're in, from the Move to list.
 - Pick which page the mini deck shows in Settings › On top of your games.
 - On the PC's Sounds page, Listen plays a sound only to you, so you can check it without viewers hearing it.
+- While you're live, the phone and the PC warn you when OBS drops frames, sends far slower than usual or loses the stream server.
+- On a tablet held sideways, a Live panel beside the keys shows the stream's time, sending speed, dropped frames and any warning.
+- A Wear OS watch app: Panic (press and hold), the mic and the first six keys of your deck on your wrist, through your phone.
 
 ### Improved
 

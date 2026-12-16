@@ -27,6 +27,14 @@ fun translate(english: String, language: Language): String {
         val unit = if (it.groupValues[2].startsWith("minute")) "मिनट" else "सेकंड"
         return "आपका माइक ${it.groupValues[1]} $unit से शांत है। क्या वह लगा और चालू है?"
     }
+    // The stream's health (owner's pick, 16 Dec): the PC's words with its figures
+    DROPPING.matchEntire(english)?.let {
+        return "फ़्रेम छूट रहे हैं: पिछले ${it.groupValues[2]} सेकंड में ${it.groupValues[1]}%। आपका अपलोड धीमा हो सकता है; OBS में कम बिटरेट से मदद मिलती है।"
+    }
+    FELL.matchEntire(english)?.let {
+        return "भेजने की रफ़्तार ${it.groupValues[1]} kbps पर आ गई (आम तौर पर ${it.groupValues[2]} kbps)। आपका इंटरनेट व्यस्त हो सकता है।"
+    }
+    NOTHING.matchEntire(english)?.let { return "OBS ने ${it.groupValues[1]} सेकंड से कुछ नहीं भेजा। अपना इंटरनेट देखें।" }
     // "On air: Scene": the app's words before the colon, the person's own after it
     val colon = english.indexOf(": ")
     if (colon > 0) HINDI[english.substring(0, colon)]?.let { return it + english.substring(colon) }
@@ -39,6 +47,9 @@ fun t(english: String): String = translate(english, LocalLanguage.current)
 
 private val STEPS = Regex("(\\d+) steps")
 private val BATTERY = Regex("Phone battery (\\d+)%: plug it in")
+private val DROPPING = Regex("Dropping frames: ([0-9.]+)% in the last (\\d+) seconds\\. Your upload may be struggling; a lower bitrate in OBS helps\\.")
+private val FELL = Regex("Sending speed fell to ([0-9,]+) kbps \\(usually ([0-9,]+) kbps\\)\\. Your internet may be busy\\.")
+private val NOTHING = Regex("OBS has sent nothing for (\\d+) seconds\\. Check your internet\\.")
 private val SILENT = Regex("Your mic has been silent for (\\d+) (minutes?|seconds?)\\. Is it plugged in and on\\?")
 
 private val HINDI = mapOf(
@@ -398,4 +409,19 @@ private val HINDI = mapOf(
     "Hold to speak" to "बोलने के लिए दबाए रखें",
     "Start talking" to "बोलना शुरू करें",
     "Stop talking" to "बोलना बंद करें",
+    // The stream's health and the tablet's Live panel (owner's pick, 16 Dec)
+    "Stream health" to "स्ट्रीम की सेहत",
+    "OBS lost the stream server and is trying to reconnect." to "OBS का स्ट्रीम सर्वर से संपर्क टूट गया, वह फिर से जुड़ने की कोशिश कर रहा है।",
+    "Not live" to "लाइव नहीं",
+    "The stream's figures show here while OBS is live." to "OBS के लाइव रहते स्ट्रीम के आँकड़े यहाँ दिखते हैं।",
+    "Stream looks healthy" to "स्ट्रीम ठीक चल रही है",
+    "Stream needs a look" to "स्ट्रीम पर एक नज़र डालें",
+    "On air for" to "लाइव समय",
+    "Sending" to "भेजने की रफ़्तार",
+    "Dropped frames" to "छूटे फ़्रेम",
+    "OBS's processor" to "OBS का प्रोसेसर",
+    // The watch deck (owner's pick, 16 Dec)
+    "Open the app on your phone" to "अपने फ़ोन पर ऐप खोलें",
+    "No phone in reach" to "कोई फ़ोन पास नहीं",
+    "Hold for Panic" to "पैनिक के लिए दबाए रखें",
 )

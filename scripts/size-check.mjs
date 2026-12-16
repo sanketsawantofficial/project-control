@@ -1,4 +1,4 @@
-// Size checked every build (plan 8.13): the phone app and the Windows setup may not grow
+// Size checked every build (plan 8.13): the phone app, the watch app and the Windows setup may not grow
 // more than 10% past the last published build, so a slow creep is caught early.
 //
 //     node scripts/size-check.mjs dist/out previous-release.json
@@ -11,8 +11,9 @@ import { fileURLToPath } from "node:url";
 
 export const GROWTH = 1.1;
 
-/** Which download a file is: "android", "setup", or null for the rest. */
-export const kindOf = (name) => (/-android-.*\.apk$/.test(name) ? "android" : /-setup-.*\.exe$/.test(name) ? "setup" : null);
+/** Which download a file is: "android", "watch", "setup", or null for the rest. */
+export const kindOf = (name) =>
+  /-android-.*\.apk$/.test(name) ? "android" : /-watch-.*\.apk$/.test(name) ? "watch" : /-setup-.*\.exe$/.test(name) ? "setup" : null;
 
 /** The sizes by kind, from a list of {name, size}. */
 export function sizes(files) {
