@@ -262,6 +262,30 @@ impl Editor {
             .collect()
     }
 
+    /// Keys on this deck that switch to a scene OBS no longer has (plan 6.105), by name;
+    /// none while OBS's scenes aren't known.
+    pub fn lost_scene_keys(&self, scenes: &[String]) -> Vec<String> {
+        if scenes.is_empty() {
+            return Vec::new();
+        }
+        let mut lost: Vec<String> = self
+            .profile()
+            .every_key()
+            .into_iter()
+            .filter(|key| {
+                key.steps().iter().any(|step| {
+                    step.id == "scene"
+                        && step
+                            .field("name")
+                            .is_some_and(|name| !name.is_empty() && !scenes.iter().any(|s| s == name))
+                })
+            })
+            .map(|key| key.label.clone())
+            .collect();
+        lost.dedup();
+        lost
+    }
+
     /// One key for each of OBS's scenes not on a key yet, named after its scene, at the
     /// end of the page open. A full page takes what fits and says so.
     pub fn add_scene_keys(&mut self, scenes: &[String]) -> Result<(), String> {

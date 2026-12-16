@@ -1168,3 +1168,11 @@ fn a_dragged_step_moves_past_others_and_the_rest_close_up() {
     assert_eq!(ids(&editor), ["wait", "replay.save", "scene"]);
     assert_eq!(editor.step, 2);
 }
+
+#[test]
+fn keys_whose_scene_obs_no_longer_has_are_named() {
+    let editor = Editor::new(deck());
+    assert!(editor.lost_scene_keys(&[]).is_empty(), "OBS's scenes unknown: nothing said");
+    assert!(editor.lost_scene_keys(&["Gameplay".into()]).is_empty());
+    assert_eq!(editor.lost_scene_keys(&["Just Chatting".into()]), ["Gameplay"]);
+}

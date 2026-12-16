@@ -635,6 +635,8 @@ component FirstRun inherits Rectangle {
     // 0: what it's for (and OBS, for streaming), 1: your phone, 2: a starting deck, 3: try it
     in-out property <int> step;
     property <bool> finding;
+    // Find it for me was pressed: once it stops, say why it didn't connect
+    property <bool> tried-finding;
     property <bool> by-hand;
     property <bool> obs-ok: !root.settings.streaming || root.settings.obs-connected;
     property <bool> picked: root.settings.picked-any;
@@ -643,6 +645,7 @@ component FirstRun inherits Rectangle {
     callback use-obs(bool);
     callback toggle-use(string);
     callback look-for-obs();
+    callback set-password(string);
     callback set-safe-scene(string);
     callback show-pairing();
     callback hide-pairing();
@@ -856,7 +859,7 @@ component FirstRun inherits Rectangle {
                             ok: root.settings.uses-obs && root.settings.obs-connected;
                             waiting: root.finding;
                             title: !root.settings.uses-obs ? "No OBS for now" : root.settings.obs-connected ? "Connected to OBS Studio" : root.finding ? "Connecting…" : "OBS Studio isn't connected yet";
-                            text: !root.settings.uses-obs ? "The deck works for apps, sounds and shortcuts. Connect OBS any time in Settings." : root.settings.obs-connected ? root.settings.obs-words : root.finding ? "Asking OBS on this PC." : "Open OBS Studio on this PC, then press Find it for me.";
+                            text: !root.settings.uses-obs ? "The deck works for apps, sounds and shortcuts. Connect OBS any time in Settings." : root.settings.obs-connected ? root.settings.obs-words : root.finding ? "Asking OBS on this PC." : root.tried-finding && root.settings.obs-words != "" ? root.settings.obs-words + " Check that OBS is open, or type its password below." : "Open OBS Studio on this PC, then press Find it for me.";
                         }
                         HorizontalLayout {
                             spacing: Theme.space-2;
@@ -866,6 +869,7 @@ component FirstRun inherits Rectangle {
                                 text: root.settings.obs-connected ? "Connected" : root.finding ? "Connecting…" : "Find it for me";
                                 clicked => {
                                     root.finding = true;
+                                    root.tried-finding = true;
                                     root.look-for-obs();
                                 }
                             }
@@ -891,8 +895,33 @@ component FirstRun inherits Rectangle {
                                 wrap: word-wrap;
                             }
                             Caption {
-                                text: "We read OBS's own settings file on this PC to find the password. Nothing leaves your PC.";
+                                text: "We read OBS's own settings file on this PC to find the password. Nothing leaves your PC. If that fails, copy it from Show Connect Info in the same OBS window and type it here.";
                                 wrap: word-wrap;
+                            }
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                first-password := TextField {
+                                    width: 220px;
+                                    input-type: InputType.password;
+                                    placeholder-text: "OBS's password";
+                                    label: "OBS's password";
+                                    accepted(text) => {
+                                        root.finding = true;
+                                        root.set-password(text);
+                                        self.text = "";
+                                    }
+                                }
+                                Button {
+                                    compact: true;
+                                    text: "Use it";
+                                    enabled: !root.finding;
+                                    clicked => {
+                                        root.finding = true;
+                                        root.set-password(first-password.text);
+                                        first-password.text = "";
+                                    }
+                                }
+                                Rectangle { }
                             }
                         }
                         // Panic's scene, once OBS's list is here
@@ -1281,6 +1310,7 @@ export component AppWindow inherits Window {
     // Routines (module 76)
     in property <RoutinesModel> routines;
     in property <[string]> routine-steps;
+    callback routine-find-steps(string);
     callback routine-new();
     callback routine-starter(int);
     in property <[string]> routine-starters;
@@ -1876,6 +1906,7 @@ export component AppWindow inherits Window {
                 vertical-stretch: 1;
                 model: root.routines;
                 library-words: root.routine-steps;
+                find-steps(words) => { root.routine-find-steps(words); }
                 new-routine => { root.routine-new(); }
                 starter(i) => { root.routine-starter(i); }
                 starters: root.routine-starters;
@@ -2280,6 +2311,7 @@ export component AppWindow inherits Window {
         use-obs(on) => { root.use-obs(on); }
         toggle-use(id) => { root.toggle-use(id); }
         look-for-obs => { root.look-for-obs(); }
+        set-password(text) => { root.set-password(text); }
         set-safe-scene(name) => { root.set-safe-scene(name); }
         show-pairing => { root.add-phone(); }
         hide-pairing => { root.close-pairing(); }

@@ -139,6 +139,8 @@ component RoutineEditorCard inherits Card {
     in property <[string]> days;
     // The step list's words: "OBS · Change scene"
     in property <[string]> library-words;
+    // Narrow the list of about 190 steps by words (plan 6.105)
+    callback find-steps(string);
     callback name(string);
     callback when(string);
     callback time(string);
@@ -308,8 +310,18 @@ component RoutineEditorCard inherits Card {
             changed(name, value) => { root.field(name, value); }
             browse(name) => { root.browse(name); }
         }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            TextField {
+                horizontal-stretch: 1;
+                placeholder-text: "Find a step, like scene or mute";
+                label: "Find a step";
+                edited(text) => { root.find-steps(text); }
+            }
+        }
         Select {
             label: "Add a step";
+            placeholder: root.library-words.length == 0 ? "No step matches" : "";
             model: root.library-words;
             current-value: root.adding;
             selected(value) => {
@@ -374,6 +386,8 @@ component RoutineEditorCard inherits Card {
 export component RoutinesScreen inherits Rectangle {
     in property <RoutinesModel> model;
     in property <[string]> library-words;
+    // Narrow the list of about 190 steps by words (plan 6.105)
+    callback find-steps(string);
     callback new-routine();
     // Adds one of the ready-made routines (plan 6.83)
     callback starter(int);
@@ -502,6 +516,7 @@ export component RoutinesScreen inherits Rectangle {
                     whens: root.model.whens;
                     days: root.model.days;
                     library-words: root.library-words;
+                    find-steps(words) => { root.find-steps(words); }
                     name(text) => { root.name(text); }
                     when(value) => { root.when(value); }
                     time(text) => { root.time(text); }

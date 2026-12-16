@@ -318,6 +318,12 @@ fn fill_editor_counts(m: &mut DeckModel, desk: &mut Desk, view: &View, key_count
             .map(|editor| editor.missing_scenes(&desk.obs_scenes).len() as i32)
             .unwrap_or(0)
     };
+    m.lost_keys = desk
+        .editor
+        .as_ref()
+        .map(|editor| editor.lost_scene_keys(&desk.obs_scenes).join(", "))
+        .unwrap_or_default()
+        .into();
     m.copied_count = desk
         .editor
         .as_ref()

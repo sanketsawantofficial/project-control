@@ -13,6 +13,8 @@ How to write an entry:
 
 ### New
 
+- In Edit deck, a line names the keys that switch to a scene OBS doesn't have any more.
+- Routines have Find a step, so you don't scroll a list of about 190 steps.
 - In Edit deck, Duplicate (Ctrl+D) copies a key next to itself, and the Delete key removes the key you're editing. Ctrl+Z puts it back.
 - Picked keys can move into a folder on the page, or out of the folder you're in, from the Move to list.
 - Pick which page the mini deck shows in Settings › On top of your games.
@@ -34,6 +36,7 @@ How to write an entry:
 
 ### Fixed
 
+- In the PC's first run, Find it for me says why OBS didn't connect, and OBS's password can be typed in right there.
 - On the phone, the page tab no longer stays lit while Plan or Focus is open.
 - Making a key a folder no longer throws away what the key did: it becomes the first key inside the folder.
 - Deleting a routine asks first, because it can't be undone.

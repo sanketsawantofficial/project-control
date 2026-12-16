@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-704 on the PC, 336 on the phone (each with its Hindi), 0 flagged.
+709 on the PC, 336 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -79,7 +79,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | Step  |  |
 | app | Always on |  |
 | app | You can change this any time in Settings. |  |
-| app | We read OBS's own settings file on this PC to find the password. Nothing leaves your PC. |  |
+| app | We read OBS's own settings file on this PC to find the password. Nothing leaves your PC. If that fails, copy it from Show Connect Info in the same OBS window and type it here. |  |
+| app | OBS's password |  |
+| app | Use it |  |
 | app | Panic cuts to |  |
 | app | QR code to pair a phone with this PC |  |
 | app | ✓ Picked |  |
@@ -222,6 +224,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | No keys on this page yet. Edit deck to add some. |  |
 | deck | Start this page with: |  |
 | deck | Add six ready-made keys to this empty page |  |
+| deck | These keys switch to a scene OBS doesn't have any more:  |  |
 | deck | Pick a key to change it, or drag it to a new place. Ctrl+click or Select picks several. Phones get the deck when you save. |  |
 | deck | One key for each scene in OBS that isn't on a key yet |  |
 | deck | Paste here |  |
@@ -372,6 +375,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Move this step earlier |  |
 | routines | Move this step later |  |
 | routines | Remove this step |  |
+| routines | Find a step, like scene or mute |  |
+| routines | Find a step |  |
 | routines | Add a step |  |
 | routines | Delete  |  |
 | routines | Yes, delete |  |

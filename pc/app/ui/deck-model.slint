@@ -233,6 +233,8 @@ export struct DeckModel {
     copied-count: int,
     // OBS's scenes not on a key yet (plan 6.71)
     obs-missing: int,
+    // Keys whose scene OBS no longer has, by name ("Gameplay, BRB")
+    lost-keys: string,
     // The bar's keys change with the page (plan 6.61); this page has pins of its own
     bar-per-page: bool,
     bar-own: bool,
