@@ -1488,6 +1488,23 @@ async fn test_mode_is_said_in_the_state_and_starts_off() {
     assert_eq!(r.hub.state_message()["soundTest"], false);
 }
 
+#[tokio::test]
+async fn listening_on_the_pc_plays_only_to_the_streamer() {
+    let r = rig().await;
+    let dir = std::env::temp_dir().join(format!("deck-hub-listen-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let mut library = deck_core::sounds::Library::open(&dir);
+    let horn = library.add("Horn", "horn.mp3", b"ID3").unwrap();
+    r.hub.set_sounds(library);
+    let outcome = r.hub.listen_to_sound(&horn.id).await;
+    assert_eq!(outcome.text, "Playing Horn: only you hear it");
+    assert_eq!(
+        r.hub.state_message()["soundTest"],
+        false,
+        "test mode stays as it was"
+    );
+}
+
 // Preview's transition (module 45)
 
 #[tokio::test]
@@ -2606,4 +2623,47 @@ async fn pc_slider_keys_show_and_set_windows_and_a_programs_volume() {
     assert!(laptop
         .calls()
         .contains(&("windows_volume".into(), "mute".into())));
+}
+
+// The stream's health (owner's pick, 16 Dec)
+
+#[tokio::test]
+async fn the_stream_s_health_warns_every_phone_a_new_one_too_and_clears_off_air() {
+    use deck_core::health::{Sample, DROPPED};
+    let mut r = rig().await;
+    let (mut bytes, mut total, mut skipped) = (0u64, 0u64, 0u64);
+    for look in 0..15 {
+        bytes += 1_500_000;
+        total += 60;
+        if look >= 10 {
+            skipped += 5; // 5 of every 60 frames
+        }
+        r.hub.stream_status(Sample {
+            at: look as f64 * 2.0,
+            bytes,
+            skipped,
+            total,
+            reconnecting: false,
+        });
+    }
+    let sent = r.drain();
+    let alerts = broadcasts(&sent, "alert");
+    assert_eq!(alerts.len(), 1, "one warning, once: {alerts:?}");
+    assert_eq!(alerts[0]["kind"], DROPPED);
+    assert!(alerts[0]["text"]
+        .as_str()
+        .unwrap()
+        .starts_with("Dropping frames"));
+    // A phone that signs in now hears it too
+    r.hub.welcome("phone-2");
+    let welcome = r.drain();
+    assert!(welcome.iter().any(|m| matches!(m,
+        Outgoing::To(phone, v) if phone == "phone-2" && v["type"] == "alert" && v["kind"] == DROPPED)));
+    // Off air: it goes
+    r.hub.stream_ended();
+    let cleared = broadcasts(&r.drain(), "alert_clear");
+    assert_eq!(cleared.len(), 1);
+    assert_eq!(cleared[0]["kind"], DROPPED);
+    r.hub.stream_ended();
+    assert!(broadcasts(&r.drain(), "alert_clear").is_empty());
 }

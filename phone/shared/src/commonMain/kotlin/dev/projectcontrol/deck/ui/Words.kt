@@ -27,6 +27,14 @@ fun translate(english: String, language: Language): String {
         val unit = if (it.groupValues[2].startsWith("minute")) "मिनट" else "सेकंड"
         return "आपका माइक ${it.groupValues[1]} $unit से शांत है। क्या वह लगा और चालू है?"
     }
+    // The stream's health (owner's pick, 16 Dec): the PC's words with its figures
+    DROPPING.matchEntire(english)?.let {
+        return "फ़्रेम छूट रहे हैं: पिछले ${it.groupValues[2]} सेकंड में ${it.groupValues[1]}%। आपका अपलोड धीमा हो सकता है; OBS में कम बिटरेट से मदद मिलती है।"
+    }
+    FELL.matchEntire(english)?.let {
+        return "भेजने की रफ़्तार ${it.groupValues[1]} kbps पर आ गई (आम तौर पर ${it.groupValues[2]} kbps)। आपका इंटरनेट व्यस्त हो सकता है।"
+    }
+    NOTHING.matchEntire(english)?.let { return "OBS ने ${it.groupValues[1]} सेकंड से कुछ नहीं भेजा। अपना इंटरनेट देखें।" }
     // "On air: Scene": the app's words before the colon, the person's own after it
     val colon = english.indexOf(": ")
     if (colon > 0) HINDI[english.substring(0, colon)]?.let { return it + english.substring(colon) }
@@ -39,6 +47,9 @@ fun t(english: String): String = translate(english, LocalLanguage.current)
 
 private val STEPS = Regex("(\\d+) steps")
 private val BATTERY = Regex("Phone battery (\\d+)%: plug it in")
+private val DROPPING = Regex("Dropping frames: ([0-9.]+)% in the last (\\d+) seconds\\. Your upload may be struggling; a lower bitrate in OBS helps\\.")
+private val FELL = Regex("Sending speed fell to ([0-9,]+) kbps \\(usually ([0-9,]+) kbps\\)\\. Your internet may be busy\\.")
+private val NOTHING = Regex("OBS has sent nothing for (\\d+) seconds\\. Check your internet\\.")
 private val SILENT = Regex("Your mic has been silent for (\\d+) (minutes?|seconds?)\\. Is it plugged in and on\\?")
 
 private val HINDI = mapOf(
@@ -64,6 +75,8 @@ private val HINDI = mapOf(
     "Hold to use" to "दबाए रखें",
     "Long press" to "देर तक दबाएँ",
     "Two taps" to "दो बार टैप",
+    "Use it" to "चलाएँ",
+    "Pin or hide" to "पिन करें या छिपाएँ",
     "Shift" to "शिफ़्ट",
     "The next tap runs a key's Shift job" to "अगला टैप कुंजी का शिफ़्ट काम चलाएगा",
     "OBS is closed" to "OBS बंद है",
@@ -241,7 +254,7 @@ private val HINDI = mapOf(
     "Tally off" to "टैली बंद",
     // Mic Guard and the check
     "You're talking, but your mic is muted" to "आप बोल रहे हैं, पर आपका माइक म्यूट है",
-    "I meant it" to "जानबूझकर किया",
+    "Keep it muted" to "म्यूट ही रखें",
     "Unmute" to "माइक चालू करें",
     "Unmuting…" to "चालू हो रहा है…",
     "Pause 10 min" to "10 मिनट रोकें",
@@ -269,6 +282,9 @@ private val HINDI = mapOf(
     "Didn't work" to "नहीं हुआ",
     "Bring back" to "वापस लाएं",
     "Undo all" to "सब वापस लें",
+    "Put everything back on stream now?" to "सब कुछ अभी स्ट्रीम पर वापस लाएँ?",
+    "Yes, undo all" to "हाँ, सब वापस लें",
+    "Keep it hidden" to "छिपा रहने दें",
     "Hide the stream now?" to "अभी स्ट्रीम छिपाएं?",
     "Hide it" to "छिपाएं",
     "Fix the safe ones" to "सुरक्षित वाले ठीक करें",
@@ -280,6 +296,8 @@ private val HINDI = mapOf(
     "Going live in" to "लाइव होने में",
     "Going live…" to "लाइव हो रहे हैं…",
     "Waiting for OBS to say you're on air." to "OBS के ऑन एयर बताने का इंतज़ार।",
+    "Still waiting for OBS" to "अब भी OBS का इंतज़ार",
+    "OBS hasn't said you're on air yet. Look at OBS: the stream may still be connecting, or it may not have started." to "OBS ने अभी तक ऑन एयर नहीं बताया। OBS देखें: स्ट्रीम अभी जुड़ रही हो सकती है, या शुरू नहीं हुई।",
     "Open OBS on your PC, then try again." to "अपने PC पर OBS खोलें, फिर कोशिश करें।",
     "Close" to "बंद करें",
     "Updated" to "अपडेट हुआ",
@@ -340,6 +358,11 @@ private val HINDI = mapOf(
     "Press and hold this key to use it" to "इस बटन को इस्तेमाल करने के लिए दबाए रखें",
     "Try again" to "फिर कोशिश करें",
     "Pair again" to "फिर से जोड़ें",
+    "Forget this PC?" to "यह PC भूल जाएँ?",
+    "You'll need to scan the QR code on {pc} again. Your deck stays on the PC." to "आपको {pc} पर QR कोड फिर से स्कैन करना होगा। आपका डेक PC पर रहता है।",
+    "Keep it" to "रहने दें",
+    "Next puts {scene} on air" to "Next दबाने पर {scene} ऑन एयर होगा",
+    "Forget and pair again" to "भूलें और फिर से जोड़ें",
     "Cancel" to "रद्द करें",
     "Connected" to "जुड़ गया",
     "Waiting for your deck…" to "आपके डेक का इंतज़ार…",
@@ -386,4 +409,19 @@ private val HINDI = mapOf(
     "Hold to speak" to "बोलने के लिए दबाए रखें",
     "Start talking" to "बोलना शुरू करें",
     "Stop talking" to "बोलना बंद करें",
+    // The stream's health and the tablet's Live panel (owner's pick, 16 Dec)
+    "Stream health" to "स्ट्रीम की सेहत",
+    "OBS lost the stream server and is trying to reconnect." to "OBS का स्ट्रीम सर्वर से संपर्क टूट गया, वह फिर से जुड़ने की कोशिश कर रहा है।",
+    "Not live" to "लाइव नहीं",
+    "The stream's figures show here while OBS is live." to "OBS के लाइव रहते स्ट्रीम के आँकड़े यहाँ दिखते हैं।",
+    "Stream looks healthy" to "स्ट्रीम ठीक चल रही है",
+    "Stream needs a look" to "स्ट्रीम पर एक नज़र डालें",
+    "On air for" to "लाइव समय",
+    "Sending" to "भेजने की रफ़्तार",
+    "Dropped frames" to "छूटे फ़्रेम",
+    "OBS's processor" to "OBS का प्रोसेसर",
+    // The watch deck (owner's pick, 16 Dec)
+    "Open the app on your phone" to "अपने फ़ोन पर ऐप खोलें",
+    "No phone in reach" to "कोई फ़ोन पास नहीं",
+    "Hold for Panic" to "पैनिक के लिए दबाए रखें",
 )

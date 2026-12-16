@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.border
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -130,8 +131,19 @@ fun PanicSheet(
             }
         }
         if (failed > 0) Button("Try again", Midnight.live, Color.White, onTryAgain)
-        if (items != null && items.any { it.ok && !it.back }) Button("Undo all", Midnight.surface2, Midnight.text, onUndoAll)
-        Button("Done", Midnight.surface2, Midnight.text, onDone)
+        // Done keeps everything hidden, so it's the main button. Undo all puts it all back on
+        // stream at once, so it asks first, in place: a second tap brings it back.
+        Button("Done", Midnight.accent, Midnight.onAccent, onDone)
+        if (items != null && items.any { it.ok && !it.back }) {
+            var sure by remember { mutableStateOf(false) }
+            if (sure) {
+                BasicText(t("Put everything back on stream now?"), style = TextRole.bodyL)
+                Button("Yes, undo all", Midnight.surface3, Midnight.text) { sure = false; onUndoAll() }
+                Button("Keep it hidden", Midnight.surface2, Midnight.text) { sure = false }
+            } else {
+                Button("Undo all", Midnight.surface2, Midnight.text) { sure = true }
+            }
+        }
         if (live) HoldToEnd(onEndStream)
     }
 }
@@ -167,6 +179,8 @@ fun HoldToEnd(onEnd: () -> Unit) {
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .background(Midnight.surface2, Shapes.m)
+                // Outlined in the live red, so it never reads as Done
+                .border(1.dp, Midnight.live, Shapes.m)
                 .semantics {
                     contentDescription = words
                     customActions = listOf(CustomAccessibilityAction(words) { onEnd(); true })
@@ -181,7 +195,7 @@ fun HoldToEnd(onEnd: () -> Unit) {
             contentAlignment = Alignment.CenterStart,
         ) {
             Box(Modifier.fillMaxWidth(fill).heightIn(min = 56.dp).background(Midnight.live, Shapes.m))
-            BasicText(words, Modifier.padding(Space.x4), style = TextRole.heading)
+            BasicText(words, Modifier.padding(Space.x4), style = TextRole.heading.copy(color = if (fill > 0.5f) Color.White else Midnight.liveText))
         }
         BasicText(
             t("Keep your finger down until the bar fills. A quick tap does nothing. Panic is free, always."),

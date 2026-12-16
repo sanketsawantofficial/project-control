@@ -1201,7 +1201,8 @@ export component SidePanel inherits Rectangle {
                     Button {
                         compact: true;
                         kind: "primary";
-                        text: "Save";
+                        // It saves the deck, not only this key: the label says so
+                        text: "Save deck";
                         icon: Icons.check;
                         description: "Saves the whole deck and sends it to every phone";
                         shortcut: ["Ctrl", "S"];

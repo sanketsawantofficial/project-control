@@ -1,0 +1,91 @@
+package dev.projectcontrol.deck.watch
+
+import dev.projectcontrol.deck.model.Tone
+import dev.projectcontrol.deck.model.readDeck
+import dev.projectcontrol.deck.ui.Language
+import dev.projectcontrol.deck.ui.translate
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The watch deck (owner's pick, 16 Dec): what the phone sends the watch, and what the watch may press. */
+class WatchTest {
+    private fun json(text: String) = Json.parseToJsonElement(text).jsonObject
+
+    private val deck = readDeck(
+        json(
+            """
+            {"type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming"], "panic": true,
+             "pages": [{"id": "p1", "name": "Scenes", "keys": [
+               {"id": "k1", "label": "Gameplay", "icon": "gamepad", "kind": "scene", "scene": "Gameplay", "needsObs": true},
+               {"id": "k2", "label": "More", "icon": "folder", "kind": "group", "pages": [{"id": "p9", "name": "In", "keys": []}]},
+               {"id": "k3", "label": "End stream", "icon": "stop", "kind": "stream.stop", "hold": true, "needsObs": true},
+               {"id": "k4", "label": "Dropped", "icon": "chart", "kind": "number.dropped", "needsObs": true},
+               {"id": "k5", "label": "Music", "icon": "volume", "kind": "volume.slider", "source": "Music", "needsObs": true},
+               {"id": "k6", "label": "Save clip", "icon": "scissors", "kind": "replay.save", "needsObs": true},
+               {"id": "k7", "label": "BRB", "icon": "scene", "kind": "scene", "scene": "BRB", "needsObs": true},
+               {"id": "k8", "label": "Chatting", "icon": "scene", "kind": "scene", "scene": "Chatting", "needsObs": true},
+               {"id": "k9", "label": "Ending", "icon": "scene", "kind": "scene", "scene": "Ending", "needsObs": true},
+               {"id": "k10", "label": "Starting", "icon": "scene", "kind": "scene", "scene": "Starting", "needsObs": true},
+               {"id": "k11", "label": "Seventh", "icon": "scene", "kind": "scene", "scene": "Seventh", "needsObs": true}
+             ]}], "bar": []}
+            """,
+        ),
+    )!!
+
+    private val state = json(
+        """{"type": "state", "obs": "connected", "live": true, "scene": "Gameplay", "mic": "muted", "micName": "Mic/Aux",
+            "scenes": ["Gameplay", "BRB", "Chatting", "Ending", "Starting", "Seventh"]}""",
+    )
+
+    @Test
+    fun theWatchGetsAFewPlainKeysNeverFoldersSlidersNumbersOrHeldOnes() {
+        assertEquals(listOf("k1", "k6", "k7", "k8", "k9", "k10"), watchKeys(deck).map { it.id })
+        assertNull(watchKey(deck, "k3"), "ending the stream stays on the phone")
+        assertNull(watchKey(deck, "k11"), "only the keys the watch shows")
+        assertNull(watchKey(null, "k1"))
+        assertEquals("Gameplay", watchKey(deck, "k1")?.label)
+    }
+
+    @Test
+    fun whatThePhoneSendsTheWatchReadsBack() {
+        val sent = watchDeck(true, deck, state, mapOf("stream_dropped" to "Dropping frames"), "Saved")
+        val read = readWatchDeck(sent.toString().encodeToByteArray())
+        assertTrue(read.connected)
+        assertTrue(read.live)
+        assertEquals(true, read.micMuted)
+        assertTrue(read.hasPanic)
+        assertEquals(6, read.keys.size)
+        assertEquals(Tone.Live, read.keys.first().tone, "Gameplay is on air")
+        assertEquals("Saved", read.note)
+        assertEquals("Dropping frames", read.warning)
+        assertEquals("On air", watchStatus(read))
+    }
+
+    @Test
+    fun withoutThePcTheWatchShowsNoKeys() {
+        val read = readWatchDeck(watchDeck(false, deck, state, emptyMap(), null).toString().encodeToByteArray())
+        assertFalse(read.connected)
+        assertTrue(read.keys.isEmpty())
+        assertEquals("Open the app on your phone", watchStatus(read))
+    }
+
+    @Test
+    fun theWatchSpeaksThePhonesLanguage() {
+        val sent = watchDeck(false, deck, state, emptyMap(), null, Language.Hindi)
+        val read = readWatchDeck(sent.toString().encodeToByteArray())
+        assertEquals(Language.Hindi, read.language)
+        assertEquals("अपने फ़ोन पर ऐप खोलें", translate(watchStatus(read), read.language))
+        assertEquals("पैनिक के लिए दबाए रखें", translate("Hold for Panic", Language.Hindi))
+    }
+
+    @Test
+    fun anythingElseReadsAsWaiting() {
+        assertEquals(WatchDeck.Waiting, readWatchDeck("not json".encodeToByteArray()))
+        assertEquals(WatchDeck.Waiting, readWatchDeck(ByteArray(0)))
+    }
+}

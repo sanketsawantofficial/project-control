@@ -278,7 +278,8 @@ impl Watcher {
                 When::KeyOnly => None,
             };
             let Some(why) = why else { continue };
-            let held = seen.live && routine.waits_while_live;
+            // A routine for going live runs as you go live, whatever the wait says
+            let held = seen.live && routine.waits_while_live && routine.when != When::GoLive;
             if held {
                 if self.waiting.iter().any(|w| w.id == routine.id) {
                     continue; // already waiting: it runs once when the stream ends

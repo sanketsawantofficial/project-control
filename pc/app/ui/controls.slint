@@ -192,6 +192,8 @@ export component Select inherits Rectangle {
     in-out property <int> current-index: -1;
     // Shown, dimmed, while nothing is picked
     in property <string> placeholder;
+    // What Narrator says it is, when the row's own words aren't on the field: the row's label
+    in property <string> label;
     in property <bool> enabled: true;
     callback selected(string);
     property <bool> keyboard;
@@ -205,7 +207,7 @@ export component Select inherits Rectangle {
     height: 40px;
     accessible-role: combobox;
     // A screen reader says what the list is for, as the dimmed words do on screen
-    accessible-label: root.placeholder;
+    accessible-label: root.label != "" ? root.label : root.placeholder;
     accessible-value: root.current-value;
     accessible-enabled: root.enabled;
     accessible-action-default => { list.show(); }
@@ -425,9 +427,10 @@ export component Segmented inherits Rectangle {
             property <bool> on: index == root.picked;
             width: seg-text.preferred-width + 28px;
             border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
-            background: self.on || seg-touch.pressed ? Theme.surface-3 : seg-touch.has-hover ? Theme.hover : transparent;
+            // The one picked is outlined in the accent, so it stands out at 3:1 (WCAG 1.4.11)
+            background: self.on ? Theme.accent-soft : seg-touch.pressed ? Theme.surface-3 : seg-touch.has-hover ? Theme.hover : transparent;
             border-width: self.on ? 1px : 0px;
-            border-color: Theme.line-2;
+            border-color: Theme.accent;
             accessible-role: tab;
             accessible-label: choice;
             accessible-item-selected: self.on;

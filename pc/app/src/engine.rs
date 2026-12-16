@@ -631,6 +631,15 @@ impl Engine {
         });
     }
 
+    pub fn listen_to_sound(&self, id: &str) {
+        let engine = self.clone();
+        let id = id.to_string();
+        self.inner.runtime.spawn(async move {
+            let outcome = engine.inner.hub.listen_to_sound(&id).await;
+            engine.tell(outcome.ok, outcome.text);
+        });
+    }
+
     pub fn stop_sound(&self) {
         let engine = self.clone();
         self.inner.runtime.spawn(async move {
@@ -995,6 +1004,15 @@ impl Engine {
     pub fn try_key(&self, key: &str) {
         let deck = self.inner.hub.deck_message()["id"].clone();
         self.send(json!({"type": "press", "deck": deck, "key": key, "try": true}));
+    }
+
+    /// Try a key that isn't saved yet: its steps as they are in the key panel.
+    pub fn try_unsaved(&self, key: deck_core::deck::Key) {
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let outcome = engine.inner.hub.try_unsaved(&key).await;
+            engine.tell(outcome.ok, outcome.text);
+        });
     }
 
     /// The day number for favourites' counts (days since 1970, by the PC's clock).
@@ -1406,7 +1424,12 @@ impl Engine {
                 let kind = message["kind"].as_str().unwrap_or_default().to_string();
                 let text = message["text"].as_str().unwrap_or_default().to_string();
                 let tone = if kind == "talking" { "live" } else { "warn" };
-                self.log(format!("Mic Guard: {text}"), "", tone);
+                let who = if deck_core::health::is_stream(&kind) {
+                    "Stream"
+                } else {
+                    "Mic Guard"
+                };
+                self.log(format!("{who}: {text}"), "", tone);
                 if !self.inner.view.borrow().alerts.contains_key(&kind) {
                     self.in_report(|report| report.warnings += 1);
                 }
@@ -2729,6 +2752,8 @@ impl Engine {
         let mut stop = self.inner.stop.subscribe();
         let mut last: Option<(u64, Instant)> = None;
         let mut off_air: u32 = 0;
+        // The stream's health judges time from here (owner's pick, 16 Dec)
+        let began = Instant::now();
         loop {
             tokio::select! {
                 _ = tokio::time::sleep(self.inner.stats_every) => {}
@@ -2746,6 +2771,9 @@ impl Engine {
                     if self.inner.view.borrow().check != check {
                         self.change_view(|view| view.check = check);
                     }
+                }
+                if off_air == 0 {
+                    self.inner.hub.stream_ended();
                 }
                 off_air = off_air.wrapping_add(1);
                 last = None;
@@ -2767,6 +2795,14 @@ impl Engine {
             let skipped = status["outputSkippedFrames"].as_f64().unwrap_or(0.0);
             let total = status["outputTotalFrames"].as_f64().unwrap_or(0.0);
             let now = Instant::now();
+            // Dropped frames, a falling speed, nothing sent, reconnecting: the phones warn
+            self.inner.hub.stream_status(deck_core::health::Sample {
+                at: now.duration_since(began).as_secs_f64(),
+                bytes,
+                skipped: skipped as u64,
+                total: total as u64,
+                reconnecting: status["outputReconnecting"].as_bool().unwrap_or(false),
+            });
             let kbps = match last {
                 Some((before, then)) if bytes >= before => {
                     let seconds = now.duration_since(then).as_secs_f64().max(0.001);

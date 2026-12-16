@@ -32,6 +32,16 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
       <a href="#how">How it works</a>
       <a href="docs/privacy.html">Privacy</a>
       <a class="keep" href="docs/index.html">Docs</a>
+      <!-- On a phone the links above fold into this menu: no script needed -->
+      <details class="top-menu">
+        <summary>Menu</summary>
+        <div class="top-menu-list">
+          <a href="#features">Features</a>
+          <a href="#modules">Modules</a>
+          <a href="#how">How it works</a>
+          <a href="docs/privacy.html">Privacy</a>
+        </div>
+      </details>
       <a class="top-cta" href="#download">Download</a>
     </div>
   </div>
@@ -43,14 +53,10 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
   <svg class="festive festive-lights" aria-hidden="true" width="100%" height="24"><defs><pattern id="lights" width="44" height="24" patternUnits="userSpaceOnUse"><path class="wire" d="M0 2Q22 18 44 2"/><circle class="bulb" cx="22" cy="13" r="3"/></pattern><pattern id="lights-2" width="132" height="24" patternUnits="userSpaceOnUse"><circle class="bulb-glow gold" cx="22" cy="13" r="6"/><circle class="bulb-glow white" cx="66" cy="13" r="6"/><circle class="bulb-glow pine" cx="110" cy="13" r="6"/><circle class="gold" cx="22" cy="13" r="3"/><circle class="white" cx="66" cy="13" r="3"/><circle class="pine" cx="110" cy="13" r="3"/></pattern></defs><rect width="100%" height="24" fill="url(#lights)"/><rect class="twinkle" width="100%" height="24" fill="url(#lights-2)"/></svg>
   <div class="wrap hero-center">
     <div class="hero-copy">
+      <div class="hero-main">
       <p class="pill"><span class="dot" aria-hidden="true"></span>Free during the beta · Windows and Android · No account</p>
       <h1>Phone as laptop <span class="accent">control deck</span>.</h1>
-      <p class="lead">{build.name} turns a spare Android phone into a control deck for your laptop. Tap keys on the phone to run things on the laptop: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games. A safety net (Panic, Mic Guard, the pre-stream check) catches mistakes before anyone sees them.</p>
-      <ul class="counts" aria-label="What it has">
-        <li><b class="roll" data-to={counts.modules}>{counts.modules}</b><span>modules</span></li>
-        <li><b class="roll" data-to={atLeast(counts.actions)} data-plus>{atLeast(counts.actions)}+</b><span>key actions</span></li>
-        <li><b class="roll" data-to={atLeast(counts.templates)} data-plus>{atLeast(counts.templates)}+</b><span>ready decks</span></li>
-      </ul>
+      <p class="lead">{build.name} turns a spare Android phone into a control deck for your laptop: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games, one tap each.</p>
 
       <div class="downloads">
         <a class="dl primary" id="dl-windows" href={build.files.setup.url} download>
@@ -62,6 +68,38 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           <span class="dl-text"><b>Android app</b><small>Android 6 or newer · {size(build.files.apk)}</small></span>
         </a>
       </div>
+      </div>
+    </div>
+
+    <!-- The laptop with the phone on its side over its lower right corner, the encrypted
+         link between them and deck keys popping out around them (design 7, owner, 15 Dec) -->
+    <div class="devices depth">
+      <div class="window" data-depth="0.04">
+        <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+        <img src="img/pc/home-live.jpg" alt="The Windows app's Home page while live: the check, the stream's figures from OBS and Mic Guard" width="1280" height="800">
+      </div>
+      <div class="laptop-base" aria-hidden="true" data-depth="0.04"></div>
+      <div class="hero-phone">
+        <div class="device sideways" data-depth="-0.04">
+          <div class="device-screen">
+            <img src="img/deck-side.jpg" alt="The phone app on its side: the deck in three rows, the mic and Panic beside it" width="1480" height="720">
+          </div>
+        </div>
+      </div>
+      <div class="link-line" aria-hidden="true">
+        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><path class="glow-path" d="M803 424Q712 227 470 227"/><path class="dash-path" d="M803 424Q712 227 470 227"/></svg>
+        <i class="end phone-end"></i><i class="end laptop-end"></i>
+      </div>
+      <p class="link-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Encrypted link</p>
+      <div class="pop-keys" aria-hidden="true">
+        <span class="pop-key k-game on" data-depth="-0.1"><span class="pop-face"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v4M6 13h4M15.5 12.5h.01M18 14.5h.01"/></svg><b>Gameplay</b></span></span>
+        <span class="pop-key k-mic" data-depth="-0.06"><span class="pop-face"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b></span></span>
+        <span class="pop-key k-panic red" data-depth="-0.12"><span class="pop-face"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7a14 14 0 0 1-3 4M6.6 6.6C4.4 8 2.8 10 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 4.4-1.1"/></svg><b>Panic</b></span></span>
+        <span class="pop-key k-clip" data-depth="-0.07"><span class="pop-face"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5L20 19M8.5 15.5L20 5"/></svg><b>Clip that</b></span></span>
+      </div>
+    </div>
+
+    <div class="hero-after">
       <p class="smartscreen">Windows may say it protected your PC: this free early build isn't signed yet. Choose <b>More info</b>, then <b>Run anyway</b>.</p>
       {build.files.setup.sha256 && (
         <details class="sums">
@@ -75,18 +113,11 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
       )}
       <p class="build" id="build" data-stamp={build.published}><span class="live-dot" aria-hidden="true"></span><span>{buildLine}</span>{build.beta && <span class="beta-tag">Beta</span>}<span id="ago"></span> · <a href="#new">What's new</a></p>
       {build.stableUrl && <p class="note-line">This is a test version. The last stable one is <a href={build.stableUrl}>version {build.stable}</a>.</p>}
-    </div>
-
-    <div class="devices depth">
-      <div class="window" data-depth="0.06">
-        <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span></div>
-        <img src="img/pc/home-live.jpg" alt="The Windows app's Home page while live: the check, the stream's figures from OBS and Mic Guard" width="1280" height="800">
-      </div>
-      <div class="device floating sideways" data-depth="-0.12">
-        <div class="device-screen">
-          <img src="img/deck-side.jpg" alt="The phone app on its side: the deck in three rows, the mic and Panic beside it" width="1480" height="720">
-        </div>
-      </div>
+      <ul class="counts" aria-label="What it has">
+        <li><b class="roll" data-to={counts.modules}>{counts.modules}</b><span>modules</span></li>
+        <li><b class="roll" data-to={atLeast(counts.actions)} data-plus>{atLeast(counts.actions)}+</b><span>key actions</span></li>
+        <li><b class="roll" data-to={atLeast(counts.templates)} data-plus>{atLeast(counts.templates)}+</b><span>ready decks</span></li>
+      </ul>
     </div>
   </div>
 
@@ -180,9 +211,9 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           </svg>
         </div>
         <span class="how-num">2</span>
-        <h3>Scan the QR code</h3>
-        <p>With your phone's camera. The deck opens in the browser: nothing to install.</p>
-        <span class="how-tag">Any Android phone</span>
+        <h3>Pair your phone</h3>
+        <p>Open the Android app and scan the QR code on the laptop. No app? The same code opens the deck in any phone's browser.</p>
+        <span class="how-tag">Android 6 or newer, or any browser</span>
       </li>
       <li class="how-step">
         <div class="how-art">
@@ -204,7 +235,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         </div>
         <span class="how-num">3</span>
         <h3>Tap a key</h3>
-        <p>The laptop does it in OBS, and the key lights up only once OBS confirms.</p>
+        <p>The laptop runs it, and a key for OBS lights up only once OBS confirms.</p>
         <span class="how-tag">Confirmed, never guessed</span>
       </li>
     </ol>
@@ -538,10 +569,16 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         <h2>Ready when you are.</h2>
         <p class="muted">Free. No account. Works on the phone you already have.</p>
       </div>
-      <a class="dl primary" href={build.files.setup.url} download>
-        <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L12 15 M7 10L10.59 13.59Q12 15 13.41 13.59L17 10 M5 20L19 20"/></svg>
-        <span class="dl-text"><b>Download for Windows</b><small>Free · {size(build.files.setup)}</small></span>
-      </a>
+      <div class="downloads">
+        <a class="dl primary" href={build.files.setup.url} download>
+          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L12 15 M7 10L10.59 13.59Q12 15 13.41 13.59L17 10 M5 20L19 20"/></svg>
+          <span class="dl-text"><b>Download for Windows</b><small>Free · {size(build.files.setup)}</small></span>
+        </a>
+        <a class="dl" href={build.files.apk.url} download>
+          <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18L13 18"/></svg>
+          <span class="dl-text"><b>Android app</b><small>Free · {size(build.files.apk)}</small></span>
+        </a>
+      </div>
     </div>
   </section>
 </main>
@@ -555,7 +592,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
     </div>
     <nav class="foot-col" aria-label="Get it"><b>Get it</b><a href="#download">Download</a><a href="guide.html">Install guide</a><a href="#new">What's new</a></nav>
     <nav class="foot-col" aria-label="Learn"><b>Learn</b><a href="docs/index.html">Docs</a><a href="docs/live-chat.html">Live chat</a><a href="docs/work.html">Use it for work</a></nav>
-    <nav class="foot-col" aria-label="Help"><b>Help</b><a href="#help">Common questions</a><a href="docs/check-connection.html">When something doesn't work</a><a href="docs/privacy.html">Privacy</a></nav>
+    <nav class="foot-col" aria-label="Help"><b>Help</b><a href="#help">Common questions</a><a href="docs/check-connection.html">When something doesn't work</a><a href="docs/privacy.html">What stays on your devices</a></nav>
     <nav class="foot-col" aria-label="Legal"><b>Legal</b><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a><a href="licenses.html">Open-source licences</a></nav>
   </div>
   <div class="wrap foot foot-small">

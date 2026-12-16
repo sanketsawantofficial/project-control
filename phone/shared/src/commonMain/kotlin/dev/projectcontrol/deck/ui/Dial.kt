@@ -19,11 +19,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 enum class DialStep(val words: String, val step: Int) { Fine("Fine", 1), Normal("Normal", 5), Fast("Fast", 10) }
 
@@ -33,6 +38,10 @@ const val DIAL_DP_PER_STEP = 14f
 /** The level a drag reaches: whole steps from where it started, 0 to 100. */
 fun dialValue(start: Int, dragDp: Float, step: Int): Int =
     (start + (dragDp / DIAL_DP_PER_STEP).toInt() * step).coerceIn(0, 100)
+
+/** The level a screen reader asks for, on a whole step, 0 to 100. */
+fun dialStep(wanted: Float, step: Int): Int =
+    ((wanted / step).roundToInt() * step).coerceIn(0, 100)
 
 /** A strip to drag along. `onTick` on every step; `onSet` with the level when let go. */
 @Composable
@@ -45,7 +54,13 @@ fun Dial(value: Int, step: Int, label: String, onTick: () -> Unit, onSet: (Int) 
             .fillMaxWidth()
             .height(44.dp)
             .background(Midnight.surface2, RoundedCornerShape(22.dp))
-            .semantics { contentDescription = label }
+            // TalkBack can't drag: it hears the level and sets it a step at a time (plan 8.29)
+            .semantics {
+                contentDescription = label
+                stateDescription = "$value%"
+                progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), 0f..100f, steps = (100 / step - 1).coerceAtLeast(0))
+                setProgress { wanted -> dialStep(wanted, step).let { if (it != value) onSet(it) }; true }
+            }
             .pointerInput(value, step) {
                 detectHorizontalDragGestures(
                     onDragStart = { dragged = 0f; target = value },

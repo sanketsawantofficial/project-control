@@ -142,7 +142,7 @@ fun PlanPage(
                     style = TextStyle(fontFamily = AppFonts.sans, color = if (left > 0) Midnight.text else Midnight.liveText, fontSize = Type.display, fontWeight = FontWeight.Bold),
                 )
                 plan.getOrNull(run.index + 1)?.let { following ->
-                    BasicText(t("Next") + ": " + following.name + (following.scene?.let { " → $it" } ?: ""), style = TextRole.muted)
+                    BasicText(t("Next") + ": " + following.name + (following.scene?.let { ". " + t("Next puts {scene} on air").replace("{scene}", it) } ?: ""), style = TextRole.muted)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {

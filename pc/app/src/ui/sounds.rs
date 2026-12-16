@@ -63,6 +63,8 @@ pub(super) fn connect_sounds(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_sound_play(move |id| doing.play_sound(&id));
     let doing = engine.clone();
+    window.on_sound_listen(move |id| doing.listen_to_sound(&id));
+    let doing = engine.clone();
     window.on_sound_stop(move || doing.stop_sound());
     let doing = engine.clone();
     window.on_sound_volume(move |id, step| doing.change_sound_volume(&id, step as i64));

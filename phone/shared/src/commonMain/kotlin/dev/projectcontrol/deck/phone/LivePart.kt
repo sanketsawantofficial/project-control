@@ -55,6 +55,8 @@ class LivePart(
     var countdown: Int by mutableStateOf(keep.countdown)
         private set
     private val tick = Task { countDown() }
+    /** OBS still hasn't said it's on air: say so, never a spinner forever. */
+    private val slow = Task { if (goLive == GoLive.Starting) goLive = GoLive.Slow }
 
     fun chooseCountdown(seconds: Int) {
         countdown = seconds
@@ -85,16 +87,18 @@ class LivePart(
 
     private fun startStream() {
         goLive = GoLive.Starting
+        pace.later(START_WAIT_MS, slow)
         val sent = outbox.send(ToPc.GoLive(vertical())) { ack ->
             // OBS said no: back to the check, with the reason as a toast
             val failed = (ack["ok"] as? JsonPrimitive)?.contentOrNull == "false"
-            if (failed && goLive == GoLive.Starting) goLive = GoLive.Checking
+            if (failed && (goLive == GoLive.Starting || goLive == GoLive.Slow)) goLive = GoLive.Checking
         }
         if (!sent) goLive = GoLive.Checking
     }
 
     fun closeCheck() {
         pace.cancel(tick)
+        pace.cancel(slow)
         checkOpen = false
         check = emptyList()
         passed = emptyList()
@@ -111,7 +115,7 @@ class LivePart(
 
     /** On air only once OBS says the stream started: the check closes by itself. */
     fun heardState(state: JsonObject) {
-        if (goLive == GoLive.Starting && onAir(state, vertical())) closeCheck()
+        if ((goLive == GoLive.Starting || goLive == GoLive.Slow) && onAir(state, vertical())) closeCheck()
     }
 
     /** Panic's sheet: open from the tap; `panicItems` is null until the PC answers. */
@@ -182,3 +186,6 @@ class LivePart(
         closePanic()
     }
 }
+
+/** How long Going live waits for OBS before saying it's taking long. */
+const val START_WAIT_MS = 20_000L

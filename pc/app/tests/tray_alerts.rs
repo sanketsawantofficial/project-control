@@ -100,3 +100,20 @@ fn a_clip_saved_while_live_pops_up_once_with_its_file() {
     off_air.recaps[0].clip(1_060, "a.mkv");
     assert_eq!(new_clip(&before, &off_air), None, "only while live");
 }
+
+#[test]
+fn the_stream_s_health_pops_up_under_its_own_title() {
+    let before = Seen::of(&view(true, true, true));
+    let mut now = view(true, true, true);
+    now.alerts = BTreeMap::from([(
+        deck_core::health::DROPPED.to_string(),
+        "Dropping frames: 4.0% in the last 10 seconds.".to_string(),
+    )]);
+    assert_eq!(
+        news(&before, &now),
+        [(
+            "Stream health".to_string(),
+            "Dropping frames: 4.0% in the last 10 seconds.".to_string()
+        )]
+    );
+}

@@ -723,6 +723,21 @@ async fn undo_puts_back_exactly_what_was_on() {
 }
 
 #[tokio::test]
+async fn a_second_panic_keeps_the_first_ones_undo() {
+    let r = rig().await;
+    r.fake.set_scene("Gameplay");
+    r.runner.panic(&panic_steps()).await;
+    assert_eq!(r.fake.world().current_scene, "BRB");
+    // Pressed again while still hidden
+    r.runner.panic(&panic_steps()).await;
+    assert_eq!(r.runner.undo().await, done("Back as it was"));
+    let world = r.fake.world();
+    assert_eq!(world.current_scene, "Gameplay");
+    assert!(!world.muted[MIC]);
+    assert!(world.visible("Gameplay", "Webcam"));
+}
+
+#[tokio::test]
 async fn undo_leaves_hidden_what_was_already_hidden() {
     let r = rig().await;
     r.fake.set_item_enabled("Starting soon", "Webcam", false);

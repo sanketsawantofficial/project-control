@@ -19,7 +19,7 @@
 //! | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview, Preview out on air |
 //! | Phone | `scene` (`scene`) | `ack` and `state`: the show plan's Next puts a scene OBS has on air |
 //! | Phone | `numbers` | `ack` with `numbers`: `liveFor`, `dropped`, `frames` and `kbps`, as OBS's stream status gives them, `cpu` from OBS's stats, and `clips` saved this stream; empty while off |
-//! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change |
+//! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change; `alert` kinds are Mic Guard's (`mic_guard`, `silent_mic`) and the stream's health (`stream_dropped`, `stream_speed`, `stream_reconnecting`) |
 //!
 //! A phone sees labels, icons and kinds only: what a key runs stays on the PC.
 
@@ -118,6 +118,9 @@ struct State {
     /// The values by name that phones last heard (plan 6.51 and 9.18): a copy of the
     /// runner's, which Set words and Add to a value steps change as they run.
     words: BTreeMap<String, String>,
+    /// The stream's health while live (owner's pick, 16 Dec): dropped frames, a falling
+    /// speed, nothing sent, reconnecting, from OBS's stream status.
+    health: crate::health::Health,
 }
 
 /// The Now playing key: the song on its face, play/pause when pressed (plan 6.49).
@@ -263,6 +266,7 @@ impl Hub {
             song: None,
             pc_volumes: BTreeMap::new(),
             words: BTreeMap::new(),
+            health: crate::health::Health::new(),
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
@@ -375,6 +379,17 @@ impl Hub {
 
     /// Play a board sound, for a phone or the PC's own Sounds page.
     pub async fn play_sound(&self, id: &str) -> Outcome {
+        self.play_sound_as(id, false).await
+    }
+
+    /// Hear a sound before using it: into OBS for the streamer's headphones only, as in
+    /// the phone's test mode, so viewers never hear a preview (or on the PC when OBS is
+    /// closed, when nothing is going out).
+    pub async fn listen_to_sound(&self, id: &str) -> Outcome {
+        self.play_sound_as(id, true).await
+    }
+
+    async fn play_sound_as(&self, id: &str, preview: bool) -> Outcome {
         let found = self.with_sounds(|library| {
             library.get(id).map(|sound| {
                 (
@@ -449,7 +464,7 @@ impl Hub {
                 .and_then(|live| live.state().desktop.clone());
             (
                 state.settings.sounds_on_laptop,
-                state.sound_test,
+                state.sound_test || preview,
                 source,
                 play,
                 desktop,
@@ -654,6 +669,25 @@ impl Hub {
     /// Free space where OBS records, in MB, from OBS's stats (`availableDiskSpace`).
     pub fn set_disk_free(&self, megabytes: Option<f64>) {
         self.state().disk_free_mb = megabytes.filter(|mb| mb.is_finite() && *mb >= 0.0);
+    }
+
+    /// A look at OBS's stream status while live (every 2 s): the stream health
+    /// warnings it raises or clears go to every phone.
+    pub fn stream_status(&self, look: crate::health::Sample) {
+        let changes = self.state().health.feed(look);
+        self.health_news(changes);
+    }
+
+    /// Off air, or OBS gone: the stream's warnings go.
+    pub fn stream_ended(&self) {
+        let changes = self.state().health.stop();
+        self.health_news(changes);
+    }
+
+    fn health_news(&self, changes: Vec<Alert>) {
+        for alert in changes {
+            self.send(Outgoing::All(alert_message(&alert)));
+        }
     }
 
     /// The check before going live, every line passed or not (for the PC's Home).
@@ -956,6 +990,7 @@ impl Hub {
             state.obs_problem = problem.to_string();
         }
         self.inner.runner.set_vertical(None);
+        self.stream_ended();
         self.send_state();
     }
 
@@ -1140,6 +1175,13 @@ impl Hub {
             if state.windows.alert {
                 alerts.push(windows_alert(&state.windows.call));
             }
+            alerts.extend(
+                state
+                    .health
+                    .alerts()
+                    .iter()
+                    .map(|(kind, text)| json!({"type": "alert", "kind": kind, "text": text})),
+            );
             (
                 deck_message(&state),
                 state_message(&state, &self.inner.runner),
@@ -1564,6 +1606,31 @@ impl Hub {
             Ok(_) => Outcome::done(format!("{scene} in Preview")),
             Err(error) => Outcome::failed(error.to_string()),
         }
+    }
+
+    /// Try this key from the key panel before it's saved (plan 6.63): its steps run as
+    /// they are in the panel. Keys whose job lives in the saved deck (push to talk, a
+    /// routine, a counter, the show plan) are tried once saved; see [`can_try_unsaved`].
+    pub async fn try_unsaved(&self, key: &Key) -> Outcome {
+        if !can_try_unsaved(key) {
+            return Outcome::failed("Save first to try this key");
+        }
+        if let Some(module) = crate::modules::key_module_off(key, &self.settings()) {
+            return Outcome::failed(format!("Module off: turn on {} in Settings", module.name));
+        }
+        let steps = key.steps().to_vec();
+        let outcome = match steps.as_slice() {
+            [] => Outcome::failed("That key does nothing yet."),
+            [step] => self.inner.runner.run(step, false).await,
+            _ => {
+                self.inner
+                    .runner
+                    .run_steps(&key.label, &steps, |_, _, _| {})
+                    .await
+            }
+        };
+        self.send_state();
+        outcome
     }
 
     async fn press(&self, phone: &str, message: &Value, id: &Value) -> Outcome {
@@ -2979,4 +3046,24 @@ fn phone_look(settings: &Settings) -> Value {
         });
     }
     look
+}
+
+/// Whether a key can be tried from the key panel before Save: it has steps, isn't a
+/// folder, and none of its steps needs the saved deck (push to talk, a desk sign, a
+/// routine, a counter or clock, the show plan or a break).
+pub fn can_try_unsaved(key: &Key) -> bool {
+    !key.is_folder()
+        && !key.steps().is_empty()
+        && key.steps().iter().all(|step| {
+            !step.runs_routine()
+                && !crate::plan::CLOCK_KEYS.contains(&step.id.as_str())
+                && ![
+                    PUSH_TO_TALK,
+                    "sign.set",
+                    "number.clips",
+                    "plan.next",
+                    "break.timer",
+                ]
+                .contains(&step.id.as_str())
+        })
 }

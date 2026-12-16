@@ -36,6 +36,28 @@ fn it_holds_the_first_six_keys_that_run_something() {
 }
 
 #[test]
+fn it_leaves_out_keys_a_click_must_not_run() {
+    let end = Key::new("End stream", Action::new("stream.stop", &[]));
+    let talk = Key::new(
+        "Talk",
+        Action::new("mic.push_to_talk", &[("source", "Mic")]),
+    );
+    let settings = Settings {
+        profiles: vec![Profile::new(
+            "Streaming",
+            vec![Page::new("Main", vec![end, talk, key("Clip")])],
+        )],
+        ..Settings::default()
+    };
+    let view = View {
+        settings: Arc::new(settings),
+        ..View::default()
+    };
+    let labels: Vec<String> = keys(&view).into_iter().map(|k| k.label).collect();
+    assert_eq!(labels, ["Clip"]);
+}
+
+#[test]
 fn it_opens_where_it_was_left_if_that_screen_is_still_there() {
     let area = (0, 0, 1920, 1040);
     assert_eq!(place(Some((300, 200)), |_, _| true, area, 1.0), (300, 200));
@@ -88,4 +110,30 @@ fn clicks_go_through_the_gaps_between_its_keys() {
     assert!(!inside(keys[0].0 + 10.0, below));
     // Three keys: one row, as tall as the space
     assert_eq!(shape(3).len(), 4);
+}
+
+#[test]
+fn it_shows_the_page_picked_for_it_and_the_first_page_if_that_one_is_gone() {
+    let second = Page::new("Games", vec![key("Win"), key("Lose")]);
+    let picked = second.id.clone();
+    let mut settings = Settings {
+        profiles: vec![Profile::new(
+            "Streaming",
+            vec![Page::new("Main", vec![key("Clip")]), second],
+        )],
+        mini_page: picked,
+        ..Settings::default()
+    };
+    let labels = |settings: &Settings| -> Vec<String> {
+        let view = View {
+            settings: Arc::new(settings.clone()),
+            ..View::default()
+        };
+        keys(&view).into_iter().map(|k| k.label).collect()
+    };
+    assert_eq!(labels(&settings), ["Win", "Lose"]);
+    settings.mini_page = "gone".into();
+    assert_eq!(labels(&settings), ["Clip"]);
+    let back = deck_core::deck::parse(&settings.to_json()).unwrap().settings;
+    assert_eq!(back.mini_page, "gone");
 }

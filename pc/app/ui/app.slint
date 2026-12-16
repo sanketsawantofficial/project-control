@@ -623,6 +623,9 @@ component FirstRun inherits Rectangle {
     in property <SettingsModel> settings;
     in property <bool> pairing;
     in property <image> qr;
+    // The same pairing as a web address (plan 9.19), for an iPhone or a tablet
+    in property <image> browser-qr;
+    property <bool> by-browser;
     in property <[TemplateCard]> starting-decks;
     in property <string> deck-now;
     in property <string> try-title;
@@ -632,6 +635,8 @@ component FirstRun inherits Rectangle {
     // 0: what it's for (and OBS, for streaming), 1: your phone, 2: a starting deck, 3: try it
     in-out property <int> step;
     property <bool> finding;
+    // Find it for me was pressed: once it stops, say why it didn't connect
+    property <bool> tried-finding;
     property <bool> by-hand;
     property <bool> obs-ok: !root.settings.streaming || root.settings.obs-connected;
     property <bool> picked: root.settings.picked-any;
@@ -640,6 +645,7 @@ component FirstRun inherits Rectangle {
     callback use-obs(bool);
     callback toggle-use(string);
     callback look-for-obs();
+    callback set-password(string);
     callback set-safe-scene(string);
     callback show-pairing();
     callback hide-pairing();
@@ -853,7 +859,7 @@ component FirstRun inherits Rectangle {
                             ok: root.settings.uses-obs && root.settings.obs-connected;
                             waiting: root.finding;
                             title: !root.settings.uses-obs ? "No OBS for now" : root.settings.obs-connected ? "Connected to OBS Studio" : root.finding ? "Connecting…" : "OBS Studio isn't connected yet";
-                            text: !root.settings.uses-obs ? "The deck works for apps, sounds and shortcuts. Connect OBS any time in Settings." : root.settings.obs-connected ? root.settings.obs-words : root.finding ? "Asking OBS on this PC." : "Open OBS Studio on this PC, then press Find it for me.";
+                            text: !root.settings.uses-obs ? "The deck works for apps, sounds and shortcuts. Connect OBS any time in Settings." : root.settings.obs-connected ? root.settings.obs-words : root.finding ? "Asking OBS on this PC." : root.tried-finding && root.settings.obs-words != "" ? root.settings.obs-words + " Check that OBS is open, or type its password below." : "Open OBS Studio on this PC, then press Find it for me.";
                         }
                         HorizontalLayout {
                             spacing: Theme.space-2;
@@ -863,6 +869,7 @@ component FirstRun inherits Rectangle {
                                 text: root.settings.obs-connected ? "Connected" : root.finding ? "Connecting…" : "Find it for me";
                                 clicked => {
                                     root.finding = true;
+                                    root.tried-finding = true;
                                     root.look-for-obs();
                                 }
                             }
@@ -888,8 +895,33 @@ component FirstRun inherits Rectangle {
                                 wrap: word-wrap;
                             }
                             Caption {
-                                text: "We read OBS's own settings file on this PC to find the password. Nothing leaves your PC.";
+                                text: "We read OBS's own settings file on this PC to find the password. Nothing leaves your PC. If that fails, copy it from Show Connect Info in the same OBS window and type it here.";
                                 wrap: word-wrap;
+                            }
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                first-password := TextField {
+                                    width: 220px;
+                                    input-type: InputType.password;
+                                    placeholder-text: "OBS's password";
+                                    label: "OBS's password";
+                                    accepted(text) => {
+                                        root.finding = true;
+                                        root.set-password(text);
+                                        self.text = "";
+                                    }
+                                }
+                                Button {
+                                    compact: true;
+                                    text: "Use it";
+                                    enabled: !root.finding;
+                                    clicked => {
+                                        root.finding = true;
+                                        root.set-password(first-password.text);
+                                        first-password.text = "";
+                                    }
+                                }
+                                Rectangle { }
                             }
                         }
                         // Panic's scene, once OBS's list is here
@@ -900,6 +932,7 @@ component FirstRun inherits Rectangle {
                                 vertical-alignment: center;
                             }
                             Select {
+                                label: "Panic cuts to";
                                 horizontal-stretch: 1;
                                 model: root.settings.scenes;
                                 current-value: root.settings.safe-scene;
@@ -920,7 +953,7 @@ component FirstRun inherits Rectangle {
                             Image {
                                 width: 160px;
                                 height: 160px;
-                                source: root.qr;
+                                source: root.by-browser ? root.browser-qr : root.qr;
                                 image-rendering: pixelated;
                             }
                         }
@@ -935,8 +968,14 @@ component FirstRun inherits Rectangle {
                                 text: root.settings.phones > 0 ? "Add another any time under Phones." : "This code changes every few minutes.";
                             }
                             if root.settings.phones == 0: Label {
-                                text: "Open the phone app and tap Pair, then point the phone at this code. It joins over your own Wi-Fi. Don't show the code on stream.";
+                                text: root.by-browser
+                                    ? "On an iPhone, a tablet or another computer on this Wi-Fi, scan this code with the camera. The deck opens in its browser, with nothing to install. Don't show the code on stream."
+                                    : "Open the Android app and tap Pair, then point the phone at this code. It joins over your own Wi-Fi. Don't show the code on stream.";
                                 wrap: word-wrap;
+                            }
+                            if root.settings.phones == 0 && root.pairing: LinkButton {
+                                text: root.by-browser ? "Back to the Android app" : "iPhone or tablet? Use its browser";
+                                clicked => { root.by-browser = !root.by-browser; }
                             }
                         }
                     }
@@ -1007,10 +1046,13 @@ component FirstRun inherits Rectangle {
                             font-weight: 600;
                             color: Theme.text-3;
                         }
+                        // Only what isn't done yet: Mic Guard may be on already, and Sounds off
                         for next in [
-                            { label: "Turn on Mic Guard: talking while muted", page: "settings", go: "Open" },
-                            { label: "Add your first sound", page: "sounds", go: "Add" },
+                            { label: "Turn on Mic Guard: talking while muted", page: "settings", go: "Open", show: !root.settings.guard-on },
+                            { label: "Add your first sound", page: "sounds", go: "Add", show: root.settings.show-sounds },
                         ]: HorizontalLayout {
+                            visible: next.show;
+                            height: next.show ? self.preferred-height : 0px;
                             spacing: Theme.space-2;
                             Text {
                                 text: next.label;
@@ -1268,6 +1310,7 @@ export component AppWindow inherits Window {
     // Routines (module 76)
     in property <RoutinesModel> routines;
     in property <[string]> routine-steps;
+    callback routine-find-steps(string);
     callback routine-new();
     callback routine-starter(int);
     in property <[string]> routine-starters;
@@ -1300,6 +1343,7 @@ export component AppWindow inherits Window {
     callback after-choose(int);
     callback sound-add();
     callback sound-play(string);
+    callback sound-listen(string);
     callback sound-stop();
     callback sound-volume(string, int);
     callback sound-master(int);
@@ -1395,6 +1439,7 @@ export component AppWindow inherits Window {
     in property <int> shot-drag-to: -1;
     in property <bool> shot-new-deck;
     callback remove-key();
+    callback key-duplicate();
     callback undo-edit();
     callback add-page();
     callback rename-page(string);
@@ -1420,6 +1465,10 @@ export component AppWindow inherits Window {
     in property <[string]> page-starters;
     in-out property <bool> shot-bar-adding;
     callback key-unpin(int);
+    // A key on the phone's bar, opened in the key panel like any key (owner, 16 Dec)
+    callback key-open-pin(int);
+    callback key-move-pin(int, int);
+    callback key-pin-to-deck(int);
     callback key-folder-open();
     callback key-folder-close();
     callback try-key();
@@ -1459,6 +1508,7 @@ export component AppWindow inherits Window {
     callback set-mic-light(string);
     callback set-mini-deck(bool);
     callback set-mini-see-through(bool);
+    callback set-mini-page(string);
     callback set-suggestions(bool);
     callback forget-counts();
     callback set-test-report(bool);
@@ -1856,6 +1906,7 @@ export component AppWindow inherits Window {
                 vertical-stretch: 1;
                 model: root.routines;
                 library-words: root.routine-steps;
+                find-steps(words) => { root.routine-find-steps(words); }
                 new-routine => { root.routine-new(); }
                 starter(i) => { root.routine-starter(i); }
                 starters: root.routine-starters;
@@ -1960,6 +2011,7 @@ export component AppWindow inherits Window {
                 shot-new-deck: root.shot-new-deck;
                 shot-drag-to: root.shot-drag-to;
                 remove-key => { root.remove-key(); }
+                key-duplicate => { root.key-duplicate(); }
                 undo-edit => { root.undo-edit(); }
                 add-page => { root.add-page(); }
                 rename-page(name) => { root.rename-page(name); }
@@ -1986,6 +2038,9 @@ export component AppWindow inherits Window {
                 page-starters: root.page-starters;
                 bar-adding <=> root.shot-bar-adding;
                 unpin(index) => { root.key-unpin(index); }
+                open-pin(index) => { root.key-open-pin(index); }
+                move-pin(from, to) => { root.key-move-pin(from, to); }
+                pin-to-deck(index) => { root.key-pin-to-deck(index); }
                 open-folder => { root.key-folder-open(); }
                 close-folder => { root.key-folder-close(); }
                 try-key => { root.try-key(); }
@@ -2060,6 +2115,7 @@ export component AppWindow inherits Window {
                 set-mic-light(words) => { root.set-mic-light(words); }
                 set-mini-deck(on) => { root.set-mini-deck(on); }
                 set-mini-see-through(on) => { root.set-mini-see-through(on); }
+                set-mini-page(name) => { root.set-mini-page(name); }
                 set-suggestions(on) => { root.set-suggestions(on); }
                 forget-counts => { root.forget-counts(); }
                 set-test-report(on) => { root.set-test-report(on); }
@@ -2123,6 +2179,7 @@ export component AppWindow inherits Window {
                 model: root.sounds;
                 add => { root.sound-add(); }
                 play(id) => { root.sound-play(id); }
+                listen(id) => { root.sound-listen(id); }
                 stop => { root.sound-stop(); }
                 volume(id, step) => { root.sound-volume(id, step); }
                 master(step) => { root.sound-master(step); }
@@ -2244,6 +2301,7 @@ export component AppWindow inherits Window {
         settings: root.settings;
         pairing: root.pairing;
         qr: root.pair-qr;
+        browser-qr: root.pair-browser-qr;
         starting-decks: root.starting-decks;
         deck-now: root.starting-deck;
         try-title: root.try-title;
@@ -2253,6 +2311,7 @@ export component AppWindow inherits Window {
         use-obs(on) => { root.use-obs(on); }
         toggle-use(id) => { root.toggle-use(id); }
         look-for-obs => { root.look-for-obs(); }
+        set-password(text) => { root.set-password(text); }
         set-safe-scene(name) => { root.set-safe-scene(name); }
         show-pairing => { root.add-phone(); }
         hide-pairing => { root.close-pairing(); }

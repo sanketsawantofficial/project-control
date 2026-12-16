@@ -979,6 +979,9 @@ pub struct Settings {
     /// Settings › On top of your games › See-through: the mini deck lets the game show
     /// through it a little.
     pub mini_see_through: bool,
+    /// The page of the deck in use whose keys the mini deck shows, by id; empty for the
+    /// first page.
+    pub mini_page: String,
     /// Settings › Privacy › Suggest my favourites turned off: no presses are counted.
     pub suggestions_off: bool,
     /// Settings › Test report (plan 8.14): the apps time taps and Panic and this app's
@@ -1112,6 +1115,7 @@ impl Default for Settings {
             mini_deck: false,
             mini_deck_at: None,
             mini_see_through: false,
+            mini_page: String::new(),
             suggestions_off: false,
             test_report: false,
             routines: Vec::new(),
@@ -1213,6 +1217,9 @@ impl Settings {
         }
         if self.mini_see_through {
             data.insert("miniSeeThrough".into(), json!(true));
+        }
+        if !self.mini_page.is_empty() {
+            data.insert("miniPage".into(), json!(self.mini_page));
         }
         if self.suggestions_off {
             data.insert("suggestionsOff".into(), json!(true));
@@ -1696,6 +1703,11 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         },
         mini_deck: data.get("miniDeck") == Some(&json!(true)),
         mini_see_through: data.get("miniSeeThrough") == Some(&json!(true)),
+        mini_page: data
+            .get("miniPage")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string(),
         suggestions_off: data.get("suggestionsOff") == Some(&json!(true)),
         test_report: data.get("testReport") == Some(&json!(true)),
         mini_deck_at: data

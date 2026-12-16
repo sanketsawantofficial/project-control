@@ -66,9 +66,13 @@ const files = {
   'site/public/logo.svg': tile,
   'phone/androidApp/src/main/res/drawable-v26/ic_launcher_foreground.xml': vector(false),
   'phone/androidApp/src/main/res/drawable-v26/ic_launcher_mono.xml': vector(true),
+  // The watch deck's icon is the phone app's
+  'phone/wearApp/src/main/res/drawable-v26/ic_launcher_foreground.xml': vector(false),
+  'phone/wearApp/src/main/res/drawable-v26/ic_launcher_mono.xml': vector(true),
 };
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
   fs.mkdirSync(new URL('../phone/androidApp/src/main/res/drawable-v26/', import.meta.url), { recursive: true });
+  fs.mkdirSync(new URL('../phone/wearApp/src/main/res/drawable-v26/', import.meta.url), { recursive: true });
   for (const [path, text] of Object.entries(files)) fs.writeFileSync(new URL(`../${path}`, import.meta.url), text);
   console.log(`logo: wrote ${Object.keys(files).length} files`);
 }

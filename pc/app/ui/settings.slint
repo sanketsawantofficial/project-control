@@ -190,6 +190,9 @@ export struct SettingsModel {
     mic-light: string,
     mini-deck: bool,
     mini-see-through: bool,
+    // The pages of the deck in use, and the one the mini deck shows
+    mini-pages: [string],
+    mini-page: string,
     // Favourites: count presses on this PC to suggest them (on), and how many are counted
     suggestions: bool,
     counted: string,
@@ -870,6 +873,7 @@ export component PanicSettings inherits VerticalLayout {
             alignment: end;
             padding-right: Theme.space-2;
             Select {
+                label: "Safe scene";
                 y: (parent.height - self.height) / 2;
                 width: 170px;
                 model: root.model.scenes;
@@ -1068,6 +1072,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-mic-light(string);
     callback set-mini-deck(bool);
     callback set-mini-see-through(bool);
+    callback set-mini-page(string);
     callback set-suggestions(bool);
     callback forget-counts();
     callback set-test-report(bool);
@@ -1508,6 +1513,7 @@ export component SettingsScreen inherits Rectangle {
                     HorizontalLayout {
                         spacing: Theme.space-2;
                         panel-field := TextField {
+                            label: "Panel inside OBS address";
                             read-only: true;
                             text: root.model.panel;
                             width: 200px;
@@ -1742,6 +1748,7 @@ export component SettingsScreen inherits Rectangle {
                     info: "The mic Mic Guard listens to. Pick the one you talk into; it reads only how loud it is, never what you say.";
                     hint: "From OBS";
                     Select {
+                        label: "Mic to watch";
                         width: 240px;
                         model: root.model.sources;
                         current-value: root.model.guard-source;
@@ -1754,6 +1761,7 @@ export component SettingsScreen inherits Rectangle {
                     info: "How long you must talk into a muted mic before Mic Guard warns you. Shorter warns sooner; longer ignores a cough.";
                     hint: "Before it warns you";
                     Select {
+                        label: "Talking while muted for";
                         width: 160px;
                         model: root.model.talk-choices;
                         current-value: root.model.talk;
@@ -1766,6 +1774,7 @@ export component SettingsScreen inherits Rectangle {
                     info: "How long your mic can be silent while you're live before Mic Guard asks if it's working.";
                     hint: "Before it warns you";
                     Select {
+                        label: "Silent while live for";
                         width: 160px;
                         model: root.model.silent-choices;
                         current-value: root.model.silent;
@@ -1869,6 +1878,7 @@ export component SettingsScreen inherits Rectangle {
                     info: "Go live waits a few seconds, with Cancel, so you can get ready before the stream starts.";
                     hint: "Go live here counts down, with Cancel, before the stream starts";
                     Select {
+                        label: "Count down first";
                         width: 160px;
                         model: ["Off", "3 seconds", "5 seconds", "10 seconds"];
                         current-value: root.model.countdown;
@@ -1911,6 +1921,7 @@ export component SettingsScreen inherits Rectangle {
                             vertical-alignment: center;
                         }
                         Select {
+                            label: "Part " + (index + 1) + " scene";
                             width: 180px;
                             model: root.model.plan-scenes;
                             current-value: part.scene == "" ? root.model.plan-scenes[0] : part.scene;
@@ -1991,11 +2002,23 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Mini deck";
                     info: "A small deck that floats over your game, so you can press keys without leaving it. It never shows on stream.";
-                    hint: "Six keys of the deck in use, on top. Ctrl+Alt+K from any app. Drag its top to move it";
+                    hint: "Six keys of the page you pick below, on top. Ctrl+Alt+K from any app. Drag its top to move it";
                     Switch {
                         label: "Show the mini deck";
                         on: root.model.mini-deck;
                         toggled(on) => { root.set-mini-deck(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Its keys";
+                    hint: "The page of the deck in use whose first six keys it shows. Keys you hold, like End stream, stay on the phone";
+                    Select {
+                        label: "Page for the mini deck";
+                        width: 180px;
+                        model: root.model.mini-pages;
+                        current-value: root.model.mini-page;
+                        selected(value) => { root.set-mini-page(value); }
                     }
                 }
                 Line { }
@@ -2013,6 +2036,7 @@ export component SettingsScreen inherits Rectangle {
                     label: "Show the mic light";
                     hint: "A small light on top of everything: Muted in red when OBS says so. Clicks go through it";
                     Select {
+                        label: "Show the mic light";
                         width: 180px;
                         model: ["Off", "Always", "Only while muted"];
                         current-value: root.model.mic-light;
@@ -2024,6 +2048,7 @@ export component SettingsScreen inherits Rectangle {
                     label: "Corner";
                     hint: "Of your main screen, for the mic light. A game in exclusive full screen hides both: use borderless or windowed";
                     Select {
+                        label: "Corner";
                         width: 180px;
                         model: ["Top right", "Top left", "Bottom right", "Bottom left"];
                         current-value: root.model.mic-light-at;
@@ -2190,6 +2215,7 @@ export component SettingsScreen inherits Rectangle {
                     label: "Contrast";
                     hint: "High makes words brighter and lines clearer. Every level stays readable";
                     Select {
+                        label: "Contrast";
                         width: 160px;
                         model: ["Soft", "Normal", "High"];
                         current-value: root.model.contrast;
@@ -2201,6 +2227,7 @@ export component SettingsScreen inherits Rectangle {
                     label: "Keys";
                     hint: "Soft: a gentle fall of the key's colour. Solid: one flat tone. Outline: a thin line on the background";
                     Select {
+                        label: "Keys";
                         width: 160px;
                         model: ["Soft", "Solid", "Outline"];
                         current-value: root.model.key-style;
@@ -2284,6 +2311,7 @@ export component SettingsScreen inherits Rectangle {
                     label: "What happened list";
                     hint: "On the Home page. Kept in a file on this PC only";
                     Select {
+                        label: "What happened list";
                         width: 160px;
                         model: ["Until I quit", "1 day", "7 days"];
                         current-value: root.model.log-keep;
@@ -2584,6 +2612,7 @@ export component SettingsScreen inherits Rectangle {
                     info: "Keep running hides the window in the tray, where phones, Panic and Mic Guard keep working. Quit stops them all.";
                     hint: "Keep running: phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them.";
                     Select {
+                        label: "When you close the window";
                         width: 160px;
                         model: ["Ask me", "Keep running", "Quit"];
                         current-value: root.model.on-close;
@@ -2658,6 +2687,7 @@ export component SettingsScreen inherits Rectangle {
                     info: "Glow, shadows and movement. Light turns them off to save your PC's power for the game and OBS. Auto picks for your PC.";
                     hint: root.model.effects-note;
                     Select {
+                        label: "Effects";
                         width: 160px;
                         model: ["Auto", "Full", "Light"];
                         current-value: root.model.effects;

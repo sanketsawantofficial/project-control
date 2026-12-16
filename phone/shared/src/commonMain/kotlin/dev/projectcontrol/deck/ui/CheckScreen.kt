@@ -65,6 +65,9 @@ sealed interface GoLive {
 
     /** Asked OBS to start; waiting for OBS to say it has. */
     data object Starting : GoLive
+
+    /** Asked a while ago and OBS still hasn't said it's on air. */
+    data object Slow : GoLive
 }
 
 @Composable
@@ -85,6 +88,10 @@ fun CheckScreen(
         is GoLive.Counting -> return Counting(stage.left, onCancelCountdown)
         GoLive.Starting -> return Big(
             t("Going live…"), t("Waiting for OBS to say you're on air."),
+            Midnight.bg, Midnight.text, "Close", onClose,
+        )
+        GoLive.Slow -> return Big(
+            t("Still waiting for OBS"), t("OBS hasn't said you're on air yet. Look at OBS: the stream may still be connecting, or it may not have started."),
             Midnight.bg, Midnight.text, "Close", onClose,
         )
         GoLive.Checking -> Unit
@@ -164,7 +171,9 @@ fun CheckScreen(
                 }
             }
         }
-        Button(if (problems.isEmpty()) "Go live" else "Go live anyway", Midnight.live, Color.White, onGoLive)
+        // With something to fix, the fixes above lead: Go live anyway is there, but quiet
+        if (problems.isEmpty()) Button("Go live", Midnight.live, Color.White, onGoLive)
+        else Button("Go live anyway", Midnight.surface2, Midnight.live, onGoLive)
         Button("Not now", Midnight.surface2, Midnight.text, onClose)
     }
 }

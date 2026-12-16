@@ -1033,3 +1033,146 @@ fn an_empty_page_starts_with_a_ready_made_set() {
     assert!(editor.check().is_ok(), "every set loads");
     assert!(editor.fill_page(9).is_err());
 }
+
+#[test]
+fn a_pinned_key_opens_like_any_key() {
+    // Owner, 16 Dec: a key on the phone's bar gets the same options as the deck's keys.
+    // A link opens its key where it lives, even in a folder on another page
+    let mut editor = Editor::new(deck());
+    editor.add_page().unwrap();
+    editor.add_key("record.toggle").unwrap();
+    editor.make_folder().unwrap();
+    editor.open_folder().unwrap();
+    editor.add_key("replay.save").unwrap();
+    let inner = editor.selected().unwrap().id.clone();
+    editor.close_folder();
+    editor.open_page(0);
+    editor.link(&inner).unwrap();
+    editor.select_pin(0).unwrap();
+    assert_eq!(
+        editor.folder,
+        Some((1, 0)),
+        "the link didn't open its folder"
+    );
+    assert_eq!(editor.selected().unwrap().id, inner);
+    assert_eq!(editor.pin, None, "a link opens the key itself, not the pin");
+
+    // A key of the bar's own opens on the bar: its name changes there, not on a page
+    let mut editor = Editor::new(deck());
+    editor.bar_new("replay.save").unwrap();
+    editor.select_pin(0).unwrap();
+    assert_eq!(editor.pin, Some(0));
+    assert_eq!(editor.key, None);
+    editor.set_label("Clip it").unwrap();
+    editor.set_color("teal").unwrap();
+    assert_eq!(editor.bar()[0].label, "Clip it");
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Clip"]);
+    // On the bar a key does one thing and isn't a folder
+    assert!(editor.make_folder().is_err());
+    assert!(editor.set_action("stream.stop").is_err());
+    // Cancel puts back what it was when it opened
+    assert!(editor.revert_key());
+    assert_eq!(editor.bar()[0].label, "Save a clip");
+    // Remove in its panel takes it off the bar, and nothing else
+    editor.select_pin(0).unwrap();
+    editor.remove_key().unwrap();
+    assert!(editor.bar().is_empty());
+    assert_eq!(editor.pin, None);
+    assert_eq!(labels(&editor).len(), 3);
+}
+
+#[test]
+fn pins_move_along_the_bar_and_back_to_the_deck() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.pin().unwrap();
+    editor.bar_new("replay.save").unwrap();
+    editor.select_pin(1).unwrap();
+    editor.move_pin(1, 0).unwrap();
+    let names: Vec<String> = editor.bar().iter().map(|k| k.label.clone()).collect();
+    assert_eq!(names, ["Save a clip", "Gameplay"]);
+    assert_eq!(editor.pin, Some(0), "the open key moved with its pin");
+    // Dragged up off the bar: the bar's own key goes onto the page, keeping what it does
+    editor.pin_to_deck(0).unwrap();
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Clip", "Save a clip"]);
+    assert_eq!(editor.selected().unwrap().label, "Save a clip");
+    // A link's key is on the deck already: it just comes off the bar
+    editor.pin_to_deck(0).unwrap();
+    assert!(editor.bar().is_empty());
+    assert_eq!(labels(&editor).len(), 4);
+    let saved = editor.check().unwrap();
+    assert!(saved.profiles[0].bar.is_empty());
+    assert!(!matches!(saved.profiles[0].bar.first(), Some(Pin::Key(_))));
+}
+
+#[test]
+fn a_key_made_a_folder_keeps_what_it_did_as_the_first_key_inside() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(1));
+    editor.make_folder().unwrap();
+    editor.open_folder().unwrap();
+    assert_eq!(labels(&editor), ["Mic"]);
+    assert_eq!(editor.page().keys[0].steps()[0].id, "mute.toggle");
+    assert!(editor.take_note().unwrap().contains("first key inside"));
+}
+
+#[test]
+fn a_key_is_duplicated_right_after_itself_and_the_copy_is_picked() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.duplicate_key().unwrap();
+    assert_eq!(labels(&editor), ["Gameplay", "Gameplay", "Mic", "Clip"]);
+    assert_eq!(editor.key, Some(1));
+    assert_ne!(editor.page().keys[0].id, editor.page().keys[1].id);
+    editor.select(None);
+    assert!(editor.duplicate_key().is_err());
+}
+
+#[test]
+fn picked_keys_move_into_a_folder_and_back_out() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(2));
+    editor.make_folder().unwrap();
+    editor.select(None);
+    // Gameplay and Mic go into the Clip folder
+    editor.pick(0, false);
+    editor.pick(1, true);
+    let choices = editor.move_choices();
+    assert_eq!(choices, ["Main", "Into Clip"]);
+    editor.move_picked_choice(1).unwrap();
+    assert_eq!(labels(&editor), ["Clip"]);
+    editor.select(Some(0));
+    editor.open_folder().unwrap();
+    assert_eq!(labels(&editor), ["Clip", "Gameplay", "Mic"]);
+    // Mic comes back out
+    editor.pick(2, false);
+    assert_eq!(editor.move_choices(), ["Page 1", "Out of the folder"]);
+    editor.move_picked_choice(1).unwrap();
+    assert_eq!(labels(&editor), ["Clip", "Gameplay"]);
+    editor.close_folder();
+    assert_eq!(labels(&editor), ["Clip", "Mic"]);
+}
+
+#[test]
+fn a_dragged_step_moves_past_others_and_the_rest_close_up() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(0));
+    editor.add_step("wait").unwrap();
+    editor.add_step("replay.save").unwrap();
+    let ids = |editor: &Editor| -> Vec<String> {
+        editor.selected().unwrap().steps().iter().map(|a| a.id.clone()).collect()
+    };
+    assert_eq!(ids(&editor), ["scene", "wait", "replay.save"]);
+    editor.select_step(0);
+    editor.move_step(2).unwrap();
+    assert_eq!(ids(&editor), ["wait", "replay.save", "scene"]);
+    assert_eq!(editor.step, 2);
+}
+
+#[test]
+fn keys_whose_scene_obs_no_longer_has_are_named() {
+    let editor = Editor::new(deck());
+    assert!(editor.lost_scene_keys(&[]).is_empty(), "OBS's scenes unknown: nothing said");
+    assert!(editor.lost_scene_keys(&["Gameplay".into()]).is_empty());
+    assert_eq!(editor.lost_scene_keys(&["Just Chatting".into()]), ["Gameplay"]);
+}

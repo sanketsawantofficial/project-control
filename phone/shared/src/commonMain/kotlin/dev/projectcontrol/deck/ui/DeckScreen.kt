@@ -164,7 +164,8 @@ fun DeckScreen(
     /** The PC said this note's tap worked, and it isn't Panic's or Undo's: it may wait
      *  while live. Failures, Panic, Undo and the phone's own cues always show. */
     toastHoldable: Boolean = false,
-    /** Mic Guard's warnings now, by kind ("mic_guard", "silent_mic"), in the PC's words. */
+    /** Warnings now, by kind, in the PC's words: Mic Guard's ("mic_guard", "silent_mic")
+     *  and the stream's health ("stream_dropped", "stream_speed", "stream_reconnecting"). */
     alerts: Map<String, String> = emptyMap(),
     onMeantIt: () -> Unit = {},
     /** Mic Guard's warning: unmute the mic it watches (done when OBS says so). */
@@ -392,7 +393,9 @@ fun DeckScreen(
     val beside = !side && hasSidePanel(wide)
     // On a tablet chat sits beside the keys, so it isn't a tab there
     val strip = pcTabs(deck, deck.pages, hasChat && !beside)
-    var panel by remember(hasChat) { mutableStateOf(if (hasChat) SidePanel.Chat else SidePanel.Work) }
+    // Live (owner's pick, 16 Dec): the stream's figures and health, while Streaming is on
+    val livePanel = "streaming" !in deck.modulesOff
+    var panel by remember(hasChat, livePanel) { mutableStateOf(firstPanel(hasChat, livePanel)) }
     val workBeside = beside && panel == SidePanel.Work
     // The dock's tools (plan 5.8): the pages the one row opens, one tap from the thumb
     val obsOpenNow = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
@@ -434,7 +437,7 @@ fun DeckScreen(
     val barPage = if (folder == null) strip.filterIsInstance<Tab.OfPage>().map { it.page }.getOrNull(pageIndex) else null
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
     // On its side the dock is a rail: on the left when the person chose Panic on the left
-    if (side && panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
+    if (side && panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, onSlot = onSlot, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
     Column(Modifier.weight(1f).fillMaxHeight()) {
         val open = folder
         // The strip: pages with Sounds and Chat among them (a folder: only its pages)
@@ -476,7 +479,8 @@ fun DeckScreen(
                     val chosen = when (tab.id) {
                         CHAT_TAB -> chatShown
                         SOUNDS_TAB -> showSounds && !chatShown
-                        else -> !chatShown && !showSounds && (tab as? Tab.OfPage)?.page == page
+                        // The Plan or Focus sheet open: that tool is chosen, not the page under it
+                        else -> !chatShown && !showSounds && !showPlan && !showFocus && (tab as? Tab.OfPage)?.page == page
                     }
                     TabChip(tab, chosen) {
                         showPlan = false
@@ -520,7 +524,8 @@ fun DeckScreen(
         }
         // Numbers are asked for only while a key showing one is on screen
         val focusHere = (showFocus || focusAsk) && !workBeside
-        val wantNumbers = !(showChat && !beside) && !previewOpen && !showPlan && !focusHere && wantsNumbers(page?.keys.orEmpty())
+        val wantNumbers = (beside && panel == SidePanel.Live && liveAny(state)) ||
+            (!(showChat && !beside) && !previewOpen && !showPlan && !focusHere && wantsNumbers(page?.keys.orEmpty()))
         androidx.compose.runtime.DisposableEffect(wantNumbers) {
             onWantNumbers(wantNumbers)
             onDispose { onWantNumbers(false) }
@@ -584,7 +589,12 @@ fun DeckScreen(
         // The page, with Mic Guard's warnings and Levels laid over its top (plan 5.20): they
         // never push the keys down, so a tap aimed at a key can't land on another, and the
         // bottom row never leaves the screen. The bar below is never covered
-        val covered = alerts.isNotEmpty() || showLevels
+        // The stream's warnings hidden here come back only once they clear and come again
+        var hiddenHealth by remember { mutableStateOf(emptySet<String>()) }
+        androidx.compose.runtime.LaunchedEffect(alerts.keys) { hiddenHealth = hiddenHealth intersect alerts.keys }
+        val healthShown = streamAlerts(alerts, hiddenHealth)
+        val guardShown = guardAlerts(alerts)
+        val covered = guardShown.isNotEmpty() || healthShown.isNotEmpty() || showLevels
         var coverBottom by remember { mutableStateOf(0f) }
         Box(Modifier.weight(1f).testTag("deck-area")) {
         CompositionLocalProvider(LocalCoverBottom provides if (covered) coverBottom else 0f) {
@@ -690,7 +700,8 @@ fun DeckScreen(
                 .semantics { isTraversalGroup = true; traversalIndex = -1f }
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
-            for ((kind, words) in alerts) {
+            for ((kind, words) in healthShown) HealthBanner(words) { hiddenHealth = hiddenHealth + kind }
+            for ((kind, words) in guardShown) {
                 AlertBanner(
                     words,
                     onMeantIt = if (kind == "mic_guard") onMeantIt else null,
@@ -728,15 +739,18 @@ fun DeckScreen(
         // Always just above the bar, after a page's own controls (Test mode on Sounds), so the
         // dots never move from page to page (plan 6.92)
         if (swipeable && !side) PageDots(swipeTabs.map { tabName(it) }, tabHere) { goToTab(it) }
-        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
+        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, onSlot = onSlot, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
     }
-    if (side && !panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
+    if (side && !panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, onSlot = onSlot, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
     if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, Shapes.l).padding(Space.x3)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+            if (livePanel) Chip("Live", panel == SidePanel.Live) { panel = SidePanel.Live }
             if (hasChat) Chip("Chat", panel == SidePanel.Chat) { panel = SidePanel.Chat }
             Chip("Work", panel == SidePanel.Work) { panel = SidePanel.Work }
         }
-        if (panel == SidePanel.Chat) {
+        if (panel == SidePanel.Live && livePanel) {
+            LivePanel(state, numbers, alerts)
+        } else if (panel == SidePanel.Chat) {
             ChatPage(
                 chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
                 onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(top = Space.x2), onChatMark,

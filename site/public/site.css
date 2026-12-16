@@ -119,7 +119,14 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
   transition: transform .15s ease-out, box-shadow .2s ease, border-color .2s ease;
 }
 .dl:hover, .dl:focus-visible { transform: translateY(-2px); border-color: var(--text-2); }
-.dl.primary { background: var(--brand-strong); border-color: transparent; color: var(--on-brand); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 14px 34px -12px rgba(247, 147, 30, .55); }
+/* The main Download (owner, 15 Dec): the brand gradient, a lit top edge and a shine
+   that sweeps across it every few seconds; still for reduced motion */
+.dl.primary, .on-android #dl-android { position: relative; overflow: hidden; isolation: isolate; background: var(--brand); border-color: transparent; color: var(--on-brand); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(120, 40, 0, .35), 0 0 0 1px rgba(255, 179, 71, .55), 0 16px 40px -10px rgba(247, 147, 30, .8); }
+.dl.primary::before, .on-android #dl-android::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 52%; background: linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, 0)); pointer-events: none; }
+.dl.primary::after, .on-android #dl-android::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, .6) 47%, transparent 62%); translate: -130% 0; animation: dl-shine 3.4s ease-in-out 1s infinite; pointer-events: none; }
+@keyframes dl-shine { 55%, 100% { translate: 130% 0; } }
+.on-android #dl-windows::before, .on-android #dl-windows::after { content: none; }
+@media (prefers-reduced-motion: reduce) { .dl.primary::after, .on-android #dl-android::after { animation: none; content: none; } }
 .dl.primary small { color: rgba(23, 17, 10, .78); }
 .dl-icon { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .dl-text { display: flex; flex-direction: column; line-height: 1.3; }
@@ -134,7 +141,7 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
 .sums code { overflow-wrap: anywhere; font-size: 12.5px; }
 .build { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: var(--space-4) 0 0; font-size: 14px; color: var(--text-2); }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px var(--ok-soft); }
-.on-android #dl-android { order: -1; background: var(--brand-strong); border-color: transparent; color: var(--on-brand); }
+.on-android #dl-android { order: -1; }
 .on-android #dl-windows { background: var(--surface-1); border-color: var(--line-strong); color: var(--text); box-shadow: none; }
 .devices { position: relative; padding: 0 0 48px; }
 .window { border-radius: var(--radius-m); overflow: hidden; background: var(--surface-1); border: 1px solid var(--line-strong); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .9); }
@@ -177,17 +184,6 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
 .device.small { width: 220px; padding: 8px; border-radius: 40px; }
 .device.small .device-screen { border-radius: 32px; }
 .device.center { margin: var(--space-4) auto; }
-.device.floating { position: absolute; right: -8px; bottom: 0; width: 176px; padding: 7px; border-radius: 34px; }
-.device.floating .device-screen { border-radius: 28px; }
-.device.floating .device-status { height: 22px; padding: 2px 16px 0; font-size: 9px; }
-.device.floating .device-status::after { top: 6px; width: 8px; height: 8px; margin-left: -4px; }
-.device.floating .device-icons { transform: scale(.75); transform-origin: right center; }
-.device.floating .device-home { height: 14px; }
-.device.floating .device-home::after { top: 5px; width: 60px; margin-left: -30px; height: 3px; }
-/* The hero's phone lying on its side (plan 3.7): the deck on it, landscape, in front of the laptop */
-.device.floating.sideways { width: 340px; right: -16px; bottom: -8px; padding: 7px; border-radius: 30px; }
-.device.sideways::before { top: -3px; right: 90px; width: 56px; height: 3px; border-radius: 3px 3px 0 0; }
-.device.floating.sideways .device-screen { border-radius: 24px; }
 
 /* ---------- Sections ---------- */
 main > section { padding-top: 112px; }
@@ -457,16 +453,22 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .foot-about { grid-column: 1 / -1; }
   main > section { padding-top: 80px; }
 }
+/* The phone's menu: the links that don't fit, folded away */
+.top-menu { display: none; position: relative; }
+.top-menu summary { list-style: none; cursor: pointer; color: var(--text-2); font-size: 15px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+.top-menu summary::-webkit-details-marker { display: none; }
+.top-menu summary::after { content: ""; width: 7px; height: 7px; margin-left: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.top-menu[open] summary { color: var(--text); }
+.top-menu-list { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 190px; display: flex; flex-direction: column; padding: 6px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface-2); box-shadow: 0 16px 40px rgba(0, 0, 0, .35); }
+.top-links .top-menu-list a { display: flex; padding: 0 12px; border-radius: 10px; color: var(--text); }
+.top-links .top-menu-list a:hover { background: var(--surface-3); }
 @media (max-width: 600px) {
-  .top-links a:not(.top-cta):not(.keep) { display: none; }
+  .top-links > a:not(.top-cta):not(.keep) { display: none; }
+  .top-menu { display: block; }
   .brand span { white-space: nowrap; }
   .top-links { gap: 14px; }
   .hero { padding-top: 40px; }
   .dl { width: 100%; }
-  .device.floating { width: 128px; right: 0; padding: 5px; border-radius: 26px; }
-  .device.floating .device-screen { border-radius: 21px; }
-  .device.floating.sideways { width: 200px; right: 0; bottom: -4px; padding: 5px; border-radius: 20px; }
-  .device.floating.sideways .device-screen { border-radius: 16px; }
   .device { width: 230px; }
   .gstep { grid-template-columns: 1fr; }
   .cta { padding: 28px 20px; }
@@ -536,16 +538,95 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .hero-center .downloads { justify-content: center; }
 .hero-center .build { justify-content: center; }
 .hero-center .smartscreen { max-width: 560px; }
-/* Devices first (owner, 12 Dec, said twice; plan 3.7): the laptop and phone on top, the
-   words and Download under them. The heading stays first in the page's order for screen
-   readers; only the picture moves up. */
-.hero-center .devices { order: -1; width: min(920px, 100%); margin: 8px 0 64px; }
-.hero-center .devices .window { transform: none; }
-.hero-center .device.floating { right: -24px; bottom: -8px; width: 200px; }
+/* Design 7 (owner, 15 Dec 2026): the badge, title, line and Download centred on top;
+   under them the laptop, the phone on its side over the laptop's lower right corner, a
+   glowing dashed "Encrypted link" from the phone to the laptop, and deck keys popping out
+   in 3D around them. All of it shows without scrolling.
+   --dev-w is the laptop's width, from the screen's width and height; --win-h its height
+   (a 1280 x 800 screenshot under a 29 px bar). The phone is .485 of the laptop's width,
+   its left edge at .742 of the width and its top at .566 of the height. The link and the
+   keys are placed in units of the laptop's width, so they keep their spots at every size.
+   --shift moves the group left where the phone would hang off the screen. */
+.hero:has(.hero-center) { padding-top: clamp(14px, 3svh, 36px); padding-bottom: 24px; }
+.hero-center {
+  --dev-w: max(240px, min(820px, (100vw - 40px) / 1.95, 100svh * 1.3 - 475px));
+  --win-h: calc(var(--dev-w) * .625 + 29px);
+  --shift: 0px;
+}
+.hero-center .hero-copy { position: relative; z-index: 3; }
+.hero-center .hero-main { display: flex; flex-direction: column; align-items: center; }
+.hero-center h1 { font-size: clamp(32px, min(5vw, 6.4svh), 62px); margin-bottom: 12px; }
+.hero-center .lead { max-width: 740px; margin-bottom: clamp(16px, 2.6svh, 26px); font-size: clamp(16px, min(2vw, 2.2svh), 19px); }
+.hero-center .pill { margin-bottom: clamp(10px, 1.8svh, 18px); }
+.hero-center .devices { position: relative; z-index: 1; width: var(--dev-w); margin: clamp(18px, 3.4svh, 36px) 0 0; padding: 0 0 calc(var(--dev-w) / 40); translate: var(--shift) 0; }
+.hero-center .devices .window { position: relative; z-index: 0; transform: none; }
+.laptop-base { position: absolute; z-index: 0; left: -4%; right: -4%; top: var(--win-h); height: calc(var(--dev-w) / 40); border-radius: 2px 2px 16px 16px; background: linear-gradient(#3A3A40, #18181B); box-shadow: 0 24px 40px -18px rgba(0, 0, 0, .9); }
+.laptop-base::after { content: ""; position: absolute; left: 50%; top: 0; width: 16%; height: 30%; translate: -50% 0; border-radius: 0 0 8px 8px; background: #0E0E10; }
+.hero-phone { position: absolute; z-index: 2; left: 74.2%; top: calc(var(--win-h) * .566); width: 48.5%; }
+.hero-phone .device.sideways { width: 100%; padding: 7px; border-radius: 30px; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .85); }
+.hero-phone .device.sideways::before { top: -3px; right: 22%; width: 56px; height: 3px; border-radius: 3px 3px 0 0; }
+.hero-phone .device-screen { border-radius: 24px; }
+/* The encrypted link: a curve drawn in a square the laptop's width, so it never stretches */
+.link-line { position: absolute; z-index: 3; left: 0; top: 0; width: 100%; height: var(--dev-w); pointer-events: none; }
+.link-line svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; }
+.link-line .glow-path { stroke: color-mix(in srgb, var(--accent) 40%, transparent); stroke-width: 9; filter: blur(5px); vector-effect: non-scaling-stroke; }
+.link-line .dash-path { stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 8 12; stroke-linecap: round; vector-effect: non-scaling-stroke; animation: link-flow 1.2s linear infinite; }
+@keyframes link-flow { to { stroke-dashoffset: -40; } }
+.link-line .end { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent), 0 0 18px var(--accent); }
+.link-line .phone-end { left: 80.3%; top: 42.4%; }
+.link-line .laptop-end { left: 47%; top: 22.7%; }
+.link-pill { position: absolute; z-index: 4; left: 67.4%; top: calc(var(--dev-w) * .276); translate: -50% -50%; display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 7px 14px; border: 1px solid var(--accent); border-radius: var(--radius-pill); background: var(--surface-1); color: var(--text); font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent), 0 0 28px color-mix(in srgb, var(--accent) 45%, transparent); }
+.link-pill svg { width: 14px; height: 14px; fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+/* The deck keys pop out of the page in 3D: a face, its side underneath, a glow when lit */
+.pop-keys { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.pop-key { position: absolute; width: var(--k); height: var(--k); }
+.pop-face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--k) * .08); width: 100%; height: 100%; box-sizing: border-box; border-radius: 18%; border: 1px solid #34343A; background: linear-gradient(180deg, #232327, #151517); color: #D4D4D8; transform: perspective(900px) var(--tilt); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 calc(var(--k) / 12) 0 #0C0C0E, 0 calc(var(--k) / 12) 0 1px rgba(52, 52, 58, .55), 0 30px 50px -16px rgba(0, 0, 0, .95); }
+.pop-face svg { width: 32%; height: 32%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pop-face b { font-size: max(9.5px, calc(var(--k) * .105)); font-weight: 600; white-space: nowrap; }
+.pop-key.on .pop-face { border: 2px solid var(--accent); color: #FFD2A8; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 calc(var(--k) / 12) 0 #7A3E08, 0 calc(var(--k) / 12) 0 1px rgba(247, 147, 30, .4), 0 30px 60px -14px rgba(247, 147, 30, .7); }
+.pop-key.red .pop-face { border: 2px solid #EF4444; background: linear-gradient(180deg, #4A1616, #240B0B); color: #FCA5A5; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 calc(var(--k) / 12) 0 #5A1414, 0 calc(var(--k) / 12) 0 1px rgba(239, 68, 68, .4), 0 30px 60px -14px rgba(239, 68, 68, .65); }
+.k-game { --k: calc(var(--dev-w) * .194); --tilt: rotateX(16deg) rotateY(18deg) rotateZ(-8deg); left: -36.4%; top: calc(var(--dev-w) * .09); }
+.k-mic { --k: calc(var(--dev-w) * .17); --tilt: rotateX(14deg) rotateY(14deg) rotateZ(6deg); left: -23.3%; top: calc(var(--dev-w) * .379); }
+.k-panic { --k: calc(var(--dev-w) * .188); --tilt: rotateX(16deg) rotateY(-18deg) rotateZ(8deg); left: 115.2%; top: calc(var(--dev-w) * .045); }
+.k-clip { --k: calc(var(--dev-w) * .164); --tilt: rotateX(14deg) rotateY(-14deg) rotateZ(-6deg); left: 130.6%; top: calc(var(--dev-w) * .348); }
+.hero-center .hero-after { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; margin-top: var(--space-5); }
+.hero-center .counts { margin: var(--space-6) 0 0; }
 .depth [data-depth] { will-change: transform; transition: transform .1s linear; }
 .hero .glow { will-change: transform; }
-@media (max-width: 700px) { .hero-center .device.floating { width: 128px; right: -6px; padding: 5px; border-radius: 24px; } .hero-center .device.floating .device-screen { border-radius: 20px; } .hero-center .device.floating .device-status { display: none; } .counts { gap: 16px 28px; } }
-@media (prefers-reduced-motion: reduce) { .depth [data-depth] { transform: none !important; } }
+[data-theme="light"] .laptop-base { background: linear-gradient(#D4D4D8, #A1A1AA); box-shadow: 0 20px 34px -18px rgba(20, 20, 24, .45); }
+[data-theme="light"] .laptop-base::after { background: #8E8E96; }
+[data-theme="light"] .pop-face { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 calc(var(--k) / 12) 0 #0C0C0E, 0 26px 40px -18px rgba(20, 20, 24, .5); }
+/* Narrower screens: the keys sit in a row under the laptop and phone, the group shifts
+   left so the phone stays on the screen, and the row shows only where there is room */
+@media (max-width: 1099px) {
+  .hero-center { --dev-w: max(220px, min(760px, (100vw - 32px) / 1.23, 100svh * 1.54 - 760px)); --shift: calc(var(--dev-w) * -.1135); }
+  .pop-keys { position: relative; inset: auto; left: calc(var(--dev-w) * .1135); display: flex; justify-content: center; gap: clamp(10px, 3vw, 22px); margin-top: 26px; }
+  .pop-key { position: relative; left: auto; top: auto; --k: clamp(58px, 15vw, 96px); }
+}
+@media (max-width: 1099px) and (max-height: 860px) { .pop-keys { display: none; } .hero-center { --dev-w: max(220px, min(760px, (100vw - 32px) / 1.23, 100svh * 1.54 - 640px)); } }
+@media (max-width: 700px) {
+  .hero:has(.hero-center) { padding-top: 14px; }
+  .hero-center { --dev-w: max(200px, min((100vw - 20px) / 1.23, 100svh * 1.54 - 670px)); }
+  .hero-phone .device.sideways { padding: 4px; border-radius: 14px; }
+  .hero-phone .device-screen { border-radius: 10px; }
+  .hero-phone .device.sideways::before { display: none; }
+  .hero-center .pill { font-size: 12.5px; padding: 5px 12px; }
+  .hero-center h1 { font-size: clamp(28px, min(8.6vw, 5svh), 36px); }
+  .hero-center .lead { font-size: 15.5px; line-height: 1.5; margin-bottom: 16px; }
+  .hero-center .downloads { gap: 8px; }
+  .hero-center .downloads .dl { min-height: 52px; padding-top: 6px; padding-bottom: 6px; }
+  .hero-center .devices { margin-top: 16px; }
+  .link-pill { font-size: 11px; padding: 4px 9px; gap: 5px; }
+  .link-pill svg { width: 11px; height: 11px; }
+  .link-line .end { width: 8px; height: 8px; margin: -4px 0 0 -4px; }
+  .pop-keys { margin-top: 18px; }
+  .counts { gap: 16px 28px; }
+}
+@media (max-width: 700px) and (max-height: 779px) { .pop-keys { display: none; } }
+@media (max-width: 700px) and (min-height: 780px) { .pop-keys { display: flex; } }
+/* Short phones: the badge gives its room to the title and Download */
+@media (max-width: 700px) and (max-height: 760px) { .hero-center .hero-main .pill { display: none; } }
+@media (prefers-reduced-motion: reduce) { .depth [data-depth] { transform: none !important; } .link-line .dash-path { animation: none; } }
 
 /* ---------- Try it here: a phone on its side, the dock on the right ---------- */
 .hero h1 .accent { filter: drop-shadow(0 10px 36px rgba(247, 147, 30, .28)); }
