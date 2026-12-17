@@ -277,6 +277,8 @@ private val HINDI = mapOf(
     "All clear" to "सब ठीक है",
     "Hiding…" to "छिपा रहे हैं…",
     "Hidden" to "छिप गया",
+    "Still hidden" to "अभी भी छिपा है",
+    "Show what Panic hid" to "पैनिक ने जो छिपाया वह दिखाएं",
     "Some didn't hide" to "कुछ नहीं छिपे",
     "Done" to "हो गया",
     "Didn't work" to "नहीं हुआ",

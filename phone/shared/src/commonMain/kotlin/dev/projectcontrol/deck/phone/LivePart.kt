@@ -9,6 +9,7 @@ import dev.projectcontrol.deck.link.ToPc
 import dev.projectcontrol.deck.ui.GoLive
 import dev.projectcontrol.deck.ui.PanicItem
 import dev.projectcontrol.deck.ui.failedItems
+import dev.projectcontrol.deck.ui.hiddenStill
 import dev.projectcontrol.deck.ui.mergePanicItems
 import dev.projectcontrol.deck.ui.onAir
 import dev.projectcontrol.deck.ui.readPanicItems
@@ -123,6 +124,10 @@ class LivePart(
         private set
     var panicItems: List<PanicItem>? by mutableStateOf(null)
         private set
+    /** What Panic hid and nothing has brought back yet, kept once its sheet closes so a
+     *  strip over the keys can say so (flow review item 45). Empty once all is back. */
+    var stillHidden: List<PanicItem> by mutableStateOf(emptyList())
+        private set
     /** The PC's Settings say to ask "Hide the stream now?" first. */
     var panicAskFirst by mutableStateOf(false)
     var askingPanic by mutableStateOf(false)
@@ -141,6 +146,7 @@ class LivePart(
         askingPanic = false
         panicOpen = true
         panicItems = null
+        stillHidden = emptyList()
         val sent = outbox.send(ToPc.Panic(only)) { ack ->
             val items = readPanicItems(ack)
             if (items == null || items.isEmpty()) panicOpen = false else panicItems = items // an older PC: the toast says it
@@ -152,6 +158,7 @@ class LivePart(
         outbox.send(ToPc.BringBack(item)) { ack ->
             if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") {
                 panicItems = panicItems?.map { if (it.item == item) it.copy(back = true) else it }
+                stillHidden = stillHidden.filter { it.item != item }
             }
         }
     }
@@ -167,7 +174,10 @@ class LivePart(
 
     fun undoAll() {
         outbox.send(ToPc.Undo) { ack ->
-            if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") closePanic()
+            if ((ack["ok"] as? JsonPrimitive)?.contentOrNull == "true") {
+                closePanic()
+                stillHidden = emptyList()
+            }
         }
     }
 
@@ -175,8 +185,16 @@ class LivePart(
     fun endStream() = outbox.send(ToPc.Quick("end_stream"))
 
     fun closePanic() {
+        panicItems?.let { stillHidden = hiddenStill(it) }
         panicOpen = false
         panicItems = null
+    }
+
+    /** The strip's Show: Panic's sheet again, with what's still hidden and its Bring back. */
+    fun reopenPanic() {
+        if (stillHidden.isEmpty()) return
+        panicItems = stillHidden
+        panicOpen = true
     }
 
     /** The link went: nothing is counting or waiting any more, back to the check, never a
@@ -184,6 +202,8 @@ class LivePart(
     fun linkGone() {
         if (goLive != GoLive.Checking) goLive = GoLive.Checking
         closePanic()
+        // A new link can't bring back what the old one hid, so the strip can't offer it
+        stillHidden = emptyList()
     }
 }
 

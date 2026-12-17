@@ -276,6 +276,9 @@ fun DeckScreen(
     onUnpair: () -> Unit = {},
     /** "Phone battery 15%: plug it in", while live and low. */
     battery: String? = null,
+    /** What Panic hid that nothing has brought back, once its sheet is closed, and Show. */
+    panicHidden: kotlin.collections.List<PanicItem> = emptyList(),
+    onPanicHidden: () -> Unit = {},
     /** Clock or Helper, the PC's whole-screen jobs; Deck goes back to the keys. */
     jobScreen: String? = null,
     onJobScreen: (String?) -> Unit = {},
@@ -615,7 +618,7 @@ fun DeckScreen(
         androidx.compose.runtime.LaunchedEffect(alerts.keys) { hiddenHealth = hiddenHealth intersect alerts.keys }
         val healthShown = streamAlerts(alerts, hiddenHealth)
         val guardShown = guardAlerts(alerts)
-        val covered = guardShown.isNotEmpty() || healthShown.isNotEmpty() || showLevels
+        val covered = guardShown.isNotEmpty() || healthShown.isNotEmpty() || showLevels || panicHidden.isNotEmpty()
         var coverBottom by remember { mutableStateOf(0f) }
         Box(Modifier.weight(1f).testTag("deck-area")) {
         CompositionLocalProvider(LocalCoverBottom provides if (covered) coverBottom else 0f) {
@@ -721,6 +724,7 @@ fun DeckScreen(
                 .semantics { isTraversalGroup = true; traversalIndex = -1f }
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
+            if (panicHidden.isNotEmpty()) StillHiddenStrip(panicHidden, onPanicHidden)
             for ((kind, words) in healthShown) HealthBanner(words) { hiddenHealth = hiddenHealth + kind }
             for ((kind, words) in guardShown) {
                 AlertBanner(

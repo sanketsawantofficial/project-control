@@ -376,6 +376,7 @@ class MainActivity : ComponentActivity() {
                     jobScreen = phone.choices.jobScreen, onJobScreen = phone.choices::chooseJobScreen,
                     deskSign = phone.choices.deskSign, onDeskSign = phone.choices::chooseDeskSign, onPutUpSign = phone.showPart::putUpSign,
                     jobChat = phone.choices.jobChat, onJobChatTaken = phone.choices::jobChatTaken,
+                    panicHidden = phone.livePart.stillHidden, onPanicHidden = phone.livePart::reopenPanic,
                     chat = phone.chatPart.chat,
                     chatPinned = phone.chatPart.chatPinned, chatHidden = phone.chatPart.chatHidden,
                     onChatPin = phone.chatPart::pinChat, onChatMark = phone.chatPart::markFromChat, onChatHide = phone.chatPart::hideChat, onChatUndoHide = phone.chatPart::undoHideChat,

@@ -86,6 +86,58 @@ class LivePartTest {
     }
 
     @Test
+    fun whatPanicStillHidesStaysOnTheDeckUntilItIsBack() {
+        val items = JsonArray(
+            listOf(
+                JsonObject(mapOf("item" to JsonPrimitive(1), "words" to JsonPrimitive("Mic muted"), "ok" to JsonPrimitive(true))),
+                JsonObject(mapOf("item" to JsonPrimitive(2), "words" to JsonPrimitive("Camera off"), "ok" to JsonPrimitive(true))),
+                JsonObject(mapOf("item" to JsonPrimitive(3), "words" to JsonPrimitive("Scene changed"), "ok" to JsonPrimitive(false))),
+            ),
+        )
+        val outbox = Outbox().also { it.link = link.send }
+        val live = LivePart(outbox, pace, keep)
+        live.panic()
+        outbox.ack(link.ack("ok" to true, "items" to items))
+        live.bringBack(1)
+        outbox.ack(link.ack("ok" to true))
+        live.closePanic()
+        // Only what did hide and isn't back: the camera, not the mic, not the failed scene
+        assertEquals(listOf(2), live.stillHidden.map { it.item })
+        // Show opens the sheet again with it; Bring back there clears the strip
+        live.reopenPanic()
+        assertTrue(live.panicOpen)
+        assertEquals(listOf(2), live.panicItems?.map { it.item })
+        live.bringBack(2)
+        outbox.ack(link.ack("ok" to true))
+        assertEquals(emptyList(), live.stillHidden)
+        live.closePanic()
+        assertEquals(emptyList(), live.stillHidden)
+        // A new Panic starts fresh, and a lost link clears the strip: it can't bring anything back
+        live.panic()
+        outbox.ack(link.ack("ok" to true, "items" to items))
+        live.closePanic()
+        assertEquals(listOf(1, 2), live.stillHidden.map { it.item })
+        live.linkGone()
+        assertEquals(emptyList(), live.stillHidden)
+    }
+
+    @Test
+    fun undoAllClearsWhatPanicStillHides() {
+        val items = JsonArray(listOf(JsonObject(mapOf("item" to JsonPrimitive(1), "words" to JsonPrimitive("Mic muted"), "ok" to JsonPrimitive(true)))))
+        val outbox = Outbox().also { it.link = link.send }
+        val live = LivePart(outbox, pace, keep)
+        live.panic()
+        outbox.ack(link.ack("ok" to true, "items" to items))
+        live.closePanic()
+        assertEquals(1, live.stillHidden.size)
+        live.reopenPanic()
+        live.undoAll()
+        outbox.ack(link.ack("ok" to true))
+        assertFalse(live.panicOpen)
+        assertEquals(emptyList(), live.stillHidden)
+    }
+
+    @Test
     fun panicAsksFirstOnlyWhenThePcSaysSo() {
         part.panicAskFirst = true
         part.panicTapped()
