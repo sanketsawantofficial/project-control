@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check } from "controls.slint";
-import { Icon, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Label, Body, StepTrack } from "parts.slint";
+import { Icon, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Label, Body, StepTrack, StepList } from "parts.slint";
 import { TemplateCard, FieldItem, DeckModel } from "deck-model.slint";
 
 export component TemplateTile inherits Rectangle {
@@ -308,9 +308,6 @@ export component KeyEditor inherits Card {
     callback move-key(int);
     callback pick-step(int);
     // A step card being dragged, and where it would land
-    property <int> step-drag-from: -1;
-    property <int> step-drag-to: -1;
-    property <bool> step-just-dragged;
     callback add-step();
     callback drop-step();
     callback shift-step(int);
@@ -470,96 +467,17 @@ export component KeyEditor inherits Card {
                 clicked => { root.add-step(); }
             }
         }
-        // Steps as cards, numbered (plan 6.70): the one being changed is outlined and
-        // says so; it moves or goes with its own buttons
-        // A card can also be dragged to a new place (plan 7.1), as in a routine
-        if root.model.steps.length > 1: VerticalLayout {
-            spacing: Theme.space-2;
-            for name[index] in root.model.steps: Rectangle {
-                opacity: index == root.step-drag-from ? 0.4 : 1;
-                if root.step-drag-from >= 0 && root.step-drag-to == index && index != root.step-drag-from: Rectangle {
-                    y: root.step-drag-to < root.step-drag-from ? -6px : parent.height + 4px;
-                    height: 2px;
-                    border-radius: self.height / 2;
-                    background: Theme.link;
-                }
-                border-radius: Theme.radius-s;
-                border-width: index == root.model.step ? 2px : 1px;
-                border-color: index == root.model.step ? Theme.accent-line : Theme.line;
-                background: index == root.model.step ? Theme.accent-soft : card-touch.has-hover ? Theme.hover : Theme.surface-2;
-                accessible-role: button;
-                accessible-label: "Step " + (index + 1) + ": " + name + (index == root.model.step ? ", being changed" : "");
-                accessible-action-default => { root.pick-step(index); }
-                card-touch := TouchArea {
-                    mouse-cursor: self.pressed && root.step-drag-from >= 0 ? MouseCursor.grabbing : MouseCursor.pointer;
-                    clicked => {
-                        if root.step-just-dragged { root.step-just-dragged = false; } else { root.pick-step(index); }
-                    }
-                    pointer-event(e) => {
-                        if e.kind == PointerEventKind.down { root.step-just-dragged = false; }
-                        if e.kind == PointerEventKind.up && root.step-drag-from == index {
-                            if root.step-drag-to >= 0 && root.step-drag-to != index {
-                                root.pick-step(index);
-                                root.shift-step(root.step-drag-to - index);
-                            }
-                            root.step-just-dragged = true;
-                            root.step-drag-from = -1;
-                            root.step-drag-to = -1;
-                        }
-                    }
-                    moved => {
-                        if root.step-drag-from < 0 && abs(self.mouse-y - self.pressed-y) > 8px { root.step-drag-from = index; }
-                        if root.step-drag-from == index {
-                            root.step-drag-to = clamp(index + round((self.mouse-y - self.pressed-y) / (parent.height + 8px)), 0, root.model.steps.length - 1);
-                        }
-                    }
-                }
-                VerticalLayout {
-                    padding: Theme.space-3;
-                    spacing: Theme.space-2;
-                    HorizontalLayout {
-                        spacing: Theme.space-2;
-                        Strong {
-                            text: (index + 1) + ".";
-                            vertical-alignment: center;
-                        }
-                        Body {
-                            text: name;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                            overflow: elide;
-                        }
-                        if index == root.model.step: Caption {
-                            text: "Changing";
-                            vertical-alignment: center;
-                        }
-                    }
-                    if index == root.model.step: HorizontalLayout {
-                        spacing: Theme.space-2;
-                        Button {
-                            compact: true;
-                            text: "Up";
-                            enabled: index > 0;
-                            description: "Run this step earlier";
-                            clicked => { root.shift-step(-1); }
-                        }
-                        Button {
-                            compact: true;
-                            text: "Down";
-                            enabled: index < root.model.steps.length - 1;
-                            description: "Run this step later";
-                            clicked => { root.shift-step(1); }
-                        }
-                        Rectangle { }
-                        Button {
-                            compact: true;
-                            text: "Remove";
-                            description: "Remove this step";
-                            clicked => { root.drop-step(); }
-                        }
-                    }
-                }
+        // The steps (plan 6.70), the same list as a routine's (flow review item 37)
+        if root.model.steps.length > 1: StepList {
+            steps: root.model.steps;
+            picked: root.model.step;
+            pick(index) => { root.pick-step(index); }
+            shift(by) => { root.shift-step(by); }
+            move-to(from, to) => {
+                root.pick-step(from);
+                root.shift-step(to - from);
             }
+            remove => { root.drop-step(); }
         }
     }
     HorizontalLayout {

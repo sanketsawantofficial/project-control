@@ -1351,3 +1351,102 @@ export component PageHeading inherits HorizontalLayout {
         HelpButton { }
     }
 }
+
+// A key's steps and a routine's steps (flow review item 37): one list, so they work
+// the same in Edit deck and in Routines. Each step is one numbered row; the picked one
+// is outlined and says so, with earlier, later and remove beside it. A row can also be
+// dragged to a new place (plan 7.1).
+export component StepList inherits VerticalLayout {
+    in property <[string]> steps;
+    in property <int> picked: -1;
+    callback pick(int);
+    // Move the picked step by this many places
+    callback shift(int);
+    // A drag let go: from, to
+    callback move-to(int, int);
+    callback remove();
+    property <int> drag-from: -1;
+    property <int> drag-to: -1;
+    property <bool> just-dragged;
+    spacing: Theme.space-2;
+    for step[i] in root.steps: Rectangle {
+        min-height: 44px;
+        border-radius: Theme.radius-s;
+        border-width: i == root.picked ? 2px : 1px;
+        border-color: i == root.picked ? Theme.accent-line : Theme.line;
+        background: i == root.picked ? Theme.accent-soft : row-touch.has-hover ? Theme.hover : Theme.surface-2;
+        // The step being dragged fades; a line shows where it would land
+        opacity: i == root.drag-from ? 0.4 : 1;
+        accessible-role: button;
+        accessible-label: "Step " + (i + 1) + ": " + step + (i == root.picked ? ", being changed" : "");
+        accessible-action-default => { root.pick(i); }
+        if root.drag-from >= 0 && root.drag-to == i && i != root.drag-from: Rectangle {
+            y: root.drag-to < root.drag-from ? -6px : parent.height + 4px;
+            height: 2px;
+            border-radius: self.height / 2;
+            background: Theme.link;
+        }
+        row-touch := TouchArea {
+            mouse-cursor: self.pressed && root.drag-from >= 0 ? MouseCursor.grabbing : MouseCursor.pointer;
+            clicked => {
+                if root.just-dragged { root.just-dragged = false; } else { root.pick(i); }
+            }
+            pointer-event(e) => {
+                if e.kind == PointerEventKind.down { root.just-dragged = false; }
+                if e.kind == PointerEventKind.up && root.drag-from == i {
+                    if root.drag-to >= 0 && root.drag-to != i { root.move-to(i, root.drag-to); }
+                    root.just-dragged = true;
+                    root.drag-from = -1;
+                    root.drag-to = -1;
+                }
+            }
+            moved => {
+                if root.drag-from < 0 && abs(self.mouse-y - self.pressed-y) > 8px { root.drag-from = i; }
+                if root.drag-from == i {
+                    root.drag-to = clamp(i + round((self.mouse-y - self.pressed-y) / (parent.height + Theme.space-2)), 0, root.steps.length - 1);
+                }
+            }
+        }
+        HorizontalLayout {
+            padding-left: Theme.space-3;
+            padding-right: Theme.space-1;
+            padding-top: Theme.space-1;
+            padding-bottom: Theme.space-1;
+            spacing: Theme.space-2;
+            Strong {
+                text: (i + 1) + ".";
+                vertical-alignment: center;
+            }
+            Body {
+                text: step;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            if i == root.picked: Caption {
+                text: "Changing";
+                vertical-alignment: center;
+            }
+            if i == root.picked: Button {
+                compact: true;
+                icon: "M12 19L12 5 M6 11L10.59 6.41Q12 5 13.41 6.41L18 11";
+                description: "Run this step earlier";
+                enabled: i > 0;
+                clicked => { root.shift(-1); }
+            }
+            if i == root.picked: Button {
+                compact: true;
+                icon: "M12 5L12 19 M6 13L10.59 17.59Q12 19 13.41 17.59L18 13";
+                description: "Run this step later";
+                enabled: i < root.steps.length - 1;
+                clicked => { root.shift(1); }
+            }
+            if i == root.picked: Button {
+                compact: true;
+                icon: "M4 7L20 7 M10 11L10 17 M14 11L14 17 M6 7L6.85 18.01Q7 20 9 20L15 20Q17 20 17.15 18.01L18 7 M9 7L9 5.5Q9 4 10.5 4L13.5 4Q15 4 15 5.5L15 7";
+                description: "Remove this step";
+                clicked => { root.remove(); }
+            }
+        }
+    }
+}
