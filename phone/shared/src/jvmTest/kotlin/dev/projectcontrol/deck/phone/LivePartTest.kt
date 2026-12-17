@@ -138,6 +138,21 @@ class LivePartTest {
     }
 
     @Test
+    fun theMicTestSaysWhatThePcHeardAndClosesWithTheCheck() {
+        val outbox = Outbox().also { it.link = link.send }
+        val live = LivePart(outbox, pace, keep)
+        live.testMic()
+        assertEquals(dev.projectcontrol.deck.ui.MicTest.Listening, live.micTest)
+        assertEquals("mic_test", link.types().last())
+        live.testMic() // a second tap while it listens sends nothing more
+        assertEquals(1, link.types().count { it == "mic_test" })
+        outbox.ack(link.ack("ok" to true, "toast" to "Your mic works and you sound good."))
+        assertEquals(dev.projectcontrol.deck.ui.MicTest.Heard(true, "Your mic works and you sound good."), live.micTest)
+        live.closeCheck()
+        assertNull(live.micTest)
+    }
+
+    @Test
     fun panicAsksFirstOnlyWhenThePcSaysSo() {
         part.panicAskFirst = true
         part.panicTapped()

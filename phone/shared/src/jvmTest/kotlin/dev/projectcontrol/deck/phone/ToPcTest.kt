@@ -31,6 +31,7 @@ class ToPcTest {
         ToPc.Level("mic", volume = 70),
         ToPc.Mic,
         ToPc.Fix("safe"),
+        ToPc.MicTest,
         ToPc.GoLive(false),
         ToPc.MicGuard("meant_it"),
         ToPc.Panic("mic"),
@@ -71,7 +72,7 @@ class ToPcTest {
     @Suppress("unused")
     private fun covered(message: ToPc): Unit = when (message) {
         is ToPc.Press, is ToPc.Sound, ToPc.SoundStop, is ToPc.SoundTest, is ToPc.RenameMe, ToPc.ForgetMe,
-        is ToPc.Quick, is ToPc.Profile, is ToPc.Level, ToPc.Mic, is ToPc.Fix, is ToPc.GoLive, is ToPc.MicGuard,
+        is ToPc.Quick, is ToPc.Profile, is ToPc.Level, ToPc.Mic, is ToPc.Fix, ToPc.MicTest, is ToPc.GoLive, is ToPc.MicGuard,
         is ToPc.Panic, is ToPc.BringBack, is ToPc.PanicAgain, ToPc.Undo, ToPc.Mark, is ToPc.Picture, ToPc.Numbers,
         is ToPc.DeskSign, is ToPc.Plan, ToPc.PlanStart, ToPc.PlanNext, ToPc.PlanStop, is ToPc.Transition,
         ToPc.Break, is ToPc.Scene, is ToPc.PreviewFirst, is ToPc.PreviewScene, ToPc.OnAir, is ToPc.Health,

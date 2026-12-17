@@ -29,6 +29,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.fillMaxWidth
+import kotlinx.coroutines.delay
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -70,6 +76,19 @@ sealed interface GoLive {
     data object Slow : GoLive
 }
 
+/** The check's mic test: listening now, or what the PC heard. */
+sealed interface MicTest {
+    data object Listening : MicTest
+
+    data class Heard(val ok: Boolean, val words: String) : MicTest
+}
+
+/** How long the mic test listens: the PC's own count is the one that counts. */
+const val MIC_TEST_SECONDS = 5
+
+/** Whether the check can offer the mic test: OBS is open and has an unmuted mic. */
+fun canTestMic(problems: List<CheckItem>): Boolean = problems.none { it.id == "obs" || it.id == "mic" }
+
 @Composable
 fun CheckScreen(
     name: String,
@@ -83,6 +102,9 @@ fun CheckScreen(
     onGoLive: () -> Unit,
     onCancelCountdown: () -> Unit,
     onClose: () -> Unit,
+    /** The mic test (flow review item 44): null until it runs, and its Test my mic. */
+    micTest: MicTest? = null,
+    onTestMic: () -> Unit = {},
 ) {
     when (stage) {
         is GoLive.Counting -> return Counting(stage.left, onCancelCountdown)
@@ -118,6 +140,7 @@ fun CheckScreen(
         }
         val safe = safeFixes(problems)
         if (safe >= 2) Button(t("Fix the safe ones") + " ($safe)", Midnight.accent, Midnight.onAccent, onFixSafe)
+        if (canTestMic(problems)) MicTestCard(micTest, onTestMic)
         // Your note from After the stream › Next time: never folded away
         notesIn(passed).forEach { note ->
             BasicText(
@@ -211,3 +234,50 @@ const val NOTE_FROM_LAST_TIME = "Your note from last time: "
 
 /** The person's own notes among the passed lines: shown as they wrote them, never folded. */
 fun notesIn(passed: List<String>): List<String> = passed.filter { it.startsWith(NOTE_FROM_LAST_TIME) }
+
+/**
+ * Test my mic: the PC listens to OBS's mic level for 5 seconds while you say a few
+ * words, then says how it sounded. Only the level is read; nothing is recorded.
+ */
+@Composable
+private fun MicTestCard(test: MicTest?, onTest: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().background(Midnight.surface1, Shapes.m).padding(Space.x4).testTag("mic-test"),
+        verticalArrangement = Arrangement.spacedBy(Space.x3),
+    ) {
+        BasicText(t("Test your mic"), style = TextRole.heading)
+        when (test) {
+            null -> {
+                BasicText(t("Say a few words for 5 seconds. Only the level is checked; nothing is recorded."), style = TextRole.muted.copy(lineHeight = 20.sp))
+                Button("Test my mic", Midnight.surface3, Midnight.text, onTest)
+            }
+            MicTest.Listening -> {
+                var left by remember { mutableStateOf(MIC_TEST_SECONDS) }
+                LaunchedEffect(Unit) {
+                    while (left > 1) {
+                        delay(1_000)
+                        left -= 1
+                    }
+                }
+                val words = t("Listening. Say a few words…") + " $left"
+                BasicText(
+                    words,
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
+                )
+            }
+            is MicTest.Heard -> {
+                Row(
+                    Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(Space.x2),
+                ) {
+                    Icon(if (test.ok) "check" else "close", if (test.ok) Midnight.okText else Midnight.liveText, 20.dp, Modifier.padding(top = 2.dp))
+                    BasicText(t(test.words), style = TextRole.bodyL.copy(lineHeight = 22.sp))
+                }
+                Button("Test again", Midnight.surface3, Midnight.text, onTest)
+            }
+        }
+    }
+}
+

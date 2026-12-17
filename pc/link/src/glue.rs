@@ -46,7 +46,8 @@ pub async fn run(
                         | Outgoing::Recap(_)
                         | Outgoing::Pressed(..)
                         | Outgoing::PanicTook(_)
-                        | Outgoing::Chat(..),
+                        | Outgoing::Chat(..)
+                        | Outgoing::Meters(_),
                     ) => {} // for the app, not for phones
                     None => break,
                 }

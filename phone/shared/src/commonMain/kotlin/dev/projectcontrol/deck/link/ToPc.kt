@@ -65,6 +65,9 @@ sealed class ToPc(val type: String) {
         override fun fields(): Map<String, JsonElement> = mapOf("what" to JsonPrimitive(what))
     }
 
+    /** The check's mic test: the PC listens to OBS's mic level for 5 seconds. */
+    data object MicTest : ToPc("mic_test")
+
     class GoLive(val vertical: Boolean) : ToPc("go_live") {
         override fun fields(): Map<String, JsonElement> = mapOf("vertical" to JsonPrimitive(vertical))
     }

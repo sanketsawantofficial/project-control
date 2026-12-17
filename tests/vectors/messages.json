@@ -12,6 +12,7 @@
     { "type": "level", "which": "mic", "volume": 70 },
     { "type": "mic" },
     { "type": "fix", "what": "safe" },
+    { "type": "mic_test" },
     { "type": "go_live", "vertical": false },
     { "type": "mic_guard", "answer": "meant_it" },
     { "type": "panic", "only": "mic" },

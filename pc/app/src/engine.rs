@@ -195,6 +195,8 @@ struct Inner {
     announcer: Mutex<Option<Announcer>>,
     /// Settings shows the mic's level ("Try it"): OBS's meters are asked for meanwhile.
     watching_level: AtomicBool,
+    /// The check's mic test is reading OBS's meters (flow review item 44).
+    testing_mic: AtomicBool,
     /// Each connected phone's own news, and the ping it hasn't answered yet.
     health: Mutex<HashMap<String, PhoneHealth>>,
     pings: Mutex<HashMap<String, (u64, Instant)>>,
@@ -400,6 +402,7 @@ impl Engine {
                 tasks: Mutex::new(Vec::new()),
                 announcer: Mutex::new(announcer),
                 watching_level: AtomicBool::new(false),
+                testing_mic: AtomicBool::new(false),
                 health: Mutex::new(HashMap::new()),
                 pings: Mutex::new(HashMap::new()),
                 report: Mutex::new(Default::default()),
@@ -1316,6 +1319,11 @@ impl Engine {
                 Outgoing::Pressed(deck, key) => self.count_press(&deck, &key),
                 Outgoing::PanicTook(ms) => self.in_report(|report| report.panic(ms)),
                 Outgoing::Chat(phone, message) => self.heard_chat(&phone, &message),
+                Outgoing::Meters(on) => {
+                    if self.inner.testing_mic.swap(on, Ordering::Relaxed) != on {
+                        self.listen_to_meters();
+                    }
+                }
                 Outgoing::To(phone, message) if message["pressed"].is_string() => {
                     self.tapped(&phone, &message);
                     let _ = phones.send(Outgoing::To(phone, message));
@@ -2505,7 +2513,8 @@ impl Engine {
     }
 
     fn events_wanted(&self) -> Events {
-        let watching = self.inner.watching_level.load(Ordering::Relaxed);
+        let watching = self.inner.watching_level.load(Ordering::Relaxed)
+            || self.inner.testing_mic.load(Ordering::Relaxed);
         if self.inner.hub.settings().mic_guard.on || watching {
             Events::ALL | Events::INPUT_VOLUME_METERS // Mic Guard reads the mic's level
         } else {

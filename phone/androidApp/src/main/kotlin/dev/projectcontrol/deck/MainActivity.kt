@@ -349,6 +349,7 @@ class MainActivity : ComponentActivity() {
                     phone.livePart.goLive, phone.livePart.countdown, phone.livePart::chooseCountdown,
                     { index -> phone.livePart.check.getOrNull(index)?.fix?.let(phone.deckPart::fix) }, phone.deckPart::fixSafe,
                     phone.livePart::goLiveAnyway, phone.livePart::cancelCountdown, phone.livePart::closeCheck,
+                    micTest = phone.livePart.micTest, onTestMic = phone.livePart::testMic,
                 )
             } else if (phone.livePart.askingPanic) {
                 PanicAsk({ phone.livePart.panic() }, phone.livePart::cancelPanic) { part -> phone.livePart.panic(part) }

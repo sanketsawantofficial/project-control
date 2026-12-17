@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.projectcontrol.deck.link.ToPc
 import dev.projectcontrol.deck.ui.GoLive
+import dev.projectcontrol.deck.ui.MicTest
 import dev.projectcontrol.deck.ui.PanicItem
 import dev.projectcontrol.deck.ui.failedItems
 import dev.projectcontrol.deck.ui.hiddenStill
@@ -51,6 +52,9 @@ class LivePart(
     var passed: List<String> by mutableStateOf(emptyList())
         private set
     var goLive: GoLive by mutableStateOf(GoLive.Checking)
+        private set
+    /** The check's mic test (flow review item 44): null until it runs. */
+    var micTest: MicTest? by mutableStateOf(null)
         private set
     /** The countdown before going live, in seconds (0 is Off), kept on this phone. */
     var countdown: Int by mutableStateOf(keep.countdown)
@@ -97,7 +101,21 @@ class LivePart(
         if (!sent) goLive = GoLive.Checking
     }
 
+    /** Test my mic: the PC listens for 5 seconds and says how the mic sounded. Only
+     *  levels are read on the PC; nothing is recorded. */
+    fun testMic() {
+        if (micTest == MicTest.Listening) return
+        micTest = MicTest.Listening
+        val sent = outbox.send(ToPc.MicTest, quiet = true) { ack ->
+            val ok = (ack["ok"] as? JsonPrimitive)?.contentOrNull == "true"
+            val words = (ack["toast"] as? JsonPrimitive)?.contentOrNull ?: (ack["text"] as? JsonPrimitive)?.contentOrNull
+            if (micTest == MicTest.Listening) micTest = MicTest.Heard(ok, words ?: if (ok) "Your mic works." else "The mic test didn't work.")
+        }
+        if (!sent) micTest = MicTest.Heard(false, "The PC isn't connected.")
+    }
+
     fun closeCheck() {
+        micTest = null
         pace.cancel(tick)
         pace.cancel(slow)
         checkOpen = false

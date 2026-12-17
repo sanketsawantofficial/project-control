@@ -15,6 +15,7 @@
 //! | Phone | `mic` | `ack`: the bar's Mic mutes or unmutes the mic Mic Guard watches |
 //! | Phone | `go_live` (`vertical`) | `ack`: the stream starts after the person saw the check |
 //! | Phone | `fix` (`what`: unmute, replay, micguard, or safe for all of those at once) | `ack` with `check`: what's still in the way, and `passed` |
+//! | Phone | `mic_test` | after 5 seconds of listening to OBS's mic level, `ack` with `ok` and `text`: how the mic sounded (flow review item 44). Only levels are read, nothing is recorded |
 //! | Phone | `picture` (`which`: program or preview) | `ack` with `scene` and `image`, a 320-wide JPEG, to that phone only |
 //! | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview, Preview out on air |
 //! | Phone | `scene` (`scene`) | `ack` and `state`: the show plan's Next puts a scene OBS has on air |
@@ -64,6 +65,10 @@ pub enum Outgoing {
     /// A phone passed chat on for the chat overlay (plan 7.4): its id and its `chat`
     /// message, new lines and any trouble. Never sent to a phone.
     Chat(String, Value),
+    /// The check's mic test needs OBS's mic levels (true) or is done with them (false):
+    /// the app asks OBS for its meters only while something reads them. Never sent to a
+    /// phone.
+    Meters(bool),
 }
 
 struct State {
@@ -101,6 +106,8 @@ struct State {
     /// Test mode: board sounds go to the streamer's headphones only. Kept in memory,
     /// so a restart always puts sounds back on stream.
     sound_test: bool,
+    /// The check's mic test is listening now (flow review item 44).
+    mic_testing: bool,
     /// The stream going on now, for After the stream: from OBS's live time.
     recap: Option<Recap>,
     /// Every stream start seen while the recap runs (plan 6.68): the recap goes on while
@@ -261,6 +268,7 @@ impl Hub {
             last_play: None,
             plays: [0; 2],
             sound_test: false,
+            mic_testing: false,
             recap: None,
             recap_starts: BTreeSet::new(),
             talking: BTreeMap::new(),
@@ -1448,6 +1456,7 @@ impl Hub {
                 }
             }
             "fix" => self.fix(message["what"].as_str().unwrap_or_default()).await,
+            "mic_test" => self.mic_test().await,
             "opened" => return, // the phone says how fast it opened: nothing to answer
             // Chat for the chat overlay (plan 7.4): no answer, so a busy chat costs one way
             "chat" => {
@@ -2288,6 +2297,57 @@ impl Hub {
         };
         let action = Action::new("mute.toggle", &[("source", &mic)]);
         self.inner.runner.run(&action, false).await
+    }
+
+    /// The check's mic test (flow review item 44): listen to OBS's mic level for
+    /// [`precheck::MIC_TEST_SECONDS`] while the person says a few words, then say how it
+    /// sounded. Only levels are read, nothing is recorded.
+    pub async fn mic_test(&self) -> Outcome {
+        if let Err(stopped) = self.start_mic_test() {
+            return stopped;
+        }
+        tokio::time::sleep(Duration::from_secs(precheck::MIC_TEST_SECONDS)).await;
+        self.finish_mic_test()
+    }
+
+    /// The mic test's start: `Err` says why it can't run now.
+    pub fn start_mic_test(&self) -> Result<(), Outcome> {
+        {
+            let mut state = self.state();
+            if state.mic_testing {
+                return Err(Outcome::failed("Already testing your mic"));
+            }
+            let Some(live) = state.live.as_mut() else {
+                return Err(Outcome::failed("OBS is closed"));
+            };
+            match (&live.state().mic, live.state().mic_muted) {
+                (None, _) => return Err(Outcome::failed("OBS has no mic set up")),
+                (Some(_), true) => {
+                    return Err(Outcome::failed("Your mic is muted. Unmute it first."))
+                }
+                (Some(_), false) => live.listen(),
+            }
+            state.mic_testing = true;
+        }
+        self.send(Outgoing::Meters(true));
+        Ok(())
+    }
+
+    /// The mic test's end: what it heard, in plain words.
+    pub fn finish_mic_test(&self) -> Outcome {
+        let heard = {
+            let mut state = self.state();
+            state.mic_testing = false;
+            state.live.as_mut().map(Live::heard)
+        };
+        self.send(Outgoing::Meters(false));
+        let Some(heard) = heard else {
+            return Outcome::failed("OBS closed during the test");
+        };
+        match precheck::mic_test_result(&heard) {
+            (true, words) => Outcome::done(words),
+            (false, words) => Outcome::failed(words),
+        }
     }
 
     /// One tap from the check: put one problem right, then say what's left. `safe`: Fix
