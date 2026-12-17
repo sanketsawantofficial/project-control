@@ -325,6 +325,12 @@ private val HINDI = mapOf(
     "Scan the QR code on your PC: Phones, Add a phone" to "अपने PC पर QR कोड स्कैन करें: Phones, Add a phone",
     "Pair without the camera" to "कैमरे के बिना जोड़ें",
     "Skip for now" to "अभी छोड़ें",
+    // Find a key (flow review item 46)
+    "Find a key" to "कुंजी खोजें",
+    "Type a key's name" to "कुंजी का नाम लिखें",
+    "Keys in folders show up too." to "फ़ोल्डर में रखी कुंजियां भी मिलती हैं।",
+    "No key has that name." to "इस नाम की कोई कुंजी नहीं है।",
+    "Hold it on its page" to "इसे इसके पेज पर दबाए रखें",
     "Bar keys on this phone (up to 2)" to "इस फ़ोन की बार की कुंजियां (2 तक)",
     "on the bar" to "बार पर",
     "Use the PC's pins" to "PC की पिन इस्तेमाल करें",

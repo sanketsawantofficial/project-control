@@ -50,4 +50,15 @@ class BarPinsTest {
         assertEquals(listOf("pc1"), barKeys(perPage, PageLayout(), perPage.pages[0]).map { it.id }, "else the deck's")
         assertEquals(listOf("a"), barKeys(perPage, PageLayout(bar = listOf("a")), own).map { it.id }, "the phone's own pins still win")
     }
+
+    @Test
+    fun keysInsideAFolderCanGoOnTheBarAndSayWhereTheyAre() {
+        val folder = key("f", "group").copy(label = "Sounds", pages = listOf(Page("fp", "Sounds", listOf(key("horn"), key("stop", "stream.stop", hold = true)))))
+        val withFolder = deck.copy(pages = listOf(Page("p", "Main", listOf(key("a"), folder))))
+        val choices = barChoicesWhere(withFolder)
+        assertEquals(listOf("pc1", "a", "horn"), choices.map { it.key.id }, "the folder's key, never the folder or a hold key")
+        assertEquals("Sounds", choices.last().folder)
+        val layout = toggleBarPin(withFolder, PageLayout(bar = emptyList()), "horn")
+        assertEquals(listOf("horn"), barKeys(withFolder, layout).map { it.id })
+    }
 }

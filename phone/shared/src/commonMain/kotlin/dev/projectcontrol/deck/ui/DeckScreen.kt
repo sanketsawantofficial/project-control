@@ -315,6 +315,9 @@ fun DeckScreen(
     }
     var showSounds by remember { mutableStateOf(opensOn == "sounds") }
     var showLook by remember { mutableStateOf(opensOn == "look") }
+    // Find a key (flow review item 46), and the page it opens once one is picked
+    var showFind by remember { mutableStateOf(false) }
+    var findPage by remember { mutableStateOf<String?>(null) }
     var settingsTab by remember { mutableStateOf("Look") }
     var showLevels by remember { mutableStateOf(opensOn == "levels") }
     // A slider key's sheet (plan 6.50): its sound's volume, as OBS confirmed it
@@ -322,6 +325,7 @@ fun DeckScreen(
     // Back closes what you opened, the top one first; a page this phone opens on stays
     val openedByYou = listOf(
         showLook to { showLook = false },
+        showFind to { showFind = false },
         (sliderKey != null) to { sliderKey = null },
         (showLevels && opensOn != "levels") to { showLevels = false },
         (showPlan && opensOn != "plan") to { showPlan = false },
@@ -435,6 +439,13 @@ fun DeckScreen(
     }
     // The open deck page, for its own bar pins (plan 6.61); a folder keeps its page's bar
     val barPage = if (folder == null) strip.filterIsInstance<Tab.OfPage>().map { it.page }.getOrNull(pageIndex) else null
+    // A key picked in Find a key: its page (in its folder, if it's in one) opens
+    LaunchedEffect(findPage, folder) {
+        val wanted = findPage ?: return@LaunchedEffect
+        val shown = folder?.pages ?: strip.filterIsInstance<Tab.OfPage>().map { it.page }
+        pageIndex = shown.indexOfFirst { it.id == wanted }.coerceAtLeast(0)
+        findPage = null
+    }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
     // On its side the dock is a rail: on the left when the person chose Panic on the left
     if (side && panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, onSlot = onSlot, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
@@ -514,6 +525,16 @@ fun DeckScreen(
                 if (deck.mePicture.isNotEmpty() || deck.meName.isNotBlank()) MeAvatar(deck, face) else Mark(face, settingsWords)
             }
             DeckTitle(deck, state, note, side, if (side) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f))
+            if (open == null) {
+                val findWords = t("Find a key")
+                Box(
+                    Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(if (showFind) Midnight.surface3 else Color.Transparent)
+                        .clickable(role = Role.Button) { showFind = true }
+                        .semantics { contentDescription = findWords },
+                    contentAlignment = Alignment.Center,
+                ) { Icon("search", Midnight.text2, 22.dp) }
+            }
             if (side && hasRow) tabStrip(Modifier.weight(1f))
             // A running plan or focus timer stays in sight: it's live
             if (planWords != null) Chip(planWords, showPlan, own = true) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } }
@@ -768,6 +789,22 @@ fun DeckScreen(
                 BasicText(t(sliderWaiting(key)), modifier = Modifier.padding(vertical = Space.x4), style = TextRole.label)
             } else {
                 LevelRow(level, onVolume, onMute, dialStep.step, onTick)
+            }
+        }
+    }
+    if (showFind) FindKeySheet(deck.pages, onClose = { showFind = false }) { found ->
+        showFind = false
+        showChat = false
+        showSounds = false
+        showPlan = false
+        showFocus = false
+        if (previewOpen) onPreview(false)
+        when {
+            found.key.kind == "group" -> { folder = found.key; pageIndex = 0 }
+            else -> {
+                folder = found.folder
+                findPage = found.page.id
+                if (runsFromFind(found.key)) press(found.key)
             }
         }
     }

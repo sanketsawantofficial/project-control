@@ -39,12 +39,22 @@ data class PageLayout(
 /** At most this many keys sit on the bar beside Mic, Undo and Panic. */
 const val BAR_PINS = 2
 
+/** A key the bar can take, and the folder it sits in (null when it's on a page itself). */
+data class BarChoice(val key: Key, val folder: String?)
+
 /**
- * Keys that can go on the bar: the PC's pins, then the deck's keys. Never a folder, and
- * never a key held to use (ending the stream stays a hold, never one tap on the bar).
+ * Keys that can go on the bar: the PC's pins, then the deck's keys, each followed by the
+ * keys in its folders. Never a folder itself, and never a key held to use (ending the
+ * stream stays a hold, never one tap on the bar).
  */
-fun barChoices(deck: Deck): List<Key> =
-    (deck.bar + deck.pages.flatMap { it.keys }).filter { it.kind != "group" && !it.hold }.distinctBy { it.id }
+fun barChoicesWhere(deck: Deck): List<BarChoice> =
+    (deck.bar.map { BarChoice(it, null) } + deck.pages.flatMap { page ->
+        page.keys.flatMap { key ->
+            listOf(BarChoice(key, null)) + key.pages.flatMap { inside -> inside.keys.map { BarChoice(it, key.label) } }
+        }
+    }).filter { it.key.kind != "group" && !it.key.hold }.distinctBy { it.key.id }
+
+fun barChoices(deck: Deck): List<Key> = barChoicesWhere(deck).map { it.key }
 
 /**
  * The bar's keys on this phone: its own pins if it has chosen, else the PC's, which are
@@ -235,7 +245,7 @@ fun decodeLayouts(text: String?): Map<String, PageLayout> = runCatching {
 fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
     val pinned = barKeys(deck, layout).map { it.id }
     Column(Modifier.padding(top = Space.x1), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
-        barChoices(deck).forEach { key ->
+        barChoicesWhere(deck).forEach { (key, folder) ->
             val on = key.id in pinned
             Row(
                 Modifier.background(Midnight.surface1, Shapes.s).padding(horizontal = Space.x2),
@@ -243,7 +253,7 @@ fun BarEditor(deck: Deck, layout: PageLayout, onLayout: (PageLayout) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(Space.x2),
             ) {
                 BasicText(
-                    key.label + if (on) " (" + t("on the bar") + ")" else "",
+                    (if (folder != null) "$folder › " else "") + key.label + if (on) " (" + t("on the bar") + ")" else "",
                     modifier = Modifier.weight(1f),
                     style = TextRole.bodyL,
                 )
