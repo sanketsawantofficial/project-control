@@ -9,7 +9,7 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
-## 1.0.0-beta.3 · 16 December 2026
+## 1.0.0-beta.4 · 17 December 2026
 
 ### New
 
@@ -36,6 +36,7 @@ How to write an entry:
 - The website's first screen is new: the title and downloads on top, then the laptop and phone joined by an encrypted link, with deck keys popping out.
 - The website has a menu on phones, says the Android app pairs by scanning the laptop's code, and offers both downloads at the end of the page.
 - Narrator names every box and drop-down in the PC app, so you hear "Mic to watch" or "Corner" instead of just "combo box".
+- The phone app's download stays small: it leaves out other languages' words and pictures that its libraries bring.
 
 ### Fixed
 
