@@ -374,140 +374,8 @@ export component KeyEditor inherits Card {
             edited(text) => { root.set-label(text); }
         }
     }
-    // A shortcut on the PC (plan 9.15): Windows tells the app only when it's pressed
-    if !root.model.key-folder: VerticalLayout {
-        // The box shows the key's shortcut when another key is picked, as the name does
-        property <string> for-key: root.model.key-id;
-        changed for-key => {
-            shortcut-field.text = root.model.key-shortcut;
-        }
-        spacing: Theme.space-2;
-        LabelStrong {
-            text: "Shortcut on this PC";
-        }
-        shortcut-field := TextField {
-            text: root.model.key-shortcut;
-            label: "Shortcut on this PC";
-            placeholder-text: "Ctrl+Alt+1";
-            error: root.model.shortcut-wrong;
-            edited(text) => { root.set-shortcut(text); }
-        }
-        Caption {
-            text: root.model.shortcut-said;
-            wrap: word-wrap;
-        }
-    }
-    VerticalLayout {
-        spacing: Theme.space-2;
-        LabelStrong {
-            text: "Colour";
-        }
-        HorizontalLayout {
-            spacing: Theme.space-2;
-            alignment: start;
-            Swatch {
-                none: true;
-                picked: root.model.key-color == "";
-                clicked => { root.set-color(""); }
-            }
-            Swatch {
-                name: "Lilac";
-                shade: #B49CFF;
-                picked: root.model.key-color == "purple";
-                clicked => { root.set-color("purple"); }
-            }
-            Swatch {
-                name: "Sky";
-                shade: #7FAEFF;
-                picked: root.model.key-color == "indigo";
-                clicked => { root.set-color("indigo"); }
-            }
-            Swatch {
-                name: "Mint";
-                shade: #4FD8C8;
-                picked: root.model.key-color == "teal";
-                clicked => { root.set-color("teal"); }
-            }
-            Swatch {
-                name: "Tangerine";
-                shade: #FFA266;
-                picked: root.model.key-color == "orange";
-                clicked => { root.set-color("orange"); }
-            }
-            Swatch {
-                name: "Bubblegum";
-                shade: #FF8FCF;
-                picked: root.model.key-color == "pink";
-                clicked => { root.set-color("pink"); }
-            }
-            Swatch {
-                name: "Sand";
-                shade: #E0C48F;
-                picked: root.model.key-color == "sand";
-                clicked => { root.set-color("sand"); }
-            }
-        }
-    }
-    if root.model.icons.length > 0: VerticalLayout {
-        spacing: Theme.space-2;
-        HorizontalLayout {
-            spacing: Theme.space-2;
-            LabelStrong {
-                text: "Icon";
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-            LinkButton {
-                text: root.picking-icon ? "Done" : root.model.key-icon == "" ? "Choose an icon" : "Change icon";
-                clicked => { root.picking-icon = !root.picking-icon; }
-            }
-        }
-        if !root.picking-icon: Hint {
-            text: root.model.key-icon == "" ? "The action's own icon" : root.model.key-icon-own ? "Your own picture" : root.model.key-icon;
-        }
-        if root.picking-icon: HorizontalLayout {
-            spacing: Theme.space-2;
-            alignment: start;
-            // Nine groups (plan 7.3): a drop-down, so the panel never runs out of room
-            Select {
-                label: "Icon group";
-                width: 160px;
-                model: root.model.icon-groups;
-                current-value: root.model.icon-group;
-                selected(group) => { root.icon-group(group); }
-            }
-            // A PNG, JPEG or GIF of your own, made key-sized and kept by the app
-            Button {
-                compact: true;
-                kind: "secondary";
-                text: "Your own picture…";
-                clicked => { root.set-icon("own-picture"); }
-            }
-        }
-        if root.picking-icon: icon-grid := Rectangle {
-            property <int> columns: max(1, floor(self.width / 44px));
-            height: ceil((root.model.icons.length + 1) / self.columns) * 44px;
-            IconCell {
-                x: 0;
-                y: 0;
-                name: "";
-                picked: root.model.key-icon == "";
-                clicked => { root.set-icon(""); }
-            }
-            for choice[index] in root.model.icons: IconCell {
-                x: mod(index + 1, icon-grid.columns) * 44px;
-                y: floor((index + 1) / icon-grid.columns) * 44px;
-                name: choice.name;
-                path: choice.path;
-                picked: root.model.key-icon == choice.name;
-                clicked => { root.set-icon(choice.name); }
-            }
-        }
-    }
-    Rectangle {
-        height: 1px;
-        background: Theme.line;
-    }
+    // What the key does comes right after its name (flow review item 35): a step's
+    // required Scene or App box is in sight without scrolling; how it looks follows
     if !root.model.key-folder && !root.on-bar: VerticalLayout {
         spacing: Theme.space-2;
         LabelStrong {
@@ -748,6 +616,140 @@ export component KeyEditor inherits Card {
             vertical-alignment: center;
         }
         height: 64px;
+    }
+    Rectangle {
+        height: 1px;
+        background: Theme.line;
+    }
+    // A shortcut on the PC (plan 9.15): Windows tells the app only when it's pressed
+    if !root.model.key-folder: VerticalLayout {
+        // The box shows the key's shortcut when another key is picked, as the name does
+        property <string> for-key: root.model.key-id;
+        changed for-key => {
+            shortcut-field.text = root.model.key-shortcut;
+        }
+        spacing: Theme.space-2;
+        LabelStrong {
+            text: "Shortcut on this PC";
+        }
+        shortcut-field := TextField {
+            text: root.model.key-shortcut;
+            label: "Shortcut on this PC";
+            placeholder-text: "Ctrl+Alt+1";
+            error: root.model.shortcut-wrong;
+            edited(text) => { root.set-shortcut(text); }
+        }
+        Caption {
+            text: root.model.shortcut-said;
+            wrap: word-wrap;
+        }
+    }
+    VerticalLayout {
+        spacing: Theme.space-2;
+        LabelStrong {
+            text: "Colour";
+        }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            Swatch {
+                none: true;
+                picked: root.model.key-color == "";
+                clicked => { root.set-color(""); }
+            }
+            Swatch {
+                name: "Lilac";
+                shade: #B49CFF;
+                picked: root.model.key-color == "purple";
+                clicked => { root.set-color("purple"); }
+            }
+            Swatch {
+                name: "Sky";
+                shade: #7FAEFF;
+                picked: root.model.key-color == "indigo";
+                clicked => { root.set-color("indigo"); }
+            }
+            Swatch {
+                name: "Mint";
+                shade: #4FD8C8;
+                picked: root.model.key-color == "teal";
+                clicked => { root.set-color("teal"); }
+            }
+            Swatch {
+                name: "Tangerine";
+                shade: #FFA266;
+                picked: root.model.key-color == "orange";
+                clicked => { root.set-color("orange"); }
+            }
+            Swatch {
+                name: "Bubblegum";
+                shade: #FF8FCF;
+                picked: root.model.key-color == "pink";
+                clicked => { root.set-color("pink"); }
+            }
+            Swatch {
+                name: "Sand";
+                shade: #E0C48F;
+                picked: root.model.key-color == "sand";
+                clicked => { root.set-color("sand"); }
+            }
+        }
+    }
+    if root.model.icons.length > 0: VerticalLayout {
+        spacing: Theme.space-2;
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            LabelStrong {
+                text: "Icon";
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            LinkButton {
+                text: root.picking-icon ? "Done" : root.model.key-icon == "" ? "Choose an icon" : "Change icon";
+                clicked => { root.picking-icon = !root.picking-icon; }
+            }
+        }
+        if !root.picking-icon: Hint {
+            text: root.model.key-icon == "" ? "The action's own icon" : root.model.key-icon-own ? "Your own picture" : root.model.key-icon;
+        }
+        if root.picking-icon: HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            // Nine groups (plan 7.3): a drop-down, so the panel never runs out of room
+            Select {
+                label: "Icon group";
+                width: 160px;
+                model: root.model.icon-groups;
+                current-value: root.model.icon-group;
+                selected(group) => { root.icon-group(group); }
+            }
+            // A PNG, JPEG or GIF of your own, made key-sized and kept by the app
+            Button {
+                compact: true;
+                kind: "secondary";
+                text: "Your own picture…";
+                clicked => { root.set-icon("own-picture"); }
+            }
+        }
+        if root.picking-icon: icon-grid := Rectangle {
+            property <int> columns: max(1, floor(self.width / 44px));
+            height: ceil((root.model.icons.length + 1) / self.columns) * 44px;
+            IconCell {
+                x: 0;
+                y: 0;
+                name: "";
+                picked: root.model.key-icon == "";
+                clicked => { root.set-icon(""); }
+            }
+            for choice[index] in root.model.icons: IconCell {
+                x: mod(index + 1, icon-grid.columns) * 44px;
+                y: floor((index + 1) / icon-grid.columns) * 44px;
+                name: choice.name;
+                path: choice.path;
+                picked: root.model.key-icon == choice.name;
+                clicked => { root.set-icon(choice.name); }
+            }
+        }
     }
     Rectangle {
         height: 1px;
