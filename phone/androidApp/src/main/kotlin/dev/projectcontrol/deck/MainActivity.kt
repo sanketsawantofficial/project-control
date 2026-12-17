@@ -151,6 +151,37 @@ class MainActivity : ComponentActivity() {
     private var dimmed by androidx.compose.runtime.mutableStateOf(false)
     private var waking = false
 
+    /** Look › Panic from both volume buttons (flow review item 43). */
+    private val volumeChord = dev.projectcontrol.deck.ui.VolumeChord()
+
+    /** Both volume buttons together run Panic, while the deck is on screen and the person
+     *  turned it on. One button alone still changes the volume as usual. (onKeyDown and
+     *  onKeyUp, not dispatchKeyEvent: AndroidX keeps that one to itself.) */
+    private fun volumeUp(keyCode: Int): Boolean? = when (keyCode) {
+        android.view.KeyEvent.KEYCODE_VOLUME_UP -> true
+        android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> false
+        else -> null
+    }
+
+    private fun volumePanicOn(): Boolean = ::phone.isInitialized && phone.choices.options.volumePanic &&
+        phone.screen == Screen.Live && phone.deckPart.deck != null &&
+        !phone.livePart.panicOpen && !phone.livePart.askingPanic && !phone.livePart.checkOpen
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val up = volumeUp(keyCode) ?: return super.onKeyDown(keyCode, event)
+        if (volumePanicOn() && event.repeatCount == 0 && volumeChord.pressed(up, event.eventTime)) {
+            tapped()
+            phone.livePart.panicTapped()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        volumeUp(keyCode)?.let { volumeChord.released(it) }
+        return super.onKeyUp(keyCode, event)
+    }
+
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         lastTouch = android.os.SystemClock.uptimeMillis()
         if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN && dimmed) {
@@ -349,6 +380,7 @@ class MainActivity : ComponentActivity() {
                     phone.livePart.goLive, phone.livePart.countdown, phone.livePart::chooseCountdown,
                     { index -> phone.livePart.check.getOrNull(index)?.fix?.let(phone.deckPart::fix) }, phone.deckPart::fixSafe,
                     phone.livePart::goLiveAnyway, phone.livePart::cancelCountdown, phone.livePart::closeCheck,
+                    micTest = phone.livePart.micTest, onTestMic = phone.livePart::testMic,
                 )
             } else if (phone.livePart.askingPanic) {
                 PanicAsk({ phone.livePart.panic() }, phone.livePart::cancelPanic) { part -> phone.livePart.panic(part) }
@@ -376,6 +408,7 @@ class MainActivity : ComponentActivity() {
                     jobScreen = phone.choices.jobScreen, onJobScreen = phone.choices::chooseJobScreen,
                     deskSign = phone.choices.deskSign, onDeskSign = phone.choices::chooseDeskSign, onPutUpSign = phone.showPart::putUpSign,
                     jobChat = phone.choices.jobChat, onJobChatTaken = phone.choices::jobChatTaken,
+                    panicHidden = phone.livePart.stillHidden, onPanicHidden = phone.livePart::reopenPanic,
                     chat = phone.chatPart.chat,
                     chatPinned = phone.chatPart.chatPinned, chatHidden = phone.chatPart.chatHidden,
                     onChatPin = phone.chatPart::pinChat, onChatMark = phone.chatPart::markFromChat, onChatHide = phone.chatPart::hideChat, onChatUndoHide = phone.chatPart::undoHideChat,

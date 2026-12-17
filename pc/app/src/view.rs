@@ -85,6 +85,11 @@ pub struct View {
     /// How many times each key was pressed, per deck (favourites; this PC only).
     pub usage: Arc<deck_core::usage::Usage>,
     pub scene_pictures: std::collections::BTreeMap<String, std::sync::Arc<deck_core::ppm::Picture>>,
+    /// Chat on top of your games (plan 7.4): the last lines a phone passed on, newest
+    /// last, any chat that stopped working, and when a phone last passed chat on.
+    pub chat: Arc<Vec<deck_core::chat::Line>>,
+    pub chat_trouble: Vec<(String, String)>,
+    pub chat_heard: Option<std::time::Instant>,
 }
 
 /// A key tapped on a phone during first run, as this PC answered it: never a guess.

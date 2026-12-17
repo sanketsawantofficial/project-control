@@ -2,7 +2,7 @@
 // Everything it shows comes from the engine (pc/app/src/ui.rs); it never guesses.
 import { SoundsScreen, SoundsModel, SoundRow } from "sounds.slint";
 import { AfterScreen, AfterModel, MarkRow, MomentRow, MakeRow } from "after.slint";
-export { MicLight, MiniDeck } from "float.slint";
+export { MicLight, MiniDeck, ChatOverlay, ChatRow } from "float.slint";
 import { RoutinesScreen, RoutinesModel, RoutineRow, RunRow, RoutineDraft } from "routines.slint";
 import "fonts/IBMPlexSans-Regular.ttf";
 import "fonts/IBMPlexSans-Medium.ttf";
@@ -1423,6 +1423,7 @@ export component AppWindow inherits Window {
     callback set-field(string, string);
     callback move-key(int);
     callback move-key-to(int, int);
+    callback key-to-tab(int, int);
     callback key-pick(int, bool);
     callback keys-pick-all();
     callback keys-pick-none();
@@ -1515,6 +1516,9 @@ export component AppWindow inherits Window {
     callback copy-report();
     callback clear-report();
     callback set-mic-light-at(string);
+    callback set-chat-overlay(string);
+    callback set-chat-overlay-opacity(string);
+    callback set-chat-overlay-text(string);
     callback set-on-close(string);
     // Closing the window asks first (module 69)
     in-out property <bool> closing;
@@ -1996,6 +2000,7 @@ export component AppWindow inherits Window {
                 set-field(name, value) => { root.set-field(name, value); }
                 move-key(by) => { root.move-key(by); }
                 move-key-to(from, to) => { root.move-key-to(from, to); }
+                key-to-tab(key, tab) => { root.key-to-tab(key, tab); }
                 key-pick(at, range) => { root.key-pick(at, range); }
                 keys-pick-all => { root.keys-pick-all(); }
                 keys-pick-none => { root.keys-pick-none(); }
@@ -2122,6 +2127,9 @@ export component AppWindow inherits Window {
                 copy-report => { root.copy-report(); }
                 clear-report => { root.clear-report(); }
                 set-mic-light-at(words) => { root.set-mic-light-at(words); }
+                set-chat-overlay(words) => { root.set-chat-overlay(words); }
+                set-chat-overlay-opacity(words) => { root.set-chat-overlay-opacity(words); }
+                set-chat-overlay-text(words) => { root.set-chat-overlay-text(words); }
                 set-on-close(value) => { root.set-on-close(value); }
                 set-countdown(words) => { root.set-countdown(words); }
                 set-effects(words) => { root.set-effects(words); }

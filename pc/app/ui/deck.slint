@@ -102,6 +102,8 @@ export component DeckScreen inherits Rectangle {
     callback set-field(string, string);
     callback move-key(int);
     callback move-key-to(int, int);
+    // A key let go on a page's tab (flow review item 8): the key, and the tab
+    callback key-to-tab(int, int);
     // Several keys at once (plan 6.59)
     callback key-pick(int, bool);
     callback keys-pick-all();
@@ -170,9 +172,15 @@ export component DeckScreen inherits Rectangle {
     property <bool> renaming-deck;
     // The key panel: on the right, the full height, while a key or the actions are open
     property <bool> dock-open: root.model.editing && (root.model.library-open || root.model.selected >= 0 || root.model.pin-selected >= 0);
-    property <length> dock-width: min(420px, root.width * 0.42);
-    // Beside the keys when they still fit next to it; over them on a small window
+    // On a smaller window the panel gives up width (down to 320 px) before it covers the
+    // keys and the page tabs (flow review item 39)
+    property <length> dock-wide: min(420px, root.width * 0.42);
+    // (680 px is room for a phone's grid of keys beside it; never wider than before)
+    property <length> dock-width: min(root.dock-wide, max(320px, root.width - 680px));
+    // Beside the keys when they still fit next to it; over them only on a small window
     property <bool> dock-beside: root.width - root.dock-width >= page.min-width;
+    // The panel shows a key, with Cancel and Save deck at its foot
+    property <bool> panel-saves: root.dock-open && !root.model.library-open && (root.model.selected >= 0 || root.model.pin-selected >= 0);
     // A key being dragged in Edit deck, and its middle in the window (owner, 16 Dec): a
     // place to drop it on the phone's bar shows at the bottom, wherever the bar is scrolled
     property <bool> key-dragging;
@@ -264,7 +272,7 @@ export component DeckScreen inherits Rectangle {
                 VerticalLayout {
                     alignment: center;
                     find-field := TextField {
-                        width: 240px;
+                        width: root.dock-open ? 200px : 240px;
                         placeholder-text: "Find a key";
                         label: "Find a key, Ctrl+F";
                         search: true;
@@ -293,7 +301,10 @@ export component DeckScreen inherits Rectangle {
                         clicked => { root.undo-edit(); }
                     }
                 }
-                if root.model.editing: VerticalLayout {
+                // While a key is open, the key panel's own Cancel and Save deck stand in for
+                // these, so the heading fits beside it and nothing hides under it (flow
+                // review 39); closing the panel brings them back
+                if root.model.editing && !root.panel-saves: VerticalLayout {
                     alignment: center;
                     Button {
                         text: root.model.changed ? "Discard changes" : "Close";
@@ -301,7 +312,7 @@ export component DeckScreen inherits Rectangle {
                         clicked => { root.cancel(); }
                     }
                 }
-                if root.model.editing: VerticalLayout {
+                if root.model.editing && !root.panel-saves: VerticalLayout {
                     alignment: center;
                     Button {
                         kind: "primary";
@@ -500,7 +511,10 @@ export component DeckScreen inherits Rectangle {
                                 background: Theme.line-2;
                             }
                         }
-                        TabStrip {
+                        page-tabs := TabStrip {
+                            key-dragging: root.key-dragging && root.model.editing;
+                            drag-px: root.drag-px;
+                            drag-py: root.drag-py;
                             items: root.model.tabs;
                             current: root.model.tab;
                             // A folder's pages keep their order: no arrows there
@@ -642,16 +656,13 @@ export component DeckScreen inherits Rectangle {
             if root.asking-deck: Rectangle {
                 border-radius: Theme.radius-s;
                 border-width: 1px;
-                border-color: Theme.live-line;
-                background: Theme.live-soft;
+                border-color: Theme.line-2;
+                background: Theme.surface-2;
                 HorizontalLayout {
                     padding: Theme.space-3;
                     spacing: Theme.space-2;
-                    Text {
+                    Strong {
                         text: "Remove " + root.model.deck-name + " and all its keys? It goes when you save.";
-                        font-size: Theme.type-body;
-                        font-weight: 600;
-                        color: Theme.live-text;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         wrap: word-wrap;
@@ -676,16 +687,13 @@ export component DeckScreen inherits Rectangle {
             if root.asking-page: Rectangle {
                 border-radius: Theme.radius-s;
                 border-width: 1px;
-                border-color: Theme.live-line;
-                background: Theme.live-soft;
+                border-color: Theme.line-2;
+                background: Theme.surface-2;
                 HorizontalLayout {
                     padding: Theme.space-3;
                     spacing: Theme.space-2;
-                    Text {
+                    Strong {
                         text: "Remove this page and its keys? It goes when you save.";
-                        font-size: Theme.type-body;
-                        font-weight: 600;
-                        color: Theme.live-text;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         wrap: word-wrap;
@@ -833,6 +841,8 @@ export component DeckScreen inherits Rectangle {
                         add => { root.add-key(); }
                         dropped(from, to) => { root.move-key-to(from, to); }
                         over-bar: root.over-drop;
+                        over-tab: page-tabs.drop-at >= 0;
+                        dropped-on-tab(index) => { root.key-to-tab(index, page-tabs.drop-at); }
                         dragging(on, x, y) => {
                             root.key-dragging = on;
                             root.drag-px = x;
@@ -853,7 +863,7 @@ export component DeckScreen inherits Rectangle {
                     if root.model.editing && !root.selecting: HorizontalLayout {
                         spacing: Theme.space-3;
                         Hint {
-                            text: "Pick a key to change it, or drag it to a new place. Ctrl+click or Select picks several. Phones get the deck when you save.";
+                            text: "Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Phones get the deck when you save.";
                             wrap: word-wrap;
                             horizontal-stretch: 1;
                         }

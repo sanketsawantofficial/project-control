@@ -208,6 +208,9 @@ export component KeyGrid {
     // 16 Dec), and says here when the key is over it
     callback dragging(bool, length, length);
     in property <bool> over-bar;
+    // Over a page's tab (flow review item 8): let go, and the key moves to that page
+    in property <bool> over-tab;
+    callback dropped-on-tab(int);
     // Square keys, like an icon pack (owner, 10 December 2026); outside Edit deck they
     // grow with the window, up to six across (plan 6.97)
     in property <length> tile: 120px;
@@ -226,7 +229,7 @@ export component KeyGrid {
     property <bool> just-dragged;
     property <int> from: root.drag-from >= 0 ? root.drag-from : root.shot-from;
     // Over the bar, or below the keys, it lands on no place among them
-    property <bool> off-grid: root.drag-from >= 0 && (root.over-bar || root.drag-y > root.grid-height + 24px);
+    property <bool> off-grid: root.drag-from >= 0 && (root.over-bar || root.over-tab || root.drag-y > root.grid-height + 24px);
     property <int> to: root.drag-from >= 0 ? (root.off-grid ? -1 : root.drag-to) : root.shot-to;
     pure function col-x(i: int) -> length { return mod(i, root.columns) * (root.tile-width + root.gap); }
     pure function row-y(i: int) -> length { return floor(i / root.columns) * (root.tile-height + root.gap); }
@@ -284,7 +287,9 @@ export component KeyGrid {
         }
         release => {
             if root.drag-from == index {
-                if root.off-grid {
+                if root.over-tab {
+                    root.dropped-on-tab(index);
+                } else if root.off-grid {
                     root.dropped-below(index);
                 } else if root.drag-to >= 0 && root.drag-to != index { root.dropped(index, root.drag-to); }
                 root.just-dragged = true;

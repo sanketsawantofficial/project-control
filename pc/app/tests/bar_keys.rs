@@ -374,6 +374,9 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
     assert_eq!(window.get_deck().keys.row_count(), 18);
 
     // 5. Pins move along the bar by dragging, and the panel's key goes with its place
+    // The key panel now sits beside the keys, so they wrap into more rows: scroll back
+    // down to the bar
+    scroll_down(&window);
     let own_pin = shown(&window, "Mute all, pinned")
         .into_iter()
         .next()

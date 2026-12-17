@@ -103,53 +103,6 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.contentOrNull
 
-/**
- * How big keys are (Look). Large and Medium keep keys at least 96 dp tall; Small and List
- * fit more keys, at least 56 dp (CLAUDE.md).
- */
-enum class KeySize(val words: String, val columnWidth: Int, val height: Int) {
-    Large("Large", 140, 112),
-    Medium("Medium", 104, 96),
-    Small("Small", 72, 56),
-    List("List", 600, 56),
-}
-
-/** How many keys fit across `width` dp at a key size: Compose's own rule for an
- *  adaptive grid with the deck's 10 dp gaps. A 360 dp phone (336 dp inside the
- *  margins) gets 2 Large, 3 Medium or 4 Small keys. */
-fun columnsFor(width: Int, size: KeySize): Int = maxOf(1, (width + KEY_GAP) / (size.columnWidth + KEY_GAP))
-
-const val KEY_GAP = 10
-
-/**
- * Any stream on air (plan 6.68): OBS's own or the vertical one. A PC from before sends
- * only `live`, OBS's own stream.
- */
-fun liveAny(state: JsonObject?): Boolean =
-    (state?.get("liveAny") as? JsonPrimitive)?.booleanOrNull ?: ((state?.get("live") as? JsonPrimitive)?.booleanOrNull == true)
-
-/** What to do when OBS is closed (plan 6.95), the steps the PC's connection check gives. */
-const val obsClosedHelp = "Open OBS on your PC. In OBS, Tools › WebSocket Server Settings: turn on the server. If it asks for a password, type it in the PC app's Settings › OBS Studio."
-
-/** The top line: what's on air and whether OBS is there, in words. */
-fun statusWords(state: JsonObject?): String {
-    // A deck for work only never looks for OBS: no word about it
-    if ((state?.get("usesObs") as? JsonPrimitive)?.booleanOrNull == false) return "Your PC is connected"
-    if (state == null || (state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return "OBS is closed"
-    val scene = (state["scene"] as? JsonPrimitive)?.contentOrNull.orEmpty()
-    val live = (state["live"] as? JsonPrimitive)?.booleanOrNull == true
-    val verticalScene = ((state["vertical"] as? JsonObject)?.get("scene") as? JsonPrimitive)?.contentOrNull.orEmpty()
-    return when {
-        live && scene.isNotEmpty() -> "On air: $scene"
-        live -> "On air"
-        // Only the vertical stream is live: on air all the same, with its scene
-        liveAny(state) && verticalScene.isNotEmpty() -> "On air (vertical): $verticalScene"
-        liveAny(state) -> "On air (vertical)"
-        scene.isNotEmpty() -> "Off air: $scene"
-        else -> "Off air"
-    }
-}
-
 @Composable
 fun DeckScreen(
     deck: Deck,
@@ -276,6 +229,9 @@ fun DeckScreen(
     onUnpair: () -> Unit = {},
     /** "Phone battery 15%: plug it in", while live and low. */
     battery: String? = null,
+    /** What Panic hid that nothing has brought back, once its sheet is closed, and Show. */
+    panicHidden: kotlin.collections.List<PanicItem> = emptyList(),
+    onPanicHidden: () -> Unit = {},
     /** Clock or Helper, the PC's whole-screen jobs; Deck goes back to the keys. */
     jobScreen: String? = null,
     onJobScreen: (String?) -> Unit = {},
@@ -315,6 +271,9 @@ fun DeckScreen(
     }
     var showSounds by remember { mutableStateOf(opensOn == "sounds") }
     var showLook by remember { mutableStateOf(opensOn == "look") }
+    // Find a key (flow review item 46), and the page it opens once one is picked
+    var showFind by remember { mutableStateOf(false) }
+    var findPage by remember { mutableStateOf<String?>(null) }
     var settingsTab by remember { mutableStateOf("Look") }
     var showLevels by remember { mutableStateOf(opensOn == "levels") }
     // A slider key's sheet (plan 6.50): its sound's volume, as OBS confirmed it
@@ -322,6 +281,7 @@ fun DeckScreen(
     // Back closes what you opened, the top one first; a page this phone opens on stays
     val openedByYou = listOf(
         showLook to { showLook = false },
+        showFind to { showFind = false },
         (sliderKey != null) to { sliderKey = null },
         (showLevels && opensOn != "levels") to { showLevels = false },
         (showPlan && opensOn != "plan") to { showPlan = false },
@@ -435,6 +395,13 @@ fun DeckScreen(
     }
     // The open deck page, for its own bar pins (plan 6.61); a folder keeps its page's bar
     val barPage = if (folder == null) strip.filterIsInstance<Tab.OfPage>().map { it.page }.getOrNull(pageIndex) else null
+    // A key picked in Find a key: its page (in its folder, if it's in one) opens
+    LaunchedEffect(findPage, folder) {
+        val wanted = findPage ?: return@LaunchedEffect
+        val shown = folder?.pages ?: strip.filterIsInstance<Tab.OfPage>().map { it.page }
+        pageIndex = shown.indexOfFirst { it.id == wanted }.coerceAtLeast(0)
+        findPage = null
+    }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
     // On its side the dock is a rail: on the left when the person chose Panic on the left
     if (side && panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, onSlot = onSlot, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
@@ -514,6 +481,16 @@ fun DeckScreen(
                 if (deck.mePicture.isNotEmpty() || deck.meName.isNotBlank()) MeAvatar(deck, face) else Mark(face, settingsWords)
             }
             DeckTitle(deck, state, note, side, if (side) Modifier.widthIn(max = 200.dp) else Modifier.weight(1f))
+            if (open == null) {
+                val findWords = t("Find a key")
+                Box(
+                    Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(if (showFind) Midnight.surface3 else Color.Transparent)
+                        .clickable(role = Role.Button) { showFind = true }
+                        .semantics { contentDescription = findWords },
+                    contentAlignment = Alignment.Center,
+                ) { Icon("search", Midnight.text2, 22.dp) }
+            }
             if (side && hasRow) tabStrip(Modifier.weight(1f))
             // A running plan or focus timer stays in sight: it's live
             if (planWords != null) Chip(planWords, showPlan, own = true) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } }
@@ -594,7 +571,7 @@ fun DeckScreen(
         androidx.compose.runtime.LaunchedEffect(alerts.keys) { hiddenHealth = hiddenHealth intersect alerts.keys }
         val healthShown = streamAlerts(alerts, hiddenHealth)
         val guardShown = guardAlerts(alerts)
-        val covered = guardShown.isNotEmpty() || healthShown.isNotEmpty() || showLevels
+        val covered = guardShown.isNotEmpty() || healthShown.isNotEmpty() || showLevels || panicHidden.isNotEmpty()
         var coverBottom by remember { mutableStateOf(0f) }
         Box(Modifier.weight(1f).testTag("deck-area")) {
         CompositionLocalProvider(LocalCoverBottom provides if (covered) coverBottom else 0f) {
@@ -700,6 +677,7 @@ fun DeckScreen(
                 .semantics { isTraversalGroup = true; traversalIndex = -1f }
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
+            if (panicHidden.isNotEmpty()) StillHiddenStrip(panicHidden, onPanicHidden)
             for ((kind, words) in healthShown) HealthBanner(words) { hiddenHealth = hiddenHealth + kind }
             for ((kind, words) in guardShown) {
                 AlertBanner(
@@ -726,7 +704,7 @@ fun DeckScreen(
         }
         if (showSounds) SoundsFooter(state, sounds, playing, onSoundTest, onStopSound)
         if (battery != null) {
-            BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body))
+            BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.warnText, fontSize = Type.body))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
         // What's new, once after an update; never while live, never over the tour (plan 6.94)
@@ -771,6 +749,22 @@ fun DeckScreen(
             }
         }
     }
+    if (showFind) FindKeySheet(deck.pages, onClose = { showFind = false }, onPick = { found ->
+        showFind = false
+        showChat = false
+        showSounds = false
+        showPlan = false
+        showFocus = false
+        if (previewOpen) onPreview(false)
+        when {
+            found.key.kind == "group" -> { folder = found.key; pageIndex = 0 }
+            else -> {
+                folder = found.folder
+                findPage = found.page.id
+                if (runsFromFind(found.key)) press(found.key)
+            }
+        }
+    })
     if (showLook) BottomSheet(
         t("Settings"),
         onClose = { showLook = false },

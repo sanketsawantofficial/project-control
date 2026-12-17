@@ -106,7 +106,9 @@ pub(super) fn routines_model(view: &View) -> RoutinesModel {
                             let label = action_type(&step.id).map(|k| k.label).unwrap_or("?");
                             match step.fields.iter().find(|(name, _)| name != "uuid") {
                                 // A wait says its unit: "Wait: 30 s"
-                                Some((name, value)) if name == "seconds" => format!("{label}: {value} s").into(),
+                                Some((name, value)) if name == "seconds" => {
+                                    format!("{label}: {value} s").into()
+                                }
                                 Some((_, value)) => format!("{label}: {value}").into(),
                                 None => label.into(),
                             }

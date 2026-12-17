@@ -20,6 +20,16 @@ Read your chat on the phone while you stream, without looking away to another sc
 - Pins and hidden lines stay on this phone only, and clear when the stream ends.
 - **Look › Text size** makes chat bigger too.
 
+## On your screen, over your game
+
+Streaming on one screen? Chat can sit on top of your game in a small see-through window.
+
+1. In the laptop app, open **Settings › On top of your games** and set **Chat on screen** to **Always** or **Only while live**. Or press **Ctrl+Alt+C** from any app, or a key on your deck.
+2. Drag its top strip to move it and its corner to make it bigger. It opens there next time.
+3. **How solid** lets more of your game show through; **Chat text size** makes chat bigger or smaller.
+
+Clicks on the chat go straight to your game, and it never takes the focus from it. Only the top strip and the corner take clicks. It stays out of screen captures, so a display capture in OBS doesn't put it on stream. The phone reads the chat and passes it on, so keep the app open on your phone. A game in exclusive full screen hides it: pick borderless or windowed in the game.
+
 ## How it works
 
 | | How |

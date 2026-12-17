@@ -31,6 +31,7 @@ class ToPcTest {
         ToPc.Level("mic", volume = 70),
         ToPc.Mic,
         ToPc.Fix("safe"),
+        ToPc.MicTest,
         ToPc.GoLive(false),
         ToPc.MicGuard("meant_it"),
         ToPc.Panic("mic"),
@@ -52,6 +53,18 @@ class ToPcTest {
         ToPc.PreviewScene("Camera"),
         ToPc.OnAir,
         ToPc.Health(mapOf("battery" to JsonPrimitive(80)), "Auto", false),
+        ToPc.Chat(
+            listOf(
+                mapOf(
+                    "name" to JsonPrimitive("viewer"),
+                    "text" to JsonPrimitive("hi"),
+                    "color" to JsonPrimitive("#9147FF"),
+                    "platform" to JsonPrimitive("twitch"),
+                    "paid" to JsonPrimitive(false),
+                ),
+            ),
+            mapOf("kick" to "Kick chat stopped"),
+        ),
         ToPc.Pong(JsonPrimitive(1700000000000L)),
     )
 
@@ -59,11 +72,11 @@ class ToPcTest {
     @Suppress("unused")
     private fun covered(message: ToPc): Unit = when (message) {
         is ToPc.Press, is ToPc.Sound, ToPc.SoundStop, is ToPc.SoundTest, is ToPc.RenameMe, ToPc.ForgetMe,
-        is ToPc.Quick, is ToPc.Profile, is ToPc.Level, ToPc.Mic, is ToPc.Fix, is ToPc.GoLive, is ToPc.MicGuard,
+        is ToPc.Quick, is ToPc.Profile, is ToPc.Level, ToPc.Mic, is ToPc.Fix, ToPc.MicTest, is ToPc.GoLive, is ToPc.MicGuard,
         is ToPc.Panic, is ToPc.BringBack, is ToPc.PanicAgain, ToPc.Undo, ToPc.Mark, is ToPc.Picture, ToPc.Numbers,
         is ToPc.DeskSign, is ToPc.Plan, ToPc.PlanStart, ToPc.PlanNext, ToPc.PlanStop, is ToPc.Transition,
         ToPc.Break, is ToPc.Scene, is ToPc.PreviewFirst, is ToPc.PreviewScene, ToPc.OnAir, is ToPc.Health,
-        is ToPc.Pong -> Unit
+        is ToPc.Chat, is ToPc.Pong -> Unit
     }
 
     @Test

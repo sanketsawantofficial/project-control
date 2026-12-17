@@ -9,9 +9,10 @@ use slint::ComponentHandle;
 
 use std::rc::Rc;
 
+use crate::chat_overlay;
 use crate::mic_light;
 use crate::mini_deck;
-use crate::ui::{KeyTile, MicLight, MiniDeck};
+use crate::ui::{ChatOverlay, ChatRow, KeyTile, MicLight, MiniDeck};
 use crate::view::View;
 use crate::Engine;
 
@@ -43,6 +44,10 @@ pub(crate) fn handle(window: &slint::Window) -> isize {
         .unwrap_or(0)
 }
 
+/// The chat window's size, screen scale (in hundredths) and opacity when Windows was
+/// last told, so it is told again only when one of them changes.
+type Shaped = ((i32, i32), i32, u8);
+
 /// The floating windows, each made the first time it's wanted.
 pub struct Floats {
     engine: Engine,
@@ -57,6 +62,20 @@ pub struct Floats {
     mini_at: Rc<Cell<(i32, i32)>>,
     /// The shape and opacity Windows was last given: (keys, scale × 100, see-through).
     mini_shaped: Cell<Option<(usize, i32, bool)>>,
+    chat: RefCell<Option<ChatOverlay>>,
+    chat_quiet: Cell<bool>,
+    /// Where chat is and its size while it's moved or resized: saved when let go.
+    chat_at: Rc<Cell<(i32, i32)>>,
+    chat_size: Rc<Cell<(i32, i32)>>,
+    /// The size, scale × 100 and opacity Windows was last given.
+    chat_shaped: Cell<Option<Shaped>>,
+    /// The chat lines last drawn, so a heartbeat redraws nothing.
+    chat_drawn: RefCell<(usize, String, String)>,
+    /// While chat shows: looks where the pointer is, so clicks go through the chat to
+    /// the game and only the strip and the corner take them.
+    chat_watch: slint::Timer,
+    /// Whether Windows was last told to let clicks through the chat window.
+    chat_through: Rc<Cell<Option<bool>>>,
 }
 
 impl Floats {
@@ -70,6 +89,14 @@ impl Floats {
             mini_quiet: Cell::default(),
             mini_at: Rc::default(),
             mini_shaped: Cell::default(),
+            chat: RefCell::default(),
+            chat_quiet: Cell::default(),
+            chat_at: Rc::default(),
+            chat_size: Rc::default(),
+            chat_shaped: Cell::default(),
+            chat_drawn: RefCell::default(),
+            chat_watch: slint::Timer::default(),
+            chat_through: Rc::default(),
         }
     }
 
@@ -77,6 +104,195 @@ impl Floats {
     pub fn show(&self, view: &View) {
         self.show_light(view);
         self.show_mini(view);
+        self.show_chat(view);
+    }
+
+    fn show_chat(&self, view: &View) {
+        let wanted = chat_overlay::shown(view);
+        let mut slot = self.chat.borrow_mut();
+        if slot.is_none() {
+            if !wanted {
+                return;
+            }
+            match quietly(ChatOverlay::new) {
+                Ok(made) => {
+                    self.connect_chat(&made);
+                    *slot = Some(made);
+                }
+                Err(_) => return,
+            }
+        }
+        let Some(chat) = slot.as_ref() else { return };
+        let window = chat.window();
+        if !wanted {
+            if window.is_visible() {
+                let _ = window.hide();
+            }
+            self.chat_watch.stop();
+            return;
+        }
+        let theme = chat.global::<crate::ui::Theme>();
+        crate::ui::paint(&theme, &view.settings);
+        let settings = &view.settings;
+        let (waiting, trouble) = chat_overlay::notes(view, std::time::Instant::now());
+        // Redraw the lines only when they changed: chat can be busy, the laptop old
+        let newest = view.chat.last().map(|l| l.text.clone()).unwrap_or_default();
+        let drawn = (view.chat.len(), newest, trouble.clone());
+        if *self.chat_drawn.borrow() != drawn {
+            let background = theme.get_surface_1().as_argb_encoded() & 0x00FF_FFFF;
+            let start = view.chat.len().saturating_sub(chat_overlay::SHOWN);
+            let rows: Vec<ChatRow> = view.chat[start..]
+                .iter()
+                .map(|line| {
+                    let colour = chat_overlay::readable(&line.color, background);
+                    ChatRow {
+                        name: line.name.as_str().into(),
+                        text: line.text.as_str().into(),
+                        site: chat_overlay::site(&line.platform).into(),
+                        has_color: colour.is_some(),
+                        color: colour
+                            .map(|c| slint::Color::from_argb_encoded(0xFF00_0000 | c))
+                            .unwrap_or_default(),
+                        paid: line.paid,
+                    }
+                })
+                .collect();
+            chat.set_lines(Rc::new(slint::VecModel::from(rows)).into());
+            *self.chat_drawn.borrow_mut() = drawn;
+        }
+        chat.set_waiting(waiting.into());
+        chat.set_trouble(trouble.into());
+        chat.set_text_px(chat_overlay::text_px(settings));
+        if !window.is_visible() {
+            let size = chat_overlay::size(settings);
+            chat.set_w(size.0 as f32);
+            chat.set_h(size.1 as f32);
+            self.chat_size.set(size);
+            let _ = window.show();
+            let area = deck_system::float::work_area().unwrap_or((0, 0, 1280, 720));
+            let at = chat_overlay::place(
+                settings.chat_overlay_at,
+                deck_system::float::on_a_screen,
+                area,
+                window.scale_factor(),
+            );
+            window.set_position(slint::PhysicalPosition::new(at.0, at.1));
+            self.chat_at.set(at);
+        }
+        if !self.chat_quiet.get() {
+            // Never the active window, and never in a screen or window capture, so a
+            // display capture doesn't put chat on stream
+            let quiet = deck_system::float::keep_quiet(handle(window), false);
+            let off_capture = deck_system::float::keep_off_capture(handle(window));
+            self.chat_quiet.set(quiet && off_capture);
+            self.chat_through.set(None);
+        }
+        if !self.chat_watch.running() {
+            self.watch_chat(chat);
+        }
+        let scale = window.scale_factor();
+        let now = (
+            self.chat_size.get(),
+            (scale * 100.0).round() as i32,
+            chat_overlay::alpha(settings),
+        );
+        if self.chat_quiet.get() && self.chat_shaped.get() != Some(now) {
+            // The whole window is drawn (no region, unlike the mini deck's gaps): the
+            // pointer watch below decides where clicks go
+            if deck_system::float::opacity(handle(window), now.2) {
+                self.chat_shaped.set(Some(now));
+            }
+        }
+    }
+
+    /// Every 50 ms while chat shows: let clicks through the window unless the pointer
+    /// is on its strip or its corner, or is dragging from there. Windows can't let
+    /// clicks through only part of a window that is drawn whole, so this switches it.
+    fn watch_chat(&self, chat: &ChatOverlay) {
+        let weak = chat.as_weak();
+        let at = self.chat_at.clone();
+        let size = self.chat_size.clone();
+        let through = self.chat_through.clone();
+        self.chat_watch.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(50),
+            move || {
+                let Some(chat) = weak.upgrade() else { return };
+                let window = chat.window();
+                let Some((x, y, held)) = deck_system::float::pointer() else {
+                    return;
+                };
+                // A press that started on the strip or corner keeps the window's
+                // clicks until it's let go, even when the pointer runs ahead
+                let dragging = held && through.get() == Some(false);
+                let takes = chat_overlay::takes_click(
+                    size.get(),
+                    window.scale_factor(),
+                    at.get(),
+                    (x, y),
+                    dragging,
+                );
+                // A press that started on the game stays the game's
+                let wanted = !takes || (held && through.get() == Some(true));
+                if through.get() != Some(wanted)
+                    && deck_system::float::pass_clicks(handle(window), wanted)
+                {
+                    through.set(Some(wanted));
+                }
+            },
+        );
+    }
+
+    fn connect_chat(&self, chat: &ChatOverlay) {
+        let hiding = self.engine.clone();
+        chat.on_put_away(move || hiding.change_settings(|s| s.chat_overlay = "off".into()));
+        let moving = chat.as_weak();
+        let at = self.chat_at.clone();
+        chat.on_drag(move |dx, dy| {
+            let Some(chat) = moving.upgrade() else { return };
+            let scale = chat.window().scale_factor();
+            let (x, y) = at.get();
+            let moved = (
+                x + (dx * scale).round() as i32,
+                y + (dy * scale).round() as i32,
+            );
+            chat.window()
+                .set_position(slint::PhysicalPosition::new(moved.0, moved.1));
+            at.set(moved);
+        });
+        let saving = self.engine.clone();
+        let left = self.chat_at.clone();
+        chat.on_dropped(move || {
+            let where_left = left.get();
+            saving.change_settings(|s| s.chat_overlay_at = Some(where_left));
+        });
+        // The grip: the pointer's move from where it was pressed, which stays put while
+        // the window grows under it, so each move is measured from the size at the press
+        let sizing = chat.as_weak();
+        let size = self.chat_size.clone();
+        let pressed: Rc<Cell<Option<(i32, i32)>>> = Rc::default();
+        let start = pressed.clone();
+        chat.on_resize(move |dx, dy| {
+            let Some(chat) = sizing.upgrade() else { return };
+            let from = start.get().unwrap_or_else(|| {
+                start.set(Some(size.get()));
+                size.get()
+            });
+            let new = deck_core::deck::chat_overlay_size((
+                from.0 + dx.round() as i32,
+                from.1 + dy.round() as i32,
+            ));
+            chat.set_w(new.0 as f32);
+            chat.set_h(new.1 as f32);
+            size.set(new);
+        });
+        let keeping = self.engine.clone();
+        let kept = self.chat_size.clone();
+        chat.on_resized(move || {
+            pressed.set(None);
+            let new = kept.get();
+            keeping.change_settings(|s| s.chat_overlay_size = Some(new));
+        });
     }
 
     fn show_light(&self, view: &View) {
@@ -208,17 +424,7 @@ impl Floats {
             view.settings.mini_see_through,
         );
         if self.mini_quiet.get() && self.mini_shaped.get() != Some(now) {
-            let parts: Vec<(i32, i32, i32, i32)> = mini_deck::shape(keys.len())
-                .into_iter()
-                .map(|(x, y, w, h)| {
-                    (
-                        (x * scale).floor() as i32,
-                        (y * scale).floor() as i32,
-                        (w * scale).ceil() as i32,
-                        (h * scale).ceil() as i32,
-                    )
-                })
-                .collect();
+            let parts = scaled(mini_deck::shape(keys.len()), scale);
             let alpha = if now.2 { mini_deck::SEE_THROUGH } else { 255 };
             let shaped = deck_system::float::shape(handle(window), &parts);
             let faded = deck_system::float::opacity(handle(window), alpha);
@@ -254,4 +460,19 @@ impl Floats {
             saving.change_settings(|s| s.mini_deck_at = Some(where_left));
         });
     }
+}
+
+/// Logical parts as Windows' physical pixels, each grown to whole pixels.
+fn scaled(parts: Vec<(f32, f32, f32, f32)>, scale: f32) -> Vec<(i32, i32, i32, i32)> {
+    parts
+        .into_iter()
+        .map(|(x, y, w, h)| {
+            (
+                (x * scale).floor() as i32,
+                (y * scale).floor() as i32,
+                (w * scale).ceil() as i32,
+                (h * scale).ceil() as i32,
+            )
+        })
+        .collect()
 }

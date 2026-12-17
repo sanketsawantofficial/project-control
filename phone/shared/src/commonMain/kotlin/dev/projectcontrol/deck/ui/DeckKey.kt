@@ -268,7 +268,7 @@ internal fun KeyTile(
             tone == Tone.Ok -> Box(corner.size(16.dp).background(Midnight.ok, CircleShape), contentAlignment = Alignment.Center) {
                 Icon("check", Color(0xFF0A0912), 12.dp)
             }
-            words == dev.projectcontrol.deck.model.SCENE_MISSING -> Icon("alert", Midnight.liveText, 16.dp, corner)
+            words == dev.projectcontrol.deck.model.SCENE_MISSING -> Icon("alert", Midnight.warnText, 16.dp, corner)
             else -> {}
         }
         if (key.hold) Icon("hand", Midnight.text3, 14.dp, Modifier.align(Alignment.TopStart))

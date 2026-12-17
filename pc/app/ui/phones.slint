@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select } from "controls.slint";
-import { Icon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Label, Subheading, Muted, Hint, PageHeading, SidePanel } from "parts.slint";
+import { Icon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Strong, Label, Subheading, Muted, Hint, PageHeading, SidePanel } from "parts.slint";
 
 export struct PhoneItem {
     id: string,
@@ -315,7 +315,7 @@ component PhoneCard inherits Card {
         if root.problem != "": Text {
             text: root.problem;
             font-size: Theme.type-label;
-            color: Theme.live-text;
+            color: Theme.warn-text;
             accessible-role: AccessibleRole.text;
             accessible-live-region: assertive;
         }
@@ -324,19 +324,16 @@ component PhoneCard inherits Card {
     if root.asking: Rectangle {
         border-radius: Theme.radius-s;
         border-width: 1px;
-        border-color: Theme.live-line;
-        background: Theme.live-soft;
+        border-color: Theme.line-2;
+        background: Theme.surface-2;
         accessible-role: groupbox;
         accessible-label: "Remove " + root.phone.name + "?";
         HorizontalLayout {
             padding: Theme.space-3;
             padding-left: Theme.space-4;
             spacing: Theme.space-2;
-            Text {
+            Strong {
                 text: "Remove " + root.phone.name + "? It stops working at once.";
-                font-size: Theme.type-body;
-                font-weight: 600;
-                color: Theme.live-text;
                 vertical-alignment: center;
                 wrap: word-wrap;
                 horizontal-stretch: 1;

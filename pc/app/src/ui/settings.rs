@@ -288,6 +288,16 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
         .into();
     m.alert_clips = settings.alert_clips;
     m.mini_deck = settings.mini_deck;
+    m.chat_overlay = crate::chat_overlay::show_words(&settings.chat_overlay).into();
+    m.chat_overlay_opacity = format!("{}%", settings.chat_overlay_opacity).into();
+    m.chat_overlay_text = crate::chat_overlay::size_words(&settings.chat_overlay_text).into();
+    m.chat_channels = [
+        &settings.chat_twitch,
+        &settings.chat_youtube,
+        &settings.chat_kick,
+    ]
+    .iter()
+    .any(|c| !c.trim().is_empty());
     m.mini_see_through = settings.mini_see_through;
     let pages = &settings.profile().pages;
     m.mini_pages = model(pages.iter().map(|p| p.name.as_str().into()).collect());
@@ -1091,6 +1101,27 @@ fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     window.on_favourites_move(move || doing.move_favourites());
     let doing = engine.clone();
     window.on_favourites_not_now(move || doing.favourites_not_now());
+    let doing = engine.clone();
+    window.on_set_chat_overlay(move |words| {
+        change_setting(&doing, |s| {
+            s.chat_overlay = crate::chat_overlay::show_choice(&words).into();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_chat_overlay_opacity(move |words| {
+        change_setting(&doing, |s| {
+            s.chat_overlay_opacity = words.trim_end_matches('%').parse().unwrap_or(85);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_chat_overlay_text(move |words| {
+        change_setting(&doing, |s| {
+            s.chat_overlay_text = words.to_lowercase();
+            Ok(())
+        })
+    });
     let doing = engine.clone();
     window.on_set_mini_see_through(move |on| {
         change_setting(&doing, |s| {

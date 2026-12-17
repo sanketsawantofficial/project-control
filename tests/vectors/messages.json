@@ -12,6 +12,7 @@
     { "type": "level", "which": "mic", "volume": 70 },
     { "type": "mic" },
     { "type": "fix", "what": "safe" },
+    { "type": "mic_test" },
     { "type": "go_live", "vertical": false },
     { "type": "mic_guard", "answer": "meant_it" },
     { "type": "panic", "only": "mic" },
@@ -33,6 +34,7 @@
     { "type": "preview_scene", "scene": "Camera" },
     { "type": "on_air" },
     { "type": "health", "battery": 80, "effects": "Auto", "light": false },
+    { "type": "chat", "lines": [{ "name": "viewer", "text": "hi", "color": "#9147FF", "platform": "twitch", "paid": false }], "trouble": { "kick": "Kick chat stopped" } },
     { "type": "pong", "t": 1700000000000 }
   ]
 }

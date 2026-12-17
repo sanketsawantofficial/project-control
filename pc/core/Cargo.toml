@@ -10,6 +10,8 @@ base64 = "0.23"
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 deck-apps = { path = "../apps" }
 deck-obs = { path = "../obs" }
+# Stream Deck profile files are zips (flow review 41); already in the app through image
+flate2 = "1"
 getrandom = "0.4"
 hmac = "0.13"
 # Your own pictures on keys, made key-sized (PNG and JPEG only; already in the app through Slint)

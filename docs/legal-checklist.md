@@ -52,6 +52,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | windows | PC | MIT or Apache-2.0 | Windows' own calls (shortcuts, later the tray and the mic), Windows only |
 | mdns-sd | PC | Apache-2.0 OR MIT | Announces the PC on the home network (`_ctrldeck._tcp`), for pairing without the camera |
 | image | PC app | MIT OR Apache-2.0 | Makes your own key pictures and programs' icons key-sized (PNG and JPEG only). Already in the app through Slint; brings png, zune-jpeg, zune-core, moxcms, byteorder-lite, bytemuck, num-traits (each MIT, Apache-2.0, BSD-3-Clause, Zlib or Unlicense, at our choice): no new package in Cargo.lock |
+| flate2 | PC app | MIT OR Apache-2.0 | Unpacks an Elgato profile file (a zip) when you add one as a deck (flow review 41). Already in the app through png; brings miniz_oxide, crc32fast, adler2, simd-adler32 (each MIT, Apache-2.0 or Zlib, at our choice): no new package in Cargo.lock |
 | png | PC, pictures only | MIT OR Apache-2.0 | Saves the window's pictures (`examples/shots.rs`); never in the app |
 | IBM Plex Sans and Mono (fonts) | PC, phone, website | SIL Open Font License 1.1 | The one typeface (plan 4.19): 5 weights cut down to Latin, with `OFL.txt` beside them in `pc/app/ui/fonts/`; the same files in `phone/androidApp/src/main/res/font/` (licence in `assets/fonts/OFL.txt`) and `site/public/fonts/` (with `OFL.txt`) |
 | org.jetbrains.compose.runtime:runtime | Phone | Apache-2.0 | Compose |
