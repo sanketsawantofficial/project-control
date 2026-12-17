@@ -142,6 +142,16 @@ sealed class ToPc(val type: String) {
     }
 
     /** The answer to the PC's ping, with its time back. */
+    /** New chat lines for the PC's chat on screen, and any chat that stopped working; no
+     *  lines at all says only that this phone still reads chat. Each line is
+     *  name, text, color, platform and paid, as the phone shows it. */
+    class Chat(val lines: List<Map<String, JsonElement>>, val trouble: Map<String, String>) : ToPc("chat") {
+        override fun fields(): Map<String, JsonElement> = mapOf(
+            "lines" to JsonArray(lines.map { JsonObject(it) }),
+            "trouble" to JsonObject(trouble.mapValues { JsonPrimitive(it.value) }),
+        )
+    }
+
     class Pong(val t: JsonElement) : ToPc("pong") {
         override fun fields(): Map<String, JsonElement> = mapOf("t" to t)
     }

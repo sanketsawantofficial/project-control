@@ -253,6 +253,7 @@ class PhoneController(
                 deckPart.deck = deck
                 livePart.panicAskFirst = text("panicAskFirst") == "true"
                 dev.projectcontrol.deck.ui.Midnight.follow(message["look"] as? JsonObject)
+                chatPart.onPc = text("chatOnPc") == "true"
                 if (windowShown) chatPart.follow(deck?.twitch, deck?.youtube, deck?.kick)
                 showPart.followPlan(message["plan"] as? JsonArray)
             }
