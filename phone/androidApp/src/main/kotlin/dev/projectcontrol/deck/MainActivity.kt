@@ -155,26 +155,31 @@ class MainActivity : ComponentActivity() {
     private val volumeChord = dev.projectcontrol.deck.ui.VolumeChord()
 
     /** Both volume buttons together run Panic, while the deck is on screen and the person
-     *  turned it on. One button alone still changes the volume as usual. */
-    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        val up = when (event.keyCode) {
-            android.view.KeyEvent.KEYCODE_VOLUME_UP -> true
-            android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> false
-            else -> return super.dispatchKeyEvent(event)
+     *  turned it on. One button alone still changes the volume as usual. (onKeyDown and
+     *  onKeyUp, not dispatchKeyEvent: AndroidX keeps that one to itself.) */
+    private fun volumeUp(keyCode: Int): Boolean? = when (keyCode) {
+        android.view.KeyEvent.KEYCODE_VOLUME_UP -> true
+        android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> false
+        else -> null
+    }
+
+    private fun volumePanicOn(): Boolean = ::phone.isInitialized && phone.choices.options.volumePanic &&
+        phone.screen == Screen.Live && phone.deckPart.deck != null &&
+        !phone.livePart.panicOpen && !phone.livePart.askingPanic && !phone.livePart.checkOpen
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        val up = volumeUp(keyCode) ?: return super.onKeyDown(keyCode, event)
+        if (volumePanicOn() && event.repeatCount == 0 && volumeChord.pressed(up, event.eventTime)) {
+            tapped()
+            phone.livePart.panicTapped()
+            return true
         }
-        val onTheDeck = ::phone.isInitialized && phone.choices.options.volumePanic &&
-            phone.screen == Screen.Live && phone.deckPart.deck != null &&
-            !phone.livePart.panicOpen && !phone.livePart.askingPanic && !phone.livePart.checkOpen
-        if (!onTheDeck) return super.dispatchKeyEvent(event)
-        when (event.action) {
-            android.view.KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0 && volumeChord.pressed(up, event.eventTime)) {
-                tapped()
-                phone.livePart.panicTapped()
-                return true
-            }
-            android.view.KeyEvent.ACTION_UP -> volumeChord.released(up)
-        }
-        return super.dispatchKeyEvent(event)
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        volumeUp(keyCode)?.let { volumeChord.released(it) }
+        return super.onKeyUp(keyCode, event)
     }
 
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
