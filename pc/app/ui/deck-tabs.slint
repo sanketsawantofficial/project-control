@@ -99,15 +99,17 @@ export component EditTab inherits Rectangle {
     callback rename-done;
     // Dragged sideways while editing (plan 7.1): how far, when let go
     callback dropped(length);
+    // A key from the deck is dragged over this page's tab (flow review item 8)
+    in property <bool> key-over;
     property <bool> dragging;
     property <bool> just-dragged;
     opacity: root.dragging ? 0.5 : 1;
     height: 36px;
     border-radius: Theme.radius-s;
-    background: root.chosen ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
+    background: root.key-over ? Theme.accent-soft : root.chosen ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
     animate background { duration: Theme.quick; }
-    border-width: root.chosen ? 1px : 0px;
-    border-color: Theme.line-2;
+    border-width: root.key-over ? 2px : root.chosen ? 1px : 0px;
+    border-color: root.key-over ? Theme.link : Theme.line-2;
     tab-touch := TouchArea {
         mouse-cursor: root.dragging ? MouseCursor.grabbing : MouseCursor.pointer;
         clicked => {
@@ -115,6 +117,10 @@ export component EditTab inherits Rectangle {
         }
         pointer-event(e) => {
             if e.kind == PointerEventKind.down { root.just-dragged = false; }
+            // A right-click opens the tab's options too, wherever the ⋯ is (flow review item 39)
+            if root.editing && !root.renaming && e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                root.menu-asked(self.absolute-position.x + self.mouse-x, self.absolute-position.y + root.height);
+            }
             if e.kind == PointerEventKind.up && root.dragging {
                 root.dragging = false;
                 root.just-dragged = true;
@@ -168,7 +174,12 @@ export component EditTab inherits Rectangle {
                 }
             }
         }
+        // One ⋯ in sight, not one per tab (flow review item 39): the picked tab shows it,
+        // another tab only under the pointer; it keeps its place, and screen readers
+        // and the keyboard reach every tab's
         if root.editing && !root.renaming: more := Rectangle {
+            opacity: root.chosen || tab-touch.has-hover || more-touch.has-hover ? 1 : 0;
+            animate opacity { duration: Theme.quick; }
             y: (parent.height - 28px) / 2;
             width: 28px;
             height: 28px;
@@ -369,6 +380,12 @@ export component TabStrip {
     callback remove-asked;
     in property <[IconChoice]> icon-choices;
     callback icon-set(string);
+    // A key dragged from the deck, and its middle in the window: the page tab under it
+    // takes it (flow review item 8), -1 when it's over none
+    in property <bool> key-dragging;
+    in property <length> drag-px;
+    in property <length> drag-py;
+    out property <int> drop-at: -1;
     accessible-role: tab-list;
     accessible-label: "Pages on the phone";
     property <int> menu-for: -1;
@@ -385,6 +402,12 @@ export component TabStrip {
             dim: item.hidden;
             chosen: index == root.current;
             editing: root.editing;
+            key-over: root.key-dragging && item.kind == "page" && index != root.current
+                && root.drag-px >= self.absolute-position.x && root.drag-px <= self.absolute-position.x + self.width
+                && root.drag-py >= self.absolute-position.y - 8px && root.drag-py <= self.absolute-position.y + self.height + 8px;
+            changed key-over => {
+                if self.key-over { root.drop-at = index; } else if root.drop-at == index { root.drop-at = -1; }
+            }
             renaming: root.renaming && index == root.current && item.kind == "page";
             menu-label: item.kind == "line" ? "Options for this line" : "Options for " + item.name;
             accessible-role: tab;
@@ -537,7 +560,7 @@ export component ExtraTab inherits Rectangle {
                 }
             }
             if root.model.editing: Hint {
-                text: "Use ⋯ on the tab to move it. Phones get the new order when you save.";
+                text: "Drag a tab, or right-click it for its options. Phones get the new order when you save.";
                 wrap: word-wrap;
             }
         }

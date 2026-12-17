@@ -900,6 +900,32 @@ fn moving_several_keys_keeps_their_order() {
 }
 
 #[test]
+fn a_key_let_go_on_a_page_tab_moves_there_with_the_others_picked() {
+    let mut editor = Editor::new(deck());
+    editor.add_page().unwrap();
+    editor.open_page(0);
+    let labels: Vec<String> = editor.page().keys.iter().map(|k| k.label.clone()).collect();
+    // Not picked: only the dragged key goes
+    editor.move_key_to_page(1, 1).unwrap();
+    assert!(editor.take_note().unwrap().starts_with("Moved 1 key to"));
+    // Picked with another: both go, in their order
+    editor.pick(1, false);
+    editor.pick(0, false);
+    editor.move_key_to_page(1, 1).unwrap();
+    editor.open_page(1);
+    let moved: Vec<String> = editor.page().keys.iter().map(|k| k.label.clone()).collect();
+    assert_eq!(
+        moved,
+        [labels[1].clone(), labels[0].clone(), labels[2].clone()]
+    );
+    assert!(
+        editor.move_key_to_page(0, 1).is_err(),
+        "already on that page"
+    );
+    assert!(editor.move_key_to_page(99, 0).is_err(), "no such key");
+}
+
+#[test]
 fn a_full_page_takes_what_fits_and_says_so() {
     let mut editor = Editor::new(deck());
     editor.add_page().unwrap();
@@ -1160,7 +1186,13 @@ fn a_dragged_step_moves_past_others_and_the_rest_close_up() {
     editor.add_step("wait").unwrap();
     editor.add_step("replay.save").unwrap();
     let ids = |editor: &Editor| -> Vec<String> {
-        editor.selected().unwrap().steps().iter().map(|a| a.id.clone()).collect()
+        editor
+            .selected()
+            .unwrap()
+            .steps()
+            .iter()
+            .map(|a| a.id.clone())
+            .collect()
     };
     assert_eq!(ids(&editor), ["scene", "wait", "replay.save"]);
     editor.select_step(0);
@@ -1172,7 +1204,13 @@ fn a_dragged_step_moves_past_others_and_the_rest_close_up() {
 #[test]
 fn keys_whose_scene_obs_no_longer_has_are_named() {
     let editor = Editor::new(deck());
-    assert!(editor.lost_scene_keys(&[]).is_empty(), "OBS's scenes unknown: nothing said");
+    assert!(
+        editor.lost_scene_keys(&[]).is_empty(),
+        "OBS's scenes unknown: nothing said"
+    );
     assert!(editor.lost_scene_keys(&["Gameplay".into()]).is_empty());
-    assert_eq!(editor.lost_scene_keys(&["Just Chatting".into()]), ["Gameplay"]);
+    assert_eq!(
+        editor.lost_scene_keys(&["Just Chatting".into()]),
+        ["Gameplay"]
+    );
 }

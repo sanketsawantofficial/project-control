@@ -21,6 +21,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,6 +73,14 @@ fun readPanicItems(ack: JsonObject): List<PanicItem>? = (ack["items"] as? JsonAr
     )
 }
 
+/** What Panic hid that nothing brought back yet: the strip over the keys names these. */
+fun hiddenStill(items: List<PanicItem>): List<PanicItem> = items.filter { it.ok && !it.back }
+
+/** The strip's words: "Still hidden: Mic, Camera". */
+@Composable
+fun stillHiddenWords(items: List<PanicItem>): String =
+    t("Still hidden") + ": " + items.map { t(it.words) }.joinToString(", ")
+
 /** The lines a Try again sends: those OBS said no to. */
 fun failedItems(items: List<PanicItem>): List<Int> = items.filter { !it.ok }.map { it.item }
 
@@ -108,7 +118,7 @@ fun PanicSheet(
                 // Drawn marks, not typed ones (plan 5.21)
                 line.back -> Triple("undo", Midnight.text2, t("Back"))
                 line.ok -> Triple("check", Midnight.okText, t("Done"))
-                else -> Triple("close", Midnight.liveText, t("Didn't work"))
+                else -> Triple("close", Midnight.warnText, t("Didn't work"))
             }
             Column(
                 Modifier.fillMaxWidth().background(Midnight.surface1, Shapes.m).padding(Space.x4),
@@ -126,7 +136,7 @@ fun PanicSheet(
                     }
                 }
                 if (!line.ok && line.problem != null) {
-                    BasicText(line.problem, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body, lineHeight = 20.sp))
+                    BasicText(line.problem, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.warnText, fontSize = Type.body, lineHeight = 20.sp))
                 }
             }
         }
@@ -242,3 +252,30 @@ fun PanicAsk(onHide: () -> Unit, onCancel: () -> Unit, onPart: (String) -> Unit 
         Button("Cancel", Midnight.surface2, Midnight.text, onCancel)
     }
 }
+
+/**
+ * After Panic (flow review item 45): a slim strip over the top of the keys names what's
+ * still hidden, so a closed sheet never leaves the mic or camera off without a word.
+ * Show opens Panic's sheet again, where Bring back and Undo all are.
+ */
+@Composable
+internal fun StillHiddenStrip(items: List<PanicItem>, onShow: () -> Unit) {
+    val words = stillHiddenWords(items)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = Space.x2)
+            .background(Midnight.surface2, Shapes.m)
+            .semantics(mergeDescendants = true) { contentDescription = words; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+            .padding(start = Space.x3, top = Space.x2, bottom = Space.x2, end = Space.x2)
+            .testTag("still-hidden"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.x3),
+    ) {
+        Icon("eyeOff", Midnight.text2, 20.dp)
+        BasicText(words, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium))
+        val showWords = t("Show what Panic hid")
+        AlertButton(t("Show"), Midnight.surface3, onShow, Modifier.semantics { contentDescription = showWords })
+    }
+}
+

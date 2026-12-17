@@ -9,6 +9,27 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## 1.0.0-beta.5 · 17 December 2026
+
+### New
+
+- Chat on your screen: your stream's chat as a see-through window over your game, for one screen. Clicks go through, and it never shows on stream.
+- Show chat on your screen from Settings › On top of your games, a key, the phone or Ctrl+Alt+C. The phone reads the chat, so keep its app open.
+- Add a deck from an Elgato profile file in Settings › Add decks from a file. Keys with no match here are named before anything is added.
+- A 5-second mic test in the phone's check before going live, judged from OBS's own level.
+- Pressing both volume buttons on the phone can run Panic. Turn it on in the phone's Look.
+- On the phone, Find a key looks through every page and folder of your deck, and runs the key you pick.
+- Keys inside folders can go on the phone's bar too.
+- On the phone, a Live strip names anything still hidden after Panic.
+
+### Improved
+
+- Solid red now means only live, on air, muted and Panic. Problems to fix show in amber, and Delete is a plain button with red words.
+- The PC's page tabs show one menu at a time: right-click a tab, or a sound, for its options.
+- In Edit deck, the key panel sits beside the keys and no longer covers the toolbar.
+- In the key panel, what the key does comes right after its name, and a key's steps look and work like a routine's.
+- In Edit deck, drop a key on a page tab to move it to that page.
+
 ## 1.0.0-beta.4 · 17 December 2026
 
 ### New

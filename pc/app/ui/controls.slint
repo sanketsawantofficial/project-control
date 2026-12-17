@@ -16,7 +16,7 @@ component FieldBox inherits Rectangle {
     border-radius: Theme.radius-s;
     background: root.enabled ? Theme.sunken : Theme.surface-1;
     border-width: root.focused ? 2px : 1px;
-    border-color: root.error ? Theme.live : root.focused ? Theme.accent-hi : root.hovered && root.enabled ? Theme.text-3 : Theme.line-strong;
+    border-color: root.error ? Theme.warn : root.focused ? Theme.accent-hi : root.hovered && root.enabled ? Theme.text-3 : Theme.line-strong;
     opacity: root.enabled ? 1 : 0.55;
     animate border-color { duration: Theme.quick; }
 }

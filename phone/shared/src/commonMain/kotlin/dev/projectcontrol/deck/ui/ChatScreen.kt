@@ -139,7 +139,7 @@ fun ChatPage(
                 horizontalArrangement = Arrangement.spacedBy(Space.x2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon("alert", Midnight.liveText, 18.dp)
+                Icon("alert", Midnight.warnText, 18.dp)
                 BasicText(t(words), modifier = Modifier.weight(1f), style = TextRole.label)
             }
         }

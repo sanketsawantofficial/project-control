@@ -26,7 +26,11 @@ pub fn tab_row_width<'a>(
 
 /// Where picked keys can go, as the Move to list shows them.
 fn move_choices(desk: &Desk) -> ModelRc<SharedString> {
-    let choices = desk.editor.as_ref().map(Editor::move_choices).unwrap_or_default();
+    let choices = desk
+        .editor
+        .as_ref()
+        .map(Editor::move_choices)
+        .unwrap_or_default();
     model(choices.into_iter().map(Into::into).collect())
 }
 
@@ -1476,8 +1480,33 @@ fn connect_key_moves(window: &AppWindow) {
             });
         }
     });
+    let weak = window.as_weak();
+    window.on_key_to_tab(move |key, tab| {
+        if let (Some(window), Ok(key), Ok(tab)) =
+            (weak.upgrade(), usize::try_from(key), usize::try_from(tab))
+        {
+            edit(&window, true, |editor| {
+                // A folder's tabs are its pages; a deck's tabs mix pages with the phone's
+                // tools and lines, and only a page takes a key
+                let page = if editor.folder.is_some() {
+                    Some(tab)
+                } else {
+                    match editor.profile().tabs().get(tab) {
+                        Some(Tab::Page(page)) => Some(*page),
+                        _ => None,
+                    }
+                };
+                match page {
+                    Some(page) => editor.move_key_to_page(key, page),
+                    None => Err("Only a page takes keys".into()),
+                }
+            });
+        }
+    });
     window.on_remove_key(on(window, |window| edit(window, true, Editor::remove_key)));
-    window.on_key_duplicate(on(window, |window| edit(window, true, Editor::duplicate_key)));
+    window.on_key_duplicate(on(window, |window| {
+        edit(window, true, Editor::duplicate_key)
+    }));
     window.on_undo_edit(on(window, |window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();

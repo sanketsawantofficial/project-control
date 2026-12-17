@@ -25,6 +25,10 @@ Tap **Panic** and a sheet lists each thing it hides: **Cut to BRB**, **Muted Mic
 - **Undo all** puts back everything that's still hidden, exactly as it was.
 - **Done** closes the sheet. **Undo** stays in the bar at the bottom.
 
+After you close the sheet, a strip at the top of the deck says what's **Still hidden**, until it's all back.
+
+In the phone's **Look**, you can let **both volume buttons, pressed together** run Panic while the app is open. It's off until you turn it on.
+
 While you're live, the sheet also has **Hold to end the stream**: keep your finger on it until its bar fills (about a second and a half). A quick tap does nothing, so it can't end a stream by mistake. It ends only once OBS says the stream stopped.
 
 ## More steps

@@ -35,7 +35,7 @@ This table names the first app's files, kept as the design record; today's files
 
 ## 3. Colours: Midnight
 
-Midnight replaces the grey-and-blue look. What each colour means stays the same, apart from one change made in the version 2 designs: **red now means live, on air and muted; green means on**. Themes change only semantic tokens. Keep every token name that exists today, change the values, then add the new names.
+Midnight replaces the grey-and-blue look. What each colour means stays the same, apart from one change made in the version 2 designs: **red now means live, on air and muted; green means on**. Since 17 December 2026 (flow review 33) a solid red fill is for live and Panic alone, problems and errors are amber with the alert mark, and Delete is a plain button with red words and a red edge. Themes change only semantic tokens. Keep every token name that exists today, change the values, then add the new names.
 
 | Token | Today | Midnight | Used for |
 | --- | --- | --- | --- |

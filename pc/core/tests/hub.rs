@@ -246,7 +246,9 @@ async fn a_new_phone_gets_the_deck_and_the_state() {
             | Outgoing::Settings(_)
             | Outgoing::Recap(_)
             | Outgoing::Pressed(..)
-            | Outgoing::PanicTook(_) => {
+            | Outgoing::PanicTook(_)
+            | Outgoing::Chat(..)
+            | Outgoing::Meters(_) => {
                 panic!("a welcome is for one phone")
             }
         })
@@ -1188,7 +1190,9 @@ fn messages(out: &mut mpsc::UnboundedReceiver<Outgoing>) -> Vec<Value> {
             Outgoing::Settings(_)
             | Outgoing::Recap(_)
             | Outgoing::Pressed(..)
-            | Outgoing::PanicTook(_) => {}
+            | Outgoing::PanicTook(_)
+            | Outgoing::Chat(..)
+            | Outgoing::Meters(_) => {}
         }
     }
     all
@@ -2666,4 +2670,53 @@ async fn the_stream_s_health_warns_every_phone_a_new_one_too_and_clears_off_air(
     assert_eq!(cleared[0]["kind"], DROPPED);
     r.hub.stream_ended();
     assert!(broadcasts(&r.drain(), "alert_clear").is_empty());
+}
+
+#[tokio::test]
+async fn the_mic_test_listens_only_while_it_runs_and_says_how_the_mic_sounded() {
+    use deck_core::precheck::mic_test_result;
+    // The words, from what OBS's meters said
+    assert!(!mic_test_result(&[]).0);
+    assert!(!mic_test_result(&[-100.0, -70.0]).0);
+    assert_eq!(
+        mic_test_result(&[-60.0, -20.0, -100.0]),
+        (true, "Your mic works and you sound good.")
+    );
+    assert!(mic_test_result(&[-50.0]).1.contains("quiet"));
+    assert!(mic_test_result(&[-0.5]).1.contains("hit the top"));
+    // It listens only while it runs, and the app reads OBS's meters only then
+    let mut r = rig().await;
+    let meters = |peak: f64| deck_obs::Event {
+        kind: "InputVolumeMeters".into(),
+        intent: 0,
+        data: json!({"inputs": [{"inputName": MIC, "inputLevelsMul": [[peak, peak, peak]]}]}),
+    };
+    r.hub.obs_event(&meters(0.5));
+    r.hub.start_mic_test().unwrap();
+    assert!(matches!(r.drain().as_slice(), [Outgoing::Meters(true)]));
+    assert_eq!(
+        r.hub.start_mic_test().unwrap_err().text,
+        "Already testing your mic"
+    );
+    r.hub.obs_event(&meters(0.000_1)); // -80 dB
+    r.hub.obs_event(&meters(0.1)); // -20 dB: speech
+    let done = r.hub.finish_mic_test();
+    assert!(done.ok);
+    assert_eq!(done.text, "Your mic works and you sound good.");
+    assert!(matches!(r.drain().as_slice(), [Outgoing::Meters(false)]));
+    // Silence fails it
+    r.hub.start_mic_test().unwrap();
+    r.hub.obs_event(&meters(0.0));
+    let done = r.hub.finish_mic_test();
+    assert!(!done.ok);
+    assert!(done.text.starts_with("I didn't hear anything"));
+    // A muted mic, and OBS closed, can't be tested
+    r.fake.set_muted(MIC, true);
+    r.settle().await;
+    assert_eq!(
+        r.hub.start_mic_test().unwrap_err().text,
+        "Your mic is muted. Unmute it first."
+    );
+    r.hub.detach("OBS is closed");
+    assert_eq!(r.hub.start_mic_test().unwrap_err().text, "OBS is closed");
 }

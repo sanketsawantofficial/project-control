@@ -107,6 +107,11 @@ object Midnight {
     val ok = Color(0xFF33C08A)
     val okText: Color get() = if (day) PhoneDay.okText else MidnightBase.okText
     val okLine: Color get() = if (day) PhoneDay.okLine else MidnightBase.okLine
+    /** Amber: a problem to fix or a stream warning. Solid red stays for live, muted and
+     *  Panic alone, so a problem never looks like being on air (flow review 33). */
+    val warn = Color(0xFFF5B83D)
+    val warnText: Color get() = if (day) PhoneDay.warnText else MidnightBase.warnText
+    val warnLine: Color get() = if (day) PhoneDay.warnLine else MidnightBase.warnLine
 
     /** The colour darkened until it reads 7 to 1 on this background, as the PC does for
      *  links on its Light look (looks.rs, link_for). */
@@ -167,4 +172,6 @@ object MidnightBase {
     val liveLine = Color(0xFF64233A)
     val okText = Color(0xFF74E3B2)
     val okLine = Color(0xFF1D5840)
+    val warnText = Color(0xFFFFD27A)
+    val warnLine = Color(0xFF6B521C)
 }

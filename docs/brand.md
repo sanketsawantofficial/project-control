@@ -71,7 +71,7 @@ Midnight (final designs, 27 November 2026): ink surfaces with a violet undertone
 | Check this | Amber | #F5B83D (words #FFD27A) | Warnings only |
 | Brand moments | Volt gradient | #7458FF → #B44FF0 → #FF6FA8 | The website's big moments, the app icon, the first-run welcome. Never a state |
 
-Red means live, on air and muted, the way YouTube and Twitch show live (changed in the version 2 designs; it used to be green). Green means on. Amber warns. Violet acts. Every state also has a word.
+Red means live, on air and muted, the way YouTube and Twitch show live (changed in the version 2 designs; it used to be green), and a solid red fill is for live and Panic alone. Amber warns and marks a problem to fix: a field that's wrong, a check that failed, a step that didn't work. Delete and Remove keep red words on a plain button, so they never look like Panic (flow review 33, 17 December 2026). Green means on. Violet acts. Every state also has a word.
 
 **Key colours** (chosen per key, decoration only, shown on the icon and a top stripe): lilac #B49CFF, sky #7FAEFF, mint #4FD8C8, tangerine #FFA266, bubblegum #FF8FCF, sand #E0C48F. Never red or green, so a key's own colour can't be read as *live* or *on*.
 

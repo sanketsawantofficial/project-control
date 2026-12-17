@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check } from "controls.slint";
-import { Icon, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Label, Body, StepTrack } from "parts.slint";
+import { Icon, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Label, Body, StepTrack, StepList } from "parts.slint";
 import { TemplateCard, FieldItem, DeckModel } from "deck-model.slint";
 
 export component TemplateTile inherits Rectangle {
@@ -201,12 +201,12 @@ export component FieldRow {
             Icon {
                 path: Icons.alert;
                 size: 16px;
-                color: Theme.live-text;
+                color: Theme.warn-text;
             }
             Text {
                 text: root.field.error;
                 font-size: Theme.type-label;
-                color: Theme.live-text;
+                color: Theme.warn-text;
                 wrap: word-wrap;
                 horizontal-stretch: 1;
             }
@@ -308,9 +308,6 @@ export component KeyEditor inherits Card {
     callback move-key(int);
     callback pick-step(int);
     // A step card being dragged, and where it would land
-    property <int> step-drag-from: -1;
-    property <int> step-drag-to: -1;
-    property <bool> step-just-dragged;
     callback add-step();
     callback drop-step();
     callback shift-step(int);
@@ -373,6 +370,174 @@ export component KeyEditor inherits Card {
             label: "Name on the key";
             edited(text) => { root.set-label(text); }
         }
+    }
+    // What the key does comes right after its name (flow review item 35): a step's
+    // required Scene or App box is in sight without scrolling; how it looks follows
+    if !root.model.key-folder && !root.on-bar: VerticalLayout {
+        spacing: Theme.space-2;
+        LabelStrong {
+            text: "When it's";
+        }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            Button {
+                compact: true;
+                kind: root.model.slot == "" ? "primary" : "secondary";
+                text: "Tapped";
+                clicked => { root.pick-slot(""); }
+            }
+            if root.model.can-long-press: Button {
+                compact: true;
+                kind: root.model.slot == "long_press" ? "primary" : "secondary";
+                text: "Long pressed";
+                clicked => { root.pick-slot("long_press"); }
+            }
+            Button {
+                compact: true;
+                kind: root.model.slot == "double_tap" ? "primary" : "secondary";
+                text: "Tapped twice";
+                clicked => { root.pick-slot("double_tap"); }
+            }
+        }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            Button {
+                compact: true;
+                kind: root.model.slot == "shift" ? "primary" : "secondary";
+                text: "On Shift";
+                clicked => { root.pick-slot("shift"); }
+            }
+        }
+        Caption {
+            text: root.model.slots-said != "" ? root.model.slots-said : root.model.can-long-press ? "A long press, two taps and Shift can do something else. Two taps make this key wait a moment after a tap." : "This key is held to use, so it has no long press. Two taps and Shift can do something else.";
+            wrap: word-wrap;
+        }
+    }
+    // Taps that take turns (plan 9.14): each tap runs the next job, then the first again
+    if !root.model.key-folder && root.model.can-long-press: VerticalLayout {
+        property <bool> new-turn: root.model.slot == "turn_" + (root.model.ways + 1);
+        spacing: Theme.space-2;
+        LabelStrong {
+            text: "Each tap";
+        }
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            for way in (root.model.ways > 1 || new-turn ? root.model.ways : 0): Button {
+                compact: true;
+                kind: (way == 0 ? root.model.slot == "" : root.model.slot == "turn_" + (way + 1)) ? "primary" : "secondary";
+                text: "Tap " + (way + 1);
+                clicked => { root.pick-slot(way == 0 ? "" : "turn_" + (way + 1)); }
+            }
+            if new-turn: Button {
+                compact: true;
+                kind: "primary";
+                text: "Tap " + (root.model.ways + 1);
+                clicked => { root.pick-slot("turn_" + (root.model.ways + 1)); }
+            }
+            if root.model.ways < root.model.max-ways && !new-turn: Button {
+                compact: true;
+                kind: "secondary";
+                text: root.model.ways == 1 ? "Add a second tap" : "Add tap " + (root.model.ways + 1);
+                clicked => { root.pick-slot("turn_" + (root.model.ways + 1)); }
+            }
+        }
+        Caption {
+            text: root.model.ways > 1 ? "Each tap runs the next one, then tap 1 again. The phone shows what the next tap does." : "A key can do something else on each tap, like scene one, scene two, then back to the first. Up to " + root.model.max-ways + " taps.";
+            wrap: word-wrap;
+        }
+    }
+    if !root.model.key-folder: VerticalLayout {
+        spacing: Theme.space-2;
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            LabelStrong {
+                text: root.model.steps.length > 1 ? "Steps, run in order" : "What it does";
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            if root.model.slot != "" && !root.model.slot-empty: LinkButton {
+                text: root.model.slot == "long_press" ? "No long press" : root.model.slot == "shift" ? "Nothing on Shift" : root.model.slot == "double_tap" ? "No second tap" : "Remove this tap";
+                clicked => { root.clear-slot(); }
+            }
+            if !root.model.slot-empty: LinkButton {
+                text: "Add a step";
+                clicked => { root.add-step(); }
+            }
+        }
+        // The steps (plan 6.70), the same list as a routine's (flow review item 37)
+        if root.model.steps.length > 1: StepList {
+            steps: root.model.steps;
+            picked: root.model.step;
+            pick(index) => { root.pick-step(index); }
+            shift(by) => { root.shift-step(by); }
+            move-to(from, to) => {
+                root.pick-step(from);
+                root.shift-step(to - from);
+            }
+            remove => { root.drop-step(); }
+        }
+    }
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        VerticalLayout {
+            spacing: Theme.space-1;
+            horizontal-stretch: 1;
+            LabelStrong {
+                text: root.model.key-folder ? "What it does" : root.model.steps.length > 1 ? "Step " + (root.model.step + 1) : "Action";
+            }
+            Heading {
+                text: root.model.key-folder ? "Opens the folder's keys on the phone" : root.model.slot-empty ? "Nothing yet" : root.model.key-action;
+                wrap: word-wrap;
+            }
+            if root.model.key-group != "": Caption {
+                text: root.model.key-group;
+            }
+        }
+        if !root.model.key-folder: VerticalLayout {
+            alignment: center;
+            Button {
+                compact: true;
+                text: root.model.slot-empty ? "Pick" : "Change";
+                clicked => { root.change-action(); }
+            }
+        }
+        if root.model.key-folder: VerticalLayout {
+            alignment: center;
+            Button {
+                compact: true;
+                kind: "primary";
+                text: "Open the folder";
+                clicked => { root.open-folder(); }
+            }
+        }
+    }
+    for field in root.model.fields: FieldRow {
+        field: field;
+        changed(name, value) => { root.set-field(name, value); }
+        browse(name) => { root.browse-field(name); }
+    }
+    if root.model.key-pc-only: Rectangle {
+        border-radius: Theme.radius-s;
+        border-width: 1px;
+        border-color: Theme.accent-line;
+        background: Theme.safety-soft;
+        Text {
+            x: 12px;
+            width: parent.width - 24px;
+            text: "Keys that open apps, files, websites or shortcuts can only be made here on the PC. Phones can use them.";
+            font-size: Theme.type-label;
+            color: Theme.safety;
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        height: 64px;
+    }
+    Rectangle {
+        height: 1px;
+        background: Theme.line;
     }
     // A shortcut on the PC (plan 9.15): Windows tells the app only when it's pressed
     if !root.model.key-folder: VerticalLayout {
@@ -503,251 +668,6 @@ export component KeyEditor inherits Card {
                 clicked => { root.set-icon(choice.name); }
             }
         }
-    }
-    Rectangle {
-        height: 1px;
-        background: Theme.line;
-    }
-    if !root.model.key-folder && !root.on-bar: VerticalLayout {
-        spacing: Theme.space-2;
-        LabelStrong {
-            text: "When it's";
-        }
-        HorizontalLayout {
-            spacing: Theme.space-2;
-            alignment: start;
-            Button {
-                compact: true;
-                kind: root.model.slot == "" ? "primary" : "secondary";
-                text: "Tapped";
-                clicked => { root.pick-slot(""); }
-            }
-            if root.model.can-long-press: Button {
-                compact: true;
-                kind: root.model.slot == "long_press" ? "primary" : "secondary";
-                text: "Long pressed";
-                clicked => { root.pick-slot("long_press"); }
-            }
-            Button {
-                compact: true;
-                kind: root.model.slot == "double_tap" ? "primary" : "secondary";
-                text: "Tapped twice";
-                clicked => { root.pick-slot("double_tap"); }
-            }
-        }
-        HorizontalLayout {
-            spacing: Theme.space-2;
-            alignment: start;
-            Button {
-                compact: true;
-                kind: root.model.slot == "shift" ? "primary" : "secondary";
-                text: "On Shift";
-                clicked => { root.pick-slot("shift"); }
-            }
-        }
-        Caption {
-            text: root.model.slots-said != "" ? root.model.slots-said : root.model.can-long-press ? "A long press, two taps and Shift can do something else. Two taps make this key wait a moment after a tap." : "This key is held to use, so it has no long press. Two taps and Shift can do something else.";
-            wrap: word-wrap;
-        }
-    }
-    // Taps that take turns (plan 9.14): each tap runs the next job, then the first again
-    if !root.model.key-folder && root.model.can-long-press: VerticalLayout {
-        property <bool> new-turn: root.model.slot == "turn_" + (root.model.ways + 1);
-        spacing: Theme.space-2;
-        LabelStrong {
-            text: "Each tap";
-        }
-        HorizontalLayout {
-            spacing: Theme.space-2;
-            alignment: start;
-            for way in (root.model.ways > 1 || new-turn ? root.model.ways : 0): Button {
-                compact: true;
-                kind: (way == 0 ? root.model.slot == "" : root.model.slot == "turn_" + (way + 1)) ? "primary" : "secondary";
-                text: "Tap " + (way + 1);
-                clicked => { root.pick-slot(way == 0 ? "" : "turn_" + (way + 1)); }
-            }
-            if new-turn: Button {
-                compact: true;
-                kind: "primary";
-                text: "Tap " + (root.model.ways + 1);
-                clicked => { root.pick-slot("turn_" + (root.model.ways + 1)); }
-            }
-            if root.model.ways < root.model.max-ways && !new-turn: Button {
-                compact: true;
-                kind: "secondary";
-                text: root.model.ways == 1 ? "Add a second tap" : "Add tap " + (root.model.ways + 1);
-                clicked => { root.pick-slot("turn_" + (root.model.ways + 1)); }
-            }
-        }
-        Caption {
-            text: root.model.ways > 1 ? "Each tap runs the next one, then tap 1 again. The phone shows what the next tap does." : "A key can do something else on each tap, like scene one, scene two, then back to the first. Up to " + root.model.max-ways + " taps.";
-            wrap: word-wrap;
-        }
-    }
-    if !root.model.key-folder: VerticalLayout {
-        spacing: Theme.space-2;
-        HorizontalLayout {
-            spacing: Theme.space-2;
-            LabelStrong {
-                text: root.model.steps.length > 1 ? "Steps, run in order" : "What it does";
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-            if root.model.slot != "" && !root.model.slot-empty: LinkButton {
-                text: root.model.slot == "long_press" ? "No long press" : root.model.slot == "shift" ? "Nothing on Shift" : root.model.slot == "double_tap" ? "No second tap" : "Remove this tap";
-                clicked => { root.clear-slot(); }
-            }
-            if !root.model.slot-empty: LinkButton {
-                text: "Add a step";
-                clicked => { root.add-step(); }
-            }
-        }
-        // Steps as cards, numbered (plan 6.70): the one being changed is outlined and
-        // says so; it moves or goes with its own buttons
-        // A card can also be dragged to a new place (plan 7.1), as in a routine
-        if root.model.steps.length > 1: VerticalLayout {
-            spacing: Theme.space-2;
-            for name[index] in root.model.steps: Rectangle {
-                opacity: index == root.step-drag-from ? 0.4 : 1;
-                if root.step-drag-from >= 0 && root.step-drag-to == index && index != root.step-drag-from: Rectangle {
-                    y: root.step-drag-to < root.step-drag-from ? -6px : parent.height + 4px;
-                    height: 2px;
-                    border-radius: self.height / 2;
-                    background: Theme.link;
-                }
-                border-radius: Theme.radius-s;
-                border-width: index == root.model.step ? 2px : 1px;
-                border-color: index == root.model.step ? Theme.accent-line : Theme.line;
-                background: index == root.model.step ? Theme.accent-soft : card-touch.has-hover ? Theme.hover : Theme.surface-2;
-                accessible-role: button;
-                accessible-label: "Step " + (index + 1) + ": " + name + (index == root.model.step ? ", being changed" : "");
-                accessible-action-default => { root.pick-step(index); }
-                card-touch := TouchArea {
-                    mouse-cursor: self.pressed && root.step-drag-from >= 0 ? MouseCursor.grabbing : MouseCursor.pointer;
-                    clicked => {
-                        if root.step-just-dragged { root.step-just-dragged = false; } else { root.pick-step(index); }
-                    }
-                    pointer-event(e) => {
-                        if e.kind == PointerEventKind.down { root.step-just-dragged = false; }
-                        if e.kind == PointerEventKind.up && root.step-drag-from == index {
-                            if root.step-drag-to >= 0 && root.step-drag-to != index {
-                                root.pick-step(index);
-                                root.shift-step(root.step-drag-to - index);
-                            }
-                            root.step-just-dragged = true;
-                            root.step-drag-from = -1;
-                            root.step-drag-to = -1;
-                        }
-                    }
-                    moved => {
-                        if root.step-drag-from < 0 && abs(self.mouse-y - self.pressed-y) > 8px { root.step-drag-from = index; }
-                        if root.step-drag-from == index {
-                            root.step-drag-to = clamp(index + round((self.mouse-y - self.pressed-y) / (parent.height + 8px)), 0, root.model.steps.length - 1);
-                        }
-                    }
-                }
-                VerticalLayout {
-                    padding: Theme.space-3;
-                    spacing: Theme.space-2;
-                    HorizontalLayout {
-                        spacing: Theme.space-2;
-                        Strong {
-                            text: (index + 1) + ".";
-                            vertical-alignment: center;
-                        }
-                        Body {
-                            text: name;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                            overflow: elide;
-                        }
-                        if index == root.model.step: Caption {
-                            text: "Changing";
-                            vertical-alignment: center;
-                        }
-                    }
-                    if index == root.model.step: HorizontalLayout {
-                        spacing: Theme.space-2;
-                        Button {
-                            compact: true;
-                            text: "Up";
-                            enabled: index > 0;
-                            description: "Run this step earlier";
-                            clicked => { root.shift-step(-1); }
-                        }
-                        Button {
-                            compact: true;
-                            text: "Down";
-                            enabled: index < root.model.steps.length - 1;
-                            description: "Run this step later";
-                            clicked => { root.shift-step(1); }
-                        }
-                        Rectangle { }
-                        Button {
-                            compact: true;
-                            text: "Remove";
-                            description: "Remove this step";
-                            clicked => { root.drop-step(); }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    HorizontalLayout {
-        spacing: Theme.space-3;
-        VerticalLayout {
-            spacing: Theme.space-1;
-            horizontal-stretch: 1;
-            LabelStrong {
-                text: root.model.key-folder ? "What it does" : root.model.steps.length > 1 ? "Step " + (root.model.step + 1) : "Action";
-            }
-            Heading {
-                text: root.model.key-folder ? "Opens the folder's keys on the phone" : root.model.slot-empty ? "Nothing yet" : root.model.key-action;
-                wrap: word-wrap;
-            }
-            if root.model.key-group != "": Caption {
-                text: root.model.key-group;
-            }
-        }
-        if !root.model.key-folder: VerticalLayout {
-            alignment: center;
-            Button {
-                compact: true;
-                text: root.model.slot-empty ? "Pick" : "Change";
-                clicked => { root.change-action(); }
-            }
-        }
-        if root.model.key-folder: VerticalLayout {
-            alignment: center;
-            Button {
-                compact: true;
-                kind: "primary";
-                text: "Open the folder";
-                clicked => { root.open-folder(); }
-            }
-        }
-    }
-    for field in root.model.fields: FieldRow {
-        field: field;
-        changed(name, value) => { root.set-field(name, value); }
-        browse(name) => { root.browse-field(name); }
-    }
-    if root.model.key-pc-only: Rectangle {
-        border-radius: Theme.radius-s;
-        border-width: 1px;
-        border-color: Theme.accent-line;
-        background: Theme.safety-soft;
-        Text {
-            x: 12px;
-            width: parent.width - 24px;
-            text: "Keys that open apps, files, websites or shortcuts can only be made here on the PC. Phones can use them.";
-            font-size: Theme.type-label;
-            color: Theme.safety;
-            wrap: word-wrap;
-            vertical-alignment: center;
-        }
-        height: 64px;
     }
     Rectangle {
         height: 1px;

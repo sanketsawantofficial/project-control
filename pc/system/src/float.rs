@@ -39,6 +39,39 @@ pub fn opacity(window: isize, alpha: u8) -> bool {
     }
 }
 
+/// Whether clicks on this window go through to whatever is under it (the chat window
+/// lets them through except while the pointer is on its strip or its corner). False if
+/// the window isn't one yet.
+pub fn pass_clicks(window: isize, through: bool) -> bool {
+    #[cfg(windows)]
+    return on_windows::pass_clicks(window, through);
+    #[cfg(not(windows))]
+    {
+        let _ = through;
+        window != 0
+    }
+}
+
+/// Where the pointer is on the screen, in physical pixels, and whether the left button
+/// is held. None where it can't be read (and on other systems).
+pub fn pointer() -> Option<(i32, i32, bool)> {
+    #[cfg(windows)]
+    return on_windows::pointer();
+    #[cfg(not(windows))]
+    None
+}
+
+/// Keep this window out of screen and window captures, so a display capture in OBS
+/// doesn't put it on stream (Windows 10 2004 and newer). False where Windows says no.
+pub fn keep_off_capture(window: isize) -> bool {
+    #[cfg(windows)]
+    return on_windows::keep_off_capture(window);
+    #[cfg(not(windows))]
+    {
+        window != 0
+    }
+}
+
 /// The main screen's area without the taskbar: (x, y, width, height) in physical pixels.
 pub fn work_area() -> Option<(i32, i32, i32, i32)> {
     #[cfg(windows)]
@@ -66,11 +99,13 @@ mod on_windows {
         CombineRgn, CreateRectRgn, DeleteObject, MonitorFromPoint, SetWindowRgn,
         MONITOR_DEFAULTTONULL, RGN_OR,
     };
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetWindowLongPtrW, IsWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, ShowWindow,
-        SystemParametersInfoW, GWL_EXSTYLE, LWA_ALPHA, SPI_GETWORKAREA, SW_HIDE, SW_SHOWNOACTIVATE,
-        SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-        WS_EX_TRANSPARENT,
+        GetCursorPos, GetWindowLongPtrW, IsWindow, SetLayeredWindowAttributes,
+        SetWindowDisplayAffinity, SetWindowLongPtrW, ShowWindow, SystemParametersInfoW,
+        GWL_EXSTYLE, LWA_ALPHA, SPI_GETWORKAREA, SW_HIDE, SW_SHOWNOACTIVATE,
+        SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WDA_EXCLUDEFROMCAPTURE, WS_EX_LAYERED,
+        WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
     };
 
     /// How see-through a click-through window is: 235 of 255.
@@ -150,6 +185,51 @@ mod on_windows {
             let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) | WS_EX_LAYERED.0 as isize;
             SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style);
             SetLayeredWindowAttributes(hwnd, COLORREF(0), alpha, LWA_ALPHA).is_ok()
+        }
+    }
+
+    pub fn pass_clicks(window: isize, through: bool) -> bool {
+        if window == 0 {
+            return false;
+        }
+        let hwnd = HWND(window as *mut _);
+        // SAFETY: a window handle Slint's own winit window gave us, checked with IsWindow;
+        // only its click-through style changes.
+        unsafe {
+            if !IsWindow(Some(hwnd)).as_bool() {
+                return false;
+            }
+            let mut style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) | WS_EX_LAYERED.0 as isize;
+            if through {
+                style |= WS_EX_TRANSPARENT.0 as isize;
+            } else {
+                style &= !(WS_EX_TRANSPARENT.0 as isize);
+            }
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style);
+        }
+        true
+    }
+
+    pub fn pointer() -> Option<(i32, i32, bool)> {
+        let mut at = POINT::default();
+        // SAFETY: Windows fills our own POINT; the key state is a plain read.
+        unsafe {
+            GetCursorPos(&mut at).ok()?;
+            let held = (GetAsyncKeyState(VK_LBUTTON.0 as i32) as u16 & 0x8000) != 0;
+            Some((at.x, at.y, held))
+        }
+    }
+
+    pub fn keep_off_capture(window: isize) -> bool {
+        if window == 0 {
+            return false;
+        }
+        let hwnd = HWND(window as *mut _);
+        // SAFETY: a window handle Slint's own winit window gave us, checked with IsWindow;
+        // only whether captures include it changes.
+        unsafe {
+            IsWindow(Some(hwnd)).as_bool()
+                && SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE).is_ok()
         }
     }
 

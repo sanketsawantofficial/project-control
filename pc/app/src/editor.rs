@@ -275,9 +275,9 @@ impl Editor {
             .filter(|key| {
                 key.steps().iter().any(|step| {
                     step.id == "scene"
-                        && step
-                            .field("name")
-                            .is_some_and(|name| !name.is_empty() && !scenes.iter().any(|s| s == name))
+                        && step.field("name").is_some_and(|name| {
+                            !name.is_empty() && !scenes.iter().any(|s| s == name)
+                        })
                 })
             })
             .map(|key| key.label.clone())
@@ -476,6 +476,19 @@ impl Editor {
         Ok(())
     }
 
+    /// A key let go on a page's tab (flow review item 8): it moves to that page of this
+    /// level, with the other picked keys when it's one of them.
+    pub fn move_key_to_page(&mut self, key: usize, to: usize) -> Result<(), String> {
+        if key >= self.page().keys.len() {
+            return Err("That key isn't there any more".into());
+        }
+        if !self.picked.contains(&key) {
+            self.picked = vec![key];
+        }
+        self.picked.sort_unstable();
+        self.move_picked(to)
+    }
+
     /// Give every picked key one colour ("" for none).
     /// Where picked keys can go (plan 6.59): the pages of this level, then, inside a
     /// folder, out of it, or, on a deck page, into each folder on the page.
@@ -518,7 +531,10 @@ impl Editor {
             keys.reverse();
             let count = keys.len();
             self.profile_mut().pages[deck_page].keys.extend(keys);
-            self.note = Some(format!("Moved {} out of the folder", Self::picked_words(count)));
+            self.note = Some(format!(
+                "Moved {} out of the folder",
+                Self::picked_words(count)
+            ));
         } else {
             let folders: Vec<usize> = self
                 .page()
@@ -528,10 +544,14 @@ impl Editor {
                 .filter(|(at, key)| key.is_folder() && !self.picked.contains(at))
                 .map(|(at, _)| at)
                 .collect();
-            let target = *folders.get(choice - pages).ok_or("That folder isn't there any more")?;
+            let target = *folders
+                .get(choice - pages)
+                .ok_or("That folder isn't there any more")?;
             let name = self.page().keys[target].label.clone();
             let room = match &self.page().keys[target].body {
-                Body::Folder(inner) => MAX_KEYS_PER_PAGE.saturating_sub(inner.first().map_or(0, |p| p.keys.len())),
+                Body::Folder(inner) => {
+                    MAX_KEYS_PER_PAGE.saturating_sub(inner.first().map_or(0, |p| p.keys.len()))
+                }
                 Body::Steps(_) => 0,
             };
             // A folder can't go inside a folder
@@ -1023,7 +1043,8 @@ impl Editor {
         key.icon = "folder".into();
         self.slot = None;
         if had {
-            self.note = Some("It's a folder now. What the key did is the first key inside it".into());
+            self.note =
+                Some("It's a folder now. What the key did is the first key inside it".into());
         }
         Ok(())
     }

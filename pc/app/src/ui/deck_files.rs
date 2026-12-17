@@ -64,7 +64,10 @@ pub(super) fn connect_deck_files(window: &AppWindow, engine: &Engine) {
     window.on_open_decks(move || {
         #[cfg(windows)]
         if let Some(file) = rfd::FileDialog::new()
-            .add_filter("Decks", &["json"])
+            .add_filter(
+                "Decks, or an Elgato profile",
+                &["json", "streamDeckProfile"],
+            )
             .pick_file()
         {
             let password = weak

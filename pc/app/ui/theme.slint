@@ -1,5 +1,7 @@
 // The Midnight look (docs/design/build-guide.md, 3): the one source of colour, type and
-// icons for the PC window. Red means live, on air and muted; green means on. The values
+// icons for the PC window. Solid red means live, on air, muted and Panic, and nothing
+// else; amber means a problem to fix; delete keeps red words on a plain button (flow
+// review 33); green means on. The values
 // here are Midnight's; Settings › Look sets another look's from `src/looks.rs`, which
 // never changes red, green or yellow.
 
@@ -135,8 +137,8 @@ export global Theme {
     in-out property <color> primary-hover-top: #F7931E;
     in-out property <color> primary-hover-bottom: #E8820F;
     out property <brush> primary-hover: @linear-gradient(180deg, primary-hover-top 0%, primary-hover-bottom 100%);
-    out property <brush> danger: @linear-gradient(180deg, #C42A33 0%, #A51F27 100%);
-    out property <brush> danger-hover: @linear-gradient(180deg, #D0333C 0%, #B0252D 100%);
+    // Delete and Remove: a plain button that warms to red under the pointer
+    out property <brush> danger-hover: live-soft;
     out property <brush> warn-button: day ? @linear-gradient(180deg, #FFF6E0 0%, #FBEBC4 100%) : @linear-gradient(180deg, #33280F 0%, #2A200C 100%);
     // Behind a dialog, the dialog itself, and the shadows under raised things
     out property <color> scrim: day ? #1C1C1E59 : #05040ACC;

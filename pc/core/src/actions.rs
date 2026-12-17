@@ -110,8 +110,10 @@ pub const MAX_BREAK_MINUTES: u32 = 120;
 
 /// Keys that work on their own only, never as a step of a key or a routine: the PC keeps
 /// what they count (a routine, the show plan, a break).
-pub const KEY_ONLY: [&str; 6] = [
+pub const KEY_ONLY: [&str; 8] = [
     "routine.run",
+    "float.chat",
+    "float.mini",
     "plan.next",
     "break.timer",
     "counter",

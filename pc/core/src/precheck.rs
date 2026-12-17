@@ -14,6 +14,44 @@ use crate::live::Live;
 /// No sound from the mic for this long, while unmuted, is worth a word.
 pub const QUIET_SECONDS: f64 = 30.0;
 
+/// How long the check's mic test listens (flow review item 44).
+pub const MIC_TEST_SECONDS: u64 = 5;
+/// Below this, the test heard nothing.
+pub const MIC_TEST_SILENT_DB: f64 = crate::live::SILENT_DB;
+/// Below this, speech is quiet: viewers may have to turn up.
+pub const MIC_TEST_QUIET_DB: f64 = -35.0;
+/// At this or above, the mic hit the top and may crackle.
+pub const MIC_TEST_LOUD_DB: f64 = -1.0;
+
+/// What the mic test heard, in plain words: `true` when the mic works. Only the
+/// loudest level counts, so a pause for breath doesn't fail it.
+pub fn mic_test_result(heard: &[f64]) -> (bool, &'static str) {
+    let Some(loudest) = heard.iter().copied().reduce(f64::max) else {
+        return (
+            false,
+            "OBS sent no levels from your mic. Is it switched on in OBS?",
+        );
+    };
+    if loudest <= MIC_TEST_SILENT_DB {
+        (
+            false,
+            "I didn't hear anything. Is your mic plugged in and picked in OBS?",
+        )
+    } else if loudest >= MIC_TEST_LOUD_DB {
+        (
+            true,
+            "Your mic works, but it hit the top and may crackle. Turn it down a little.",
+        )
+    } else if loudest < MIC_TEST_QUIET_DB {
+        (
+            true,
+            "Your mic works, but you sound quiet. Turn it up a little or move closer.",
+        )
+    } else {
+        (true, "Your mic works and you sound good.")
+    }
+}
+
 /// One line of the check.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Check {
