@@ -272,7 +272,7 @@ private fun MicTestCard(test: MicTest?, onTest: () -> Unit) {
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(Space.x2),
                 ) {
-                    Icon(if (test.ok) "check" else "close", if (test.ok) Midnight.okText else Midnight.warnText, 20.dp, Modifier.padding(top = 2.dp))
+                    Icon(if (test.ok) "check" else "close", if (test.ok) Midnight.okText else Midnight.warnText, 20.dp, Modifier.padding(top = Space.x1))
                     BasicText(t(test.words), style = TextRole.bodyL.copy(lineHeight = 22.sp))
                 }
                 Button("Test again", Midnight.surface3, Midnight.text, onTest)

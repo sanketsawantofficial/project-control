@@ -1053,6 +1053,7 @@ dependencies = [
  "chrono",
  "deck-apps",
  "deck-obs",
+ "flate2",
  "getrandom 0.4.3",
  "hmac",
  "image",

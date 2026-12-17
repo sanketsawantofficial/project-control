@@ -7,6 +7,7 @@ pub mod chat;
 pub mod deck;
 pub mod health;
 pub mod hub;
+pub mod import;
 pub mod laptop;
 pub mod levels;
 pub mod link;

@@ -1154,11 +1154,8 @@ export component SidePanel inherits Rectangle {
                 spacing: Theme.space-2;
                 if root.asking: HorizontalLayout {
                     spacing: Theme.space-2;
-                    Text {
+                    Strong {
                         text: root.remove-question;
-                        font-size: Theme.type-body;
-                        font-weight: 600;
-                        color: Theme.text;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         wrap: word-wrap;

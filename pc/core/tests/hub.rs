@@ -2678,7 +2678,10 @@ async fn the_mic_test_listens_only_while_it_runs_and_says_how_the_mic_sounded() 
     // The words, from what OBS's meters said
     assert!(!mic_test_result(&[]).0);
     assert!(!mic_test_result(&[-100.0, -70.0]).0);
-    assert_eq!(mic_test_result(&[-60.0, -20.0, -100.0]), (true, "Your mic works and you sound good."));
+    assert_eq!(
+        mic_test_result(&[-60.0, -20.0, -100.0]),
+        (true, "Your mic works and you sound good.")
+    );
     assert!(mic_test_result(&[-50.0]).1.contains("quiet"));
     assert!(mic_test_result(&[-0.5]).1.contains("hit the top"));
     // It listens only while it runs, and the app reads OBS's meters only then

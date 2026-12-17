@@ -2042,7 +2042,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Chat on screen";
-                    info: "Your stream's chat over your game, for one screen. Your phone reads the chat and passes it on, so keep KreZ Control open there. It never shows on stream.";
+                    info: "Your stream's chat over your game, for one screen. Your phone reads the chat and passes it on, so keep the app open there. It never shows on stream.";
                     hint: root.model.chat-channels
                         ? "See-through, and clicks on chat go to your game. Ctrl+Alt+C from any app. Drag its top to move it, its corner to resize"
                         : "Add your channel in Settings › Chat on your phone first: chat comes from it";
@@ -2499,7 +2499,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 if root.model.incoming.length == 0: Row {
                     label: "Add decks from a file";
-                    hint: "You see what's in it before anything is added. Your decks stay as they are.";
+                    hint: "A deck file, or a profile from Elgato's deck app (.streamDeckProfile). You see what's in it before anything is added. Your decks stay as they are.";
                     Button {
                         compact: true;
                         text: "Choose a file…";
@@ -2588,11 +2588,8 @@ export component SettingsScreen inherits Rectangle {
                         HorizontalLayout {
                             padding: Theme.space-3;
                             spacing: Theme.space-2;
-                            Text {
+                            Strong {
                                 text: "Delete the backup of " + label + "? It can't be brought back.";
-                                font-size: Theme.type-body;
-                                font-weight: 600;
-                                color: Theme.text;
                                 vertical-alignment: center;
                                 horizontal-stretch: 1;
                                 wrap: word-wrap;
@@ -2621,11 +2618,8 @@ export component SettingsScreen inherits Rectangle {
                         HorizontalLayout {
                             padding: Theme.space-3;
                             spacing: Theme.space-2;
-                            Text {
+                            Strong {
                                 text: "Go back to " + label + "? Your decks now are backed up first.";
-                                font-size: Theme.type-body;
-                                font-weight: 600;
-                                color: Theme.text;
                                 vertical-alignment: center;
                                 horizontal-stretch: 1;
                                 wrap: word-wrap;
@@ -2802,11 +2796,8 @@ export component SettingsScreen inherits Rectangle {
                     HorizontalLayout {
                         padding: Theme.space-3;
                         spacing: Theme.space-2;
-                        Text {
+                        Strong {
                             text: "Remove every phone? They stop working at once.";
-                            font-size: Theme.type-body;
-                            font-weight: 600;
-                            color: Theme.text;
                             vertical-alignment: center;
                             horizontal-stretch: 1;
                             wrap: word-wrap;
@@ -2855,11 +2846,8 @@ export component SettingsScreen inherits Rectangle {
                     HorizontalLayout {
                         padding: Theme.space-3;
                         spacing: Theme.space-2;
-                        Text {
+                        Strong {
                             text: "Start over? Your decks and phones on this PC go. This can't be undone.";
-                            font-size: Theme.type-body;
-                            font-weight: 600;
-                            color: Theme.text;
                             vertical-alignment: center;
                             horizontal-stretch: 1;
                             wrap: word-wrap;

@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-709 on the PC, 349 on the phone (each with its Hindi), 0 flagged.
+712 on the PC, 371 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -125,12 +125,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Turn on  |  |
 | deck-editor | Turn on |  |
 | deck-editor | Name on the key |  |
-| deck-editor | Shortcut on this PC |  |
-| deck-editor | Ctrl+Alt+1 |  |
-| deck-editor | Colour |  |
-| deck-editor | Icon |  |
-| deck-editor | Icon group |  |
-| deck-editor | Your own picture… |  |
 | deck-editor | When it's |  |
 | deck-editor | Tapped |  |
 | deck-editor | Long pressed |  |
@@ -139,16 +133,14 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Each tap |  |
 | deck-editor | Tap  |  |
 | deck-editor | Add a step |  |
-| deck-editor | Step  |  |
-| deck-editor | Changing |  |
-| deck-editor | Up |  |
-| deck-editor | Run this step earlier |  |
-| deck-editor | Down |  |
-| deck-editor | Run this step later |  |
-| deck-editor | Remove |  |
-| deck-editor | Remove this step |  |
 | deck-editor | Open the folder |  |
 | deck-editor | Keys that open apps, files, websites or shortcuts can only be made here on the PC. Phones can use them. |  |
+| deck-editor | Shortcut on this PC |  |
+| deck-editor | Ctrl+Alt+1 |  |
+| deck-editor | Colour |  |
+| deck-editor | Icon |  |
+| deck-editor | Icon group |  |
+| deck-editor | Your own picture… |  |
 | deck-editor | Earlier |  |
 | deck-editor | Move this key one place earlier |  |
 | deck-editor | Later |  |
@@ -188,7 +180,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-tabs | Add a line after |  |
 | deck-tabs | Remove line |  |
 | deck-tabs | Remove page |  |
-| deck-tabs | Use ⋯ on the tab to move it. Phones get the new order when you save. |  |
+| deck-tabs | Drag a tab, or right-click it for its options. Phones get the new order when you save. |  |
 | deck | Find a key |  |
 | deck | Find a key, Ctrl+F |  |
 | deck | Edit deck |  |
@@ -225,7 +217,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Start this page with: |  |
 | deck | Add six ready-made keys to this empty page |  |
 | deck | These keys switch to a scene OBS doesn't have any more:  |  |
-| deck | Pick a key to change it, or drag it to a new place. Ctrl+click or Select picks several. Phones get the deck when you save. |  |
+| deck | Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Phones get the deck when you save. |  |
 | deck | One key for each scene in OBS that isn't on a key yet |  |
 | deck | Paste here |  |
 | deck | Select |  |
@@ -270,6 +262,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | float | Mini deck |  |
 | float | Hide the mini deck |  |
 | float | No keys yet. Add some on the Deck page. |  |
+| float | Chat on screen |  |
+| float | Chat |  |
+| float | Clicks on chat go to your game |  |
+| float | Hide chat on screen |  |
 | home | Last stream |  |
 | home | Scenes in order, with the moments marked above them |  |
 | home | Live ·  |  |
@@ -314,6 +310,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | parts | Saves the whole deck and sends it to every phone |  |
 | parts | Step  |  |
 | parts | Help for this page |  |
+| parts | Changing |  |
+| parts | Run this step earlier |  |
+| parts | Run this step later |  |
+| parts | Remove this step |  |
 | phones | Options for  |  |
 | phones | Rename |  |
 | phones | Identify |  |
@@ -372,9 +372,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Not for streaming: wait while I'm live, then run |  |
 | routines | Then |  |
 | routines | No steps yet. Each step waits for OBS to say it's done before the next. |  |
-| routines | Move this step earlier |  |
-| routines | Move this step later |  |
-| routines | Remove this step |  |
 | routines | Find a step, like scene or mute |  |
 | routines | Find a step |  |
 | routines | Add a step |  |
@@ -544,10 +541,16 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | See-through |  |
 | settings | The mini deck lets your game show through it a little. Clicks between its keys always go to the game |  |
 | settings | Make the mini deck see-through |  |
+| settings | Chat on screen |  |
+| settings | How solid |  |
+| settings | Lower lets more of your game show through the chat |  |
+| settings | How solid chat on screen is |  |
+| settings | Chat text size |  |
+| settings | For chat on screen only |  |
 | settings | Show the mic light |  |
 | settings | A small light on top of everything: Muted in red when OBS says so. Clicks go through it |  |
 | settings | Corner |  |
-| settings | Of your main screen, for the mic light. A game in exclusive full screen hides both: use borderless or windowed |  |
+| settings | Of your main screen, for the mic light. A game in exclusive full screen hides everything on top: use borderless or windowed |  |
 | settings | Shortcuts |  |
 | settings | Look |  |
 | settings | The PC window's colours |  |
@@ -601,7 +604,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | One file to send when something goes wrong. Locked if a password is above. |  |
 | settings | Save logs… |  |
 | settings | Add decks from a file |  |
-| settings | You see what's in it before anything is added. Your decks stay as they are. |  |
+| settings | A deck file, or a profile from Elgato's deck app (.streamDeckProfile). You see what's in it before anything is added. Your decks stay as they are. |  |
 | settings | Choose a file… |  |
 | settings | In this file |  |
 | settings | Look at these keys first. They open programs or websites, or type and press keys on this PC: |  |
@@ -943,6 +946,23 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | All clear | सब ठीक है |  |
 | Hiding… | छिपा रहे हैं… |  |
 | Hidden | छिप गया |  |
+| Panic from both volume buttons, pressed together while this app is open | दोनों वॉल्यूम बटन एक साथ दबाकर पैनिक, जब यह ऐप खुला हो |  |
+| Test your mic | अपना माइक जांचें |  |
+| Say a few words for 5 seconds. Only the level is checked; nothing is recorded. | 5 सेकंड तक कुछ शब्द बोलें। सिर्फ़ आवाज़ का स्तर जांचा जाता है; कुछ भी रिकॉर्ड नहीं होता। |  |
+| Test my mic | मेरा माइक जांचें |  |
+| Listening. Say a few words… | सुन रहा है। कुछ शब्द बोलें… |  |
+| Test again | फिर से जांचें |  |
+| Your mic works and you sound good. | आपका माइक काम कर रहा है और आवाज़ अच्छी है। |  |
+| Your mic works, but you sound quiet. Turn it up a little or move closer. | आपका माइक काम कर रहा है, पर आवाज़ धीमी है। थोड़ा तेज़ करें या पास आएं। |  |
+| Your mic works, but it hit the top and may crackle. Turn it down a little. | आपका माइक काम कर रहा है, पर आवाज़ ऊपर तक गई और फट सकती है। थोड़ा धीमा करें। |  |
+| I didn't hear anything. Is your mic plugged in and picked in OBS? | कुछ सुनाई नहीं दिया। क्या माइक लगा है और OBS में चुना है? |  |
+| OBS sent no levels from your mic. Is it switched on in OBS? | OBS ने आपके माइक का स्तर नहीं भेजा। क्या यह OBS में चालू है? |  |
+| Your mic is muted. Unmute it first. | आपका माइक म्यूट है। पहले इसे चालू करें। |  |
+| Already testing your mic | माइक की जांच चल रही है |  |
+| OBS closed during the test | जांच के दौरान OBS बंद हो गया |  |
+| The PC isn't connected. | PC जुड़ा नहीं है। |  |
+| Still hidden | अभी भी छिपा है |  |
+| Show what Panic hid | पैनिक ने जो छिपाया वह दिखाएं |  |
 | Some didn't hide | कुछ नहीं छिपे |  |
 | Done | हो गया |  |
 | Didn't work | नहीं हुआ |  |
@@ -986,6 +1006,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Scan the QR code on your PC: Phones, Add a phone | अपने PC पर QR कोड स्कैन करें: Phones, Add a phone |  |
 | Pair without the camera | कैमरे के बिना जोड़ें |  |
 | Skip for now | अभी छोड़ें |  |
+| Find a key | कुंजी खोजें |  |
+| Type a key's name | कुंजी का नाम लिखें |  |
+| Keys in folders show up too. | फ़ोल्डर में रखी कुंजियां भी मिलती हैं। |  |
+| No key has that name. | इस नाम की कोई कुंजी नहीं है। |  |
+| Hold it on its page | इसे इसके पेज पर दबाए रखें |  |
 | Bar keys on this phone (up to 2) | इस फ़ोन की बार की कुंजियां (2 तक) |  |
 | on the bar | बार पर |  |
 | Use the PC's pins | PC की पिन इस्तेमाल करें |  |

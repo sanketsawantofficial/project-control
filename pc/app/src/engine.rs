@@ -1809,7 +1809,11 @@ impl Engine {
             }
             bytes = crate::locked::unlock(&bytes, password)?;
         }
-        deck_core::share::read(&bytes, &self.inner.hub.settings())
+        let name = from
+            .file_name()
+            .map(|n| n.to_string_lossy().to_string())
+            .unwrap_or_default();
+        deck_core::share::read_named(&bytes, &name, &self.inner.hub.settings())
     }
 
     /// Add the decks read from a file, after the person said yes.

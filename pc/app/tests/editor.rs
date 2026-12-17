@@ -914,8 +914,14 @@ fn a_key_let_go_on_a_page_tab_moves_there_with_the_others_picked() {
     editor.move_key_to_page(1, 1).unwrap();
     editor.open_page(1);
     let moved: Vec<String> = editor.page().keys.iter().map(|k| k.label.clone()).collect();
-    assert_eq!(moved, [labels[1].clone(), labels[0].clone(), labels[2].clone()]);
-    assert!(editor.move_key_to_page(0, 1).is_err(), "already on that page");
+    assert_eq!(
+        moved,
+        [labels[1].clone(), labels[0].clone(), labels[2].clone()]
+    );
+    assert!(
+        editor.move_key_to_page(0, 1).is_err(),
+        "already on that page"
+    );
     assert!(editor.move_key_to_page(99, 0).is_err(), "no such key");
 }
 

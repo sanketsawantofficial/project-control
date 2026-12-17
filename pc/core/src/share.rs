@@ -46,9 +46,21 @@ pub struct Incoming {
 
 /// Read a deck file (or a whole deck.json or settings.json from another PC).
 pub fn read(bytes: &[u8], existing: &Settings) -> Result<Incoming, String> {
-    let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
-    let mut data: Value =
-        serde_json::from_slice(bytes).map_err(|_| "That file isn't a deck file.".to_string())?;
+    read_named(bytes, "", existing)
+}
+
+/// Read a deck file, or a Stream Deck profile (flow review 41), named `file_name` for a
+/// profile that doesn't name itself.
+pub fn read_named(bytes: &[u8], file_name: &str, existing: &Settings) -> Result<Incoming, String> {
+    let mut left_out = Vec::new();
+    let mut data: Value = if crate::import::is_zip(bytes) {
+        let made = crate::import::stream_deck(bytes, file_name)?;
+        left_out = made.left_out;
+        made.data
+    } else {
+        let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
+        serde_json::from_slice(bytes).map_err(|_| "That file isn't a deck file.".to_string())?
+    };
     // Fresh ids: never the same as a deck already here; a pin on the phone's bar keeps
     // pointing at its key (plan 6.61)
     renew_ids(&mut data, &mut std::collections::HashMap::new());
@@ -106,6 +118,15 @@ pub fn read(bytes: &[u8], existing: &Settings) -> Result<Incoming, String> {
     }
     if incoming.decks.is_empty() {
         return Err("That file has no decks.".into());
+    }
+    if !left_out.is_empty() {
+        let count = left_out.len();
+        incoming.summary.push(format!(
+            "{count} {} left out, with no match here yet: {}. Add {} yourself after.",
+            if count == 1 { "key" } else { "keys" },
+            left_out.join(", "),
+            if count == 1 { "it" } else { "them" },
+        ));
     }
     for mut routine in parsed.settings.routines {
         // A routine runs by itself: it waits, off, until the person has looked at it

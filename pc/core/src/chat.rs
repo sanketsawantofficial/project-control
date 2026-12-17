@@ -154,15 +154,18 @@ pub fn waiting_words(
     phones_connected: bool,
     reading: bool,
     lines: usize,
-) -> Option<&'static str> {
+) -> Option<String> {
     if !channels {
-        Some("Add your channel in Settings › Chat on your phone, and its chat shows here.")
+        Some("Add your channel in Settings › Chat on your phone, and its chat shows here.".into())
     } else if !phones_connected && lines == 0 {
-        Some("Chat comes through your phone. Connect it to see chat here.")
+        Some("Chat comes through your phone. Connect it to see chat here.".into())
     } else if !reading && lines == 0 {
-        Some("Open KreZ Control on your phone: it reads chat while it's open.")
+        Some(format!(
+            "Open {} on your phone: it reads chat while it's open.",
+            crate::APP_NAME
+        ))
     } else if lines == 0 {
-        Some("Waiting for chat…")
+        Some("Waiting for chat…".into())
     } else {
         None
     }
@@ -240,9 +243,9 @@ mod tests {
             .contains("Connect"));
         assert!(waiting_words(true, true, false, 0)
             .unwrap()
-            .contains("Open KreZ Control"));
+            .contains(&format!("Open {}", crate::APP_NAME)));
         assert_eq!(
-            waiting_words(true, true, true, 0),
+            waiting_words(true, true, true, 0).as_deref(),
             Some("Waiting for chat…")
         );
         assert_eq!(waiting_words(true, true, true, 3), None);

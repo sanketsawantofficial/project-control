@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select } from "controls.slint";
-import { Icon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Label, Subheading, Muted, Hint, PageHeading, SidePanel } from "parts.slint";
+import { Icon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Strong, Label, Subheading, Muted, Hint, PageHeading, SidePanel } from "parts.slint";
 
 export struct PhoneItem {
     id: string,
@@ -332,11 +332,8 @@ component PhoneCard inherits Card {
             padding: Theme.space-3;
             padding-left: Theme.space-4;
             spacing: Theme.space-2;
-            Text {
+            Strong {
                 text: "Remove " + root.phone.name + "? It stops working at once.";
-                font-size: Theme.type-body;
-                font-weight: 600;
-                color: Theme.text;
                 vertical-alignment: center;
                 wrap: word-wrap;
                 horizontal-stretch: 1;
