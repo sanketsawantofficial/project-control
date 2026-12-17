@@ -13,9 +13,9 @@ How to write an entry:
 
 ### Improved
 
-- A vertical stream on its own now gets its own chapters, its own bar on Home's Last stream card and its clips counted. With both streams, each gets its own chapters and bar.
-- The phone shows how long a vertical stream alone has been on air, and says the vertical plugin doesn't share its speed or dropped frames instead of showing dashes.
-- The chapters page shows one list per stream, ready to paste. A second copy of every scene change only shows when quick scene changes were left out of the chapters.
+- A vertical stream gets its own chapters and its own bar on Home's Last stream card, alone or beside your normal stream. Its clips count too.
+- With only the vertical stream live, the phone shows its time on air, and says the plugin doesn't share speed or dropped frames.
+- The chapters page shows one list per stream. Copy every scene change shows only when quick scene changes were left out.
 - Your streams lists each stream with its day, time, length and whether it was horizontal, vertical or both.
 
 ### Fixed
