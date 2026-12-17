@@ -1423,6 +1423,7 @@ export component AppWindow inherits Window {
     callback set-field(string, string);
     callback move-key(int);
     callback move-key-to(int, int);
+    callback key-to-tab(int, int);
     callback key-pick(int, bool);
     callback keys-pick-all();
     callback keys-pick-none();
@@ -1999,6 +2000,7 @@ export component AppWindow inherits Window {
                 set-field(name, value) => { root.set-field(name, value); }
                 move-key(by) => { root.move-key(by); }
                 move-key-to(from, to) => { root.move-key-to(from, to); }
+                key-to-tab(key, tab) => { root.key-to-tab(key, tab); }
                 key-pick(at, range) => { root.key-pick(at, range); }
                 keys-pick-all => { root.keys-pick-all(); }
                 keys-pick-none => { root.keys-pick-none(); }

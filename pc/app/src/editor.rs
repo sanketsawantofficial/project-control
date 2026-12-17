@@ -476,6 +476,19 @@ impl Editor {
         Ok(())
     }
 
+    /// A key let go on a page's tab (flow review item 8): it moves to that page of this
+    /// level, with the other picked keys when it's one of them.
+    pub fn move_key_to_page(&mut self, key: usize, to: usize) -> Result<(), String> {
+        if key >= self.page().keys.len() {
+            return Err("That key isn't there any more".into());
+        }
+        if !self.picked.contains(&key) {
+            self.picked = vec![key];
+        }
+        self.picked.sort_unstable();
+        self.move_picked(to)
+    }
+
     /// Give every picked key one colour ("" for none).
     /// Where picked keys can go (plan 6.59): the pages of this level, then, inside a
     /// folder, out of it, or, on a deck page, into each folder on the page.

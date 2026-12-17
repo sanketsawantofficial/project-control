@@ -102,6 +102,8 @@ export component DeckScreen inherits Rectangle {
     callback set-field(string, string);
     callback move-key(int);
     callback move-key-to(int, int);
+    // A key let go on a page's tab (flow review item 8): the key, and the tab
+    callback key-to-tab(int, int);
     // Several keys at once (plan 6.59)
     callback key-pick(int, bool);
     callback keys-pick-all();
@@ -500,7 +502,10 @@ export component DeckScreen inherits Rectangle {
                                 background: Theme.line-2;
                             }
                         }
-                        TabStrip {
+                        page-tabs := TabStrip {
+                            key-dragging: root.key-dragging && root.model.editing;
+                            drag-px: root.drag-px;
+                            drag-py: root.drag-py;
                             items: root.model.tabs;
                             current: root.model.tab;
                             // A folder's pages keep their order: no arrows there
@@ -833,6 +838,8 @@ export component DeckScreen inherits Rectangle {
                         add => { root.add-key(); }
                         dropped(from, to) => { root.move-key-to(from, to); }
                         over-bar: root.over-drop;
+                        over-tab: page-tabs.drop-at >= 0;
+                        dropped-on-tab(index) => { root.key-to-tab(index, page-tabs.drop-at); }
                         dragging(on, x, y) => {
                             root.key-dragging = on;
                             root.drag-px = x;
@@ -853,7 +860,7 @@ export component DeckScreen inherits Rectangle {
                     if root.model.editing && !root.selecting: HorizontalLayout {
                         spacing: Theme.space-3;
                         Hint {
-                            text: "Pick a key to change it, or drag it to a new place. Ctrl+click or Select picks several. Phones get the deck when you save.";
+                            text: "Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Phones get the deck when you save.";
                             wrap: word-wrap;
                             horizontal-stretch: 1;
                         }
