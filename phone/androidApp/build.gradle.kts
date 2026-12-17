@@ -66,12 +66,18 @@ android {
         debug { signingConfig = signingConfigs.getByName("testBuilds") }
         release {
             isMinifyEnabled = true
+            // Drops the pictures and layouts Google Play services brings that the app never uses
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             val ownKey = signingConfigs.findByName("release")
             signingConfig = ownKey ?: signingConfigs.getByName("testBuilds")
             println(if (ownKey != null) "Signing with our own release key" else "Signing with the test key (no release key given)")
         }
     }
+
+    // The app speaks English and Hindi (its words live in Words.kt); this leaves out the other
+    // languages' words that libraries bring, which kept the download under its size budget (plan 8.13)
+    androidResources { localeFilters += listOf("en", "hi") }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
