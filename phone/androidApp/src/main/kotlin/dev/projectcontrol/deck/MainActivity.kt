@@ -151,6 +151,32 @@ class MainActivity : ComponentActivity() {
     private var dimmed by androidx.compose.runtime.mutableStateOf(false)
     private var waking = false
 
+    /** Look › Panic from both volume buttons (flow review item 43). */
+    private val volumeChord = dev.projectcontrol.deck.ui.VolumeChord()
+
+    /** Both volume buttons together run Panic, while the deck is on screen and the person
+     *  turned it on. One button alone still changes the volume as usual. */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        val up = when (event.keyCode) {
+            android.view.KeyEvent.KEYCODE_VOLUME_UP -> true
+            android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> false
+            else -> return super.dispatchKeyEvent(event)
+        }
+        val onTheDeck = ::phone.isInitialized && phone.choices.options.volumePanic &&
+            phone.screen == Screen.Live && phone.deckPart.deck != null &&
+            !phone.livePart.panicOpen && !phone.livePart.askingPanic && !phone.livePart.checkOpen
+        if (!onTheDeck) return super.dispatchKeyEvent(event)
+        when (event.action) {
+            android.view.KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0 && volumeChord.pressed(up, event.eventTime)) {
+                tapped()
+                phone.livePart.panicTapped()
+                return true
+            }
+            android.view.KeyEvent.ACTION_UP -> volumeChord.released(up)
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         lastTouch = android.os.SystemClock.uptimeMillis()
         if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN && dimmed) {

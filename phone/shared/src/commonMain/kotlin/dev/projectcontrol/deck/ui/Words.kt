@@ -277,6 +277,7 @@ private val HINDI = mapOf(
     "All clear" to "सब ठीक है",
     "Hiding…" to "छिपा रहे हैं…",
     "Hidden" to "छिप गया",
+    "Panic from both volume buttons, pressed together while this app is open" to "दोनों वॉल्यूम बटन एक साथ दबाकर पैनिक, जब यह ऐप खुला हो",
     "Test your mic" to "अपना माइक जांचें",
     "Say a few words for 5 seconds. Only the level is checked; nothing is recorded." to "5 सेकंड तक कुछ शब्द बोलें। सिर्फ़ आवाज़ का स्तर जांचा जाता है; कुछ भी रिकॉर्ड नहीं होता।",
     "Test my mic" to "मेरा माइक जांचें",

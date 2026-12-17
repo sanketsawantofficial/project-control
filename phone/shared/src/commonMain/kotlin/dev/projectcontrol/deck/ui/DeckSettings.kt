@@ -425,6 +425,7 @@ internal fun SettingsBody(
     LookSection("While live", first = true)
     Switch("Buzz when a tap works", options.buzz) { onOptions(options.copy(buzz = it)) }
     Switch("Hold pop-ups while live", options.holdPopups) { onOptions(options.copy(holdPopups = it)) }
+    Switch("Panic from both volume buttons, pressed together while this app is open", options.volumePanic) { onOptions(options.copy(volumePanic = it)) }
     Switch("Scene pictures on Preview", options.scenePictures) { onOptions(options.copy(scenePictures = it)) }
     Switch("Live levels in Mic Guard's warning", options.liveLevels) { onOptions(options.copy(liveLevels = it)) }
     val scenes = deck.pages.flatMap { it.keys }.mapNotNull { it.scene }.distinct()

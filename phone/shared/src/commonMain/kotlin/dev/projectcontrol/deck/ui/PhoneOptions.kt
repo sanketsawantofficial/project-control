@@ -44,6 +44,9 @@ data class PhoneOptions(
     val dockTools: List<String> = emptyList(),
     /** Light, dark or as the phone is (plan 4.20); System from the start, like the PC. */
     val theme: Theme = Theme.System,
+    /** Panic from both volume buttons pressed together, while the app is open (flow
+     *  review item 43). Off from the start, so the buttons do only what they always did. */
+    val volumePanic: Boolean = false,
 )
 
 /** The tools the dock can hold, in the order it shows them. */
@@ -104,6 +107,7 @@ fun encodeOptions(options: PhoneOptions): String = buildList {
     if (!options.scenePictures) add("noPictures")
     if (!options.liveLevels) add("noLevels")
     if (options.barWords) add("barWords")
+    if (options.volumePanic) add("volumePanic")
     if (options.dockTools.isNotEmpty()) add("dock=" + options.dockTools.joinToString("+"))
     if (options.theme != Theme.System) add("theme=${options.theme.name}")
     add("screen=${options.screenOn.name}")
@@ -123,6 +127,7 @@ fun decodeOptions(text: String?): PhoneOptions {
         scenePictures = "noPictures" !in parts,
         liveLevels = "noLevels" !in parts,
         barWords = "barWords" in parts,
+        volumePanic = "volumePanic" in parts,
         dockTools = DOCK_TOOLS.filter { it in dock }.take(DOCK_TOOLS_MAX),
         screenOn = ScreenOn.entries.firstOrNull { it.name == screen } ?: ScreenOn.Connected,
         theme = Theme.entries.firstOrNull { it.name == theme } ?: Theme.System,
