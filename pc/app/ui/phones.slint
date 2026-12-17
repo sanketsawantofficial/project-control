@@ -315,7 +315,7 @@ component PhoneCard inherits Card {
         if root.problem != "": Text {
             text: root.problem;
             font-size: Theme.type-label;
-            color: Theme.live-text;
+            color: Theme.warn-text;
             accessible-role: AccessibleRole.text;
             accessible-live-region: assertive;
         }
@@ -324,8 +324,8 @@ component PhoneCard inherits Card {
     if root.asking: Rectangle {
         border-radius: Theme.radius-s;
         border-width: 1px;
-        border-color: Theme.live-line;
-        background: Theme.live-soft;
+        border-color: Theme.line-2;
+        background: Theme.surface-2;
         accessible-role: groupbox;
         accessible-label: "Remove " + root.phone.name + "?";
         HorizontalLayout {
@@ -336,7 +336,7 @@ component PhoneCard inherits Card {
                 text: "Remove " + root.phone.name + "? It stops working at once.";
                 font-size: Theme.type-body;
                 font-weight: 600;
-                color: Theme.live-text;
+                color: Theme.text;
                 vertical-alignment: center;
                 wrap: word-wrap;
                 horizontal-stretch: 1;

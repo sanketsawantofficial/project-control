@@ -751,7 +751,7 @@ fun DeckScreen(
         }
         if (showSounds) SoundsFooter(state, sounds, playing, onSoundTest, onStopSound)
         if (battery != null) {
-            BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body))
+            BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.warnText, fontSize = Type.body))
         }
         if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
         // What's new, once after an update; never while live, never over the tour (plan 6.94)

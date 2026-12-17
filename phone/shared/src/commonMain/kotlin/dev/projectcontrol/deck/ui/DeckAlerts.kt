@@ -292,14 +292,14 @@ internal fun HealthBanner(words: String, onHide: (() -> Unit)?) {
             .fillMaxWidth()
             .padding(top = Space.x2)
             .background(Midnight.surface2, Shapes.m)
-            .border(1.dp, Midnight.liveLine, Shapes.m)
+            .border(1.dp, Midnight.warnLine, Shapes.m)
             .semantics(mergeDescendants = true) { contentDescription = said; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
             .padding(start = Space.x3, top = Space.x2, bottom = Space.x2, end = Space.x2)
             .testTag("stream-health"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
-        Icon("alert", Midnight.liveText, 20.dp)
+        Icon("alert", Midnight.warnText, 20.dp)
         BasicText(shown, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium))
         if (onHide != null) AlertButton(t("Hide"), Midnight.surface3, onHide)
     }
@@ -333,11 +333,11 @@ internal fun androidx.compose.foundation.layout.ColumnScope.LivePanel(
         val warnings = streamAlerts(alerts)
         BasicText(
             t(if (warnings.isEmpty()) "Stream looks healthy" else "Stream needs a look"),
-            style = TextStyle(fontFamily = AppFonts.sans, color = if (warnings.isEmpty()) Midnight.okText else Midnight.liveText, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
+            style = TextStyle(fontFamily = AppFonts.sans, color = if (warnings.isEmpty()) Midnight.okText else Midnight.warnText, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
         )
         for ((_, words) in warnings) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-                Icon("alert", Midnight.liveText, 18.dp)
+                Icon("alert", Midnight.warnText, 18.dp)
                 BasicText(t(words), style = TextRole.muted)
             }
         }

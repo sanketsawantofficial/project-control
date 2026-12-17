@@ -26,4 +26,7 @@ object PhoneDay {
     val liveLine: Color get() = status[1]
     val okText: Color get() = status[2]
     val okLine: Color get() = status[3]
+    /** Amber for a problem to fix (flow review 33): the PC's Light warning words */
+    val warnText = Color(0xFF8A5A00)
+    val warnLine = Color(0xFFEAD6A6)
 }

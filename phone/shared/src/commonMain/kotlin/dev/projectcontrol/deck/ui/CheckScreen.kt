@@ -134,7 +134,7 @@ fun CheckScreen(
                 Modifier.background(Midnight.surface1, Shapes.m).padding(Space.x4),
                 verticalArrangement = Arrangement.spacedBy(Space.x3),
             ) {
-                BasicText("! " + t(problem.words), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.bodyL, lineHeight = 22.sp))
+                BasicText("! " + t(problem.words), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.warnText, fontSize = Type.bodyL, lineHeight = 22.sp))
                 if (problem.fixWords != null) Button(problem.fixWords, Midnight.surface3, Midnight.text) { onFix(index) }
             }
         }
@@ -272,7 +272,7 @@ private fun MicTestCard(test: MicTest?, onTest: () -> Unit) {
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(Space.x2),
                 ) {
-                    Icon(if (test.ok) "check" else "close", if (test.ok) Midnight.okText else Midnight.liveText, 20.dp, Modifier.padding(top = 2.dp))
+                    Icon(if (test.ok) "check" else "close", if (test.ok) Midnight.okText else Midnight.warnText, 20.dp, Modifier.padding(top = 2.dp))
                     BasicText(t(test.words), style = TextRole.bodyL.copy(lineHeight = 22.sp))
                 }
                 Button("Test again", Midnight.surface3, Midnight.text, onTest)

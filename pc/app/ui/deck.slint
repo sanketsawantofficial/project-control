@@ -651,8 +651,8 @@ export component DeckScreen inherits Rectangle {
             if root.asking-deck: Rectangle {
                 border-radius: Theme.radius-s;
                 border-width: 1px;
-                border-color: Theme.live-line;
-                background: Theme.live-soft;
+                border-color: Theme.line-2;
+                background: Theme.surface-2;
                 HorizontalLayout {
                     padding: Theme.space-3;
                     spacing: Theme.space-2;
@@ -660,7 +660,7 @@ export component DeckScreen inherits Rectangle {
                         text: "Remove " + root.model.deck-name + " and all its keys? It goes when you save.";
                         font-size: Theme.type-body;
                         font-weight: 600;
-                        color: Theme.live-text;
+                        color: Theme.text;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         wrap: word-wrap;
@@ -685,8 +685,8 @@ export component DeckScreen inherits Rectangle {
             if root.asking-page: Rectangle {
                 border-radius: Theme.radius-s;
                 border-width: 1px;
-                border-color: Theme.live-line;
-                background: Theme.live-soft;
+                border-color: Theme.line-2;
+                background: Theme.surface-2;
                 HorizontalLayout {
                     padding: Theme.space-3;
                     spacing: Theme.space-2;
@@ -694,7 +694,7 @@ export component DeckScreen inherits Rectangle {
                         text: "Remove this page and its keys? It goes when you save.";
                         font-size: Theme.type-body;
                         font-weight: 600;
-                        color: Theme.live-text;
+                        color: Theme.text;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         wrap: word-wrap;

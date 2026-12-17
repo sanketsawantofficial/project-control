@@ -229,7 +229,7 @@ internal fun ThisPhone(
         if (!asking) {
             Chip("Unpair this phone", false) { asking = true }
         } else {
-            BasicText(t("Unpair? You'll scan the QR code again to use it."), modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.label))
+            BasicText(t("Unpair? You'll scan the QR code again to use it."), modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.label))
             Chip("Unpair", true) { asking = false; onUnpair() }
             Chip("Cancel", false) { asking = false }
         }

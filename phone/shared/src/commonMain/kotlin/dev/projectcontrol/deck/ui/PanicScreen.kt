@@ -117,7 +117,7 @@ fun PanicSheet(
                 // Drawn marks, not typed ones (plan 5.21)
                 line.back -> Triple("undo", Midnight.text2, t("Back"))
                 line.ok -> Triple("check", Midnight.okText, t("Done"))
-                else -> Triple("close", Midnight.liveText, t("Didn't work"))
+                else -> Triple("close", Midnight.warnText, t("Didn't work"))
             }
             Column(
                 Modifier.fillMaxWidth().background(Midnight.surface1, Shapes.m).padding(Space.x4),
@@ -135,7 +135,7 @@ fun PanicSheet(
                     }
                 }
                 if (!line.ok && line.problem != null) {
-                    BasicText(line.problem, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body, lineHeight = 20.sp))
+                    BasicText(line.problem, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.warnText, fontSize = Type.body, lineHeight = 20.sp))
                 }
             }
         }

@@ -328,7 +328,7 @@ export component Button {
     in property <bool> compact;
     callback clicked;
     property <bool> keyboard;
-    property <brush> ink: root.kind == "primary" ? Theme.on-primary : root.kind == "danger" ? Theme.on-solid : root.kind == "warn" ? Theme.warn-text : Theme.text;
+    property <brush> ink: root.kind == "primary" ? Theme.on-primary : root.kind == "danger" ? Theme.live-text : root.kind == "warn" ? Theme.warn-text : Theme.text;
     min-height: root.compact ? 36px : 40px;
     accessible-role: button;
     accessible-label: root.text;
@@ -348,12 +348,14 @@ export component Button {
 
     body := Rectangle {
         border-radius: Theme.radius-s;
-        border-width: root.kind == "primary" || root.kind == "danger" ? 0px : 1px;
-        border-color: root.kind == "warn" ? Theme.warn-line : Theme.line-2;
-        background: root.kind == "primary" ? (touch.has-hover && root.enabled ? Theme.primary-hover : Theme.primary) : root.kind == "danger" ? (touch.has-hover && root.enabled ? Theme.danger-hover : Theme.danger) : root.kind == "warn" ? Theme.warn-button : (touch.has-hover && root.enabled ? Theme.button-hover : Theme.button);
+        border-width: root.kind == "primary" ? 0px : 1px;
+        // Delete is a plain button with red words and a red edge, never a solid red fill:
+        // solid red is for live and Panic alone (flow review 33)
+        border-color: root.kind == "warn" ? Theme.warn-line : root.kind == "danger" ? Theme.live-line : Theme.line-2;
+        background: root.kind == "primary" ? (touch.has-hover && root.enabled ? Theme.primary-hover : Theme.primary) : root.kind == "danger" ? (touch.has-hover && root.enabled ? Theme.danger-hover : Theme.button) : root.kind == "warn" ? Theme.warn-button : (touch.has-hover && root.enabled ? Theme.button-hover : Theme.button);
         drop-shadow-offset-y: root.kind == "primary" ? 8px : 1px;
         drop-shadow-blur: root.kind == "primary" && !Theme.light ? 20px : 2px;
-        drop-shadow-color: root.kind == "primary" ? Theme.accent.transparentize(60%) : root.kind == "danger" ? #C42A3340 : Theme.shadow-soft;
+        drop-shadow-color: root.kind == "primary" ? Theme.accent.transparentize(60%) : Theme.shadow-soft;
         animate background { duration: Theme.quick; }
         // The pressed look is a look only: the words wait for the answer
         y: touch.pressed && root.enabled ? 1px : 0px;
@@ -591,7 +593,7 @@ export component Toast inherits Rectangle {
     width: min(layout.preferred-width, 560px);
     border-radius: Theme.radius-m;
     border-width: 1px;
-    border-color: root.ok ? Theme.line-2 : Theme.live-line;
+    border-color: root.ok ? Theme.line-2 : Theme.warn-line;
     background: Theme.dialog;
     drop-shadow-offset-y: 12px;
     drop-shadow-blur: Theme.light ? 0px : 28px;
@@ -606,7 +608,7 @@ export component Toast inherits Rectangle {
         Icon {
             y: (parent.height - self.height) / 2;
             path: root.ok ? Icons.check : Icons.alert;
-            color: root.ok ? Theme.ok-text : Theme.live-text;
+            color: root.ok ? Theme.ok-text : Theme.warn-text;
             size: 18px;
             stroke: 2px;
         }
@@ -1156,7 +1158,7 @@ export component SidePanel inherits Rectangle {
                         text: root.remove-question;
                         font-size: Theme.type-body;
                         font-weight: 600;
-                        color: Theme.live-text;
+                        color: Theme.text;
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         wrap: word-wrap;
