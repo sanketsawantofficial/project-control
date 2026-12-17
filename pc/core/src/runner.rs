@@ -1699,7 +1699,22 @@ impl Runner {
         let status = self.call("GetStreamStatus", Value::Null).await?;
         if status["outputActive"].as_bool() != Some(true) {
             *lock(&self.sent) = None;
-            return Ok(json!({}));
+            // Only the vertical stream is live (plan 6.68): its time on air, from when the
+            // plugin said it started, and OBS's processor use. Its plugin shares no speed
+            // or dropped frames, so those stay dashes
+            let vertical_since = lock(&self.vertical)
+                .as_ref()
+                .filter(|v| v.streaming)
+                .and_then(|v| v.live_since);
+            let Some(since) = vertical_since else {
+                return Ok(json!({}));
+            };
+            let wall = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_secs() as i64);
+            let mut numbers = json!({"liveFor": (wall - since).max(0), "vertical": true});
+            self.add_cpu(&mut numbers).await;
+            return Ok(numbers);
         }
         let duration = status["outputDuration"].as_u64().unwrap_or(0);
         let bytes = status["outputBytes"].as_u64().unwrap_or(0);
@@ -1720,13 +1735,17 @@ impl Runner {
                 _ => *last = Some((bytes, duration)),
             }
         }
-        // OBS's own processor use; left out (dashes) if OBS doesn't say
+        self.add_cpu(&mut numbers).await;
+        Ok(numbers)
+    }
+
+    /// OBS's own processor use; left out (dashes) if OBS doesn't say.
+    async fn add_cpu(&self, numbers: &mut Value) {
         if let Ok(stats) = self.call("GetStats", Value::Null).await {
             if let Some(cpu) = stats["cpuUsage"].as_f64().filter(|cpu| cpu.is_finite()) {
                 numbers["cpu"] = json!(cpu.max(0.0).round() as u64);
             }
         }
-        Ok(numbers)
     }
 
     /// A slider key's volume on the PC (plan 9.13): Windows' own when `program` is
@@ -1781,6 +1800,9 @@ fn number_words(id: &str, numbers: &Value) -> String {
             seconds / 60 % 60,
             seconds % 60
         ),
+        "number.dropped" | "number.speed" if numbers["vertical"] == true => {
+            "The vertical stream's plugin shares no speed or dropped frames".into()
+        }
         "number.dropped" => format!(
             "{} dropped of {} frames",
             numbers["dropped"], numbers["frames"]

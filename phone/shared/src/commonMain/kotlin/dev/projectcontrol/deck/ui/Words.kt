@@ -443,6 +443,8 @@ private val HINDI = mapOf(
     "Sending" to "भेजने की रफ़्तार",
     "Dropped frames" to "छूटे फ़्रेम",
     "OBS's processor" to "OBS का प्रोसेसर",
+    // The vertical stream's plugin shares no speed or dropped frames (17 Dec)
+    "Not shared" to "साझा नहीं",
     // The watch deck (owner's pick, 16 Dec)
     "Open the app on your phone" to "अपने फ़ोन पर ऐप खोलें",
     "No phone in reach" to "कोई फ़ोन पास नहीं",

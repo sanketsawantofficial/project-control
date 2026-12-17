@@ -2539,6 +2539,152 @@ async fn the_last_stream_ending_ends_the_recap() {
     assert!(last.ended.is_some());
 }
 
+/// The vertical stream alone (owner, 17 Dec): its scenes make the show's chapters, OBS's
+/// own program scene doesn't (that stream isn't live), and the phone gets a time on air.
+#[tokio::test]
+async fn a_vertical_stream_alone_has_its_own_chapters_and_time_on_air() {
+    use std::sync::atomic::AtomicU64;
+    let fake = FakeObs::with(deck_obs::FakeOptions {
+        vertical: vec!["V: Talk".into(), "V: Game".into()],
+        ..deck_obs::FakeOptions::default()
+    })
+    .await
+    .unwrap();
+    let wall = Arc::new(AtomicU64::new(1_800_000_000));
+    let mut r = rig_on(fake, wall).await;
+    r.fake.vertical_event("streaming_started", Value::Null);
+    r.settle().await;
+    r.fake.vertical_event(
+        "switch_scene",
+        json!({"old_scene": "V: Talk", "new_scene": "V: Game"}),
+    );
+    r.obs
+        .call(
+            "SetCurrentProgramScene",
+            json!({"sceneName": "Just Chatting"}),
+        )
+        .await
+        .unwrap();
+    r.settle().await;
+    let last = recaps(&r.drain()).pop().expect("the show started");
+    assert!(
+        last.scenes.is_empty(),
+        "OBS's own stream isn't live: {last:?}"
+    );
+    assert!(!last.had_main());
+    assert!(last.had_vertical());
+    assert_eq!(last.vertical.last().unwrap().name, "V: Game");
+
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    assert!(ack["numbers"]["liveFor"].is_u64(), "{ack}");
+    assert_eq!(ack["numbers"]["vertical"], true);
+    assert!(ack["numbers"].get("kbps").is_none());
+
+    // Its Backtrack clip counts in the show's clips
+    r.fake.vertical_event("backtrack_saved", Value::Null);
+    r.settle().await;
+    let last = recaps(&r.drain()).pop().unwrap();
+    assert_eq!(last.clips[0].name, "Vertical clip 1");
+
+    r.fake.vertical_event("streaming_stopped", Value::Null);
+    r.settle().await;
+    let ended = recaps(&r.drain()).pop().unwrap();
+    assert!(ended.ended.is_some());
+    assert!(ended.vertical_ended.is_some());
+}
+
+/// OBS going away mid-show and coming back still live keeps the same show, its scenes
+/// and marks (the vertical plugin gives a new start time after a reconnect).
+#[tokio::test]
+async fn obs_reconnecting_mid_stream_keeps_the_same_show() {
+    use std::sync::atomic::AtomicU64;
+    let fake = FakeObs::with(deck_obs::FakeOptions {
+        vertical: vec!["V: Talk".into(), "V: Game".into()],
+        ..deck_obs::FakeOptions::default()
+    })
+    .await
+    .unwrap();
+    let wall = Arc::new(AtomicU64::new(1_800_000_000));
+    let mut r = rig_on(fake, wall.clone()).await;
+    r.fake.world().vertical_streaming = true;
+    r.fake.vertical_event("streaming_started", Value::Null);
+    r.settle().await;
+    let first = recaps(&r.drain()).pop().unwrap();
+    r.hub.detach("OBS closed");
+    assert!(recaps(&r.drain()).is_empty(), "OBS closing ends nothing");
+    // Back, a minute later by the plugin's clock, the vertical stream still live
+    wall.store(1_800_000_060, std::sync::atomic::Ordering::SeqCst);
+    let live = Live::start(
+        &r.obs,
+        settings().mic_guard.clone(),
+        Arc::new(|| 0.0),
+        Arc::new(move || wall.load(std::sync::atomic::Ordering::SeqCst) as f64),
+    )
+    .await
+    .unwrap();
+    r.hub.attach(live);
+    let sent = recaps(&r.drain());
+    assert!(
+        sent.iter()
+            .all(|recap| recap.started == first.started && recap.ended.is_none()),
+        "the same show goes on: {sent:?}"
+    );
+}
+
+/// The app quit while live and started again: the show it kept goes on if OBS is still
+/// live with it; otherwise it ends at its last moment, not "live now" for ever.
+#[tokio::test]
+async fn a_show_kept_open_when_the_app_quit_goes_on_or_ends() {
+    let r = rig().await;
+    let mut r = r;
+    r.fake.set_output("stream", true);
+    r.fake.world().stream_started = Some(tokio::time::Instant::now() - Duration::from_secs(600));
+    r.settle().await;
+    let open = recaps(&r.drain()).pop().expect("live");
+    let mut kept = open.clone();
+    kept.mark(open.started + 30, "Mark key");
+
+    // A fresh hub (the app started again) told about the kept show
+    let mut again = rig().await;
+    again.fake.set_output("stream", true);
+    again.hub.resume_recap(kept.clone());
+    again.fake.world().stream_started =
+        Some(tokio::time::Instant::now() - Duration::from_secs(600));
+    again.settle().await;
+    again
+        .obs
+        .call(
+            "SetCurrentProgramScene",
+            json!({"sceneName": "Just Chatting"}),
+        )
+        .await
+        .unwrap();
+    again.settle().await;
+    let sent = recaps(&again.drain());
+    let last = sent.last().expect("the show is followed");
+    assert_eq!(last.scenes.last().unwrap().name, "Just Chatting");
+    assert_eq!(last.started, kept.started);
+    assert_eq!(last.marks.len(), 1, "its mark wasn't lost: {sent:?}");
+
+    // OBS isn't live with it any more: it ends at its last moment
+    // (a stream that went live a day later)
+    let mut later = rig_on(
+        FakeObs::start().await.unwrap(),
+        Arc::new(std::sync::atomic::AtomicU64::new(1_800_086_400)),
+    )
+    .await;
+    later.hub.resume_recap(kept.clone());
+    later.fake.set_output("stream", true);
+    later.fake.world().stream_started = Some(tokio::time::Instant::now());
+    later.settle().await;
+    let sent = recaps(&later.drain());
+    let closed = sent
+        .iter()
+        .find(|recap| recap.started == kept.started)
+        .unwrap_or_else(|| panic!("the old show is ended: {sent:?} kept {}", kept.started));
+    assert_eq!(closed.ended, Some(kept.last_seen()));
+}
+
 #[test]
 fn our_own_tones_are_short_wav_files() {
     use deck_core::tones::{wav, Tone};

@@ -352,6 +352,39 @@ fn main() {
     });
     camera.window.set_page("after".into());
     camera.shoot("after", &engine.snapshot(), 1280, 800);
+    // A show with both streams (plan 6.107): each its own chapters, and its own bar on Home
+    {
+        let mut view = engine.snapshot();
+        let start = started - 7_200;
+        let mut both = deck_core::recap::Recap::new(start);
+        both.main_live(start);
+        both.scene(start, "Starting soon");
+        both.scene(start + 300, "Gameplay");
+        both.vertical_scene(start + 120, start + 120, "V: Talk");
+        both.vertical_scene(start + 1_500, start + 120, "V: Game");
+        both.mark(start + 2_400, "Mark key");
+        both.rename(0, "Clutch round");
+        both.scene(start + 3_600, "Just Chatting");
+        both.vertical_scene(start + 3_620, start + 120, "V: Talk");
+        both.vertical_stopped(start + 5_000);
+        both.main_stopped(start + 5_400);
+        both.ended = Some(start + 5_400);
+        view.recaps = vec![both];
+        view.stream = None;
+        // Off air by then
+        for (key, off) in [
+            ("live", serde_json::json!(false)),
+            ("liveAny", serde_json::json!(false)),
+            ("stream", serde_json::json!("off")),
+            ("liveSince", serde_json::Value::Null),
+            ("liveAnySince", serde_json::Value::Null),
+        ] {
+            view.state[key] = off;
+        }
+        camera.shoot("after-both", &view, 1280, 800);
+        camera.window.set_page("home".into());
+        camera.shoot("home-both", &view, 1280, 800);
+    }
     camera.window.set_page("home".into());
 
     // Routines: two of them, one run, one open in the editor

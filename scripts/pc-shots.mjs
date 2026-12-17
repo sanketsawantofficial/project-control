@@ -26,6 +26,8 @@ export const KEEP = [
   ["home-small", "Home in a small window"],
   ["palette", "Ctrl+K: the command palette"],
   ["after", "After the stream: marks as chapters, clips and Mic Guard catches"],
+  ["after-both", "After the stream, horizontal and vertical: each stream its own chapters"],
+  ["home-both", "Home: the last stream's bar for each, horizontal and vertical"],
   ["deck", "Deck: the keys as the phones show them, while live"],
   ["deck-favourites", "Deck, off air: Put your favourites first?"],
   ["home-update", "Home, off air: a newer version is ready, with What's new and Download"],

@@ -637,6 +637,78 @@ fn a_phone_job_is_checked_against_obs_and_the_desk_signs() {
 
 // After the stream
 
+/// A show that was vertical only, horizontal only, or both (owner, 17 Dec): a chapter
+/// list for each stream it had, and Home's last stream a bar for each.
+#[test]
+fn each_stream_of_a_show_gets_its_own_chapters_and_bar() {
+    use deck_core::recap::Recap;
+    let now = Local.with_ymd_and_hms(2026, 12, 4, 23, 50, 0).unwrap();
+    let started = Local
+        .with_ymd_and_hms(2026, 12, 4, 21, 0, 0)
+        .unwrap()
+        .timestamp();
+
+    // Vertical only: no horizontal list, the vertical one is "Your vertical stream"
+    let mut vertical = Recap::new(started);
+    vertical.vertical_scene(started, started, "V: Starting");
+    vertical.vertical_scene(started + 120, started, "V: Game");
+    vertical.mark(started + 600, "Mark key");
+    vertical.vertical_scene(started + 900, started, "V: Game 2");
+    vertical.vertical_scene(started + 903, started, "V: Game");
+    vertical.ended = Some(started + 1800);
+    let view = View {
+        recaps: vec![vertical],
+        ..View::default()
+    };
+    let after = words::after(&view, 0, now);
+    assert_eq!(after.groups.len(), 1);
+    assert_eq!(after.groups[0].title, "Your vertical stream");
+    assert!(after.groups[0].vertical);
+    assert_eq!(
+        after.groups[0].chapters,
+        "00:00 V: Starting\n02:00 V: Game\n10:00 Mark 1\n15:00 V: Game 2"
+    );
+    assert_eq!(
+        after.groups[0].left_out,
+        "1 quick scene change (under 10 seconds) isn't a chapter."
+    );
+    assert_eq!(after.streams, ["Today, 9:00 PM · 30:00 · Vertical"]);
+    let home = words::home(&view, now);
+    assert_eq!(home.stretch_label, "Vertical");
+    assert_eq!(
+        home.stretches
+            .iter()
+            .map(|s| s.scene.as_str())
+            .collect::<Vec<_>>(),
+        ["V: Starting", "V: Game", "V: Game 2", "V: Game"]
+    );
+    assert!(home.vertical_stretches.is_empty());
+
+    // Both at once: two lists and two bars, each timed from its own start
+    let mut both = Recap::new(started);
+    both.main_live(started);
+    both.scene(started, "Starting soon");
+    both.scene(started + 300, "Gameplay");
+    both.vertical_scene(started + 60, started + 60, "V: Talk");
+    both.mark(started + 600, "Mark key");
+    both.ended = Some(started + 3600);
+    let view = View {
+        recaps: vec![both],
+        ..View::default()
+    };
+    let after = words::after(&view, 0, now);
+    let titles: Vec<&str> = after.groups.iter().map(|g| g.title.as_str()).collect();
+    assert_eq!(titles, ["Horizontal stream", "Vertical stream"]);
+    assert_eq!(
+        after.groups[0].chapters,
+        "00:00 Starting soon\n05:00 Gameplay\n10:00 Mark 1"
+    );
+    assert_eq!(after.groups[1].chapters, "00:00 V: Talk\n09:00 Mark 1");
+    let home = words::home(&view, now);
+    assert_eq!(home.stretch_label, "Horizontal");
+    assert_eq!(home.vertical_stretches[0].scene, "V: Talk");
+}
+
 #[test]
 fn after_the_stream_says_what_a_stream_kept() {
     use deck_core::recap::Recap;
@@ -672,10 +744,23 @@ fn after_the_stream_says_what_a_stream_kept() {
             "No Mic Guard catches"
         ]
     );
-    assert_eq!(after.chapters, "00:00 Intro\n08:12 Mark 1\n31:40 Mark 2");
-    assert!(after.notes.is_empty());
+    assert_eq!(after.groups.len(), 1, "one stream, one list");
+    assert_eq!(after.groups[0].title, "Your stream");
+    assert_eq!(
+        after.groups[0].chapters,
+        "00:00 Intro\n08:12 Mark 1\n31:40 Mark 2"
+    );
+    assert!(after.groups[0].notes.is_empty());
+    assert_eq!(
+        after.groups[0].left_out, "",
+        "nothing left out: no second list"
+    );
     assert_eq!(after.clips[0].name, "Replay 1");
-    assert_eq!(after.streams, ["Today, 9:30 PM", "Yesterday, 9:30 PM"]);
+    assert!(after.clips[0].file);
+    assert_eq!(
+        after.streams,
+        ["Today, 9:30 PM · 2:14:08", "Yesterday, 9:30 PM · 1:46:40"]
+    );
 
     let home = words::home(&view, now);
     assert_eq!(home.last_stream, "9:30 PM · 2:14:08 · 1 clip, 2 marks");
@@ -683,7 +768,7 @@ fn after_the_stream_says_what_a_stream_kept() {
     let older = words::after(&view, 1, now);
     assert_eq!(older.chosen, 1);
     assert_eq!(older.chips[1], "0 marks");
-    assert!(older.notes[0].starts_with("YouTube needs 3 chapters"));
+    assert!(older.groups[0].notes[0].starts_with("YouTube needs 3 chapters"));
 
     assert!(words::after(&View::default(), 0, now).empty);
     assert_eq!(words::home(&View::default(), now).last_stream, "");

@@ -45,7 +45,7 @@ export const SUMMARIES: Record<string, string> = {
   "before-live": "What the check looks at before you go live, and the countdown.",
   "vertical": "A 9:16 stream next to your normal one, with the Aitum Vertical plugin.",
   "mic-guard": "A warning when you talk while muted, or when your mic goes silent.",
-  "after-the-stream": "Marks for good moments, chapters for YouTube, and every scene change.",
+  "after-the-stream": "Marks for good moments, and chapters for YouTube for a horizontal stream, a vertical one or both.",
   "routines": "Steps that run by themselves: at a time, when an app opens, or when you go live.",
   "live-chat": "Read your stream's chat on the phone, and how it stays private.",
   "sounds": "Add your own sounds, set them up, and play them from your phone.",

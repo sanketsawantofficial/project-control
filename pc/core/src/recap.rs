@@ -1,14 +1,20 @@
 //! After the stream (module 70): what happened in one stream, kept on this PC only. The
 //! marks become YouTube chapters; the clips are the replays OBS said it saved; the
 //! catches are Mic Guard's warnings while live. Nothing here leaves the PC.
+//!
+//! One recap is one show: from the first stream that went live to the last that ended
+//! (plan 6.68). It keeps the horizontal stream (OBS's own) and the vertical one (the
+//! Aitum Vertical plugin) apart, each with its own start, end and scenes, so a show that
+//! was vertical only, horizontal only or both at once gets chapters for what was on air.
 
 use serde_json::{json, Value};
 
 /// YouTube's rules for chapters: the first at 0:00, three or more, each 10 s or longer.
 pub const CHAPTER_MIN_SECONDS: i64 = 10;
 pub const CHAPTERS_NEEDED: usize = 3;
-/// How long a stream's recap is kept.
-pub const KEEP_DAYS: i64 = 7;
+/// How many streams are kept: the newest, however old (owner, 17 Dec: a week's limit
+/// deleted the last stream for anyone who streams once a week).
+pub const KEEP_STREAMS: usize = 100;
 
 /// One moment of a stream, in seconds from the start.
 #[derive(Clone, Debug, PartialEq)]
@@ -42,11 +48,18 @@ pub struct Recap {
     pub marks: Vec<Moment>,
     pub clips: Vec<Moment>,
     pub catches: Vec<Moment>,
-    /// The scene on air, each time OBS said it changed: when, and its name.
+    /// The horizontal stream's scene, each time OBS said it changed while that stream
+    /// was live: when (from `started`), and its name.
     pub scenes: Vec<Moment>,
-    /// The vertical stream (plan 6.23): when it went live, in seconds since 1970, and its
-    /// scene each time it changed, timed from that start.
+    /// The horizontal stream (OBS's own): when it first went live and when it last
+    /// stopped, in seconds since 1970. `None` with scenes kept: a recap from before
+    /// these were kept, when the horizontal stream started the show.
+    pub main_started: Option<i64>,
+    pub main_ended: Option<i64>,
+    /// The vertical stream (plan 6.23): when it first went live, in seconds since 1970,
+    /// and its scene each time it changed, timed from that start.
     pub vertical_started: Option<i64>,
+    pub vertical_ended: Option<i64>,
     pub vertical: Vec<Moment>,
 }
 
@@ -99,6 +112,16 @@ impl Recap {
         });
     }
 
+    /// The vertical canvas saved a clip (its Backtrack): the plugin names no file.
+    pub fn vertical_clip(&mut self, now: i64) {
+        let number = self.clips.iter().filter(|c| c.from.is_empty()).count() + 1;
+        self.clips.push(Moment {
+            at: self.offset(now),
+            name: format!("Vertical clip {number}"),
+            from: String::new(),
+        });
+    }
+
     pub fn catch(&mut self, now: i64, what: &str) {
         self.catches.push(Moment {
             at: self.offset(now),
@@ -132,72 +155,201 @@ impl Recap {
         true
     }
 
-    /// The vertical stream's scene `name` on air `now`, live since `since`: noted only
-    /// when it changed. A new vertical start begins its list again.
-    pub fn vertical_scene(&mut self, now: i64, since: i64, name: &str) -> bool {
-        if self.vertical_started != Some(since) {
-            self.vertical_started = Some(since);
-            self.vertical.clear();
+    /// OBS's own (horizontal) stream is live, since `since`: the first start is kept, and
+    /// a stop before is forgotten (it went live again in the same show).
+    pub fn main_live(&mut self, since: i64) {
+        self.main_started.get_or_insert(since);
+        self.main_ended = None;
+    }
+
+    /// OBS's own stream stopped at `now` while the show goes on.
+    pub fn main_stopped(&mut self, now: i64) {
+        if self.main_started.is_some() && self.main_ended.is_none() {
+            self.main_ended = Some(now);
         }
+    }
+
+    /// The vertical stream stopped at `now` while the show goes on.
+    pub fn vertical_stopped(&mut self, now: i64) {
+        if self.vertical_started.is_some() && self.vertical_ended.is_none() {
+            self.vertical_ended = Some(now);
+        }
+    }
+
+    /// The vertical stream's scene `name` on air `now`, live since `since`: noted only
+    /// when it changed. A second start in the same show carries on the same list, timed
+    /// from the first, so nothing kept is lost (OBS reconnecting gives a new start).
+    pub fn vertical_scene(&mut self, now: i64, since: i64, name: &str) -> bool {
+        let started = *self.vertical_started.get_or_insert(since);
+        self.vertical_ended = None;
         if name.is_empty() || self.vertical.last().is_some_and(|last| last.name == name) {
             return false;
         }
         self.vertical.push(Moment {
-            at: (now - since).max(0),
+            at: (now - started).max(0),
             name: name.to_string(),
             from: String::new(),
         });
         true
     }
 
-    /// The horizontal stream's chapters (plan 6.23): each scene change and each mark, in
-    /// time order. Mic taps and other small things never make a chapter.
-    pub fn chapters(&self) -> Chapters {
-        let mut moments = self.scenes.clone();
-        moments.extend(self.marks.iter().cloned());
-        chapters(&moments, self.length())
+    /// When the horizontal stream started, if this show had one. A recap from before
+    /// the two were kept apart, or with no vertical stream, counts as horizontal from
+    /// the show's start.
+    pub fn main_start(&self) -> Option<i64> {
+        self.main_started.or_else(|| {
+            (!self.scenes.is_empty() || self.vertical_started.is_none()).then_some(self.started)
+        })
     }
 
-    /// The vertical stream's chapters, from its scene changes.
-    pub fn vertical_chapters(&self) -> Chapters {
-        let length = match (self.ended, self.vertical_started) {
-            (Some(ended), Some(started)) => Some((ended - started).max(0)),
-            _ => None,
+    /// This show had a horizontal stream, a vertical one, or both.
+    pub fn had_main(&self) -> bool {
+        self.main_start().is_some()
+    }
+
+    pub fn had_vertical(&self) -> bool {
+        self.vertical_started.is_some()
+    }
+
+    /// Which streams the show had, in words: "Horizontal", "Vertical" or "Horizontal and
+    /// vertical"; empty when neither said a scene yet.
+    pub fn kind_words(&self) -> &'static str {
+        match (self.had_main(), self.had_vertical()) {
+            (true, true) => "Horizontal and vertical",
+            (true, false) => "Horizontal",
+            (false, true) => "Vertical",
+            (false, false) => "",
+        }
+    }
+
+    /// The marks within one stream's time, retimed from that stream's start.
+    fn marks_within(&self, start: i64, end: Option<i64>) -> impl Iterator<Item = Moment> + '_ {
+        self.marks
+            .iter()
+            .filter(move |mark| {
+                let at = self.started + mark.at;
+                at >= start && end.is_none_or(|end| at <= end)
+            })
+            .map(move |mark| Moment {
+                at: self.started + mark.at - start,
+                ..mark.clone()
+            })
+    }
+
+    /// When the last thing kept happened, in seconds since 1970: for ending a show that
+    /// was left open when the app or OBS went away.
+    pub fn last_seen(&self) -> i64 {
+        let from_start = [&self.marks, &self.clips, &self.catches, &self.scenes]
+            .into_iter()
+            .flatten()
+            .map(|moment| self.started + moment.at);
+        let vertical = self
+            .vertical_started
+            .into_iter()
+            .flat_map(|start| self.vertical.iter().map(move |moment| start + moment.at));
+        from_start
+            .chain(vertical)
+            .chain(self.main_started)
+            .chain(self.main_ended)
+            .chain(self.vertical_started)
+            .chain(self.vertical_ended)
+            .fold(self.started, i64::max)
+    }
+
+    /// The horizontal stream's chapters (plan 6.23): each scene change and each mark, in
+    /// time order, timed from when that stream went live. Mic taps and other small things
+    /// never make a chapter. None when the show had no horizontal stream.
+    pub fn chapters(&self) -> Chapters {
+        let Some(start) = self.main_start() else {
+            return Chapters::default();
         };
-        chapters(&self.vertical, length)
+        let shift = start - self.started;
+        let end = self.main_ended.or(self.ended);
+        let mut moments: Vec<Moment> = self
+            .scenes
+            .iter()
+            .map(|scene| Moment {
+                at: (scene.at - shift).max(0),
+                ..scene.clone()
+            })
+            .collect();
+        moments.extend(self.marks_within(start, end));
+        chapters(&moments, end.map(|end| (end - start).max(0)))
+    }
+
+    /// The vertical stream's chapters: its scene changes and the marks made while it was
+    /// live, timed from its start. None when the show had no vertical stream.
+    pub fn vertical_chapters(&self) -> Chapters {
+        let Some(start) = self.vertical_started else {
+            return Chapters::default();
+        };
+        let end = self.vertical_ended.or(self.ended);
+        let mut moments = self.vertical.clone();
+        moments.extend(self.marks_within(start, end));
+        chapters(&moments, end.map(|end| (end - start).max(0)))
     }
 
     /// Every scene change, each with its time from when OBS went live (plan 6.46): kept by
     /// itself, so nothing is lost when Mark was forgotten. Unlike chapters, none is left
     /// out for being short. One line each: "08:12 Gameplay".
     pub fn scene_list(&self, vertical: bool) -> String {
-        let scenes = if vertical {
-            &self.vertical
+        let (scenes, shift) = if vertical {
+            (&self.vertical, 0)
         } else {
-            &self.scenes
+            let shift = self.main_start().map_or(0, |start| start - self.started);
+            (&self.scenes, shift)
         };
         scenes
             .iter()
-            .map(|scene| format!("{} {}", clock(scene.at), scene.name))
+            .map(|scene| format!("{} {}", clock((scene.at - shift).max(0)), scene.name))
             .collect::<Vec<_>>()
             .join("\n")
     }
 
-    /// The stream scene by scene, in order, up to its end (or `now` while live).
-    pub fn stretches(&self, now: i64) -> Vec<Stretch> {
-        let end = self.length().unwrap_or_else(|| self.offset(now));
-        self.scenes
+    /// How many scene changes the chapters left out for being too quick: when none, the
+    /// chapters already hold every scene change and the page shows one list, not two.
+    pub fn left_out(&self, vertical: bool) -> usize {
+        let (scenes, found) = if vertical {
+            (&self.vertical, self.vertical_chapters())
+        } else {
+            (&self.scenes, self.chapters())
+        };
+        let mut names: Vec<&str> = found
+            .lines
             .iter()
-            .enumerate()
-            .map(|(index, scene)| {
-                let until = self.scenes.get(index + 1).map_or(end, |next| next.at);
-                Stretch {
-                    scene: scene.name.clone(),
-                    seconds: (until.min(end) - scene.at).max(0),
-                }
-            })
-            .filter(|stretch| stretch.seconds > 0)
-            .collect()
+            .map(|line| line.split_once(' ').map_or("", |(_, name)| name))
+            .collect();
+        scenes
+            .iter()
+            .filter(
+                |scene| match names.iter().position(|name| *name == scene.name.trim()) {
+                    Some(at) => {
+                        names.remove(at);
+                        false
+                    }
+                    None => true,
+                },
+            )
+            .count()
+    }
+
+    /// The horizontal stream scene by scene, in order, up to its end (or `now` while
+    /// live).
+    pub fn stretches(&self, now: i64) -> Vec<Stretch> {
+        let end = self
+            .main_ended
+            .or(self.ended)
+            .map_or_else(|| self.offset(now), |end| self.offset(end));
+        scene_stretches(&self.scenes, end)
+    }
+
+    /// The vertical stream scene by scene, the same way.
+    pub fn vertical_stretches(&self, now: i64) -> Vec<Stretch> {
+        let Some(start) = self.vertical_started else {
+            return Vec::new();
+        };
+        let end = self.vertical_ended.or(self.ended).unwrap_or(now);
+        scene_stretches(&self.vertical, (end - start).max(0))
     }
 
     /// How long it was live, once it ended.
@@ -214,7 +366,10 @@ impl Recap {
             "clips": list(&self.clips),
             "catches": list(&self.catches),
             "scenes": list(&self.scenes),
+            "mainStarted": self.main_started,
+            "mainEnded": self.main_ended,
             "verticalStarted": self.vertical_started,
+            "verticalEnded": self.vertical_ended,
             "vertical": list(&self.vertical),
         })
     }
@@ -227,10 +382,29 @@ impl Recap {
             clips: moments(&value["clips"]),
             catches: moments(&value["catches"]),
             scenes: moments(&value["scenes"]),
+            main_started: value["mainStarted"].as_i64(),
+            main_ended: value["mainEnded"].as_i64(),
             vertical_started: value["verticalStarted"].as_i64(),
+            vertical_ended: value["verticalEnded"].as_i64(),
             vertical: moments(&value["vertical"]),
         })
     }
+}
+
+/// Scenes in order, each until the next or `end` (seconds on the same clock).
+fn scene_stretches(scenes: &[Moment], end: i64) -> Vec<Stretch> {
+    scenes
+        .iter()
+        .enumerate()
+        .map(|(index, scene)| {
+            let until = scenes.get(index + 1).map_or(end, |next| next.at);
+            Stretch {
+                scene: scene.name.clone(),
+                seconds: (until.min(end) - scene.at).max(0),
+            }
+        })
+        .filter(|stretch| stretch.seconds > 0)
+        .collect()
 }
 
 /// A time as YouTube writes it: 00:00, 08:12, 1:05:03.
@@ -245,7 +419,7 @@ pub fn clock(seconds: i64) -> String {
 }
 
 /// The chapters for a video's description, and what keeps YouTube from using them.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Chapters {
     /// One line each: "08:12 First match".
     pub lines: Vec<String>,
@@ -331,12 +505,12 @@ pub fn save(folder: &std::path::Path, recap: &Recap) -> std::io::Result<()> {
     crate::store::write_whole_file(&file(folder, recap.started), &bytes)
 }
 
-/// Every kept recap, newest first. Recaps over [`KEEP_DAYS`] old are deleted.
-pub fn load_all(folder: &std::path::Path, now: i64) -> Vec<Recap> {
+/// Every kept recap, newest first. Only the newest [`KEEP_STREAMS`] are kept, however
+/// old: the rest are deleted.
+pub fn load_all(folder: &std::path::Path) -> Vec<Recap> {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return Vec::new();
     };
-    let oldest = now - KEEP_DAYS * 24 * 3600;
     let mut kept = Vec::new();
     for entry in entries.flatten() {
         let path = entry.path();
@@ -347,15 +521,14 @@ pub fn load_all(folder: &std::path::Path, now: i64) -> Vec<Recap> {
             .ok()
             .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
             .and_then(|value| Recap::from_json(&value));
-        match recap {
-            Some(recap) if recap.ended.unwrap_or(recap.started) >= oldest => kept.push(recap),
-            Some(_) => {
-                let _ = std::fs::remove_file(&path);
-            }
-            None => {}
+        if let Some(recap) = recap {
+            kept.push(recap);
         }
     }
     kept.sort_by_key(|recap| std::cmp::Reverse(recap.started));
+    for old in kept.drain(KEEP_STREAMS.min(kept.len())..) {
+        let _ = std::fs::remove_file(file(folder, old.started));
+    }
     kept
 }
 
@@ -383,25 +556,31 @@ pub fn make_it_a_key(recap: &Recap, settings: &crate::deck::Settings) -> Vec<Sug
         })
     };
     let mut found = Vec::new();
-    let mut counted: Vec<(&str, usize)> = Vec::new();
-    for (index, scene) in recap.scenes.iter().enumerate() {
-        if index == 0 || scene.name.is_empty() {
-            continue; // the first is where the stream started, not a switch
+    // Each stream's scenes: a vertical one becomes a vertical scene key
+    for (scenes, action, whose) in [
+        (&recap.scenes, "scene", ""),
+        (&recap.vertical, "vertical.scene", " on the vertical stream"),
+    ] {
+        let mut counted: Vec<(&str, usize)> = Vec::new();
+        for (index, scene) in scenes.iter().enumerate() {
+            if index == 0 || scene.name.is_empty() {
+                continue; // the first is where the stream started, not a switch
+            }
+            match counted.iter_mut().find(|(name, _)| *name == scene.name) {
+                Some((_, times)) => *times += 1,
+                None => counted.push((scene.name.as_str(), 1)),
+            }
         }
-        match counted.iter_mut().find(|(name, _)| *name == scene.name) {
-            Some((_, times)) => *times += 1,
-            None => counted.push((scene.name.as_str(), 1)),
-        }
-    }
-    counted.sort_by_key(|seen| std::cmp::Reverse(seen.1));
-    for (name, times) in counted {
-        if times >= 2 && !has("scene", Some(name)) {
-            found.push(Suggestion {
-                label: name.chars().take(crate::deck::MAX_LABEL).collect(),
-                action: "scene",
-                fields: vec![("name".into(), name.to_string())],
-                why: format!("You put {name} on air {times} times"),
-            });
+        counted.sort_by_key(|seen| std::cmp::Reverse(seen.1));
+        for (name, times) in counted {
+            if times >= 2 && !has(action, Some(name)) {
+                found.push(Suggestion {
+                    label: name.chars().take(crate::deck::MAX_LABEL).collect(),
+                    action,
+                    fields: vec![("name".into(), name.to_string())],
+                    why: format!("You put {name} on air {times} times{whose}"),
+                });
+            }
         }
     }
     if !recap.clips.is_empty() && !has("replay.save", None) {
