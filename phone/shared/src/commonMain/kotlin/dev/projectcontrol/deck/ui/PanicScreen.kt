@@ -79,7 +79,7 @@ fun hiddenStill(items: List<PanicItem>): List<PanicItem> = items.filter { it.ok 
 /** The strip's words: "Still hidden: Mic, Camera". */
 @Composable
 fun stillHiddenWords(items: List<PanicItem>): String =
-    t("Still hidden") + ": " + items.joinToString(", ") { t(it.words) }
+    t("Still hidden") + ": " + items.map { t(it.words) }.joinToString(", ")
 
 /** The lines a Try again sends: those OBS said no to. */
 fun failedItems(items: List<PanicItem>): List<Int> = items.filter { !it.ok }.map { it.item }
