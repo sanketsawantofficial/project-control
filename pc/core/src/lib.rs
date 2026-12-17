@@ -3,6 +3,7 @@
 
 pub mod actions;
 pub mod autoswitch;
+pub mod chat;
 pub mod deck;
 pub mod health;
 pub mod hub;

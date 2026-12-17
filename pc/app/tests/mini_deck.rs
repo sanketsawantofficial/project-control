@@ -134,6 +134,8 @@ fn it_shows_the_page_picked_for_it_and_the_first_page_if_that_one_is_gone() {
     assert_eq!(labels(&settings), ["Win", "Lose"]);
     settings.mini_page = "gone".into();
     assert_eq!(labels(&settings), ["Clip"]);
-    let back = deck_core::deck::parse(&settings.to_json()).unwrap().settings;
+    let back = deck_core::deck::parse(&settings.to_json())
+        .unwrap()
+        .settings;
     assert_eq!(back.mini_page, "gone");
 }

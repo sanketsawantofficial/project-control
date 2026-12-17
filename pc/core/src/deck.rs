@@ -982,6 +982,17 @@ pub struct Settings {
     /// The page of the deck in use whose keys the mini deck shows, by id; empty for the
     /// first page.
     pub mini_page: String,
+    /// Chat on top of your games (plan 7.4): "off", "always" or "live" (only while OBS
+    /// says the stream is live). Chat comes from a phone that reads it; the PC never reads
+    /// chat sites itself.
+    pub chat_overlay: String,
+    /// Where it was left (physical pixels) and its size (logical pixels).
+    pub chat_overlay_at: Option<(i32, i32)>,
+    pub chat_overlay_size: Option<(i32, i32)>,
+    /// How solid it is, in percent: 100, 85, 70 or 55.
+    pub chat_overlay_opacity: u8,
+    /// Its text size: "small", "medium" or "large".
+    pub chat_overlay_text: String,
     /// Settings › Privacy › Suggest my favourites turned off: no presses are counted.
     pub suggestions_off: bool,
     /// Settings › Test report (plan 8.14): the apps time taps and Panic and this app's
@@ -1116,6 +1127,11 @@ impl Default for Settings {
             mini_deck_at: None,
             mini_see_through: false,
             mini_page: String::new(),
+            chat_overlay: "off".into(),
+            chat_overlay_at: None,
+            chat_overlay_size: None,
+            chat_overlay_opacity: 85,
+            chat_overlay_text: "medium".into(),
             suggestions_off: false,
             test_report: false,
             routines: Vec::new(),
@@ -1220,6 +1236,24 @@ impl Settings {
         }
         if !self.mini_page.is_empty() {
             data.insert("miniPage".into(), json!(self.mini_page));
+        }
+        if self.chat_overlay != "off" {
+            data.insert("chatOverlay".into(), json!(self.chat_overlay));
+        }
+        if let Some((x, y)) = self.chat_overlay_at {
+            data.insert("chatOverlayAt".into(), json!([x, y]));
+        }
+        if let Some((w, h)) = self.chat_overlay_size {
+            data.insert("chatOverlaySize".into(), json!([w, h]));
+        }
+        if self.chat_overlay_opacity != 85 {
+            data.insert(
+                "chatOverlayOpacity".into(),
+                json!(self.chat_overlay_opacity),
+            );
+        }
+        if self.chat_overlay_text != "medium" {
+            data.insert("chatOverlayText".into(), json!(self.chat_overlay_text));
         }
         if self.suggestions_off {
             data.insert("suggestionsOff".into(), json!(true));
@@ -1383,6 +1417,29 @@ impl std::hash::Hash for Action {
 }
 
 /// A fresh id: 6 random bytes as base64url, like "x3Fq_9Ab".
+/// The chat overlay's smallest and largest size, in logical pixels (plan 7.4): a few lines
+/// at least, and never most of a 1080p screen.
+pub const CHAT_OVERLAY_MIN: (i32, i32) = (240, 160);
+pub const CHAT_OVERLAY_MAX: (i32, i32) = (720, 900);
+/// Its size when nothing was saved.
+pub const CHAT_OVERLAY_SIZE: (i32, i32) = (320, 380);
+
+/// A chat overlay size kept between the smallest and largest.
+pub fn chat_overlay_size((width, height): (i32, i32)) -> (i32, i32) {
+    (
+        width.clamp(CHAT_OVERLAY_MIN.0, CHAT_OVERLAY_MAX.0),
+        height.clamp(CHAT_OVERLAY_MIN.1, CHAT_OVERLAY_MAX.1),
+    )
+}
+
+/// Two whole numbers saved as `[x, y]`.
+fn pair(raw: Option<&Value>) -> Option<(i32, i32)> {
+    let at = raw?.as_array().filter(|at| at.len() == 2)?;
+    let x = i32::try_from(at[0].as_i64()?).ok()?;
+    let y = i32::try_from(at[1].as_i64()?).ok()?;
+    Some((x, y))
+}
+
 pub fn new_id() -> String {
     let mut bytes = [0u8; 6];
     getrandom::fill(&mut bytes).expect("the computer gives random bytes");
@@ -1708,6 +1765,20 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .and_then(Value::as_str)
             .unwrap_or_default()
             .to_string(),
+        chat_overlay: match data.get("chatOverlay").and_then(Value::as_str) {
+            Some(choice @ ("always" | "live")) => choice.to_string(),
+            _ => "off".to_string(),
+        },
+        chat_overlay_at: pair(data.get("chatOverlayAt")),
+        chat_overlay_size: pair(data.get("chatOverlaySize")).map(chat_overlay_size),
+        chat_overlay_opacity: match data.get("chatOverlayOpacity").and_then(Value::as_u64) {
+            Some(percent @ (55 | 70 | 100)) => percent as u8,
+            _ => 85,
+        },
+        chat_overlay_text: match data.get("chatOverlayText").and_then(Value::as_str) {
+            Some(size @ ("small" | "large")) => size.to_string(),
+            _ => "medium".to_string(),
+        },
         suggestions_off: data.get("suggestionsOff") == Some(&json!(true)),
         test_report: data.get("testReport") == Some(&json!(true)),
         mini_deck_at: data

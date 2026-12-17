@@ -26,7 +26,11 @@ pub fn tab_row_width<'a>(
 
 /// Where picked keys can go, as the Move to list shows them.
 fn move_choices(desk: &Desk) -> ModelRc<SharedString> {
-    let choices = desk.editor.as_ref().map(Editor::move_choices).unwrap_or_default();
+    let choices = desk
+        .editor
+        .as_ref()
+        .map(Editor::move_choices)
+        .unwrap_or_default();
     model(choices.into_iter().map(Into::into).collect())
 }
 
@@ -1477,7 +1481,9 @@ fn connect_key_moves(window: &AppWindow) {
         }
     });
     window.on_remove_key(on(window, |window| edit(window, true, Editor::remove_key)));
-    window.on_key_duplicate(on(window, |window| edit(window, true, Editor::duplicate_key)));
+    window.on_key_duplicate(on(window, |window| {
+        edit(window, true, Editor::duplicate_key)
+    }));
     window.on_undo_edit(on(window, |window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();

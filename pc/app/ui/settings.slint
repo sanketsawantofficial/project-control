@@ -200,6 +200,11 @@ export struct SettingsModel {
     report-on: bool,
     report-rows: [ReportRow],
     mic-light-at: string,
+    // Chat on top of your games (plan 7.4): Off, Always or Only while live; how solid; text size
+    chat-overlay: string,
+    chat-overlay-opacity: string,
+    chat-overlay-text: string,
+    chat-channels: bool,
     desktop: string,
     mute-desktop: bool,
     other-steps: [StepItem],
@@ -1079,6 +1084,9 @@ export component SettingsScreen inherits Rectangle {
     callback copy-report();
     callback clear-report();
     callback set-mic-light-at(string);
+    callback set-chat-overlay(string);
+    callback set-chat-overlay-opacity(string);
+    callback set-chat-overlay-text(string);
     callback set-countdown(string);
     callback set-effects(string);
     callback set-scene-pictures(bool);
@@ -2033,6 +2041,45 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
+                    label: "Chat on screen";
+                    info: "Your stream's chat over your game, for one screen. Your phone reads the chat and passes it on, so keep KreZ Control open there. It never shows on stream.";
+                    hint: root.model.chat-channels
+                        ? "See-through, and clicks on chat go to your game. Ctrl+Alt+C from any app. Drag its top to move it, its corner to resize"
+                        : "Add your channel in Settings › Chat on your phone first: chat comes from it";
+                    Select {
+                        label: "Chat on screen";
+                        width: 180px;
+                        model: ["Off", "Always", "Only while live"];
+                        current-value: root.model.chat-overlay;
+                        selected(value) => { root.set-chat-overlay(value); }
+                    }
+                }
+                if root.model.chat-overlay != "Off": Line { }
+                if root.model.chat-overlay != "Off": Row {
+                    label: "How solid";
+                    hint: "Lower lets more of your game show through the chat";
+                    Select {
+                        label: "How solid chat on screen is";
+                        width: 180px;
+                        model: ["100%", "85%", "70%", "55%"];
+                        current-value: root.model.chat-overlay-opacity;
+                        selected(value) => { root.set-chat-overlay-opacity(value); }
+                    }
+                }
+                if root.model.chat-overlay != "Off": Line { }
+                if root.model.chat-overlay != "Off": Row {
+                    label: "Chat text size";
+                    hint: "For chat on screen only";
+                    Select {
+                        label: "Chat text size";
+                        width: 180px;
+                        model: ["Small", "Medium", "Large"];
+                        current-value: root.model.chat-overlay-text;
+                        selected(value) => { root.set-chat-overlay-text(value); }
+                    }
+                }
+                Line { }
+                Row {
                     label: "Show the mic light";
                     hint: "A small light on top of everything: Muted in red when OBS says so. Clicks go through it";
                     Select {
@@ -2046,7 +2093,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Corner";
-                    hint: "Of your main screen, for the mic light. A game in exclusive full screen hides both: use borderless or windowed";
+                    hint: "Of your main screen, for the mic light. A game in exclusive full screen hides everything on top: use borderless or windowed";
                     Select {
                         label: "Corner";
                         width: 180px;

@@ -1160,7 +1160,13 @@ fn a_dragged_step_moves_past_others_and_the_rest_close_up() {
     editor.add_step("wait").unwrap();
     editor.add_step("replay.save").unwrap();
     let ids = |editor: &Editor| -> Vec<String> {
-        editor.selected().unwrap().steps().iter().map(|a| a.id.clone()).collect()
+        editor
+            .selected()
+            .unwrap()
+            .steps()
+            .iter()
+            .map(|a| a.id.clone())
+            .collect()
     };
     assert_eq!(ids(&editor), ["scene", "wait", "replay.save"]);
     editor.select_step(0);
@@ -1172,7 +1178,13 @@ fn a_dragged_step_moves_past_others_and_the_rest_close_up() {
 #[test]
 fn keys_whose_scene_obs_no_longer_has_are_named() {
     let editor = Editor::new(deck());
-    assert!(editor.lost_scene_keys(&[]).is_empty(), "OBS's scenes unknown: nothing said");
+    assert!(
+        editor.lost_scene_keys(&[]).is_empty(),
+        "OBS's scenes unknown: nothing said"
+    );
     assert!(editor.lost_scene_keys(&["Gameplay".into()]).is_empty());
-    assert_eq!(editor.lost_scene_keys(&["Just Chatting".into()]), ["Gameplay"]);
+    assert_eq!(
+        editor.lost_scene_keys(&["Just Chatting".into()]),
+        ["Gameplay"]
+    );
 }

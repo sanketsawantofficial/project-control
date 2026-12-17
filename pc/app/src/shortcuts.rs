@@ -19,6 +19,8 @@ pub const UNDO: &str = "Ctrl+Alt+U";
 
 /// Show or hide the mini deck, from anywhere on this PC (module 77).
 pub const MINI: &str = "Ctrl+Alt+K";
+/// Show or hide chat on top of your games, from anywhere on this PC (plan 7.4).
+pub const CHAT: &str = "Ctrl+Alt+C";
 
 /// Every shortcut the app knows, for Settings: the keys, what they do, and where they work.
 /// Only the "Any app" ones are asked of Windows; the others work only with the window in front.
@@ -26,6 +28,7 @@ pub const ALL: &[(&str, &str, &str)] = &[
     (PANIC, "Panic", "Any app"),
     (UNDO, "Undo", "Any app"),
     (MINI, "Mini deck: show or hide", "Any app"),
+    (CHAT, "Chat on screen: show or hide", "Any app"),
     ("Ctrl+K", "Find anything", "This window"),
     ("Ctrl+F", "Find a key", "Deck page, while editing"),
 ];
@@ -154,6 +157,11 @@ pub fn connect(engine: &Engine, shortcuts: &dyn Shortcuts) {
             "the mini deck",
             "Settings › Mini deck still shows it.",
         ),
+        (
+            CHAT,
+            "chat on screen",
+            "Settings › On top of your games still shows it.",
+        ),
     ] {
         let doing = engine.clone();
         let on_press: OnPress = Arc::new(move |pressed: &str| {
@@ -163,6 +171,15 @@ pub fn connect(engine: &Engine, shortcuts: &dyn Shortcuts) {
                 doing.undo();
             } else if pressed == MINI {
                 doing.change_settings(|s| s.mini_deck = !s.mini_deck);
+            } else if pressed == CHAT {
+                doing.change_settings(|s| {
+                    s.chat_overlay = if s.chat_overlay == "off" {
+                        "always"
+                    } else {
+                        "off"
+                    }
+                    .into();
+                });
             }
         });
         if let Err(taken) = shortcuts.listen(&[keys], on_press) {

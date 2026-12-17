@@ -246,7 +246,8 @@ async fn a_new_phone_gets_the_deck_and_the_state() {
             | Outgoing::Settings(_)
             | Outgoing::Recap(_)
             | Outgoing::Pressed(..)
-            | Outgoing::PanicTook(_) => {
+            | Outgoing::PanicTook(_)
+            | Outgoing::Chat(..) => {
                 panic!("a welcome is for one phone")
             }
         })
@@ -1188,7 +1189,8 @@ fn messages(out: &mut mpsc::UnboundedReceiver<Outgoing>) -> Vec<Value> {
             Outgoing::Settings(_)
             | Outgoing::Recap(_)
             | Outgoing::Pressed(..)
-            | Outgoing::PanicTook(_) => {}
+            | Outgoing::PanicTook(_)
+            | Outgoing::Chat(..) => {}
         }
     }
     all

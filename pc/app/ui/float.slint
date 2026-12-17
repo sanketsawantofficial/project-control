@@ -208,3 +208,203 @@ export component MiniDeck inherits Window {
         }
     }
 }
+
+// One line of chat on the overlay (plan 7.4): the name in bold, its site, the words.
+export struct ChatRow {
+    name: string,
+    text: string,
+    site: string,
+    has-color: bool,
+    color: color,
+    paid: bool,
+}
+
+// Chat on top of your games (plan 7.4): see-through, and only its top strip and the
+// corner grip take clicks, so the game under the chat keeps every click. Never takes
+// the focus. Newest line at the bottom; older lines slide off the top.
+export component ChatOverlay inherits Window {
+    in property <[ChatRow]> lines;
+    // What it says instead of chat ("Waiting for chat…"), and any chat that stopped
+    in property <string> waiting;
+    in property <string> trouble;
+    in property <length> text-px: 14px;
+    in property <length> w: 320px;
+    in property <length> h: 380px;
+    callback drag(length, length);
+    callback dropped();
+    callback resize(length, length);
+    callback resized();
+    callback put-away();
+    title: "Chat on screen";
+    no-frame: true;
+    always-on-top: true;
+    width: root.w;
+    height: root.h;
+    background: Theme.surface-1;
+    accessible-role: list;
+    accessible-label: root.lines.length == 0
+        ? "Chat on screen. " + root.waiting
+        : "Chat on screen, newest: " + root.lines[root.lines.length - 1].name + " says " + root.lines[root.lines.length - 1].text;
+    Rectangle {
+        border-width: 1px;
+        border-color: Theme.line-2;
+    }
+    VerticalLayout {
+        padding: 0px;
+        // The strip: drag it to move; × hides chat (Settings or the key brings it back)
+        HorizontalLayout {
+            height: 30px;
+            padding-left: 8px;
+            padding-right: 4px;
+            spacing: 6px;
+            Rectangle {
+                handle := TouchArea {
+                    mouse-cursor: move;
+                    moved => { root.drag(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
+                    pointer-event(event) => {
+                        if (event.kind == PointerEventKind.up) { root.dropped(); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    Text {
+                        text: "⠿";
+                        color: Theme.text-3;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "Chat";
+                        color: Theme.text-2;
+                        font-size: 12px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "Clicks on chat go to your game";
+                        color: Theme.text-3;
+                        font-size: 11px;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            Rectangle {
+                width: 28px;
+                border-radius: Theme.radius-xs;
+                background: close.has-hover ? Theme.surface-3 : transparent;
+                accessible-role: button;
+                accessible-label: "Hide chat on screen";
+                accessible-action-default => { root.put-away(); }
+                Text {
+                    text: "×";
+                    color: Theme.text-2;
+                    font-size: 16px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                close := TouchArea {
+                    clicked => { root.put-away(); }
+                }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+        body := Rectangle {
+            clip: true;
+            if root.lines.length == 0: VerticalLayout {
+                padding: 16px;
+                alignment: center;
+                Text {
+                    text: root.waiting;
+                    color: Theme.text-2;
+                    font-size: root.text-px;
+                    wrap: word-wrap;
+                    horizontal-alignment: center;
+                }
+            }
+            column := VerticalLayout {
+                x: 0px;
+                width: body.width;
+                height: self.preferred-height;
+                y: body.height - self.preferred-height;
+                padding: 10px;
+                padding-bottom: 14px;
+                spacing: 6px;
+                for line in root.lines: Rectangle {
+                    border-radius: Theme.radius-xs;
+                    background: line.paid ? Theme.accent.with-alpha(0.16) : transparent;
+                    accessible-role: text;
+                    accessible-label: line.name + " on " + line.site + (line.paid ? ", paid" : "") + ": " + line.text;
+                    VerticalLayout {
+                        padding-left: line.paid ? 6px : 0px;
+                        padding-right: line.paid ? 6px : 0px;
+                        padding-top: line.paid ? 4px : 0px;
+                        padding-bottom: line.paid ? 4px : 0px;
+                        spacing: 1px;
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Text {
+                                text: line.name;
+                                color: line.has-color ? line.color : Theme.text;
+                                font-size: root.text-px * 0.86;
+                                font-weight: 700;
+                                overflow: elide;
+                                horizontal-stretch: 0;
+                            }
+                            Text {
+                                text: line.paid ? line.site + " · Paid" : line.site;
+                                color: Theme.text-3;
+                                font-size: root.text-px * 0.72;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                            }
+                        }
+                        Text {
+                            text: line.text;
+                            color: Theme.text;
+                            font-size: root.text-px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+        if root.trouble != "": Rectangle {
+            background: Theme.warn-soft;
+            HorizontalLayout {
+                padding: 8px;
+                Text {
+                    text: "⚠ " + root.trouble;
+                    color: Theme.text;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    // The grip: drag to change the size (240 × 160 to 720 × 900)
+    Rectangle {
+        x: root.width - 18px;
+        y: root.height - 18px;
+        width: 18px;
+        height: 18px;
+        accessible-role: none;
+        Text {
+            text: "◢";
+            color: Theme.text-3;
+            font-size: 12px;
+            horizontal-alignment: right;
+            vertical-alignment: bottom;
+        }
+        grip := TouchArea {
+            mouse-cursor: nwse-resize;
+            moved => { root.resize(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.up) { root.resized(); }
+            }
+        }
+    }
+}

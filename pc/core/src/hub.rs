@@ -61,6 +61,9 @@ pub enum Outgoing {
     /// Panic worked, from getting it to OBS confirming every step, in milliseconds: for
     /// the test report (plan 8.14). Never sent to a phone.
     PanicTook(u32),
+    /// A phone passed chat on for the chat overlay (plan 7.4): its id and its `chat`
+    /// message, new lines and any trouble. Never sent to a phone.
+    Chat(String, Value),
 }
 
 struct State {
@@ -1261,6 +1264,29 @@ impl Hub {
         }
     }
 
+    /// Show or hide the chat overlay or the mini deck on this PC (plan 7.4), from a key.
+    fn toggle_float(&self, which: &str) -> Outcome {
+        let mut settings = self.settings();
+        let shown = if which == "float.chat" {
+            settings.chat_overlay = if settings.chat_overlay == "off" {
+                "always".into()
+            } else {
+                "off".into()
+            };
+            settings.chat_overlay != "off"
+        } else {
+            settings.mini_deck = !settings.mini_deck;
+            settings.mini_deck
+        };
+        let what = if which == "float.chat" {
+            "Chat on screen"
+        } else {
+            "Mini deck"
+        };
+        self.change_and_save(settings);
+        Outcome::done(format!("{what} {}", if shown { "shown" } else { "hidden" }))
+    }
+
     /// A change made from a phone: the same, and the app is asked to save it.
     fn change_and_save(&self, settings: Settings) {
         self.change_settings(settings.clone());
@@ -1423,6 +1449,11 @@ impl Hub {
             }
             "fix" => self.fix(message["what"].as_str().unwrap_or_default()).await,
             "opened" => return, // the phone says how fast it opened: nothing to answer
+            // Chat for the chat overlay (plan 7.4): no answer, so a busy chat costs one way
+            "chat" => {
+                self.send(Outgoing::Chat(phone.to_string(), message.clone()));
+                return;
+            }
             "picture" => {
                 let ack = self.picture(message, &id).await;
                 self.send(Outgoing::To(phone.to_string(), ack));
@@ -1702,6 +1733,8 @@ impl Hub {
             }
         } else if steps.len() == 1 && steps[0].id == "plan.next" {
             self.plan_next().await
+        } else if steps.len() == 1 && steps[0].id.starts_with("float.") {
+            self.toggle_float(&steps[0].id)
         } else if steps.len() == 1 && steps[0].id == "break.timer" {
             let minutes = steps[0]
                 .field("minutes")
@@ -2711,6 +2744,8 @@ fn deck_message(state: &State) -> Value {
         "usesObs": settings.use_obs,
         // Channel names only: the phone reads public chat itself, never through the PC
         "chat": {"twitch": settings.chat_twitch, "youtube": settings.chat_youtube, "kick": settings.chat_kick},
+        // The PC shows chat on top of games (plan 7.4): the phone passes its new lines on
+        "chatOnPc": settings.chat_overlay != "off" && crate::modules::shows_tab(settings, "chat"),
         // Any key for the vertical canvas: then the phone shows the vertical stream too
         "vertical": vertical,
         // Settings › Look on phones too: the accent and link, after the contrast guard

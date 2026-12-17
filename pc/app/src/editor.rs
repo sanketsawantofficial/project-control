@@ -275,9 +275,9 @@ impl Editor {
             .filter(|key| {
                 key.steps().iter().any(|step| {
                     step.id == "scene"
-                        && step
-                            .field("name")
-                            .is_some_and(|name| !name.is_empty() && !scenes.iter().any(|s| s == name))
+                        && step.field("name").is_some_and(|name| {
+                            !name.is_empty() && !scenes.iter().any(|s| s == name)
+                        })
                 })
             })
             .map(|key| key.label.clone())
@@ -518,7 +518,10 @@ impl Editor {
             keys.reverse();
             let count = keys.len();
             self.profile_mut().pages[deck_page].keys.extend(keys);
-            self.note = Some(format!("Moved {} out of the folder", Self::picked_words(count)));
+            self.note = Some(format!(
+                "Moved {} out of the folder",
+                Self::picked_words(count)
+            ));
         } else {
             let folders: Vec<usize> = self
                 .page()
@@ -528,10 +531,14 @@ impl Editor {
                 .filter(|(at, key)| key.is_folder() && !self.picked.contains(at))
                 .map(|(at, _)| at)
                 .collect();
-            let target = *folders.get(choice - pages).ok_or("That folder isn't there any more")?;
+            let target = *folders
+                .get(choice - pages)
+                .ok_or("That folder isn't there any more")?;
             let name = self.page().keys[target].label.clone();
             let room = match &self.page().keys[target].body {
-                Body::Folder(inner) => MAX_KEYS_PER_PAGE.saturating_sub(inner.first().map_or(0, |p| p.keys.len())),
+                Body::Folder(inner) => {
+                    MAX_KEYS_PER_PAGE.saturating_sub(inner.first().map_or(0, |p| p.keys.len()))
+                }
                 Body::Steps(_) => 0,
             };
             // A folder can't go inside a folder
@@ -1023,7 +1030,8 @@ impl Editor {
         key.icon = "folder".into();
         self.slot = None;
         if had {
-            self.note = Some("It's a folder now. What the key did is the first key inside it".into());
+            self.note =
+                Some("It's a folder now. What the key did is the first key inside it".into());
         }
         Ok(())
     }

@@ -201,6 +201,8 @@ struct Inner {
     /// The test report (plan 8.14), and the phones that have connected since it began,
     /// so a second connect counts as a reconnect.
     report: Mutex<deck_core::report::TestReport>,
+    /// Chat a phone passed on for the chat overlay (plan 7.4), in memory only.
+    chat: Mutex<deck_core::chat::Chat>,
     seen_phones: Mutex<std::collections::HashSet<String>>,
 }
 
@@ -401,6 +403,7 @@ impl Engine {
                 health: Mutex::new(HashMap::new()),
                 pings: Mutex::new(HashMap::new()),
                 report: Mutex::new(Default::default()),
+                chat: Mutex::new(Default::default()),
                 seen_phones: Mutex::new(Default::default()),
             }),
         };
@@ -1312,6 +1315,7 @@ impl Engine {
                 Outgoing::Recap(recap) => self.keep_recap(*recap),
                 Outgoing::Pressed(deck, key) => self.count_press(&deck, &key),
                 Outgoing::PanicTook(ms) => self.in_report(|report| report.panic(ms)),
+                Outgoing::Chat(phone, message) => self.heard_chat(&phone, &message),
                 Outgoing::To(phone, message) if message["pressed"].is_string() => {
                     self.tapped(&phone, &message);
                     let _ = phones.send(Outgoing::To(phone, message));
@@ -1636,6 +1640,29 @@ impl Engine {
         self.inner.hub.settings()
     }
 
+    /// A phone passed chat on (plan 7.4): the chat overlay shows its new lines.
+    fn heard_chat(&self, phone: &str, message: &Value) {
+        let now = Instant::now();
+        let shown = {
+            let mut chat = lock(&self.inner.chat);
+            chat.heard(phone, message, now).then(|| {
+                (
+                    Arc::new(chat.lines.iter().cloned().collect::<Vec<_>>()),
+                    chat.trouble.clone(),
+                )
+            })
+        };
+        match shown {
+            Some((lines, trouble)) => self.change_view(|view| {
+                view.chat = lines;
+                view.chat_trouble = trouble;
+                view.chat_heard = Some(now);
+            }),
+            // Only a heartbeat: no redraw of every page, just the time
+            None => self.change_figures(|view| view.chat_heard = Some(now)),
+        }
+    }
+
     /// Use and save new settings from the window (the deck editor, Settings).
     /// Change the settings from any thread (a shortcut, a floating window), and save.
     pub fn change_settings(&self, change: impl FnOnce(&mut Settings)) {
@@ -1650,6 +1677,21 @@ impl Engine {
         self.write(&settings)?;
         let watch_meters = settings.mic_guard.on != self.inner.hub.settings().mic_guard.on;
         let use_obs = settings.use_obs != self.inner.hub.settings().use_obs;
+        let before = self.inner.hub.settings();
+        let new_chat = (&before.chat_twitch, &before.chat_youtube, &before.chat_kick)
+            != (
+                &settings.chat_twitch,
+                &settings.chat_youtube,
+                &settings.chat_kick,
+            );
+        if new_chat {
+            // Lines read for the old channels go with them
+            lock(&self.inner.chat).clear();
+            self.change_view(|view| {
+                view.chat = Arc::default();
+                view.chat_trouble.clear();
+            });
+        }
         let shown = Arc::new(settings.clone());
         self.change_view(|view| view.settings = shown); // the window sees its own save at once
         self.inner.hub.change_settings(settings);
