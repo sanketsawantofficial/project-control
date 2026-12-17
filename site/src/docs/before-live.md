@@ -12,6 +12,7 @@ When you press a key that starts the stream, {{APP_NAME}} first checks what woul
 - **The replay buffer**, if your deck has a Clip key: off (**Start it**), or not set up in OBS.
 - **Recording space**: how much room is left where OBS records, if your deck records or saves clips. Under 2 GB it's a problem: a recording or clip may stop.
 - **Mic Guard**: off (**Turn on**).
+- **Test my mic**, on the phone: say a few words for 5 seconds and it tells you whether you sound good, quiet or too loud. Only OBS's level is read; nothing is recorded.
 
 Problems come first. What passed is folded away under **Checks passed**: tap it to see the list.
 

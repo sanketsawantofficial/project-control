@@ -282,7 +282,9 @@ export component ChatOverlay inherits Window {
                     }
                     Text {
                         text: "Clicks on chat go to your game";
-                        color: Theme.text-3;
+                        // text-2, not text-3: it sits over a game, at the overlay's own
+                        // see-through amount (design review, 17 December)
+                        color: Theme.text-2;
                         font-size: 11px;
                         overflow: elide;
                         vertical-alignment: center;
@@ -357,7 +359,7 @@ export component ChatOverlay inherits Window {
                             }
                             Text {
                                 text: line.paid ? line.site + " · Paid" : line.site;
-                                color: Theme.text-3;
+                                color: Theme.text-2;
                                 font-size: root.text-px * 0.72;
                                 vertical-alignment: center;
                                 horizontal-stretch: 1;

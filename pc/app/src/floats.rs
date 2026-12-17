@@ -44,8 +44,8 @@ pub(crate) fn handle(window: &slint::Window) -> isize {
         .unwrap_or(0)
 }
 
-/// The chat window's size, screen scale (in hundredths) and opacity when it
-/// was last shaped, so it is shaped again only when one of them changes.
+/// The chat window's size, screen scale (in hundredths) and opacity when Windows was
+/// last told, so it is told again only when one of them changes.
 type Shaped = ((i32, i32), i32, u8);
 
 /// The floating windows, each made the first time it's wanted.
@@ -71,6 +71,11 @@ pub struct Floats {
     chat_shaped: Cell<Option<Shaped>>,
     /// The chat lines last drawn, so a heartbeat redraws nothing.
     chat_drawn: RefCell<(usize, String, String)>,
+    /// While chat shows: looks where the pointer is, so clicks go through the chat to
+    /// the game and only the strip and the corner take them.
+    chat_watch: slint::Timer,
+    /// Whether Windows was last told to let clicks through the chat window.
+    chat_through: Rc<Cell<Option<bool>>>,
 }
 
 impl Floats {
@@ -90,6 +95,8 @@ impl Floats {
             chat_size: Rc::default(),
             chat_shaped: Cell::default(),
             chat_drawn: RefCell::default(),
+            chat_watch: slint::Timer::default(),
+            chat_through: Rc::default(),
         }
     }
 
@@ -121,6 +128,7 @@ impl Floats {
             if window.is_visible() {
                 let _ = window.hide();
             }
+            self.chat_watch.stop();
             return;
         }
         let theme = chat.global::<crate::ui::Theme>();
@@ -172,8 +180,15 @@ impl Floats {
             self.chat_at.set(at);
         }
         if !self.chat_quiet.get() {
-            self.chat_quiet
-                .set(deck_system::float::keep_quiet(handle(window), false));
+            // Never the active window, and never in a screen or window capture, so a
+            // display capture doesn't put chat on stream
+            let quiet = deck_system::float::keep_quiet(handle(window), false);
+            let off_capture = deck_system::float::keep_off_capture(handle(window));
+            self.chat_quiet.set(quiet && off_capture);
+            self.chat_through.set(None);
+        }
+        if !self.chat_watch.running() {
+            self.watch_chat(chat);
         }
         let scale = window.scale_factor();
         let now = (
@@ -182,15 +197,50 @@ impl Floats {
             chat_overlay::alpha(settings),
         );
         if self.chat_quiet.get() && self.chat_shaped.get() != Some(now) {
-            let shaped = deck_system::float::shape(
-                handle(window),
-                &scaled(chat_overlay::shape(now.0), scale),
-            );
-            let faded = deck_system::float::opacity(handle(window), now.2);
-            if shaped && faded {
+            // The whole window is drawn (no region, unlike the mini deck's gaps): the
+            // pointer watch below decides where clicks go
+            if deck_system::float::opacity(handle(window), now.2) {
                 self.chat_shaped.set(Some(now));
             }
         }
+    }
+
+    /// Every 50 ms while chat shows: let clicks through the window unless the pointer
+    /// is on its strip or its corner, or is dragging from there. Windows can't let
+    /// clicks through only part of a window that is drawn whole, so this switches it.
+    fn watch_chat(&self, chat: &ChatOverlay) {
+        let weak = chat.as_weak();
+        let at = self.chat_at.clone();
+        let size = self.chat_size.clone();
+        let through = self.chat_through.clone();
+        self.chat_watch.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(50),
+            move || {
+                let Some(chat) = weak.upgrade() else { return };
+                let window = chat.window();
+                let Some((x, y, held)) = deck_system::float::pointer() else {
+                    return;
+                };
+                // A press that started on the strip or corner keeps the window's
+                // clicks until it's let go, even when the pointer runs ahead
+                let dragging = held && through.get() == Some(false);
+                let takes = chat_overlay::takes_click(
+                    size.get(),
+                    window.scale_factor(),
+                    at.get(),
+                    (x, y),
+                    dragging,
+                );
+                // A press that started on the game stays the game's
+                let wanted = !takes || (held && through.get() == Some(true));
+                if through.get() != Some(wanted)
+                    && deck_system::float::pass_clicks(handle(window), wanted)
+                {
+                    through.set(Some(wanted));
+                }
+            },
+        );
     }
 
     fn connect_chat(&self, chat: &ChatOverlay) {

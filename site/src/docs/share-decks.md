@@ -21,6 +21,10 @@ The file holds your decks' pages, keys and looks, and nothing else: not your Pan
 
 Adding a deck never runs anything: a key does its job only when you press it. The deck on your phone stays the same. A deck from a file never comes up by itself while you're live: tick that yourself in **Edit deck**.
 
+## A profile from Elgato's deck app
+
+**Add decks from a file** also takes a profile exported from Elgato's own deck software (a `.streamDeckProfile` file). It becomes one deck, with folders kept one level deep. Scenes, recording, clips, mute, shortcut keys, websites, programs, text and media keys come across; the summary names every key that has no match here, so you can add those yourself. Nothing runs when it's added.
+
 ## A file from someone else
 
 Only add files from people you trust, and read the list of keys to look at before you add them. A key that opens a program from another laptop's folder won't work until you point it at your own in **Edit deck**.

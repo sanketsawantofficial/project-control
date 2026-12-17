@@ -72,13 +72,37 @@ pub fn alpha(settings: &Settings) -> u8 {
 }
 
 /// The parts that take clicks, in logical pixels (x, y, width, height): the top strip
-/// and the resize corner. Everything else lets clicks through to the game.
+/// and the resize corner. Everything else lets clicks through to the game: the window
+/// is click-through until the pointer is over one of these (see `takes_click`).
 pub fn shape((width, height): (i32, i32)) -> Vec<(f32, f32, f32, f32)> {
     let (width, height) = (width as f32, height as f32);
     vec![
         (0.0, 0.0, width, STRIP),
         (width - GRIP, height - GRIP, GRIP, GRIP),
     ]
+}
+
+/// Whether a click at the pointer should go to the chat window rather than through it:
+/// on its strip or its corner, or anywhere while a drag that started there goes on.
+/// `at` is the window's top-left corner and `pointer` the pointer, in physical pixels;
+/// `size` is logical.
+pub fn takes_click(
+    size: (i32, i32),
+    scale: f32,
+    at: (i32, i32),
+    pointer: (i32, i32),
+    dragging: bool,
+) -> bool {
+    if dragging {
+        return true;
+    }
+    let (x, y) = (
+        (pointer.0 - at.0) as f32 / scale,
+        (pointer.1 - at.1) as f32 / scale,
+    );
+    shape(size)
+        .iter()
+        .any(|(px, py, w, h)| x >= *px && x < px + w && y >= *py && y < py + h)
 }
 
 /// Where it opens: where it was left, if that's still on a screen, or else the top left
@@ -155,6 +179,24 @@ mod tests {
         assert!(!parts
             .iter()
             .any(|(px, py, w, h)| x >= *px && x < px + w && y >= *py && y < py + h));
+    }
+
+    #[test]
+    fn the_pointer_on_the_strip_or_corner_takes_clicks_and_elsewhere_they_go_through() {
+        // At 150% scale, window at (100, 50), 320 × 380 logical
+        let at = (100, 50);
+        assert!(takes_click((320, 380), 1.5, at, (300, 60), false));
+        assert!(takes_click(
+            (320, 380),
+            1.5,
+            at,
+            (100 + 470, 50 + 560),
+            false
+        ));
+        assert!(!takes_click((320, 380), 1.5, at, (340, 350), false));
+        assert!(!takes_click((320, 380), 1.5, at, (20, 20), false));
+        // A drag that left the strip keeps the window until the button is let go
+        assert!(takes_click((320, 380), 1.5, at, (340, 350), true));
     }
 
     #[test]
