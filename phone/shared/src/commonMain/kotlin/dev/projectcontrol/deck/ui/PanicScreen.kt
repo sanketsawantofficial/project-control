@@ -77,6 +77,7 @@ fun readPanicItems(ack: JsonObject): List<PanicItem>? = (ack["items"] as? JsonAr
 fun hiddenStill(items: List<PanicItem>): List<PanicItem> = items.filter { it.ok && !it.back }
 
 /** The strip's words: "Still hidden: Mic, Camera". */
+@Composable
 fun stillHiddenWords(items: List<PanicItem>): String =
     t("Still hidden") + ": " + items.joinToString(", ") { t(it.words) }
 
@@ -273,7 +274,8 @@ internal fun StillHiddenStrip(items: List<PanicItem>, onShow: () -> Unit) {
     ) {
         Icon("eyeOff", Midnight.text2, 20.dp)
         BasicText(words, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium))
-        AlertButton(t("Show"), Midnight.surface3, onShow, Modifier.semantics { contentDescription = t("Show what Panic hid") })
+        val showWords = t("Show what Panic hid")
+        AlertButton(t("Show"), Midnight.surface3, onShow, Modifier.semantics { contentDescription = showWords })
     }
 }
 

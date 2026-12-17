@@ -796,7 +796,7 @@ fun DeckScreen(
             }
         }
     }
-    if (showFind) FindKeySheet(deck.pages, onClose = { showFind = false }) { found ->
+    if (showFind) FindKeySheet(deck.pages, onClose = { showFind = false }, onPick = { found ->
         showFind = false
         showChat = false
         showSounds = false
@@ -811,7 +811,7 @@ fun DeckScreen(
                 if (runsFromFind(found.key)) press(found.key)
             }
         }
-    }
+    })
     if (showLook) BottomSheet(
         t("Settings"),
         onClose = { showLook = false },
