@@ -344,6 +344,13 @@ export component SoundsScreen inherits Rectangle {
                         }
                         pointer-event(e) => {
                             if e.kind == PointerEventKind.down { pad-grid.just-dragged = false; }
+                            // A right-click opens the pad's options, as on a page tab (flow review item 39)
+                            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right && root.renaming != row.id {
+                                root.menu-for = index;
+                                root.menu-x = pad-grid.col-x(index) + min(self.mouse-x, root.pad-width - 200px);
+                                root.menu-y = pad-grid.row-y(index) + self.mouse-y;
+                                menu-popup.show();
+                            }
                             if e.kind == PointerEventKind.up && pad-grid.from == index {
                                 if pad-grid.to >= 0 && pad-grid.to != index { root.move(row.id, pad-grid.to); }
                                 pad-grid.just-dragged = true;

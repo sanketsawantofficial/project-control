@@ -172,8 +172,12 @@ export component DeckScreen inherits Rectangle {
     property <bool> renaming-deck;
     // The key panel: on the right, the full height, while a key or the actions are open
     property <bool> dock-open: root.model.editing && (root.model.library-open || root.model.selected >= 0 || root.model.pin-selected >= 0);
-    property <length> dock-width: min(420px, root.width * 0.42);
-    // Beside the keys when they still fit next to it; over them on a small window
+    // On a smaller window the panel gives up width (down to 320 px) before it covers the
+    // keys and the page tabs (flow review item 39)
+    property <length> dock-wide: min(420px, root.width * 0.42);
+    // (680 px is room for a phone's grid of keys beside it; never wider than before)
+    property <length> dock-width: min(root.dock-wide, max(320px, root.width - 680px));
+    // Beside the keys when they still fit next to it; over them only on a small window
     property <bool> dock-beside: root.width - root.dock-width >= page.min-width;
     // A key being dragged in Edit deck, and its middle in the window (owner, 16 Dec): a
     // place to drop it on the phone's bar shows at the bottom, wherever the bar is scrolled

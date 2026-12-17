@@ -117,6 +117,10 @@ export component EditTab inherits Rectangle {
         }
         pointer-event(e) => {
             if e.kind == PointerEventKind.down { root.just-dragged = false; }
+            // A right-click opens the tab's options too, wherever the ⋯ is (flow review item 39)
+            if root.editing && !root.renaming && e.kind == PointerEventKind.down && e.button == PointerEventButton.right {
+                root.menu-asked(self.absolute-position.x + self.mouse-x, self.absolute-position.y + root.height);
+            }
             if e.kind == PointerEventKind.up && root.dragging {
                 root.dragging = false;
                 root.just-dragged = true;
@@ -170,7 +174,12 @@ export component EditTab inherits Rectangle {
                 }
             }
         }
+        // One ⋯ in sight, not one per tab (flow review item 39): the picked tab shows it,
+        // another tab only under the pointer; it keeps its place, and screen readers
+        // and the keyboard reach every tab's
         if root.editing && !root.renaming: more := Rectangle {
+            opacity: root.chosen || tab-touch.has-hover || more-touch.has-hover ? 1 : 0;
+            animate opacity { duration: Theme.quick; }
             y: (parent.height - 28px) / 2;
             width: 28px;
             height: 28px;
@@ -551,7 +560,7 @@ export component ExtraTab inherits Rectangle {
                 }
             }
             if root.model.editing: Hint {
-                text: "Use ⋯ on the tab to move it. Phones get the new order when you save.";
+                text: "Drag a tab, or right-click it for its options. Phones get the new order when you save.";
                 wrap: word-wrap;
             }
         }
