@@ -25,7 +25,7 @@ class FindKeyTest {
 
     @Test
     fun namesThatStartWithTheWordsComeFirstAndCaseDoesNotMatter() {
-        assertEquals(listOf("cam", "clap", "mic"), findKeys(pages, "C").map { it.key.id })
+        assertEquals(listOf("cam", "clap", "brb", "mic"), findKeys(pages, "C").map { it.key.id })
         assertEquals("brb", findKeys(pages, "right").single().key.id)
     }
 
