@@ -193,6 +193,7 @@ private fun GiveawayStrip(giveaway: dev.projectcontrol.deck.model.GiveawayNow, o
         }
         if (giveaway.canDraw) {
             val words = t(if (giveaway.winner.isEmpty()) "Draw" else "Draw again")
+            val drawLabel = t("Draw a winner")
             BasicText(
                 words,
                 style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
@@ -200,7 +201,7 @@ private fun GiveawayStrip(giveaway: dev.projectcontrol.deck.model.GiveawayNow, o
                     .background(Midnight.surface3, RoundedCornerShape(20.dp))
                     .semantics(mergeDescendants = true) {
                         role = Role.Button
-                        onLongClick(label = t("Draw a winner")) { onDraw(); true }
+                        onLongClick(label = drawLabel) { onDraw(); true }
                     }
                     .pointerInput(giveaway.count) {
                         detectTapGestures(onTap = { how = true }, onLongPress = { how = false; onDraw() })
