@@ -157,11 +157,7 @@ pub fn connect(engine: &Engine, shortcuts: &dyn Shortcuts) {
             "the mini deck",
             "Settings › Mini deck still shows it.",
         ),
-        (
-            CHAT,
-            "chat on screen",
-            "Settings › On top of your games still shows it.",
-        ),
+        (CHAT, "chat on screen", "Streaming › Chat still shows it."),
     ] {
         let doing = engine.clone();
         let on_press: OnPress = Arc::new(move |pressed: &str| {

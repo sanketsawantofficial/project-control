@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-714 on the PC, 372 on the phone (each with its Hindi), 0 flagged.
+731 on the PC, 372 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -429,18 +429,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Pixel pictures in your accent colour, like the logo |  |
 | settings | Use the  |  |
 | settings | Modules |  |
-| settings | Chat on your phone |  |
-| settings | Twitch |  |
-| settings | Your channel's name |  |
-| settings | channel name |  |
-| settings | Twitch channel |  |
-| settings | YouTube |  |
-| settings | Your @handle, or the stream's link |  |
-| settings | @handle |  |
-| settings | YouTube channel or stream link |  |
-| settings | Kick |  |
-| settings | Kick channel |  |
-| settings | Chat goes from these sites straight to your phone. Leave a box empty for none. |  |
+| settings | Chat |  |
+| settings | Chat is now in Streaming › Chat |  |
+| settings | Your Twitch, YouTube and Kick channels, and chat on your screen |  |
+| settings | Open |  |
+| settings | Open Streaming › Chat |  |
 | settings | OBS Studio |  |
 | settings | Use OBS |  |
 | settings | Off for a deck for work only: the app never looks for OBS. |  |
@@ -510,10 +503,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Count down first |  |
 | settings | Go live here counts down, with Cancel, before the stream starts |  |
 | settings | Show plan |  |
-| settings | The parts of your show, in order. A Show plan: next part key, or Next on the phone's Plan, starts the next part and puts its scene on air. Keys and phones show the time left. |  |
-| settings | Part  |  |
-| settings | min |  |
-| settings | Or start from: |  |
+| settings | Show plan is now in Streaming › Show plan |  |
+| settings | The parts of your show, in order |  |
+| settings | Open Streaming › Show plan |  |
 | settings | Alerts by the clock |  |
 | settings | Talking while muted, or a silent mic, pops up while the window is closed |  |
 | settings | A phone loses its link |  |
@@ -533,12 +525,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | See-through |  |
 | settings | The mini deck lets your game show through it a little. Clicks between its keys always go to the game |  |
 | settings | Make the mini deck see-through |  |
-| settings | Chat on screen |  |
-| settings | How solid |  |
-| settings | Lower lets more of your game show through the chat |  |
-| settings | How solid chat on screen is |  |
-| settings | Chat text size |  |
-| settings | For chat on screen only |  |
+| settings | Chat on screen is now in Streaming › Chat |  |
+| settings | Your stream's chat over your game |  |
 | settings | Show the mic light |  |
 | settings | A small light on top of everything: Muted in red when OBS says so. Clicks go through it |  |
 | settings | Corner |  |
@@ -712,10 +700,39 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Play it for less time |  |
 | sounds | Longer |  |
 | sounds | Play it for more time |  |
+| streaming | Parts |  |
+| streaming | Part  |  |
+| streaming | min |  |
+| streaming | Remove |  |
+| streaming | Remove part  |  |
+| streaming | Or start from: |  |
+| streaming | Add a phone |  |
+| streaming | Your channels |  |
+| streaming | Twitch |  |
+| streaming | Your channel's name |  |
+| streaming | channel name |  |
+| streaming | Twitch channel |  |
+| streaming | YouTube |  |
+| streaming | Your @handle, or the stream's link |  |
+| streaming | @handle |  |
+| streaming | YouTube channel or stream link |  |
+| streaming | Kick |  |
+| streaming | Kick channel |  |
+| streaming | Chat goes from these sites straight to your phone. Leave a box empty for none. |  |
+| streaming | Chat on your screen |  |
+| streaming | Show it |  |
+| streaming | Chat on screen |  |
+| streaming | How solid |  |
+| streaming | Lower lets more of your game show through the chat |  |
+| streaming | How solid chat on screen is |  |
+| streaming | Chat text size |  |
+| streaming | For chat on screen only |  |
 | pages | Home |  |
 | pages | Deck |  |
 | pages | Sounds |  |
 | pages | Streaming |  |
+| pages | Show plan |  |
+| pages | Chat |  |
 | pages | Chapters |  |
 | pages | Routines |  |
 | pages | Set up |  |

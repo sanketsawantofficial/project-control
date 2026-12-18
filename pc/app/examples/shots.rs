@@ -352,6 +352,23 @@ fn main() {
     });
     camera.window.set_page("after".into());
     camera.shoot("after", &engine.snapshot(), 1280, 800);
+    // Streaming's own pages (plan 6.108): the Show plan and Chat, set up, then put back
+    {
+        let before = (*engine.snapshot().settings).clone();
+        let mut settings = before.clone();
+        let scenes = engine.snapshot().names.scenes.clone();
+        settings.plan = deck_core::plan::from_template("Gaming night", &scenes).unwrap();
+        settings.chat_twitch = "riya_plays".into();
+        settings.chat_youtube = "@riyaplays".into();
+        settings.chat_overlay = "live".into();
+        engine.save_settings(settings).unwrap();
+        camera.window.set_page("plan".into());
+        camera.shoot("streaming-plan", &engine.snapshot(), 1280, 800);
+        camera.window.set_page("chat".into());
+        camera.shoot("streaming-chat", &engine.snapshot(), 1280, 800);
+        engine.save_settings(before).unwrap();
+        camera.window.set_page("home".into());
+    }
     // A show with both streams (plan 6.107): each its own chapters, and its own bar on Home
     {
         let mut view = engine.snapshot();

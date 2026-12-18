@@ -15,6 +15,8 @@ How to write an entry:
 
 - Streaming is a group in the sidebar with Chapters under it. Click Streaming to open or fold it; the app remembers which.
 - A red dot shows on Streaming while you're live, and with the sidebar folded it opens a small menu of its pages.
+- Show plan and Chat have their own pages under Streaming. Chat on your screen sits on the Chat page too. Settings keeps a line with Open where each one was.
+- The Chat page says what chat needs next, such as opening the app on your phone, with Add a phone when none is paired.
 - A vertical stream gets its own chapters and its own bar on Home's Last stream card, alone or beside your normal stream. Its clips count too.
 - With only the vertical stream live, the phone shows its time on air, and says the plugin doesn't share speed or dropped frames.
 - The chapters page shows one list per stream. Copy every scene change shows only when quick scene changes were left out.

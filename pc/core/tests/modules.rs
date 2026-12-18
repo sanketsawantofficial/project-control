@@ -109,6 +109,12 @@ fn streamings_page_switches_sit_inside_it_and_chat_on_your_screen_inside_chat() 
         ..Settings::default()
     };
     assert!(!shows(&overlay_off, "overlay") && shows(&overlay_off, "chat"));
+    let no_obs = Settings {
+        use_obs: false,
+        ..Settings::default()
+    };
+    assert!(!shows(&no_obs, "plan"), "the Show plan goes with OBS");
+    assert!(shows(&no_obs, "chat") && shows(&no_obs, "chapters"));
     let streaming_off = Settings {
         modules_off: vec!["streaming".into()],
         ..Settings::default()

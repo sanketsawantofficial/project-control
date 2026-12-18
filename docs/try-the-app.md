@@ -33,7 +33,7 @@ What to try on your laptop and phone, and what to tell me. About 30 minutes.
 3. The phone shows your deck. Tap keys, **Panic** and **Undo**.
 4. Close the phone app and open it again: it reaches the PC by itself.
 5. **Sounds:** play one from the phone.
-6. **Chat:** on the PC, Settings › Chat on your phone: type your Twitch name, YouTube @handle and Kick name, then **Save chats**. On the phone, **Chat** shows them while you're live; each line names its site.
+6. **Chat:** on the PC, Streaming › Chat: type your Twitch name, YouTube @handle and Kick name; each box saves when you press Enter. On the phone, **Chat** shows them while you're live; each line names its site.
 7. **Look › Language:** switch to Hindi and back.
 8. **Preview:** open Preview for 2 minutes. On the PC, watch the app in Task Manager: note its CPU.
 9. **Number keys** (while live, or recording a test stream): add Time live, Dropped frames and Sending speed keys on the PC. The phone shows the numbers; note if they match OBS's bottom bar.
@@ -179,7 +179,7 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 131. **Several keys (6.59):** Edit deck, **Ctrl+click** three keys (or **Select**): each shows a tick. **Move to** another page, then **Colour**, then **Copy** and **Ctrl+V** on another page. **Remove** asks first; **Close** without saving puts everything back.
 132. **Vertical only (6.68):** with Aitum Vertical, go live on the vertical stream only: the PC's chip says On air, the phone's top line says On air (vertical), and the recap starts. Tell me what you saw.
 133. **vMix or Streamlabs (6.69):** if you use one, set it up in Settings › Other apps with Panic's safe scene. Close OBS, go live in it, press Panic: it cuts to that scene. Time it from the tap to the cut (a phone video works) and tell me how long it took; it goes in `spikes/RESULTS.md`.
-134. **Quicker (6.71):** Edit deck › Add a key › Switch scene, pick a scene: the key takes the scene's name. With OBS open, **Add OBS's scenes** adds the missing ones. Settings › Show plan with no plan: pick **Gaming night**.
+134. **Quicker (6.71):** Edit deck › Add a key › Switch scene, pick a scene: the key takes the scene's name. With OBS open, **Add OBS's scenes** adds the missing ones. Streaming › Show plan with no plan: pick **Gaming night**.
 135. **Neater (4.17):** open Settings › Look and feel: the three looks are squares. Open any key on Edit deck: the side panel has no second box inside. Set Text size to Larger: nothing is cut off. On the phone, Look › Text size at Largest: the same.
 136. **First time (6.73):** on the phone, clear the app's data (Android Settings › Apps › the app › Storage › Clear data) and open it: a welcome says **Step 1 of 2** with **Get started** and **See a sample deck first**. On the PC, Settings › **Show tips again**, then open Deck, Sounds, Routines and Phones: each shows a small **New here** box once, at the bottom right; **Got it** closes it for good. Go live: no tip shows.
 137. **Pop-ups and panels (4.8):** Phones › **Add a phone** opens a side panel with a title, the code, and **Done** at the bottom. Edit deck › a page's ⋯ › **Remove page** asks first. Sounds › a sound's ⋯ › **Remove** asks first and says the file stays.

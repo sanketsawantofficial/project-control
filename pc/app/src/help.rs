@@ -80,6 +80,36 @@ pub static TOPICS: &[Topic] = &[
         guide: "sounds",
     },
     Topic {
+        page: "plan",
+        title: "Show plan",
+        line: "The parts of your show, in order, with their time and scene.",
+        steps: [
+            "Make a plan, or start from a ready-made one.",
+            "Give each part a name, its minutes and the scene it puts on air.",
+            "While live, Next on a key or the phone starts the next part.",
+        ],
+        words: &[
+            ("Part", "One piece of your show, like Starting soon or Main."),
+            ("Next part", "Starts the next part and puts its scene on air."),
+        ],
+        guide: "the-deck",
+    },
+    Topic {
+        page: "chat",
+        title: "Chat",
+        line: "Your stream's chat, read by your phone, on the phone and over your game.",
+        steps: [
+            "Type your Twitch, YouTube or Kick channel.",
+            "Keep the app open on your phone: it reads the chat.",
+            "Turn on Chat on your screen to see chat over your game.",
+        ],
+        words: &[
+            ("Read only", "The app reads chat and never writes in it, with no account."),
+            ("Chat on your screen", "See-through chat over your game. It never shows on stream."),
+        ],
+        guide: "live-chat",
+    },
+    Topic {
         page: "after",
         title: "Chapters",
         line: "Your streams: how the last one went, and what's next.",

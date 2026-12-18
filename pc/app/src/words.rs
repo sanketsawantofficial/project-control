@@ -866,10 +866,7 @@ pub fn phone_job(view: &View, job: &str, part: &str) -> Result<Option<PhoneJob>,
             .iter()
             .all(|name| name.trim().is_empty()) =>
         {
-            Err(
-                "Add your Twitch, YouTube or Kick name in Settings › Chat on your phone first"
-                    .into(),
-            )
+            Err("Add your Twitch, YouTube or Kick name in Streaming › Chat first".into())
         }
         "chat" => Ok(Some(PhoneJob::Chat)),
         "clock" => Ok(Some(PhoneJob::Clock)),

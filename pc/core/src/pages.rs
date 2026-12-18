@@ -35,6 +35,8 @@ pub struct Page {
     pub parent: &'static str,
     /// At the end of the sidebar, with the profile, instead of at the top.
     pub end: bool,
+    /// The page its group opens on the first time, before one was used (Chapters).
+    pub start: bool,
     pub shows: Shows,
 }
 
@@ -46,21 +48,32 @@ const fn page(id: &'static str, name: &'static str, icon: &'static str, shows: S
         group: "",
         parent: "",
         end: false,
+        start: false,
         shows,
     }
 }
 
 /// Every page, in the sidebar's order (docs/order.md); a group's pages follow it.
-pub const PAGES: [Page; 9] = [
+pub const PAGES: [Page; 11] = [
     page("home", "Home", "home", Shows::Always),
     page("deck", "Deck", "deck", Shows::Always),
     page("sounds", "Sounds", "sound", Shows::Module("sounds")),
-    // Streaming (plan 6.108): a group of the pages you use for a stream
+    // Streaming (plan 6.108): a group of the pages you use for a stream, in the order you
+    // use them: before (Show plan), during (Chat), after (Chapters)
     page("streaming", "Streaming", "live", Shows::Module("streaming")),
-    // Chapters: each stream's chapters, clips and catches (plan 6.23); it keeps the id of
-    // the page it was before
     Page {
         parent: "streaming",
+        ..page("plan", "Show plan", "plan", Shows::Switch("plan"))
+    },
+    Page {
+        parent: "streaming",
+        ..page("chat", "Chat", "chat", Shows::Switch("chat"))
+    },
+    // Chapters: each stream's chapters, clips and catches (plan 6.23); it keeps the id of
+    // the page it was before, and the group opens on it the first time
+    Page {
+        parent: "streaming",
+        start: true,
         ..page("after", "Chapters", "view-list", Shows::Switch("chapters"))
     },
     page("routines", "Routines", "routines", Shows::Always),
@@ -130,7 +143,8 @@ pub fn title(id: &str) -> String {
 }
 
 /// The screen that opens for this page id. A page that shows opens itself. A group opens
-/// `last` when that is one of its pages and shows, else its first page that shows. A page
+/// `last` when that is one of its pages and shows, else its start page, else its first page
+/// that shows. A page
 /// that doesn't show, or a group with nothing showing, opens the first page of its group
 /// that shows, or Home.
 pub fn landing(settings: &Settings, id: &str, last: &str) -> &'static str {
@@ -147,6 +161,7 @@ pub fn landing(settings: &Settings, id: &str, last: &str) -> &'static str {
         .collect();
     open.iter()
         .find(|inner| inner.id == last)
+        .or(open.iter().find(|inner| inner.start))
         .or(open.first())
         .map_or("home", |inner| inner.id)
 }

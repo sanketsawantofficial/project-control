@@ -420,8 +420,11 @@ fn fill_modules(m: &mut SettingsModel, view: &View) {
     m.show_sounds = deck_core::modules::is_on(settings, "sounds");
     m.show_guard = settings.mic_guard.on;
     m.show_chat = deck_core::modules::shows(settings, "chat");
-    m.show_plan =
-        deck_core::modules::shows(settings, "obs") && deck_core::modules::shows(settings, "plan");
+    m.show_plan = deck_core::modules::shows(settings, "plan");
+    m.show_overlay = deck_core::modules::shows(settings, "overlay");
+    let (waiting, trouble) = crate::chat_overlay::notes(view, std::time::Instant::now());
+    m.chat_waiting = waiting.into();
+    m.chat_trouble = trouble.into();
     m.show_alerts = deck_core::modules::shows(settings, "alerts");
     m.show_games = deck_core::modules::shows(settings, "games");
     m.show_shortcuts = deck_core::modules::shows(settings, "shortcuts");

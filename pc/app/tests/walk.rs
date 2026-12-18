@@ -171,6 +171,40 @@ fn a_person_walks_through_the_window() {
     );
     assert!(shown("Chapters"), "and opens");
     assert!(engine.hub().settings().closed_groups.is_empty());
+    // Show plan and Chat sit under it too, and Streaming opens on the one used last
+    for (label, page) in [("Show plan", "plan"), ("Chat", "chat")] {
+        ElementHandle::find_by_accessible_label(&window, label)
+            .find(|element| {
+                element.size().width > 0.0
+                    && format!("{:?}", element.accessible_role()).contains("Tab")
+            })
+            .unwrap_or_else(|| panic!("{label} under Streaming"))
+            .invoke_accessible_default_action();
+        settle(&window, &engine);
+        assert_eq!(window.get_page(), page, "{label}");
+    }
+    assert_eq!(
+        window.invoke_page_name(window.get_page()),
+        "Streaming › Chat"
+    );
+    press(&window, "Home");
+    press(&window, "Streaming");
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "chat", "the Streaming page used last");
+    // Settings keeps one line where Chat was, and Open goes there
+    press(&window, "Settings");
+    ElementHandle::find_by_accessible_label(&window, "Settings categories")
+        .find(|list| list.size().width > 0.0)
+        .expect("Settings shows its categories")
+        .query_descendants()
+        .match_accessible_label("Streaming")
+        .find_first()
+        .expect("Streaming among Settings' categories")
+        .invoke_accessible_default_action();
+    settle(&window, &engine);
+    press_described(&window, "Open", "Open Streaming › Chat");
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "chat", "Settings' Open goes to Chat");
     press(&window, "Home");
 
     // About › Guide opens the guide on the website

@@ -18,6 +18,7 @@ import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow,
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
+import { ShowPlanScreen, ChatScreen } from "streaming.slint";
 import { SettingsScreen, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, PanicSettings } from "settings.slint";
 
 export { HomeModel, Stat, HealthRing, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
@@ -1307,6 +1308,8 @@ export component AppWindow inherits Window {
         if (name == "settings") { return Icons.settings; }
         if (name == "info") { return Icons.info; }
         if (name == "view-list") { return Icons.view-list; }
+        if (name == "plan") { return Icons.plan; }
+        if (name == "chat") { return Icons.chat; }
         return "";
     }
     // Opens a page, or the page a group opens; Chapters opens on the newest stream
@@ -1961,6 +1964,31 @@ export component AppWindow inherits Window {
                 next-time(note) => { root.after-next-time(note); }
                 show-clip(index) => { root.after-show-clip(index); }
             }
+            if root.page == "plan": ShowPlanScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+                vertical-stretch: 1;
+                model: root.settings;
+                plan-add => { root.plan-add(); }
+                plan-template(name) => { root.plan-template(name); }
+                plan-remove(index) => { root.plan-remove(index); }
+                plan-change(index, field, value) => { root.plan-change(index, field, value); }
+            }
+            if root.page == "chat": ChatScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+                vertical-stretch: 1;
+                model: root.settings;
+                set-chat(where, text) => { root.set-chat(where, text); }
+                set-chat-overlay(words) => { root.set-chat-overlay(words); }
+                set-chat-overlay-opacity(words) => { root.set-chat-overlay-opacity(words); }
+                set-chat-overlay-text(words) => { root.set-chat-overlay-text(words); }
+                add-phone => { root.open-page("phones"); }
+            }
             if root.page == "routines": RoutinesScreen {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
                 opacity: 0;
@@ -2158,7 +2186,6 @@ export component AppWindow inherits Window {
                 pick-picture => { root.pick-picture(); }
                 pick-ready(id) => { root.pick-ready(id); }
                 remove-picture => { root.remove-picture(); }
-                set-chat(where, text) => { root.set-chat(where, text); }
                 set-connection(name, text) => { root.set-connection(name, text); }
                 check-apps => { root.check-apps(); }
                 pair-hue => { root.pair-hue(); }
@@ -2185,9 +2212,6 @@ export component AppWindow inherits Window {
                 copy-report => { root.copy-report(); }
                 clear-report => { root.clear-report(); }
                 set-mic-light-at(words) => { root.set-mic-light-at(words); }
-                set-chat-overlay(words) => { root.set-chat-overlay(words); }
-                set-chat-overlay-opacity(words) => { root.set-chat-overlay-opacity(words); }
-                set-chat-overlay-text(words) => { root.set-chat-overlay-text(words); }
                 set-on-close(value) => { root.set-on-close(value); }
                 set-countdown(words) => { root.set-countdown(words); }
                 set-effects(words) => { root.set-effects(words); }
@@ -2213,10 +2237,6 @@ export component AppWindow inherits Window {
                 remove-step(index) => { root.remove-step(index); }
                 move-step(index, by) => { root.move-panic-step(index, by); }
                 add-step(kind, value) => { root.add-panic-step(kind, value); }
-                plan-add => { root.plan-add(); }
-                plan-template(name) => { root.plan-template(name); }
-                plan-remove(index) => { root.plan-remove(index); }
-                plan-change(index, field, value) => { root.plan-change(index, field, value); }
                 guard-on(on) => { root.guard-on(on); }
                 guard-source(name) => { root.guard-source(name); }
                 silent(words) => { root.silent(words); }
@@ -2235,6 +2255,7 @@ export component AppWindow inherits Window {
                 file-password <=> root.file-password;
                 remove-backup(index) => { root.remove-backup(index); }
                 open-about => { root.page = "about"; }
+                open-page(id) => { root.open-page(id); }
             }
             if root.page == "sounds": SoundsScreen {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects

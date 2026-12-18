@@ -36,6 +36,7 @@ fn every_page_is_unique_named_and_tied_to_a_real_module() {
             assert!(known.is_some_and(|m| !m.always_on), "{module}");
         }
         assert_eq!(find(page.id), Some(page));
+        assert!(!page.start || !page.parent.is_empty(), "{}", page.id);
         // A page under a group follows it, and a group is never under another
         if let Some(group) = find(page.parent) {
             assert!(is_group(group) && group.parent.is_empty(), "{}", page.id);
@@ -57,6 +58,8 @@ fn every_page_shows_with_every_module_on_in_the_sidebars_order() {
             "deck",
             "sounds",
             "streaming",
+            "plan",
+            "chat",
             "after",
             "routines",
             "phones",
@@ -66,7 +69,7 @@ fn every_page_shows_with_every_module_on_in_the_sidebars_order() {
     );
     assert_eq!(
         under("streaming").map(|page| page.id).collect::<Vec<_>>(),
-        ["after"]
+        ["plan", "chat", "after"]
     );
 }
 
@@ -99,41 +102,65 @@ fn hiding(switches: &[&str]) -> Settings {
 }
 
 #[test]
-fn the_chapters_switch_hides_chapters_and_the_group_left_empty() {
-    let settings = hiding(&["chapters"]);
+fn each_streaming_switch_hides_its_own_page_and_the_last_one_the_group() {
+    for (switch, page) in [("plan", "plan"), ("chat", "chat"), ("chapters", "after")] {
+        let settings = hiding(&[switch]);
+        assert!(!ids(&settings).contains(&page), "{switch}");
+        assert!(ids(&settings).contains(&"streaming"), "{switch}");
+        assert_eq!(picked(&settings, &format!("page:{page}")), None);
+    }
+    // Chat on your screen and Giveaway have no page of their own here
+    let others = hiding(&["overlay", "giveaway"]);
+    assert_eq!(ids(&others), ids(&Settings::default()));
+    // Every page off: the group goes too
+    let none = hiding(&["plan", "chat", "chapters"]);
     assert_eq!(
-        ids(&settings),
+        ids(&none),
         ["home", "deck", "sounds", "routines", "phones", "settings", "about"]
     );
-    assert_eq!(picked(&settings, "page:after"), None);
-    assert_eq!(picked(&settings, "page:streaming"), None);
-    // The other Streaming switches leave it where it is
-    let others = hiding(&["plan", "chat", "overlay", "giveaway"]);
-    assert!(ids(&others).contains(&"after"));
-    assert!(ids(&others).contains(&"streaming"));
+    assert_eq!(picked(&none, "page:streaming"), None);
+    // The Show plan works through OBS, so a deck without OBS has no Show plan page
+    let no_obs = Settings {
+        use_obs: false,
+        ..Settings::default()
+    };
+    assert!(!ids(&no_obs).contains(&"plan"));
+    assert!(ids(&no_obs).contains(&"chat"));
 }
 
 #[test]
 fn the_top_bar_names_a_page_with_its_group() {
     assert_eq!(title("after"), "Streaming › Chapters");
+    assert_eq!(title("plan"), "Streaming › Show plan");
+    assert_eq!(title("chat"), "Streaming › Chat");
     assert_eq!(title("streaming"), "Streaming");
     assert_eq!(title("deck"), "Deck");
     assert_eq!(title("nowhere"), "");
 }
 
 #[test]
-fn opening_a_group_lands_on_the_page_last_used_or_its_first() {
+fn opening_a_group_lands_on_the_page_last_used_else_chapters_else_its_first() {
     let all = Settings::default();
-    assert_eq!(landing(&all, "streaming", ""), "after");
-    assert_eq!(landing(&all, "streaming", "after"), "after");
+    assert_eq!(
+        landing(&all, "streaming", ""),
+        "after",
+        "Chapters the first time"
+    );
+    assert_eq!(landing(&all, "streaming", "chat"), "chat");
+    assert_eq!(landing(&all, "streaming", "plan"), "plan");
     // A last page from somewhere else doesn't count
     assert_eq!(landing(&all, "streaming", "deck"), "after");
     assert_eq!(landing(&all, "deck", "after"), "deck");
-    assert_eq!(landing(&all, "after", ""), "after");
-    // Nothing left to show: Home, never a hidden page
+    assert_eq!(landing(&all, "chat", ""), "chat");
+    // Chapters off: the first page that shows; a page off opens a page beside it
     let off = hiding(&["chapters"]);
-    assert_eq!(landing(&off, "streaming", "after"), "home");
-    assert_eq!(landing(&off, "after", ""), "home");
+    assert_eq!(landing(&off, "streaming", "after"), "plan");
+    assert_eq!(landing(&off, "after", ""), "plan");
+    assert_eq!(landing(&hiding(&["chat"]), "streaming", "chat"), "after");
+    // Nothing left to show: Home, never a hidden page
+    let none = hiding(&["plan", "chat", "chapters"]);
+    assert_eq!(landing(&none, "streaming", "chat"), "home");
+    assert_eq!(landing(&none, "after", ""), "home");
     let sounds_off = Settings {
         modules_off: vec!["sounds".into()],
         ..Settings::default()

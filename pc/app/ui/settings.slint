@@ -167,6 +167,10 @@ export struct SettingsModel {
     show-guard: bool,
     show-chat: bool,
     show-plan: bool,
+    // Chat on your screen's switch, and what chat needs next (Streaming › Chat, plan 6.108)
+    show-overlay: bool,
+    chat-waiting: string,
+    chat-trouble: string,
     show-alerts: bool,
     show-games: bool,
     show-shortcuts: bool,
@@ -263,7 +267,7 @@ export struct SettingsModel {
 
 
 // One setting: what it is on the left, how to change it on the right
-component Row {
+export component Row {
     in property <string> label;
     in property <string> hint;
     // One or two lines more, behind (i) (plan 4.9): only for the bigger settings
@@ -303,7 +307,7 @@ component Row {
 }
 
 // A promise that can't be switched off
-component Lock inherits Row {
+export component Lock inherits Row {
     in property <string> value: "Always";
     HorizontalLayout {
         spacing: Theme.space-2;
@@ -324,14 +328,14 @@ component Lock inherits Row {
     }
 }
 
-component Line inherits Rectangle {
+export component Line inherits Rectangle {
     height: 1px;
     background: Theme.line;
 }
 
 // A line of help under a section's rows: quiet words, no box (a box inside a card is one
 // box too many, plan 4.3). A warning keeps its amber box, so it still stands out.
-component Note inherits Rectangle {
+export component Note inherits Rectangle {
     in property <string> text;
     in property <string> tone: "safety";
     property <bool> warn: root.tone == "warn";
@@ -352,7 +356,7 @@ component Note inherits Rectangle {
 
 // A section of Settings: a card with its name, and the gap after it. A module switched
 // off puts its section away (plan 6.9): no card and no gap, so the page closes up.
-component Section inherits VerticalLayout {
+export component Section inherits VerticalLayout {
     in property <string> title;
     in property <string> note;
     in property <string> icon;
@@ -1035,6 +1039,8 @@ export component PanicSettings inherits VerticalLayout {
 }
 
 export component SettingsScreen inherits Rectangle {
+    // Opens a page of the window: where a moved section went (plan 6.108)
+    callback open-page(string);
     // Opens Your own colour's pop-up as the page comes in (for the pictures, plan 4.31)
     in property <bool> show-own-colour;
     init => {
@@ -1056,8 +1062,6 @@ export component SettingsScreen inherits Rectangle {
     callback pick-picture();
     callback pick-ready(string);
     callback remove-picture();
-    // "twitch", "youtube" or "kick", and what was typed
-    callback set-chat(string, string);
     callback set-connection(string, string);
     callback check-apps();
     callback pair-hue();
@@ -1084,9 +1088,6 @@ export component SettingsScreen inherits Rectangle {
     callback copy-report();
     callback clear-report();
     callback set-mic-light-at(string);
-    callback set-chat-overlay(string);
-    callback set-chat-overlay-opacity(string);
-    callback set-chat-overlay-text(string);
     callback set-countdown(string);
     callback set-effects(string);
     callback set-scene-pictures(bool);
@@ -1113,11 +1114,6 @@ export component SettingsScreen inherits Rectangle {
     callback remove-step(int);
     callback move-step(int, int);
     callback add-step(string, string);
-    callback plan-add();
-    callback plan-template(string);
-    callback plan-remove(int);
-    // A part's index, "name", "minutes" or "scene", and the new value
-    callback plan-change(int, string, string);
     callback guard-on(bool);
     callback guard-source(string);
     callback silent(string);
@@ -1437,51 +1433,20 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
+            // Chat moved to its own page (plan 6.108): one line where it was
             s1 := Section {
                 shown: root.category == 1 && root.model.show-streaming && root.model.show-chat;
-                title: "Chat on your phone";
-                note: "Read only, no account";
-                icon: "M6 5L18 5Q20 5 20 7L20 14Q20 16 18 16L11 16Q9 16 7.44 17.25L5.56 18.75Q4 20 4 18L4 7Q4 5 6 5Z";
+                title: "Chat";
+                icon: Icons.chat;
                 Row {
-                    label: "Twitch";
-                    hint: "Your channel's name";
-                    TextField {
-                        width: 260px;
-                        text: root.model.chat-twitch;
-                        placeholder-text: "channel name";
-                        label: "Twitch channel";
-                        accepted(text) => { root.set-chat("twitch", text); }
-                        changed has-focus => { if !self.has-focus && self.text != root.model.chat-twitch { root.set-chat("twitch", self.text); } }
+                    label: "Chat is now in Streaming › Chat";
+                    hint: "Your Twitch, YouTube and Kick channels, and chat on your screen";
+                    Button {
+                        compact: true;
+                        text: "Open";
+                        description: "Open Streaming › Chat";
+                        clicked => { root.open-page("chat"); }
                     }
-                }
-                Line { }
-                Row {
-                    label: "YouTube";
-                    hint: "Your @handle, or the stream's link";
-                    TextField {
-                        width: 260px;
-                        text: root.model.chat-youtube;
-                        placeholder-text: "@handle";
-                        label: "YouTube channel or stream link";
-                        accepted(text) => { root.set-chat("youtube", text); }
-                        changed has-focus => { if !self.has-focus && self.text != root.model.chat-youtube { root.set-chat("youtube", self.text); } }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Kick";
-                    hint: "Your channel's name";
-                    TextField {
-                        width: 260px;
-                        text: root.model.chat-kick;
-                        placeholder-text: "channel name";
-                        label: "Kick channel";
-                        accepted(text) => { root.set-chat("kick", text); }
-                        changed has-focus => { if !self.has-focus && self.text != root.model.chat-kick { root.set-chat("kick", self.text); } }
-                    }
-                }
-                Note {
-                    text: "Chat goes from these sites straight to your phone. Leave a box empty for none.";
                 }
             }
 
@@ -1895,72 +1860,19 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
+            // The show plan moved to its own page (plan 6.108)
             s6 := Section {
                 shown: root.category == 1 && root.model.show-streaming && root.model.show-plan;
                 title: "Show plan";
-                note: "Kept on this PC, shown on every phone";
-                icon: "M12 7L12 10.2Q12 12 13.5 13L15 14 M21 12A9 9 0 1 1 3 12A9 9 0 0 1 21 12Z";
-                Note {
-                    text: "The parts of your show, in order. A Show plan: next part key, or Next on the phone's Plan, starts the next part and puts its scene on air. Keys and phones show the time left.";
-                }
-                for part[index] in root.model.plan: VerticalLayout {
-                    Line { }
-                    HorizontalLayout {
-                        spacing: Theme.space-2;
-                        padding-top: Theme.space-2;
-                        padding-bottom: Theme.space-2;
-                        TextField {
-                            label: "Part " + (index + 1) + " name";
-                            text: part.name;
-                            accepted(text) => { root.plan-change(index, "name", text); }
-                            changed has-focus => { if !self.has-focus && self.text != part.name { root.plan-change(index, "name", self.text); } }
-                        }
-                        TextField {
-                            width: 64px;
-                            label: "Part " + (index + 1) + " minutes";
-                            input-type: number;
-                            text: part.minutes;
-                            accepted(text) => { root.plan-change(index, "minutes", text); }
-                            changed has-focus => { if !self.has-focus && self.text != part.minutes { root.plan-change(index, "minutes", self.text); } }
-                        }
-                        Text {
-                            text: "min";
-                            color: Theme.text-2;
-                            vertical-alignment: center;
-                        }
-                        Select {
-                            label: "Part " + (index + 1) + " scene";
-                            width: 180px;
-                            model: root.model.plan-scenes;
-                            current-value: part.scene == "" ? root.model.plan-scenes[0] : part.scene;
-                            selected(value) => { root.plan-change(index, "scene", value == root.model.plan-scenes[0] ? "" : value); }
-                        }
-                        Button {
-                            compact: true;
-                            text: "Remove";
-                            clicked => { root.plan-remove(index); }
-                        }
-                    }
-                }
-                Line { }
-                HorizontalLayout {
-                    alignment: start;
-                    padding-top: Theme.space-2;
+                icon: Icons.plan;
+                Row {
+                    label: "Show plan is now in Streaming › Show plan";
+                    hint: "The parts of your show, in order";
                     Button {
                         compact: true;
-                        text: root.model.plan.length == 0 ? "Make a plan" : "Add part";
-                        clicked => { root.plan-add(); }
-                    }
-                    // Ready-made plans (plan 6.71), while there's none yet
-                    if root.model.plan.length == 0: HorizontalLayout {
-                        padding-left: Theme.space-3;
-                        spacing: Theme.space-2;
-                        Caption { text: "Or start from:"; vertical-alignment: center; }
-                        for name in ["Just chatting", "Gaming night", "Podcast"]: Button {
-                            compact: true;
-                            text: name;
-                            clicked => { root.plan-template(name); }
-                        }
+                        text: "Open";
+                        description: "Open Streaming › Show plan";
+                        clicked => { root.open-page("plan"); }
                     }
                 }
             }
@@ -2039,43 +1951,15 @@ export component SettingsScreen inherits Rectangle {
                         toggled(on) => { root.set-mini-see-through(on); }
                     }
                 }
-                Line { }
-                Row {
-                    label: "Chat on screen";
-                    info: "Your stream's chat over your game, for one screen. Your phone reads the chat and passes it on, so keep the app open there. It never shows on stream.";
-                    hint: root.model.chat-channels
-                        ? "See-through, and clicks on chat go to your game. Ctrl+Alt+C from any app. Drag its top to move it, its corner to resize"
-                        : "Add your channel in Settings › Chat on your phone first: chat comes from it";
-                    Select {
-                        label: "Chat on screen";
-                        width: 180px;
-                        model: ["Off", "Always", "Only while live"];
-                        current-value: root.model.chat-overlay;
-                        selected(value) => { root.set-chat-overlay(value); }
-                    }
-                }
-                if root.model.chat-overlay != "Off": Line { }
-                if root.model.chat-overlay != "Off": Row {
-                    label: "How solid";
-                    hint: "Lower lets more of your game show through the chat";
-                    Select {
-                        label: "How solid chat on screen is";
-                        width: 180px;
-                        model: ["100%", "85%", "70%", "55%"];
-                        current-value: root.model.chat-overlay-opacity;
-                        selected(value) => { root.set-chat-overlay-opacity(value); }
-                    }
-                }
-                if root.model.chat-overlay != "Off": Line { }
-                if root.model.chat-overlay != "Off": Row {
-                    label: "Chat text size";
-                    hint: "For chat on screen only";
-                    Select {
-                        label: "Chat text size";
-                        width: 180px;
-                        model: ["Small", "Medium", "Large"];
-                        current-value: root.model.chat-overlay-text;
-                        selected(value) => { root.set-chat-overlay-text(value); }
+                if root.model.show-streaming && root.model.show-chat: Line { }
+                if root.model.show-streaming && root.model.show-chat: Row {
+                    label: "Chat on screen is now in Streaming › Chat";
+                    hint: "Your stream's chat over your game";
+                    Button {
+                        compact: true;
+                        text: "Open";
+                        description: "Open Streaming › Chat";
+                        clicked => { root.open-page("chat"); }
                     }
                 }
                 Line { }
