@@ -2861,13 +2861,22 @@ fn deck_message(state: &State) -> Value {
         "tabs": {"order": profile.tab_order, "hide": hidden_tabs(settings)},
         // Modules switched off (plan 6.35): the phone hides their tabs, tools and jobs
         "modulesOff": settings.modules_off,
+        // Page switches off inside modules that are on (plan 6.108): Show plan off hides
+        // the phone's Plan tool. An older phone ignores this and keeps today's tools.
+        "switchesOff": crate::modules::switches_off(settings),
         // The picture by its id only: the phone gets its pixels as a key picture
         "me": {"name": settings.me_name, "color": settings.me_color, "picture": settings.me_picture},
         "panic": !settings.panic.is_empty(),
         "panicAskFirst": settings.panic_ask_first,
         "usesObs": settings.use_obs,
         // Channel names only: the phone reads public chat itself, never through the PC
-        "chat": {"twitch": settings.chat_twitch, "youtube": settings.chat_youtube, "kick": settings.chat_kick},
+        // Chat switched off (plan 6.108): no channels, so the phone stops reading chat, the
+        // older phone apps too
+        "chat": if crate::modules::shows(settings, "chat") {
+            json!({"twitch": settings.chat_twitch, "youtube": settings.chat_youtube, "kick": settings.chat_kick})
+        } else {
+            json!({})
+        },
         // The PC shows chat on top of games (plan 7.4): the phone passes its new lines on
         "chatOnPc": settings.chat_overlay != "off" && crate::modules::shows(settings, "overlay"),
         // Any key for the vertical canvas: then the phone shows the vertical stream too
@@ -2905,6 +2914,8 @@ fn mark_modules_off(page: &mut Value, profile: &crate::deck::Profile, settings: 
             find_key(profile, &id).and_then(|key| crate::modules::key_off(key, settings))
         {
             info["moduleOff"] = json!(off);
+            // What the key says (plan 6.108); an older phone says "Module off" for both
+            info["offSays"] = json!(crate::modules::key_off_words(off));
         }
     }
 }

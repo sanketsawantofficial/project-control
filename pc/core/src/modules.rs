@@ -270,6 +270,27 @@ pub fn key_off(key: &crate::deck::Key, settings: &Settings) -> Option<&'static s
         .map(switch_name)
 }
 
+/// What a key says when something it needs is off (plan 6.108): "Module off" for a module,
+/// "Show plan is off" for a page switch. The PC and the phone say the same.
+pub fn key_off_words(off: &str) -> String {
+    if module_named(off).is_some() {
+        "Module off".to_string()
+    } else {
+        format!("{off} is off")
+    }
+}
+
+/// The finer switches that don't show while their module is on (plan 6.108): the phone
+/// hides what each one runs there. A module that is off says so in `modules_off` alone.
+pub fn switches_off(settings: &Settings) -> Vec<&'static str> {
+    MODULES
+        .iter()
+        .filter(|module| is_on(settings, module.id))
+        .flat_map(|module| finer(module.id).iter().copied())
+        .filter(|switch| !shows(settings, switch))
+        .collect()
+}
+
 /// Turns a finer switch on with everything it needs (plan 6.108): the switch it sits inside
 /// and its module. Chat on your screen turns on Chat and Streaming too. Nothing else changes.
 pub fn turn_on(settings: &mut Settings, switch: &str) {

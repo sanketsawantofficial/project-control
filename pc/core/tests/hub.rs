@@ -2329,6 +2329,11 @@ async fn a_page_switched_off_stops_what_it_runs_and_its_keys_say_so() {
     let keys = deck["pages"][0]["keys"].as_array().unwrap();
     let next = keys.iter().find(|k| k["label"] == "Next part").unwrap();
     assert_eq!(next["moduleOff"], "Show plan");
+    assert_eq!(
+        next["offSays"], "Show plan is off",
+        "the phone says what is off"
+    );
+    assert_eq!(deck["switchesOff"], json!(["plan", "overlay"]));
     let (ack, _) = r.press("Next part").await;
     assert_eq!(
         ack["toast"],
@@ -2338,6 +2343,30 @@ async fn a_page_switched_off_stops_what_it_runs_and_its_keys_say_so() {
         r.hub.plan_next().await.text,
         "Show plan is off: turn it on in Settings › Modules"
     );
+
+    // Chat off: no channels go to the phone, so it stops reading chat; Chat on your screen,
+    // inside it, is off too
+    settings.chat_twitch = "somechannel".into();
+    settings.hidden_modules = vec!["chat".into()];
+    r.hub.change_settings(settings.clone());
+    let deck = r.hub.deck_message();
+    assert_eq!(deck["chat"], json!({}));
+    assert_eq!(deck["switchesOff"], json!(["chat", "overlay"]));
+    assert!(deck["tabs"]["hide"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("chat")));
+
+    // Streaming off says so once, as a module, not each of its switches
+    settings.hidden_modules.clear();
+    settings.modules_off = vec!["streaming".into()];
+    r.hub.change_settings(settings.clone());
+    let deck = r.hub.deck_message();
+    assert_eq!(deck["switchesOff"], json!([]));
+    assert_eq!(deck["modulesOff"], json!(["streaming"]));
+    settings.modules_off.clear();
+    r.hub.change_settings(settings.clone());
+    assert_eq!(r.hub.deck_message()["chat"]["twitch"], "somechannel");
 
     // Chapters off: a new stream keeps no record, and nothing kept is touched
     settings.hidden_modules = vec!["chapters".into()];

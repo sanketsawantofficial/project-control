@@ -20,6 +20,7 @@ How to write an entry:
 - Settings › Modules has a switch for each Streaming page, with Open beside it. Chat on your screen sits inside Chat.
 - A page switched off says so where a link to it lands, with Turn on. Its keys say it's off, and nothing is deleted.
 - Show plan off stops the part timer, Chat on your screen off closes it, and Chapters off keeps no record of new streams.
+- The phone follows the page switches: Show plan off hides its Plan tool, Chat off its Chat tab, and keys say "Show plan is off".
 - A vertical stream gets its own chapters and its own bar on Home's Last stream card, alone or beside your normal stream. Its clips count too.
 - With only the vertical stream live, the phone shows its time on air, and says the plugin doesn't share speed or dropped frames.
 - The chapters page shows one list per stream. Copy every scene change shows only when quick scene changes were left out.

@@ -364,6 +364,9 @@ fun DeckScreen(
     // Modules switched off on the PC (plan 6.35): Streaming's tools and Work's Focus hide
     var locked by remember { mutableStateOf(false) }
     val streamingOn = "streaming" !in deck.modulesOff
+    // Show plan switched off on the PC (plan 6.108): its tool goes, and an open plan closes
+    val planOn = streamingOn && "plan" !in deck.switchesOff
+    LaunchedEffect(planOn) { if (!planOn) showPlan = false }
     val workOn = "work" !in deck.modulesOff
     val dockTools = options.dockTools.mapNotNull { tool ->
         when (tool) {
@@ -379,7 +382,7 @@ fun DeckScreen(
                 onPreview(!previewOpen)
                 showChat = false
             }
-            "plan" -> if (!streamingOn) null else DockTool("list", t("Plan"), showPlan) {
+            "plan" -> if (!planOn) null else DockTool("list", t("Plan"), showPlan) {
                 showPlan = !showPlan
                 if (showPlan) { showChat = false; showFocus = false; onPreview(false) }
             }
@@ -420,7 +423,7 @@ fun DeckScreen(
         // The tools on the row (plan 6.25): where the PC put them, and only when they can open
         val toolChips: Map<String, @Composable () -> Unit> = if (open != null) emptyMap() else buildMap {
             if (streamingOn && (obsOpen || previewOpen)) put("preview") { ToolChip("eye", "Preview", previewOpen) { onPreview(!previewOpen); showChat = false } }
-            if (streamingOn && planWords == null) put("plan") { ToolChip("list", "Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } } }
+            if (planOn && planWords == null) put("plan") { ToolChip("list", "Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } } }
             if (workOn && focusWords == null && !workBeside) put("focus") {
                 ToolChip("hourglass", "Focus", showFocus) {
                     showFocus = !showFocus

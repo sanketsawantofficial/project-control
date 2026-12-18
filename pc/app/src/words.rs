@@ -1079,11 +1079,7 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
             // A module switched off (plan 6.35): the key stays, and says so
             let off = module_off(key, &view.settings);
             if let Some(off) = off {
-                state = if deck_core::modules::module_named(off).is_some() {
-                    "Module off".to_string()
-                } else {
-                    format!("{off} is off")
-                };
+                state = deck_core::modules::key_off_words(off);
                 tone = "neutral";
             }
             // A scene key, horizontal or vertical: its name alone, no icon, unless you gave it one
