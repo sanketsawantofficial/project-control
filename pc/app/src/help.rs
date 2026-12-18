@@ -110,13 +110,28 @@ pub static TOPICS: &[Topic] = &[
         guide: "live-chat",
     },
     Topic {
+        page: "giveaway",
+        title: "Giveaway",
+        line: "Viewers type a keyword in chat to enter, and the app draws a winner.",
+        steps: [
+            "Pick the keyword and a time limit, then tell chat.",
+            "Press Start giveaway: each name in chat with the keyword is in once.",
+            "Press Draw winner. Draw again never picks the same name.",
+        ],
+        words: &[
+            ("Keyword", "The first word a viewer types to enter, like !join."),
+            ("Never pick", "Names that can't enter or win, like your channel and chat bots."),
+        ],
+        guide: "giveaway",
+    },
+    Topic {
         page: "after",
         title: "Chapters",
         line: "Your streams: how the last one went, and what's next.",
         steps: [
             "After a stream, see how long it ran and what was marked.",
             "Marks you made while live show here with their times.",
-            "Set up chat and the show plan from Settings › Streaming.",
+            "Copy the chapters for YouTube, one list per stream.",
         ],
         words: &[
             ("Mark", "A moment you flagged while live, to find later."),

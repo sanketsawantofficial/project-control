@@ -20,6 +20,10 @@ Read your chat on the phone while you stream, without looking away to another sc
 - Pins and hidden lines stay on this phone only, and clear when the stream ends.
 - **Look › Text size** makes chat bigger too.
 
+## Giveaways
+
+Viewers can enter a giveaway by typing a keyword in chat, and the app draws a fair winner. See [Giveaways from chat](giveaway.html).
+
 ## On your screen, over your game
 
 Streaming on one screen? Chat can sit on top of your game in a small see-through window.

@@ -45,7 +45,7 @@ pub const MODULES: [Module; 8] = [
         adds: &[
             "Scenes, recording, replay, vertical",
             "vMix and Streamlabs",
-            "Chat, Show plan, tally light",
+            "Chat, giveaways, Show plan, chapters",
         ],
         always_on: false,
     },
