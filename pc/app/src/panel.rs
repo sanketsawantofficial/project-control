@@ -2,6 +2,8 @@
 //! is connected, on 127.0.0.1 only. Every request passes `deck_link::panel::check` (the
 //! random key, the Host, the Origin). The live connection takes two commands, Panic and
 //! Undo, and nothing else: the panel can never run a key, change a deck or pair a phone.
+//! The same server gives OBS the giveaway wheel (`/giveaway`), a page for a browser
+//! source; its live connection only listens.
 
 use std::time::Duration;
 
@@ -96,14 +98,21 @@ async fn answer(mut stream: TcpStream, engine: &Engine, key: &PanelKey, port: u1
         origin: header(&head, "origin"),
     };
     let allowed = check(&request, key, port);
-    if !matches!((method, &allowed), ("GET", Ok(Wanted::Live))) {
+    if !matches!(
+        (method, &allowed),
+        ("GET", Ok(Wanted::Live | Wanted::WheelLive))
+    ) {
         // Take the request off the line before answering, or closing would reset it
         let mut skip = vec![0u8; head.len() + 4];
         let _ = tokio::io::AsyncReadExt::read_exact(&mut stream, &mut skip).await;
     }
     match (method, allowed) {
-        ("GET", Ok(Wanted::Page)) => {
-            let body = page();
+        ("GET", Ok(wanted @ (Wanted::Page | Wanted::Wheel))) => {
+            let body = if wanted == Wanted::Page {
+                page()
+            } else {
+                wheel_page()
+            };
             let reply = format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\
                  Content-Length: {}\r\nCache-Control: no-store\r\n\
@@ -115,6 +124,7 @@ async fn answer(mut stream: TcpStream, engine: &Engine, key: &PanelKey, port: u1
             let _ = stream.write_all(reply.as_bytes()).await;
         }
         ("GET", Ok(Wanted::Live)) => live(stream, engine).await,
+        ("GET", Ok(Wanted::WheelLive)) => wheel_live(stream, engine).await,
         _ => {
             let _ = stream
                 .write_all(
@@ -184,6 +194,72 @@ async fn live(stream: TcpStream, engine: &Engine) {
         }
     }
 }
+
+/// What the giveaway wheel's page shows: the newest giveaway on this PC, as
+/// `Giveaway::stream_json` says it, and whether to tick as it turns. Nothing to show
+/// before the first giveaway.
+pub fn wheel_state(view: &View, now: i64) -> Value {
+    let settings = &view.settings;
+    let mut state = match view.giveaways.first() {
+        Some(giveaway) if deck_core::modules::shows(settings, "giveaway") => giveaway.stream_json(
+            &deck_core::hub::never_pick(settings),
+            &settings.giveaway_mode,
+            settings.giveaway_spin,
+            now,
+        ),
+        _ => json!({"show": false}),
+    };
+    state["ticks"] = json!(settings.giveaway_ticks);
+    state
+}
+
+/// The wheel's live connection: the state as it changes. It takes no commands at all.
+async fn wheel_live(stream: TcpStream, engine: &Engine) {
+    let Ok(socket) = tokio_tungstenite::accept_async(stream).await else {
+        return;
+    };
+    let (mut sending, mut hearing) = socket.split();
+    let mut view = engine.view();
+    let now = || chrono::Utc::now().timestamp();
+    let mut sent = wheel_state(&view.borrow_and_update(), now());
+    if sending.send(Message::text(sent.to_string())).await.is_err() {
+        return;
+    }
+    loop {
+        tokio::select! {
+            changed = view.changed() => {
+                if changed.is_err() {
+                    return;
+                }
+                let state = wheel_state(&view.borrow_and_update(), now());
+                // Only what changed: the view changes far more often than the wheel
+                if state != sent {
+                    if sending.send(Message::text(state.to_string())).await.is_err() {
+                        return;
+                    }
+                    sent = state;
+                }
+            }
+            heard = hearing.next() => {
+                if !matches!(heard, Some(Ok(_))) {
+                    return; // closed; anything it says is ignored
+                }
+            }
+        }
+    }
+}
+
+/// The wheel's page (`wheel.html`): names are drawn on a canvas or set as textContent,
+/// never as HTML.
+fn wheel_page() -> String {
+    let name = deck_core::APP_NAME
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;");
+    WHEEL.replace("{name}", &name)
+}
+
+const WHEEL: &str = include_str!("wheel.html");
 
 /// The panel's page: plain text only (state is set with textContent, never as HTML).
 fn page() -> String {

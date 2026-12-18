@@ -9,6 +9,16 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### New
+
+- Giveaways spin a wheel. The first name it lands on wins, or pick Last one left: each spin knocks a name out until one is left.
+- Spin to the end keeps spinning in Last one left until someone wins, with Stop.
+- The wheel has its own see-through page for OBS: copy its address into a Browser source. It shows only while a giveaway is on.
+- The wheel ticks as it turns and throws confetti for the winner.
+- Pick how long the wheel spins (3, 6 or 10 seconds), and turn its tick sound on or off.
+
 ## 1.0.0-beta.6 · 18 December 2026
 
 ### New
