@@ -35,6 +35,7 @@
     { "type": "on_air" },
     { "type": "health", "battery": 80, "effects": "Auto", "light": false },
     { "type": "chat", "lines": [{ "name": "viewer", "text": "hi", "color": "#9147FF", "platform": "twitch", "paid": false }], "trouble": { "kick": "Kick chat stopped" } },
-    { "type": "pong", "t": 1700000000000 }
+    { "type": "pong", "t": 1700000000000 },
+    { "type": "giveaway", "what": "draw" }
   ]
 }
