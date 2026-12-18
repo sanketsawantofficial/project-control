@@ -422,19 +422,34 @@ export component NavItem {
     in property <bool> badge-ok;
     // Something to see to: an amber dot, and said to screen readers
     in property <bool> alert;
+    // On air: a red dot, and said to screen readers (plan 6.108)
+    in property <bool> on-air;
+    // A group with pages under it (Streaming): a chevron, open or closed
+    in property <bool> expandable;
+    in property <bool> expanded;
+    // A page under a group: set in, with a thin line on its left
+    in property <bool> indent;
     callback clicked;
     property <bool> keyboard;
     height: 40px;
     accessible-role: tab;
-    accessible-label: root.label + (root.badge != "" ? ", " + root.badge + " online" : "") + (root.alert ? ", something to check" : "");
+    accessible-label: root.label + (root.badge != "" ? ", " + root.badge + " online" : "") + (root.alert ? ", something to check" : "") + (root.on-air ? ", on air" : "");
     accessible-item-selected: root.selected;
+    accessible-expandable: root.expandable;
+    accessible-expanded: root.expanded;
     accessible-action-default => { root.clicked(); }
     forward-focus: focus;
     // The page open: an accent-tinted pill, its icon in the accent, and a short bar at
     // the left edge (never colour alone: the bar and the bolder name say it too)
+    // The thin line that joins a group's pages, under the group's icon
+    if root.indent && !root.narrow: Rectangle {
+        x: Theme.space-3 + 10px;
+        width: 1px;
+        background: Theme.line;
+    }
     Rectangle {
-        x: root.narrow ? (parent.width - self.width) / 2 : 0px;
-        width: root.narrow ? 44px : parent.width;
+        x: root.narrow ? (parent.width - 44px) / 2 : (root.indent ? 24px : 0px);
+        width: root.narrow ? 44px : parent.width - (root.indent ? 24px : 0px);
         border-radius: Theme.radius-s;
         background: root.selected ? Theme.accent-soft : (touch.has-hover ? Theme.hover : transparent);
         animate background { duration: Theme.quick; }
@@ -460,8 +475,8 @@ export component NavItem {
                     stroke: 1.75px;
                     color: root.selected ? Theme.link : Theme.text-2;
                 }
-                // Folded: the count or the alert as a dot on the icon
-                if root.narrow && (root.alert || root.badge != ""): Rectangle {
+                // Folded: the count, the alert or on air as a dot on the icon
+                if root.narrow && (root.alert || root.badge != "" || root.on-air): Rectangle {
                     x: 15px;
                     y: parent.height / 2 - 12px;
                     width: 8px;
@@ -469,7 +484,7 @@ export component NavItem {
                     border-radius: self.height / 2;
                     border-width: 1.5px;
                     border-color: Theme.bg;
-                    background: root.alert ? Theme.warn : Theme.ok;
+                    background: root.on-air ? Theme.live : root.alert ? Theme.warn : Theme.ok;
                 }
             }
             if !root.narrow: Text {
@@ -487,6 +502,24 @@ export component NavItem {
                     height: 8px;
                     border-radius: self.height / 2;
                     background: Theme.warn;
+                }
+            }
+            if !root.narrow && root.on-air: Rectangle {
+                width: 8px;
+                Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: self.height / 2;
+                    background: Theme.live;
+                }
+            }
+            if !root.narrow && root.expandable: Rectangle {
+                width: 16px;
+                Icon {
+                    path: root.expanded ? "M6 15L12 9L18 15" : "M6 9L12 15L18 9";
+                    size: 16px;
+                    stroke: 1.75px;
+                    color: Theme.text-3;
                 }
             }
             if !root.narrow && root.badge != "": Rectangle {

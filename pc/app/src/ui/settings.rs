@@ -951,6 +951,17 @@ fn connect_layout(window: &AppWindow, engine: &Engine) {
             Ok(())
         })
     });
+    // A sidebar group opened or closed (plan 6.108)
+    let doing = engine.clone();
+    window.on_set_group_open(move |group, open| {
+        change_setting(&doing, |s| {
+            s.closed_groups.retain(|id| *id != group.as_str());
+            if !open {
+                s.closed_groups.push(group.to_string());
+            }
+            Ok(())
+        })
+    });
 }
 
 /// How keys look: style, contrast, accent and effects.

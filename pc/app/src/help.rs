@@ -81,7 +81,7 @@ pub static TOPICS: &[Topic] = &[
     },
     Topic {
         page: "after",
-        title: "Streaming",
+        title: "Chapters",
         line: "Your streams: how the last one went, and what's next.",
         steps: [
             "After a stream, see how long it ran and what was marked.",

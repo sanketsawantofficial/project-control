@@ -947,6 +947,9 @@ pub struct Settings {
     pub key_style: String,
     /// The PC's sidebar folded to icons (plan 6.3), kept after a restart.
     pub sidebar_folded: bool,
+    /// The sidebar's groups folded shut (plan 6.108: Streaming), kept after a restart; a
+    /// group starts open, so its pages show where they did before.
+    pub closed_groups: Vec<String>,
     /// The Deck page's panels beside the phone (plan 6.10), from DECK_PANELS.
     pub deck_panels: Vec<String>,
     /// The panels sit under the phone instead of beside it.
@@ -1115,6 +1118,7 @@ impl Default for Settings {
             accent_light: 0,
             key_style: "soft".into(),
             sidebar_folded: false,
+            closed_groups: Vec::new(),
             deck_panels: DEFAULT_DECK_PANELS
                 .iter()
                 .map(|name| name.to_string())
@@ -1329,6 +1333,9 @@ impl Settings {
         }
         if self.sidebar_folded {
             data.insert("sidebarFolded".into(), json!(true));
+        }
+        if !self.closed_groups.is_empty() {
+            data.insert("closedGroups".into(), json!(self.closed_groups));
         }
         if self.deck_panels != DEFAULT_DECK_PANELS {
             data.insert("deckPanels".into(), json!(self.deck_panels));
@@ -1683,6 +1690,17 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         glow: data.get("glow") != Some(&json!(false)),
         festive: data.get("festive") != Some(&json!(false)),
         sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
+        // Only groups the sidebar has, once each
+        closed_groups: crate::pages::PAGES
+            .iter()
+            .filter(|page| crate::pages::is_group(page))
+            .filter(|page| {
+                data.get("closedGroups")
+                    .and_then(Value::as_array)
+                    .is_some_and(|ids| ids.iter().any(|id| id.as_str() == Some(page.id)))
+            })
+            .map(|page| page.id.to_string())
+            .collect(),
         deck_panels: match data.get("deckPanels").and_then(Value::as_array) {
             Some(names) => DECK_PANELS
                 .iter()

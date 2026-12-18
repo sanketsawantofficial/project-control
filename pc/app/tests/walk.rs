@@ -140,6 +140,39 @@ fn a_person_walks_through_the_window() {
         assert_eq!(window.get_page(), page, "pressing {words}");
     }
 
+    // Streaming is a group (plan 6.108), open at first: Chapters shows under it and the
+    // top bar names both. A press while on Chapters folds it shut, kept; another opens it.
+    press(&window, "Streaming");
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "after");
+    assert_eq!(
+        window.invoke_page_name(window.get_page()),
+        "Streaming › Chapters"
+    );
+    // A sidebar row (a tab), not the page of the same name
+    let shown = |label: &str| {
+        ElementHandle::find_by_accessible_label(&window, label).any(|element| {
+            element.size().width > 0.0 && format!("{:?}", element.accessible_role()).contains("Tab")
+        })
+    };
+    assert!(shown("Chapters"), "Chapters under Streaming");
+    press(&window, "Streaming");
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "after", "folding it stays on the page");
+    assert!(!shown("Chapters"), "folded away");
+    assert_eq!(engine.hub().settings().closed_groups, ["streaming"]);
+    press(&window, "Home");
+    press(&window, "Streaming");
+    settle(&window, &engine);
+    assert_eq!(
+        window.get_page(),
+        "after",
+        "a folded group opens on its page"
+    );
+    assert!(shown("Chapters"), "and opens");
+    assert!(engine.hub().settings().closed_groups.is_empty());
+    press(&window, "Home");
+
     // About › Guide opens the guide on the website
     press(&window, "About");
     press(&window, "Guide");

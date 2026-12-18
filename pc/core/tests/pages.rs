@@ -3,7 +3,7 @@
 
 use deck_core::deck::{parse, Settings};
 use deck_core::modules::{self, MODULES};
-use deck_core::pages::{find, picked, visible, Shows, PAGES};
+use deck_core::pages::{find, is_group, landing, picked, title, under, visible, Shows, PAGES};
 
 fn ids(settings: &Settings) -> Vec<&'static str> {
     visible(settings).iter().map(|page| page.id).collect()
@@ -36,6 +36,12 @@ fn every_page_is_unique_named_and_tied_to_a_real_module() {
             assert!(known.is_some_and(|m| !m.always_on), "{module}");
         }
         assert_eq!(find(page.id), Some(page));
+        // A page under a group follows it, and a group is never under another
+        if let Some(group) = find(page.parent) {
+            assert!(is_group(group) && group.parent.is_empty(), "{}", page.id);
+            let at_group = PAGES.iter().position(|p| p.id == group.id).unwrap();
+            assert!(PAGES[at_group + 1..at].iter().all(|p| p.parent == group.id));
+        }
     }
     // The end of the sidebar comes after the rest
     let first_end = PAGES.iter().position(|page| page.end).unwrap();
@@ -46,7 +52,21 @@ fn every_page_is_unique_named_and_tied_to_a_real_module() {
 fn every_page_shows_with_every_module_on_in_the_sidebars_order() {
     assert_eq!(
         ids(&Settings::default()),
-        ["home", "deck", "sounds", "after", "routines", "phones", "settings", "about"]
+        [
+            "home",
+            "deck",
+            "sounds",
+            "streaming",
+            "after",
+            "routines",
+            "phones",
+            "settings",
+            "about"
+        ]
+    );
+    assert_eq!(
+        under("streaming").map(|page| page.id).collect::<Vec<_>>(),
+        ["after"]
     );
 }
 
@@ -61,6 +81,7 @@ fn a_module_switched_off_hides_its_page_and_the_palette_cannot_go_there() {
         ["home", "deck", "routines", "phones", "settings", "about"]
     );
     assert_eq!(picked(&settings, "page:after"), None);
+    assert_eq!(picked(&settings, "page:streaming"), None);
     assert_eq!(picked(&settings, "page:sounds"), None);
     assert_eq!(
         picked(&settings, "page:deck").map(|page| page.id),
@@ -78,16 +99,59 @@ fn hiding(switches: &[&str]) -> Settings {
 }
 
 #[test]
-fn the_chapters_switch_hides_the_streaming_page_and_nothing_else() {
+fn the_chapters_switch_hides_chapters_and_the_group_left_empty() {
     let settings = hiding(&["chapters"]);
     assert_eq!(
         ids(&settings),
         ["home", "deck", "sounds", "routines", "phones", "settings", "about"]
     );
     assert_eq!(picked(&settings, "page:after"), None);
+    assert_eq!(picked(&settings, "page:streaming"), None);
     // The other Streaming switches leave it where it is
     let others = hiding(&["plan", "chat", "overlay", "giveaway"]);
     assert!(ids(&others).contains(&"after"));
+    assert!(ids(&others).contains(&"streaming"));
+}
+
+#[test]
+fn the_top_bar_names_a_page_with_its_group() {
+    assert_eq!(title("after"), "Streaming › Chapters");
+    assert_eq!(title("streaming"), "Streaming");
+    assert_eq!(title("deck"), "Deck");
+    assert_eq!(title("nowhere"), "");
+}
+
+#[test]
+fn opening_a_group_lands_on_the_page_last_used_or_its_first() {
+    let all = Settings::default();
+    assert_eq!(landing(&all, "streaming", ""), "after");
+    assert_eq!(landing(&all, "streaming", "after"), "after");
+    // A last page from somewhere else doesn't count
+    assert_eq!(landing(&all, "streaming", "deck"), "after");
+    assert_eq!(landing(&all, "deck", "after"), "deck");
+    assert_eq!(landing(&all, "after", ""), "after");
+    // Nothing left to show: Home, never a hidden page
+    let off = hiding(&["chapters"]);
+    assert_eq!(landing(&off, "streaming", "after"), "home");
+    assert_eq!(landing(&off, "after", ""), "home");
+    let sounds_off = Settings {
+        modules_off: vec!["sounds".into()],
+        ..Settings::default()
+    };
+    assert_eq!(landing(&sounds_off, "sounds", ""), "home");
+    assert_eq!(landing(&all, "nowhere", ""), "home");
+}
+
+#[test]
+fn which_groups_are_folded_is_kept_and_an_unknown_one_is_dropped() {
+    let mut settings = Settings::default();
+    assert!(settings.closed_groups.is_empty(), "groups start open");
+    settings.closed_groups = vec!["streaming".into()];
+    let data = settings.to_json();
+    assert_eq!(parse(&data).unwrap().settings.closed_groups, ["streaming"]);
+    let mut data = data;
+    data["closedGroups"] = serde_json::json!(["streaming", "deck", "nowhere"]);
+    assert_eq!(parse(&data).unwrap().settings.closed_groups, ["streaming"]);
 }
 
 #[test]

@@ -269,6 +269,8 @@ thread_local! {
     static PICKED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     /// The view the window last drew, for the Deck screen's own changes.
     static LATEST: RefCell<View> = RefCell::new(View::default());
+    /// The page last open in each sidebar group, for this run of the app.
+    static GROUP_LAST: RefCell<Vec<(&'static str, &'static str)>> = const { RefCell::new(Vec::new()) };
     /// Decks read from a file, shown in Settings until Add decks or Cancel.
     static INCOMING: RefCell<Option<deck_core::share::Incoming>> = const { RefCell::new(None) };
     /// The deck file's copies, newest first, as Settings lists them.
@@ -528,23 +530,47 @@ pub fn show(window: &AppWindow, view: &View) {
     }
 }
 
-/// The sidebar's pages that show now, from the page list (plan 6.108).
+/// The sidebar's pages that show now, from the page list (plan 6.108): the top part with
+/// the pages of open groups, the top part alone (folded), every page under a group, and
+/// the end.
 fn show_nav(window: &AppWindow, view: &View) {
-    let (end, main): (Vec<_>, Vec<_>) = deck_core::pages::visible(&view.settings)
-        .into_iter()
-        .map(|page| {
-            let row = NavRow {
-                id: page.id.into(),
-                label: page.name.into(),
-                icon: page.icon.into(),
-                group: page.group.into(),
-            };
-            (page.end, row)
-        })
-        .partition(|(end, _)| *end);
-    let strip = |list: Vec<(bool, NavRow)>| list.into_iter().map(|(_, row)| row).collect();
-    window.set_nav_main(rows(window.get_nav_main(), strip(main)));
-    window.set_nav_end(rows(window.get_nav_end(), strip(end)));
+    use deck_core::pages;
+    let settings = &view.settings;
+    let open = |group: &str| !settings.closed_groups.iter().any(|id| id == group);
+    let row = |page: &pages::Page| NavRow {
+        id: page.id.into(),
+        label: page.name.into(),
+        icon: page.icon.into(),
+        group: page.group.into(),
+        parent: page.parent.into(),
+        expandable: pages::is_group(page),
+        open: open(if page.parent.is_empty() {
+            page.id
+        } else {
+            page.parent
+        }),
+    };
+    let shown = pages::visible(settings);
+    let main = shown.iter().filter(|page| !page.end);
+    let wide = main
+        .clone()
+        .filter(|page| page.parent.is_empty() || open(page.parent))
+        .map(|page| row(page))
+        .collect();
+    let top = main
+        .clone()
+        .filter(|page| page.parent.is_empty())
+        .map(|page| row(page))
+        .collect();
+    let under = main
+        .filter(|page| !page.parent.is_empty())
+        .map(|page| row(page))
+        .collect();
+    let end = shown.iter().filter(|page| page.end).map(|page| row(page));
+    window.set_nav_main(rows(window.get_nav_main(), wide));
+    window.set_nav_top(rows(window.get_nav_top(), top));
+    window.set_nav_under(rows(window.get_nav_under(), under));
+    window.set_nav_end(rows(window.get_nav_end(), end.collect()));
 }
 
 /// The Phones page: each phone, pairing and the phone asking to join.
@@ -676,9 +702,31 @@ pub fn tick(window: &AppWindow, view: &View) {
 
 /// The window's buttons, each sent to the engine.
 pub fn connect(window: &AppWindow, engine: &Engine) {
-    window.on_page_name(|id| {
+    window.on_page_name(|id| deck_core::pages::title(&id).into());
+    window.on_parent_of(|id| {
         deck_core::pages::find(&id)
-            .map_or("", |page| page.name)
+            .map_or("", |page| page.parent)
+            .into()
+    });
+    // The page last open in each group, so a group opens where you left it (plan 6.108)
+    window.on_page_shown(|id| {
+        if let Some(page) = deck_core::pages::find(&id).filter(|page| !page.parent.is_empty()) {
+            GROUP_LAST.with(|last| {
+                let mut last = last.borrow_mut();
+                last.retain(|(group, _)| *group != page.parent);
+                last.push((page.parent, page.id));
+            });
+        }
+    });
+    window.on_landing(|id| {
+        let last = GROUP_LAST.with(|last| {
+            last.borrow()
+                .iter()
+                .find(|(group, _)| *group == id.as_str())
+                .map_or("", |(_, page)| *page)
+        });
+        LATEST
+            .with(|latest| deck_core::pages::landing(&latest.borrow().settings, &id, last))
             .into()
     });
     // A palette pick goes only to a page that shows now

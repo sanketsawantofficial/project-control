@@ -13,6 +13,7 @@ import { Palette, ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
 import { PageHelp, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
+import { MenuBox, MenuLine } from "deck-tabs.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -158,6 +159,12 @@ export struct NavRow {
     icon: string,
     // A small heading over it ("Set up"), or ""
     group: string,
+    // The group it sits under ("streaming"), or ""
+    parent: string,
+    // A group with pages under it, and whether it is open (for a page under a group:
+    // whether its group is open)
+    expandable: bool,
+    open: bool,
 }
 
 // A small heading over a group of the sidebar's pages
@@ -1175,13 +1182,25 @@ export component AppWindow inherits Window {
     in property <string> publisher;
     in property <string> website;
     in-out property <string> page: "home";
-    // The sidebar's pages that show now, from the page list (plan 6.108): the top part,
-    // then the end beside the profile
+    // The sidebar's pages that show now, from the page list (plan 6.108): the top part
+    // with the pages of open groups, the top part alone (folded), every page under a
+    // group (the folded sidebar's menus), then the end beside the profile
     in property <[NavRow]> nav-main;
+    in property <[NavRow]> nav-top;
+    in property <[NavRow]> nav-under;
     in property <[NavRow]> nav-end;
-    // A page's name from its id, and the page a palette pick goes to ("" if none)
+    // A page's name from its id ("Streaming › Chapters"), and the page a palette pick goes
+    // to ("" if none)
     pure callback page-name(string) -> string;
     pure callback page-of(string) -> string;
+    // The screen a page or group opens (a page that is off opens the next one, or Home),
+    // and the group a page sits under
+    pure callback landing(string) -> string;
+    pure callback parent-of(string) -> string;
+    // A group opened or closed, kept after a restart
+    callback set-group-open(string, bool);
+    // The page now open, so a group opens on the page you used last
+    callback page-shown(string);
     in property <Side> side: {
         chip: "Off air",
         tone: "neutral",
@@ -1287,14 +1306,28 @@ export component AppWindow inherits Window {
         if (name == "phone") { return Icons.phone; }
         if (name == "settings") { return Icons.settings; }
         if (name == "info") { return Icons.info; }
+        if (name == "view-list") { return Icons.view-list; }
         return "";
     }
-    // Opens a page; Streaming opens on the newest stream
+    // Opens a page, or the page a group opens; Chapters opens on the newest stream
     function open-page(id: string) {
-        if (id == "after") {
+        let to = root.landing(id);
+        if (to == "after") {
             root.after-chosen = 0;
         }
-        root.page = id;
+        root.page = to;
+    }
+    // A group in the sidebar: closed, it opens with the page you used last; open while you
+    // are on one of its pages, it closes; open elsewhere, it takes you there
+    function group-clicked(row: NavRow) {
+        if (!row.open) {
+            root.set-group-open(row.id, true);
+            root.open-page(row.id);
+        } else if (root.parent-of(root.page) == row.id) {
+            root.set-group-open(row.id, false);
+        } else {
+            root.open-page(row.id);
+        }
     }
 
     callback panic();
@@ -1629,6 +1662,7 @@ export component AppWindow inherits Window {
         // The mic's level is read only while Settings shows it
         root.settings-shown(root.page == "settings");
         root.home-shown(root.page == "home");
+        root.page-shown(root.page);
     }
     changed toast-serial => {
         root.toast-shown = root.toast-text != "";
@@ -1715,27 +1749,64 @@ export component AppWindow inherits Window {
                 padding-top: Theme.space-4;
                 padding-bottom: Theme.space-4;
                 spacing: Theme.space-3;
-                VerticalLayout {
-                    spacing: Theme.space-1;
-                    // Pages of a module switched off are left out (plan 6.35)
-                    for row in root.nav-main: VerticalLayout {
+                // Scrolls when the window is too short for every page (plan 6.108)
+                Flickable {
+                    vertical-stretch: 1;
+                    content-height: nav-list.preferred-height;
+                    nav-list := VerticalLayout {
+                        alignment: start;
                         spacing: Theme.space-1;
-                        if row.group != "" && !root.narrow: NavGroup { text: row.group; }
-                        if row.group != "" && root.narrow: Rectangle { height: 10px; }
-                        NavItem {
-                            label: row.label;
-                            icon: root.nav-icon(row.icon);
-                            // Home: something in the check to see to before going live
-                            alert: row.id == "home" && root.side.obs-ok && root.home.check-done < root.home.check-total;
-                            badge: row.id == "phones" && root.side.phones-online > 0 ? root.side.phones-online : "";
-                            badge-ok: true;
-                            narrow: root.narrow;
-                            selected: root.page == row.id;
-                            clicked => { root.open-page(row.id); }
+                        // Pages of a module or switch turned off are left out (plan 6.108).
+                        // Folded, a group's pages open from a menu beside it
+                        for row in (root.narrow ? root.nav-top : root.nav-main): VerticalLayout {
+                            spacing: Theme.space-1;
+                            if row.group != "" && !root.narrow: NavGroup { text: row.group; }
+                            if row.group != "" && root.narrow: Rectangle { height: 10px; }
+                            item := NavItem {
+                                label: row.label;
+                                icon: root.nav-icon(row.icon);
+                                // Home: something in the check to see to before going live
+                                alert: row.id == "home" && root.side.obs-ok && root.home.check-done < root.home.check-total;
+                                badge: row.id == "phones" && root.side.phones-online > 0 ? root.side.phones-online : "";
+                                badge-ok: true;
+                                on-air: row.id == "streaming" && root.side.tone == "live";
+                                expandable: row.expandable && !root.narrow;
+                                expanded: row.open;
+                                indent: row.parent != "";
+                                narrow: root.narrow;
+                                // A group stands for its pages while they are out of sight
+                                selected: root.page == row.id || (row.expandable && (!row.open || root.narrow) && root.parent-of(root.page) == row.id);
+                                clicked => {
+                                    if (row.expandable && root.narrow) {
+                                        group-menu.show();
+                                    } else if (row.expandable) {
+                                        root.group-clicked(row);
+                                    } else {
+                                        root.open-page(row.id);
+                                    }
+                                }
+                            }
+                            group-menu := PopupWindow {
+                                x: item.x + item.width + Theme.space-2;
+                                y: item.y;
+                                width: 200px;
+                                MenuBox {
+                                    accessible-label: row.label;
+                                    VerticalLayout {
+                                        padding: Theme.space-2;
+                                        for under in root.nav-under: VerticalLayout {
+                                            if under.parent == row.id: MenuLine {
+                                                text: under.label;
+                                                icon: root.nav-icon(under.icon);
+                                                clicked => { root.open-page(under.id); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-                Rectangle { }
                 // The end of the sidebar (plan 6.3): Settings and About together, then the
                 // version; the fold button is in the top bar (plan 6.6)
                 VerticalLayout {
@@ -1869,10 +1940,7 @@ export component AppWindow inherits Window {
                     root.page = "phones";
                     root.add-phone();
                 }
-                after => {
-                    root.after-chosen = 0;
-                    root.page = "after";
-                }
+                after => { root.open-page("after"); }
             }
             if root.page == "after": AfterScreen {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
@@ -1961,8 +2029,7 @@ export component AppWindow inherits Window {
                     if page == "panic" {
                         root.panel = "panic";
                     } else if page == "after" {
-                        root.after-chosen = 0;
-                        root.page = "after";
+                        root.open-page("after");
                     } else {
                         root.page = page;
                     }

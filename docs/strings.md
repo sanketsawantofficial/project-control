@@ -35,10 +35,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | after | Cancel |  |
 | after | Copy |  |
 | after | Copy  |  |
-| after | Streaming |  |
+| after | Chapters |  |
 | after | Back to Home |  |
 | after | Your streams |  |
-| after | Chapters |  |
 | after | Ready to paste into the video's description: each scene change and each mark, timed from when that stream went live. |  |
 | after | Copy every scene change |  |
 | after | Copy every scene change, quick ones too:  |  |
@@ -717,6 +716,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | pages | Deck |  |
 | pages | Sounds |  |
 | pages | Streaming |  |
+| pages | Chapters |  |
 | pages | Routines |  |
 | pages | Set up |  |
 | pages | Phones |  |
