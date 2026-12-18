@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-731 on the PC, 372 on the phone (each with its Hindi), 0 flagged.
+763 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -727,12 +727,44 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | streaming | How solid chat on screen is |  |
 | streaming | Chat text size |  |
 | streaming | For chat on screen only |  |
+| streaming | Add a channel |  |
+| streaming | Open: type  |  |
+| streaming | End |  |
+| streaming | End the giveaway: no new entries |  |
+| streaming | Winner |  |
+| streaming | Copy name |  |
+| streaming | Copy  |  |
+| streaming | Draw again |  |
+| streaming | Prizes and rules are yours. Twitch, YouTube and Kick each have their own giveaway rules. |  |
+| streaming | Who entered |  |
+| streaming | Find a name |  |
+| streaming | Remove  |  |
+| streaming | Start a giveaway |  |
+| streaming | Keyword |  |
+| streaming | Viewers type this in chat to enter, in any letter case |  |
+| streaming | Giveaway keyword |  |
+| streaming | Time limit |  |
+| streaming | Entries close by themselves. You end it either way |  |
+| streaming | Giveaway time limit |  |
+| streaming | Take entries from |  |
+| streaming | One entry per name on each site |  |
+| streaming | Tell chat |  |
+| streaming | Copy |  |
+| streaming | Copy what to tell chat |  |
+| streaming | The app reads chat only and never writes in it, so say or paste this yourself. |  |
+| streaming | Start giveaway |  |
+| streaming | Never pick |  |
+| streaming | These names can't enter or win. |  |
+| streaming | Add a name to Never pick |  |
+| streaming | Add a name |  |
+| streaming | Past giveaways |  |
 | pages | Home |  |
 | pages | Deck |  |
 | pages | Sounds |  |
 | pages | Streaming |  |
 | pages | Show plan |  |
 | pages | Chat |  |
+| pages | Giveaway |  |
 | pages | Chapters |  |
 | pages | Routines |  |
 | pages | Set up |  |
@@ -862,6 +894,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Your PC is connected | आपका PC जुड़ा है |  |
 | Pin | पिन करें |  |
 | Unpin | पिन हटाएँ |  |
+| Draw | ड्रॉ करें |  |
+| Draw again | फिर से ड्रॉ करें |  |
+| Draw a winner | विजेता चुनें |  |
+| Hold to draw a winner | विजेता चुनने के लिए दबाए रखें |  |
 | Hidden on this phone | इस फ़ोन पर छिपाया |  |
 | Nothing here yet | अभी यहाँ कुछ नहीं |  |
 | Skip | छोड़ें |  |

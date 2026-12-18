@@ -90,7 +90,7 @@ fn finer_switches_keep_working_inside_their_module() {
 }
 
 #[test]
-fn streamings_page_switches_sit_inside_it_and_chat_on_your_screen_inside_chat() {
+fn streamings_page_switches_sit_inside_it_and_chat_on_your_screen_and_giveaway_inside_chat() {
     for switch in ["plan", "chat", "overlay", "giveaway", "chapters"] {
         assert_eq!(modules::module_of_switch(switch), "streaming");
         assert!(shows(&Settings::default(), switch), "{switch} starts on");
@@ -100,10 +100,10 @@ fn streamings_page_switches_sit_inside_it_and_chat_on_your_screen_inside_chat() 
         ..Settings::default()
     };
     assert!(
-        !shows(&chat_off, "overlay"),
-        "Chat off takes its overlay with it"
+        !shows(&chat_off, "overlay") && !shows(&chat_off, "giveaway"),
+        "Chat off takes its overlay and the giveaway with it: entries come from chat"
     );
-    assert!(shows(&chat_off, "giveaway") && shows(&chat_off, "chapters"));
+    assert!(shows(&chat_off, "chapters"));
     let overlay_off = Settings {
         hidden_modules: vec!["overlay".into()],
         ..Settings::default()

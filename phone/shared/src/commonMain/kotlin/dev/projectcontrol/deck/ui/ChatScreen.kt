@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.withStyle
@@ -76,6 +77,9 @@ fun ChatPage(
     onUndoHide: () -> Unit,
     modifier: Modifier,
     onMark: () -> Unit = {},
+    /** The giveaway open on the PC (plan 7.8), and a held press that draws a winner. */
+    giveaway: dev.projectcontrol.deck.model.GiveawayNow? = null,
+    onDraw: () -> Unit = {},
 ) {
     var filter by remember { mutableStateOf(ChatFilter.All) }
     var quiet by remember { mutableStateOf(false) }
@@ -105,6 +109,7 @@ fun ChatPage(
                 Pill(if (quiet && waiting > 0) t("Quiet") + " · $waiting " + t("new") else t("Quiet"), quiet) { quiet = !quiet }
             }
         }
+        if (giveaway != null) GiveawayStrip(giveaway, onDraw)
         if (pinned != null) {
             Row(
                 Modifier.padding(top = Space.x2).fillMaxWidth().background(Midnight.surface2, Shapes.s).padding(start = Space.x3),
@@ -168,6 +173,40 @@ fun ChatPage(
                         .pointerInput(line) { detectTapGestures(onLongPress = { held = line }) },
                 ) { Line(line) }
             }
+        }
+    }
+}
+
+@Composable
+private fun GiveawayStrip(giveaway: dev.projectcontrol.deck.model.GiveawayNow, onDraw: () -> Unit) {
+    // A tap only says how; a draw can't be taken back, so it takes a held press
+    var how by remember { mutableStateOf(false) }
+    Row(
+        Modifier.padding(top = Space.x2).fillMaxWidth().background(Midnight.surface2, Shapes.s).padding(start = Space.x3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = Space.x2)) {
+            BasicText(dev.projectcontrol.deck.model.giveawayLine(giveaway), style = TextRole.label)
+            val winner = dev.projectcontrol.deck.model.giveawayWinner(giveaway)
+            if (winner.isNotEmpty()) BasicText(winner, style = TextRole.caption)
+            if (how) BasicText(t("Hold to draw a winner"), style = TextRole.caption)
+        }
+        if (giveaway.canDraw) {
+            val words = t(if (giveaway.winner.isEmpty()) "Draw" else "Draw again")
+            BasicText(
+                words,
+                style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
+                modifier = Modifier
+                    .background(Midnight.surface3, RoundedCornerShape(20.dp))
+                    .semantics(mergeDescendants = true) {
+                        role = Role.Button
+                        onLongClick(label = t("Draw a winner")) { onDraw(); true }
+                    }
+                    .pointerInput(giveaway.count) {
+                        detectTapGestures(onTap = { how = true }, onLongPress = { how = false; onDraw() })
+                    }
+                    .padding(horizontal = Space.x4, vertical = Space.x3),
+            )
         }
     }
 }

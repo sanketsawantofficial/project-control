@@ -24,6 +24,7 @@ slint::include_modules!();
 mod after;
 mod deck;
 mod deck_files;
+mod giveaway;
 mod routines;
 mod settings;
 mod sounds;
@@ -32,6 +33,7 @@ use after::*;
 pub(crate) use deck::colour;
 use deck::*;
 use deck_files::*;
+use giveaway::*;
 use routines::*;
 use settings::*;
 use sounds::*;
@@ -510,6 +512,7 @@ pub fn show(window: &AppWindow, view: &View) {
     sounds.rows = refresh(window.get_sounds().rows, sounds.rows.iter().collect());
     window.set_sounds(sounds);
     show_after(window, view);
+    show_giveaway(window, view);
     show_routines(window, view);
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
     // While editing, the editor's fields are drawn again only when OBS's names change,
@@ -842,6 +845,7 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     connect_help(window, engine);
     connect_sounds(window, engine);
     connect_after(window, engine);
+    connect_giveaway(window, engine);
     connect_routines(window, engine);
     connect_settings(window, engine);
 }
@@ -852,6 +856,8 @@ thread_local! {
     /// After the stream's words last drawn: the page is drawn again only when they
     /// change, so a mark being renamed keeps its box.
     static AFTER_SHOWN: RefCell<Option<words::AfterWords>> = const { RefCell::new(None) };
+    static GIVEAWAY_SHOWN: RefCell<Option<words::GiveawayWords>> = const { RefCell::new(None) };
+    static GIVEAWAY_TICK: RefCell<Option<slint::Timer>> = const { RefCell::new(None) };
 }
 
 /// Help (plan 6.66): the ? beside the page's name, or F1, opens the page's help; "More on

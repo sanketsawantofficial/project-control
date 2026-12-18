@@ -11,6 +11,12 @@ How to write an entry:
 
 ## Unreleased
 
+### New
+
+- Streaming › Giveaway: viewers type a keyword in chat to enter, and the app draws a winner at random, never twice and never a bot.
+- A giveaway can have a time limit and its own sites. Names stay on your PC, and you can remove one or keep someone off the list.
+- Your phone's Chat tab shows the giveaway's count and winner, and a held Draw picks a winner.
+
 ### Improved
 
 - Streaming is a group in the sidebar with Chapters under it. Click Streaming to open or fold it; the app remembers which.

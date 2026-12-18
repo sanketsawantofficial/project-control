@@ -172,6 +172,8 @@ fun DeckScreen(
     onChatPin: (dev.projectcontrol.deck.chat.ChatLine?) -> Unit = {},
     /** Mark this moment, from a chat line's hold sheet: a mark for After the stream. */
     onChatMark: () -> Unit = {},
+    /** Draw a giveaway winner on the PC (plan 7.8), from a held press in Chat. */
+    onGiveawayDraw: () -> Unit = {},
     onChatHide: (dev.projectcontrol.deck.chat.ChatLine) -> Unit = {},
     onChatUndoHide: () -> Unit = {},
     /** The Preview page: open (the phone then asks for a picture about every 2 s), and its pictures. */
@@ -367,6 +369,8 @@ fun DeckScreen(
     // Show plan switched off on the PC (plan 6.108): its tool goes, and an open plan closes
     val planOn = streamingOn && "plan" !in deck.switchesOff
     LaunchedEffect(planOn) { if (!planOn) showPlan = false }
+    // The giveaway open on the PC, shown in Chat while its switch is on (plan 7.8)
+    val giveaway = if (streamingOn && "giveaway" !in deck.switchesOff) dev.projectcontrol.deck.model.giveawayOf(state) else null
     val workOn = "work" !in deck.modulesOff
     val dockTools = options.dockTools.mapNotNull { tool ->
         when (tool) {
@@ -599,6 +603,7 @@ fun DeckScreen(
             ChatPage(
                 chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
                 onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(vertical = Space.x2).then(swipe), onChatMark,
+                giveaway, onGiveawayDraw,
             )
         } else androidx.compose.foundation.layout.BoxWithConstraints(
             Modifier.weight(1f).padding(vertical = Space.x2).then(swipe),
@@ -735,6 +740,7 @@ fun DeckScreen(
             ChatPage(
                 chat, mentionNames(deck.twitch, deck.youtube, deck.kick), chatPinned, chatHidden,
                 onChatPin, onChatHide, onChatUndoHide, Modifier.weight(1f).padding(top = Space.x2), onChatMark,
+                giveaway, onGiveawayDraw,
             )
         } else {
             WorkPanel(deck, focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, signFollows, onSignFollows, onPutUpSign, press)

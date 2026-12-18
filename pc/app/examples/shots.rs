@@ -366,6 +366,34 @@ fn main() {
         camera.shoot("streaming-plan", &engine.snapshot(), 1280, 800);
         camera.window.set_page("chat".into());
         camera.shoot("streaming-chat", &engine.snapshot(), 1280, 800);
+        // Giveaway (plan 7.8): open, with people in and a winner drawn
+        {
+            let now = chrono::Local::now().timestamp();
+            let mut giveaway = deck_core::giveaway::Giveaway::start("!join", 5, &[], now - 95);
+            for (name, platform) in [
+                ("nova_k", "twitch"),
+                ("pixelmira", "youtube"),
+                ("Dhruv", "twitch"),
+                ("lofi_lena", "kick"),
+                ("arjun.gg", "twitch"),
+                ("sam_on_air", "youtube"),
+            ] {
+                let line = deck_core::chat::Line {
+                    name: name.into(),
+                    text: "!join".into(),
+                    color: String::new(),
+                    platform: platform.into(),
+                    paid: false,
+                };
+                giveaway.hear(&line, &[], now - 80);
+            }
+            giveaway.draw_with(&[], 2, now - 12);
+            let mut view = engine.snapshot();
+            view.giveaways = vec![giveaway];
+            view.chat_heard = Some(std::time::Instant::now());
+            camera.window.set_page("giveaway".into());
+            camera.shoot("streaming-giveaway", &view, 1280, 800);
+        }
         engine.save_settings(before).unwrap();
         camera.window.set_page("home".into());
     }

@@ -54,12 +54,12 @@ const fn page(id: &'static str, name: &'static str, icon: &'static str, shows: S
 }
 
 /// Every page, in the sidebar's order (docs/order.md); a group's pages follow it.
-pub const PAGES: [Page; 11] = [
+pub const PAGES: [Page; 12] = [
     page("home", "Home", "home", Shows::Always),
     page("deck", "Deck", "deck", Shows::Always),
     page("sounds", "Sounds", "sound", Shows::Module("sounds")),
     // Streaming (plan 6.108): a group of the pages you use for a stream, in the order you
-    // use them: before (Show plan), during (Chat), after (Chapters)
+    // use them: before (Show plan), during (Chat, Giveaway), after (Chapters)
     page("streaming", "Streaming", "live", Shows::Module("streaming")),
     Page {
         parent: "streaming",
@@ -68,6 +68,11 @@ pub const PAGES: [Page; 11] = [
     Page {
         parent: "streaming",
         ..page("chat", "Chat", "chat", Shows::Switch("chat"))
+    },
+    // Giveaway (plan 7.8): entries from chat, so it shows while Chat does too
+    Page {
+        parent: "streaming",
+        ..page("giveaway", "Giveaway", "gift", Shows::Switch("giveaway"))
     },
     // Chapters: each stream's chapters, clips and catches (plan 6.23); it keeps the id of
     // the page it was before, and the group opens on it the first time

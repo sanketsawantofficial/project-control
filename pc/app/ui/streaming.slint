@@ -1,11 +1,11 @@
 // Streaming's own pages (plan 6.108): Show plan and Chat, moved out of Settings so the
-// things you use every stream are one click from the sidebar. Their settings are the
+// things you use every stream are one click from the sidebar, and Giveaway (plan 7.8). Their settings are the
 // same ones, kept in the same file; only the place you change them moved.
 
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { TextField, Select } from "controls.slint";
-import { Button, Caption, Muted, PageHeading } from "parts.slint";
+import { TextField, Select, Check } from "controls.slint";
+import { Button, Caption, Muted, PageHeading, Strong, Icon } from "parts.slint";
 import { SettingsModel, Section, Row, Line, Note } from "settings.slint";
 
 // A Streaming page: its name, one line on what it's for, then its cards
@@ -238,6 +238,354 @@ export component ChatScreen inherits Rectangle {
                     model: ["Small", "Medium", "Large"];
                     current-value: root.model.chat-overlay-text;
                     selected(value) => { root.set-chat-overlay-text(value); }
+                }
+            }
+        }
+    }
+}
+
+// One name in a giveaway: its name, its site's name ("Twitch") and id ("twitch")
+export struct GiveawayEntry {
+    name: string,
+    site: string,
+    platform: string,
+}
+
+// A giveaway that ended: when, its keyword, how many entered, who won
+export struct GiveawayPast {
+    when: string,
+    keyword: string,
+    entries: string,
+    winners: string,
+}
+
+// Streaming › Giveaway, as words::giveaway says it
+export struct GiveawayModel {
+    open: bool,
+    left: string,
+    count: int,
+    count-words: string,
+    keyword: string,
+    minutes: string,
+    twitch: bool,
+    youtube: bool,
+    kick: bool,
+    announcement: string,
+    waiting: string,
+    // "channel" or "phone": the one button that fixes `waiting`
+    fix: string,
+    entries: [GiveawayEntry],
+    more: string,
+    winner: string,
+    winner-site: string,
+    winner-of: string,
+    winner-answer: string,
+    can-draw: bool,
+    draw-note: string,
+    never: [string],
+    note: string,
+    past: [GiveawayPast],
+}
+
+// Streaming › Giveaway (plan 7.8): entries from chat by a keyword, and a fair draw
+export component GiveawayScreen inherits Rectangle {
+    in property <GiveawayModel> model;
+    in-out property <string> search;
+    callback start();
+    callback draw();
+    callback end();
+    callback remove-entry(string, string);
+    callback set-keyword(string);
+    callback set-minutes(string);
+    // "twitch", "youtube" or "kick", and whether it takes entries
+    callback set-site(string, bool);
+    callback copy-announcement();
+    callback copy-winner();
+    callback add-never(string);
+    callback remove-never(string);
+    callback searched(string);
+    callback add-channel();
+    callback add-phone();
+    StreamingPage {
+        heading: "Giveaway";
+        line: "Viewers type a keyword in chat to enter, and the app draws a winner at random. Names stay on this PC and your phone.";
+        // Why entries can't come in, with the one button that fixes it
+        if root.model.waiting != "": Section {
+            title: root.model.open ? "Entries paused" : "Chat isn't coming in yet";
+            icon: Icons.info;
+            Row {
+                label: root.model.waiting;
+                if root.model.fix == "channel": Button {
+                    compact: true;
+                    text: "Add a channel";
+                    clicked => { root.add-channel(); }
+                }
+                if root.model.fix == "phone": Button {
+                    compact: true;
+                    text: "Add a phone";
+                    clicked => { root.add-phone(); }
+                }
+            }
+        }
+        // Open: the count, the time left, the names and the draw
+        if root.model.open: Section {
+            title: "Open: type " + root.model.keyword + " to enter";
+            note: root.model.left;
+            icon: Icons.gift;
+            HorizontalLayout {
+                spacing: Theme.space-4;
+                padding-top: Theme.space-2;
+                padding-bottom: Theme.space-3;
+                Text {
+                    text: root.model.count;
+                    font-size: Theme.type-display;
+                    font-weight: 700;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                    accessible-role: text;
+                    accessible-label: root.model.count-words;
+                }
+                Muted {
+                    text: root.model.count == 1 ? "entry" : "entries";
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        kind: "primary";
+                        text: root.model.winner == "" ? "Draw winner" : "Draw again";
+                        icon: Icons.trophy;
+                        enabled: root.model.can-draw;
+                        description: root.model.can-draw ? "Draw a winner at random" : root.model.draw-note;
+                        clicked => { root.draw(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "End";
+                        description: "End the giveaway: no new entries";
+                        clicked => { root.end(); }
+                    }
+                }
+            }
+            if !root.model.can-draw && root.model.draw-note != "": Note {
+                text: root.model.draw-note + (root.model.count == 0 ? ". Wait a moment, or end it." : ".");
+            }
+            if root.model.note != "": Note {
+                tone: "warn";
+                text: root.model.note;
+            }
+        }
+        // The winner, and whether they're there
+        if root.model.winner != "": Section {
+            title: "Winner";
+            note: root.model.winner-of;
+            icon: Icons.trophy;
+            Row {
+                label: root.model.winner + " on " + root.model.winner-site;
+                hint: root.model.winner-answer;
+                Button {
+                    compact: true;
+                    text: "Copy name";
+                    icon: Icons.copy;
+                    description: "Copy " + root.model.winner + "'s name";
+                    clicked => { root.copy-winner(); }
+                }
+            }
+            if !root.model.open && root.model.can-draw: HorizontalLayout {
+                alignment: LayoutAlignment.start;
+                padding-bottom: Theme.space-2;
+                Button {
+                    compact: true;
+                    text: "Draw again";
+                    clicked => { root.draw(); }
+                }
+            }
+            Note {
+                text: "Prizes and rules are yours. Twitch, YouTube and Kick each have their own giveaway rules.";
+            }
+        }
+        // The names in, with a search, and Remove
+        if root.model.open && root.model.count > 0: Section {
+            title: "Who entered";
+            icon: Icons.chat;
+            HorizontalLayout {
+                padding-bottom: Theme.space-2;
+                TextField {
+                    search: true;
+                    width: 260px;
+                    label: "Find a name";
+                    placeholder-text: "Find a name";
+                    text <=> root.search;
+                    edited(text) => { root.searched(text); }
+                }
+            }
+            for entry in root.model.entries: VerticalLayout {
+                Line { }
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    padding-top: Theme.space-2;
+                    padding-bottom: Theme.space-2;
+                    Strong {
+                        text: entry.name;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+                    Caption {
+                        text: entry.site;
+                        vertical-alignment: center;
+                    }
+                    Button {
+                        compact: true;
+                        text: "Remove";
+                        description: "Remove " + entry.name + " from the giveaway";
+                        clicked => { root.remove-entry(entry.name, entry.platform); }
+                    }
+                }
+            }
+            if root.model.more != "": Note {
+                text: root.model.more;
+            }
+        }
+        // Start: the keyword, the time, the sites, and what to tell chat
+        if !root.model.open: Section {
+            title: "Start a giveaway";
+            icon: Icons.gift;
+            Row {
+                label: "Keyword";
+                hint: "Viewers type this in chat to enter, in any letter case";
+                TextField {
+                    width: 180px;
+                    label: "Giveaway keyword";
+                    text: root.model.keyword;
+                    accepted(text) => { root.set-keyword(text); }
+                    changed has-focus => { if !self.has-focus && self.text != root.model.keyword { root.set-keyword(self.text); } }
+                }
+            }
+            Line { }
+            Row {
+                label: "Time limit";
+                hint: "Entries close by themselves. You end it either way";
+                Select {
+                    label: "Giveaway time limit";
+                    width: 180px;
+                    model: ["None", "1 minute", "2 minutes", "5 minutes", "10 minutes"];
+                    current-value: root.model.minutes;
+                    selected(value) => { root.set-minutes(value); }
+                }
+            }
+            Line { }
+            Row {
+                label: "Take entries from";
+                hint: "One entry per name on each site";
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    Check {
+                        text: "Twitch";
+                        checked: root.model.twitch;
+                        toggled => { root.set-site("twitch", self.checked); }
+                    }
+                    Check {
+                        text: "YouTube";
+                        checked: root.model.youtube;
+                        toggled => { root.set-site("youtube", self.checked); }
+                    }
+                    Check {
+                        text: "Kick";
+                        checked: root.model.kick;
+                        toggled => { root.set-site("kick", self.checked); }
+                    }
+                }
+            }
+            Line { }
+            Row {
+                label: "Tell chat";
+                hint: root.model.announcement;
+                Button {
+                    compact: true;
+                    text: "Copy";
+                    icon: Icons.copy;
+                    description: "Copy what to tell chat";
+                    clicked => { root.copy-announcement(); }
+                }
+            }
+            Note {
+                text: "The app reads chat only and never writes in it, so say or paste this yourself.";
+            }
+            HorizontalLayout {
+                alignment: LayoutAlignment.start;
+                padding-top: Theme.space-3;
+                Button {
+                    kind: "primary";
+                    text: "Start giveaway";
+                    icon: Icons.gift;
+                    enabled: root.model.fix != "channel";
+                    clicked => { root.start(); }
+                }
+            }
+        }
+        // Names that are never drawn: your own channels and chat bots at first
+        Section {
+            title: "Never pick";
+            icon: Icons.close;
+            Note {
+                text: "These names can't enter or win.";
+            }
+            for name in root.model.never: VerticalLayout {
+                Line { }
+                HorizontalLayout {
+                    padding-top: Theme.space-1;
+                    padding-bottom: Theme.space-1;
+                    Strong {
+                        text: name;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    Button {
+                        compact: true;
+                        text: "Remove";
+                        description: "Remove " + name + " from Never pick";
+                        clicked => { root.remove-never(name); }
+                    }
+                }
+            }
+            Line { }
+            HorizontalLayout {
+                padding-top: Theme.space-2;
+                never-field := TextField {
+                    width: 260px;
+                    label: "Add a name to Never pick";
+                    placeholder-text: "Add a name";
+                    accepted(text) => {
+                        root.add-never(text);
+                        self.text = "";
+                    }
+                }
+            }
+        }
+        // The last 20 giveaways on this PC
+        if root.model.past.length > 0: Section {
+            title: "Past giveaways";
+            note: "The last 20, on this PC";
+            icon: Icons.view-list;
+            for past in root.model.past: VerticalLayout {
+                Line { }
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    padding-top: Theme.space-2;
+                    padding-bottom: Theme.space-2;
+                    Strong { text: past.when; width: 160px; vertical-alignment: center; }
+                    Caption { text: past.keyword; width: 100px; vertical-alignment: center; }
+                    Caption { text: past.entries; width: 110px; vertical-alignment: center; }
+                    Muted {
+                        text: past.winners == "" ? "No winner drawn" : past.winners;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
                 }
             }
         }

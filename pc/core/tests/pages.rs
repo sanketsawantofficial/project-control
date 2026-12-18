@@ -60,6 +60,7 @@ fn every_page_shows_with_every_module_on_in_the_sidebars_order() {
             "streaming",
             "plan",
             "chat",
+            "giveaway",
             "after",
             "routines",
             "phones",
@@ -69,7 +70,7 @@ fn every_page_shows_with_every_module_on_in_the_sidebars_order() {
     );
     assert_eq!(
         under("streaming").map(|page| page.id).collect::<Vec<_>>(),
-        ["plan", "chat", "after"]
+        ["plan", "chat", "giveaway", "after"]
     );
 }
 
@@ -103,15 +104,23 @@ fn hiding(switches: &[&str]) -> Settings {
 
 #[test]
 fn each_streaming_switch_hides_its_own_page_and_the_last_one_the_group() {
-    for (switch, page) in [("plan", "plan"), ("chat", "chat"), ("chapters", "after")] {
+    for (switch, page) in [
+        ("plan", "plan"),
+        ("chat", "chat"),
+        ("giveaway", "giveaway"),
+        ("chapters", "after"),
+    ] {
         let settings = hiding(&[switch]);
         assert!(!ids(&settings).contains(&page), "{switch}");
         assert!(ids(&settings).contains(&"streaming"), "{switch}");
         assert_eq!(picked(&settings, &format!("page:{page}")), None);
     }
-    // Chat on your screen and Giveaway have no page of their own here
-    let others = hiding(&["overlay", "giveaway"]);
+    // Chat on your screen has no page of its own here
+    let others = hiding(&["overlay"]);
     assert_eq!(ids(&others), ids(&Settings::default()));
+    // Chat off takes the Giveaway page with it, since entries come from chat
+    let chat_off = hiding(&["chat"]);
+    assert!(!ids(&chat_off).contains(&"giveaway"));
     // Every page off: the group goes too
     let none = hiding(&["plan", "chat", "chapters"]);
     assert_eq!(
@@ -133,6 +142,7 @@ fn the_top_bar_names_a_page_with_its_group() {
     assert_eq!(title("after"), "Streaming › Chapters");
     assert_eq!(title("plan"), "Streaming › Show plan");
     assert_eq!(title("chat"), "Streaming › Chat");
+    assert_eq!(title("giveaway"), "Streaming › Giveaway");
     assert_eq!(title("streaming"), "Streaming");
     assert_eq!(title("deck"), "Deck");
     assert_eq!(title("nowhere"), "");

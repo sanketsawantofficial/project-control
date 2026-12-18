@@ -29,6 +29,7 @@ export const KEEP = [
   ["after-both", "After the stream, horizontal and vertical: each stream its own chapters"],
   ["streaming-plan", "Streaming › Show plan: the parts of the show, from Gaming night"],
   ["streaming-chat", "Streaming › Chat: your channels and chat on your screen"],
+  ["streaming-giveaway", "Streaming › Giveaway: entries from chat by a keyword, and a fair draw"],
   ["home-both", "Home: the last stream's bar for each, horizontal and vertical"],
   ["deck", "Deck: the keys as the phones show them, while live"],
   ["deck-favourites", "Deck, off air: Put your favourites first?"],

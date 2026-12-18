@@ -18,7 +18,7 @@ import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow,
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
-import { ShowPlanScreen, ChatScreen } from "streaming.slint";
+import { ShowPlanScreen, ChatScreen, GiveawayScreen, GiveawayModel } from "streaming.slint";
 import { SettingsScreen, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, PanicSettings } from "settings.slint";
 
 export { HomeModel, Stat, HealthRing, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
@@ -1315,6 +1315,7 @@ export component AppWindow inherits Window {
         if (name == "view-list") { return Icons.view-list; }
         if (name == "plan") { return Icons.plan; }
         if (name == "chat") { return Icons.chat; }
+        if (name == "gift") { return Icons.gift; }
         return "";
     }
     // "Chat is off" with Turn on, for a while: a link went elsewhere, or the page open was
@@ -1635,6 +1636,21 @@ export component AppWindow inherits Window {
     callback add-panic-step(string, string);
     callback move-panic-step(int, int);
     callback plan-add();
+    // Streaming › Giveaway (plan 7.8)
+    in property <GiveawayModel> giveaway;
+    in-out property <string> giveaway-search;
+    callback giveaway-start();
+    callback giveaway-draw();
+    callback giveaway-end();
+    callback giveaway-remove(string, string);
+    callback giveaway-keyword(string);
+    callback giveaway-minutes(string);
+    callback giveaway-site(string, bool);
+    callback giveaway-copy-announcement();
+    callback giveaway-copy-winner();
+    callback giveaway-add-never(string);
+    callback giveaway-remove-never(string);
+    callback giveaway-searched(string);
     callback plan-template(string);
     callback plan-remove(int);
     callback plan-change(int, string, string);
@@ -1794,7 +1810,9 @@ export component AppWindow inherits Window {
                                 icon: root.nav-icon(row.icon);
                                 // Home: something in the check to see to before going live
                                 alert: row.id == "home" && root.side.obs-ok && root.home.check-done < root.home.check-total;
-                                badge: row.id == "phones" && root.side.phones-online > 0 ? root.side.phones-online : "";
+                                // A count on Giveaway while one is open (plan 7.8)
+                                badge: row.id == "phones" && root.side.phones-online > 0 ? root.side.phones-online
+                                    : row.id == "giveaway" && root.giveaway.open ? root.giveaway.count : "";
                                 badge-ok: true;
                                 on-air: row.id == "streaming" && root.side.tone == "live";
                                 expandable: row.expandable && !root.narrow;
@@ -2011,6 +2029,29 @@ export component AppWindow inherits Window {
                 set-chat-overlay(words) => { root.set-chat-overlay(words); }
                 set-chat-overlay-opacity(words) => { root.set-chat-overlay-opacity(words); }
                 set-chat-overlay-text(words) => { root.set-chat-overlay-text(words); }
+                add-phone => { root.open-page("phones"); }
+            }
+            if root.page == "giveaway": GiveawayScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+                vertical-stretch: 1;
+                model: root.giveaway;
+                search <=> root.giveaway-search;
+                start => { root.giveaway-start(); }
+                draw => { root.giveaway-draw(); }
+                end => { root.giveaway-end(); }
+                remove-entry(name, site) => { root.giveaway-remove(name, site); }
+                set-keyword(text) => { root.giveaway-keyword(text); }
+                set-minutes(text) => { root.giveaway-minutes(text); }
+                set-site(site, on) => { root.giveaway-site(site, on); }
+                copy-announcement => { root.giveaway-copy-announcement(); }
+                copy-winner => { root.giveaway-copy-winner(); }
+                add-never(name) => { root.giveaway-add-never(name); }
+                remove-never(name) => { root.giveaway-remove-never(name); }
+                searched(text) => { root.giveaway-searched(text); }
+                add-channel => { root.open-page("chat"); }
                 add-phone => { root.open-page("phones"); }
             }
             if root.page == "routines": RoutinesScreen {

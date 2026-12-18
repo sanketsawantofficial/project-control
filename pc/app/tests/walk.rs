@@ -223,7 +223,13 @@ fn a_person_walks_through_the_window() {
         .window()
         .set_size(slint::LogicalSize::new(1280.0, 3000.0));
     settle(&window, &engine);
-    for switch in ["Show plan", "Chat", "Chat on your screen", "Chapters"] {
+    for switch in [
+        "Show plan",
+        "Chat",
+        "Chat on your screen",
+        "Giveaway",
+        "Chapters",
+    ] {
         let label = format!("{switch}, part of Streaming");
         assert!(
             ElementHandle::find_by_accessible_label(&window, &label).any(|e| e.size().width > 0.0),
@@ -269,6 +275,60 @@ fn a_person_walks_through_the_window() {
         "Settings opens at Modules"
     );
     engine.change_settings(|s| s.hidden_modules.retain(|hidden| hidden != "chat"));
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1280.0, 3000.0));
+    settle(&window, &engine);
+    // Streaming › Giveaway (plan 7.8): start one, the sidebar counts its entries, End ends it
+    ElementHandle::find_by_accessible_label(&window, "Giveaway")
+        .find(|element| {
+            element.size().width > 0.0 && format!("{:?}", element.accessible_role()).contains("Tab")
+        })
+        .expect("Giveaway under Streaming")
+        .invoke_accessible_default_action();
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "giveaway");
+    assert_eq!(
+        window.invoke_page_name(window.get_page()),
+        "Streaming › Giveaway"
+    );
+    // No channel yet: the page offers to add one, and Start waits for it
+    assert!(
+        ElementHandle::find_by_accessible_label(&window, "Add a channel")
+            .any(|e| e.size().width > 0.0),
+        "a giveaway needs a channel to take entries from"
+    );
+    engine.change_settings(|s| s.chat_twitch = "walker".into());
+    settle(&window, &engine);
+    press(&window, "Start giveaway");
+    settle(&window, &engine);
+    assert!(
+        engine.hub().giveaway().is_some_and(|g| g.open()),
+        "Start giveaway opens one"
+    );
+    assert!(
+        ElementHandle::find_by_accessible_label(&window, "0 entries").any(|e| e.size().width > 0.0),
+        "the page counts the entries"
+    );
+    press(&window, "End");
+    settle(&window, &engine);
+    assert!(
+        engine.hub().giveaway().is_some_and(|g| !g.open()),
+        "End ends it"
+    );
+    // Giveaway off in Settings › Modules: its page leaves the sidebar
+    engine.change_settings(|s| s.hidden_modules.push("giveaway".into()));
+    settle(&window, &engine);
+    assert_ne!(
+        window.get_page(),
+        "giveaway",
+        "the page goes when its switch is off"
+    );
+    assert!(!shown("Giveaway"));
+    engine.change_settings(|s| {
+        s.hidden_modules.retain(|hidden| hidden != "giveaway");
+        s.chat_twitch.clear();
+    });
     window
         .window()
         .set_size(slint::LogicalSize::new(1280.0, 800.0));

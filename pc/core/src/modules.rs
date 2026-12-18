@@ -151,11 +151,12 @@ pub fn module_of_switch(switch: &str) -> &'static str {
         .map_or("core", |module| module.id)
 }
 
-/// The switch another one sits inside: Chat on your screen needs Chat, and the Show plan
+/// The switch another one sits inside: Chat on your screen and Giveaway need Chat (a
+/// giveaway takes its entries from chat, plan 7.8), and the Show plan
 /// puts its scenes on air through OBS, so it needs OBS (plan 6.108).
 pub fn inside(switch: &str) -> Option<&'static str> {
     match switch {
-        "overlay" => Some("chat"),
+        "overlay" | "giveaway" => Some("chat"),
         "plan" => Some("obs"),
         _ => None,
     }
@@ -237,6 +238,7 @@ pub fn switch_of_action(id: &str) -> Option<&'static str> {
     match id {
         "float.chat" => Some("overlay"),
         "plan.next" => Some("plan"),
+        "giveaway.start" | "giveaway.draw" | "giveaway.end" => Some("giveaway"),
         _ => None,
     }
 }

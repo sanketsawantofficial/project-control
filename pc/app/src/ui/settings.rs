@@ -59,7 +59,7 @@ pub(super) fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCa
                     settings.mic_guard.on,
                 )],
                 // In the sidebar's order (plan 6.108); Chat on your screen sits inside Chat
-                // and shows while Chat is on. Giveaway joins with its page
+                // and shows while Chat is on, and so does Giveaway, which takes entries from chat
                 "streaming" => [
                     ("obs", "Scenes, recording, the check", settings.use_obs),
                     (
@@ -74,13 +74,20 @@ pub(super) fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCa
                         !hidden(settings, "overlay"),
                     ),
                     (
+                        "giveaway",
+                        "Entries from chat and a fair draw",
+                        !hidden(settings, "giveaway"),
+                    ),
+                    (
                         "chapters",
                         "Each stream's chapters and clips",
                         !hidden(settings, "chapters"),
                     ),
                 ]
                 .into_iter()
-                .filter(|(id, _, _)| *id != "overlay" || !hidden(settings, "chat"))
+                .filter(|(id, _, _)| {
+                    deck_core::modules::inside(id) != Some("chat") || !hidden(settings, "chat")
+                })
                 .map(|(id, line, on)| finer(id, deck_core::modules::switch_name(id), line, on))
                 .collect(),
                 "work" => vec![finer(

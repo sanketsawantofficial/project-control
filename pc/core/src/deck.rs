@@ -1006,6 +1006,15 @@ pub struct Settings {
     pub chat_overlay_opacity: u8,
     /// Its text size: "small", "medium" or "large".
     pub chat_overlay_text: String,
+    /// Streaming › Giveaway (plan 7.8): the keyword, the time limit in minutes (0 for
+    /// none) and the sites a new giveaway takes entries from (empty for every site with a
+    /// channel).
+    pub giveaway_keyword: String,
+    pub giveaway_minutes: u32,
+    pub giveaway_platforms: Vec<String>,
+    /// The Never pick list; None until it's changed, which means your own channel names
+    /// and common chat bots (`giveaway::first_never`).
+    pub giveaway_never: Option<Vec<String>>,
     /// Settings › Privacy › Suggest my favourites turned off: no presses are counted.
     pub suggestions_off: bool,
     /// Settings › Test report (plan 8.14): the apps time taps and Panic and this app's
@@ -1146,6 +1155,10 @@ impl Default for Settings {
             chat_overlay_size: None,
             chat_overlay_opacity: 85,
             chat_overlay_text: "medium".into(),
+            giveaway_keyword: crate::giveaway::KEYWORD.into(),
+            giveaway_minutes: 2,
+            giveaway_platforms: Vec::new(),
+            giveaway_never: None,
             suggestions_off: false,
             test_report: false,
             routines: Vec::new(),
@@ -1253,6 +1266,18 @@ impl Settings {
         }
         if self.chat_overlay != "off" {
             data.insert("chatOverlay".into(), json!(self.chat_overlay));
+        }
+        if self.giveaway_keyword != crate::giveaway::KEYWORD {
+            data.insert("giveawayKeyword".into(), json!(self.giveaway_keyword));
+        }
+        if self.giveaway_minutes != 2 {
+            data.insert("giveawayMinutes".into(), json!(self.giveaway_minutes));
+        }
+        if !self.giveaway_platforms.is_empty() {
+            data.insert("giveawayPlatforms".into(), json!(self.giveaway_platforms));
+        }
+        if let Some(never) = &self.giveaway_never {
+            data.insert("giveawayNever".into(), json!(never));
         }
         if let Some((x, y)) = self.chat_overlay_at {
             data.insert("chatOverlayAt".into(), json!([x, y]));
@@ -1797,6 +1822,41 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             Some(choice @ ("always" | "live")) => choice.to_string(),
             _ => "off".to_string(),
         },
+        giveaway_keyword: crate::giveaway::clean_keyword(
+            data.get("giveawayKeyword")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+        ),
+        giveaway_minutes: data
+            .get("giveawayMinutes")
+            .and_then(Value::as_u64)
+            .map(|minutes| minutes as u32)
+            .filter(|minutes| crate::giveaway::MINUTES.contains(minutes))
+            .unwrap_or(2),
+        giveaway_platforms: data
+            .get("giveawayPlatforms")
+            .and_then(Value::as_array)
+            .map(|sites| {
+                sites
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .filter(|site| matches!(*site, "twitch" | "youtube" | "kick"))
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default(),
+        giveaway_never: data
+            .get("giveawayNever")
+            .and_then(Value::as_array)
+            .map(|names| {
+                names
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(|name| name.trim().chars().take(40).collect::<String>())
+                    .filter(|name| !name.is_empty())
+                    .take(200)
+                    .collect()
+            }),
         chat_overlay_at: pair(data.get("chatOverlayAt")),
         chat_overlay_size: pair(data.get("chatOverlaySize")).map(chat_overlay_size),
         chat_overlay_opacity: match data.get("chatOverlayOpacity").and_then(Value::as_u64) {
