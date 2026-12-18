@@ -177,10 +177,10 @@ export component DeckScreen inherits Rectangle {
     property <length> dock-wide: min(420px, root.width * 0.42);
     // (680 px is room for a phone's grid of keys beside it; never wider than before)
     property <length> dock-width: min(root.dock-wide, max(320px, root.width - 680px));
-    // Beside the keys when they still fit next to it; over them only on a small window
-    property <bool> dock-beside: root.width - root.dock-width >= page.min-width;
-    // The panel shows a key, with Cancel and Save deck at its foot
-    property <bool> panel-saves: root.dock-open && !root.model.library-open && (root.model.selected >= 0 || root.model.pin-selected >= 0);
+    // Beside the keys, which make room for it, while a narrow column of keys still fits to
+    // its left; over the page only on a very small window. A fixed width, not the page's
+    // own: the page's width follows the panel, so measuring it here would go round in a loop
+    property <bool> dock-beside: root.width - root.dock-width >= 360px;
     // A key being dragged in Edit deck, and its middle in the window (owner, 16 Dec): a
     // place to drop it on the phone's bar shows at the bottom, wherever the bar is scrolled
     property <bool> key-dragging;
@@ -244,7 +244,9 @@ export component DeckScreen inherits Rectangle {
             return reject;
         }
     sv := ScrollView {
-        // The keys make room for the panel, so none hides behind it
+        // The keys make room for the panel, so none hides behind it. Held at the left edge:
+        // without an x, a narrower area sits centred and slides under the panel (owner, 18 Dec)
+        x: 0;
         width: parent.width - (root.dock-open && root.dock-beside ? root.dock-width : 0px);
         animate width { duration: Theme.calm; easing: ease-out; }
         height: parent.height;
@@ -254,17 +256,18 @@ export component DeckScreen inherits Rectangle {
             width: sv.visible-width;
             // From the window, not the scroll area: the key panel changes that one
             padding-left: root.dock-open ? Theme.margin(root.width) : Theme.side(root.width);
-            padding-right: root.dock-open ? Theme.margin(root.width) : Theme.side(root.width);
+            // Over the page, the panel takes its width from the right: everything stays left of
+            // it, where it was, instead of sliding under it (owner, 18 Dec)
+            padding-right: !root.dock-open ? Theme.side(root.width) : root.dock-beside ? Theme.margin(root.width) : root.dock-width + Theme.margin(root.width);
             padding-top: Theme.space-7;
             padding-bottom: Theme.space-7;
             spacing: Theme.space-6;
             alignment: start;
 
-            // The heading: kept clear of the key panel when it lies over the keys, so the
-            // find box and Undo stay in sight
+            // The heading: left of the key panel like the rest of the page, so the find box
+            // and Undo stay in sight
             HorizontalLayout {
                 spacing: Theme.space-3;
-                max-width: root.dock-open ? max(240px, root.width - root.dock-width - Theme.margin(root.width) - Theme.space-5) : 100000px;
                 // The page's name never shrinks to "…": the find box gives way first
                 PageHeading {
                     text: root.model.editing ? "Edit deck" : "Deck";
@@ -309,10 +312,10 @@ export component DeckScreen inherits Rectangle {
                         clicked => { root.undo-edit(); }
                     }
                 }
-                // While a key is open, the key panel's own Cancel and Save deck stand in for
-                // these, so the heading fits beside it and nothing hides under it (flow
-                // review 39); closing the panel brings them back
-                if root.model.editing && !root.panel-saves: VerticalLayout {
+                // While the key panel is open, its own Cancel and Save deck stand in for these
+                // (or its back arrow, while picking what a key does), so the heading fits
+                // beside it and nothing hides under it (flow review 39); closing it brings them back
+                if root.model.editing && !root.dock-open: VerticalLayout {
                     alignment: center;
                     Button {
                         text: root.model.changed ? "Discard changes" : "Close";
@@ -320,7 +323,7 @@ export component DeckScreen inherits Rectangle {
                         clicked => { root.cancel(); }
                     }
                 }
-                if root.model.editing && !root.panel-saves: VerticalLayout {
+                if root.model.editing && !root.dock-open: VerticalLayout {
                     alignment: center;
                     Button {
                         kind: "primary";
@@ -806,9 +809,6 @@ export component DeckScreen inherits Rectangle {
                 spacing: Theme.space-5;
                 VerticalLayout {
                     horizontal-stretch: 1;
-                    // On a laptop-sized window the key panel lies over the page: the keys
-                    // and their help line stay to its left, so none hides under it (plan 6.100)
-                    max-width: root.dock-open ? max(240px, root.width - root.dock-width - Theme.margin(root.width) - Theme.space-5) : 100000px;
                     alignment: start;
                     spacing: Theme.space-3;
                     if root.model.keys.length == 0 && !root.model.editing: Text {
@@ -999,8 +999,6 @@ export component DeckScreen inherits Rectangle {
             // The phone's bar (plan 6.2), drawn as the phone shows it: the mic, your pins, and
             // Panic filling the rest. The pencil on Panic opens what Panic does.
             if !root.asking-deck && root.model.extra == "" && root.model.editing: Card {
-                // Left of the key panel, like the keys (plan 6.100)
-                max-width: root.dock-open ? max(240px, root.width - root.dock-width - Theme.margin(root.width) - Theme.space-5) : 100000px;
                 VerticalLayout {
                     spacing: Theme.gap-row;
                     Heading {
