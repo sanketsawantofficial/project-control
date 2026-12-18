@@ -22,6 +22,8 @@ How to write an entry:
 
 - Past streams are no longer deleted after a week: the newest 100 are kept, however old.
 - A stream's chapters and marks are no longer lost when OBS reconnects mid-stream, or when the PC app is closed and opened again while live.
+- In Edit deck with the actions open, the page name, Find a key, Undo, Close and Save deck all stay in sight beside the panel.
+- On the website, the phone menu's arrow no longer sits on the word Menu, and the Android download's words line up like Windows'.
 
 ## 1.0.0-beta.5 · 17 December 2026
 

@@ -260,23 +260,31 @@ export component DeckScreen inherits Rectangle {
             spacing: Theme.space-6;
             alignment: start;
 
-            // The heading
+            // The heading: kept clear of the key panel when it lies over the keys, so the
+            // find box and Undo stay in sight
             HorizontalLayout {
                 spacing: Theme.space-3;
+                max-width: root.dock-open ? max(240px, root.width - root.dock-width - Theme.margin(root.width) - Theme.space-5) : 100000px;
+                // The page's name never shrinks to "…": the find box gives way first
                 PageHeading {
                     text: root.model.editing ? "Edit deck" : "Deck";
                     letter-spacing: -0.4px;
                     vertical-alignment: center;
+                    min-width: self.preferred-width;
                 }
                 Rectangle { }
                 VerticalLayout {
                     alignment: center;
+                    min-width: 120px;
                     find-field := TextField {
-                        width: root.dock-open ? 200px : 240px;
+                        min-width: 120px;
+                        preferred-width: root.dock-open ? 200px : 240px;
+                        max-width: root.dock-open ? 200px : 240px;
                         placeholder-text: "Find a key";
                         label: "Find a key, Ctrl+F";
                         search: true;
-                        shortcut: ["Ctrl", "F"];
+                        // Beside the key panel the box is narrow: its words matter more than the hint
+                        shortcut: root.dock-open ? [] : ["Ctrl", "F"];
                         matched: root.model.found.length == 0 ? "Nothing matches" : root.model.found.length == 1 ? "1 key" : root.model.found.length + " keys";
                         edited(text) => { root.find(text); }
                     }
