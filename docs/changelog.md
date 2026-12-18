@@ -16,6 +16,10 @@ How to write an entry:
 - A new logo: a deck key with an orange status light and the KZ in its corner, on the apps, the website and every icon, including the website's install icon.
 - The logo has a bolder small version, so the key still shows in the taskbar, the tray and a browser tab.
 
+### Fixed
+
+- In Edit deck, opening a key no longer slides the page right, under the key panel. The keys, Find a key and Undo stay in place, beside the panel.
+
 ## 1.0.0-beta.6 · 18 December 2026
 
 ### New
