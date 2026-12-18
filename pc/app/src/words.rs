@@ -113,6 +113,11 @@ pub struct HomeWords {
     /// their share of the stream, where the marks, clips and catches fell, and counts.
     pub last_when: String,
     pub stretches: Vec<StretchWords>,
+    /// The vertical stream's bar, when the show had both streams.
+    pub vertical_stretches: Vec<StretchWords>,
+    /// What the first bar is: "Horizontal" with both, "Vertical" for the vertical
+    /// stream alone; empty for the horizontal stream alone.
+    pub stretch_label: String,
     pub ticks: Vec<TickWords>,
     pub last_counts: Vec<String>,
 }
@@ -354,7 +359,11 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
     } else {
         (
             "Ready to go live?".to_string(),
-            format!("All {total} ready. Go live when you like."),
+            if total == 1 {
+                "Ready. Go live when you like.".to_string()
+            } else {
+                format!("All {total} ready. Go live when you like.")
+            },
         )
     };
     let rows: Vec<CheckWords> = view.check.iter().map(check_words).collect();
@@ -398,7 +407,12 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
     let mut rings = Vec::new();
     if live && streams {
         let since = live_any_since(state);
-        let scene = state["scene"].as_str().unwrap_or_default();
+        // The scene on air: the vertical stream's when it is the only one live
+        let scene = if state["live"] != true && state["vertical"]["live"] == true {
+            state["vertical"]["scene"].as_str().unwrap_or_default()
+        } else {
+            state["scene"].as_str().unwrap_or_default()
+        };
         stats.push(StatWords {
             label: "On air".into(),
             value: clock(since.map(|since| now.timestamp() - since).unwrap_or(0)),
@@ -586,19 +600,32 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
             None => "Live now".to_string(),
         })
         .unwrap_or_default();
-    let stretches = recap
-        .map(|recap| {
-            recap
-                .stretches(now.timestamp())
-                .into_iter()
-                .map(|stretch| StretchWords {
-                    share: (stretch.seconds * 1000 / length).clamp(0, 1000) as u32,
-                    length: crate::engine::duration_words(stretch.seconds),
-                    scene: stretch.scene,
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    // Each stream of the show as its own bar (owner, 17 Dec): the horizontal one, the
+    // vertical one, or both, one above the other
+    let bar = |found: Vec<deck_core::recap::Stretch>| -> Vec<StretchWords> {
+        found
+            .into_iter()
+            .map(|stretch| StretchWords {
+                share: (stretch.seconds * 1000 / length).clamp(0, 1000) as u32,
+                length: crate::engine::duration_words(stretch.seconds),
+                scene: stretch.scene,
+            })
+            .collect()
+    };
+    let (stretches, vertical_stretches) = match recap {
+        Some(recap) if recap.had_main() => (
+            bar(recap.stretches(now.timestamp())),
+            bar(recap.vertical_stretches(now.timestamp())),
+        ),
+        Some(recap) => (bar(recap.vertical_stretches(now.timestamp())), Vec::new()),
+        None => (Vec::new(), Vec::new()),
+    };
+    let stretch_label = match recap {
+        Some(recap) if recap.had_main() && recap.had_vertical() => "Horizontal",
+        Some(recap) if recap.had_vertical() => "Vertical",
+        _ => "",
+    }
+    .to_string();
     let ticks = recap
         .map(|recap| {
             [
@@ -643,6 +670,8 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
     HomeWords {
         last_when,
         stretches,
+        vertical_stretches,
+        stretch_label,
         ticks,
         last_counts,
         last_stream,
@@ -837,10 +866,7 @@ pub fn phone_job(view: &View, job: &str, part: &str) -> Result<Option<PhoneJob>,
             .iter()
             .all(|name| name.trim().is_empty()) =>
         {
-            Err(
-                "Add your Twitch, YouTube or Kick name in Settings › Chat on your phone first"
-                    .into(),
-            )
+            Err("Add your Twitch, YouTube or Kick name in Streaming › Chat first".into())
         }
         "chat" => Ok(Some(PhoneJob::Chat)),
         "clock" => Ok(Some(PhoneJob::Clock)),
@@ -1052,8 +1078,8 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
             let first = key.steps().first().map(|action| action.id.as_str());
             // A module switched off (plan 6.35): the key stays, and says so
             let off = module_off(key, &view.settings);
-            if off.is_some() {
-                state = "Module off".to_string();
+            if let Some(off) = off {
+                state = deck_core::modules::key_off_words(off);
                 tone = "neutral";
             }
             // A scene key, horizontal or vertical: its name alone, no icon, unless you gave it one
@@ -1097,7 +1123,7 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
 /// The switched-off module a key needs (plan 6.35), by name: the first of its steps' (and
 /// a folder's none). Core and Safety are never off.
 pub fn module_off(key: &Key, settings: &deck_core::deck::Settings) -> Option<&'static str> {
-    deck_core::modules::key_module_off(key, settings).map(|module| module.name)
+    deck_core::modules::key_off(key, settings)
 }
 
 /// One field of an action in the editor: what it asks for and how.
@@ -1413,6 +1439,23 @@ pub struct MarkWords {
 pub struct MomentWords {
     pub time: String,
     pub name: String,
+    /// A clip with a file to show; the vertical plugin's clips name none.
+    pub file: bool,
+}
+
+/// One stream's chapters on the Streaming page: the horizontal stream's or the vertical
+/// one's, one box each, only for the streams the show had (owner, 17 Dec).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ChapterGroupWords {
+    /// "Your stream", "Your vertical stream", or "Horizontal stream" and "Vertical
+    /// stream" when the show had both.
+    pub title: String,
+    pub vertical: bool,
+    pub chapters: String,
+    pub notes: Vec<String>,
+    /// Scene changes too quick to be chapters, in words, with their own Copy; empty when
+    /// the chapters already hold every scene change (then there's one list, not two).
+    pub left_out: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -1427,18 +1470,11 @@ pub struct AfterWords {
     pub title: String,
     pub chips: Vec<String>,
     pub marks: Vec<MarkWords>,
-    pub chapters: String,
-    pub notes: Vec<String>,
-    /// The vertical stream's chapters (plan 6.23); empty when it had none.
-    pub vertical: bool,
-    pub vertical_chapters: String,
-    pub vertical_notes: Vec<String>,
-    /// Every scene change with its time (plan 6.46), horizontal and vertical
-    pub scenes: String,
-    pub vertical_scenes: String,
+    /// Each stream's chapters (plan 6.23, 6.46): horizontal, vertical, or both.
+    pub groups: Vec<ChapterGroupWords>,
     pub clips: Vec<MomentWords>,
     pub catches: Vec<MomentWords>,
-    /// The streams kept, for the picker: "Today, 9:30 PM".
+    /// The streams kept, for the picker: "Today, 9:30 PM · 1:02:05 · Vertical".
     pub streams: Vec<String>,
     pub chosen: usize,
     /// Make it a key: what the deck in use has no key for yet.
@@ -1492,12 +1528,52 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
         0 => "No Mic Guard catches".into(),
         n => plural(n, "Mic Guard catch", "Mic Guard catches"),
     });
-    let found = recap.chapters();
-    let found_v = recap.vertical_chapters();
     let moment = |m: &deck_core::recap::Moment| MomentWords {
         time: clock(m.at),
         name: m.name.clone(),
+        file: !m.from.is_empty(),
     };
+    let both = recap.had_main() && recap.had_vertical();
+    let mut groups = Vec::new();
+    for vertical in [false, true] {
+        let had = if vertical {
+            recap.had_vertical()
+        } else {
+            recap.had_main()
+        };
+        if !had {
+            continue;
+        }
+        let found = if vertical {
+            recap.vertical_chapters()
+        } else {
+            recap.chapters()
+        };
+        let left_out = recap.left_out(vertical);
+        groups.push(ChapterGroupWords {
+            title: match (both, vertical) {
+                (true, false) => "Horizontal stream",
+                (true, true) => "Vertical stream",
+                (false, false) => "Your stream",
+                (false, true) => "Your vertical stream",
+            }
+            .into(),
+            vertical,
+            chapters: found.text(),
+            notes: found.notes,
+            left_out: match left_out {
+                0 => String::new(),
+                1 => "1 quick scene change (under 10 seconds) isn't a chapter.".into(),
+                n => format!("{n} quick scene changes (under 10 seconds) aren't chapters."),
+            },
+        });
+    }
+    if groups.is_empty() {
+        groups.push(ChapterGroupWords {
+            title: "Your stream".into(),
+            ..ChapterGroupWords::default()
+        });
+    }
     AfterWords {
         empty: false,
         started: recap.started,
@@ -1524,19 +1600,23 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
                 from: mark.from.clone(),
             })
             .collect(),
-        chapters: found.text(),
-        notes: found.notes,
-        vertical: !recap.vertical.is_empty(),
-        vertical_chapters: found_v.text(),
-        vertical_notes: found_v.notes,
-        scenes: recap.scene_list(false),
-        vertical_scenes: recap.scene_list(true),
+        groups,
         clips: recap.clips.iter().map(moment).collect(),
         catches: recap.catches.iter().map(moment).collect(),
         streams: view
             .recaps
             .iter()
-            .map(|kept| day_and_time(kept.started, now))
+            .map(|kept| {
+                let mut words = day_and_time(kept.started, now);
+                match kept.length() {
+                    Some(length) => words = format!("{words} · {}", clock(length)),
+                    None => words.push_str(" · live now"),
+                }
+                if kept.had_vertical() {
+                    words = format!("{words} · {}", kept.kind_words());
+                }
+                words
+            })
             .collect(),
         chosen,
         make: deck_core::recap::make_it_a_key(recap, &view.settings),
@@ -1654,4 +1734,220 @@ pub fn stream_rings(stream: &crate::view::StreamStats) -> Vec<RingWords> {
             kind: "cpu",
         },
     ]
+}
+
+/// Streaming › Giveaway (plan 7.8): everything the page says, in plain words.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct GiveawayWords {
+    /// A giveaway is open: entries may still come, or its time is up and it waits for End.
+    pub open: bool,
+    /// "1:23 left", "No time limit", "Time's up: no new entries".
+    pub left: String,
+    pub count: usize,
+    /// "23 entries".
+    pub count_words: String,
+    pub keyword: String,
+    /// The time limit as Select shows it: "None", "1 minute", "2 minutes"…
+    pub minutes: String,
+    /// Which sites a new giveaway takes entries from.
+    pub twitch: bool,
+    pub youtube: bool,
+    pub kick: bool,
+    /// What the streamer can say or paste before starting.
+    pub announcement: String,
+    /// Why entries can't come in, or have stopped; empty when chat is coming in.
+    pub waiting: String,
+    /// The one button that fixes `waiting`: "channel", "phone", or empty.
+    pub fix: String,
+    /// The names in, newest first, matching the search: (name, site's name, site id).
+    pub entries: Vec<(String, String, String)>,
+    /// More entries than the list shows: "and 1,204 more".
+    pub more: String,
+    /// The latest winner: name, site, "1 of 23 entries", and what they said since.
+    pub winner: String,
+    pub winner_site: String,
+    pub winner_of: String,
+    pub winner_answer: String,
+    /// Draw is greyed out, and why: "No one has entered yet".
+    pub can_draw: bool,
+    pub draw_note: String,
+    /// The Never pick list.
+    pub never: Vec<String>,
+    /// A note on the open giveaway, such as the stream having ended.
+    pub note: String,
+    /// The past giveaways: when, keyword, entries, winner.
+    pub past: Vec<(String, String, String, String)>,
+}
+
+/// How many names the page lists at once; the search finds the rest.
+pub const GIVEAWAY_LIST: usize = 200;
+
+/// The page for the giveaway open now (or ended last), and the ones before it.
+pub fn giveaway(view: &View, search: &str, now: DateTime<Local>) -> GiveawayWords {
+    use deck_core::giveaway::Giveaway;
+    let settings = &view.settings;
+    let at = now.timestamp();
+    let platforms = deck_core::hub::giveaway_platforms(settings);
+    let never = deck_core::hub::never_pick(settings);
+    let current = view.giveaways.first().filter(|g| g.open());
+    let entries_words = |count: usize| match count {
+        1 => "1 entry".to_string(),
+        n => format!("{} entries", thousands(n as u64)),
+    };
+    let minutes_words = |minutes: u32| match minutes {
+        0 => "None".to_string(),
+        1 => "1 minute".to_string(),
+        n => format!("{n} minutes"),
+    };
+    let mut words = GiveawayWords {
+        keyword: settings.giveaway_keyword.clone(),
+        minutes: minutes_words(settings.giveaway_minutes),
+        twitch: platforms.iter().any(|p| p == "twitch"),
+        youtube: platforms.iter().any(|p| p == "youtube"),
+        kick: platforms.iter().any(|p| p == "kick"),
+        announcement: Giveaway::announcement(
+            &settings.giveaway_keyword,
+            settings.giveaway_minutes,
+            platforms.iter().any(|p| p == "twitch"),
+            if settings.me_name.trim().is_empty() {
+                &settings.chat_twitch
+            } else {
+                &settings.me_name
+            },
+        ),
+        never: never.clone(),
+        ..GiveawayWords::default()
+    };
+
+    // Why entries can't come in, with the one fix
+    let channels = [
+        &settings.chat_twitch,
+        &settings.chat_youtube,
+        &settings.chat_kick,
+    ]
+    .iter()
+    .any(|c| !c.trim().is_empty());
+    let phones = view.phones.iter().any(|p| p.connected);
+    let reading = view
+        .chat_heard
+        .is_some_and(|heard| heard.elapsed() < deck_core::chat::QUIET_FOR);
+    (words.waiting, words.fix) = if !channels {
+        (
+            "Giveaways take entries from chat. Add your channel in Streaming › Chat first.".into(),
+            "channel".into(),
+        )
+    } else if !phones {
+        (
+            if current.is_some() {
+                "Entries paused: no chat from your phone. They carry on when it's back.".into()
+            } else {
+                "Giveaways take entries from chat, which comes through your phone. Connect it first.".into()
+            },
+            "phone".into(),
+        )
+    } else if current.is_some() && !reading {
+        (
+            format!(
+                "Entries paused: no chat from your phone. Open {} there and they carry on.",
+                deck_core::APP_NAME
+            ),
+            String::new(),
+        )
+    } else {
+        (String::new(), String::new())
+    };
+
+    let Some(shown) = view.giveaways.first() else {
+        words.draw_note = "Start a giveaway first".into();
+        return words;
+    };
+    words.open = shown.open();
+    words.count = shown.entries.len();
+    words.count_words = entries_words(shown.entries.len());
+    if words.open {
+        words.keyword = shown.keyword.clone();
+        words.left = match shown.left(at) {
+            None => "No time limit".into(),
+            Some(0) => "Time's up: no new entries".into(),
+            Some(left) => format!("{} left", clock(left)),
+        };
+    }
+    let search = search.trim().to_lowercase();
+    let matching: Vec<_> = shown
+        .entries
+        .iter()
+        .rev()
+        .filter(|e| search.is_empty() || e.name.to_lowercase().contains(&search))
+        .collect();
+    words.entries = matching
+        .iter()
+        .take(GIVEAWAY_LIST)
+        .map(|e| {
+            (
+                e.name.clone(),
+                deck_core::hub::site_name(&e.platform).to_string(),
+                e.platform.clone(),
+            )
+        })
+        .collect();
+    if matching.len() > GIVEAWAY_LIST {
+        words.more = format!(
+            "and {} more. Search to find a name.",
+            thousands((matching.len() - GIVEAWAY_LIST) as u64)
+        );
+    }
+    if let Some(winner) = shown.winners.last() {
+        words.winner = winner.entry.name.clone();
+        words.winner_site = deck_core::hub::site_name(&winner.entry.platform).into();
+        words.winner_of = format!("1 of {}", entries_words(shown.entries.len()));
+        words.winner_answer = match winner.answers.first() {
+            Some((after, text)) => format!(
+                "Answered {} after the draw: {text}",
+                match after {
+                    0 | 1 => "1 second".to_string(),
+                    s if *s < 120 => format!("{s} seconds"),
+                    s => format!("{} minutes", s / 60),
+                }
+            ),
+            None => "Nothing in chat from them since the draw yet".into(),
+        };
+    }
+    let drawable = shown.drawable(&never).count();
+    words.can_draw = drawable > 0;
+    words.draw_note = if shown.entries.is_empty() {
+        "No one has entered yet".into()
+    } else if drawable == 0 {
+        "Everyone who entered has been drawn".into()
+    } else {
+        String::new()
+    };
+    // The stream ended while it was open: it stays open until you end it
+    if words.open {
+        let ended_after = view
+            .recaps
+            .first()
+            .and_then(|recap| recap.ended)
+            .is_some_and(|ended| ended >= shown.started);
+        if ended_after {
+            words.note = "Your stream has ended. The giveaway stays open until you end it.".into();
+        }
+    }
+    words.past = view
+        .giveaways
+        .iter()
+        .filter(|g| !g.open())
+        .map(|g| {
+            (
+                day_and_time(g.started, now),
+                g.keyword.clone(),
+                entries_words(g.entries.len()),
+                g.winners
+                    .iter()
+                    .map(|w| w.entry.name.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            )
+        })
+        .collect();
+    words
 }

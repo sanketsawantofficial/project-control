@@ -9,6 +9,39 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## 1.0.0-beta.6 · 18 December 2026
+
+### New
+
+- Streaming › Giveaway: viewers type a keyword in chat to enter, and the app draws a winner at random, never twice and never a bot.
+- A giveaway can have a time limit and its own sites. Names stay on your PC, and you can remove one or keep someone off the list.
+- Your phone's Chat tab shows the giveaway's count and winner, and a held Draw picks a winner.
+- The docs have a page on giveaways, and Streaming's pages have their own heading in the docs.
+
+### Improved
+
+- Streaming is a group in the sidebar with Chapters under it. Click Streaming to open or fold it; the app remembers which.
+- A red dot shows on Streaming while you're live, and with the sidebar folded it opens a small menu of its pages.
+- Show plan and Chat have their own pages under Streaming. Chat on your screen sits on the Chat page too. Settings keeps a line with Open where each one was.
+- The Chat page says what chat needs next, such as opening the app on your phone, with Add a phone when none is paired.
+- Settings › Modules has a switch for each Streaming page, with Open beside it. Chat on your screen sits inside Chat.
+- A page switched off says so where a link to it lands, with Turn on. Its keys say it's off, and nothing is deleted.
+- Show plan off stops the part timer, Chat on your screen off closes it, and Chapters off keeps no record of new streams.
+- The phone follows the page switches: Show plan off hides its Plan tool, Chat off its Chat tab, and keys say "Show plan is off".
+- A vertical stream gets its own chapters and its own bar on Home's Last stream card, alone or beside your normal stream. Its clips count too.
+- With only the vertical stream live, the phone shows its time on air, and says the plugin doesn't share speed or dropped frames.
+- The chapters page shows one list per stream. Copy every scene change shows only when quick scene changes were left out.
+- Your streams lists each stream with its day, time, length and whether it was horizontal, vertical or both.
+
+### Fixed
+
+- Ctrl+K offers Go to Streaming, like the other pages.
+- A mark from a key now says it went to Chapters, the page's new name.
+- Past streams are no longer deleted after a week: the newest 100 are kept, however old.
+- A stream's chapters and marks are no longer lost when OBS reconnects mid-stream, or when the PC app is closed and opened again while live.
+- In Edit deck with the actions open, the page name, Find a key, Undo, Close and Save deck all stay in sight beside the panel.
+- On the website, the phone menu's arrow no longer sits on the word Menu, and the Android download's words line up like Windows'.
+
 ## 1.0.0-beta.5 · 17 December 2026
 
 ### New

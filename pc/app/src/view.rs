@@ -59,8 +59,10 @@ pub struct View {
     pub running: Vec<String>,
     /// The mic's level in dB, while Settings shows its meter ("Try it"): a number only.
     pub mic_level: Option<f64>,
-    /// After the stream: the streams of the last 7 days, newest first (this PC only).
+    /// After the stream: the newest streams kept, newest first (this PC only).
     pub recaps: Vec<deck_core::recap::Recap>,
+    /// Streaming › Giveaway: the newest giveaways kept, newest first (this PC only).
+    pub giveaways: Vec<deck_core::giveaway::Giveaway>,
     /// Routines' Recent runs, newest first (memory only, until the app quits).
     pub runs: Vec<deck_core::routines::Run>,
     /// Routines due while live that wait for the stream to end, by id.

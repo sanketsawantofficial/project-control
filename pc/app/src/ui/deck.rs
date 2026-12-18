@@ -238,10 +238,18 @@ fn fill_key(
         .and_then(|k| words::module_off(k, settings))
         .unwrap_or_default()
         .into();
+    // The module to turn on, or the page switch ("plan") when the module is on (plan 6.108)
     m.key_module_id = key
-        .and_then(|k| words::module_off(k, settings))
-        .and_then(|name| deck_core::modules::MODULES.iter().find(|m| m.name == name))
-        .map(|module| module.id)
+        .and_then(|k| {
+            deck_core::modules::key_module_off(k, settings)
+                .map(|module| module.id)
+                .or_else(|| {
+                    k.steps()
+                        .iter()
+                        .filter_map(|action| deck_core::modules::switch_of_action(&action.id))
+                        .find(|switch| !deck_core::modules::shows(settings, switch))
+                })
+        })
         .unwrap_or_default()
         .into();
     // A later tap's own name and icon while it's shown (plan 9.14); the key's otherwise

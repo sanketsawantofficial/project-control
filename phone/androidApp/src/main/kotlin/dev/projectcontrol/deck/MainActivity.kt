@@ -411,7 +411,7 @@ class MainActivity : ComponentActivity() {
                     panicHidden = phone.livePart.stillHidden, onPanicHidden = phone.livePart::reopenPanic,
                     chat = phone.chatPart.chat,
                     chatPinned = phone.chatPart.chatPinned, chatHidden = phone.chatPart.chatHidden,
-                    onChatPin = phone.chatPart::pinChat, onChatMark = phone.chatPart::markFromChat, onChatHide = phone.chatPart::hideChat, onChatUndoHide = phone.chatPart::undoHideChat,
+                    onChatPin = phone.chatPart::pinChat, onChatMark = phone.chatPart::markFromChat, onGiveawayDraw = phone::giveawayDraw, onChatHide = phone.chatPart::hideChat, onChatUndoHide = phone.chatPart::undoHideChat,
                     previewOpen = phone.previewPart.previewOpen, onPreview = phone.previewPart::openPreview,
                     programPicture = phone.previewPart.programPicture, previewPicture = phone.previewPart.previewPicture,
                     onPreviewFirst = phone.previewPart::previewFirst, onPutInPreview = phone.previewPart::putInPreview, onAir = phone.previewPart::putOnAir, onTransition = phone.previewPart::chooseTransition, keyWords = phone.deckPart.keyWords,

@@ -61,6 +61,11 @@ sealed class ToPc(val type: String) {
 
     data object Mic : ToPc("mic")
 
+    /** Streaming › Giveaway on the PC (plan 7.8): only `draw`, from a held press in Chat. */
+    class Giveaway(val what: String) : ToPc("giveaway") {
+        override fun fields(): Map<String, JsonElement> = mapOf("what" to JsonPrimitive(what))
+    }
+
     class Fix(val what: String) : ToPc("fix") {
         override fun fields(): Map<String, JsonElement> = mapOf("what" to JsonPrimitive(what))
     }

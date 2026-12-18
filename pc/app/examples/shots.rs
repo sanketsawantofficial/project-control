@@ -352,6 +352,84 @@ fn main() {
     });
     camera.window.set_page("after".into());
     camera.shoot("after", &engine.snapshot(), 1280, 800);
+    // Streaming's own pages (plan 6.108): the Show plan and Chat, set up, then put back
+    {
+        let before = (*engine.snapshot().settings).clone();
+        let mut settings = before.clone();
+        let scenes = engine.snapshot().names.scenes.clone();
+        settings.plan = deck_core::plan::from_template("Gaming night", &scenes).unwrap();
+        settings.chat_twitch = "riya_plays".into();
+        settings.chat_youtube = "@riyaplays".into();
+        settings.chat_overlay = "live".into();
+        engine.save_settings(settings).unwrap();
+        camera.window.set_page("plan".into());
+        camera.shoot("streaming-plan", &engine.snapshot(), 1280, 800);
+        camera.window.set_page("chat".into());
+        camera.shoot("streaming-chat", &engine.snapshot(), 1280, 800);
+        // Giveaway (plan 7.8): open, with people in and a winner drawn
+        {
+            let now = chrono::Local::now().timestamp();
+            let mut giveaway = deck_core::giveaway::Giveaway::start("!join", 5, &[], now - 95);
+            for (name, platform) in [
+                ("nova_k", "twitch"),
+                ("pixelmira", "youtube"),
+                ("Dhruv", "twitch"),
+                ("lofi_lena", "kick"),
+                ("arjun.gg", "twitch"),
+                ("sam_on_air", "youtube"),
+            ] {
+                let line = deck_core::chat::Line {
+                    name: name.into(),
+                    text: "!join".into(),
+                    color: String::new(),
+                    platform: platform.into(),
+                    paid: false,
+                };
+                giveaway.hear(&line, &[], now - 80);
+            }
+            giveaway.draw_with(&[], 2, now - 12);
+            let mut view = engine.snapshot();
+            view.giveaways = vec![giveaway];
+            view.chat_heard = Some(std::time::Instant::now());
+            camera.window.set_page("giveaway".into());
+            camera.shoot("streaming-giveaway", &view, 1280, 800);
+        }
+        engine.save_settings(before).unwrap();
+        camera.window.set_page("home".into());
+    }
+    // A show with both streams (plan 6.107): each its own chapters, and its own bar on Home
+    {
+        let mut view = engine.snapshot();
+        let start = started - 7_200;
+        let mut both = deck_core::recap::Recap::new(start);
+        both.main_live(start);
+        both.scene(start, "Starting soon");
+        both.scene(start + 300, "Gameplay");
+        both.vertical_scene(start + 120, start + 120, "V: Talk");
+        both.vertical_scene(start + 1_500, start + 120, "V: Game");
+        both.mark(start + 2_400, "Mark key");
+        both.rename(0, "Clutch round");
+        both.scene(start + 3_600, "Just Chatting");
+        both.vertical_scene(start + 3_620, start + 120, "V: Talk");
+        both.vertical_stopped(start + 5_000);
+        both.main_stopped(start + 5_400);
+        both.ended = Some(start + 5_400);
+        view.recaps = vec![both];
+        view.stream = None;
+        // Off air by then
+        for (key, off) in [
+            ("live", serde_json::json!(false)),
+            ("liveAny", serde_json::json!(false)),
+            ("stream", serde_json::json!("off")),
+            ("liveSince", serde_json::Value::Null),
+            ("liveAnySince", serde_json::Value::Null),
+        ] {
+            view.state[key] = off;
+        }
+        camera.shoot("after-both", &view, 1280, 800);
+        camera.window.set_page("home".into());
+        camera.shoot("home-both", &view, 1280, 800);
+    }
     camera.window.set_page("home".into());
 
     // Routines: two of them, one run, one open in the editor

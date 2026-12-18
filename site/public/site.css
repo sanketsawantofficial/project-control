@@ -129,7 +129,7 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
 @media (prefers-reduced-motion: reduce) { .dl.primary::after, .on-android #dl-android::after { animation: none; content: none; } }
 .dl.primary small { color: rgba(23, 17, 10, .78); }
 .dl-icon { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.dl-text { display: flex; flex-direction: column; line-height: 1.3; }
+.dl-text { display: flex; flex-direction: column; line-height: 1.3; text-align: left; }
 .dl-text b { font-size: 17px; }
 .dl-text small { font-size: 13.5px; opacity: .8; }
 .smartscreen { margin: var(--space-3) 0 0; font-size: 14px; color: var(--text-2); max-width: 46ch; }
@@ -453,12 +453,13 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .foot-about { grid-column: 1 / -1; }
   main > section { padding-top: 80px; }
 }
-/* The phone's menu: the links that don't fit, folded away */
-.top-menu { display: none; position: relative; }
-.top-menu summary { list-style: none; cursor: pointer; color: var(--text-2); font-size: 15px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+/* The help cards style every details box; the phone menu is plain text with its own arrow */
+.top-menu { display: none; position: relative; border: 0; background: none; border-radius: 0; }
+.top-menu summary { list-style: none; cursor: pointer; color: var(--text-2); font-size: 15px; font-weight: 400; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
 .top-menu summary::-webkit-details-marker { display: none; }
-.top-menu summary::after { content: ""; width: 7px; height: 7px; margin-left: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.top-menu summary::after { content: ""; position: static; font-size: 0; width: 7px; height: 7px; margin-left: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
 .top-menu[open] summary { color: var(--text); }
+.top-menu[open] summary::after { content: ""; transform: translateY(2px) rotate(-135deg); }
 .top-menu-list { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 190px; display: flex; flex-direction: column; padding: 6px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--surface-2); box-shadow: 0 16px 40px rgba(0, 0, 0, .35); }
 .top-links .top-menu-list a { display: flex; padding: 0 12px; border-radius: 10px; color: var(--text); }
 .top-links .top-menu-list a:hover { background: var(--surface-3); }

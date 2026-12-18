@@ -24,6 +24,7 @@ slint::include_modules!();
 mod after;
 mod deck;
 mod deck_files;
+mod giveaway;
 mod routines;
 mod settings;
 mod sounds;
@@ -32,6 +33,7 @@ use after::*;
 pub(crate) use deck::colour;
 use deck::*;
 use deck_files::*;
+use giveaway::*;
 use routines::*;
 use settings::*;
 use sounds::*;
@@ -176,16 +178,9 @@ fn home_model(home: &HomeWords) -> HomeModel {
         ),
         last_stream: home.last_stream.as_str().into(),
         last_when: home.last_when.as_str().into(),
-        stretches: model(
-            home.stretches
-                .iter()
-                .map(|stretch| StretchRow {
-                    scene: stretch.scene.as_str().into(),
-                    share: stretch.share as f32 / 1000.0,
-                    length: stretch.length.as_str().into(),
-                })
-                .collect(),
-        ),
+        stretches: model(stretch_rows(&home.stretches)),
+        vertical_stretches: model(stretch_rows(&home.vertical_stretches)),
+        stretch_label: home.stretch_label.as_str().into(),
         ticks: model(
             home.ticks
                 .iter()
@@ -276,6 +271,8 @@ thread_local! {
     static PICKED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     /// The view the window last drew, for the Deck screen's own changes.
     static LATEST: RefCell<View> = RefCell::new(View::default());
+    /// The page last open in each sidebar group, for this run of the app.
+    static GROUP_LAST: RefCell<Vec<(&'static str, &'static str)>> = const { RefCell::new(Vec::new()) };
     /// Decks read from a file, shown in Settings until Add decks or Cancel.
     static INCOMING: RefCell<Option<deck_core::share::Incoming>> = const { RefCell::new(None) };
     /// The deck file's copies, newest first, as Settings lists them.
@@ -497,6 +494,7 @@ pub fn show(window: &AppWindow, view: &View) {
     if !view.settings.welcomed {
         show_first_run(window, view);
     }
+    show_nav(window, view);
     window.set_settings(settings_model(view));
     window.set_countdown(view.settings.countdown as i32);
     window.global::<Theme>().set_light(words::effects_light(
@@ -514,6 +512,7 @@ pub fn show(window: &AppWindow, view: &View) {
     sounds.rows = refresh(window.get_sounds().rows, sounds.rows.iter().collect());
     window.set_sounds(sounds);
     show_after(window, view);
+    show_giveaway(window, view);
     show_routines(window, view);
     LATEST.with(|latest| *latest.borrow_mut() = view.clone());
     // While editing, the editor's fields are drawn again only when OBS's names change,
@@ -531,6 +530,56 @@ pub fn show(window: &AppWindow, view: &View) {
             window.set_toast_ok(toast.ok);
             window.set_toast_serial(toast.serial as i32);
         }
+    }
+}
+
+/// The sidebar's pages that show now, from the page list (plan 6.108): the top part with
+/// the pages of open groups, the top part alone (folded), every page under a group, and
+/// the end.
+fn show_nav(window: &AppWindow, view: &View) {
+    use deck_core::pages;
+    let settings = &view.settings;
+    let open = |group: &str| !settings.closed_groups.iter().any(|id| id == group);
+    let row = |page: &pages::Page| NavRow {
+        id: page.id.into(),
+        label: page.name.into(),
+        icon: page.icon.into(),
+        group: page.group.into(),
+        parent: page.parent.into(),
+        expandable: pages::is_group(page),
+        open: open(if page.parent.is_empty() {
+            page.id
+        } else {
+            page.parent
+        }),
+    };
+    let shown = pages::visible(settings);
+    let main = shown.iter().filter(|page| !page.end);
+    let wide = main
+        .clone()
+        .filter(|page| page.parent.is_empty() || open(page.parent))
+        .map(|page| row(page))
+        .collect();
+    let top = main
+        .clone()
+        .filter(|page| page.parent.is_empty())
+        .map(|page| row(page))
+        .collect();
+    let under = main
+        .filter(|page| !page.parent.is_empty())
+        .map(|page| row(page))
+        .collect();
+    let end = shown.iter().filter(|page| page.end).map(|page| row(page));
+    window.set_nav_main(rows(window.get_nav_main(), wide));
+    window.set_nav_top(rows(window.get_nav_top(), top));
+    window.set_nav_under(rows(window.get_nav_under(), under));
+    window.set_nav_end(rows(window.get_nav_end(), end.collect()));
+    // The page open now was switched off (here or from a phone): it goes where a link to it
+    // would, and nothing in it is lost (plan 6.108)
+    let now = window.get_page();
+    if pages::is_off(settings, &now) {
+        window.set_page(pages::landing(settings, &now, "").into());
+        window.invoke_say_off(pages::find(&now).map_or("", |page| page.name).into());
     }
 }
 
@@ -637,6 +686,17 @@ fn show_first_run(window: &AppWindow, view: &View) {
     window.set_tried_ok(view.first_tap.as_ref().is_some_and(|tap| tap.ok));
 }
 
+fn stretch_rows(stretches: &[words::StretchWords]) -> Vec<StretchRow> {
+    stretches
+        .iter()
+        .map(|stretch| StretchRow {
+            scene: stretch.scene.as_str().into(),
+            share: stretch.share as f32 / 1000.0,
+            length: stretch.length.as_str().into(),
+        })
+        .collect()
+}
+
 /// Time on air ticks once a second while live, from OBS's own start time.
 pub fn tick(window: &AppWindow, view: &View) {
     if !words::live_any(&view.state) {
@@ -652,6 +712,49 @@ pub fn tick(window: &AppWindow, view: &View) {
 
 /// The window's buttons, each sent to the engine.
 pub fn connect(window: &AppWindow, engine: &Engine) {
+    window.on_page_name(|id| deck_core::pages::title(&id).into());
+    window.on_parent_of(|id| {
+        deck_core::pages::find(&id)
+            .map_or("", |page| page.parent)
+            .into()
+    });
+    // The page last open in each group, so a group opens where you left it (plan 6.108)
+    window.on_page_shown(|id| {
+        if let Some(page) = deck_core::pages::find(&id).filter(|page| !page.parent.is_empty()) {
+            GROUP_LAST.with(|last| {
+                let mut last = last.borrow_mut();
+                last.retain(|(group, _)| *group != page.parent);
+                last.push((page.parent, page.id));
+            });
+        }
+    });
+    window.on_landing(|id| {
+        let last = GROUP_LAST.with(|last| {
+            last.borrow()
+                .iter()
+                .find(|(group, _)| *group == id.as_str())
+                .map_or("", |(_, page)| *page)
+        });
+        LATEST
+            .with(|latest| deck_core::pages::landing(&latest.borrow().settings, &id, last))
+            .into()
+    });
+    window.on_off_name(|id| {
+        LATEST
+            .with(|latest| {
+                deck_core::pages::is_off(&latest.borrow().settings, &id)
+                    .then(|| deck_core::pages::find(&id).map_or("", |page| page.name))
+            })
+            .unwrap_or_default()
+            .into()
+    });
+    // A palette pick goes only to a page that shows now
+    window.on_page_of(|id| {
+        LATEST
+            .with(|latest| deck_core::pages::picked(&latest.borrow().settings, &id))
+            .map_or("", |page| page.id)
+            .into()
+    });
     let doing = engine.clone();
     window.on_panic(move || doing.panic());
     let doing = engine.clone();
@@ -742,6 +845,7 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     connect_help(window, engine);
     connect_sounds(window, engine);
     connect_after(window, engine);
+    connect_giveaway(window, engine);
     connect_routines(window, engine);
     connect_settings(window, engine);
 }
@@ -752,6 +856,8 @@ thread_local! {
     /// After the stream's words last drawn: the page is drawn again only when they
     /// change, so a mark being renamed keeps its box.
     static AFTER_SHOWN: RefCell<Option<words::AfterWords>> = const { RefCell::new(None) };
+    static GIVEAWAY_SHOWN: RefCell<Option<words::GiveawayWords>> = const { RefCell::new(None) };
+    static GIVEAWAY_TICK: RefCell<Option<slint::Timer>> = const { RefCell::new(None) };
 }
 
 /// Help (plan 6.66): the ? beside the page's name, or F1, opens the page's help; "More on

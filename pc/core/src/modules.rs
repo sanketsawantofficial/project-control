@@ -45,7 +45,7 @@ pub const MODULES: [Module; 8] = [
         adds: &[
             "Scenes, recording, replay, vertical",
             "vMix and Streamlabs",
-            "Chat, Show plan, tally light",
+            "Chat, giveaways, Show plan, chapters",
         ],
         always_on: false,
     },
@@ -102,6 +102,11 @@ pub const MODULES: [Module; 8] = [
     },
 ];
 
+/// The module with this name ("Streaming").
+pub fn module_named(name: &str) -> Option<&'static Module> {
+    MODULES.iter().find(|module| module.name == name)
+}
+
 /// The module with this id.
 pub fn module(id: &str) -> Option<&'static Module> {
     MODULES.iter().find(|module| module.id == id)
@@ -129,7 +134,8 @@ pub fn clean_off(ids: &[String]) -> Vec<String> {
 /// the ids in `hidden_modules`. Mic Guard keeps its own switch, under Safety.
 pub fn finer(id: &str) -> &'static [&'static str] {
     match id {
-        "streaming" => &["obs", "chat", "plan"],
+        // Streaming's pages have one each (plan 6.108); Chat on your screen sits inside Chat
+        "streaming" => &["obs", "plan", "chat", "overlay", "giveaway", "chapters"],
         "work" => &["alerts"],
         "gaming" => &["games"],
         "everyday" => &["shortcuts"],
@@ -145,13 +151,26 @@ pub fn module_of_switch(switch: &str) -> &'static str {
         .map_or("core", |module| module.id)
 }
 
-/// Whether a finer switch's things show: its module on, and the switch itself on.
+/// The switch another one sits inside: Chat on your screen and Giveaway need Chat (a
+/// giveaway takes its entries from chat, plan 7.8), and the Show plan
+/// puts its scenes on air through OBS, so it needs OBS (plan 6.108).
+pub fn inside(switch: &str) -> Option<&'static str> {
+    match switch {
+        "overlay" | "giveaway" => Some("chat"),
+        "plan" => Some("obs"),
+        _ => None,
+    }
+}
+
+/// Whether a finer switch's things show: its module on, the switch it sits inside on, and
+/// the switch itself on.
 pub fn shows(settings: &Settings, switch: &str) -> bool {
     let own = match switch {
         "obs" => settings.use_obs,
         other => !settings.hidden_modules.iter().any(|hidden| hidden == other),
     };
-    own && is_on(settings, module_of_switch(switch))
+    own && inside(switch).is_none_or(|outer| shows(settings, outer))
+        && is_on(settings, module_of_switch(switch))
 }
 
 /// The module an action belongs to, from its id and its pack in the action table: what
@@ -211,6 +230,82 @@ pub fn key_module_off(key: &crate::deck::Key, settings: &Settings) -> Option<&'s
         let id = module_of_action(&action.id, pack);
         (!is_on(settings, id)).then(|| module(id)).flatten()
     })
+}
+
+/// The page switch an action needs (plan 6.108): the chat overlay key needs Chat on your
+/// screen, Next part needs Show plan. Other actions need only their module.
+pub fn switch_of_action(id: &str) -> Option<&'static str> {
+    match id {
+        "float.chat" => Some("overlay"),
+        "plan.next" => Some("plan"),
+        "giveaway.start" | "giveaway.draw" | "giveaway.end" => Some("giveaway"),
+        _ => None,
+    }
+}
+
+/// A finer switch's name, as Settings › Modules says it.
+pub fn switch_name(switch: &str) -> &'static str {
+    match switch {
+        "obs" => "OBS Studio",
+        "plan" => "Show plan",
+        "chat" => "Chat",
+        "overlay" => "Chat on your screen",
+        "giveaway" => "Giveaway",
+        "chapters" => "Chapters",
+        "alerts" => "Alerts",
+        "games" => "Over games",
+        "shortcuts" => "Shortcuts",
+        _ => "",
+    }
+}
+
+/// What a key needs that is off, by name (plans 6.35 and 6.108): its module, else the page
+/// switch one of its steps needs ("Show plan"). None while everything it needs is on.
+pub fn key_off(key: &crate::deck::Key, settings: &Settings) -> Option<&'static str> {
+    if let Some(module) = key_module_off(key, settings) {
+        return Some(module.name);
+    }
+    key.steps()
+        .iter()
+        .filter_map(|action| switch_of_action(&action.id))
+        .find(|switch| !shows(settings, switch))
+        .map(switch_name)
+}
+
+/// What a key says when something it needs is off (plan 6.108): "Module off" for a module,
+/// "Show plan is off" for a page switch. The PC and the phone say the same.
+pub fn key_off_words(off: &str) -> String {
+    if module_named(off).is_some() {
+        "Module off".to_string()
+    } else {
+        format!("{off} is off")
+    }
+}
+
+/// The finer switches that don't show while their module is on (plan 6.108): the phone
+/// hides what each one runs there. A module that is off says so in `modules_off` alone.
+pub fn switches_off(settings: &Settings) -> Vec<&'static str> {
+    MODULES
+        .iter()
+        .filter(|module| is_on(settings, module.id))
+        .flat_map(|module| finer(module.id).iter().copied())
+        .filter(|switch| !shows(settings, switch))
+        .collect()
+}
+
+/// Turns a finer switch on with everything it needs (plan 6.108): the switch it sits inside
+/// and its module. Chat on your screen turns on Chat and Streaming too. Nothing else changes.
+pub fn turn_on(settings: &mut Settings, switch: &str) {
+    if switch == "obs" {
+        settings.use_obs = true;
+    } else {
+        settings.hidden_modules.retain(|hidden| hidden != switch);
+    }
+    if let Some(outer) = inside(switch) {
+        turn_on(settings, outer);
+    }
+    let module = module_of_switch(switch);
+    settings.modules_off.retain(|off| off != module);
 }
 
 /// Switches on every module a deck's keys need (first run's starting deck): a deck picked

@@ -183,5 +183,20 @@ class DeckTest {
         assertEquals(setOf("streaming"), off.modulesOff)
         assertEquals("Module off" to Tone.Off, keyState(off.pages[0].keys[0], null))
         assertEquals("" to Tone.Neutral, keyState(off.pages[0].keys[1], null))
+        assertEquals(emptySet<String>(), off.switchesOff, "an older PC sends no page switches")
+    }
+
+    @Test
+    fun aKeyOfAPageSwitchedOffSaysWhichPage() {
+        val off = readDeck(
+            json(
+                """{"type":"deck","switchesOff":["plan","overlay"],"pages":[{"id":"p","name":"Main","keys":[
+                  {"id":"n","label":"Next part","kind":"plan","needsObs":false,"hold":false,"moduleOff":"Show plan","offSays":"Show plan is off"},
+                  {"id":"s","label":"BRB","kind":"scene","needsObs":true,"hold":false,"moduleOff":"Streaming","offSays":"Module off"}]}],"bar":[]}""",
+            ),
+        )!!
+        assertEquals(setOf("plan", "overlay"), off.switchesOff)
+        assertEquals("Show plan is off" to Tone.Off, keyState(off.pages[0].keys[0], null))
+        assertEquals("Module off" to Tone.Off, keyState(off.pages[0].keys[1], null))
     }
 }

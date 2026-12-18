@@ -318,6 +318,29 @@ impl Engine {
         };
         hub.set_practice(stand_in.is_some());
 
+        // Every stream kept on this PC. The newest still open (the app quit while live)
+        // goes on if OBS is still live with it; older open ones end at their last moment
+        let recaps_folder = options.folder.join(recap::FOLDER);
+        let mut recaps = recap::load_all(&recaps_folder);
+        let mut open = recaps.iter_mut().filter(|kept| kept.ended.is_none());
+        if let Some(newest) = open.next() {
+            hub.resume_recap(newest.clone());
+        }
+        for stale in open {
+            let end = stale.last_seen();
+            stale.main_stopped(end);
+            stale.vertical_stopped(end);
+            stale.ended = Some(end);
+            let _ = recap::save(&recaps_folder, stale);
+        }
+
+        // Giveaways kept on this PC (plan 7.8): one left open when the app quit goes on
+        let giveaways =
+            deck_core::giveaway::load_all(&options.folder.join(deck_core::giveaway::FOLDER));
+        if let Some(open) = giveaways.iter().find(|kept| kept.open()) {
+            hub.resume_giveaway(open.clone());
+        }
+
         // The sound board: the person's own sounds, kept in the app's folder
         let sounds = options.folder.join("sounds");
         hub.set_sounds(deck_core::sounds::Library::open(&sounds));
@@ -357,7 +380,8 @@ impl Engine {
             check: hub.check(false),
             settings: Arc::new(settings),
             problem,
-            recaps: recap::load_all(&options.folder.join(recap::FOLDER), now()),
+            recaps,
+            giveaways,
             usage: Arc::new(deck_core::usage::read(
                 &std::fs::read_to_string(options.folder.join(deck_core::usage::FILE))
                     .unwrap_or_default(),
@@ -1319,6 +1343,7 @@ impl Engine {
                 Outgoing::Pressed(deck, key) => self.count_press(&deck, &key),
                 Outgoing::PanicTook(ms) => self.in_report(|report| report.panic(ms)),
                 Outgoing::Chat(phone, message) => self.heard_chat(&phone, &message),
+                Outgoing::Giveaway(giveaway) => self.keep_giveaway(*giveaway),
                 Outgoing::Meters(on) => {
                     if self.inner.testing_mic.swap(on, Ordering::Relaxed) != on {
                         self.listen_to_meters();
@@ -1456,6 +1481,49 @@ impl Engine {
                 });
             }
             _ => {}
+        }
+    }
+
+    // Giveaway (plan 7.8)
+
+    /// A giveaway changed: keep it on this PC (entries are saved as they come), and show it.
+    fn keep_giveaway(&self, giveaway: deck_core::giveaway::Giveaway) {
+        let folder = self.inner.folder.join(deck_core::giveaway::FOLDER);
+        if let Err(error) = deck_core::giveaway::save(&folder, &giveaway) {
+            self.toast(false, format!("Couldn't keep the giveaway: {error}"));
+        }
+        self.change_view(|view| {
+            view.giveaways
+                .retain(|kept| kept.started != giveaway.started);
+            view.giveaways.insert(0, giveaway);
+            view.giveaways.truncate(deck_core::giveaway::KEEP);
+        });
+    }
+
+    /// Streaming › Giveaway's buttons (plan 7.8): "start", "draw" or "end". The hub says
+    /// what happened, as a key's toast does.
+    pub fn giveaway_do(&self, what: &str) {
+        let hub = &self.inner.hub;
+        let outcome = match what {
+            "start" => hub.start_giveaway(),
+            "draw" => hub.draw_winner(),
+            _ => hub.end_giveaway(),
+        };
+        self.toast(outcome.ok, outcome.text);
+    }
+
+    /// Take a name out of the giveaway by hand.
+    pub fn giveaway_remove(&self, name: &str, platform: &str) {
+        if self.inner.hub.remove_entry(name, platform) {
+            self.toast(true, format!("{name} removed from the giveaway"));
+        }
+    }
+
+    /// Copy what to tell chat before a giveaway, or the winner's name.
+    pub fn giveaway_copy(&self, text: &str, done: &str) {
+        match self.inner.laptop.copy_text(text) {
+            Ok(()) => self.toast(true, done.to_string()),
+            Err(problem) => self.toast(false, problem),
         }
     }
 
@@ -1634,6 +1702,14 @@ impl Engine {
             .find(|kept| kept.started == started)
             .and_then(|recap| recap.clips.get(index))
             .map(|clip| clip.from.clone());
+        // The vertical canvas's clips name no file
+        if path.as_deref() == Some("") {
+            self.toast(
+                false,
+                "The vertical plugin keeps its clips in its own folder",
+            );
+            return;
+        }
         match path.map(|path| self.inner.laptop.show_file(&path)) {
             Some(Ok(())) => {}
             Some(Err(problem)) => self.toast(false, problem),

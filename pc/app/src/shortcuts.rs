@@ -157,11 +157,7 @@ pub fn connect(engine: &Engine, shortcuts: &dyn Shortcuts) {
             "the mini deck",
             "Settings › Mini deck still shows it.",
         ),
-        (
-            CHAT,
-            "chat on screen",
-            "Settings › On top of your games still shows it.",
-        ),
+        (CHAT, "chat on screen", "Streaming › Chat still shows it."),
     ] {
         let doing = engine.clone();
         let on_press: OnPress = Arc::new(move |pressed: &str| {
@@ -171,6 +167,12 @@ pub fn connect(engine: &Engine, shortcuts: &dyn Shortcuts) {
                 doing.undo();
             } else if pressed == MINI {
                 doing.change_settings(|s| s.mini_deck = !s.mini_deck);
+            } else if pressed == CHAT && !deck_core::modules::shows(&doing.settings(), "overlay") {
+                // Switched off (plan 6.108): a short note, and nothing opens
+                doing.tell(
+                    false,
+                    "Chat on your screen is off. Turn it on in Settings › Modules.",
+                );
             } else if pressed == CHAT {
                 doing.change_settings(|s| {
                     s.chat_overlay = if s.chat_overlay == "off" {

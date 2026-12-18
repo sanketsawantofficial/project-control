@@ -12,19 +12,19 @@ When a stream ends, the PC app keeps a short record of it: its scene changes and
 
 ## Chapters for YouTube
 
-Every scene change and every mark becomes a chapter by itself, timed from when OBS went live. Mic taps and other small things never do.
+Every scene change and every mark becomes a chapter by itself, timed from when that stream went live. Mic taps and other small things never do.
 
-1. Open **Streaming**. Pick the stream at the top if you streamed more than once.
+1. Open **Streaming**. Pick the stream under **Your streams** if you streamed more than once: each shows its day, time and length, and whether it was horizontal, vertical or both.
 2. **Rename** each mark under **Your marks**: "First match", "Giveaway". Scene chapters take the scene's name.
 3. Press **Copy** and paste the chapters into your video's description.
 
-Streaming vertically too (the Aitum Vertical plugin)? The vertical stream gets its own list, from its own scene changes, timed from when it went live: **Copy** beside **Vertical stream** copies those.
+Streaming vertically (the Aitum Vertical plugin)? The chapters follow what you streamed:
 
-YouTube needs the first chapter at 00:00, three or more chapters, and each at least 10 seconds long. The app adds an **Intro** at 00:00 when the first moment is later, leaves out a moment under 10 seconds after another, and says so under the chapters.
+- **Horizontal only:** one list, from OBS's own scenes.
+- **Vertical only:** one list, from the vertical stream's scenes, timed from when it went live. Home's **Last stream** bar shows the vertical scenes too.
+- **Both:** a list for each, **Horizontal stream** and **Vertical stream**, each timed from its own start and with its own **Copy**, and a bar for each on Home. A mark goes into each stream that was live at that moment.
 
-## Every scene change
-
-Under the chapters, **Every scene change** lists each scene you switched to, with its time, even a quick one the chapters left out. It is kept by itself, so nothing is lost when you forgot to tap Mark. Press its **Copy** and paste the list into the description. With a vertical stream, it has its own list.
+YouTube needs the first chapter at 00:00, three or more chapters, and each at least 10 seconds long. The app adds an **Intro** at 00:00 when the first moment is later, leaves out a moment under 10 seconds after another, and says so under the chapters. When quick scene changes were left out, **Copy every scene change** copies the whole list, quick ones too, so nothing is lost when you forgot to tap Mark.
 
 ## Good to know
 
@@ -32,4 +32,6 @@ Under the chapters, **Every scene change** lists each scene you switched to, wit
 - **What Mic Guard caught**: each time it warned you while live (talking while muted, or a silent mic).
 - **Make it a key**: if you put the same scene on air twice or more, saved clips or marked moments without a key for it, the page offers a key for each (three at most). **Make it a key** adds it to the first page of the deck in use.
 - **Next time**: type a note for your next stream ("charge the phone first") and press **Keep**. The check before going live shows it. Empty the box and press Keep to clear it.
-- Everything stays on this PC, for 7 days. Nothing is sent anywhere.
+- Everything stays on this PC: the newest 100 streams, however old. Nothing is sent anywhere.
+- The vertical plugin keeps its clips in its own folder, so a vertical clip is counted here but has no **Show**.
+- Closing the app or OBS mid-stream loses nothing: when they open again and you're still live, the same stream goes on.

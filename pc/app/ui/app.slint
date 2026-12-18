@@ -1,7 +1,7 @@
 // The PC app's window: the sidebar, the screens, and the answers to what was done.
 // Everything it shows comes from the engine (pc/app/src/ui.rs); it never guesses.
 import { SoundsScreen, SoundsModel, SoundRow } from "sounds.slint";
-import { AfterScreen, AfterModel, MarkRow, MomentRow, MakeRow } from "after.slint";
+import { AfterScreen, AfterModel, MarkRow, MomentRow, MakeRow, ChapterGroup } from "after.slint";
 export { MicLight, MiniDeck, ChatOverlay, ChatRow } from "float.slint";
 import { RoutinesScreen, RoutinesModel, RoutineRow, RunRow, RoutineDraft } from "routines.slint";
 import "fonts/IBMPlexSans-Regular.ttf";
@@ -13,10 +13,12 @@ import { Palette, ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
 import { PageHelp, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
+import { MenuBox, MenuLine } from "deck-tabs.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
+import { ShowPlanScreen, ChatScreen, GiveawayScreen, GiveawayModel } from "streaming.slint";
 import { SettingsScreen, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, PanicSettings } from "settings.slint";
 
 export { HomeModel, Stat, HealthRing, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
@@ -149,6 +151,21 @@ export struct Side {
     phones: string,
     phones-ok: bool,
     phones-online: int,
+}
+
+// One page in the sidebar, from the page list (pc/core/src/pages.rs, plan 6.108)
+export struct NavRow {
+    id: string,
+    label: string,
+    icon: string,
+    // A small heading over it ("Set up"), or ""
+    group: string,
+    // The group it sits under ("streaming"), or ""
+    parent: string,
+    // A group with pages under it, and whether it is open (for a page under a group:
+    // whether its group is open)
+    expandable: bool,
+    open: bool,
 }
 
 // A small heading over a group of the sidebar's pages
@@ -1166,6 +1183,30 @@ export component AppWindow inherits Window {
     in property <string> publisher;
     in property <string> website;
     in-out property <string> page: "home";
+    // The sidebar's pages that show now, from the page list (plan 6.108): the top part
+    // with the pages of open groups, the top part alone (folded), every page under a
+    // group (the folded sidebar's menus), then the end beside the profile
+    in property <[NavRow]> nav-main;
+    in property <[NavRow]> nav-top;
+    in property <[NavRow]> nav-under;
+    in property <[NavRow]> nav-end;
+    // A page's name from its id ("Streaming › Chapters"), and the page a palette pick goes
+    // to ("" if none)
+    pure callback page-name(string) -> string;
+    pure callback page-of(string) -> string;
+    // The screen a page or group opens (a page that is off opens the next one, or Home),
+    // and the group a page sits under
+    pure callback landing(string) -> string;
+    pure callback parent-of(string) -> string;
+    // A page's name while it is switched off ("Chat"), or "" (plan 6.108)
+    pure callback off-name(string) -> string;
+    // A link to a page that is off: where it went instead says so, with Turn on
+    property <string> off-note;
+    property <bool> off-shown;
+    // A group opened or closed, kept after a restart
+    callback set-group-open(string, bool);
+    // The page now open, so a group opens on the page you used last
+    callback page-shown(string);
     in property <Side> side: {
         chip: "Off air",
         tone: "neutral",
@@ -1260,7 +1301,54 @@ export component AppWindow inherits Window {
     out property <length> bar-search-x: root.bar-fold-x + Bar.fold + 8px;
     // Room is kept for the page's name between search and the chip
     out property <length> bar-search-w: max(0px, min(Bar.search-max, root.bar-chip-x - root.bar-search-x - 180px));
-    property <string> page-title: root.page == "home" ? "Home" : root.page == "deck" ? "Deck" : root.page == "sounds" ? "Sounds" : root.page == "routines" ? "Routines" : root.page == "after" ? "Streaming" : root.page == "phones" ? "Phones" : root.page == "settings" ? "Settings" : root.page == "about" ? "About" : "";
+    property <string> page-title: root.page-name(root.page);
+    // The sidebar's icon for a page's icon name
+    pure function nav-icon(name: string) -> string {
+        if (name == "home") { return Icons.home; }
+        if (name == "deck") { return Icons.deck; }
+        if (name == "sound") { return Icons.sound; }
+        if (name == "live") { return Icons.live; }
+        if (name == "routines") { return Icons.routines; }
+        if (name == "phone") { return Icons.phone; }
+        if (name == "settings") { return Icons.settings; }
+        if (name == "info") { return Icons.info; }
+        if (name == "view-list") { return Icons.view-list; }
+        if (name == "plan") { return Icons.plan; }
+        if (name == "chat") { return Icons.chat; }
+        if (name == "gift") { return Icons.gift; }
+        return "";
+    }
+    // "Chat is off" with Turn on, for a while: a link went elsewhere, or the page open was
+    // switched off (plan 6.108). An empty name says nothing
+    public function say-off(name: string) {
+        if (name != "") {
+            root.off-note = name + " is off";
+            root.off-shown = true;
+            off-timer.running = false;
+            off-timer.running = true;
+        }
+    }
+    // Opens a page, or the page a group opens; Chapters opens on the newest stream
+    function open-page(id: string) {
+        let to = root.landing(id);
+        root.say-off(root.off-name(id));
+        if (to == "after") {
+            root.after-chosen = 0;
+        }
+        root.page = to;
+    }
+    // A group in the sidebar: closed, it opens with the page you used last; open while you
+    // are on one of its pages, it closes; open elsewhere, it takes you there
+    function group-clicked(row: NavRow) {
+        if (!row.open) {
+            root.set-group-open(row.id, true);
+            root.open-page(row.id);
+        } else if (root.parent-of(root.page) == row.id) {
+            root.set-group-open(row.id, false);
+        } else {
+            root.open-page(row.id);
+        }
+    }
 
     callback panic();
     callback undo();
@@ -1548,6 +1636,21 @@ export component AppWindow inherits Window {
     callback add-panic-step(string, string);
     callback move-panic-step(int, int);
     callback plan-add();
+    // Streaming › Giveaway (plan 7.8)
+    in property <GiveawayModel> giveaway;
+    in-out property <string> giveaway-search;
+    callback giveaway-start();
+    callback giveaway-draw();
+    callback giveaway-end();
+    callback giveaway-remove(string, string);
+    callback giveaway-keyword(string);
+    callback giveaway-minutes(string);
+    callback giveaway-site(string, bool);
+    callback giveaway-copy-announcement();
+    callback giveaway-copy-winner();
+    callback giveaway-add-never(string);
+    callback giveaway-remove-never(string);
+    callback giveaway-searched(string);
     callback plan-template(string);
     callback plan-remove(int);
     callback plan-change(int, string, string);
@@ -1594,11 +1697,20 @@ export component AppWindow inherits Window {
         // The mic's level is read only while Settings shows it
         root.settings-shown(root.page == "settings");
         root.home-shown(root.page == "home");
+        root.page-shown(root.page);
     }
     changed toast-serial => {
         root.toast-shown = root.toast-text != "";
         toast-timer.running = false;
         toast-timer.running = root.toast-shown;
+    }
+    off-timer := Timer {
+        interval: 8s;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.off-shown = false;
+        }
     }
     toast-timer := Timer {
         interval: root.toast-ok ? 4s : 6s;
@@ -1680,81 +1792,76 @@ export component AppWindow inherits Window {
                 padding-top: Theme.space-4;
                 padding-bottom: Theme.space-4;
                 spacing: Theme.space-3;
-                VerticalLayout {
-                    spacing: Theme.space-1;
-                    NavItem {
-                        label: "Home";
-                        icon: Icons.home;
-                        // Something in the check to see to before going live
-                        alert: root.side.obs-ok && root.home.check-done < root.home.check-total;
-                        narrow: root.narrow;
-                        selected: root.page == "home";
-                        clicked => { root.page = "home"; }
-                    }
-                    NavItem {
-                        label: "Deck";
-                        icon: Icons.deck;
-                        narrow: root.narrow;
-                        selected: root.page == "deck";
-                        clicked => { root.page = "deck"; }
-                    }
-                    // Hidden while the Sounds module is off (plan 6.35)
-                    if root.settings.show-sounds: NavItem {
-                        label: "Sounds";
-                        icon: Icons.sound;
-                        narrow: root.narrow;
-                        selected: root.page == "sounds";
-                        clicked => { root.page = "sounds"; }
-                    }
-                    // Streaming (plan 6.23): each stream's chapters, clips and catches, while
-                    // the Streaming module is on
-                    if root.settings.show-streaming: NavItem {
-                        label: "Streaming";
-                        icon: Icons.live;
-                        narrow: root.narrow;
-                        selected: root.page == "after";
-                        clicked => {
-                            root.after-chosen = 0;
-                            root.page = "after";
+                // Scrolls when the window is too short for every page (plan 6.108)
+                Flickable {
+                    vertical-stretch: 1;
+                    content-height: nav-list.preferred-height;
+                    nav-list := VerticalLayout {
+                        alignment: start;
+                        spacing: Theme.space-1;
+                        // Pages of a module or switch turned off are left out (plan 6.108).
+                        // Folded, a group's pages open from a menu beside it
+                        for row in (root.narrow ? root.nav-top : root.nav-main): VerticalLayout {
+                            spacing: Theme.space-1;
+                            if row.group != "" && !root.narrow: NavGroup { text: row.group; }
+                            if row.group != "" && root.narrow: Rectangle { height: 10px; }
+                            item := NavItem {
+                                label: row.label;
+                                icon: root.nav-icon(row.icon);
+                                // Home: something in the check to see to before going live
+                                alert: row.id == "home" && root.side.obs-ok && root.home.check-done < root.home.check-total;
+                                // A count on Giveaway while one is open (plan 7.8)
+                                badge: row.id == "phones" && root.side.phones-online > 0 ? root.side.phones-online
+                                    : row.id == "giveaway" && root.giveaway.open ? root.giveaway.count : "";
+                                badge-ok: true;
+                                on-air: row.id == "streaming" && root.side.tone == "live";
+                                expandable: row.expandable && !root.narrow;
+                                expanded: row.open;
+                                indent: row.parent != "";
+                                narrow: root.narrow;
+                                // A group stands for its pages while they are out of sight
+                                selected: root.page == row.id || (row.expandable && (!row.open || root.narrow) && root.parent-of(root.page) == row.id);
+                                clicked => {
+                                    if (row.expandable && root.narrow) {
+                                        group-menu.show();
+                                    } else if (row.expandable) {
+                                        root.group-clicked(row);
+                                    } else {
+                                        root.open-page(row.id);
+                                    }
+                                }
+                            }
+                            group-menu := PopupWindow {
+                                x: item.x + item.width + Theme.space-2;
+                                y: item.y;
+                                width: 200px;
+                                MenuBox {
+                                    accessible-label: row.label;
+                                    VerticalLayout {
+                                        padding: Theme.space-2;
+                                        for under in root.nav-under: VerticalLayout {
+                                            if under.parent == row.id: MenuLine {
+                                                text: under.label;
+                                                icon: root.nav-icon(under.icon);
+                                                clicked => { root.open-page(under.id); }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
-                    NavItem {
-                        label: "Routines";
-                        icon: "M4 6L15 6 M4 12L11 12 M4 18L15 18 M17 9L18.59 10.59Q20 12 18.59 13.41L17 15 M15 12L20 12";
-                        narrow: root.narrow;
-                        selected: root.page == "routines";
-                        clicked => { root.page = "routines"; }
-                    }
-                    if !root.narrow: NavGroup { text: "Set up"; }
-                    if root.narrow: Rectangle { height: 10px; }
-                    NavItem {
-                        label: "Phones";
-                        icon: Icons.phone;
-                        badge: root.side.phones-online > 0 ? root.side.phones-online : "";
-                        badge-ok: true;
-                        narrow: root.narrow;
-                        selected: root.page == "phones";
-                        clicked => { root.page = "phones"; }
-                    }
                 }
-                Rectangle { }
                 // The end of the sidebar (plan 6.3): Settings and About together, then the
                 // version; the fold button is in the top bar (plan 6.6)
                 VerticalLayout {
                     spacing: Theme.space-1;
-                    NavItem {
-                        label: "Settings";
-                        icon: Icons.settings;
+                    for row in root.nav-end: NavItem {
+                        label: row.label;
+                        icon: root.nav-icon(row.icon);
                         narrow: root.narrow;
-                        selected: root.page == "settings";
-                        clicked => { root.page = "settings"; }
-                    }
-                    NavItem {
-                        label: "About";
-                        icon: Icons.info;
-                        narrow: root.narrow;
-                        selected: root.page == "about";
-                        clicked => { root.page = "about"; }
+                        selected: root.page == row.id;
+                        clicked => { root.open-page(row.id); }
                     }
                     // You (plan 6.26): your picture and name, opening Profile. Folded, a
                     // square the size of the other folded items (plan 6.41)
@@ -1878,10 +1985,7 @@ export component AppWindow inherits Window {
                     root.page = "phones";
                     root.add-phone();
                 }
-                after => {
-                    root.after-chosen = 0;
-                    root.page = "after";
-                }
+                after => { root.open-page("after"); }
             }
             if root.page == "after": AfterScreen {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
@@ -1901,6 +2005,54 @@ export component AppWindow inherits Window {
                 make-key(index) => { root.after-make-key(index); }
                 next-time(note) => { root.after-next-time(note); }
                 show-clip(index) => { root.after-show-clip(index); }
+            }
+            if root.page == "plan": ShowPlanScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+                vertical-stretch: 1;
+                model: root.settings;
+                plan-add => { root.plan-add(); }
+                plan-template(name) => { root.plan-template(name); }
+                plan-remove(index) => { root.plan-remove(index); }
+                plan-change(index, field, value) => { root.plan-change(index, field, value); }
+            }
+            if root.page == "chat": ChatScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+                vertical-stretch: 1;
+                model: root.settings;
+                set-chat(where, text) => { root.set-chat(where, text); }
+                set-chat-overlay(words) => { root.set-chat-overlay(words); }
+                set-chat-overlay-opacity(words) => { root.set-chat-overlay-opacity(words); }
+                set-chat-overlay-text(words) => { root.set-chat-overlay-text(words); }
+                add-phone => { root.open-page("phones"); }
+            }
+            if root.page == "giveaway": GiveawayScreen {
+                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+                vertical-stretch: 1;
+                model: root.giveaway;
+                search <=> root.giveaway-search;
+                start => { root.giveaway-start(); }
+                draw => { root.giveaway-draw(); }
+                end => { root.giveaway-end(); }
+                remove-entry(name, site) => { root.giveaway-remove(name, site); }
+                set-keyword(text) => { root.giveaway-keyword(text); }
+                set-minutes(text) => { root.giveaway-minutes(text); }
+                set-site(site, on) => { root.giveaway-site(site, on); }
+                copy-announcement => { root.giveaway-copy-announcement(); }
+                copy-winner => { root.giveaway-copy-winner(); }
+                add-never(name) => { root.giveaway-add-never(name); }
+                remove-never(name) => { root.giveaway-remove-never(name); }
+                searched(text) => { root.giveaway-searched(text); }
+                add-channel => { root.open-page("chat"); }
+                add-phone => { root.open-page("phones"); }
             }
             if root.page == "routines": RoutinesScreen {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
@@ -1969,11 +2121,8 @@ export component AppWindow inherits Window {
                 go(page) => {
                     if page == "panic" {
                         root.panel = "panic";
-                    } else if page == "after" {
-                        root.after-chosen = 0;
-                        root.page = "after";
                     } else {
-                        root.page = page;
+                        root.open-page(page);
                     }
                 }
                 key-clicked(index) => { root.key-clicked(index); }
@@ -2100,7 +2249,6 @@ export component AppWindow inherits Window {
                 pick-picture => { root.pick-picture(); }
                 pick-ready(id) => { root.pick-ready(id); }
                 remove-picture => { root.remove-picture(); }
-                set-chat(where, text) => { root.set-chat(where, text); }
                 set-connection(name, text) => { root.set-connection(name, text); }
                 check-apps => { root.check-apps(); }
                 pair-hue => { root.pair-hue(); }
@@ -2127,9 +2275,6 @@ export component AppWindow inherits Window {
                 copy-report => { root.copy-report(); }
                 clear-report => { root.clear-report(); }
                 set-mic-light-at(words) => { root.set-mic-light-at(words); }
-                set-chat-overlay(words) => { root.set-chat-overlay(words); }
-                set-chat-overlay-opacity(words) => { root.set-chat-overlay-opacity(words); }
-                set-chat-overlay-text(words) => { root.set-chat-overlay-text(words); }
                 set-on-close(value) => { root.set-on-close(value); }
                 set-countdown(words) => { root.set-countdown(words); }
                 set-effects(words) => { root.set-effects(words); }
@@ -2155,10 +2300,6 @@ export component AppWindow inherits Window {
                 remove-step(index) => { root.remove-step(index); }
                 move-step(index, by) => { root.move-panic-step(index, by); }
                 add-step(kind, value) => { root.add-panic-step(kind, value); }
-                plan-add => { root.plan-add(); }
-                plan-template(name) => { root.plan-template(name); }
-                plan-remove(index) => { root.plan-remove(index); }
-                plan-change(index, field, value) => { root.plan-change(index, field, value); }
                 guard-on(on) => { root.guard-on(on); }
                 guard-source(name) => { root.guard-source(name); }
                 silent(words) => { root.silent(words); }
@@ -2177,6 +2318,7 @@ export component AppWindow inherits Window {
                 file-password <=> root.file-password;
                 remove-backup(index) => { root.remove-backup(index); }
                 open-about => { root.page = "about"; }
+                open-page(id) => { root.open-page(id); }
             }
             if root.page == "sounds": SoundsScreen {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
@@ -2302,6 +2444,20 @@ export component AppWindow inherits Window {
         ok: root.toast-ok;
     }
 
+    // "Chat is off" with Turn on, which opens Settings › Modules (plan 6.108)
+    if root.off-shown: Toast {
+        x: (root.width - self.width) / 2 + (root.narrow ? 38px : 116px);
+        y: root.height - self.height - 24px - (root.toast-shown ? 52px : 0px);
+        text: root.off-note;
+        ok: false;
+        action: "Turn on";
+        acted => {
+            root.off-shown = false;
+            root.settings-category = 0;
+            root.page = "settings";
+        }
+    }
+
     if root.first-run && root.asking-code == "": FirstRun {
         width: root.width;
         height: root.height;
@@ -2408,20 +2564,8 @@ export component AppWindow inherits Window {
                 } else {
                     root.start-live();
                 }
-            } else if (id == "page:home") {
-                root.page = "home";
-            } else if (id == "page:deck") {
-                root.page = "deck";
-            } else if (id == "page:phones") {
-                root.page = "phones";
-            } else if (id == "page:sounds") {
-                root.page = "sounds";
-            } else if (id == "page:settings") {
-                root.page = "settings";
-            } else if (id == "page:routines") {
-                root.page = "routines";
-            } else if (id == "page:about") {
-                root.page = "about";
+            } else if (root.page-of(id) != "") {
+                root.open-page(root.page-of(id));
             }
             // Every pick goes on: the rest run there, and Recent remembers them all
             root.palette-run(id);

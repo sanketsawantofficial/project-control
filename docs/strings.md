@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-712 on the PC, 371 on the phone (each with its Hindi), 0 flagged.
+763 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -35,14 +35,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | after | Cancel |  |
 | after | Copy |  |
 | after | Copy  |  |
-| after | Streaming |  |
-| after | Back to Home |  |
-| after | Which stream |  |
 | after | Chapters |  |
-| after | Each scene change and each mark, timed from when OBS went live. Mic taps and small things never make a chapter. Paste them into the video's description. |  |
-| after | Vertical stream |  |
+| after | Back to Home |  |
+| after | Your streams |  |
+| after | Ready to paste into the video's description: each scene change and each mark, timed from when that stream went live. |  |
+| after | Copy every scene change |  |
+| after | Copy every scene change, quick ones too:  |  |
 | after | YouTube needs the first at 00:00, three or more chapters, each at least 10 seconds long. |  |
-| after | Every scene change, vertical |  |
 | after | Your marks |  |
 | after | No marks this stream. A Mark this moment key adds one while you're live. |  |
 | after | Clips |  |
@@ -98,15 +97,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | Anyone on your Wi-Fi could be asking. Choose Yes only if your phone shows this number. |  |
 | app | The number:  |  |
 | app | Main |  |
-| app | Home |  |
-| app | Deck |  |
-| app | Sounds |  |
-| app | Streaming |  |
-| app | Routines |  |
-| app | Set up |  |
-| app | Phones |  |
-| app | Settings |  |
-| app | About |  |
 | app | Version  |  |
 | app | How to |  |
 | app | Words on this page |  |
@@ -121,8 +111,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Browse… |  |
 | deck-editor | Type the name |  |
 | deck-editor | Auto |  |
-| deck-editor | Module off |  |
-| deck-editor | Turn on  |  |
+| deck-editor | Turn it on to use this key. Nothing was deleted. |  |
 | deck-editor | Turn on |  |
 | deck-editor | Name on the key |  |
 | deck-editor | When it's |  |
@@ -266,8 +255,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | float | Chat |  |
 | float | Clicks on chat go to your game |  |
 | float | Hide chat on screen |  |
+| home | Vertical stream's scenes in order |  |
 | home | Last stream |  |
 | home | Scenes in order, with the moments marked above them |  |
+| home | Vertical |  |
 | home | Live ·  |  |
 | home | SENT |  |
 | home | Full ring: every frame sent, every frame drawn, OBS using all the CPU. |  |
@@ -391,6 +382,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Nothing ran yet. Each run shows here: what started it and how it went. |  |
 | routines | Kept until the app quits. |  |
 | settings | Always on |  |
+| settings | Open |  |
+| settings | Open  |  |
 | settings | Your own colour |  |
 | settings | How to pick |  |
 | settings | Colour, column  |  |
@@ -437,18 +430,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Pixel pictures in your accent colour, like the logo |  |
 | settings | Use the  |  |
 | settings | Modules |  |
-| settings | Chat on your phone |  |
-| settings | Twitch |  |
-| settings | Your channel's name |  |
-| settings | channel name |  |
-| settings | Twitch channel |  |
-| settings | YouTube |  |
-| settings | Your @handle, or the stream's link |  |
-| settings | @handle |  |
-| settings | YouTube channel or stream link |  |
-| settings | Kick |  |
-| settings | Kick channel |  |
-| settings | Chat goes from these sites straight to your phone. Leave a box empty for none. |  |
+| settings | Chat |  |
+| settings | Chat is now in Streaming › Chat |  |
+| settings | Your Twitch, YouTube and Kick channels, and chat on your screen |  |
+| settings | Open Streaming › Chat |  |
 | settings | OBS Studio |  |
 | settings | Use OBS |  |
 | settings | Off for a deck for work only: the app never looks for OBS. |  |
@@ -518,10 +503,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Count down first |  |
 | settings | Go live here counts down, with Cancel, before the stream starts |  |
 | settings | Show plan |  |
-| settings | The parts of your show, in order. A Show plan: next part key, or Next on the phone's Plan, starts the next part and puts its scene on air. Keys and phones show the time left. |  |
-| settings | Part  |  |
-| settings | min |  |
-| settings | Or start from: |  |
+| settings | Show plan is now in Streaming › Show plan |  |
+| settings | The parts of your show, in order |  |
+| settings | Open Streaming › Show plan |  |
 | settings | Alerts by the clock |  |
 | settings | Talking while muted, or a silent mic, pops up while the window is closed |  |
 | settings | A phone loses its link |  |
@@ -541,12 +525,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | See-through |  |
 | settings | The mini deck lets your game show through it a little. Clicks between its keys always go to the game |  |
 | settings | Make the mini deck see-through |  |
-| settings | Chat on screen |  |
-| settings | How solid |  |
-| settings | Lower lets more of your game show through the chat |  |
-| settings | How solid chat on screen is |  |
-| settings | Chat text size |  |
-| settings | For chat on screen only |  |
+| settings | Chat on screen is now in Streaming › Chat |  |
+| settings | Your stream's chat over your game |  |
 | settings | Show the mic light |  |
 | settings | A small light on top of everything: Muted in red when OBS says so. Clicks go through it |  |
 | settings | Corner |  |
@@ -720,6 +700,77 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Play it for less time |  |
 | sounds | Longer |  |
 | sounds | Play it for more time |  |
+| streaming | Parts |  |
+| streaming | Part  |  |
+| streaming | min |  |
+| streaming | Remove |  |
+| streaming | Remove part  |  |
+| streaming | Or start from: |  |
+| streaming | Add a phone |  |
+| streaming | Your channels |  |
+| streaming | Twitch |  |
+| streaming | Your channel's name |  |
+| streaming | channel name |  |
+| streaming | Twitch channel |  |
+| streaming | YouTube |  |
+| streaming | Your @handle, or the stream's link |  |
+| streaming | @handle |  |
+| streaming | YouTube channel or stream link |  |
+| streaming | Kick |  |
+| streaming | Kick channel |  |
+| streaming | Chat goes from these sites straight to your phone. Leave a box empty for none. |  |
+| streaming | Chat on your screen |  |
+| streaming | Show it |  |
+| streaming | Chat on screen |  |
+| streaming | How solid |  |
+| streaming | Lower lets more of your game show through the chat |  |
+| streaming | How solid chat on screen is |  |
+| streaming | Chat text size |  |
+| streaming | For chat on screen only |  |
+| streaming | Add a channel |  |
+| streaming | Open: type  |  |
+| streaming | End |  |
+| streaming | End the giveaway: no new entries |  |
+| streaming | Winner |  |
+| streaming | Copy name |  |
+| streaming | Copy  |  |
+| streaming | Draw again |  |
+| streaming | Prizes and rules are yours. Twitch, YouTube and Kick each have their own giveaway rules. |  |
+| streaming | Who entered |  |
+| streaming | Find a name |  |
+| streaming | Remove  |  |
+| streaming | Start a giveaway |  |
+| streaming | Keyword |  |
+| streaming | Viewers type this in chat to enter, in any letter case |  |
+| streaming | Giveaway keyword |  |
+| streaming | Time limit |  |
+| streaming | Entries close by themselves. You end it either way |  |
+| streaming | Giveaway time limit |  |
+| streaming | Take entries from |  |
+| streaming | One entry per name on each site |  |
+| streaming | Tell chat |  |
+| streaming | Copy |  |
+| streaming | Copy what to tell chat |  |
+| streaming | The app reads chat only and never writes in it, so say or paste this yourself. |  |
+| streaming | Start giveaway |  |
+| streaming | Never pick |  |
+| streaming | These names can't enter or win. |  |
+| streaming | Add a name to Never pick |  |
+| streaming | Add a name |  |
+| streaming | Past giveaways |  |
+| pages | Home |  |
+| pages | Deck |  |
+| pages | Sounds |  |
+| pages | Streaming |  |
+| pages | Show plan |  |
+| pages | Chat |  |
+| pages | Giveaway |  |
+| pages | Chapters |  |
+| pages | Routines |  |
+| pages | Set up |  |
+| pages | Phones |  |
+| pages | Settings |  |
+| pages | About |  |
 
 ## The phone, in English and Hindi
 
@@ -843,6 +894,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Your PC is connected | आपका PC जुड़ा है |  |
 | Pin | पिन करें |  |
 | Unpin | पिन हटाएँ |  |
+| Draw | ड्रॉ करें |  |
+| Draw again | फिर से ड्रॉ करें |  |
+| Draw a winner | विजेता चुनें |  |
+| Hold to draw a winner | विजेता चुनने के लिए दबाए रखें |  |
 | Hidden on this phone | इस फ़ोन पर छिपाया |  |
 | Nothing here yet | अभी यहाँ कुछ नहीं |  |
 | Skip | छोड़ें |  |
@@ -1093,6 +1148,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Sending | भेजने की रफ़्तार |  |
 | Dropped frames | छूटे फ़्रेम |  |
 | OBS's processor | OBS का प्रोसेसर |  |
+| Not shared | साझा नहीं |  |
 | Open the app on your phone | अपने फ़ोन पर ऐप खोलें |  |
 | No phone in reach | कोई फ़ोन पास नहीं |  |
 | Hold for Panic | पैनिक के लिए दबाए रखें |  |

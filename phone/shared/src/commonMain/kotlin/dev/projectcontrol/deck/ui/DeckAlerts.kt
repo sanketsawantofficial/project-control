@@ -347,7 +347,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.LivePanel(
                     .semantics(mergeDescendants = true) {},
             ) {
                 BasicText(t(label), style = TextRole.label)
-                BasicText(words, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.titleS, fontWeight = FontWeight.SemiBold))
+                BasicText(t(words), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.titleS, fontWeight = FontWeight.SemiBold))
             }
         }
     }

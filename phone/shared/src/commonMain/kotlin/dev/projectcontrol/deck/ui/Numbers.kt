@@ -15,9 +15,16 @@ fun isNumberKey(kind: String): Boolean = kind.startsWith("number.")
 /** Whether a page shows any number key, so the phone asks for numbers only then. */
 fun wantsNumbers(keys: List<Key>): Boolean = keys.any { isNumberKey(it.kind) }
 
+/** What a speed or dropped-frames key shows while only the vertical stream is live. */
+const val NOT_SHARED = "Not shared"
+
 /** The number a key shows, from the PC's `numbers`; dashes until it has one. */
 fun numberWords(kind: String, numbers: JsonObject?): String {
     fun number(name: String) = (numbers?.get(name) as? JsonPrimitive)?.longOrNull
+    // Only the vertical stream is live: its plugin shares no speed or dropped frames, so
+    // the key says so instead of dashes that would wait for ever (plan 6.68)
+    val verticalOnly = (numbers?.get("vertical") as? JsonPrimitive)?.content == "true"
+    if (verticalOnly && (kind == "number.speed" || kind == "number.dropped")) return NOT_SHARED
     return when (kind) {
         "number.live" -> number("liveFor")?.let { s -> "${s / 3600}:${(s / 60 % 60).pad()}:${(s % 60).pad()}" }
         "number.dropped" -> {

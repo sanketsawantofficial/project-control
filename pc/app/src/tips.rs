@@ -4,7 +4,7 @@
 //! (Nielsen Norman Group on onboarding; Fluent 2's teaching pop-over).
 
 /// A page's tip: (page, title, words).
-pub const TIPS: [(&str, &str, &str); 5] = [
+pub const TIPS: [(&str, &str, &str); 6] = [
     (
         "home",
         "Home shows what matters now",
@@ -19,6 +19,11 @@ pub const TIPS: [(&str, &str, &str); 5] = [
         "sounds",
         "Your own sounds, on your phone",
         "Add sound files from this PC; they stay here. Put a sound on a key to play it from your phone.",
+    ),
+    (
+        "after",
+        "Chapters sits under Streaming",
+        "Each stream's chapters, clips and catches. Click Streaming in the sidebar to show or hide the pages in it.",
     ),
     (
         "routines",

@@ -41,6 +41,12 @@ pub(super) fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCa
         name: name.into(),
         line: line.into(),
         on,
+        // A page's switch has Open beside it while the page shows (plan 6.108)
+        page: deck_core::pages::of_switch(id)
+            .filter(|page| deck_core::pages::shows(settings, page))
+            .map_or("", |page| page.id)
+            .into(),
+        inside: deck_core::modules::inside(id).is_some_and(|outer| outer != "obs"),
     };
     MODULES
         .iter()
@@ -52,26 +58,38 @@ pub(super) fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCa
                     "Talking while muted, a silent mic",
                     settings.mic_guard.on,
                 )],
-                "streaming" => vec![
-                    finer(
-                        "obs",
-                        "OBS Studio",
-                        "Scenes, recording, the check",
-                        settings.use_obs,
-                    ),
-                    finer(
-                        "chat",
-                        "Chat",
-                        "Twitch, YouTube, Kick",
-                        !hidden(settings, "chat"),
-                    ),
-                    finer(
+                // In the sidebar's order (plan 6.108); Chat on your screen sits inside Chat
+                // and shows while Chat is on, and so does Giveaway, which takes entries from chat
+                "streaming" => [
+                    ("obs", "Scenes, recording, the check", settings.use_obs),
+                    (
                         "plan",
-                        "Show plan",
                         "Your show's parts in order",
                         !hidden(settings, "plan"),
                     ),
-                ],
+                    ("chat", "Twitch, YouTube, Kick", !hidden(settings, "chat")),
+                    (
+                        "overlay",
+                        "See-through chat over your games",
+                        !hidden(settings, "overlay"),
+                    ),
+                    (
+                        "giveaway",
+                        "Entries from chat and a fair draw",
+                        !hidden(settings, "giveaway"),
+                    ),
+                    (
+                        "chapters",
+                        "Each stream's chapters and clips",
+                        !hidden(settings, "chapters"),
+                    ),
+                ]
+                .into_iter()
+                .filter(|(id, _, _)| {
+                    deck_core::modules::inside(id) != Some("chat") || !hidden(settings, "chat")
+                })
+                .map(|(id, line, on)| finer(id, deck_core::modules::switch_name(id), line, on))
+                .collect(),
                 "work" => vec![finer(
                     "alerts",
                     "Alerts",
@@ -420,8 +438,11 @@ fn fill_modules(m: &mut SettingsModel, view: &View) {
     m.show_sounds = deck_core::modules::is_on(settings, "sounds");
     m.show_guard = settings.mic_guard.on;
     m.show_chat = deck_core::modules::shows(settings, "chat");
-    m.show_plan =
-        deck_core::modules::shows(settings, "obs") && deck_core::modules::shows(settings, "plan");
+    m.show_plan = deck_core::modules::shows(settings, "plan");
+    m.show_overlay = deck_core::modules::shows(settings, "overlay");
+    let (waiting, trouble) = crate::chat_overlay::notes(view, std::time::Instant::now());
+    m.chat_waiting = waiting.into();
+    m.chat_trouble = trouble.into();
     m.show_alerts = deck_core::modules::shows(settings, "alerts");
     m.show_games = deck_core::modules::shows(settings, "games");
     m.show_shortcuts = deck_core::modules::shows(settings, "shortcuts");
@@ -904,6 +925,13 @@ fn connect_layout(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_turn_module(move |module, on| {
         change_setting(&doing, |s| {
+            // A key's page switch (plan 6.108): on with the switch it sits inside
+            if on && deck_core::modules::module(&module).is_none() {
+                if !deck_core::modules::switch_name(&module).is_empty() {
+                    deck_core::modules::turn_on(s, &module);
+                }
+                return Ok(());
+            }
             let module = module.to_string();
             s.modules_off.retain(|name| *name != module);
             if !on {
@@ -948,6 +976,17 @@ fn connect_layout(window: &AppWindow, engine: &Engine) {
     window.on_toggle_fold(move || {
         change_setting(&doing, |s| {
             s.sidebar_folded = !s.sidebar_folded;
+            Ok(())
+        })
+    });
+    // A sidebar group opened or closed (plan 6.108)
+    let doing = engine.clone();
+    window.on_set_group_open(move |group, open| {
+        change_setting(&doing, |s| {
+            s.closed_groups.retain(|id| *id != group.as_str());
+            if !open {
+                s.closed_groups.push(group.to_string());
+            }
             Ok(())
         })
     });

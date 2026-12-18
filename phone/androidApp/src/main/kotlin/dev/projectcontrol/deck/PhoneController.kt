@@ -105,6 +105,14 @@ class PhoneController(
         if (!sent) answered("Not connected")
     }
 
+    /** Chat's held Draw (plan 7.8): the PC draws, and says who won or why it couldn't. */
+    fun giveawayDraw() {
+        val sent = outbox.send(ToPc.Giveaway("draw")) { answer ->
+            (answer["toast"] as? JsonPrimitive)?.contentOrNull?.ifBlank { null }?.let(deckPart::note)
+        }
+        if (!sent) deckPart.note("Not connected")
+    }
+
     /** The Panic tile: the app opens on the question, never straight to Panic. */
     fun askPanic() {
         if (connected) livePart.askingPanic = true

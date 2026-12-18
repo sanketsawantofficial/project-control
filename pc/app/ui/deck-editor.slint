@@ -345,10 +345,10 @@ export component KeyEditor inherits Card {
                 alignment: center;
                 horizontal-stretch: 1;
                 Strong {
-                    text: "Module off";
+                    text: root.model.key-module-off + " is off";
                 }
                 Caption {
-                    text: "Turn on " + root.model.key-module-off + " to use this key. Nothing was deleted.";
+                    text: "Turn it on to use this key. Nothing was deleted.";
                     wrap: word-wrap;
                 }
             }

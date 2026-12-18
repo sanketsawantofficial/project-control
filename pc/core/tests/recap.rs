@@ -1,6 +1,6 @@
 //! After the stream: the marks as YouTube chapters, and the recap's file.
 
-use deck_core::recap::{chapters, clock, Moment, Recap};
+use deck_core::recap::{chapters, clock, Moment, Recap, KEEP_STREAMS};
 
 fn mark(at: i64, name: &str) -> Moment {
     Moment {
@@ -85,13 +85,14 @@ fn a_recap_survives_its_file() {
 }
 
 #[test]
-fn recaps_are_kept_seven_days_newest_first() {
+fn the_newest_streams_are_kept_however_old() {
     let folder = std::env::temp_dir().join(format!("recaps-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
     let now = 1_800_000_000;
+    // A stream from weeks ago is kept: only the count is limited (owner, 17 Dec)
     for (started, ended) in [
         (now - 3600, now - 60),
-        (now - 8 * 86400, now - 8 * 86400 + 60),
+        (now - 30 * 86400, now - 30 * 86400 + 60),
     ] {
         let mut recap = Recap::new(started);
         recap.ended = Some(ended);
@@ -101,16 +102,26 @@ fn recaps_are_kept_seven_days_newest_first() {
     deck_core::recap::save(&folder, &live).unwrap();
     live.mark(now, "Mark key");
     deck_core::recap::save(&folder, &live).unwrap(); // the same stream, replaced
-    let kept = deck_core::recap::load_all(&folder, now);
+    let kept = deck_core::recap::load_all(&folder);
     assert_eq!(
         kept.iter().map(|r| r.started).collect::<Vec<_>>(),
-        [now - 10, now - 3600]
+        [now - 10, now - 3600, now - 30 * 86400]
     );
     assert_eq!(kept[0].marks.len(), 1);
+
+    // Past the limit, the oldest go
+    for n in 0..KEEP_STREAMS as i64 {
+        let mut recap = Recap::new(now - 7200 - n * 86400);
+        recap.ended = Some(now - 7000 - n * 86400);
+        deck_core::recap::save(&folder, &recap).unwrap();
+    }
+    let kept = deck_core::recap::load_all(&folder);
+    assert_eq!(kept.len(), KEEP_STREAMS);
+    assert_eq!(kept[0].started, now - 10, "the newest stay");
     assert_eq!(
         std::fs::read_dir(&folder).unwrap().count(),
-        2,
-        "the old one is gone"
+        KEEP_STREAMS,
+        "the oldest files are gone"
     );
     let _ = std::fs::remove_dir_all(&folder);
 }
@@ -165,16 +176,19 @@ fn scene_changes_and_marks_make_the_chapters_and_vertical_has_its_own() {
             "20:00 Just chatting"
         ]
     );
+    // The mark was made while the vertical stream was live too: a chapter there as
+    // well, timed from the vertical stream's own start (owner, 17 Dec)
     assert_eq!(
         recap.vertical_chapters().lines,
-        ["00:00 V: Talk", "07:20 V: Game"]
+        ["00:00 V: Talk", "07:20 V: Game", "09:00 Mark 1"]
     );
-    assert_eq!(recap.vertical_chapters().notes.len(), 1);
+    assert!(recap.vertical_chapters().notes.is_empty());
     let read = Recap::from_json(&recap.to_json()).unwrap();
     assert_eq!(read, recap);
-    // A new vertical start begins its list again
+    // A second vertical start in the same show (OBS reconnected) keeps the list
     recap.vertical_scene(3000, 2900, "V: Outro");
-    assert_eq!(recap.vertical.len(), 1);
+    assert_eq!(recap.vertical.len(), 3);
+    assert_eq!(recap.vertical[2].at, 1940, "timed from the first start");
 }
 
 #[test]
@@ -198,4 +212,85 @@ fn every_scene_change_is_listed_even_quick_ones() {
         .any(|line| line.ends_with("BRB")));
     assert_eq!(recap.scene_list(true), "00:00 V: Talk");
     assert_eq!(Recap::new(1000).scene_list(false), "");
+}
+
+/// Vertical first, horizontal a minute later, the vertical one stopping early: each
+/// stream's chapters are timed from its own start and end with it (owner, 17 Dec).
+#[test]
+fn each_stream_has_its_own_start_and_end() {
+    let mut recap = Recap::new(1000);
+    recap.vertical_scene(1000, 1000, "V: Talk");
+    recap.main_live(1060);
+    recap.scene(1060, "Starting soon");
+    recap.mark(1030, "Mark key"); // before the horizontal stream: vertical only
+    recap.scene(1360, "Gameplay");
+    recap.mark(1660, "Mark key");
+    recap.vertical_scene(1700, 1000, "V: Game");
+    recap.vertical_stopped(1800);
+    recap.mark(2000, "Mark key"); // after the vertical one stopped: horizontal only
+    recap.scene(2300, "Ending");
+    recap.ended = Some(3000);
+    recap.main_stopped(3000);
+    assert_eq!(
+        recap.chapters().lines,
+        [
+            "00:00 Starting soon",
+            "05:00 Gameplay",
+            "10:00 Mark 2",
+            "15:40 Mark 3",
+            "20:40 Ending"
+        ]
+    );
+    assert_eq!(
+        recap.vertical_chapters().lines,
+        [
+            "00:00 V: Talk",
+            "00:30 Mark 1",
+            "11:00 Mark 2",
+            "11:40 V: Game"
+        ]
+    );
+    assert_eq!(
+        recap.scene_list(false).lines().next(),
+        Some("00:00 Starting soon")
+    );
+    assert_eq!(recap.kind_words(), "Horizontal and vertical");
+    assert_eq!(recap.vertical_stretches(0).last().unwrap().seconds, 100);
+    assert_eq!(Recap::from_json(&recap.to_json()).unwrap(), recap);
+
+    // Vertical only: no horizontal chapters at all
+    let mut vertical = Recap::new(1000);
+    vertical.vertical_scene(1000, 1000, "V: Talk");
+    assert!(!vertical.had_main());
+    assert!(vertical.chapters().lines.is_empty());
+    assert_eq!(vertical.kind_words(), "Vertical");
+    vertical.vertical_clip(1100);
+    assert_eq!(vertical.clips[0].name, "Vertical clip 1");
+    assert_eq!(vertical.last_seen(), 1100);
+
+    // A file from before the streams were kept apart reads as horizontal, as it was
+    let old = serde_json::json!({"started": 1000, "ended": 2000, "marks": [{"at": 30, "name": "Mark 1", "from": "Mark key"}]});
+    let old = Recap::from_json(&old).unwrap();
+    assert!(old.had_main() && !old.had_vertical());
+    assert_eq!(old.chapters().lines, ["00:00 Intro", "00:30 Mark 1"]);
+}
+
+#[test]
+fn quick_scene_changes_left_out_of_the_chapters_are_counted() {
+    let mut recap = Recap::new(1000);
+    recap.scene(1000, "Starting soon");
+    recap.scene(1180, "Gameplay");
+    recap.scene(1185, "BRB");
+    recap.scene(1300, "Gameplay");
+    recap.ended = Some(4000);
+    assert_eq!(recap.left_out(false), 1);
+    let mut calm = Recap::new(1000);
+    calm.scene(1000, "Starting soon");
+    calm.scene(1180, "Gameplay");
+    calm.ended = Some(4000);
+    assert_eq!(
+        calm.left_out(false),
+        0,
+        "the chapters hold every scene change"
+    );
 }

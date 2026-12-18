@@ -173,6 +173,10 @@ private val HINDI = mapOf(
     "Your PC is connected" to "आपका PC जुड़ा है",
     "Pin" to "पिन करें",
     "Unpin" to "पिन हटाएँ",
+    "Draw" to "ड्रॉ करें",
+    "Draw again" to "फिर से ड्रॉ करें",
+    "Draw a winner" to "विजेता चुनें",
+    "Hold to draw a winner" to "विजेता चुनने के लिए दबाए रखें",
     "Hidden on this phone" to "इस फ़ोन पर छिपाया",
     "Nothing here yet" to "अभी यहाँ कुछ नहीं",
     "Skip" to "छोड़ें",
@@ -443,6 +447,8 @@ private val HINDI = mapOf(
     "Sending" to "भेजने की रफ़्तार",
     "Dropped frames" to "छूटे फ़्रेम",
     "OBS's processor" to "OBS का प्रोसेसर",
+    // The vertical stream's plugin shares no speed or dropped frames (17 Dec)
+    "Not shared" to "साझा नहीं",
     // The watch deck (owner's pick, 16 Dec)
     "Open the app on your phone" to "अपने फ़ोन पर ऐप खोलें",
     "No phone in reach" to "कोई फ़ोन पास नहीं",
