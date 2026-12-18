@@ -3049,7 +3049,7 @@ async fn a_giveaway_from_keys_takes_chat_entries_draws_and_ends() {
 
 #[tokio::test]
 async fn the_wheel_spins_one_at_a_time_and_last_one_left_knocks_out() {
-    let mut r = rig().await;
+    let r = rig().await;
     let mut settings = r.hub.settings();
     settings.chat_twitch = "mychannel".into();
     settings.giveaway_mode = "last".into();
