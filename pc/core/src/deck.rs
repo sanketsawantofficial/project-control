@@ -803,7 +803,6 @@ pub const NOTE_MAX: usize = 200;
 /// Settings › Look › Text size's steps, in percent (plan 6.9).
 pub const TEXT_SIZES: [u16; 4] = [90, 100, 110, 120];
 
-/// Settings' modules that a switch can put away (plan 6.9).
 /// The panels the Deck page can show beside the phone (plan 6.10), in the order drawn.
 /// What happened stays on Home only (owner, 11 December 2026, plan 6.14).
 pub const DECK_PANELS: [&str; 3] = ["mic", "sounds", "check"];
@@ -811,7 +810,18 @@ pub const DECK_PANELS: [&str; 3] = ["mic", "sounds", "check"];
 /// The panel shown at first: the mic.
 pub const DEFAULT_DECK_PANELS: [&str; 1] = ["mic"];
 
-pub const MODULES: [&str; 5] = ["chat", "plan", "alerts", "games", "shortcuts"];
+/// The finer switches that can be turned off and are kept in `hiddenModules` (plan 6.9;
+/// overlay, giveaway and chapters: plan 6.108). Use OBS Studio keeps its own setting.
+pub const MODULES: [&str; 8] = [
+    "chat",
+    "plan",
+    "alerts",
+    "games",
+    "shortcuts",
+    "overlay",
+    "giveaway",
+    "chapters",
+];
 
 pub const USES: [&str; 7] = [
     "work",

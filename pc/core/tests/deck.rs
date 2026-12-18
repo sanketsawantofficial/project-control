@@ -954,11 +954,11 @@ fn text_size_and_put_away_modules_are_kept_and_odd_ones_dropped() {
     assert!(settings.to_json().get("textSize").is_none());
     let mut bigger = settings.clone();
     bigger.text_size = 120;
-    bigger.hidden_modules = vec!["chat".into(), "games".into()];
+    bigger.hidden_modules = vec!["chat".into(), "games".into(), "giveaway".into()];
     let data = bigger.to_json();
     let back = read(&data);
     assert_eq!(back.text_size, 120);
-    assert_eq!(back.hidden_modules, ["chat", "games"]);
+    assert_eq!(back.hidden_modules, ["chat", "games", "giveaway"]);
     let mut odd = data.clone();
     odd["textSize"] = json!(500);
     odd["hiddenModules"] = json!(["chat", "obs", 3]);

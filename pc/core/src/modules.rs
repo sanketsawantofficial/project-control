@@ -129,7 +129,8 @@ pub fn clean_off(ids: &[String]) -> Vec<String> {
 /// the ids in `hidden_modules`. Mic Guard keeps its own switch, under Safety.
 pub fn finer(id: &str) -> &'static [&'static str] {
     match id {
-        "streaming" => &["obs", "chat", "plan"],
+        // Streaming's pages have one each (plan 6.108); Chat on your screen sits inside Chat
+        "streaming" => &["obs", "plan", "chat", "overlay", "giveaway", "chapters"],
         "work" => &["alerts"],
         "gaming" => &["games"],
         "everyday" => &["shortcuts"],
@@ -145,13 +146,23 @@ pub fn module_of_switch(switch: &str) -> &'static str {
         .map_or("core", |module| module.id)
 }
 
-/// Whether a finer switch's things show: its module on, and the switch itself on.
+/// The switch another one sits inside: Chat on your screen needs Chat (plan 6.108).
+pub fn inside(switch: &str) -> Option<&'static str> {
+    match switch {
+        "overlay" => Some("chat"),
+        _ => None,
+    }
+}
+
+/// Whether a finer switch's things show: its module on, the switch it sits inside on, and
+/// the switch itself on.
 pub fn shows(settings: &Settings, switch: &str) -> bool {
     let own = match switch {
         "obs" => settings.use_obs,
         other => !settings.hidden_modules.iter().any(|hidden| hidden == other),
     };
-    own && is_on(settings, module_of_switch(switch))
+    own && inside(switch).is_none_or(|outer| shows(settings, outer))
+        && is_on(settings, module_of_switch(switch))
 }
 
 /// The module an action belongs to, from its id and its pack in the action table: what

@@ -1,6 +1,7 @@
 //! The PC app's pages (plan 6.108): one list that the sidebar, the top bar's page name,
 //! the command palette and help all read, so a page is added, moved or hidden in one
-//! place. A page of a module switched off is hidden everywhere at once; its data stays.
+//! place. `shows` is the one check of whether a page shows: a page of a module or switch
+//! turned off is hidden everywhere at once, and its data stays.
 
 use crate::deck::Settings;
 use crate::modules;
@@ -12,6 +13,8 @@ pub enum Shows {
     Always,
     /// While this module is on (see `modules::MODULES`).
     Module(&'static str),
+    /// While this finer switch and its module are on (see `modules::shows`).
+    Switch(&'static str),
 }
 
 /// One page: its id (kept in the window's `page`), its name and where it sits.
@@ -45,8 +48,9 @@ pub const PAGES: [Page; 8] = [
     page("home", "Home", "home", Shows::Always),
     page("deck", "Deck", "deck", Shows::Always),
     page("sounds", "Sounds", "sound", Shows::Module("sounds")),
-    // Streaming: each stream's chapters, clips and catches (plan 6.23)
-    page("after", "Streaming", "live", Shows::Module("streaming")),
+    // Streaming: each stream's chapters, clips and catches (plan 6.23), under the Chapters
+    // switch (plan 6.108)
+    page("after", "Streaming", "live", Shows::Switch("chapters")),
     page("routines", "Routines", "routines", Shows::Always),
     Page {
         group: "Set up",
@@ -72,6 +76,7 @@ pub fn shows(settings: &Settings, page: &Page) -> bool {
     match page.shows {
         Shows::Always => true,
         Shows::Module(module) => modules::is_on(settings, module),
+        Shows::Switch(switch) => modules::shows(settings, switch),
     }
 }
 

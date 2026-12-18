@@ -90,6 +90,42 @@ fn finer_switches_keep_working_inside_their_module() {
 }
 
 #[test]
+fn streamings_page_switches_sit_inside_it_and_chat_on_your_screen_inside_chat() {
+    for switch in ["plan", "chat", "overlay", "giveaway", "chapters"] {
+        assert_eq!(modules::module_of_switch(switch), "streaming");
+        assert!(shows(&Settings::default(), switch), "{switch} starts on");
+    }
+    let chat_off = Settings {
+        hidden_modules: vec!["chat".into()],
+        ..Settings::default()
+    };
+    assert!(
+        !shows(&chat_off, "overlay"),
+        "Chat off takes its overlay with it"
+    );
+    assert!(shows(&chat_off, "giveaway") && shows(&chat_off, "chapters"));
+    let overlay_off = Settings {
+        hidden_modules: vec!["overlay".into()],
+        ..Settings::default()
+    };
+    assert!(!shows(&overlay_off, "overlay") && shows(&overlay_off, "chat"));
+    let streaming_off = Settings {
+        modules_off: vec!["streaming".into()],
+        ..Settings::default()
+    };
+    for switch in ["plan", "chat", "overlay", "giveaway", "chapters"] {
+        assert!(
+            !shows(&streaming_off, switch),
+            "{switch} goes with Streaming"
+        );
+    }
+    assert!(
+        streaming_off.hidden_modules.is_empty(),
+        "off hides, never rewrites"
+    );
+}
+
+#[test]
 fn every_action_and_pack_belongs_to_a_module() {
     for action in ACTIONS {
         let id = module_of_action(action.id, action.pack);
