@@ -52,6 +52,7 @@ fn it_offers_safety_pages_decks_keys_scenes_and_sounds() {
         "Undo",
         "Go live",
         "Go to Settings",
+        "Go to Streaming",
         "Use deck: Meetings",
         "Clip",
         "Mute",
@@ -196,6 +197,7 @@ fn a_module_switched_off_leaves_the_results_and_marks_its_keys() {
         "Show scene: BRB",
         "Play sound: Airhorn",
         "Go to Sounds",
+        "Go to Streaming",
     ] {
         assert!(!said.contains(&gone), "{gone} should be hidden");
     }

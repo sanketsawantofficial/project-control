@@ -69,6 +69,15 @@ export function table() {
       lines.push(`| ${file.replace(".slint", "")} | ${cell(words)} | ${why.join(", ")} |`);
     }
   }
+  // The pages' names and headings, kept in one list for the whole app (plan 6.108)
+  const pages = readFileSync(join(ROOT, "pc", "core", "src", "pages.rs"), "utf8");
+  const pageWords = [...pages.matchAll(/\bpage\("[^"]+", "([^"]+)"|\bgroup: "([^"]+)"/g)].map((m) => m[1] ?? m[2]);
+  for (const words of new Set(pageWords)) {
+    const why = flags(words);
+    if (why.length) flagged++;
+    pcCount++;
+    lines.push(`| pages | ${cell(words)} | ${why.join(", ")} |`);
+  }
   const phone = phoneWords(readFileSync(join(ROOT, "phone", "shared", "src", "commonMain", "kotlin", "dev", "projectcontrol", "deck", "ui", "Words.kt"), "utf8"));
   lines.push("", "## The phone, in English and Hindi", "", "| English | Hindi | Flag |", "| --- | --- | --- |");
   for (const [english, hindi] of phone) {

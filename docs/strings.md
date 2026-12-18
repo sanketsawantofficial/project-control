@@ -98,15 +98,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | Anyone on your Wi-Fi could be asking. Choose Yes only if your phone shows this number. |  |
 | app | The number:  |  |
 | app | Main |  |
-| app | Home |  |
-| app | Deck |  |
-| app | Sounds |  |
-| app | Streaming |  |
-| app | Routines |  |
-| app | Set up |  |
-| app | Phones |  |
-| app | Settings |  |
-| app | About |  |
 | app | Version  |  |
 | app | How to |  |
 | app | Words on this page |  |
@@ -722,6 +713,15 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Play it for less time |  |
 | sounds | Longer |  |
 | sounds | Play it for more time |  |
+| pages | Home |  |
+| pages | Deck |  |
+| pages | Sounds |  |
+| pages | Streaming |  |
+| pages | Routines |  |
+| pages | Set up |  |
+| pages | Phones |  |
+| pages | Settings |  |
+| pages | About |  |
 
 ## The phone, in English and Hindi
 

@@ -130,6 +130,7 @@ fn a_person_walks_through_the_window() {
     // The sidebar takes you to each page
     for (words, page) in [
         ("Sounds", "sounds"),
+        ("Streaming", "after"),
         ("Routines", "routines"),
         ("Settings", "settings"),
         ("About", "about"),

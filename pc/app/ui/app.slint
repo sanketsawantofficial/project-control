@@ -151,6 +151,15 @@ export struct Side {
     phones-online: int,
 }
 
+// One page in the sidebar, from the page list (pc/core/src/pages.rs, plan 6.108)
+export struct NavRow {
+    id: string,
+    label: string,
+    icon: string,
+    // A small heading over it ("Set up"), or ""
+    group: string,
+}
+
 // A small heading over a group of the sidebar's pages
 component NavGroup inherits Rectangle {
     in property <string> text;
@@ -1166,6 +1175,13 @@ export component AppWindow inherits Window {
     in property <string> publisher;
     in property <string> website;
     in-out property <string> page: "home";
+    // The sidebar's pages that show now, from the page list (plan 6.108): the top part,
+    // then the end beside the profile
+    in property <[NavRow]> nav-main;
+    in property <[NavRow]> nav-end;
+    // A page's name from its id, and the page a palette pick goes to ("" if none)
+    pure callback page-name(string) -> string;
+    pure callback page-of(string) -> string;
     in property <Side> side: {
         chip: "Off air",
         tone: "neutral",
@@ -1260,7 +1276,26 @@ export component AppWindow inherits Window {
     out property <length> bar-search-x: root.bar-fold-x + Bar.fold + 8px;
     // Room is kept for the page's name between search and the chip
     out property <length> bar-search-w: max(0px, min(Bar.search-max, root.bar-chip-x - root.bar-search-x - 180px));
-    property <string> page-title: root.page == "home" ? "Home" : root.page == "deck" ? "Deck" : root.page == "sounds" ? "Sounds" : root.page == "routines" ? "Routines" : root.page == "after" ? "Streaming" : root.page == "phones" ? "Phones" : root.page == "settings" ? "Settings" : root.page == "about" ? "About" : "";
+    property <string> page-title: root.page-name(root.page);
+    // The sidebar's icon for a page's icon name
+    pure function nav-icon(name: string) -> string {
+        if (name == "home") { return Icons.home; }
+        if (name == "deck") { return Icons.deck; }
+        if (name == "sound") { return Icons.sound; }
+        if (name == "live") { return Icons.live; }
+        if (name == "routines") { return Icons.routines; }
+        if (name == "phone") { return Icons.phone; }
+        if (name == "settings") { return Icons.settings; }
+        if (name == "info") { return Icons.info; }
+        return "";
+    }
+    // Opens a page; Streaming opens on the newest stream
+    function open-page(id: string) {
+        if (id == "after") {
+            root.after-chosen = 0;
+        }
+        root.page = id;
+    }
 
     callback panic();
     callback undo();
@@ -1682,59 +1717,22 @@ export component AppWindow inherits Window {
                 spacing: Theme.space-3;
                 VerticalLayout {
                     spacing: Theme.space-1;
-                    NavItem {
-                        label: "Home";
-                        icon: Icons.home;
-                        // Something in the check to see to before going live
-                        alert: root.side.obs-ok && root.home.check-done < root.home.check-total;
-                        narrow: root.narrow;
-                        selected: root.page == "home";
-                        clicked => { root.page = "home"; }
-                    }
-                    NavItem {
-                        label: "Deck";
-                        icon: Icons.deck;
-                        narrow: root.narrow;
-                        selected: root.page == "deck";
-                        clicked => { root.page = "deck"; }
-                    }
-                    // Hidden while the Sounds module is off (plan 6.35)
-                    if root.settings.show-sounds: NavItem {
-                        label: "Sounds";
-                        icon: Icons.sound;
-                        narrow: root.narrow;
-                        selected: root.page == "sounds";
-                        clicked => { root.page = "sounds"; }
-                    }
-                    // Streaming (plan 6.23): each stream's chapters, clips and catches, while
-                    // the Streaming module is on
-                    if root.settings.show-streaming: NavItem {
-                        label: "Streaming";
-                        icon: Icons.live;
-                        narrow: root.narrow;
-                        selected: root.page == "after";
-                        clicked => {
-                            root.after-chosen = 0;
-                            root.page = "after";
+                    // Pages of a module switched off are left out (plan 6.35)
+                    for row in root.nav-main: VerticalLayout {
+                        spacing: Theme.space-1;
+                        if row.group != "" && !root.narrow: NavGroup { text: row.group; }
+                        if row.group != "" && root.narrow: Rectangle { height: 10px; }
+                        NavItem {
+                            label: row.label;
+                            icon: root.nav-icon(row.icon);
+                            // Home: something in the check to see to before going live
+                            alert: row.id == "home" && root.side.obs-ok && root.home.check-done < root.home.check-total;
+                            badge: row.id == "phones" && root.side.phones-online > 0 ? root.side.phones-online : "";
+                            badge-ok: true;
+                            narrow: root.narrow;
+                            selected: root.page == row.id;
+                            clicked => { root.open-page(row.id); }
                         }
-                    }
-                    NavItem {
-                        label: "Routines";
-                        icon: "M4 6L15 6 M4 12L11 12 M4 18L15 18 M17 9L18.59 10.59Q20 12 18.59 13.41L17 15 M15 12L20 12";
-                        narrow: root.narrow;
-                        selected: root.page == "routines";
-                        clicked => { root.page = "routines"; }
-                    }
-                    if !root.narrow: NavGroup { text: "Set up"; }
-                    if root.narrow: Rectangle { height: 10px; }
-                    NavItem {
-                        label: "Phones";
-                        icon: Icons.phone;
-                        badge: root.side.phones-online > 0 ? root.side.phones-online : "";
-                        badge-ok: true;
-                        narrow: root.narrow;
-                        selected: root.page == "phones";
-                        clicked => { root.page = "phones"; }
                     }
                 }
                 Rectangle { }
@@ -1742,19 +1740,12 @@ export component AppWindow inherits Window {
                 // version; the fold button is in the top bar (plan 6.6)
                 VerticalLayout {
                     spacing: Theme.space-1;
-                    NavItem {
-                        label: "Settings";
-                        icon: Icons.settings;
+                    for row in root.nav-end: NavItem {
+                        label: row.label;
+                        icon: root.nav-icon(row.icon);
                         narrow: root.narrow;
-                        selected: root.page == "settings";
-                        clicked => { root.page = "settings"; }
-                    }
-                    NavItem {
-                        label: "About";
-                        icon: Icons.info;
-                        narrow: root.narrow;
-                        selected: root.page == "about";
-                        clicked => { root.page = "about"; }
+                        selected: root.page == row.id;
+                        clicked => { root.open-page(row.id); }
                     }
                     // You (plan 6.26): your picture and name, opening Profile. Folded, a
                     // square the size of the other folded items (plan 6.41)
@@ -2408,20 +2399,8 @@ export component AppWindow inherits Window {
                 } else {
                     root.start-live();
                 }
-            } else if (id == "page:home") {
-                root.page = "home";
-            } else if (id == "page:deck") {
-                root.page = "deck";
-            } else if (id == "page:phones") {
-                root.page = "phones";
-            } else if (id == "page:sounds") {
-                root.page = "sounds";
-            } else if (id == "page:settings") {
-                root.page = "settings";
-            } else if (id == "page:routines") {
-                root.page = "routines";
-            } else if (id == "page:about") {
-                root.page = "about";
+            } else if (root.page-of(id) != "") {
+                root.open-page(root.page-of(id));
             }
             // Every pick goes on: the rest run there, and Recent remembers them all
             root.palette-run(id);

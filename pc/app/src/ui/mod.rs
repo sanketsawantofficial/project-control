@@ -490,6 +490,7 @@ pub fn show(window: &AppWindow, view: &View) {
     if !view.settings.welcomed {
         show_first_run(window, view);
     }
+    show_nav(window, view);
     window.set_settings(settings_model(view));
     window.set_countdown(view.settings.countdown as i32);
     window.global::<Theme>().set_light(words::effects_light(
@@ -525,6 +526,25 @@ pub fn show(window: &AppWindow, view: &View) {
             window.set_toast_serial(toast.serial as i32);
         }
     }
+}
+
+/// The sidebar's pages that show now, from the page list (plan 6.108).
+fn show_nav(window: &AppWindow, view: &View) {
+    let (end, main): (Vec<_>, Vec<_>) = deck_core::pages::visible(&view.settings)
+        .into_iter()
+        .map(|page| {
+            let row = NavRow {
+                id: page.id.into(),
+                label: page.name.into(),
+                icon: page.icon.into(),
+                group: page.group.into(),
+            };
+            (page.end, row)
+        })
+        .partition(|(end, _)| *end);
+    let strip = |list: Vec<(bool, NavRow)>| list.into_iter().map(|(_, row)| row).collect();
+    window.set_nav_main(rows(window.get_nav_main(), strip(main)));
+    window.set_nav_end(rows(window.get_nav_end(), strip(end)));
 }
 
 /// The Phones page: each phone, pairing and the phone asking to join.
@@ -656,6 +676,18 @@ pub fn tick(window: &AppWindow, view: &View) {
 
 /// The window's buttons, each sent to the engine.
 pub fn connect(window: &AppWindow, engine: &Engine) {
+    window.on_page_name(|id| {
+        deck_core::pages::find(&id)
+            .map_or("", |page| page.name)
+            .into()
+    });
+    // A palette pick goes only to a page that shows now
+    window.on_page_of(|id| {
+        LATEST
+            .with(|latest| deck_core::pages::picked(&latest.borrow().settings, &id))
+            .map_or("", |page| page.id)
+            .into()
+    });
     let doing = engine.clone();
     window.on_panic(move || doing.panic());
     let doing = engine.clone();
