@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Written by scripts/logo.mjs: the KreZ mark (plan 4.16), in the 66dp safe zone -->
+<!-- Written by scripts/logo.mjs: the KreZ key mark (plan 4.35), in the 66dp safe zone -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.11752" android:scaleY="0.11752" android:translateX="9.635" android:translateY="20.565">
-        <path android:fillColor="#FFFFFFFF" android:pathData="M389 355H640L594 407Q586 416 572 416H408Q398 416 391 409L369 386Q366 382 370 378Z"/>
-        <path android:fillColor="#FFFFFFFF" android:pathData="M192 153H256L219 272L342 153H424L287 290L232 338L207 313L175 416H111Z M511 221H602L464 356H389Z"/>
-        <path android:fillColor="#FFFFFFFF" android:pathData="M437 153H622Q644 153 634 175L602 217H373Z"/>
-        <path android:fillColor="#FFFFFFFF" android:pathData="M290 294L396 416H301L235 341Z"/>
+    <group android:scaleX="0.13078" android:scaleY="0.13078" android:translateX="20.520" android:translateY="20.520">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M448 261.51V140.44A76.44 76.44 0 0 0 371.56 64H140.44A76.44 76.44 0 0 0 64 140.44V371.56A76.44 76.44 0 0 0 140.44 448H151A15 15 0 0 0 151 418H140.44A46.44 46.44 0 0 1 94 371.56V140.44A46.44 46.44 0 0 1 140.44 94H371.56A46.44 46.44 0 0 1 418 140.44V261.51A15 15 0 0 0 448 261.51Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M354 140A18 18 0 1 0 390 140A18 18 0 1 0 354 140Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M335.96 417.68H444.27L424.42 440.12Q420.97 444 414.93 444H344.16Q339.85 444 336.83 440.98L327.33 431.05Q326.04 429.33 327.76 427.6Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M250.95 330.51H278.57L262.6 381.86L315.68 330.51H351.07L291.95 389.63L268.21 410.34L257.43 399.55L243.62 444H216ZM388.61 359.85H427.88L368.33 418.11H335.96Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M356.68 330.51H436.51Q446 330.51 441.68 340L427.88 358.13H329.06Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M293.24 391.35L338.98 444H297.99L269.51 411.64Z"/>
     </group>
 </vector>

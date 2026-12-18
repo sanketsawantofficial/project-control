@@ -9,6 +9,13 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### Improved
+
+- A new logo: a deck key with an orange status light and the KZ in its corner, on the apps, the website and every icon, including the website's install icon.
+- The logo has a bolder small version, so the key still shows in the taskbar, the tray and a browser tab.
+
 ## 1.0.0-beta.6 · 18 December 2026
 
 ### New
