@@ -1198,6 +1198,11 @@ export component AppWindow inherits Window {
     // and the group a page sits under
     pure callback landing(string) -> string;
     pure callback parent-of(string) -> string;
+    // A page's name while it is switched off ("Chat"), or "" (plan 6.108)
+    pure callback off-name(string) -> string;
+    // A link to a page that is off: where it went instead says so, with Turn on
+    property <string> off-note;
+    property <bool> off-shown;
     // A group opened or closed, kept after a restart
     callback set-group-open(string, bool);
     // The page now open, so a group opens on the page you used last
@@ -1312,9 +1317,20 @@ export component AppWindow inherits Window {
         if (name == "chat") { return Icons.chat; }
         return "";
     }
+    // "Chat is off" with Turn on, for a while: a link went elsewhere, or the page open was
+    // switched off (plan 6.108). An empty name says nothing
+    public function say-off(name: string) {
+        if (name != "") {
+            root.off-note = name + " is off";
+            root.off-shown = true;
+            off-timer.running = false;
+            off-timer.running = true;
+        }
+    }
     // Opens a page, or the page a group opens; Chapters opens on the newest stream
     function open-page(id: string) {
         let to = root.landing(id);
+        root.say-off(root.off-name(id));
         if (to == "after") {
             root.after-chosen = 0;
         }
@@ -1671,6 +1687,14 @@ export component AppWindow inherits Window {
         root.toast-shown = root.toast-text != "";
         toast-timer.running = false;
         toast-timer.running = root.toast-shown;
+    }
+    off-timer := Timer {
+        interval: 8s;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.off-shown = false;
+        }
     }
     toast-timer := Timer {
         interval: root.toast-ok ? 4s : 6s;
@@ -2056,10 +2080,8 @@ export component AppWindow inherits Window {
                 go(page) => {
                     if page == "panic" {
                         root.panel = "panic";
-                    } else if page == "after" {
-                        root.open-page("after");
                     } else {
-                        root.page = page;
+                        root.open-page(page);
                     }
                 }
                 key-clicked(index) => { root.key-clicked(index); }
@@ -2379,6 +2401,20 @@ export component AppWindow inherits Window {
         y: root.height - self.height - 24px;
         text: root.toast-text;
         ok: root.toast-ok;
+    }
+
+    // "Chat is off" with Turn on, which opens Settings › Modules (plan 6.108)
+    if root.off-shown: Toast {
+        x: (root.width - self.width) / 2 + (root.narrow ? 38px : 116px);
+        y: root.height - self.height - 24px - (root.toast-shown ? 52px : 0px);
+        text: root.off-note;
+        ok: false;
+        action: "Turn on";
+        acted => {
+            root.off-shown = false;
+            root.settings-category = 0;
+            root.page = "settings";
+        }
     }
 
     if root.first-run && root.asking-code == "": FirstRun {

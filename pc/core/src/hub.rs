@@ -1159,10 +1159,13 @@ impl Hub {
                     if let Some(open) = state.recap.take() {
                         sent.push(close(open, away));
                     }
-                    let mut recap = Recap::new(since);
-                    follow_streams(&mut recap, now, own_since, &scene, vertical.as_ref());
-                    sent.push(recap.clone());
-                    state.recap = Some(recap);
+                    // With Chapters off, a new show keeps no record; old ones stay (plan 6.108)
+                    if crate::modules::shows(&state.settings, "chapters") {
+                        let mut recap = Recap::new(since);
+                        follow_streams(&mut recap, now, own_since, &scene, vertical.as_ref());
+                        sent.push(recap.clone());
+                        state.recap = Some(recap);
+                    }
                 }
                 (None, Some(_)) => {
                     // OBS was away and came back not live: the show ended by then
@@ -1301,6 +1304,7 @@ impl Hub {
                 .run
                 .as_ref()
                 .is_some_and(|run| run.index >= settings.plan.len())
+                || !crate::modules::shows(&settings, "plan")
             {
                 state.show.run = None;
             }
@@ -1712,8 +1716,8 @@ impl Hub {
         if !can_try_unsaved(key) {
             return Outcome::failed("Save first to try this key");
         }
-        if let Some(module) = crate::modules::key_module_off(key, &self.settings()) {
-            return Outcome::failed(format!("Module off: turn on {} in Settings", module.name));
+        if let Some(off) = crate::modules::key_off(key, &self.settings()) {
+            return Outcome::failed(format!("{off} is off: turn it on in Settings › Modules"));
         }
         let steps = key.steps().to_vec();
         let outcome = match steps.as_slice() {
@@ -1743,11 +1747,11 @@ impl Hub {
             if key.is_folder() {
                 return Outcome::failed("That's a folder: it opens on the phone.");
             }
-            // A module switched off (plan 6.35): the key stays, and does nothing until it's on
-            if let Some(module) = crate::modules::key_module_off(key, &state.settings) {
+            // A module or page switched off (plans 6.35, 6.108): the key stays, and does
+            // nothing until it's on
+            if let Some(off) = crate::modules::key_off(key, &state.settings) {
                 return Outcome::failed(format!(
-                    "Module off: turn on {} in Settings on your PC.",
-                    module.name
+                    "{off} is off: turn it on in Settings › Modules on your PC."
                 ));
             }
             let turn = state.turn.get(&key.id).copied().unwrap_or(0);
@@ -1939,7 +1943,7 @@ impl Hub {
         if outcome.ok {
             outcome
         } else {
-            Outcome::done("Moment marked for After the stream")
+            Outcome::done("Moment marked for Chapters")
         }
     }
 
@@ -2136,9 +2140,12 @@ impl Hub {
     /// The plan's next part (or its first, when it isn't running), with its scene on
     /// air. After the last part the plan stops.
     pub async fn plan_next(&self) -> Outcome {
+        if !crate::modules::shows(&self.settings(), "plan") {
+            return Outcome::failed("Show plan is off: turn it on in Settings › Modules");
+        }
         let plan = self.settings().plan;
         if plan.is_empty() {
-            return Outcome::failed("Make a show plan first: Settings, Show plan");
+            return Outcome::failed("Make a show plan first: Streaming › Show plan");
         }
         let next = self
             .state()
@@ -2862,7 +2869,7 @@ fn deck_message(state: &State) -> Value {
         // Channel names only: the phone reads public chat itself, never through the PC
         "chat": {"twitch": settings.chat_twitch, "youtube": settings.chat_youtube, "kick": settings.chat_kick},
         // The PC shows chat on top of games (plan 7.4): the phone passes its new lines on
-        "chatOnPc": settings.chat_overlay != "off" && crate::modules::shows_tab(settings, "chat"),
+        "chatOnPc": settings.chat_overlay != "off" && crate::modules::shows(settings, "overlay"),
         // Any key for the vertical canvas: then the phone shows the vertical stream too
         "vertical": vertical,
         // Settings › Look on phones too: the accent and link, after the contrast guard
@@ -2894,10 +2901,10 @@ fn mark_modules_off(page: &mut Value, profile: &crate::deck::Profile, settings: 
             }
         }
         let id = info["id"].as_str().unwrap_or_default().to_string();
-        if let Some(module) =
-            find_key(profile, &id).and_then(|key| crate::modules::key_module_off(key, settings))
+        if let Some(off) =
+            find_key(profile, &id).and_then(|key| crate::modules::key_off(key, settings))
         {
-            info["moduleOff"] = json!(module.name);
+            info["moduleOff"] = json!(off);
         }
     }
 }

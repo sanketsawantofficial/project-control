@@ -102,6 +102,11 @@ pub const MODULES: [Module; 8] = [
     },
 ];
 
+/// The module with this name ("Streaming").
+pub fn module_named(name: &str) -> Option<&'static Module> {
+    MODULES.iter().find(|module| module.name == name)
+}
+
 /// The module with this id.
 pub fn module(id: &str) -> Option<&'static Module> {
     MODULES.iter().find(|module| module.id == id)
@@ -224,6 +229,60 @@ pub fn key_module_off(key: &crate::deck::Key, settings: &Settings) -> Option<&'s
         let id = module_of_action(&action.id, pack);
         (!is_on(settings, id)).then(|| module(id)).flatten()
     })
+}
+
+/// The page switch an action needs (plan 6.108): the chat overlay key needs Chat on your
+/// screen, Next part needs Show plan. Other actions need only their module.
+pub fn switch_of_action(id: &str) -> Option<&'static str> {
+    match id {
+        "float.chat" => Some("overlay"),
+        "plan.next" => Some("plan"),
+        _ => None,
+    }
+}
+
+/// A finer switch's name, as Settings › Modules says it.
+pub fn switch_name(switch: &str) -> &'static str {
+    match switch {
+        "obs" => "OBS Studio",
+        "plan" => "Show plan",
+        "chat" => "Chat",
+        "overlay" => "Chat on your screen",
+        "giveaway" => "Giveaway",
+        "chapters" => "Chapters",
+        "alerts" => "Alerts",
+        "games" => "Over games",
+        "shortcuts" => "Shortcuts",
+        _ => "",
+    }
+}
+
+/// What a key needs that is off, by name (plans 6.35 and 6.108): its module, else the page
+/// switch one of its steps needs ("Show plan"). None while everything it needs is on.
+pub fn key_off(key: &crate::deck::Key, settings: &Settings) -> Option<&'static str> {
+    if let Some(module) = key_module_off(key, settings) {
+        return Some(module.name);
+    }
+    key.steps()
+        .iter()
+        .filter_map(|action| switch_of_action(&action.id))
+        .find(|switch| !shows(settings, switch))
+        .map(switch_name)
+}
+
+/// Turns a finer switch on with everything it needs (plan 6.108): the switch it sits inside
+/// and its module. Chat on your screen turns on Chat and Streaming too. Nothing else changes.
+pub fn turn_on(settings: &mut Settings, switch: &str) {
+    if switch == "obs" {
+        settings.use_obs = true;
+    } else {
+        settings.hidden_modules.retain(|hidden| hidden != switch);
+    }
+    if let Some(outer) = inside(switch) {
+        turn_on(settings, outer);
+    }
+    let module = module_of_switch(switch);
+    settings.modules_off.retain(|off| off != module);
 }
 
 /// Switches on every module a deck's keys need (first run's starting deck): a deck picked

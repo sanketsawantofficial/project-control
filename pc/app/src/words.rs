@@ -1078,8 +1078,12 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
             let first = key.steps().first().map(|action| action.id.as_str());
             // A module switched off (plan 6.35): the key stays, and says so
             let off = module_off(key, &view.settings);
-            if off.is_some() {
-                state = "Module off".to_string();
+            if let Some(off) = off {
+                state = if deck_core::modules::module_named(off).is_some() {
+                    "Module off".to_string()
+                } else {
+                    format!("{off} is off")
+                };
                 tone = "neutral";
             }
             // A scene key, horizontal or vertical: its name alone, no icon, unless you gave it one
@@ -1123,7 +1127,7 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
 /// The switched-off module a key needs (plan 6.35), by name: the first of its steps' (and
 /// a folder's none). Core and Safety are never off.
 pub fn module_off(key: &Key, settings: &deck_core::deck::Settings) -> Option<&'static str> {
-    deck_core::modules::key_module_off(key, settings).map(|module| module.name)
+    deck_core::modules::key_off(key, settings)
 }
 
 /// One field of an action in the editor: what it asks for and how.

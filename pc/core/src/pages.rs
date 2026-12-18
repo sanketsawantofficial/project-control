@@ -144,9 +144,8 @@ pub fn title(id: &str) -> String {
 
 /// The screen that opens for this page id. A page that shows opens itself. A group opens
 /// `last` when that is one of its pages and shows, else its start page, else its first page
-/// that shows. A page
-/// that doesn't show, or a group with nothing showing, opens the first page of its group
-/// that shows, or Home.
+/// that shows. A page that doesn't show opens the next page of its group that shows, going
+/// round; with none, or a group with nothing showing, Home.
 pub fn landing(settings: &Settings, id: &str, last: &str) -> &'static str {
     let Some(page) = find(id) else { return "home" };
     let group = if is_group(page) {
@@ -154,7 +153,19 @@ pub fn landing(settings: &Settings, id: &str, last: &str) -> &'static str {
     } else if shows(settings, page) {
         return page.id;
     } else {
-        page.parent
+        // Off: the next page of its group that shows, going round, else Home (plan 6.108)
+        let pages: Vec<&Page> = under(page.parent).collect();
+        let at = pages
+            .iter()
+            .position(|inner| inner.id == page.id)
+            .unwrap_or(0);
+        return pages
+            .iter()
+            .cycle()
+            .skip(at + 1)
+            .take(pages.len())
+            .find(|inner| shows(settings, inner))
+            .map_or("home", |inner| inner.id);
     };
     let open: Vec<&Page> = under(group)
         .filter(|inner| shows(settings, inner))
@@ -172,4 +183,18 @@ pub fn landing(settings: &Settings, id: &str, last: &str) -> &'static str {
 pub fn picked(settings: &Settings, id: &str) -> Option<&'static Page> {
     let page = find(id.strip_prefix("page:")?)?;
     shows(settings, page).then_some(page)
+}
+
+/// The page a finer switch shows ("chat" shows Chat), for the Open beside it in Settings ›
+/// Modules (plan 6.108). Chat on your screen and OBS Studio have no page of their own.
+pub fn of_switch(switch: &str) -> Option<&'static Page> {
+    PAGES
+        .iter()
+        .find(|page| matches!(page.shows, Shows::Switch(own) if own == switch))
+}
+
+/// Whether a link to this page lands somewhere else because it is off (plan 6.108): a page
+/// that doesn't show now. A group isn't a place of its own, so it is never off here.
+pub fn is_off(settings: &Settings, id: &str) -> bool {
+    find(id).is_some_and(|page| !is_group(page) && !shows(settings, page))
 }

@@ -622,6 +622,9 @@ export component Ring {
 export component Toast inherits Rectangle {
     in property <string> text;
     in property <bool> ok: true;
+    // A button after the words, such as Turn on, or none
+    in property <string> action;
+    callback acted();
     height: 44px;
     width: min(layout.preferred-width, 560px);
     border-radius: Theme.radius-m;
@@ -649,6 +652,12 @@ export component Toast inherits Rectangle {
             text: root.text;
             vertical-alignment: center;
             overflow: elide;
+        }
+        if root.action != "": Button {
+            y: (parent.height - self.height) / 2;
+            compact: true;
+            text: root.action;
+            clicked => { root.acted(); }
         }
     }
 }

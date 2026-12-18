@@ -111,8 +111,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Browse… |  |
 | deck-editor | Type the name |  |
 | deck-editor | Auto |  |
-| deck-editor | Module off |  |
-| deck-editor | Turn on  |  |
+| deck-editor | Turn it on to use this key. Nothing was deleted. |  |
 | deck-editor | Turn on |  |
 | deck-editor | Name on the key |  |
 | deck-editor | When it's |  |
@@ -383,6 +382,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Nothing ran yet. Each run shows here: what started it and how it went. |  |
 | routines | Kept until the app quits. |  |
 | settings | Always on |  |
+| settings | Open |  |
+| settings | Open  |  |
 | settings | Your own colour |  |
 | settings | How to pick |  |
 | settings | Colour, column  |  |
@@ -432,7 +433,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Chat |  |
 | settings | Chat is now in Streaming › Chat |  |
 | settings | Your Twitch, YouTube and Kick channels, and chat on your screen |  |
-| settings | Open |  |
 | settings | Open Streaming › Chat |  |
 | settings | OBS Studio |  |
 | settings | Use OBS |  |

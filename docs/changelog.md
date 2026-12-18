@@ -17,6 +17,9 @@ How to write an entry:
 - A red dot shows on Streaming while you're live, and with the sidebar folded it opens a small menu of its pages.
 - Show plan and Chat have their own pages under Streaming. Chat on your screen sits on the Chat page too. Settings keeps a line with Open where each one was.
 - The Chat page says what chat needs next, such as opening the app on your phone, with Add a phone when none is paired.
+- Settings › Modules has a switch for each Streaming page, with Open beside it. Chat on your screen sits inside Chat.
+- A page switched off says so where a link to it lands, with Turn on. Its keys say it's off, and nothing is deleted.
+- Show plan off stops the part timer, Chat on your screen off closes it, and Chapters off keeps no record of new streams.
 - A vertical stream gets its own chapters and its own bar on Home's Last stream card, alone or beside your normal stream. Its clips count too.
 - With only the vertical stream live, the phone shows its time on air, and says the plugin doesn't share speed or dropped frames.
 - The chapters page shows one list per stream. Copy every scene change shows only when quick scene changes were left out.
@@ -25,6 +28,7 @@ How to write an entry:
 ### Fixed
 
 - Ctrl+K offers Go to Streaming, like the other pages.
+- A mark from a key now says it went to Chapters, the page's new name.
 - Past streams are no longer deleted after a week: the newest 100 are kept, however old.
 - A stream's chapters and marks are no longer lost when OBS reconnects mid-stream, or when the PC app is closed and opened again while live.
 - In Edit deck with the actions open, the page name, Find a key, Undo, Close and Save deck all stay in sight beside the panel.

@@ -1582,7 +1582,7 @@ async fn a_stream_keeps_its_marks_clips_and_catches_for_after_the_stream() {
     let (ack, sent) = r.press("Mark").await;
     assert_eq!(
         (ack["ok"].clone(), ack["toast"].clone()),
-        (json!(true), json!("Moment marked for After the stream"))
+        (json!(true), json!("Moment marked for Chapters"))
     );
     let recap = recaps(&sent).pop().unwrap();
     assert_eq!(recap.marks[0].name, "Mark 1");
@@ -2297,9 +2297,55 @@ async fn a_module_switched_off_marks_its_keys_hides_its_tabs_and_refuses_the_tap
     let (ack, _) = r.press("Gameplay").await;
     assert_eq!(
         ack["toast"],
-        "Module off: turn on Streaming in Settings on your PC."
+        "Streaming is off: turn it on in Settings › Modules on your PC."
     );
     assert_eq!(r.fake.world().current_scene, "Starting soon");
+}
+
+#[tokio::test]
+async fn a_page_switched_off_stops_what_it_runs_and_its_keys_say_so() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.plan = deck_core::plan::read(Some(
+        &json!([{"name": "Intro", "minutes": 5}, {"name": "Main", "minutes": 60}]),
+    ));
+    settings.chat_overlay = "always".into();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Next part", Action::new("plan.next", &[])));
+    r.hub.change_settings(settings.clone());
+    assert_eq!(r.hub.deck_message()["chatOnPc"], true);
+    assert_eq!(r.hub.plan_next().await.text, "Now: Intro");
+    assert!(r.hub.state_message().get("planRun").is_some());
+
+    settings.hidden_modules = vec!["plan".into(), "overlay".into()];
+    r.hub.change_settings(settings.clone());
+    assert!(
+        r.hub.state_message().get("planRun").is_none(),
+        "the part timer stops"
+    );
+    let deck = r.hub.deck_message();
+    assert_eq!(deck["chatOnPc"], false, "the overlay closes");
+    let keys = deck["pages"][0]["keys"].as_array().unwrap();
+    let next = keys.iter().find(|k| k["label"] == "Next part").unwrap();
+    assert_eq!(next["moduleOff"], "Show plan");
+    let (ack, _) = r.press("Next part").await;
+    assert_eq!(
+        ack["toast"],
+        "Show plan is off: turn it on in Settings › Modules on your PC."
+    );
+    assert_eq!(
+        r.hub.plan_next().await.text,
+        "Show plan is off: turn it on in Settings › Modules"
+    );
+
+    // Chapters off: a new stream keeps no record, and nothing kept is touched
+    settings.hidden_modules = vec!["chapters".into()];
+    r.hub.change_settings(settings);
+    r.drain();
+    r.obs.call("StartStream", Value::Null).await.unwrap();
+    r.settle().await;
+    assert!(recaps(&r.drain()).is_empty(), "no record for this stream");
 }
 
 #[tokio::test]

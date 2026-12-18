@@ -574,7 +574,7 @@ pub static ACTIONS: &[ActionType] = &[
         laptop_only: false,
         panic: true,
         needs_obs: true,
-        hint: "Marks the moment for After the stream while you're live. While OBS records as Hybrid MP4 (OBS 30.2 or newer), it also adds a chapter to the recording.",
+        hint: "Marks the moment for Streaming › Chapters while you're live. While OBS records as Hybrid MP4 (OBS 30.2 or newer), it also adds a chapter to the recording.",
         keys: "",
         focus: &[],
         app: "",

@@ -171,3 +171,40 @@ fn first_run_picks_turn_the_other_modules_off_and_nothing_picked_keeps_all_on() 
     }
     assert!(settings.uses.is_empty() && settings.modules_off.is_empty());
 }
+
+#[test]
+fn a_key_says_which_page_switch_it_needs_and_turn_on_brings_what_it_sits_inside() {
+    use deck_core::deck::{Action, Key};
+    let next = Key::new("Next", Action::new("plan.next", &[]));
+    let chat = Key::new("Chat on screen", Action::new("float.chat", &[]));
+    let scene = Key::new("Gameplay", Action::new("scene", &[("name", "Gameplay")]));
+    let all_on = Settings::default();
+    for key in [&next, &chat, &scene] {
+        assert_eq!(modules::key_off(key, &all_on), None);
+    }
+    let mut settings = Settings {
+        hidden_modules: vec!["plan".into(), "chat".into()],
+        ..Settings::default()
+    };
+    assert_eq!(modules::key_off(&next, &settings), Some("Show plan"));
+    assert_eq!(
+        modules::key_off(&chat, &settings),
+        Some("Chat on your screen"),
+        "Chat off takes the overlay key with it"
+    );
+    assert_eq!(modules::key_off(&scene, &settings), None);
+    settings.modules_off = vec!["streaming".into()];
+    assert_eq!(
+        modules::key_off(&next, &settings),
+        Some("Streaming"),
+        "the module comes first"
+    );
+    modules::turn_on(&mut settings, "overlay");
+    assert!(shows(&settings, "overlay") && shows(&settings, "chat"));
+    assert!(is_on(&settings, "streaming"));
+    assert_eq!(
+        settings.hidden_modules,
+        vec!["plan".to_string()],
+        "the Show plan stays as it was"
+    );
+}

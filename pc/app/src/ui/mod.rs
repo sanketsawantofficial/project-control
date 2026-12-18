@@ -571,6 +571,13 @@ fn show_nav(window: &AppWindow, view: &View) {
     window.set_nav_top(rows(window.get_nav_top(), top));
     window.set_nav_under(rows(window.get_nav_under(), under));
     window.set_nav_end(rows(window.get_nav_end(), end.collect()));
+    // The page open now was switched off (here or from a phone): it goes where a link to it
+    // would, and nothing in it is lost (plan 6.108)
+    let now = window.get_page();
+    if pages::is_off(settings, &now) {
+        window.set_page(pages::landing(settings, &now, "").into());
+        window.invoke_say_off(pages::find(&now).map_or("", |page| page.name).into());
+    }
 }
 
 /// The Phones page: each phone, pairing and the phone asking to join.
@@ -727,6 +734,15 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         });
         LATEST
             .with(|latest| deck_core::pages::landing(&latest.borrow().settings, &id, last))
+            .into()
+    });
+    window.on_off_name(|id| {
+        LATEST
+            .with(|latest| {
+                deck_core::pages::is_off(&latest.borrow().settings, &id)
+                    .then(|| deck_core::pages::find(&id).map_or("", |page| page.name))
+            })
+            .unwrap_or_default()
             .into()
     });
     // A palette pick goes only to a page that shows now

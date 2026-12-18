@@ -194,3 +194,37 @@ fn an_old_settings_file_shows_exactly_the_pages_it_showed_before() {
         assert!(modules::shows(&settings, switch), "{switch}");
     }
 }
+
+#[test]
+fn each_page_switch_names_its_page_and_a_link_to_a_page_that_is_off_says_so() {
+    use deck_core::pages::{is_off, of_switch};
+    assert_eq!(of_switch("plan").map(|page| page.id), Some("plan"));
+    assert_eq!(of_switch("chat").map(|page| page.id), Some("chat"));
+    assert_eq!(of_switch("chapters").map(|page| page.id), Some("after"));
+    for switch in ["obs", "overlay", "alerts"] {
+        assert!(of_switch(switch).is_none(), "{switch} has no page");
+    }
+    let chat_off = hiding(&["chat"]);
+    assert!(is_off(&chat_off, "chat"));
+    assert!(!is_off(&chat_off, "plan") && !is_off(&chat_off, "home"));
+    assert!(
+        !is_off(&chat_off, "streaming"),
+        "a group is never a place of its own"
+    );
+    assert!(!is_off(&chat_off, "nowhere"));
+    assert_eq!(
+        landing(&hiding(&["plan"]), "plan", ""),
+        "chat",
+        "the next page that is on"
+    );
+    assert_eq!(landing(&chat_off, "chat", "plan"), "after");
+    assert_eq!(
+        landing(&hiding(&["chapters"]), "after", ""),
+        "plan",
+        "going round"
+    );
+    assert_eq!(landing(&hiding(&["chat", "chapters"]), "chat", ""), "plan");
+    let all_off = hiding(&["plan", "chat", "chapters"]);
+    assert!(is_off(&all_off, "after"));
+    assert_eq!(landing(&all_off, "after", ""), "home");
+}

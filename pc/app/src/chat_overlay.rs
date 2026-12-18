@@ -45,6 +45,10 @@ pub fn size_words(choice: &str) -> &'static str {
 
 /// Whether it shows now: Always, or Only while live and OBS says the stream is.
 pub fn shown(view: &View) -> bool {
+    // Off with its switch, or with Chat or Streaming (plan 6.108): it closes, its setting kept
+    if !deck_core::modules::shows(&view.settings, "overlay") {
+        return false;
+    }
     match view.settings.chat_overlay.as_str() {
         "always" => true,
         "live" => view.state["live"] == true,
