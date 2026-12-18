@@ -1147,3 +1147,76 @@ fn home_never_contradicts_itself() {
     assert!(!home.obs_connected && !home.live);
     assert!(home.stats.is_empty() && home.rings.is_empty());
 }
+
+#[test]
+fn the_giveaway_page_says_what_to_fix_who_entered_and_who_won() {
+    use deck_core::chat::Line;
+    use deck_core::giveaway::Giveaway;
+    let line = |name: &str, text: &str| Line {
+        name: name.into(),
+        text: text.into(),
+        color: String::new(),
+        platform: "twitch".into(),
+        paid: false,
+    };
+    let now = Local.with_ymd_and_hms(2026, 12, 18, 20, 0, 0).unwrap();
+    let at = now.timestamp();
+
+    // None yet, and no channel: the page says what to add first
+    let none = words::giveaway(&View::default(), "", now);
+    assert!(!none.open);
+    assert_eq!(none.fix, "channel");
+    assert_eq!(none.draw_note, "Start a giveaway first");
+    assert_eq!(none.minutes, "2 minutes");
+    assert!(none.announcement.contains("!join"));
+
+    // Open with three in, one drawn, who has answered since
+    let settings = Settings {
+        chat_twitch: "krez".into(),
+        ..Settings::default()
+    };
+    let mut open = Giveaway::start("!join", 5, &[], at - 60);
+    for name in ["ana", "ben", "cara"] {
+        open.hear(&line(name, "!join"), &[], at - 50);
+    }
+    open.draw_with(&[], 1, at - 20);
+    let winner = open.winners[0].entry.name.clone();
+    open.hear(&line(&winner, "hi, it's me"), &[], at - 10);
+    let mut past = Giveaway::start("!win", 0, &[], at - 86_400);
+    past.hear(&line("dee", "!win"), &[], at - 86_000);
+    past.end(at - 85_000);
+    let view = View {
+        settings: Arc::new(settings),
+        giveaways: vec![open, past],
+        ..View::default()
+    };
+    let page = words::giveaway(&view, "", now);
+    assert!(page.open);
+    assert_eq!(page.count_words, "3 entries");
+    assert_eq!(page.left, "4:00 left");
+    assert_eq!(
+        page.fix, "phone",
+        "chat comes through a phone, and none is in"
+    );
+    assert_eq!(page.entries[0].0, "cara", "newest first");
+    assert_eq!(page.entries[0].1, "Twitch");
+    assert_eq!(page.winner, winner);
+    assert_eq!(page.winner_of, "1 of 3 entries");
+    assert_eq!(
+        page.winner_answer,
+        "Answered 10 seconds after the draw: hi, it's me"
+    );
+    assert!(page.can_draw, "two names are left to draw");
+    assert_eq!(page.past.len(), 1);
+    assert_eq!(page.past[0].1, "!win");
+    assert_eq!(page.past[0].2, "1 entry");
+    assert!(
+        page.never.iter().any(|n| n == "krez"),
+        "your own channel never wins"
+    );
+
+    // The search narrows the list
+    let found = words::giveaway(&view, "BE", now);
+    assert_eq!(found.entries.len(), 1);
+    assert_eq!(found.entries[0].0, "ben");
+}

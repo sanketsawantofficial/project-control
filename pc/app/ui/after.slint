@@ -227,7 +227,7 @@ export component AfterScreen inherits Rectangle {
     callback make-key(int);
     callback next-time(string);
     accessible-role: main;
-    accessible-label: "Streaming";
+    accessible-label: "Chapters";
 
     sv := ScrollView {
         content-width: self.visible-width;
@@ -253,7 +253,7 @@ export component AfterScreen inherits Rectangle {
                     horizontal-stretch: 1;
                     spacing: Theme.space-1;
                     PageHeading {
-                        text: "Streaming";
+                        text: "Chapters";
                     }
                     Muted {
                         text: root.model.empty ? "Nothing kept yet. After your next stream, its chapters, clips and Mic Guard catches show here." : root.model.title;

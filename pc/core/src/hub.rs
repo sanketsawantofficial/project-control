@@ -65,6 +65,9 @@ pub enum Outgoing {
     /// A phone passed chat on for the chat overlay (plan 7.4): its id and its `chat`
     /// message, new lines and any trouble. Never sent to a phone.
     Chat(String, Value),
+    /// The giveaway changed (plan 7.8): the app keeps it on this PC and shows it. Never
+    /// sent to a phone.
+    Giveaway(Box<crate::giveaway::Giveaway>),
     /// The check's mic test needs OBS's mic levels (true) or is done with them (false):
     /// the app asks OBS for its meters only while something reads them. Never sent to a
     /// phone.
@@ -137,6 +140,8 @@ struct State {
     /// The stream's health while live (owner's pick, 16 Dec): dropped frames, a falling
     /// speed, nothing sent, reconnecting, from OBS's stream status.
     health: crate::health::Health,
+    /// The giveaway open now, or the one that ended last (plan 7.8).
+    giveaway: Option<crate::giveaway::Giveaway>,
 }
 
 /// The Now playing key: the song on its face, play/pause when pressed (plan 6.49).
@@ -286,6 +291,7 @@ impl Hub {
             pc_volumes: BTreeMap::new(),
             words: BTreeMap::new(),
             health: crate::health::Health::new(),
+            giveaway: None,
         };
         let inner = Arc::new(Inner {
             state: Mutex::new(state),
@@ -1159,10 +1165,13 @@ impl Hub {
                     if let Some(open) = state.recap.take() {
                         sent.push(close(open, away));
                     }
-                    let mut recap = Recap::new(since);
-                    follow_streams(&mut recap, now, own_since, &scene, vertical.as_ref());
-                    sent.push(recap.clone());
-                    state.recap = Some(recap);
+                    // With Chapters off, a new show keeps no record; old ones stay (plan 6.108)
+                    if crate::modules::shows(&state.settings, "chapters") {
+                        let mut recap = Recap::new(since);
+                        follow_streams(&mut recap, now, own_since, &scene, vertical.as_ref());
+                        sent.push(recap.clone());
+                        state.recap = Some(recap);
+                    }
                 }
                 (None, Some(_)) => {
                     // OBS was away and came back not live: the show ended by then
@@ -1301,6 +1310,7 @@ impl Hub {
                 .run
                 .as_ref()
                 .is_some_and(|run| run.index >= settings.plan.len())
+                || !crate::modules::shows(&settings, "plan")
             {
                 state.show.run = None;
             }
@@ -1315,6 +1325,22 @@ impl Hub {
                 .map(|key| key.id.as_str())
                 .collect();
             state.show.clocks.retain(|id, _| kept.contains(id.as_str()));
+            // Giveaway or Chat switched off while one is open: it ends (the app asks first)
+            let ended = if giveaway_off(&settings).is_some() {
+                state
+                    .giveaway
+                    .as_mut()
+                    .filter(|g| g.open())
+                    .map(|giveaway| {
+                        giveaway.end(unix_now() as i64);
+                        giveaway.clone()
+                    })
+            } else {
+                None
+            };
+            if let Some(giveaway) = ended {
+                self.send(Outgoing::Giveaway(Box::new(giveaway)));
+            }
             state.settings = settings;
             state.deck_id = new_id();
             state.turn.clear();
@@ -1468,6 +1494,11 @@ impl Hub {
                 self.send_state();
                 outcome
             }
+            // Chat's held Draw on a phone (plan 7.8); starting and ending stay on the PC
+            "giveaway" => match message["what"].as_str() {
+                Some("draw") => self.draw_winner(),
+                _ => Outcome::failed("A phone can only draw a winner"),
+            },
             "mic_guard" => self.mic_guard(message).await,
             "profile" => self.use_profile(message["name"].as_str().unwrap_or_default()),
             "level" => self.level(message).await,
@@ -1517,6 +1548,7 @@ impl Hub {
             "opened" => return, // the phone says how fast it opened: nothing to answer
             // Chat for the chat overlay (plan 7.4): no answer, so a busy chat costs one way
             "chat" => {
+                self.hear_giveaway(message);
                 self.send(Outgoing::Chat(phone.to_string(), message.clone()));
                 return;
             }
@@ -1712,8 +1744,8 @@ impl Hub {
         if !can_try_unsaved(key) {
             return Outcome::failed("Save first to try this key");
         }
-        if let Some(module) = crate::modules::key_module_off(key, &self.settings()) {
-            return Outcome::failed(format!("Module off: turn on {} in Settings", module.name));
+        if let Some(off) = crate::modules::key_off(key, &self.settings()) {
+            return Outcome::failed(format!("{off} is off: turn it on in Settings › Modules"));
         }
         let steps = key.steps().to_vec();
         let outcome = match steps.as_slice() {
@@ -1743,11 +1775,11 @@ impl Hub {
             if key.is_folder() {
                 return Outcome::failed("That's a folder: it opens on the phone.");
             }
-            // A module switched off (plan 6.35): the key stays, and does nothing until it's on
-            if let Some(module) = crate::modules::key_module_off(key, &state.settings) {
+            // A module or page switched off (plans 6.35, 6.108): the key stays, and does
+            // nothing until it's on
+            if let Some(off) = crate::modules::key_off(key, &state.settings) {
                 return Outcome::failed(format!(
-                    "Module off: turn on {} in Settings on your PC.",
-                    module.name
+                    "{off} is off: turn it on in Settings › Modules on your PC."
                 ));
             }
             let turn = state.turn.get(&key.id).copied().unwrap_or(0);
@@ -1799,6 +1831,12 @@ impl Hub {
             }
         } else if steps.len() == 1 && steps[0].id == "plan.next" {
             self.plan_next().await
+        } else if steps.len() == 1 && steps[0].id.starts_with("giveaway.") {
+            match steps[0].id.as_str() {
+                "giveaway.start" => self.start_giveaway(),
+                "giveaway.draw" => self.draw_winner(),
+                _ => self.end_giveaway(),
+            }
         } else if steps.len() == 1 && steps[0].id.starts_with("float.") {
             self.toggle_float(&steps[0].id)
         } else if steps.len() == 1 && steps[0].id == "break.timer" {
@@ -1939,7 +1977,7 @@ impl Hub {
         if outcome.ok {
             outcome
         } else {
-            Outcome::done("Moment marked for After the stream")
+            Outcome::done("Moment marked for Chapters")
         }
     }
 
@@ -2135,10 +2173,144 @@ impl Hub {
 
     /// The plan's next part (or its first, when it isn't running), with its scene on
     /// air. After the last part the plan stops.
+    /// Start a giveaway with Streaming › Giveaway's keyword, time limit and sites
+    /// (plan 7.8). One at a time: an open one is kept.
+    pub fn start_giveaway(&self) -> Outcome {
+        let settings = self.settings();
+        if let Some(off) = giveaway_off(&settings) {
+            return Outcome::failed(off);
+        }
+        if self.state().giveaway.as_ref().is_some_and(|g| g.open()) {
+            return Outcome::failed("A giveaway is already open: end it first");
+        }
+        let platforms = giveaway_platforms(&settings);
+        let giveaway = crate::giveaway::Giveaway::start(
+            &settings.giveaway_keyword,
+            settings.giveaway_minutes,
+            &platforms,
+            unix_now() as i64,
+        );
+        let words = format!("Giveaway open: type {} in chat to enter", giveaway.keyword);
+        self.set_giveaway(giveaway, true);
+        Outcome::done(words)
+    }
+
+    /// Draw a winner from the giveaway's entries (plan 7.8): an even pick from the
+    /// computer's random source, never someone drawn before or on the Never pick list.
+    pub fn draw_winner(&self) -> Outcome {
+        let settings = self.settings();
+        if let Some(off) = giveaway_off(&settings) {
+            return Outcome::failed(off);
+        }
+        let never = never_pick(&settings);
+        let Some(mut giveaway) = self.state().giveaway.clone() else {
+            return Outcome::failed("Start a giveaway first: Streaming › Giveaway");
+        };
+        if giveaway.entries.is_empty() {
+            return Outcome::failed("No one has entered yet");
+        }
+        match giveaway.draw(&never, unix_now() as i64) {
+            Some(winner) => {
+                let words = format!("Winner: {} ({})", winner.name, site_name(&winner.platform));
+                self.set_giveaway(giveaway, false);
+                Outcome::done(words)
+            }
+            None => Outcome::failed("Everyone who entered has been drawn"),
+        }
+    }
+
+    /// Close the giveaway's entries (plan 7.8). Its winners stay.
+    pub fn end_giveaway(&self) -> Outcome {
+        let Some(mut giveaway) = self.state().giveaway.clone().filter(|g| g.open()) else {
+            return Outcome::failed("No giveaway is open");
+        };
+        giveaway.end(unix_now() as i64);
+        let count = giveaway.entries.len();
+        self.set_giveaway(giveaway, true);
+        Outcome::done(match count {
+            1 => "Giveaway ended with 1 entry".to_string(),
+            n => format!("Giveaway ended with {n} entries"),
+        })
+    }
+
+    /// Take a name out of the open giveaway by hand.
+    pub fn remove_entry(&self, name: &str, platform: &str) -> bool {
+        let Some(mut giveaway) = self.state().giveaway.clone() else {
+            return false;
+        };
+        if !giveaway.remove(name, platform) {
+            return false;
+        }
+        self.set_giveaway(giveaway, false);
+        true
+    }
+
+    /// The giveaway open now or ended last.
+    pub fn giveaway(&self) -> Option<crate::giveaway::Giveaway> {
+        self.state().giveaway.clone()
+    }
+
+    /// A giveaway kept on this PC that was open when the app last quit (plan 7.8): it
+    /// carries on taking entries.
+    pub fn resume_giveaway(&self, giveaway: crate::giveaway::Giveaway) {
+        let open = giveaway.open();
+        self.state().giveaway = Some(giveaway);
+        if open {
+            let deck = deck_message(&self.state());
+            self.send(Outgoing::All(deck));
+        }
+        self.send_state();
+    }
+
+    /// Keep a changed giveaway, tell the app, and the phones. `reach` also sends the deck
+    /// again: whether phones pass chat on changes when one opens or ends.
+    fn set_giveaway(&self, giveaway: crate::giveaway::Giveaway, reach: bool) {
+        self.state().giveaway = Some(giveaway.clone());
+        self.send(Outgoing::Giveaway(Box::new(giveaway)));
+        if reach {
+            let deck = deck_message(&self.state());
+            self.send(Outgoing::All(deck));
+        }
+        self.send_state();
+    }
+
+    /// A phone's chat lines, for the open giveaway (plan 7.8).
+    fn hear_giveaway(&self, message: &Value) {
+        let settings = self.settings();
+        if giveaway_off(&settings).is_some() {
+            return;
+        }
+        let never = never_pick(&settings);
+        let now = unix_now() as i64;
+        let changed = {
+            let mut state = self.state();
+            let Some(giveaway) = state.giveaway.as_mut().filter(|g| g.open()) else {
+                return;
+            };
+            let mut changed = false;
+            for line in message["lines"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(crate::chat::Line::read)
+            {
+                changed |= giveaway.hear(&line, &never, now);
+            }
+            changed.then(|| giveaway.clone())
+        };
+        if let Some(giveaway) = changed {
+            self.send(Outgoing::Giveaway(Box::new(giveaway)));
+            self.send_state();
+        }
+    }
+
     pub async fn plan_next(&self) -> Outcome {
+        if !crate::modules::shows(&self.settings(), "plan") {
+            return Outcome::failed("Show plan is off: turn it on in Settings › Modules");
+        }
         let plan = self.settings().plan;
         if plan.is_empty() {
-            return Outcome::failed("Make a show plan first: Settings, Show plan");
+            return Outcome::failed("Make a show plan first: Streaming › Show plan");
         }
         let next = self
             .state()
@@ -2635,6 +2807,12 @@ fn state_message(state: &State, runner: &Runner) -> Value {
         .map(|d| d.as_secs())
         .unwrap_or(0);
     message["now"] = json!(now);
+    // The giveaway for phones (plan 7.8): the count and the winner, never the names
+    if crate::modules::shows(&state.settings, "giveaway") {
+        if let Some(giveaway) = &state.giveaway {
+            message["giveaway"] = giveaway.phone_json(now as i64);
+        }
+    }
     show_words(state, &mut message);
     message
 }
@@ -2854,20 +3032,82 @@ fn deck_message(state: &State) -> Value {
         "tabs": {"order": profile.tab_order, "hide": hidden_tabs(settings)},
         // Modules switched off (plan 6.35): the phone hides their tabs, tools and jobs
         "modulesOff": settings.modules_off,
+        // Page switches off inside modules that are on (plan 6.108): Show plan off hides
+        // the phone's Plan tool. An older phone ignores this and keeps today's tools.
+        "switchesOff": crate::modules::switches_off(settings),
         // The picture by its id only: the phone gets its pixels as a key picture
         "me": {"name": settings.me_name, "color": settings.me_color, "picture": settings.me_picture},
         "panic": !settings.panic.is_empty(),
         "panicAskFirst": settings.panic_ask_first,
         "usesObs": settings.use_obs,
         // Channel names only: the phone reads public chat itself, never through the PC
-        "chat": {"twitch": settings.chat_twitch, "youtube": settings.chat_youtube, "kick": settings.chat_kick},
+        // Chat switched off (plan 6.108): no channels, so the phone stops reading chat, the
+        // older phone apps too
+        "chat": if crate::modules::shows(settings, "chat") {
+            json!({"twitch": settings.chat_twitch, "youtube": settings.chat_youtube, "kick": settings.chat_kick})
+        } else {
+            json!({})
+        },
         // The PC shows chat on top of games (plan 7.4): the phone passes its new lines on
-        "chatOnPc": settings.chat_overlay != "off" && crate::modules::shows_tab(settings, "chat"),
+        // A giveaway open needs chat's lines too (plan 7.8)
+        "chatOnPc": (settings.chat_overlay != "off" && crate::modules::shows(settings, "overlay"))
+            || (crate::modules::shows(settings, "chat") && giveaway_open(state)),
         // Any key for the vertical canvas: then the phone shows the vertical stream too
         "vertical": vertical,
         // Settings › Look on phones too: the accent and link, after the contrast guard
         "look": phone_look(settings),
     })
+}
+
+/// Whether a giveaway is open now (plan 7.8).
+fn giveaway_open(state: &State) -> bool {
+    crate::modules::shows(&state.settings, "giveaway")
+        && state.giveaway.as_ref().is_some_and(|g| g.open())
+}
+
+/// Why a giveaway can't run now, or None: its switch, or Chat's, is off.
+fn giveaway_off(settings: &Settings) -> Option<&'static str> {
+    if !crate::modules::shows(settings, "giveaway") {
+        Some("Giveaway is off: turn it on in Settings › Modules")
+    } else if !crate::modules::shows(settings, "chat") {
+        Some("Giveaways take entries from chat: turn Chat on in Settings › Modules")
+    } else {
+        None
+    }
+}
+
+/// The sites a new giveaway takes entries from: those picked, else every site with a
+/// channel.
+pub fn giveaway_platforms(settings: &Settings) -> Vec<String> {
+    if !settings.giveaway_platforms.is_empty() {
+        return settings.giveaway_platforms.clone();
+    }
+    [
+        ("twitch", &settings.chat_twitch),
+        ("youtube", &settings.chat_youtube),
+        ("kick", &settings.chat_kick),
+    ]
+    .into_iter()
+    .filter(|(_, channel)| !channel.trim().is_empty())
+    .map(|(site, _)| site.to_string())
+    .collect()
+}
+
+/// The Never pick list as it stands: changed by hand, or your channels and common bots.
+pub fn never_pick(settings: &Settings) -> Vec<String> {
+    settings
+        .giveaway_never
+        .clone()
+        .unwrap_or_else(|| crate::giveaway::first_never(settings))
+}
+
+/// A chat site's name as people say it.
+pub fn site_name(platform: &str) -> &'static str {
+    match platform {
+        "youtube" => "YouTube",
+        "kick" => "Kick",
+        _ => "Twitch",
+    }
 }
 
 /// The deck's hidden tabs, and those of modules switched off (plan 6.35).
@@ -2894,10 +3134,12 @@ fn mark_modules_off(page: &mut Value, profile: &crate::deck::Profile, settings: 
             }
         }
         let id = info["id"].as_str().unwrap_or_default().to_string();
-        if let Some(module) =
-            find_key(profile, &id).and_then(|key| crate::modules::key_module_off(key, settings))
+        if let Some(off) =
+            find_key(profile, &id).and_then(|key| crate::modules::key_off(key, settings))
         {
-            info["moduleOff"] = json!(module.name);
+            info["moduleOff"] = json!(off);
+            // What the key says (plan 6.108); an older phone says "Module off" for both
+            info["offSays"] = json!(crate::modules::key_off_words(off));
         }
     }
 }

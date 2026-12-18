@@ -48,7 +48,9 @@ fn press(window: &ui::AppWindow, label: &str) {
 fn press_described(window: &ui::AppWindow, label: &str, description: &str) {
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(500));
     ElementHandle::find_by_accessible_label(window, label)
-        .find(|e| e.accessible_description().as_deref() == Some(description))
+        .find(|e| {
+            e.accessible_description().as_deref() == Some(description) && e.size().width > 0.0
+        })
         .unwrap_or_else(|| panic!("no \"{label}\" button for \"{description}\""))
         .invoke_accessible_default_action();
 }
@@ -130,6 +132,7 @@ fn a_person_walks_through_the_window() {
     // The sidebar takes you to each page
     for (words, page) in [
         ("Sounds", "sounds"),
+        ("Streaming", "after"),
         ("Routines", "routines"),
         ("Settings", "settings"),
         ("About", "about"),
@@ -138,6 +141,199 @@ fn a_person_walks_through_the_window() {
         press(&window, words);
         assert_eq!(window.get_page(), page, "pressing {words}");
     }
+
+    // Streaming is a group (plan 6.108), open at first: Chapters shows under it and the
+    // top bar names both. A press while on Chapters folds it shut, kept; another opens it.
+    press(&window, "Streaming");
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "after");
+    assert_eq!(
+        window.invoke_page_name(window.get_page()),
+        "Streaming › Chapters"
+    );
+    // A sidebar row (a tab), not the page of the same name
+    let shown = |label: &str| {
+        ElementHandle::find_by_accessible_label(&window, label).any(|element| {
+            element.size().width > 0.0 && format!("{:?}", element.accessible_role()).contains("Tab")
+        })
+    };
+    assert!(shown("Chapters"), "Chapters under Streaming");
+    press(&window, "Streaming");
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "after", "folding it stays on the page");
+    assert!(!shown("Chapters"), "folded away");
+    assert_eq!(engine.hub().settings().closed_groups, ["streaming"]);
+    press(&window, "Home");
+    press(&window, "Streaming");
+    settle(&window, &engine);
+    assert_eq!(
+        window.get_page(),
+        "after",
+        "a folded group opens on its page"
+    );
+    assert!(shown("Chapters"), "and opens");
+    assert!(engine.hub().settings().closed_groups.is_empty());
+    // Show plan and Chat sit under it too, and Streaming opens on the one used last
+    for (label, page) in [("Show plan", "plan"), ("Chat", "chat")] {
+        ElementHandle::find_by_accessible_label(&window, label)
+            .find(|element| {
+                element.size().width > 0.0
+                    && format!("{:?}", element.accessible_role()).contains("Tab")
+            })
+            .unwrap_or_else(|| panic!("{label} under Streaming"))
+            .invoke_accessible_default_action();
+        settle(&window, &engine);
+        assert_eq!(window.get_page(), page, "{label}");
+    }
+    assert_eq!(
+        window.invoke_page_name(window.get_page()),
+        "Streaming › Chat"
+    );
+    press(&window, "Home");
+    press(&window, "Streaming");
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "chat", "the Streaming page used last");
+    // Settings keeps one line where Chat was, and Open goes there
+    press(&window, "Settings");
+    ElementHandle::find_by_accessible_label(&window, "Settings categories")
+        .find(|list| list.size().width > 0.0)
+        .expect("Settings shows its categories")
+        .query_descendants()
+        .match_accessible_label("Streaming")
+        .find_first()
+        .expect("Streaming among Settings' categories")
+        .invoke_accessible_default_action();
+    settle(&window, &engine);
+    press_described(&window, "Open", "Open Streaming › Chat");
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "chat", "Settings' Open goes to Chat");
+    // Settings › Modules: each Streaming page has its switch, with Open beside it
+    press(&window, "Settings");
+    ElementHandle::find_by_accessible_label(&window, "Settings categories")
+        .find(|list| list.size().width > 0.0)
+        .expect("Settings shows its categories")
+        .query_descendants()
+        .match_accessible_label("Your setup")
+        .find_first()
+        .expect("Your setup among Settings' categories")
+        .invoke_accessible_default_action();
+    settle(&window, &engine);
+    // Tall enough that the whole Modules list is on screen
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1280.0, 3000.0));
+    settle(&window, &engine);
+    for switch in [
+        "Show plan",
+        "Chat",
+        "Chat on your screen",
+        "Giveaway",
+        "Chapters",
+    ] {
+        let label = format!("{switch}, part of Streaming");
+        assert!(
+            ElementHandle::find_by_accessible_label(&window, &label).any(|e| e.size().width > 0.0),
+            "{label}"
+        );
+    }
+    press_described(&window, "Open", "Open Streaming › Chapters");
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "after", "Modules' Open goes to Chapters");
+    // Chat switched off while it is open (from a phone, say): the app moves to the next
+    // Streaming page, says so, and Turn on opens Settings › Modules
+    ElementHandle::find_by_accessible_label(&window, "Chat")
+        .find(|element| {
+            element.size().width > 0.0 && format!("{:?}", element.accessible_role()).contains("Tab")
+        })
+        .expect("Chat under Streaming")
+        .invoke_accessible_default_action();
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "chat");
+    engine.change_settings(|s| s.hidden_modules.push("chat".into()));
+    settle(&window, &engine);
+    assert_eq!(
+        window.get_page(),
+        "after",
+        "the next Streaming page that is on"
+    );
+    assert!(!shown("Chat"), "Chat leaves the sidebar");
+    assert_eq!(window.invoke_off_name("chat".into()), "Chat");
+    assert!(
+        ElementHandle::find_by_accessible_label(&window, "Chat is off")
+            .any(|e| e.size().width > 0.0),
+        "a note says why"
+    );
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1280.0, 3000.0));
+    press(&window, "Turn on");
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "settings");
+    assert!(
+        ElementHandle::find_by_accessible_label(&window, "Chat, part of Streaming")
+            .any(|e| e.size().width > 0.0),
+        "Settings opens at Modules"
+    );
+    engine.change_settings(|s| s.hidden_modules.retain(|hidden| hidden != "chat"));
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1280.0, 3000.0));
+    settle(&window, &engine);
+    // Streaming › Giveaway (plan 7.8): start one, the sidebar counts its entries, End ends it
+    ElementHandle::find_by_accessible_label(&window, "Giveaway")
+        .find(|element| {
+            element.size().width > 0.0 && format!("{:?}", element.accessible_role()).contains("Tab")
+        })
+        .expect("Giveaway under Streaming")
+        .invoke_accessible_default_action();
+    settle(&window, &engine);
+    assert_eq!(window.get_page(), "giveaway");
+    assert_eq!(
+        window.invoke_page_name(window.get_page()),
+        "Streaming › Giveaway"
+    );
+    // No channel yet: the page offers to add one, and Start waits for it
+    assert!(
+        ElementHandle::find_by_accessible_label(&window, "Add a channel")
+            .any(|e| e.size().width > 0.0),
+        "a giveaway needs a channel to take entries from"
+    );
+    engine.change_settings(|s| s.chat_twitch = "walker".into());
+    settle(&window, &engine);
+    press(&window, "Start giveaway");
+    settle(&window, &engine);
+    assert!(
+        engine.hub().giveaway().is_some_and(|g| g.open()),
+        "Start giveaway opens one"
+    );
+    assert!(
+        ElementHandle::find_by_accessible_label(&window, "0 entries").any(|e| e.size().width > 0.0),
+        "the page counts the entries"
+    );
+    press(&window, "End");
+    settle(&window, &engine);
+    assert!(
+        engine.hub().giveaway().is_some_and(|g| !g.open()),
+        "End ends it"
+    );
+    // Giveaway off in Settings › Modules: its page leaves the sidebar
+    engine.change_settings(|s| s.hidden_modules.push("giveaway".into()));
+    settle(&window, &engine);
+    assert_ne!(
+        window.get_page(),
+        "giveaway",
+        "the page goes when its switch is off"
+    );
+    assert!(!shown("Giveaway"));
+    engine.change_settings(|s| {
+        s.hidden_modules.retain(|hidden| hidden != "giveaway");
+        s.chat_twitch.clear();
+    });
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1280.0, 800.0));
+    settle(&window, &engine);
+    press(&window, "Home");
 
     // About › Guide opens the guide on the website
     press(&window, "About");

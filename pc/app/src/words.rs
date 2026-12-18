@@ -866,10 +866,7 @@ pub fn phone_job(view: &View, job: &str, part: &str) -> Result<Option<PhoneJob>,
             .iter()
             .all(|name| name.trim().is_empty()) =>
         {
-            Err(
-                "Add your Twitch, YouTube or Kick name in Settings › Chat on your phone first"
-                    .into(),
-            )
+            Err("Add your Twitch, YouTube or Kick name in Streaming › Chat first".into())
         }
         "chat" => Ok(Some(PhoneJob::Chat)),
         "clock" => Ok(Some(PhoneJob::Clock)),
@@ -1081,8 +1078,8 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
             let first = key.steps().first().map(|action| action.id.as_str());
             // A module switched off (plan 6.35): the key stays, and says so
             let off = module_off(key, &view.settings);
-            if off.is_some() {
-                state = "Module off".to_string();
+            if let Some(off) = off {
+                state = deck_core::modules::key_off_words(off);
                 tone = "neutral";
             }
             // A scene key, horizontal or vertical: its name alone, no icon, unless you gave it one
@@ -1126,7 +1123,7 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
 /// The switched-off module a key needs (plan 6.35), by name: the first of its steps' (and
 /// a folder's none). Core and Safety are never off.
 pub fn module_off(key: &Key, settings: &deck_core::deck::Settings) -> Option<&'static str> {
-    deck_core::modules::key_module_off(key, settings).map(|module| module.name)
+    deck_core::modules::key_off(key, settings)
 }
 
 /// One field of an action in the editor: what it asks for and how.
@@ -1737,4 +1734,220 @@ pub fn stream_rings(stream: &crate::view::StreamStats) -> Vec<RingWords> {
             kind: "cpu",
         },
     ]
+}
+
+/// Streaming › Giveaway (plan 7.8): everything the page says, in plain words.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct GiveawayWords {
+    /// A giveaway is open: entries may still come, or its time is up and it waits for End.
+    pub open: bool,
+    /// "1:23 left", "No time limit", "Time's up: no new entries".
+    pub left: String,
+    pub count: usize,
+    /// "23 entries".
+    pub count_words: String,
+    pub keyword: String,
+    /// The time limit as Select shows it: "None", "1 minute", "2 minutes"…
+    pub minutes: String,
+    /// Which sites a new giveaway takes entries from.
+    pub twitch: bool,
+    pub youtube: bool,
+    pub kick: bool,
+    /// What the streamer can say or paste before starting.
+    pub announcement: String,
+    /// Why entries can't come in, or have stopped; empty when chat is coming in.
+    pub waiting: String,
+    /// The one button that fixes `waiting`: "channel", "phone", or empty.
+    pub fix: String,
+    /// The names in, newest first, matching the search: (name, site's name, site id).
+    pub entries: Vec<(String, String, String)>,
+    /// More entries than the list shows: "and 1,204 more".
+    pub more: String,
+    /// The latest winner: name, site, "1 of 23 entries", and what they said since.
+    pub winner: String,
+    pub winner_site: String,
+    pub winner_of: String,
+    pub winner_answer: String,
+    /// Draw is greyed out, and why: "No one has entered yet".
+    pub can_draw: bool,
+    pub draw_note: String,
+    /// The Never pick list.
+    pub never: Vec<String>,
+    /// A note on the open giveaway, such as the stream having ended.
+    pub note: String,
+    /// The past giveaways: when, keyword, entries, winner.
+    pub past: Vec<(String, String, String, String)>,
+}
+
+/// How many names the page lists at once; the search finds the rest.
+pub const GIVEAWAY_LIST: usize = 200;
+
+/// The page for the giveaway open now (or ended last), and the ones before it.
+pub fn giveaway(view: &View, search: &str, now: DateTime<Local>) -> GiveawayWords {
+    use deck_core::giveaway::Giveaway;
+    let settings = &view.settings;
+    let at = now.timestamp();
+    let platforms = deck_core::hub::giveaway_platforms(settings);
+    let never = deck_core::hub::never_pick(settings);
+    let current = view.giveaways.first().filter(|g| g.open());
+    let entries_words = |count: usize| match count {
+        1 => "1 entry".to_string(),
+        n => format!("{} entries", thousands(n as u64)),
+    };
+    let minutes_words = |minutes: u32| match minutes {
+        0 => "None".to_string(),
+        1 => "1 minute".to_string(),
+        n => format!("{n} minutes"),
+    };
+    let mut words = GiveawayWords {
+        keyword: settings.giveaway_keyword.clone(),
+        minutes: minutes_words(settings.giveaway_minutes),
+        twitch: platforms.iter().any(|p| p == "twitch"),
+        youtube: platforms.iter().any(|p| p == "youtube"),
+        kick: platforms.iter().any(|p| p == "kick"),
+        announcement: Giveaway::announcement(
+            &settings.giveaway_keyword,
+            settings.giveaway_minutes,
+            platforms.iter().any(|p| p == "twitch"),
+            if settings.me_name.trim().is_empty() {
+                &settings.chat_twitch
+            } else {
+                &settings.me_name
+            },
+        ),
+        never: never.clone(),
+        ..GiveawayWords::default()
+    };
+
+    // Why entries can't come in, with the one fix
+    let channels = [
+        &settings.chat_twitch,
+        &settings.chat_youtube,
+        &settings.chat_kick,
+    ]
+    .iter()
+    .any(|c| !c.trim().is_empty());
+    let phones = view.phones.iter().any(|p| p.connected);
+    let reading = view
+        .chat_heard
+        .is_some_and(|heard| heard.elapsed() < deck_core::chat::QUIET_FOR);
+    (words.waiting, words.fix) = if !channels {
+        (
+            "Giveaways take entries from chat. Add your channel in Streaming › Chat first.".into(),
+            "channel".into(),
+        )
+    } else if !phones {
+        (
+            if current.is_some() {
+                "Entries paused: no chat from your phone. They carry on when it's back.".into()
+            } else {
+                "Giveaways take entries from chat, which comes through your phone. Connect it first.".into()
+            },
+            "phone".into(),
+        )
+    } else if current.is_some() && !reading {
+        (
+            format!(
+                "Entries paused: no chat from your phone. Open {} there and they carry on.",
+                deck_core::APP_NAME
+            ),
+            String::new(),
+        )
+    } else {
+        (String::new(), String::new())
+    };
+
+    let Some(shown) = view.giveaways.first() else {
+        words.draw_note = "Start a giveaway first".into();
+        return words;
+    };
+    words.open = shown.open();
+    words.count = shown.entries.len();
+    words.count_words = entries_words(shown.entries.len());
+    if words.open {
+        words.keyword = shown.keyword.clone();
+        words.left = match shown.left(at) {
+            None => "No time limit".into(),
+            Some(0) => "Time's up: no new entries".into(),
+            Some(left) => format!("{} left", clock(left)),
+        };
+    }
+    let search = search.trim().to_lowercase();
+    let matching: Vec<_> = shown
+        .entries
+        .iter()
+        .rev()
+        .filter(|e| search.is_empty() || e.name.to_lowercase().contains(&search))
+        .collect();
+    words.entries = matching
+        .iter()
+        .take(GIVEAWAY_LIST)
+        .map(|e| {
+            (
+                e.name.clone(),
+                deck_core::hub::site_name(&e.platform).to_string(),
+                e.platform.clone(),
+            )
+        })
+        .collect();
+    if matching.len() > GIVEAWAY_LIST {
+        words.more = format!(
+            "and {} more. Search to find a name.",
+            thousands((matching.len() - GIVEAWAY_LIST) as u64)
+        );
+    }
+    if let Some(winner) = shown.winners.last() {
+        words.winner = winner.entry.name.clone();
+        words.winner_site = deck_core::hub::site_name(&winner.entry.platform).into();
+        words.winner_of = format!("1 of {}", entries_words(shown.entries.len()));
+        words.winner_answer = match winner.answers.first() {
+            Some((after, text)) => format!(
+                "Answered {} after the draw: {text}",
+                match after {
+                    0 | 1 => "1 second".to_string(),
+                    s if *s < 120 => format!("{s} seconds"),
+                    s => format!("{} minutes", s / 60),
+                }
+            ),
+            None => "Nothing in chat from them since the draw yet".into(),
+        };
+    }
+    let drawable = shown.drawable(&never).count();
+    words.can_draw = drawable > 0;
+    words.draw_note = if shown.entries.is_empty() {
+        "No one has entered yet".into()
+    } else if drawable == 0 {
+        "Everyone who entered has been drawn".into()
+    } else {
+        String::new()
+    };
+    // The stream ended while it was open: it stays open until you end it
+    if words.open {
+        let ended_after = view
+            .recaps
+            .first()
+            .and_then(|recap| recap.ended)
+            .is_some_and(|ended| ended >= shown.started);
+        if ended_after {
+            words.note = "Your stream has ended. The giveaway stays open until you end it.".into();
+        }
+    }
+    words.past = view
+        .giveaways
+        .iter()
+        .filter(|g| !g.open())
+        .map(|g| {
+            (
+                day_and_time(g.started, now),
+                g.keyword.clone(),
+                entries_words(g.entries.len()),
+                g.winners
+                    .iter()
+                    .map(|w| w.entry.name.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            )
+        })
+        .collect();
+    words
 }

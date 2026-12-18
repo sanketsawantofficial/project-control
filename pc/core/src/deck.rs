@@ -803,7 +803,6 @@ pub const NOTE_MAX: usize = 200;
 /// Settings › Look › Text size's steps, in percent (plan 6.9).
 pub const TEXT_SIZES: [u16; 4] = [90, 100, 110, 120];
 
-/// Settings' modules that a switch can put away (plan 6.9).
 /// The panels the Deck page can show beside the phone (plan 6.10), in the order drawn.
 /// What happened stays on Home only (owner, 11 December 2026, plan 6.14).
 pub const DECK_PANELS: [&str; 3] = ["mic", "sounds", "check"];
@@ -811,7 +810,18 @@ pub const DECK_PANELS: [&str; 3] = ["mic", "sounds", "check"];
 /// The panel shown at first: the mic.
 pub const DEFAULT_DECK_PANELS: [&str; 1] = ["mic"];
 
-pub const MODULES: [&str; 5] = ["chat", "plan", "alerts", "games", "shortcuts"];
+/// The finer switches that can be turned off and are kept in `hiddenModules` (plan 6.9;
+/// overlay, giveaway and chapters: plan 6.108). Use OBS Studio keeps its own setting.
+pub const MODULES: [&str; 8] = [
+    "chat",
+    "plan",
+    "alerts",
+    "games",
+    "shortcuts",
+    "overlay",
+    "giveaway",
+    "chapters",
+];
 
 pub const USES: [&str; 7] = [
     "work",
@@ -937,6 +947,9 @@ pub struct Settings {
     pub key_style: String,
     /// The PC's sidebar folded to icons (plan 6.3), kept after a restart.
     pub sidebar_folded: bool,
+    /// The sidebar's groups folded shut (plan 6.108: Streaming), kept after a restart; a
+    /// group starts open, so its pages show where they did before.
+    pub closed_groups: Vec<String>,
     /// The Deck page's panels beside the phone (plan 6.10), from DECK_PANELS.
     pub deck_panels: Vec<String>,
     /// The panels sit under the phone instead of beside it.
@@ -993,6 +1006,15 @@ pub struct Settings {
     pub chat_overlay_opacity: u8,
     /// Its text size: "small", "medium" or "large".
     pub chat_overlay_text: String,
+    /// Streaming › Giveaway (plan 7.8): the keyword, the time limit in minutes (0 for
+    /// none) and the sites a new giveaway takes entries from (empty for every site with a
+    /// channel).
+    pub giveaway_keyword: String,
+    pub giveaway_minutes: u32,
+    pub giveaway_platforms: Vec<String>,
+    /// The Never pick list; None until it's changed, which means your own channel names
+    /// and common chat bots (`giveaway::first_never`).
+    pub giveaway_never: Option<Vec<String>>,
     /// Settings › Privacy › Suggest my favourites turned off: no presses are counted.
     pub suggestions_off: bool,
     /// Settings › Test report (plan 8.14): the apps time taps and Panic and this app's
@@ -1105,6 +1127,7 @@ impl Default for Settings {
             accent_light: 0,
             key_style: "soft".into(),
             sidebar_folded: false,
+            closed_groups: Vec::new(),
             deck_panels: DEFAULT_DECK_PANELS
                 .iter()
                 .map(|name| name.to_string())
@@ -1132,6 +1155,10 @@ impl Default for Settings {
             chat_overlay_size: None,
             chat_overlay_opacity: 85,
             chat_overlay_text: "medium".into(),
+            giveaway_keyword: crate::giveaway::KEYWORD.into(),
+            giveaway_minutes: 2,
+            giveaway_platforms: Vec::new(),
+            giveaway_never: None,
             suggestions_off: false,
             test_report: false,
             routines: Vec::new(),
@@ -1240,6 +1267,18 @@ impl Settings {
         if self.chat_overlay != "off" {
             data.insert("chatOverlay".into(), json!(self.chat_overlay));
         }
+        if self.giveaway_keyword != crate::giveaway::KEYWORD {
+            data.insert("giveawayKeyword".into(), json!(self.giveaway_keyword));
+        }
+        if self.giveaway_minutes != 2 {
+            data.insert("giveawayMinutes".into(), json!(self.giveaway_minutes));
+        }
+        if !self.giveaway_platforms.is_empty() {
+            data.insert("giveawayPlatforms".into(), json!(self.giveaway_platforms));
+        }
+        if let Some(never) = &self.giveaway_never {
+            data.insert("giveawayNever".into(), json!(never));
+        }
         if let Some((x, y)) = self.chat_overlay_at {
             data.insert("chatOverlayAt".into(), json!([x, y]));
         }
@@ -1319,6 +1358,9 @@ impl Settings {
         }
         if self.sidebar_folded {
             data.insert("sidebarFolded".into(), json!(true));
+        }
+        if !self.closed_groups.is_empty() {
+            data.insert("closedGroups".into(), json!(self.closed_groups));
         }
         if self.deck_panels != DEFAULT_DECK_PANELS {
             data.insert("deckPanels".into(), json!(self.deck_panels));
@@ -1673,6 +1715,17 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         glow: data.get("glow") != Some(&json!(false)),
         festive: data.get("festive") != Some(&json!(false)),
         sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
+        // Only groups the sidebar has, once each
+        closed_groups: crate::pages::PAGES
+            .iter()
+            .filter(|page| crate::pages::is_group(page))
+            .filter(|page| {
+                data.get("closedGroups")
+                    .and_then(Value::as_array)
+                    .is_some_and(|ids| ids.iter().any(|id| id.as_str() == Some(page.id)))
+            })
+            .map(|page| page.id.to_string())
+            .collect(),
         deck_panels: match data.get("deckPanels").and_then(Value::as_array) {
             Some(names) => DECK_PANELS
                 .iter()
@@ -1769,6 +1822,41 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             Some(choice @ ("always" | "live")) => choice.to_string(),
             _ => "off".to_string(),
         },
+        giveaway_keyword: crate::giveaway::clean_keyword(
+            data.get("giveawayKeyword")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+        ),
+        giveaway_minutes: data
+            .get("giveawayMinutes")
+            .and_then(Value::as_u64)
+            .map(|minutes| minutes as u32)
+            .filter(|minutes| crate::giveaway::MINUTES.contains(minutes))
+            .unwrap_or(2),
+        giveaway_platforms: data
+            .get("giveawayPlatforms")
+            .and_then(Value::as_array)
+            .map(|sites| {
+                sites
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .filter(|site| matches!(*site, "twitch" | "youtube" | "kick"))
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default(),
+        giveaway_never: data
+            .get("giveawayNever")
+            .and_then(Value::as_array)
+            .map(|names| {
+                names
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(|name| name.trim().chars().take(40).collect::<String>())
+                    .filter(|name| !name.is_empty())
+                    .take(200)
+                    .collect()
+            }),
         chat_overlay_at: pair(data.get("chatOverlayAt")),
         chat_overlay_size: pair(data.get("chatOverlaySize")).map(chat_overlay_size),
         chat_overlay_opacity: match data.get("chatOverlayOpacity").and_then(Value::as_u64) {

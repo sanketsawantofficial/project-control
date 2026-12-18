@@ -39,22 +39,12 @@ pub fn everything(view: &View) -> Vec<Item> {
     if uses_obs && view.obs.connected && !live {
         items.push(item("Go live", "Stream", "golive"));
     }
-    for (page, words) in [
-        ("home", "Home"),
-        ("deck", "Deck"),
-        ("phones", "Phones"),
-        ("routines", "Routines"),
-        ("sounds", "Sounds"),
-        ("settings", "Settings"),
-        ("about", "About"),
-    ] {
-        if page == "sounds" && !deck_core::modules::is_on(&view.settings, "sounds") {
-            continue;
-        }
+    // Every page that shows now, in the sidebar's order (plan 6.108)
+    for page in deck_core::pages::visible(&view.settings) {
         items.push(item(
-            format!("Go to {words}"),
+            format!("Go to {}", page.name),
             "Page",
-            format!("page:{page}"),
+            format!("page:{}", page.id),
         ));
     }
     let settings = &view.settings;

@@ -337,7 +337,7 @@ Not the design screens above (38 to 82, numbered as they were): these are the ei
 | --- | --- | --- |
 | Core | Keys, pages and decks; pairing and phones; Home, Settings, look and profile; steps, folders, routines | No |
 | Safety | Panic and Undo, Mic Guard (its own switch), the check before going live. Free forever | No |
-| Streaming | OBS Studio (scenes, recording, replay, vertical), vMix and Streamlabs, chat, the Show plan, tally light, Preview and Levels | Yes |
+| Streaming | OBS Studio (scenes, recording, replay, vertical), vMix and Streamlabs, tally light, Preview and Levels; its own pages in the sidebar, each with its switch: Show plan, Chat (with chat on your screen), Giveaway and Chapters | Yes |
 | Sounds | Sound pads and groups, volumes, fades, Stop all, the phone's Sounds tab | Yes |
 | Gaming | The mini deck over games, the mic light, the Gaming deck | Yes |
 | Work and meetings | Meeting keys (mute, camera, leave), work and presenting keys, Focus and the desk sign, alerts by the clock | Yes |

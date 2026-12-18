@@ -4,11 +4,11 @@ Read your chat on the phone while you stream, without looking away to another sc
 
 ## Set it up
 
-1. In the laptop app, open **Settings › Live chat on your phone**.
+1. In the laptop app, open **Streaming › Chat** in the sidebar.
 2. **Twitch:** type your channel's name (or paste `twitch.tv/yourname`).
 3. **YouTube:** paste your channel (`@yourname`) or your stream's link.
 4. **Kick:** type your channel's name (or paste `kick.com/yourname`).
-5. Press **Save**. Fill in one, two or all three.
+5. Each box saves when you press Enter or click away. Fill in one, two or all three.
 
 ## On the phone
 
@@ -20,11 +20,15 @@ Read your chat on the phone while you stream, without looking away to another sc
 - Pins and hidden lines stay on this phone only, and clear when the stream ends.
 - **Look › Text size** makes chat bigger too.
 
+## Giveaways
+
+Viewers can enter a giveaway by typing a keyword in chat, and the app draws a fair winner. See [Giveaways from chat](giveaway.html).
+
 ## On your screen, over your game
 
 Streaming on one screen? Chat can sit on top of your game in a small see-through window.
 
-1. In the laptop app, open **Settings › On top of your games** and set **Chat on screen** to **Always** or **Only while live**. Or press **Ctrl+Alt+C** from any app, or a key on your deck.
+1. In the laptop app, open **Streaming › Chat** and set **Chat on your screen** to **Always** or **Only while live**. Or press **Ctrl+Alt+C** from any app, or a key on your deck.
 2. Drag its top strip to move it and its corner to make it bigger. It opens there next time.
 3. **How solid** lets more of your game show through; **Chat text size** makes chat bigger or smaller.
 

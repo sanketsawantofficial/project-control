@@ -66,6 +66,7 @@ class ToPcTest {
             mapOf("kick" to "Kick chat stopped"),
         ),
         ToPc.Pong(JsonPrimitive(1700000000000L)),
+        ToPc.Giveaway("draw"),
     )
 
     /** A new type of message must get a sample here, or this doesn't build. */
@@ -76,7 +77,7 @@ class ToPcTest {
         is ToPc.Panic, is ToPc.BringBack, is ToPc.PanicAgain, ToPc.Undo, ToPc.Mark, is ToPc.Picture, ToPc.Numbers,
         is ToPc.DeskSign, is ToPc.Plan, ToPc.PlanStart, ToPc.PlanNext, ToPc.PlanStop, is ToPc.Transition,
         ToPc.Break, is ToPc.Scene, is ToPc.PreviewFirst, is ToPc.PreviewScene, ToPc.OnAir, is ToPc.Health,
-        is ToPc.Chat, is ToPc.Pong -> Unit
+        is ToPc.Chat, is ToPc.Pong, is ToPc.Giveaway -> Unit
     }
 
     @Test

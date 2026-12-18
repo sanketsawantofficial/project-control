@@ -38,6 +38,11 @@ data class Deck(
     val deckIcons: List<String> = emptyList(),
     /** Modules switched off on the PC (plan 6.35): their tools and jobs hide here too. */
     val modulesOff: Set<String> = emptySet(),
+    /**
+     * Page switches off on the PC inside modules that are on (plan 6.108): "plan" hides the
+     * Plan tool. Empty from an older PC, which keeps today's tools.
+     */
+    val switchesOff: Set<String> = emptySet(),
 )
 
 /** A page; [icon] is its tab's icon by name (plan 6.30), or empty for none. */
@@ -71,6 +76,8 @@ data class Key(
     val iconOnly: Boolean = false,
     /** The switched-off module this key needs, by name (plan 6.35); empty when none. */
     val moduleOff: String = "",
+    /** What the key says while it's off (plan 6.108): "Show plan is off"; empty from an older PC. */
+    val offSays: String = "",
     /**
      * A key that takes turns (plan 9.14): each tap's name and icon in order, the first
      * being the key itself. Empty for a key that does the same on every tap.
@@ -131,6 +138,7 @@ fun readDeck(message: JsonObject): Deck? {
             .takeIf { Regex("picture:[0-9a-f]{16}").matches(it) }.orEmpty(),
         deckIcons = (message["profileIcons"] as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.contentOrNull.orEmpty().take(40) },
         modulesOff = words(message["modulesOff"]).take(20).toSet(),
+        switchesOff = words(message["switchesOff"]).take(20).toSet(),
     )
 }
 
@@ -167,6 +175,7 @@ private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().map
         shiftIcon = ((key["slots"] as? JsonObject)?.get(SHIFT) as? JsonObject)?.text("icon").orEmpty(),
         iconOnly = key.flag("iconOnly"),
         moduleOff = key.text("moduleOff").orEmpty().take(40),
+        offSays = key.text("offSays").orEmpty().take(40),
         ways = (key["ways"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
             .map { Way(it.text("label").orEmpty().take(40), it.text("icon").orEmpty().take(40)) }
             .take(5),
@@ -175,8 +184,8 @@ private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().map
 
 /** What a key says now, and how: "On air", "Showing", "Muted"… Empty when it has no state. */
 fun keyState(key: Key, state: JsonObject?): Pair<String, Tone> {
-    // Its module is switched off on the PC (plan 6.35): the key stays, and says so
-    if (key.moduleOff.isNotEmpty()) return "Module off" to Tone.Off
+    // Its module or page is switched off on the PC (plans 6.35, 6.108): the key stays, and says so
+    if (key.moduleOff.isNotEmpty()) return key.offSays.ifEmpty { "Module off" } to Tone.Off
     if (key.kind == "group") return "Folder" to Tone.Neutral
     if (key.kind == "steps") return "${key.steps} steps" to Tone.Neutral
     if (key.kind == "none") return "" to Tone.Neutral

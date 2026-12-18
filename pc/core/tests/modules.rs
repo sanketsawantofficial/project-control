@@ -90,6 +90,48 @@ fn finer_switches_keep_working_inside_their_module() {
 }
 
 #[test]
+fn streamings_page_switches_sit_inside_it_and_chat_on_your_screen_and_giveaway_inside_chat() {
+    for switch in ["plan", "chat", "overlay", "giveaway", "chapters"] {
+        assert_eq!(modules::module_of_switch(switch), "streaming");
+        assert!(shows(&Settings::default(), switch), "{switch} starts on");
+    }
+    let chat_off = Settings {
+        hidden_modules: vec!["chat".into()],
+        ..Settings::default()
+    };
+    assert!(
+        !shows(&chat_off, "overlay") && !shows(&chat_off, "giveaway"),
+        "Chat off takes its overlay and the giveaway with it: entries come from chat"
+    );
+    assert!(shows(&chat_off, "chapters"));
+    let overlay_off = Settings {
+        hidden_modules: vec!["overlay".into()],
+        ..Settings::default()
+    };
+    assert!(!shows(&overlay_off, "overlay") && shows(&overlay_off, "chat"));
+    let no_obs = Settings {
+        use_obs: false,
+        ..Settings::default()
+    };
+    assert!(!shows(&no_obs, "plan"), "the Show plan goes with OBS");
+    assert!(shows(&no_obs, "chat") && shows(&no_obs, "chapters"));
+    let streaming_off = Settings {
+        modules_off: vec!["streaming".into()],
+        ..Settings::default()
+    };
+    for switch in ["plan", "chat", "overlay", "giveaway", "chapters"] {
+        assert!(
+            !shows(&streaming_off, switch),
+            "{switch} goes with Streaming"
+        );
+    }
+    assert!(
+        streaming_off.hidden_modules.is_empty(),
+        "off hides, never rewrites"
+    );
+}
+
+#[test]
 fn every_action_and_pack_belongs_to_a_module() {
     for action in ACTIONS {
         let id = module_of_action(action.id, action.pack);
@@ -128,4 +170,41 @@ fn first_run_picks_turn_the_other_modules_off_and_nothing_picked_keeps_all_on() 
         deck_core::deck::toggle_use(&mut settings, id);
     }
     assert!(settings.uses.is_empty() && settings.modules_off.is_empty());
+}
+
+#[test]
+fn a_key_says_which_page_switch_it_needs_and_turn_on_brings_what_it_sits_inside() {
+    use deck_core::deck::{Action, Key};
+    let next = Key::new("Next", Action::new("plan.next", &[]));
+    let chat = Key::new("Chat on screen", Action::new("float.chat", &[]));
+    let scene = Key::new("Gameplay", Action::new("scene", &[("name", "Gameplay")]));
+    let all_on = Settings::default();
+    for key in [&next, &chat, &scene] {
+        assert_eq!(modules::key_off(key, &all_on), None);
+    }
+    let mut settings = Settings {
+        hidden_modules: vec!["plan".into(), "chat".into()],
+        ..Settings::default()
+    };
+    assert_eq!(modules::key_off(&next, &settings), Some("Show plan"));
+    assert_eq!(
+        modules::key_off(&chat, &settings),
+        Some("Chat on your screen"),
+        "Chat off takes the overlay key with it"
+    );
+    assert_eq!(modules::key_off(&scene, &settings), None);
+    settings.modules_off = vec!["streaming".into()];
+    assert_eq!(
+        modules::key_off(&next, &settings),
+        Some("Streaming"),
+        "the module comes first"
+    );
+    modules::turn_on(&mut settings, "overlay");
+    assert!(shows(&settings, "overlay") && shows(&settings, "chat"));
+    assert!(is_on(&settings, "streaming"));
+    assert_eq!(
+        settings.hidden_modules,
+        vec!["plan".to_string()],
+        "the Show plan stays as it was"
+    );
 }

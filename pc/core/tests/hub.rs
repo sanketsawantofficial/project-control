@@ -248,6 +248,7 @@ async fn a_new_phone_gets_the_deck_and_the_state() {
             | Outgoing::Pressed(..)
             | Outgoing::PanicTook(_)
             | Outgoing::Chat(..)
+            | Outgoing::Giveaway(_)
             | Outgoing::Meters(_) => {
                 panic!("a welcome is for one phone")
             }
@@ -1192,6 +1193,7 @@ fn messages(out: &mut mpsc::UnboundedReceiver<Outgoing>) -> Vec<Value> {
             | Outgoing::Pressed(..)
             | Outgoing::PanicTook(_)
             | Outgoing::Chat(..)
+            | Outgoing::Giveaway(_)
             | Outgoing::Meters(_) => {}
         }
     }
@@ -1582,7 +1584,7 @@ async fn a_stream_keeps_its_marks_clips_and_catches_for_after_the_stream() {
     let (ack, sent) = r.press("Mark").await;
     assert_eq!(
         (ack["ok"].clone(), ack["toast"].clone()),
-        (json!(true), json!("Moment marked for After the stream"))
+        (json!(true), json!("Moment marked for Chapters"))
     );
     let recap = recaps(&sent).pop().unwrap();
     assert_eq!(recap.marks[0].name, "Mark 1");
@@ -2297,9 +2299,84 @@ async fn a_module_switched_off_marks_its_keys_hides_its_tabs_and_refuses_the_tap
     let (ack, _) = r.press("Gameplay").await;
     assert_eq!(
         ack["toast"],
-        "Module off: turn on Streaming in Settings on your PC."
+        "Streaming is off: turn it on in Settings › Modules on your PC."
     );
     assert_eq!(r.fake.world().current_scene, "Starting soon");
+}
+
+#[tokio::test]
+async fn a_page_switched_off_stops_what_it_runs_and_its_keys_say_so() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.plan = deck_core::plan::read(Some(
+        &json!([{"name": "Intro", "minutes": 5}, {"name": "Main", "minutes": 60}]),
+    ));
+    settings.chat_overlay = "always".into();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Next part", Action::new("plan.next", &[])));
+    r.hub.change_settings(settings.clone());
+    assert_eq!(r.hub.deck_message()["chatOnPc"], true);
+    assert_eq!(r.hub.plan_next().await.text, "Now: Intro");
+    assert!(r.hub.state_message().get("planRun").is_some());
+
+    settings.hidden_modules = vec!["plan".into(), "overlay".into()];
+    r.hub.change_settings(settings.clone());
+    assert!(
+        r.hub.state_message().get("planRun").is_none(),
+        "the part timer stops"
+    );
+    let deck = r.hub.deck_message();
+    assert_eq!(deck["chatOnPc"], false, "the overlay closes");
+    let keys = deck["pages"][0]["keys"].as_array().unwrap();
+    let next = keys.iter().find(|k| k["label"] == "Next part").unwrap();
+    assert_eq!(next["moduleOff"], "Show plan");
+    assert_eq!(
+        next["offSays"], "Show plan is off",
+        "the phone says what is off"
+    );
+    assert_eq!(deck["switchesOff"], json!(["plan", "overlay"]));
+    let (ack, _) = r.press("Next part").await;
+    assert_eq!(
+        ack["toast"],
+        "Show plan is off: turn it on in Settings › Modules on your PC."
+    );
+    assert_eq!(
+        r.hub.plan_next().await.text,
+        "Show plan is off: turn it on in Settings › Modules"
+    );
+
+    // Chat off: no channels go to the phone, so it stops reading chat; Chat on your screen,
+    // inside it, is off too
+    settings.chat_twitch = "somechannel".into();
+    settings.hidden_modules = vec!["chat".into()];
+    r.hub.change_settings(settings.clone());
+    let deck = r.hub.deck_message();
+    assert_eq!(deck["chat"], json!({}));
+    assert_eq!(deck["switchesOff"], json!(["chat", "overlay", "giveaway"]));
+    assert!(deck["tabs"]["hide"]
+        .as_array()
+        .unwrap()
+        .contains(&json!("chat")));
+
+    // Streaming off says so once, as a module, not each of its switches
+    settings.hidden_modules.clear();
+    settings.modules_off = vec!["streaming".into()];
+    r.hub.change_settings(settings.clone());
+    let deck = r.hub.deck_message();
+    assert_eq!(deck["switchesOff"], json!([]));
+    assert_eq!(deck["modulesOff"], json!(["streaming"]));
+    settings.modules_off.clear();
+    r.hub.change_settings(settings.clone());
+    assert_eq!(r.hub.deck_message()["chat"]["twitch"], "somechannel");
+
+    // Chapters off: a new stream keeps no record, and nothing kept is touched
+    settings.hidden_modules = vec!["chapters".into()];
+    r.hub.change_settings(settings);
+    r.drain();
+    r.obs.call("StartStream", Value::Null).await.unwrap();
+    r.settle().await;
+    assert!(recaps(&r.drain()).is_empty(), "no record for this stream");
 }
 
 #[tokio::test]
@@ -2865,4 +2942,107 @@ async fn the_mic_test_listens_only_while_it_runs_and_says_how_the_mic_sounded() 
     );
     r.hub.detach("OBS is closed");
     assert_eq!(r.hub.start_mic_test().unwrap_err().text, "OBS is closed");
+}
+
+#[tokio::test]
+async fn a_giveaway_from_keys_takes_chat_entries_draws_and_ends() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.chat_twitch = "mychannel".into();
+    for (label, id) in [
+        ("Start", "giveaway.start"),
+        ("Draw", "giveaway.draw"),
+        ("End", "giveaway.end"),
+    ] {
+        settings.profiles[0].pages[0]
+            .keys
+            .push(key(label, Action::new(id, &[])));
+    }
+    r.hub.change_settings(settings.clone());
+    assert_eq!(r.hub.deck_message()["chatOnPc"], false);
+
+    let (ack, sent) = r.press("Start").await;
+    assert_eq!(ack["toast"], "Giveaway open: type !join in chat to enter");
+    assert!(
+        sent.iter().any(|m| matches!(m, Outgoing::Giveaway(_))),
+        "the app keeps it"
+    );
+    assert_eq!(
+        r.hub.deck_message()["chatOnPc"],
+        true,
+        "phones pass chat on"
+    );
+    let (ack, _) = r.press("Draw").await;
+    assert_eq!(ack["toast"], "No one has entered yet");
+
+    let chat = |lines: Value| json!({"type": "chat", "lines": lines});
+    r.hub
+        .handle(
+            "phone",
+            &chat(json!([
+                {"name": "Ana", "text": "!JOIN", "platform": "twitch"},
+                {"name": "Nightbot", "text": "!join", "platform": "twitch"},
+                {"name": "mychannel", "text": "!join", "platform": "twitch"},
+                {"name": "Ben", "text": "hi", "platform": "twitch"},
+            ])),
+        )
+        .await;
+    let state = r.hub.state_message();
+    assert_eq!(
+        state["giveaway"]["count"], 1,
+        "bots and your own channel never enter"
+    );
+    assert!(
+        state["giveaway"].get("entries").is_none(),
+        "phones get no names"
+    );
+
+    // A phone can draw (Chat's held Draw), and only draw
+    r.hub
+        .handle("phone", &json!({"type": "giveaway", "what": "end"}))
+        .await;
+    assert!(r.hub.giveaway().unwrap().open(), "ending stays on the PC");
+    r.hub
+        .handle("phone", &json!({"type": "giveaway", "what": "draw"}))
+        .await;
+    assert_eq!(r.hub.state_message()["giveaway"]["winner"]["name"], "Ana");
+    assert_eq!(r.hub.state_message()["giveaway"]["canDraw"], false);
+    let (ack, _) = r.press("Draw").await;
+    assert_eq!(ack["toast"], "Everyone who entered has been drawn");
+
+    let (ack, _) = r.press("End").await;
+    assert_eq!(ack["toast"], "Giveaway ended with 1 entry");
+    assert_eq!(
+        r.hub.deck_message()["chatOnPc"],
+        false,
+        "chat isn't passed on any more"
+    );
+    r.hub
+        .handle(
+            "phone",
+            &chat(json!([{"name": "Cy", "text": "!join", "platform": "twitch"}])),
+        )
+        .await;
+    assert_eq!(
+        r.hub.giveaway().unwrap().entries.len(),
+        1,
+        "no entries after End"
+    );
+
+    // Giveaway switched off while one is open: it ends, its keys say so, phones lose it
+    r.press("Start").await;
+    settings.hidden_modules = vec!["giveaway".into()];
+    r.hub.change_settings(settings.clone());
+    assert!(!r.hub.giveaway().unwrap().open());
+    assert!(r.hub.state_message().get("giveaway").is_none());
+    let deck = r.hub.deck_message();
+    let start = deck["pages"][0]["keys"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|k| k["label"] == "Start")
+        .unwrap()
+        .clone();
+    assert_eq!(start["offSays"], "Giveaway is off");
+    assert_eq!(deck["switchesOff"], json!(["giveaway"]));
 }

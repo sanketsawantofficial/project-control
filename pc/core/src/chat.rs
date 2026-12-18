@@ -156,7 +156,7 @@ pub fn waiting_words(
     lines: usize,
 ) -> Option<String> {
     if !channels {
-        Some("Add your channel in Settings › Chat on your phone, and its chat shows here.".into())
+        Some("Add your channel in Streaming › Chat, and its chat shows here.".into())
     } else if !phones_connected && lines == 0 {
         Some("Chat comes through your phone. Connect it to see chat here.".into())
     } else if !reading && lines == 0 {
@@ -237,7 +237,7 @@ mod tests {
     fn the_overlay_says_the_one_thing_to_do_next() {
         assert!(waiting_words(false, true, true, 0)
             .unwrap()
-            .contains("Chat on your phone"));
+            .contains("Streaming › Chat"));
         assert!(waiting_words(true, false, false, 0)
             .unwrap()
             .contains("Connect"));
