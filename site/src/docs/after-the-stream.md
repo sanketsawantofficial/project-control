@@ -1,6 +1,6 @@
 # After the stream
 
-When a stream ends, the PC app keeps a short record of it: its scene changes and marks as chapters, the clips OBS saved, and what Mic Guard warned you about. Open it from **Streaming** in the sidebar (shown while the Streaming module is on), or from **Home › Last stream › After the stream**. Home's **Last stream** card shows when it was and how long, each scene in order as a bar (named below with its time on air), where the marks, clips and Mic Guard's catches fell, and their counts.
+When a stream ends, the PC app keeps a short record of it: its scene changes and marks as chapters, the clips OBS saved, and what Mic Guard warned you about. Open it from **Streaming** in the sidebar (shown while the Streaming module is on), or from **Home › Last stream › After the stream**. Home's **Last stream** card shows when it was and how long, each scene in order as a bar (named below with its time on air; rest the mouse on a scene for its name, length and start), where the marks, clips and Mic Guard's catches fell, and their counts.
 
 ![The Streaming page on the PC: chapters from your scenes and marks, clips and Mic Guard's catches](../img/pc/after.jpg)
 
@@ -16,7 +16,8 @@ Every scene change and every mark becomes a chapter by itself, timed from when t
 
 1. Open **Streaming**. Pick the stream under **Your streams** if you streamed more than once: each shows its day, time and length, and whether it was horizontal, vertical or both.
 2. **Rename** each mark under **Your marks**: "First match", "Giveaway". Scene chapters take the scene's name.
-3. Press **Copy** and paste the chapters into your video's description.
+3. To drop a scene from the chapters, such as a quick Be right back, press its name under the stream's bar. It shows hollow and struck through, and the chapter before it runs on. Press it again to put it back. Home's **Last stream** bar does the same for the last stream.
+4. Press **Copy** and paste the chapters into your video's description.
 
 Streaming vertically (the Aitum Vertical plugin)? The chapters follow what you streamed:
 

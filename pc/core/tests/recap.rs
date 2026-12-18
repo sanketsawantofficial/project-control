@@ -294,3 +294,53 @@ fn quick_scene_changes_left_out_of_the_chapters_are_counted() {
         "the chapters hold every scene change"
     );
 }
+
+#[test]
+fn a_scene_left_out_by_hand_leaves_the_chapters_and_comes_back() {
+    let mut recap = Recap::new(1000);
+    recap.scene(1000, "Starting soon");
+    recap.scene(1300, "Gameplay");
+    recap.scene(3400, "Just Chatting");
+    recap.scene(4000, "Ending");
+    recap.ended = Some(4600);
+    assert!(recap.leave_out(false, 2, true));
+    assert!(!recap.leave_out(false, 2, true)); // already out: nothing changes
+    assert!(!recap.leave_out(false, 9, true)); // no such scene change
+                                               // The chapter before runs on over it; Copy every scene change leaves it out too
+    assert_eq!(
+        recap.chapters().lines,
+        ["00:00 Starting soon", "05:00 Gameplay", "50:00 Ending"]
+    );
+    assert!(!recap.scene_list(false).contains("Just Chatting"));
+    assert_eq!(recap.left_out(false), 0);
+    // The bar still draws it, in its place, marked
+    let stretches = recap.stretches(0);
+    assert_eq!(stretches.len(), 4);
+    assert!(stretches[2].left_out && !stretches[1].left_out);
+    assert_eq!((stretches[2].index, stretches[2].at), (2, 2400));
+    // Kept in the stream's file
+    assert_eq!(Recap::from_json(&recap.to_json()).unwrap(), recap);
+    // And put back
+    assert!(recap.leave_out(false, 2, false));
+    assert_eq!(recap.chapters().lines.len(), 4);
+}
+
+#[test]
+fn the_vertical_stream_leaves_its_own_scenes_out() {
+    let mut recap = Recap::new(1000);
+    recap.vertical_scene(1000, 1000, "V: Talk");
+    recap.vertical_scene(1600, 1000, "V: Game");
+    recap.vertical_scene(2200, 1000, "V: Talk again");
+    recap.vertical_stopped(3000);
+    recap.ended = Some(3000);
+    assert!(recap.leave_out(true, 1, true));
+    assert_eq!(
+        recap.vertical_chapters().lines,
+        ["00:00 V: Talk", "20:00 V: Talk again"]
+    );
+    assert!(recap.vertical_stretches(0)[1].left_out);
+    // An older file without the list reads as nothing left out
+    let mut old = recap.to_json();
+    old.as_object_mut().unwrap().remove("leftOutVertical");
+    assert!(Recap::from_json(&old).unwrap().left_out_vertical.is_empty());
+}

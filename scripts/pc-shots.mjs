@@ -31,6 +31,8 @@ export const KEEP = [
   ["streaming-chat", "Streaming › Chat: your channels and chat on your screen"],
   ["streaming-giveaway", "Streaming › Giveaway: entries from chat by a keyword, and a fair draw"],
   ["home-both", "Home: the last stream's bar for each, horizontal and vertical"],
+  ["home-bar-tip", "Home: a scene's tip on the Last stream bar, and a scene left out of the chapters"],
+  ["after-bar", "Chapters: each stream's bar, its names leave a scene out of the chapters"],
   ["deck", "Deck: the keys as the phones show them, while live"],
   ["deck-favourites", "Deck, off air: Put your favourites first?"],
   ["home-update", "Home, off air: a newer version is ready, with What's new and Download"],

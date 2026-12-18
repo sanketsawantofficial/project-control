@@ -9,6 +9,14 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### Improved
+
+- Rest the mouse on a scene in Home's Last stream bar to see its name, length and start. Moving to its name with the keyboard shows the same.
+- Click a scene's name under the bar to leave it out of the chapters, and click again to put it back. The chapter before it runs on.
+- The Chapters page shows each stream's bar above its chapters, so you can leave scenes out there too.
+
 ## 1.0.0-beta.6 · 18 December 2026
 
 ### New

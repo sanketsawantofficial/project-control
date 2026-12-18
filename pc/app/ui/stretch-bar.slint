@@ -1,0 +1,234 @@
+// One stream's scenes as a bar (Home's Last stream card and the Chapters page): each
+// segment as wide as its time on air, its scene and time in a tip on hover, and every
+// name under it a switch that leaves that scene change out of the chapters or puts it
+// back (owner, 18 Dec). The tip shows for keyboard focus on a name too.
+import { Theme } from "theme.slint";
+import { Label, Caption } from "parts.slint";
+
+export struct StretchRow {
+    scene: string,
+    // Its part of the stream, 0 to 1
+    share: float,
+    length: string,
+    // When it started, timed from when that stream went live: "08:12"
+    from: string,
+    // Its scene change's place in the stream, for leaving it out
+    index: int,
+    // Left out of the chapters by hand: drawn hollow, its name struck through
+    left-out: bool,
+}
+
+export struct TickRow {
+    // 0 (the start) to 1 (the end)
+    at: float,
+    // "mark", "clip" or "catch"
+    kind: string,
+}
+
+// The tip over a segment: the time first, then the scene, then where it started
+component SegmentTip inherits Rectangle {
+    in property <StretchRow> stretch;
+    property <length> inner: min(260px, max(lead.preferred-width, max(name.preferred-width, more.preferred-width)));
+    width: root.inner + 2 * Theme.pad-field;
+    height: tip-layout.preferred-height;
+    border-radius: Theme.radius-s;
+    border-width: 1px;
+    border-color: Theme.line-2;
+    background: Theme.surface-3;
+    drop-shadow-offset-y: 4px;
+    drop-shadow-blur: Theme.light ? 0px : 12px;
+    drop-shadow-color: Theme.shadow-soft;
+    tip-layout := VerticalLayout {
+        padding-left: Theme.pad-field;
+        padding-right: Theme.pad-field;
+        padding-top: Theme.space-2;
+        padding-bottom: Theme.space-2;
+        spacing: Theme.gap-words;
+        lead := Text {
+            text: root.stretch.length;
+            font-size: Theme.type-label;
+            font-weight: 600;
+            color: Theme.text;
+        }
+        name := Label {
+            text: (root.stretch.scene == "" ? "Untitled scene" : root.stretch.scene) + " · from " + root.stretch.from;
+            wrap: word-wrap;
+        }
+        more := Caption {
+            text: root.stretch.left-out ? "Left out of the chapters" : "";
+            visible: root.stretch.left-out;
+            height: root.stretch.left-out ? self.preferred-height : 0px;
+        }
+    }
+}
+
+// One name under the bar: its colour, scene and time. Pressed, or Enter or Space with
+// it focused, it leaves the scene change out of the chapters or puts it back.
+component SceneName inherits Rectangle {
+    in property <StretchRow> stretch;
+    in property <color> tint;
+    out property <bool> lit: touch.has-hover || (focus.has-focus && root.keyboard);
+    callback toggled();
+    property <bool> keyboard;
+    min-width: 32px;
+    preferred-width: names.preferred-width + 8px;
+    height: 24px;
+    border-radius: Theme.radius-xs;
+    background: touch.has-hover ? Theme.hover : transparent;
+    accessible-role: AccessibleRole.checkbox;
+    accessible-checkable: true;
+    accessible-checked: !root.stretch.left-out;
+    accessible-label: root.stretch.scene + ", " + root.stretch.length + ", from " + root.stretch.from + (root.stretch.left-out ? ", left out of the chapters" : ", in the chapters");
+    accessible-action-default => { root.toggled(); }
+    names := HorizontalLayout {
+        x: 4px;
+        width: parent.width - 8px;
+        spacing: Theme.space-2;
+        Rectangle {
+            width: 8px;
+            height: 8px;
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.radius-xs;
+            border-width: root.stretch.left-out ? 1px : 0px;
+            border-color: root.tint;
+            background: root.stretch.left-out ? transparent : root.tint;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 16px;
+            preferred-width: words.preferred-width;
+            words := Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.stretch.scene + " " + root.stretch.length;
+                font-size: Theme.type-caption;
+                color: root.stretch.left-out ? Theme.text-3 : Theme.text-2;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            // Struck through while left out (never colour alone)
+            if root.stretch.left-out: Rectangle {
+                x: 0px;
+                y: (parent.height - 1px) / 2;
+                width: min(parent.width, words.preferred-width);
+                height: 1px;
+                background: Theme.text-3;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.toggled();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    Rectangle {
+        x: -2px;
+        y: -2px;
+        width: parent.width + 4px;
+        height: parent.height + 4px;
+        border-radius: Theme.radius-xs + 2px;
+        border-width: focus.has-focus && root.keyboard ? 2px : 0px;
+        border-color: Theme.focus;
+    }
+}
+
+// The bar and its names. `ticks` (marks, clips, Mic Guard's catches) sit above it when
+// given. `leave-out(index, out)`: a name was pressed, with the scene change's place.
+export component SceneBar inherits VerticalLayout {
+    in property <string> label;
+    in property <[StretchRow]> stretches;
+    in property <[TickRow]> ticks;
+    // Home's Last stream colours, so a scene looks the same on both pages
+    in property <[color]> tints: [#7FAEFF, #4FD8C8, #B49CFF, #FFA266, #E0C48F];
+    // What the bar is, for screen readers: "Horizontal stream's scenes in order"
+    in property <string> what: "Scenes in order";
+    callback leave-out(int, bool);
+    // The segment the mouse is on, and the name lit by hover or keyboard focus
+    property <int> bar-hover: -1;
+    property <int> name-lit: -1;
+    property <int> shown: root.bar-hover >= 0 ? root.bar-hover : root.name-lit;
+    property <length> above: root.ticks.length > 0 ? 10px : 0px;
+    spacing: Theme.gap-row;
+
+    bar := Rectangle {
+        height: root.above + 22px;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.what + (root.ticks.length > 0 ? ", with the moments marked above them" : "");
+        for tick in root.ticks: Rectangle {
+            x: tick.at * (parent.width - 2px);
+            y: 0px;
+            width: 2px;
+            height: 10px;
+            border-radius: self.width / 2;
+            background: tick.kind == "catch" ? Theme.live : tick.kind == "clip" ? Theme.ok : Theme.link;
+        }
+        HorizontalLayout {
+            y: root.above;
+            height: 22px;
+            spacing: Theme.space-1;
+            for stretch[index] in root.stretches: segment := Rectangle {
+                horizontal-stretch: max(stretch.share, 0.005);
+                property <color> tint: root.tints[mod(index, 5)];
+                property <bool> on: root.shown == index;
+                // The hit area is the whole 22 px row; the bar drawn in it is 14 px
+                Rectangle {
+                    y: 4px;
+                    height: 14px;
+                    border-radius: Theme.radius-xs;
+                    border-width: stretch.left-out || segment.on ? 1px : 0px;
+                    border-color: segment.on ? Theme.text : segment.tint.with-alpha(0.7);
+                    background: stretch.left-out ? transparent : segment.on ? segment.tint.brighter(0.2) : segment.tint;
+                }
+                touch := TouchArea {
+                    changed has-hover => {
+                        if (self.has-hover) {
+                            root.bar-hover = index;
+                        } else if (root.bar-hover == index) {
+                            root.bar-hover = -1;
+                        }
+                    }
+                }
+                // Above the segment, kept inside the bar's width
+                if segment.on: SegmentTip {
+                    stretch: stretch;
+                    x: max(-segment.x, min((segment.width - self.width) / 2, bar.width - segment.x - self.width));
+                    y: 4px - self.height - 6px - root.above;
+                }
+            }
+        }
+    }
+    names := HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+        if root.label != "": Text {
+            text: root.label;
+            font-size: Theme.type-caption;
+            font-weight: 600;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+        for stretch[index] in root.stretches: name := SceneName {
+            stretch: stretch;
+            tint: root.tints[mod(index, 5)];
+            changed lit => {
+                if (self.lit) {
+                    root.name-lit = index;
+                } else if (root.name-lit == index) {
+                    root.name-lit = -1;
+                }
+            }
+            toggled => { root.leave-out(stretch.index, !stretch.left-out); }
+        }
+    }
+}

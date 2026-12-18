@@ -1217,21 +1217,32 @@ impl Hub {
 
     /// Rename a mark of the stream going on now. False if that stream has ended.
     pub fn rename_mark(&self, started: i64, index: usize, name: &str) -> bool {
-        let mut renamed = false;
-        let changed = {
+        self.change_live_recap(started, |recap| recap.rename(index, name))
+    }
+
+    /// Leave a scene change of the stream still running out of its chapters, or put it
+    /// back. False when that stream isn't the one running (the caller saves its file).
+    pub fn leave_out_scene(&self, started: i64, vertical: bool, index: usize, out: bool) -> bool {
+        self.change_live_recap(started, |recap| recap.leave_out(vertical, index, out))
+    }
+
+    /// Change the recap of the stream still running, and send it on when it changed.
+    fn change_live_recap(&self, started: i64, change: impl FnOnce(&mut Recap) -> bool) -> bool {
+        let mut changed = false;
+        let sent = {
             let mut state = self.state();
             match state.recap.as_mut() {
                 Some(recap) if recap.started == started => {
-                    renamed = recap.rename(index, name);
+                    changed = change(recap);
                     Some(recap.clone())
                 }
                 _ => None,
             }
         };
-        if let (true, Some(recap)) = (renamed, changed) {
+        if let (true, Some(recap)) = (changed, sent) {
             self.send(Outgoing::Recap(Box::new(recap)));
         }
-        renamed
+        changed
     }
 
     /// A phone signed in: everything it needs to show the deck.

@@ -93,6 +93,9 @@ fn wait(engine: &Engine, what: &str, wanted: impl Fn(&View) -> bool) {
     }
 }
 
+/// Where the mouse rests for Home's bar tip: on Gameplay in the Last stream card.
+const BAR_TIP: (f32, f32) = (500.0, 446.0);
+
 struct Camera {
     adapter: Rc<MinimalSoftwareWindow>,
     clock: Rc<Cell<Duration>>,
@@ -429,6 +432,24 @@ fn main() {
         camera.shoot("after-both", &view, 1280, 800);
         camera.window.set_page("home".into());
         camera.shoot("home-both", &view, 1280, 800);
+        // Just Chatting left out of the chapters by its name under the bar, and the
+        // mouse resting on Gameplay: its tip names it (owner, 18 Dec)
+        view.recaps[0].leave_out(false, 2, true);
+        let point = |x: f32, y: f32| {
+            camera
+                .adapter
+                .window()
+                .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+                    position: slint::LogicalPosition::new(x, y),
+                });
+        };
+        camera.shoot("home-bar-tip", &view, 1280, 800);
+        point(BAR_TIP.0, BAR_TIP.1);
+        camera.shoot("home-bar-tip", &view, 1280, 800);
+        point(0.0, 0.0);
+        camera.window.set_page("after".into());
+        camera.shoot("after-bar", &view, 1280, 800);
+        camera.window.set_page("home".into());
     }
     camera.window.set_page("home".into());
 

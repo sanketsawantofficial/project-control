@@ -1222,6 +1222,40 @@ async fn decks_go_to_a_file_and_come_back_and_a_backup_restores_them() {
 // After the stream
 
 #[tokio::test]
+async fn a_scene_left_out_of_the_chapters_is_kept_in_the_streams_file() {
+    let fake = FakeObs::start().await.unwrap();
+    let (folder, shared) = folders();
+    let engine = Engine::start(options(&folder, &shared, at(&fake)))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    fake.set_output("stream", true);
+    let view = until(&engine, "a scene", |view| {
+        view.recaps.first().is_some_and(|r| !r.scenes.is_empty())
+    })
+    .await;
+    let started = view.recaps[0].started;
+    let scene = view.recaps[0].scenes[0].name.clone();
+    // While live, the running stream's record changes
+    assert_eq!(
+        engine.leave_out_scene(started, false, 0, true).unwrap(),
+        scene
+    );
+    until(&engine, "left out", |view| {
+        view.recaps[0].left_out_scenes == [0]
+    })
+    .await;
+    fake.set_output("stream", false);
+    until(&engine, "the end", |view| view.recaps[0].ended.is_some()).await;
+    // Ended: put back by the app itself, and kept in its file
+    engine.leave_out_scene(started, false, 0, false).unwrap();
+    let kept = deck_core::recap::load_all(&folder.join(deck_core::recap::FOLDER));
+    assert!(kept[0].left_out_scenes.is_empty());
+    assert!(engine.leave_out_scene(started, false, 99, true).is_err());
+    engine.stop();
+}
+
+#[tokio::test]
 async fn a_stream_is_kept_on_this_pc_with_its_marks_and_chapters_copy() {
     let fake = FakeObs::start().await.unwrap();
     let (folder, shared) = folders();

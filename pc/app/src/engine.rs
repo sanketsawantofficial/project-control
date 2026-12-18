@@ -1551,6 +1551,65 @@ impl Engine {
         if self.inner.hub.rename_mark(started, index, name) {
             return Ok(()); // the hub sends the renamed recap back
         }
+        self.change_recap(started, |recap| {
+            recap
+                .rename(index, name)
+                .then_some(())
+                .ok_or("A mark needs a name".to_string())
+        })
+    }
+
+    /// Leave a scene change out of a stream's chapters, or put it back (Home's and
+    /// Chapters' bars): kept in that stream's file, so Copy and the list agree. Gives
+    /// the scene's name, for the line that says so.
+    pub fn leave_out_scene(
+        &self,
+        started: i64,
+        vertical: bool,
+        index: usize,
+        out: bool,
+    ) -> Result<String, String> {
+        let scene = self
+            .inner
+            .view
+            .borrow()
+            .recaps
+            .iter()
+            .find(|kept| kept.started == started)
+            .and_then(|kept| {
+                let scenes = if vertical {
+                    &kept.vertical
+                } else {
+                    &kept.scenes
+                };
+                scenes.get(index).map(|scene| scene.name.trim().to_string())
+            })
+            .ok_or("That scene isn't kept any more")?;
+        let scene = if scene.is_empty() {
+            "That scene".to_string()
+        } else {
+            scene
+        };
+        if self
+            .inner
+            .hub
+            .leave_out_scene(started, vertical, index, out)
+        {
+            return Ok(scene); // the hub sends the changed recap back
+        }
+        self.change_recap(started, |recap| {
+            recap.leave_out(vertical, index, out);
+            Ok(())
+        })?;
+        Ok(scene)
+    }
+
+    /// Change a kept stream's recap, save its file and show it.
+    fn change_recap(
+        &self,
+        started: i64,
+        change: impl FnOnce(&mut deck_core::recap::Recap) -> Result<(), String>,
+    ) -> Result<(), String> {
         let mut recap = self
             .inner
             .view
@@ -1560,9 +1619,7 @@ impl Engine {
             .find(|kept| kept.started == started)
             .cloned()
             .ok_or("That stream isn't kept any more")?;
-        if !recap.rename(index, name) {
-            return Err("A mark needs a name".into());
-        }
+        change(&mut recap)?;
         recap::save(&self.recap_folder(), &recap).map_err(|e| e.to_string())?;
         self.change_view(|view| {
             if let Some(kept) = view.recaps.iter_mut().find(|kept| kept.started == started) {

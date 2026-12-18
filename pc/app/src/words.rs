@@ -118,6 +118,8 @@ pub struct HomeWords {
     /// What the first bar is: "Horizontal" with both, "Vertical" for the vertical
     /// stream alone; empty for the horizontal stream alone.
     pub stretch_label: String,
+    /// The first bar is the vertical stream's (the show had no horizontal one).
+    pub stretch_vertical: bool,
     pub ticks: Vec<TickWords>,
     pub last_counts: Vec<String>,
 }
@@ -128,6 +130,28 @@ pub struct StretchWords {
     /// Its part of the whole stream, in thousandths.
     pub share: u32,
     pub length: String,
+    /// When it started, timed from when that stream went live: "08:12".
+    pub from: String,
+    /// Its scene change's place in the stream, to leave it out of the chapters.
+    pub index: usize,
+    /// Left out of the chapters by hand: drawn hollow, its name struck through.
+    pub left_out: bool,
+}
+
+/// A stream's scenes as a bar's segments, each its share of `length` seconds.
+pub fn stretch_words(found: Vec<deck_core::recap::Stretch>, length: i64) -> Vec<StretchWords> {
+    let length = length.max(1);
+    found
+        .into_iter()
+        .map(|stretch| StretchWords {
+            share: (stretch.seconds * 1000 / length).clamp(0, 1000) as u32,
+            length: crate::engine::duration_words(stretch.seconds),
+            from: deck_core::recap::clock(stretch.at),
+            index: stretch.index,
+            left_out: stretch.left_out,
+            scene: stretch.scene,
+        })
+        .collect()
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -602,16 +626,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         .unwrap_or_default();
     // Each stream of the show as its own bar (owner, 17 Dec): the horizontal one, the
     // vertical one, or both, one above the other
-    let bar = |found: Vec<deck_core::recap::Stretch>| -> Vec<StretchWords> {
-        found
-            .into_iter()
-            .map(|stretch| StretchWords {
-                share: (stretch.seconds * 1000 / length).clamp(0, 1000) as u32,
-                length: crate::engine::duration_words(stretch.seconds),
-                scene: stretch.scene,
-            })
-            .collect()
-    };
+    let bar = |found| stretch_words(found, length);
     let (stretches, vertical_stretches) = match recap {
         Some(recap) if recap.had_main() => (
             bar(recap.stretches(now.timestamp())),
@@ -626,6 +641,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         _ => "",
     }
     .to_string();
+    let stretch_vertical = recap.is_some_and(|recap| !recap.had_main());
     let ticks = recap
         .map(|recap| {
             [
@@ -672,6 +688,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         stretches,
         vertical_stretches,
         stretch_label,
+        stretch_vertical,
         ticks,
         last_counts,
         last_stream,
@@ -1456,6 +1473,9 @@ pub struct ChapterGroupWords {
     /// Scene changes too quick to be chapters, in words, with their own Copy; empty when
     /// the chapters already hold every scene change (then there's one list, not two).
     pub left_out: String,
+    /// That stream's scenes as a bar, each name a button that leaves it out of the
+    /// chapters or puts it back.
+    pub stretches: Vec<StretchWords>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -1550,7 +1570,15 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
             recap.chapters()
         };
         let left_out = recap.left_out(vertical);
+        // The bar is drawn when the page changes, so a stream still live runs to now
+        let found_stretches = if vertical {
+            recap.vertical_stretches(now.timestamp())
+        } else {
+            recap.stretches(now.timestamp())
+        };
+        let stream_length = found_stretches.iter().map(|s| s.seconds).sum();
         groups.push(ChapterGroupWords {
+            stretches: stretch_words(found_stretches, stream_length),
             title: match (both, vertical) {
                 (true, false) => "Horizontal stream",
                 (true, true) => "Vertical stream",
