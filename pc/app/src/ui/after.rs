@@ -26,17 +26,17 @@ pub(super) fn show_after(window: &AppWindow, view: &View) {
                 })
                 .collect(),
         ),
-        chapters: after.chapters.as_str().into(),
-        notes: model(after.notes.iter().map(|n| n.as_str().into()).collect()),
-        vertical: after.vertical,
-        vertical_chapters: after.vertical_chapters.as_str().into(),
-        scenes: after.scenes.as_str().into(),
-        vertical_scenes: after.vertical_scenes.as_str().into(),
-        vertical_notes: model(
+        groups: model(
             after
-                .vertical_notes
+                .groups
                 .iter()
-                .map(|n| n.as_str().into())
+                .map(|g| ChapterGroup {
+                    title: g.title.as_str().into(),
+                    vertical: g.vertical,
+                    chapters: g.chapters.as_str().into(),
+                    notes: model(g.notes.iter().map(|n| n.as_str().into()).collect()),
+                    left_out: g.left_out.as_str().into(),
+                })
                 .collect(),
         ),
         clips: model(moment_rows(&after.clips)),
@@ -63,6 +63,7 @@ pub(super) fn moment_rows(rows: &[words::MomentWords]) -> Vec<MomentRow> {
         .map(|m| MomentRow {
             time: m.time.as_str().into(),
             name: m.name.as_str().into(),
+            file: m.file,
         })
         .collect()
 }

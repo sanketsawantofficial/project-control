@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-712 on the PC, 371 on the phone (each with its Hindi), 0 flagged.
+714 on the PC, 372 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -37,12 +37,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | after | Copy  |  |
 | after | Streaming |  |
 | after | Back to Home |  |
-| after | Which stream |  |
+| after | Your streams |  |
 | after | Chapters |  |
-| after | Each scene change and each mark, timed from when OBS went live. Mic taps and small things never make a chapter. Paste them into the video's description. |  |
-| after | Vertical stream |  |
+| after | Ready to paste into the video's description: each scene change and each mark, timed from when that stream went live. |  |
+| after | Copy every scene change |  |
+| after | Copy every scene change, quick ones too:  |  |
 | after | YouTube needs the first at 00:00, three or more chapters, each at least 10 seconds long. |  |
-| after | Every scene change, vertical |  |
 | after | Your marks |  |
 | after | No marks this stream. A Mark this moment key adds one while you're live. |  |
 | after | Clips |  |
@@ -266,8 +266,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | float | Chat |  |
 | float | Clicks on chat go to your game |  |
 | float | Hide chat on screen |  |
+| home | Vertical stream's scenes in order |  |
 | home | Last stream |  |
 | home | Scenes in order, with the moments marked above them |  |
+| home | Vertical |  |
 | home | Live ·  |  |
 | home | SENT |  |
 | home | Full ring: every frame sent, every frame drawn, OBS using all the CPU. |  |
@@ -1093,6 +1095,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Sending | भेजने की रफ़्तार |  |
 | Dropped frames | छूटे फ़्रेम |  |
 | OBS's processor | OBS का प्रोसेसर |  |
+| Not shared | साझा नहीं |  |
 | Open the app on your phone | अपने फ़ोन पर ऐप खोलें |  |
 | No phone in reach | कोई फ़ोन पास नहीं |  |
 | Hold for Panic | पैनिक के लिए दबाए रखें |  |

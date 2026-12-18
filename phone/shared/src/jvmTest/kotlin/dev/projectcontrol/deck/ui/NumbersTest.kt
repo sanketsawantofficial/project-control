@@ -45,4 +45,13 @@ class NumbersTest {
         assertEquals("3 clips", numberWords("number.clips", numbers("""{"clips":3}""")))
         assertEquals(NO_NUMBER, numberWords("number.cpu", numbers("""{"liveFor":5}""")))
     }
+
+    @Test
+    fun theVerticalStreamAloneShowsItsTimeAndSaysWhatItsPluginDoesntShare() {
+        val vertical = numbers("""{"liveFor":65,"vertical":true,"cpu":9}""")
+        assertEquals("0:01:05", numberWords("number.live", vertical))
+        assertEquals(NOT_SHARED, numberWords("number.speed", vertical))
+        assertEquals(NOT_SHARED, numberWords("number.dropped", vertical))
+        assertEquals("9%", numberWords("number.cpu", vertical))
+    }
 }

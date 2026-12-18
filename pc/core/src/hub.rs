@@ -113,6 +113,12 @@ struct State {
     /// Every stream start seen while the recap runs (plan 6.68): the recap goes on while
     /// any of them is still live, even after the first one stops.
     recap_starts: BTreeSet<i64>,
+    /// A show the app kept open when it last quit (it was live then): picked up again
+    /// if OBS is still live with it, ended at its last moment otherwise.
+    resumable: Option<Recap>,
+    /// When OBS went away while a show was open: if it comes back not live, the show
+    /// ended by then, not when OBS came back.
+    recap_away_since: Option<i64>,
     /// Push to talk held down, by phone: the mute that runs when it's let go, or when
     /// that phone's link drops (a lost phone never leaves the mic on).
     talking: BTreeMap<String, Action>,
@@ -271,6 +277,8 @@ impl Hub {
             mic_testing: false,
             recap: None,
             recap_starts: BTreeSet::new(),
+            resumable: None,
+            recap_away_since: None,
             talking: BTreeMap::new(),
             show: Default::default(),
             ticking: false,
@@ -999,6 +1007,9 @@ impl Hub {
             let mut state = self.state();
             state.live = None;
             state.obs_problem = problem.to_string();
+            if state.recap.is_some() && state.recap_away_since.is_none() {
+                state.recap_away_since = Some(unix_now() as i64);
+            }
         }
         self.inner.runner.set_vertical(None);
         self.stream_ended();
@@ -1038,6 +1049,8 @@ impl Hub {
         }
         if changes.clip_saved {
             self.inner.runner.clip_saved();
+            // The vertical canvas's Backtrack clip counts in the show's clips too
+            self.record(|recap, now| recap.vertical_clip(now));
         }
         if changes.state {
             self.follow_recap();
@@ -1054,8 +1067,17 @@ impl Hub {
         }
     }
 
+    /// A show the app kept open when it last quit: picked up again by the next look at
+    /// OBS if the same stream is still live, so its marks aren't lost to a restart.
+    pub fn resume_recap(&self, recap: Recap) {
+        if recap.ended.is_none() {
+            self.state().resumable = Some(recap);
+        }
+    }
+
     /// Start, follow and end the stream's recap, from OBS's confirmed live time. OBS
-    /// closing ends nothing: only OBS saying the stream stopped does.
+    /// closing ends nothing: only OBS saying the stream stopped does. Each stream of the
+    /// show (horizontal, vertical) is kept with its own start, end and scenes.
     fn follow_recap(&self) {
         let changed = {
             let mut state = self.state();
@@ -1075,10 +1097,42 @@ impl Hub {
             let own_since = live.state().live_since.filter(|_| live.state().live());
             let now = unix_now() as i64;
             let state = &mut *state;
-            // A start seen during this recap means the same show goes on
+            let away = state.recap_away_since.take();
+            let mut sent = Vec::new();
+            // The app quit while live: the same show if OBS still has one of its streams
+            if let Some(kept) = state.resumable.take() {
+                let same = state.recap.is_none()
+                    && since.is_some()
+                    && (own_since.is_some_and(|own| {
+                        near(kept.started, own) || kept.main_started.is_some_and(|m| near(m, own))
+                    }) || vertical.as_ref().is_some_and(|(at, _)| {
+                        near(kept.started, *at)
+                            || kept.vertical_started.is_some_and(|v| near(v, *at))
+                            || kept.vertical_ended.is_none() && kept.vertical_started.is_some()
+                    }));
+                if same {
+                    state.recap_starts =
+                        [Some(kept.started), kept.main_started, kept.vertical_started]
+                            .into_iter()
+                            .flatten()
+                            .collect();
+                    state.recap = Some(kept);
+                } else {
+                    sent.push(close(kept, None));
+                }
+            }
+            // A start seen during this show means it goes on. The vertical plugin can't say
+            // when it started, so after OBS reconnects a vertical stream still open goes on
             let goes_on = since.is_some_and(|since| {
                 state.recap.as_ref().is_some_and(|recap| {
-                    recap.started == since || state.recap_starts.contains(&since)
+                    near(recap.started, since)
+                        || state.recap_starts.iter().any(|&seen| near(seen, since))
+                        || own_since.is_some_and(|own| {
+                            state.recap_starts.iter().any(|&seen| near(seen, own))
+                        })
+                        || vertical.is_some()
+                            && recap.vertical_started.is_some()
+                            && recap.vertical_ended.is_none()
                 })
             });
             if since.is_some() {
@@ -1094,29 +1148,32 @@ impl Hub {
             }
             match (since, state.recap.as_mut()) {
                 (Some(_), Some(recap)) if goes_on => {
-                    let moved = recap.scene(now, &scene);
-                    let moved_v = vertical
-                        .as_ref()
-                        .is_some_and(|(at, name)| recap.vertical_scene(now, *at, name));
-                    (moved || moved_v).then(|| recap.clone())
+                    let before = recap.clone();
+                    follow_streams(recap, now, own_since, &scene, vertical.as_ref());
+                    if *recap != before {
+                        sent.push(recap.clone());
+                    }
                 }
                 (Some(since), _) => {
-                    let mut recap = Recap::new(since);
-                    recap.scene(now, &scene);
-                    if let Some((at, name)) = &vertical {
-                        recap.vertical_scene(now, *at, name);
+                    // A new show: one still open (OBS went away mid-show) ends first
+                    if let Some(open) = state.recap.take() {
+                        sent.push(close(open, away));
                     }
+                    let mut recap = Recap::new(since);
+                    follow_streams(&mut recap, now, own_since, &scene, vertical.as_ref());
+                    sent.push(recap.clone());
                     state.recap = Some(recap);
-                    state.recap.clone()
                 }
-                (None, Some(recap)) => {
-                    recap.ended = Some(now);
-                    state.recap.take()
+                (None, Some(_)) => {
+                    // OBS was away and came back not live: the show ended by then
+                    let open = state.recap.take().expect("matched Some");
+                    sent.push(close(open, Some(away.unwrap_or(now))));
                 }
-                (None, None) => None,
+                (None, None) => {}
             }
+            sent
         };
-        if let Some(recap) = changed {
+        for recap in changed {
             self.send(Outgoing::Recap(Box::new(recap)));
         }
     }
@@ -3161,4 +3218,43 @@ pub fn can_try_unsaved(key: &Key) -> bool {
                 ]
                 .contains(&step.id.as_str())
         })
+}
+
+/// Two start times for the same stream: OBS's own start time can move by a second
+/// between looks.
+fn near(a: i64, b: i64) -> bool {
+    (a - b).abs() <= 5
+}
+
+/// One look at OBS during a show: the horizontal stream's scene while it is live, the
+/// vertical one's while that is, and when either stopped.
+fn follow_streams(
+    recap: &mut Recap,
+    now: i64,
+    own_since: Option<i64>,
+    scene: &str,
+    vertical: Option<&(i64, String)>,
+) {
+    match own_since {
+        Some(since) => {
+            recap.main_live(since);
+            recap.scene(now, scene);
+        }
+        None => recap.main_stopped(now),
+    }
+    match vertical {
+        Some((at, name)) => {
+            recap.vertical_scene(now, *at, name);
+        }
+        None => recap.vertical_stopped(now),
+    }
+}
+
+/// End a show at `at`, or at the last moment it kept when nobody saw it end.
+fn close(mut recap: Recap, at: Option<i64>) -> Recap {
+    let end = at.unwrap_or_else(|| recap.last_seen()).max(recap.started);
+    recap.main_stopped(end);
+    recap.vertical_stopped(end);
+    recap.ended = Some(end);
+    recap
 }

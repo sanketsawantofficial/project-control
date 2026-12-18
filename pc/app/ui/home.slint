@@ -103,12 +103,62 @@ export struct HomeModel {
     // Its card: when and how long, the scenes in order, the moments, the counts
     last-when: string,
     stretches: [StretchRow],
+    // The vertical stream's bar when the show had both; what the first bar is
+    vertical-stretches: [StretchRow],
+    stretch-label: string,
     ticks: [TickRow],
     last-counts: [string],
     // "Version 1.0.0-beta.2 is ready" when a newer one is out (plan 10.2); empty otherwise
     update: string,
     // The app hit an error last time (plan 10.3): offer a report to copy
     crashed: bool,
+}
+
+// One stream's scenes as one bar, each as wide as its time on air
+component StretchBar inherits Rectangle {
+    in property <[StretchRow]> stretches;
+    in property <[color]> tints;
+    height: 14px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: "Vertical stream's scenes in order";
+    HorizontalLayout {
+        spacing: Theme.space-1;
+        for stretch[index] in root.stretches: Rectangle {
+            horizontal-stretch: max(stretch.share, 0.005);
+            border-radius: Theme.radius-xs;
+            background: root.tints[mod(index, 5)];
+        }
+    }
+}
+
+// The names under a bar: which stream it is, then each scene with its colour and time
+component StretchNames inherits HorizontalLayout {
+    in property <string> label;
+    in property <[StretchRow]> stretches;
+    in property <[color]> tints;
+    spacing: Theme.space-4;
+    if root.label != "": Text {
+        text: root.label;
+        font-size: Theme.type-caption;
+        font-weight: 600;
+        color: Theme.text;
+    }
+    for stretch[index] in root.stretches: HorizontalLayout {
+        spacing: Theme.space-2;
+        Rectangle {
+            width: 8px;
+            height: 8px;
+            y: (parent.height - self.height) / 2;
+            border-radius: Theme.radius-xs;
+            background: root.tints[mod(index, 5)];
+        }
+        Text {
+            text: stretch.scene + " " + stretch.length;
+            font-size: Theme.type-caption;
+            color: Theme.text-2;
+            overflow: elide;
+        }
+    }
 }
 
 // The last stream: its scenes as one bar (each named below with its time, so never
@@ -148,24 +198,20 @@ component LastStreamCard inherits Card {
             }
         }
     }
-    if root.model.stretches.length > 0: HorizontalLayout {
-        spacing: Theme.space-4;
-        for stretch[index] in root.model.stretches: HorizontalLayout {
-            spacing: Theme.space-2;
-            Rectangle {
-                width: 8px;
-                height: 8px;
-                y: (parent.height - self.height) / 2;
-                border-radius: Theme.radius-xs;
-                background: root.tints[mod(index, 5)];
-            }
-            Text {
-                text: stretch.scene + " " + stretch.length;
-                font-size: Theme.type-caption;
-                color: Theme.text-2;
-                overflow: elide;
-            }
-        }
+    if root.model.stretches.length > 0: StretchNames {
+        label: root.model.stretch-label;
+        stretches: root.model.stretches;
+        tints: root.tints;
+    }
+    // The vertical stream of a show that had both: its own bar under the first
+    if root.model.vertical-stretches.length > 0: StretchBar {
+        stretches: root.model.vertical-stretches;
+        tints: root.tints;
+    }
+    if root.model.vertical-stretches.length > 0: StretchNames {
+        label: "Vertical";
+        stretches: root.model.vertical-stretches;
+        tints: root.tints;
     }
     HorizontalLayout {
         spacing: Theme.space-2;

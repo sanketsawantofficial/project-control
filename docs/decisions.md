@@ -19,6 +19,14 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 17 December 2026: vertical streams and kept history (plan 6.107)
+
+- **Each stream of a show keeps its own start and end.** A show runs from the first stream live to the last ended (6.68). Inside it, OBS's own (horizontal) stream and the vertical canvas each have their own start, end and scenes, so a vertical stream alone has no horizontal chapters, and with both each list is timed from its own start.
+- **The newest 100 streams are kept, however old** (`KEEP_STREAMS`). A file per stream is small, and a count never empties the list of someone who streams once a month.
+- **A show goes on when OBS reconnects** while one of its streams is still live (the vertical plugin gives a new start after a reconnect, so a vertical stream still open counts), and **when the app restarts while live**: the newest unended show is resumed if OBS still has its stream; otherwise it ends at its last moment, never "live now" for ever.
+- **The vertical plugin shares no speed or dropped frames**, so with only the vertical stream live the phone says "Not shared" for those keys rather than dashes that wait for ever. Its time on air counts from when the app saw it start (the plugin doesn't say).
+- **One chapter list per stream.** The second near-same list (every scene change) shows only as a Copy button, and only when quick scene changes were left out of the chapters, with their count.
+
 ## 16 December 2026: stream health, the tablet's Live panel and the watch deck
 
 The owner picked 6, 7 and 8 from the list of next features (plan 7.5 to 7.7).
@@ -381,7 +389,7 @@ The owner: "use square key what is this wired shape and also that panic btn what
 - **A mark while live is kept even when OBS can't add a chapter** (streaming without recording, or recording in a kind without chapters): the mark is the app's own, timed from OBS's live time, so stream-only users get YouTube chapters too. When OBS does record as Hybrid MP4, the mark also goes into the recording.
 - **Clips count when OBS says it saved the replay** (its `ReplayBufferSaved` event), so a clip saved from OBS's own hotkey counts too.
 - **The chapters follow YouTube's rules:** the first at 00:00 (an Intro is added, or a mark in the first 10 s moves there), a mark under 10 s after another is left out, and the page says so; under 3 chapters, it says YouTube needs more.
-- **Kept on this PC only, 7 days**, one file per stream in the app's folder (`streams/`). OBS closing mid-stream ends nothing; only OBS saying the stream stopped does.
+- **Kept on this PC only**, one file per stream in the app's folder (`streams/`). OBS closing mid-stream ends nothing; only OBS saying the stream stopped does. (17 Dec, owner: the old stream's history went at the next stream, since 7 days drops a weekly streamer's last stream. Now the newest 100 are kept, however old.)
 - **Copy uses Windows' clipboard** (a Windows part behind `Laptop::copy_text`). Make it a key and Next time come later.
 
 ## 4 December 2026: templates (module 65)

@@ -1257,7 +1257,7 @@ async fn a_stream_is_kept_on_this_pc_with_its_marks_and_chapters_copy() {
     assert_eq!(view.recaps[0].marks[0].name, "Boss fight");
     // Ended: renamed by the app itself, kept in its file
     engine.rename_mark(started, 0, "Final boss").unwrap();
-    let kept = deck_core::recap::load_all(&folder.join(deck_core::recap::FOLDER), started + 60);
+    let kept = deck_core::recap::load_all(&folder.join(deck_core::recap::FOLDER));
     assert_eq!(kept[0].marks[0].name, "Final boss");
 
     engine.copy_chapters(started, false);

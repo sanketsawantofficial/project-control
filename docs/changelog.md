@@ -9,6 +9,22 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### Improved
+
+- A vertical stream gets its own chapters and its own bar on Home's Last stream card, alone or beside your normal stream. Its clips count too.
+- With only the vertical stream live, the phone shows its time on air, and says the plugin doesn't share speed or dropped frames.
+- The chapters page shows one list per stream. Copy every scene change shows only when quick scene changes were left out.
+- Your streams lists each stream with its day, time, length and whether it was horizontal, vertical or both.
+
+### Fixed
+
+- Past streams are no longer deleted after a week: the newest 100 are kept, however old.
+- A stream's chapters and marks are no longer lost when OBS reconnects mid-stream, or when the PC app is closed and opened again while live.
+- In Edit deck with the actions open, the page name, Find a key, Undo, Close and Save deck all stay in sight beside the panel.
+- On the website, the phone menu's arrow no longer sits on the word Menu, and the Android download's words line up like Windows'.
+
 ## 1.0.0-beta.5 · 17 December 2026
 
 ### New

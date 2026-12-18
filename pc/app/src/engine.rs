@@ -318,6 +318,22 @@ impl Engine {
         };
         hub.set_practice(stand_in.is_some());
 
+        // Every stream kept on this PC. The newest still open (the app quit while live)
+        // goes on if OBS is still live with it; older open ones end at their last moment
+        let recaps_folder = options.folder.join(recap::FOLDER);
+        let mut recaps = recap::load_all(&recaps_folder);
+        let mut open = recaps.iter_mut().filter(|kept| kept.ended.is_none());
+        if let Some(newest) = open.next() {
+            hub.resume_recap(newest.clone());
+        }
+        for stale in open {
+            let end = stale.last_seen();
+            stale.main_stopped(end);
+            stale.vertical_stopped(end);
+            stale.ended = Some(end);
+            let _ = recap::save(&recaps_folder, stale);
+        }
+
         // The sound board: the person's own sounds, kept in the app's folder
         let sounds = options.folder.join("sounds");
         hub.set_sounds(deck_core::sounds::Library::open(&sounds));
@@ -357,7 +373,7 @@ impl Engine {
             check: hub.check(false),
             settings: Arc::new(settings),
             problem,
-            recaps: recap::load_all(&options.folder.join(recap::FOLDER), now()),
+            recaps,
             usage: Arc::new(deck_core::usage::read(
                 &std::fs::read_to_string(options.folder.join(deck_core::usage::FILE))
                     .unwrap_or_default(),
@@ -1634,6 +1650,14 @@ impl Engine {
             .find(|kept| kept.started == started)
             .and_then(|recap| recap.clips.get(index))
             .map(|clip| clip.from.clone());
+        // The vertical canvas's clips name no file
+        if path.as_deref() == Some("") {
+            self.toast(
+                false,
+                "The vertical plugin keeps its clips in its own folder",
+            );
+            return;
+        }
         match path.map(|path| self.inner.laptop.show_file(&path)) {
             Some(Ok(())) => {}
             Some(Err(problem)) => self.toast(false, problem),
