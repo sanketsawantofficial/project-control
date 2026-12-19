@@ -37,7 +37,7 @@ Thumbs.db
 desktop.ini
 
 
-# The new apps (docs/rebuild.md): build output and downloaded packages
+# The apps (docs/rebuild.md): build output and downloaded packages
 /pc/target/
 /phone/.gradle/
 /phone/.kotlin/
