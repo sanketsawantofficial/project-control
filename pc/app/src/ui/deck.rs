@@ -725,6 +725,7 @@ pub(super) fn edit(
     whole: bool,
     change: impl FnOnce(&mut Editor) -> Result<(), String>,
 ) {
+    hide_undo_bar(window);
     DESK.with(|desk| {
         let mut desk = desk.borrow_mut();
         let desk = &mut *desk;
@@ -762,6 +763,15 @@ fn edit_with_undo(
     }
 }
 
+/// Another change after a removal: the bar's Undo would now undo that change instead, so
+/// the bar goes (Ctrl+Z and the Undo button still step back through every change).
+fn hide_undo_bar(window: &AppWindow) {
+    if !window.get_undo_note().is_empty() {
+        window.set_undo_note("".into());
+        window.set_undo_serial(window.get_undo_serial().wrapping_add(1));
+    }
+}
+
 /// "Key removed", "3 keys removed": what Remove takes off, said before it goes.
 fn removed_words(count: usize) -> String {
     match count {
@@ -773,6 +783,7 @@ fn removed_words(count: usize) -> String {
 /// A key's box changed (plan 6.65): what is wrong goes under that box, not to the top of
 /// the page, and goes as soon as it's put right.
 pub(super) fn edit_field(window: &AppWindow, whole: bool, name: &str, value: &str) {
+    hide_undo_bar(window);
     DESK.with(|desk| {
         let mut desk = desk.borrow_mut();
         let Some(editor) = desk.editor.as_mut() else {

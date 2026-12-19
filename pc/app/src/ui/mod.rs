@@ -736,6 +736,11 @@ pub(super) fn stretch_rows(stretches: &[words::StretchWords]) -> Vec<StretchRow>
         .collect()
 }
 
+/// Quitting: Edit deck's last change, or a deck waiting for the stream to end, is saved now.
+pub fn save_before_quit(window: &AppWindow) {
+    deck_files::save_now(window, true);
+}
+
 /// Time on air ticks once a second while live, from OBS's own start time.
 pub fn tick(window: &AppWindow, view: &View) {
     if !words::live_any(&view.state) {

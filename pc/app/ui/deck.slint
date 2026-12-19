@@ -1372,12 +1372,16 @@ export component DeckScreen inherits Rectangle {
                 MenuLine {
                     text: "Edit";
                     icon: Icons.pencil;
-                    clicked => { root.key-clicked(root.key-menu-for); }
+                    clicked => {
+                        key-menu.close();
+                        root.key-clicked(root.key-menu-for);
+                    }
                 }
                 MenuLine {
                     text: "Duplicate";
                     icon: Icons.copy;
                     clicked => {
+                        key-menu.close();
                         root.key-clicked(root.key-menu-for);
                         root.key-duplicate();
                     }
@@ -1394,6 +1398,7 @@ export component DeckScreen inherits Rectangle {
                     text: choice;
                     icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
                     clicked => {
+                        key-menu.close();
                         root.keys-pick-none();
                         root.key-pick(root.key-menu-for, false);
                         root.keys-move(at);
@@ -1409,6 +1414,7 @@ export component DeckScreen inherits Rectangle {
                     icon: Icons.close;
                     danger: true;
                     clicked => {
+                        key-menu.close();
                         root.key-clicked(root.key-menu-for);
                         root.remove-key();
                     }

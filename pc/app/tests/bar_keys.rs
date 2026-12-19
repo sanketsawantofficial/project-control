@@ -490,6 +490,38 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
     assert!(!shown(&window, "Key removed").is_empty());
     tick(&window, Duration::from_secs(2));
     assert!(shown(&window, "Key removed").is_empty());
+    // A change after a removal takes the bar away: its Undo would undo that change instead
+    let right_click = |at: LogicalPosition| {
+        mouse(&window, WindowEvent::PointerMoved { position: at });
+        mouse(
+            &window,
+            WindowEvent::PointerPressed {
+                position: at,
+                button,
+            },
+        );
+        mouse(
+            &window,
+            WindowEvent::PointerReleased {
+                position: at,
+                button,
+            },
+        );
+        settle(&window, &engine);
+    };
+    right_click(on_screen_key(&window));
+    press(&window, "Remove");
+    settle(&window, &engine);
+    assert_eq!(window.get_deck().keys.row_count(), 17);
+    assert!(!shown(&window, "Key removed").is_empty());
+    right_click(on_screen_key(&window));
+    press(&window, "Duplicate");
+    settle(&window, &engine);
+    assert_eq!(window.get_deck().keys.row_count(), 18);
+    assert!(
+        shown(&window, "Key removed").is_empty(),
+        "the Undo bar stayed after another change"
+    );
 
     // The saved deck keeps the link and the page's keys
     window.invoke_save_deck();
