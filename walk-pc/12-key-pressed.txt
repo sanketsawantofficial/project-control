@@ -1,0 +1,89 @@
+WINDOW: KreZ Control
+Button	Open the sidebar
+Image	Logo
+Text	Deck
+Button	Find anything, Ctrl+K
+Text	Find anything
+Text	Ctrl
+Text	K
+Text	Work. OBS isn't needed. No phone paired.
+Text	Work
+Button	Minimise
+Button	Maximise
+Button	Close
+Group	Main
+TabItem	Home
+TabItem	Deck
+TabItem	Routines
+TabItem	Phones
+TabItem	Settings
+TabItem	About
+Button	Your profile
+Group	Deck
+Text	Deck
+Button	Help for this page
+Text	?
+Edit	Find a key, Ctrl+F
+Text	Ctrl
+Text	F
+Button	Edit deck
+Text	Edit deck
+Tab	Decks
+TabItem	Everyday
+Text	Everyday
+Tab	Pages on the phone
+TabItem	Main
+Text	Main
+TabItem	Sounds, hidden on phones
+Text	Sounds
+TabItem	Chat, hidden on phones
+Text	Chat
+TabItem	Preview
+Text	Preview
+TabItem	Plan
+Text	Plan
+TabItem	Focus
+Text	Focus
+TabItem	Levels
+Text	Levels
+Tab	How the phone is held
+TabItem	Normal
+Text	Normal
+TabItem	Upright
+Text	Upright
+TabItem	Sideways
+Text	Sideways
+Button	Play/pause
+Text	Play/pause
+Button	Previous track
+Text	Previous track
+Button	Next track
+Text	Next track
+Button	Volume down
+Text	Volume down
+Button	Volume up
+Text	Volume up
+Button	Sound on/off
+Text	Sound on/off
+Button	Screenshot
+Text	Screenshot
+Button	File Explorer
+Text	File Explorer
+Button	Lock this laptop
+Text	Lock this laptop
+Text	Phone's bar
+Text	Mic, on the phone's bar
+Button	Panic: hides the stream. Open to change what it does
+Text	Panic
+Text	Play/pause
+Text	Play/pause
+Group	Tip: Your deck is what your phone shows
+Text	New here
+Text	Your deck is what your phone shows
+Button	Close tip
+Text	Edit deck to add keys, drag them into place and pick what each one does. Phones get the change when you save.
+Button	Help for this page
+Text	Help for this page
+Button	Got it
+Text	Got it
+WINDOW: 

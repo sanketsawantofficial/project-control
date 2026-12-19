@@ -1,0 +1,40 @@
+WINDOW: KreZ Control
+Button	Open the sidebar
+Image	Logo
+Text	Phones
+Button	Find anything, Ctrl+K
+Text	Find anything
+Text	Ctrl
+Text	K
+Text	Work. OBS isn't needed. No phone paired.
+Text	Work
+Button	Minimise
+Button	Maximise
+Button	Close
+Group	Main
+TabItem	Home
+TabItem	Deck
+TabItem	Routines
+TabItem	Phones
+TabItem	Settings
+TabItem	About
+Button	Your profile
+Group	Phones
+Text	Phones and tablets
+Button	Help for this page
+Text	?
+Text	Each phone you pair can press your keys. Remove one and it stops at once.
+Button	Add a phone
+Text	Add a phone
+Text	No phones yet
+Text	Add a phone to press your keys from it.
+Group	Tip: Pair a phone in a minute
+Text	New here
+Text	Pair a phone in a minute
+Button	Close tip
+Text	Add a phone shows a code to scan. Remove a phone here and it stops working at once.
+Button	Help for this page
+Text	Help for this page
+Button	Got it
+Text	Got it
+WINDOW: 

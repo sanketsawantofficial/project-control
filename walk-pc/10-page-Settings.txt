@@ -1,0 +1,56 @@
+WINDOW: KreZ Control
+Button	Open the sidebar
+Image	Logo
+Text	Settings
+Button	Find anything, Ctrl+K
+Text	Find anything
+Text	Ctrl
+Text	K
+Text	Work. OBS isn't needed. No phone paired.
+Text	Work
+Button	Minimise
+Button	Maximise
+Button	Close
+Group	Main
+TabItem	Home
+TabItem	Deck
+TabItem	Routines
+TabItem	Phones
+TabItem	Settings
+TabItem	About
+Button	Your profile
+Group	Settings
+Text	Your setup
+Button	Help for this page
+Text	?
+Text	Each change saves by itself.
+Button	Categories
+Text	Categories
+Group	Profile
+Text	Profile
+Text	Shown on your phones
+Text	Your name
+Text	Home greets you by it. Leave it empty for none.
+Edit	Your name
+Text	Your picture
+Text	A PNG or JPEG, made small. It stays on this PC and your phones.
+Button	Choose a picture…
+Text	Choose a picture…
+Text	Or a ready-made one
+Text	Pixel pictures in your accent colour, like the logo
+Button	Use the Heart picture
+Button	Use the Star picture
+Button	Use the Bolt picture
+Button	Use the Game pad picture
+Button	Use the Crown picture
+Button	Use the Ghost picture
+Group	Modules
+Text	Modules
+Text	Turn off what you don't use. It is hidden, never deleted
+Text	Core
+Text	Your deck, your phones, Home and Settings
+Text	Always on
+Text	Safety
+Text	Catches mistakes before anyone sees them. Free forever
+Text	Always on
+WINDOW: 

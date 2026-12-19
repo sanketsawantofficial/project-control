@@ -1,0 +1,91 @@
+WINDOW: KreZ Control
+Button	Open the sidebar
+Image	Logo
+Text	Home
+Button	Find anything, Ctrl+K
+Text	Find anything
+Text	Ctrl
+Text	K
+Text	No OBS. OBS is closed. No phone paired.
+Text	No OBS
+Button	Minimise
+Button	Maximise
+Button	Close
+Group	Main
+TabItem	Home
+TabItem	Deck
+TabItem	Sounds
+TabItem	Streaming
+TabItem	Routines
+TabItem	Phones
+TabItem	Settings
+TabItem	About
+Button	Your profile
+Group	Home
+Text	Good evening
+Button	Help for this page
+Text	?
+Text	OBS is closed. Open OBS and the deck comes back by itself.
+Text	Merry Christmas from KreZ Control
+ProgressBar	0 of 1 ready
+Text	0/1
+Text	Waiting for OBS
+Text	The check runs as soon as OBS is open.
+Text	OBS Studio: OBS is closed
+Text	OBS Studio
+Text	OBS is closed
+Text	What happened
+Text	Nothing yet. OBS coming and going, Panic, Mic Guard and phones show here.
+Text	Mic
+Text	Windows' mic, while OBS is closed
+Text	Mic Guard is watching Windows' mic
+Text	Works while another app has the mic open
+Text	Phones
+Text	No phone paired yet. Pair one to press your keys from it.
+Button	Add a phone
+Text	Add a phone
+Group	Step 1 of 4
+Text	Step 1 of 4: What it's for, now
+Text	What it's for
+Text	Step 2 of 4: Pair your phone
+Text	Pair your phone
+Text	Step 3 of 4: Starting deck
+Text	Starting deck
+Text	Step 4 of 4: Try it
+Text	Try it
+Text	Step 1 of 4
+Text	What's it for?
+Text	Pick the modules you want. The rest stay out of your way.
+Button	Close setup
+Text	Core, always on: Deck, phones, Home
+Text	Core
+Text	Deck, phones, Home
+Text	Always on
+Text	Safety, always on: Panic, Mic Guard, the check
+Text	Safety
+Text	Panic, Mic Guard, the check
+Text	Always on
+CheckBox	Work
+Text	Work
+Text	Meetings, calls, focus and reminders
+CheckBox	Editing
+Text	Editing
+Text	Shortcuts for editing video, photos and sound
+CheckBox	Streaming
+Text	Streaming
+Text	OBS Studio, chat and your show
+CheckBox	Sounds
+Text	Sounds
+Text	A soundboard of your own sounds, with or without OBS
+CheckBox	Gaming
+Text	Gaming
+Text	Your deck on top of your games
+CheckBox	Everyday
+Text	Everyday
+Text	Shortcuts, apps, media and volume
+Text	You can change this any time in Settings.
+Button	Skip setup
+Text	Skip setup
+Button	Next: pair a phone
+Text	Next: pair a phone
+WINDOW: 
