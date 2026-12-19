@@ -29,19 +29,24 @@ export component KeyTileView {
     callback release;
     property <bool> live: root.key.tone == "live";
     property <bool> lit: root.live || root.key.tone == "ok";
-    // The corner dot only when it means something (plan 5.14): on air or on, never a ring for off
-    property <bool> marked: root.key.state != "" && root.lit;
     accessible-role: button;
     accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "") + (root.selecting ? (root.picked ? ", picked" : ", not picked") : "");
     accessible-action-default => { root.clicked(); }
+    // The final design's key (guide board 5): flat, the icon and name centred, a tally line
+    // along the foot that lights red on air and green when the app confirms it's on; the
+    // scene on air is a white key. Picked in Edit deck: an orange ring. Off: a darker key
+    // whose words stay readable (no see-through text). Pressed: it travels down 4 px.
+    property <bool> white: root.live && root.key.scene && !root.key.has-picture;
+    property <bool> off: root.key.tone == "off";
     Rectangle {
         property <bool> outline: Theme.key-style == "outline";
-        border-radius: Theme.radius-m;
-        border-width: root.selected || root.picked || root.live ? 2px : self.outline ? 1px : 0px;
-        border-color: root.picked ? Theme.accent : root.selected ? Theme.link : root.live ? Theme.live : Theme.line-2;
-        background: self.outline ? (touch.has-hover ? Theme.hover : transparent) : touch.has-hover ? Theme.key-hover : Theme.key;
+        y: touch.pressed ? 4px : 0px;
+        animate y { duration: Theme.press; }
+        border-radius: Theme.radius-key;
+        border-width: root.selected || root.picked ? 2px : self.outline ? (Theme.key-style == "outline" && root.white ? 0px : 1px) : 0px;
+        border-color: root.picked || root.selected ? Theme.accent : Theme.line-2;
+        background: root.white ? Theme.text : root.off ? Theme.sunken : self.outline ? (touch.has-hover ? Theme.hover : transparent) : touch.has-hover ? Theme.key-hover : Theme.key;
         animate background { duration: Theme.quick; }
-        opacity: root.key.tone == "off" ? 0.6 : 1.0;
         clip: true;
         // The scene's picture, darkened so the words stay readable
         if root.key.has-picture: Image {
@@ -52,17 +57,24 @@ export component KeyTileView {
             accessible-role: none;
         }
         if root.key.has-picture: Rectangle {
-            background: @linear-gradient(180deg, #0A091260 0%, #0A0912E6 70%);
+            background: @linear-gradient(180deg, #00000060 0%, #000000E6 70%);
         }
-        // Soft keys: a gentle fall of the key's colour, or a faint light from the top
-        if Theme.key-style == "soft" && !root.key.has-picture: Rectangle {
-            background: root.key.has-color
-                ? @linear-gradient(160deg, root.key.color.with-alpha(0.26) 0%, root.key.color.with-alpha(0.06) 100%)
-                : @linear-gradient(180deg, #FFFFFF12 0%, #FFFFFF00 100%);
+        // Solid keys keep a calm wash of the key's own colour; soft and outline keys are flat
+        if Theme.key-style == "solid" && root.key.has-color && !root.key.has-picture && !root.white: Rectangle {
+            background: root.key.color.with-alpha(0.22);
         }
         // Pressed: a brief tint over the key (Material 3's pressed state layer)
         if touch.pressed: Rectangle {
-            background: Theme.day ? #0000001F : #FFFFFF1F;
+            background: Theme.day || root.white ? #0000001F : #FFFFFF1F;
+        }
+        // The tally line: on air or confirmed on, never colour alone (the name says it too)
+        if root.lit: Rectangle {
+            x: parent.width * 0.3;
+            y: parent.height - self.height - (root.compact ? 5px : 8px);
+            width: parent.width * 0.4;
+            height: root.compact ? 3px : 4px;
+            border-radius: self.height / 2;
+            background: root.live ? Theme.live : Theme.ok;
         }
         // Held to use: a small hand, top left
         if root.key.hold: Icon {
@@ -70,18 +82,7 @@ export component KeyTileView {
             y: 10px;
             path: "M8 13L8 6A1.5 1.5 0 0 1 11 6L11 11 M11 11L11 4.5A1.5 1.5 0 0 1 14 4.5L14 11 M14 11L14 6A1.5 1.5 0 0 1 17 6L17 13 M17 12A1.5 1.5 0 0 1 20 12L20 14A7 7 0 0 1 13 21L12 21A7 7 0 0 1 6 17.6L4 14A1.5 1.5 0 0 1 6.6 12.5L8 14";
             size: 14px;
-            color: Theme.text-3;
-        }
-        // The state: filled when on or on air, a hollow ring when off
-        if root.marked: Rectangle {
-            x: parent.width - (root.compact ? 12px : 20px);
-            y: root.compact ? 6px : 12px;
-            width: root.compact ? 6px : 8px;
-            height: self.width;
-            border-radius: self.height / 2;
-            background: root.lit ? (root.live ? Theme.live : Theme.ok) : transparent;
-            border-width: root.lit ? 0px : 1.5px;
-            border-color: Theme.text-3;
+            color: root.white ? Theme.bg : Theme.text-3;
         }
         // Picked or not (plan 6.59): a tick in a round box, top left, never colour alone
         if root.selecting || root.picked: Rectangle {
@@ -124,7 +125,7 @@ export component KeyTileView {
                 Icon {
                     path: root.key.icon;
                     size: root.compact ? 22px : 28px;
-                    color: root.key.has-color ? root.key.color : Theme.text;
+                    color: root.white ? Theme.bg : root.off ? Theme.text-2 : root.key.has-color ? root.key.color : Theme.text;
                 }
             }
             if !root.key.divider && !root.key.scene && root.key.has-own-picture: HorizontalLayout {
@@ -150,7 +151,7 @@ export component KeyTileView {
                 text: root.key.label;
                 font-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : root.key.scene ? 14.5px * Theme.text-scale : 13px * Theme.text-scale);
                 font-weight: root.key.scene ? 600 : 500;
-                color: root.key.scene ? Theme.text : Theme.text-2;
+                color: root.white ? Theme.bg : root.off ? Theme.text-2 : Theme.text;
                 horizontal-alignment: center;
                 wrap: word-wrap;
                 overflow: elide;
@@ -160,7 +161,7 @@ export component KeyTileView {
                 text: root.key.state;
                 font-size: Theme.type-caption;
                 font-weight: 600;
-                color: root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-2;
+                color: root.white ? Theme.bg : root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-2;
                 horizontal-alignment: center;
                 overflow: elide;
             }
@@ -422,9 +423,9 @@ export component BarRow inherits HorizontalLayout {
     }
     panic-key := Rectangle {
         width: 120px;
-        height: 56px;
-        border-radius: Theme.radius-m;
-        background: panic-touch.has-hover ? Theme.live.darker(15%) : Theme.live;
+        height: Theme.panic-height;
+        border-radius: Theme.radius-key;
+        background: panic-touch.pressed ? Theme.panic.darker(20%) : panic-touch.has-hover ? Theme.panic.darker(10%) : Theme.panic;
         accessible-role: button;
         accessible-label: "Panic: hides the stream. Open to change what it does";
         accessible-action-default => { root.panic(); }
@@ -601,7 +602,7 @@ export component PhonePreview {
                 width: root.sideways ? parent.square : self.long;
                 height: root.sideways ? self.long : parent.square;
                 border-radius: Theme.nested(Theme.radius-m, 6px);
-                background: self.panic ? Theme.live : Theme.surface-3;
+                background: self.panic ? Theme.panic : Theme.surface-3;
                 if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }
                 if index == root.bar.length + 1: Icon { path: Icons.hide; size: 18px; color: Theme.on-solid; }
                 if self.panic: TouchArea {

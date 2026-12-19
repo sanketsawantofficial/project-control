@@ -161,7 +161,7 @@ fun HelperScreen(
         }
         Spacer(Modifier.weight(1f))
         if (canUndo) JobButton(t("Undo Panic"), Midnight.surface3, Midnight.text, onUndo)
-        JobButton(t("Panic"), Midnight.live, Color.White, onPanic, big = true)
+        JobButton(t("Panic"), Midnight.panic, Color.White, onPanic, big = true)
         JobButton(t("Deck"), Midnight.surface2, Midnight.text, onDeck)
     }
 }

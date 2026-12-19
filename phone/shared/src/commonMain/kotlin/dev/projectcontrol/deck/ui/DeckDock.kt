@@ -244,7 +244,7 @@ internal fun BottomBar(
     val tail = buildList<DockButton> {
         if (canUndo) add(1f to { m -> BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, m, onUndo, t("Undo Panic"), showWords) })
         if (deck.hasPanic) {
-            add(2f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, m, onPanic, t("Panic: hide the stream"), showWords) })
+            add(2f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.panic, Color.White, m, onPanic, t("Panic: hide the stream"), showWords) })
         }
     }
     if (head.size + pinned.size + toolButtons.size + tail.size == 0) return

@@ -366,8 +366,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Find a step |  |
 | routines | Add a step |  |
 | routines | Delete  |  |
-| routines | Yes, delete |  |
 | routines | Keep it |  |
+| routines | Delete routine |  |
 | routines | Delete |  |
 | routines | Cancel |  |
 | routines | Save |  |

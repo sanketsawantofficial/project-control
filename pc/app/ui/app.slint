@@ -1935,13 +1935,13 @@ export component AppWindow inherits Window {
             }
         }
 
-        // The screen: a soft panel inset from the window's edge (plan 4.15), with the
-        // accent's glow behind its top for depth (plan 6.28)
+        // The screen: a panel inset from the window's edge (plan 4.15), set off from the
+        // sidebar by the 1 px edge (final design); the glow only if turned on (plan 6.28)
         Rectangle {
             horizontal-stretch: 1;
             border-radius: Theme.radius-l;
             border-width: 1px;
-            border-color: Theme.line;
+            border-color: Theme.sidebar-edge;
             background: Theme.bg;
             clip: true;
             // As tall as it is wide: a round glow in a short box was cut off in a hard
