@@ -136,6 +136,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         keys: model(tiles),
         editing: desk.editor.is_some(),
         changed: desk.editor.as_ref().is_some_and(Editor::changed),
+        waiting: desk.waiting || desk.held.is_some(),
         can_undo: desk.editor.as_ref().is_some_and(Editor::can_undo),
         selected: selected.map(|index| index as i32).unwrap_or(-1),
         pin_selected: pin.map(|at| at as i32).unwrap_or(-1),
@@ -714,6 +715,8 @@ pub(super) fn redraw_deck(window: &AppWindow, whole: bool) {
         }
         window.set_deck(now);
     }
+    // Edit deck saves itself (final design): a moment after the last change
+    super::deck_files::save_soon(window);
 }
 
 /// Do something to the editor's working copy; a problem is shown above the keys.
@@ -963,6 +966,11 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
 
 /// Edit deck: opening it, saving and cancelling, the deck or one key.
 fn connect_editing(window: &AppWindow, engine: &Engine) {
+    super::deck_files::save_with(engine);
+    // While live, Apply now sends the waiting change to the phones at once
+    window.on_apply_now(on(window, |window| {
+        super::deck_files::save_now(window, true)
+    }));
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_edit_deck(move || {

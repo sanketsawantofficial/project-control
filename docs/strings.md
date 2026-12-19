@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-776 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
+774 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -137,7 +137,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Move this key one place later |  |
 | deck-editor | Try this key |  |
 | deck-editor | Runs it now, as a phone would |  |
-| deck-editor | Save first to try this kind of key |  |
+| deck-editor | Try it once this change has saved, a moment from now |  |
 | deck-editor | Duplicate |  |
 | deck-editor | Make it a folder |  |
 | deck-editor | Pin to the phone's bar |  |
@@ -170,15 +170,18 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-tabs | Add a line after |  |
 | deck-tabs | Remove line |  |
 | deck-tabs | Remove page |  |
-| deck-tabs | Drag a tab, or right-click it for its options. Phones get the new order when you save. |  |
+| deck-tabs | Drag a tab, or right-click it for its options. Phones get the new order a moment later. |  |
 | deck | Find a key |  |
 | deck | Find a key, Ctrl+F |  |
 | deck | Edit deck |  |
-| deck | Change keys, pages and the phone's bar. Phones get the deck when you save |  |
+| deck | Change keys, pages and the phone's bar. Each change saves itself and goes to your phones |  |
 | deck | Undo |  |
 | deck | Puts back the last change |  |
-| deck | Save deck |  |
-| deck | Saves the deck and sends it to every phone |  |
+| deck | Done |  |
+| deck | You're live, so these changes wait until the stream ends |  |
+| deck | You're live, so these changes wait until the stream ends. |  |
+| deck | Apply now |  |
+| deck | Sends the changes to your phones while you're live |  |
 | deck | Live now. Opens Home |  |
 | deck | Suggestion |  |
 | deck | Put your favourites first? |  |
@@ -199,7 +202,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Remove  |  |
 | deck | Keep it |  |
 | deck | Remove |  |
-| deck | Remove this page and its keys? It goes when you save. |  |
+| deck | Remove this page and its keys? Undo puts it back. |  |
 | deck | Remove page |  |
 | deck | Inside the folder  |  |
 | deck | Back to the deck |  |
@@ -207,13 +210,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Start this page with: |  |
 | deck | Add six ready-made keys to this empty page |  |
 | deck | These keys switch to a scene OBS doesn't have any more:  |  |
-| deck | Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Phones get the deck when you save. |  |
+| deck | Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Each change saves itself and goes to your phones. |  |
 | deck | One key for each scene in OBS that isn't on a key yet |  |
 | deck | Paste here |  |
 | deck | Select |  |
 | deck | Pick several keys at once |  |
 | deck | Select all |  |
-| deck | Done |  |
 | deck | Move to |  |
 | deck | Pick a page |  |
 | deck | Colour |  |
@@ -292,12 +294,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | parts | Done |  |
 | parts | Keep it |  |
 | parts | Remove |  |
-| parts | Not saved yet |  |
 | parts | Removes it now. Undo (Ctrl+Z) puts it back |  |
-| parts | Cancel |  |
-| parts | Puts this back as it was when the panel opened |  |
-| parts | Save deck |  |
-| parts | Saves the whole deck and sends it to every phone |  |
+| parts | Closes the panel. Changes are saved as you make them |  |
 | parts | Step  |  |
 | parts | Help for this page |  |
 | parts | Changing |  |

@@ -14,11 +14,11 @@ On the laptop app's **Deck** page, your decks are at the top.
 ## Keys and pages
 
 1. Press **Edit deck**.
-2. Click a key to change it: a panel slides in from the right with its **name**, its **colour**, and **what it does**. Scenes and sources come straight from OBS. **Change** picks another action, and **←** at the top goes back to the key. At the bottom of the panel: **Save** saves the whole deck and sends it to your phones (Ctrl+S does too); **Cancel** puts the key back as it was when you opened it; **Remove** asks, then removes the key. **×** or Esc closes the panel and keeps your changes until you save.
+2. Click a key to change it: a panel slides in from the right with its **name**, its **colour**, and **what it does**. Scenes and sources come straight from OBS. **Change** picks another action, and **←** at the top goes back to the key. Every change saves itself a moment later and goes to your phones; **Done** at the bottom closes the panel, and **Remove** takes the key off (Undo puts it back).
 3. **Add a key** (the last tile) adds one: type in **Find an action**, or pick a group beside it; each action shows the icon its key will get, and how many match. If nothing matches, **Look in all groups** widens the search. **Earlier** and **Later** move the key you picked.
 4. **New page** adds a page. Every tab has a **⋯** button: on a page it holds **Rename** (the name turns into a box you type in), **Move left**, **Move right** and **Remove page**. **Sounds** and **Chat** are tabs beside your pages, as the phone shows them; their **⋯** moves them, and **Hide on phones** takes them off this deck's phones. The phone's tools, **Preview**, **Plan**, **Focus** and **Levels**, are tabs here too, in the same row the phone shows: move or hide each the same way. **Add a line after** on any tab puts a short line on the phone's row to split it into groups; a line's own **⋯** moves it or takes it away. Chat shows on phones only once a channel is set in **Streaming › Chat**; **New deck** adds a deck (from a ready-made deck or blank), and a deck's **⋯** holds **Rename** and **Remove deck**.
-5. **Try this key** runs the key you picked, as a phone would. It works on a saved key of the deck in use: save first.
-6. Press **Save deck** at the top. Your phones show the new deck at once. **Cancel** throws the changes away.
+5. **Try this key** runs the key you picked, as a phone would. It works on a key of the deck in use once its change has saved, a moment after you make it.
+6. There is no Save button: each change saves itself a moment after you make it, and your phones show it. **Undo** (Ctrl+Z) puts back the last change, and **Done** closes Edit deck. While you're live, changes to the deck on your phones wait until the stream ends, so keys never move under your finger; **Apply now** sends them at once.
 
 ![The deck editor](../img/pc/deck-edit.jpg)
 
@@ -43,7 +43,7 @@ One tap can run several things in order: a **Go live** key that switches to your
 1. In **Edit deck**, click a key and press **Add a step**. Pick what the step does; **Wait** is there too, for a pause of up to 30 seconds.
 2. The steps show in order. Click one to change it: its fields, or **Change** for another action.
 3. **Step earlier** and **Step later** move it; **Remove step** removes it. A key keeps at least one step.
-4. Press **Save deck**.
+4. It saves itself; press **Done** when you're finished.
 
 ![A key with two steps in the editor](../img/pc/deck-steps.jpg)
 
@@ -55,7 +55,7 @@ A folder is a key that opens its own pages of keys: a soundboard, your Zoom keys
 
 1. In **Edit deck**, click a key and press **Make it a folder**. What the key did goes; its name stays.
 2. Press **Open the folder**. You're now inside it: add keys and pages as on the deck.
-3. **Back to the deck** returns. Press **Save deck** when you're done.
+3. **Back to the deck** returns. Press **Done** when you're finished; every change is already saved.
 
 Folders hold up to 10 pages and can't hold other folders, so you're never more than one tap from home.
 

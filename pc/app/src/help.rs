@@ -51,7 +51,7 @@ pub static TOPICS: &[Topic] = &[
     Topic {
         page: "edit",
         title: "Edit deck",
-        line: "Change keys, pages and the phone's bar. Nothing changes until you save.",
+        line: "Change keys, pages and the phone's bar. Each change saves itself and goes to your phones.",
         steps: [
             "Click a key: the panel on the right changes its name, colour and what it does.",
             "Add a key with the last tile; drag a key to move it.",

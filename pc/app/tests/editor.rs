@@ -1214,3 +1214,25 @@ fn keys_whose_scene_obs_no_longer_has_are_named() {
         ["Gameplay"]
     );
 }
+
+#[test]
+fn a_saved_change_leaves_the_key_open_and_undo_still_works() {
+    // Edit deck saves itself (final design): after a save, nothing waits, the key panel
+    // stays where it was and Undo still steps back
+    let mut editor = Editor::new(deck());
+    editor.select(Some(1));
+    let before = editor.mark();
+    editor.set_label("Desk mic").unwrap();
+    editor.keep_for_undo(before);
+    assert!(editor.changed());
+    assert!(editor.check().is_ok());
+    editor.mark_saved();
+    assert!(!editor.changed());
+    assert_eq!(editor.key, Some(1));
+    assert!(editor.can_undo());
+    editor.undo().unwrap();
+    assert_ne!(
+        editor.selected().map(|key| key.label.as_str()),
+        Some("Desk mic")
+    );
+}

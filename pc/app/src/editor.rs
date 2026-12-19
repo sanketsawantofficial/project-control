@@ -695,6 +695,12 @@ impl Editor {
         &self.settings
     }
 
+    /// The working copy was saved as it is (final design: Edit deck saves itself), so
+    /// nothing is waiting. Where the person is, Undo and the key panel stay as they were.
+    pub fn mark_saved(&mut self) {
+        self.changed = false;
+    }
+
     /// Something was changed since the editor opened.
     pub fn changed(&self) -> bool {
         self.changed
