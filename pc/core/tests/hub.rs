@@ -1859,21 +1859,18 @@ async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
     assert_eq!(look["keyStyle"], "soft", "phones draw keys the PC's way");
     assert_eq!(
         look["surfaces"]["bg"], "#000000",
-        "the default, AMOLED Black, turns the phone black"
+        "the default, Midnight, turns the phone black"
     );
-    settings.look = "midnight".into();
+    // A dark look takes its surfaces to the phone; Mono takes its outlined keys too
+    settings.look = "mono".into();
     r.hub.change_settings(settings.clone());
-    assert_eq!(
-        r.hub.deck_message()["look"]["surfaces"]["bg"],
-        "#0A0912",
-        "Midnight goes to the phone too: the phone's own look is AMOLED Black"
-    );
-    // A dark look takes its surfaces to the phone; a light one stays on the PC
-    settings.look = "neon-coast".into();
+    let look = &r.hub.deck_message()["look"];
+    assert_eq!(look["surfaces"]["text2"], "#E4E4E7");
+    assert_eq!(look["keyStyle"], "outline", "Mono's keys are outlines");
+    // A light one stays on the PC
+    settings.look = "studio".into();
     r.hub.change_settings(settings.clone());
-    let surfaces = &r.hub.deck_message()["look"]["surfaces"];
-    assert_eq!(surfaces["bg"], "#071A22");
-    assert_eq!(surfaces["text2"], "#A9DDE6");
+    assert!(r.hub.deck_message()["look"].get("surfaces").is_none());
     settings.look = "daylight".into();
     r.hub.change_settings(settings.clone());
     assert!(r.hub.deck_message()["look"].get("surfaces").is_none());
