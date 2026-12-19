@@ -1,14 +1,14 @@
 # Share your decks
 
-Save your decks to a file to keep a copy, move them to another laptop, or give a friend your setup.
+Save your decks to a file to keep a copy, move them to another PC, or give a friend your setup.
 
 ## Save decks to a file
 
-1. In the laptop app, open **Settings**.
+1. In the PC app, open **Settings**.
 2. Under **Decks in files and backups**, next to **Save decks to a file**, press **The deck in use** or **Every deck**.
 3. Windows asks where to save it. The name is ready: `Streaming deck.json`, or `All decks.json`.
 
-The file holds your decks' pages, keys and looks, and nothing else: not your Panic, Mic Guard, chat names or paired phones, which belong to each laptop.
+The file holds your decks' pages, keys and looks, and nothing else: not your Panic, Mic Guard, chat names or paired phones, which belong to each PC.
 
 ## Add decks from a file
 
@@ -16,7 +16,7 @@ The file holds your decks' pages, keys and looks, and nothing else: not your Pan
 2. Pick the file. Before anything is added, the app shows:
    - each deck in the file, with how many pages and keys it has;
    - new names, if you already have a deck with that name ("Meetings" becomes "Meetings 2");
-   - keys to look at first: keys that open programs or websites, or type and press keys on this laptop.
+   - keys to look at first: keys that open programs or websites, or type and press keys on this PC.
 3. Press **Add decks**, or **Cancel** to add nothing.
 
 Adding a deck never runs anything: a key does its job only when you press it. The deck on your phone stays the same. A deck from a file never comes up by itself while you're live: tick that yourself in **Edit deck**.
@@ -27,4 +27,4 @@ Adding a deck never runs anything: a key does its job only when you press it. Th
 
 ## A file from someone else
 
-Only add files from people you trust, and read the list of keys to look at before you add them. A key that opens a program from another laptop's folder won't work until you point it at your own in **Edit deck**.
+Only add files from people you trust, and read the list of keys to look at before you add them. A key that opens a program from another PC's folder won't work until you point it at your own in **Edit deck**.

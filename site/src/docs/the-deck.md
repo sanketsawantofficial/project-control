@@ -49,4 +49,4 @@ Tap **Preview** at the top (while OBS is open) to see what viewers see: a small 
 
 Key size, bigger text, Panic on the left and high contrast are under the round **sliders** button at the top: see [Make it yours](make-it-yours.html).
 
-If the phone shows **OBS is closed**, open OBS; the deck comes back by itself. If it shows **Lost the laptop**, check the app is running and you're on the same Wi-Fi.
+If the phone shows **OBS is closed**, open OBS; the deck comes back by itself. If it shows **Lost the PC**, check the app is running and you're on the same Wi-Fi.

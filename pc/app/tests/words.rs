@@ -564,8 +564,8 @@ fn effects_follow_the_choice_and_on_auto_the_pc() {
     for choice in ["auto", "full", "light"] {
         assert_eq!(words::effects_choice(words::effects_words(choice)), choice);
     }
-    assert!(words::effects_note("auto", true).contains("Auto picked Light"));
-    assert!(words::effects_note("auto", false).contains("Auto picked Full"));
+    assert!(words::effects_note("auto", true).contains("Balanced picked Saver"));
+    assert!(words::effects_note("auto", false).contains("Balanced picked Best look"));
 }
 
 #[test]

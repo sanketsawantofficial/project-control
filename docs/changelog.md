@@ -26,6 +26,11 @@ How to write an entry:
 - A key travels down a little as you press it, on the PC and the phone.
 - Go live on the phone is the orange main button. Buttons that delete for good are red and come after the safe choice.
 - The message after a change is a light bar at the bottom of the PC window.
+- Home while live shows the time on air large, Panic beside it with its shortcut, and four figures that each say what they mean.
+- The bar at the top shows how long you've been on air.
+- Settings › Effects is now Battery and speed: Best look, Balanced or Saver. Taps, Panic and the mic are never slowed.
+- The app and the website say PC, not laptop.
+- The website's buttons are a flat orange, with no violet.
 
 ## 1.0.0-beta.7 · 19 December 2026
 

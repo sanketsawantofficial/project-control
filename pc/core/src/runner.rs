@@ -1226,7 +1226,7 @@ impl Runner {
             "mic.all.toggle" | "mic.all.mute" | "mic.all.unmute" => {
                 let change = action.id.trim_start_matches("mic.all.");
                 match laptop.mic_everywhere(change).map_err(Fail::Laptop)? {
-                    None => Ok(Outcome::failed("No microphone on this laptop")),
+                    None => Ok(Outcome::failed("No microphone on this PC")),
                     // What Windows read back, never what was asked
                     Some(true) => Ok(Outcome::done("Mic muted for every app")),
                     Some(false) => Ok(Outcome::done("Mic on for every app")),

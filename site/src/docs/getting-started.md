@@ -1,13 +1,13 @@
 # Getting started
 
-You need a Windows 10 or 11 laptop and an Android phone on the same Wi-Fi. For streaming, OBS Studio 30 or newer.
+You need a Windows 10 or 11 PC and an Android phone on the same Wi-Fi. For streaming, OBS Studio 30 or newer.
 
-## 1. Install on your laptop
+## 1. Install on your PC
 
 1. Download the Windows installer from the [home page](../index.html#download).
 2. Open it and click through. No admin password is needed.
 3. Windows may say it protected your PC: this early build isn't signed yet. Choose **More info**, then **Run anyway**.
-4. If Windows Firewall asks, press **Allow**. That is how your phone reaches the laptop.
+4. If Windows Firewall asks, press **Allow**. That is how your phone reaches the PC.
 
 ## 2. Turn on OBS's remote control (for streaming)
 
@@ -26,7 +26,7 @@ Start **{{APP_NAME}}** from the Start menu. Had the first {{APP_NAME}} app? It f
 
 Its window then opens on **Home**: whether you're live, the scene on air, and big **Panic** and **Undo** buttons.
 
-![Home in the laptop app](../img/pc/home-live.jpg)
+![Home in the PC app](../img/pc/home-live.jpg)
 
 The app opens in a window of its own, with its own icon on the taskbar. Close it and it asks: **Keep running** (your phone, Mic Guard and the Panic shortcut keep working, and the window opens again from the tray or the Start menu) or **Quit**. Tick **Remember my choice** and it stops asking; change it under **Settings › Closing the window**.
 

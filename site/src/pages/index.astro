@@ -12,10 +12,10 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
 <!doctype html>
 <html lang="en">
 <head>
-<PageHead title={`${build.name}: phone as laptop control deck`} description={`${build.name} turns a spare Android phone into a control deck for your laptop: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games. Free during the beta. Works with OBS Studio. No account, no tracking.`}>
+<PageHead title={`${build.name}: phone as PC control deck`} description={`${build.name} turns a spare Android phone into a control deck for your PC: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games. Free during the beta. Works with OBS Studio. No account, no tracking.`}>
 <meta property="og:type" content="website">
 <meta property="og:title" content={`${build.name}: your phone as a control deck`}>
-<meta property="og:description" content="Tap keys on a spare Android phone to run things on your laptop. Free during the beta, no account.">
+<meta property="og:description" content="Tap keys on a spare Android phone to run things on your PC. Free during the beta, no account.">
 <meta property="og:url" content={`${build.siteUrl}/`}>
 <meta property="og:image" content={`${build.siteUrl}/img/deck-side.jpg`}>
 <meta name="twitter:card" content="summary_large_image">
@@ -55,8 +55,8 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
     <div class="hero-copy">
       <div class="hero-main">
       <p class="pill"><span class="dot" aria-hidden="true"></span>Free during the beta · Windows and Android · No account</p>
-      <h1>Phone as laptop <span class="accent">control deck</span>.</h1>
-      <p class="lead">{build.name} turns a spare Android phone into a control deck for your laptop: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games, one tap each.</p>
+      <h1>Phone as PC <span class="accent">control deck</span>.</h1>
+      <p class="lead">{build.name} turns a spare Android phone into a control deck for your PC: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games, one tap each.</p>
 
       <div class="downloads">
         <a class="dl primary" id="dl-windows" href={build.files.setup.url} download>
@@ -139,7 +139,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
   <section class="wrap reveal center" id="what">
     <p class="eyebrow">What it is</p>
     <h2>Control, safety and your audience, on one screen.</h2>
-    <p class="section-lead">A free Windows app and an Android app. The Windows app talks to your laptop and its apps, OBS Studio among them; the phone is the deck in your hand.</p>
+    <p class="section-lead">A free Windows app and an Android app. The Windows app talks to your PC and its apps, OBS Studio among them; the phone is the deck in your hand.</p>
     <div class="values">
       <article class="card value">
         <span class="value-icon blue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>
@@ -190,7 +190,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           </svg>
         </div>
         <span class="how-num">1</span>
-        <h3>Install it on your laptop</h3>
+        <h3>Install it on your PC</h3>
         <p>The free Windows app. It finds OBS Studio by itself, or works without it.</p>
         <span class="how-tag">Windows 10 or 11</span>
       </li>
@@ -212,7 +212,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         </div>
         <span class="how-num">2</span>
         <h3>Pair your phone</h3>
-        <p>Open the Android app and scan the QR code on the laptop. No app? The same code opens the deck in any phone's browser.</p>
+        <p>Open the Android app and scan the QR code on the PC. No app? The same code opens the deck in any phone's browser.</p>
         <span class="how-tag">Android 6 or newer, or any browser</span>
       </li>
       <li class="how-step">
@@ -235,7 +235,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         </div>
         <span class="how-num">3</span>
         <h3>Tap a key</h3>
-        <p>The laptop runs it, and a key for OBS lights up only once OBS confirms.</p>
+        <p>The PC runs it, and a key for OBS lights up only once OBS confirms.</p>
         <span class="how-tag">Confirmed, never guessed</span>
       </li>
     </ol>
@@ -331,7 +331,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
       </figure>
       <figure class="slide">
         <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/pictures.jpg" alt="Scene pictures on scene keys" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
-        <figcaption><b>Scene pictures</b>See each scene on its key. Off on old laptops.</figcaption>
+        <figcaption><b>Scene pictures</b>See each scene on its key. Off on old PCs.</figcaption>
       </figure>
       <figure class="slide">
         <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/vertical.jpg" alt="The Vertical page: vertical scenes and live" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
@@ -428,7 +428,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           </svg>
         <span class="tag">Your audience</span>
         <h3>Your own sound board</h3>
-        <p>Drop in your sounds on the laptop, tap them on the phone, and viewers hear them in OBS.</p>
+        <p>Drop in your sounds on the PC, tap them on the phone, and viewers hear them in OBS.</p>
       </article>
       <article class="bento-tile">
         <svg class="doodle" viewBox="0 0 320 150" aria-hidden="true">
@@ -529,7 +529,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         </details>
         <details>
           <summary>Why trust a new app?</summary>
-          <ul><li>No account and no tracking; your sound, video, chat and files stay on your laptop and phone; it only sends commands to OBS, so your stream never depends on it; and a key lights up only after OBS confirms it. <a href="docs/privacy.html">Our promises</a></li></ul>
+          <ul><li>No account and no tracking; your sound, video, chat and files stay on your PC and phone; it only sends commands to OBS, so your stream never depends on it; and a key lights up only after OBS confirms it. <a href="docs/privacy.html">Our promises</a></li></ul>
         </details>
         <details>
           <summary>Does it record my voice?</summary>

@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-774 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
+777 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -260,9 +260,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | float | Hide chat on screen |  |
 | home | Last stream |  |
 | home | Vertical |  |
-| home | Live ·  |  |
-| home | SENT |  |
-| home | Full ring: every frame sent, every frame drawn, OBS using all the CPU. |  |
+| home | On air |  |
+| home | On air for  |  |
+| home | OBS confirms every number here. |  |
+| home | Panic |  |
+| home | Hides everything at once. Ctrl+Alt+P works from any app |  |
+| home | Hides everything at once. Ctrl+Alt+P |  |
 | home | Mic |  |
 | home | Turn on |  |
 | home | Phones |  |
@@ -616,7 +619,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Hear about test versions too, before everyone else. They can have problems; your decks are backed up first |  |
 | settings | Download it from the website, then run Setup. Your decks and phones stay |  |
 | settings | Download |  |
-| settings | Effects |  |
+| settings | Battery and speed |  |
 | settings | Reduce motion |  |
 | settings | Changes happen at once, with nothing sliding. Windows' own setting is followed too |  |
 | settings | Scene pictures on keys |  |

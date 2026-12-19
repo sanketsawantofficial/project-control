@@ -1,10 +1,10 @@
 # Change your deck
 
-Your decks are changed in the laptop app, never on the phone. That way nobody else on your Wi-Fi can add keys that open apps or press shortcuts.
+Your decks are changed in the PC app, never on the phone. That way nobody else on your Wi-Fi can add keys that open apps or press shortcuts.
 
 ## Your decks
 
-On the laptop app's **Deck** page, your decks are at the top.
+On the PC app's **Deck** page, your decks are at the top.
 
 - Click a deck's name to see it; **Use this deck** puts it on your phones.
 - **Click a key** to run it, just like tapping it on the phone (on the deck in use).
@@ -64,7 +64,7 @@ Folders hold up to 10 pages and can't hold other folders, so you're never more t
 ## What a key can do
 
 - **OBS**: switch scene, mute, show or hide a source, save a clip, start and stop recording, go live, end the stream; volume, and a volume slider key; filters; Studio Mode; the virtual camera.
-- **This laptop**: play a sound, music and volume keys, press a shortcut, type a text, open an app, a file, a folder or a website, lock the laptop. For an app, a file, a folder or a sound, press **Browse…** to pick it instead of typing its path; a new key takes the program's name. An app key takes the program's own icon, and also offers **Apps and games on this PC**, the list from your Start menu (read on this laptop only, nothing is sent anywhere).
+- **This PC**: play a sound, music and volume keys, press a shortcut, type a text, open an app, a file, a folder or a website, lock the PC. For an app, a file, a folder or a sound, press **Browse…** to pick it instead of typing its path; a new key takes the program's name. An app key takes the program's own icon, and also offers **Apps and games on this PC**, the list from your Start menu (read on this PC only, nothing is sent anywhere).
 - **Work**, **Meetings** (Teams, Zoom, Google Meet), **Presenting**, **Gaming** (Discord) and **Editing** keys.
 - **Vertical stream** (with the Aitum Vertical plugin). See [Vertical streams](vertical.html).
 - **Wait**, between the steps of a key.

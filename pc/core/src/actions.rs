@@ -22,7 +22,7 @@ pub const MAX_WAIT_SECONDS: f64 = 30.0;
 /// The groups the editor shows actions in.
 pub const PACKS: [(&str, &str); 16] = [
     ("obs", "OBS"),
-    ("laptop", "This laptop"),
+    ("laptop", "This PC"),
     ("clocks", "Timers and counters"),
     ("work", "Work"),
     ("meetings", "Meetings"),
