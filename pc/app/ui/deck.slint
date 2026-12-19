@@ -685,7 +685,7 @@ export component DeckScreen inherits Rectangle {
                     }
                     Button {
                         compact: true;
-                        kind: "danger";
+                        kind: "destructive";
                         text: "Remove";
                         clicked => {
                             root.asking-deck = false;
@@ -983,7 +983,7 @@ export component DeckScreen inherits Rectangle {
                                 }
                                 Button {
                                     compact: true;
-                                    kind: "danger";
+                                    kind: "destructive";
                                     text: "Remove";
                                     clicked => {
                                         root.keys-remove();
@@ -1118,7 +1118,7 @@ export component DeckScreen inherits Rectangle {
                                 Rectangle {
                                     width: 2 * 52px + Theme.space-2;
                                     border-radius: Theme.nested(Theme.radius-l, Theme.space-2);
-                                    background: Theme.live;
+                                    background: Theme.panic;
                                     accessible-role: text;
                                     accessible-label: "Panic: hides the stream";
                                     Icon { path: Icons.hide; size: 22px; color: Theme.on-solid; }

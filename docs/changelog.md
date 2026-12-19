@@ -17,6 +17,10 @@ How to write an entry:
 - Four looks: Midnight (the start), Daylight for bright rooms, Studio in warm grey, and Mono in black and white with outlined keys.
 - A look you picked before opens as Midnight.
 - Panic's red is a little deeper, so its white words read clearly.
+- Keys are flat with their icon and name centred. The scene on air turns white, and a line along the foot lights red on air or green when on.
+- A key travels down a little as you press it, on the PC and the phone.
+- Go live on the phone is the orange main button. Buttons that delete for good are red and come after the safe choice.
+- The message after a change is a light bar at the bottom of the PC window.
 
 ## 1.0.0-beta.7 · 19 December 2026
 

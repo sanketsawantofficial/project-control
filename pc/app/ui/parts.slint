@@ -328,7 +328,8 @@ export component Button {
     in property <bool> compact;
     callback clicked;
     property <bool> keyboard;
-    property <brush> ink: root.kind == "primary" ? Theme.on-primary : root.kind == "danger" ? Theme.live-text : root.kind == "warn" ? Theme.warn-text : Theme.text;
+    // "destructive": Panic red with white words, only in a confirm pop-up (final design)
+    property <brush> ink: root.kind == "primary" ? Theme.on-primary : root.kind == "destructive" ? Theme.on-solid : root.kind == "danger" ? Theme.live-text : root.kind == "warn" ? Theme.warn-text : Theme.text;
     min-height: root.compact ? 36px : 40px;
     accessible-role: button;
     accessible-label: root.text;
@@ -347,18 +348,17 @@ export component Button {
     horizontal-stretch: 0;
 
     body := Rectangle {
-        border-radius: Theme.radius-s;
-        border-width: root.kind == "primary" ? 0px : 1px;
+        border-radius: Theme.radius-button;
+        border-width: root.kind == "primary" || root.kind == "destructive" ? 0px : 1px;
         // Delete is a plain button with red words and a red edge, never a solid red fill:
         // solid red is for live and Panic alone (flow review 33)
         border-color: root.kind == "warn" ? Theme.warn-line : root.kind == "danger" ? Theme.live-line : Theme.line-2;
-        background: root.kind == "primary" ? (touch.has-hover && root.enabled ? Theme.primary-hover : Theme.primary) : root.kind == "danger" ? (touch.has-hover && root.enabled ? Theme.danger-hover : Theme.button) : root.kind == "warn" ? Theme.warn-button : (touch.has-hover && root.enabled ? Theme.button-hover : Theme.button);
-        drop-shadow-offset-y: root.kind == "primary" ? 8px : 1px;
-        drop-shadow-blur: root.kind == "primary" && !Theme.light ? 20px : 2px;
-        drop-shadow-color: root.kind == "primary" ? Theme.accent.transparentize(60%) : Theme.shadow-soft;
+        background: root.kind == "primary" ? (touch.has-hover && root.enabled ? Theme.primary-hover : Theme.primary) : root.kind == "destructive" ? (touch.has-hover && root.enabled ? Theme.panic.darker(10%) : Theme.panic) : root.kind == "danger" ? (touch.has-hover && root.enabled ? Theme.danger-hover : Theme.button) : root.kind == "warn" ? Theme.warn-button : (touch.has-hover && root.enabled ? Theme.button-hover : Theme.button);
+        // Flat: no glow under the main button (final design)
         animate background { duration: Theme.quick; }
         // The pressed look is a look only: the words wait for the answer
-        y: touch.pressed && root.enabled ? 1px : 0px;
+        y: touch.pressed && root.enabled ? 2px : 0px;
+        animate y { duration: Theme.press; }
         button-layout := HorizontalLayout {
             padding-left: root.compact ? Theme.space-3 : (root.kind == "primary" ? Theme.space-4 : Theme.space-4);
             padding-right: self.padding-left;
@@ -451,7 +451,9 @@ export component NavItem {
         x: root.narrow ? (parent.width - 44px) / 2 : (root.indent ? 24px : 0px);
         width: root.narrow ? 44px : parent.width - (root.indent ? 24px : 0px);
         border-radius: Theme.radius-s;
-        background: root.selected ? Theme.accent-soft : (touch.has-hover ? Theme.hover : transparent);
+        // The page open (final design): the selected row on surface-3, the orange bar at the
+        // left edge and the bolder name say it, never colour alone
+        background: root.selected ? Theme.surface-3 : (touch.has-hover ? Theme.hover : transparent);
         animate background { duration: Theme.quick; }
         Rectangle {
             x: root.narrow ? -10px : 0px;
@@ -459,8 +461,8 @@ export component NavItem {
             width: 3px;
             height: root.selected ? 18px : 0px;
             border-radius: self.width / 2;
-            background: Theme.accent-hi;
-            animate height { duration: 120ms; easing: ease-out; }
+            background: Theme.accent;
+            animate height { duration: Theme.quick; easing: ease-out; }
         }
         HorizontalLayout {
             padding-left: root.narrow ? 0px : Theme.space-3;
@@ -622,42 +624,64 @@ export component Ring {
 export component Toast inherits Rectangle {
     in property <string> text;
     in property <bool> ok: true;
-    // A button after the words, such as Turn on, or none
+    // A button after the words, such as Undo or Turn on, or none
     in property <string> action;
     callback acted();
-    height: 44px;
+    // The final design's Undo bar: a light bar at the bottom centre, one at a time. A
+    // problem keeps the dark pop-up look with an amber edge and icon, so it never reads as
+    // done.
+    property <color> ink: root.ok ? Theme.bg : Theme.text;
+    height: 48px;
     width: min(layout.preferred-width, 560px);
-    border-radius: Theme.radius-m;
-    border-width: 1px;
-    border-color: root.ok ? Theme.line-2 : Theme.warn-line;
-    background: Theme.dialog;
-    drop-shadow-offset-y: 12px;
-    drop-shadow-blur: Theme.light ? 0px : 28px;
+    border-radius: Theme.radius-button;
+    border-width: root.ok ? 0px : 1px;
+    border-color: Theme.warn-line;
+    background: root.ok ? Theme.text : Theme.dialog;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-blur: Theme.light ? 0px : 24px;
     drop-shadow-color: Theme.shadow;
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
     accessible-live-region: root.ok ? polite : assertive;
     layout := HorizontalLayout {
         padding-left: Theme.space-4;
-        padding-right: Theme.space-4;
+        padding-right: root.action != "" ? Theme.space-2 : Theme.space-4;
         spacing: Theme.space-3;
         Icon {
             y: (parent.height - self.height) / 2;
             path: root.ok ? Icons.check : Icons.alert;
-            color: root.ok ? Theme.ok-text : Theme.warn-text;
+            color: root.ok ? root.ink : Theme.warn-text;
             size: 18px;
             stroke: 2px;
         }
-        Strong {
+        Text {
             text: root.text;
+            color: root.ink;
+            font-size: Theme.type-body;
+            font-weight: 600;
             vertical-alignment: center;
             overflow: elide;
         }
-        if root.action != "": Button {
+        if root.action != "": Rectangle {
             y: (parent.height - self.height) / 2;
-            compact: true;
-            text: root.action;
-            clicked => { root.acted(); }
+            height: 36px;
+            width: act.preferred-width + 2 * Theme.space-3;
+            border-radius: Theme.radius-s;
+            background: act-touch.has-hover ? (root.ok ? #00000014 : Theme.hover) : transparent;
+            accessible-role: button;
+            accessible-label: root.action;
+            accessible-action-default => { root.acted(); }
+            act := Text {
+                text: root.action;
+                color: root.ok ? Theme.bg : Theme.link;
+                font-size: Theme.type-body;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+            act-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.acted(); }
+            }
         }
     }
 }
@@ -1321,7 +1345,7 @@ export component SidePanel inherits Rectangle {
                     }
                     Button {
                         compact: true;
-                        kind: "danger";
+                        kind: "destructive";
                         text: "Remove";
                         clicked => {
                             root.asking = false;
