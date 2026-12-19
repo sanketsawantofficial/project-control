@@ -8,7 +8,7 @@ import { Stat, HomeModel } from "home.slint";
 import { SoundRow } from "sounds.slint";
 import { DeckPanels, DeckModel } from "deck-model.slint";
 import { KeyGrid, BarRow, PhonePreview } from "deck-keys.slint";
-import { Arrow, Tabs, TabStrip, ExtraTab } from "deck-tabs.slint";
+import { Arrow, Tabs, TabStrip, ExtraTab, MenuBox, MenuLine } from "deck-tabs.slint";
 import { TemplateGrid, KeyEditor, Library } from "deck-editor.slint";
 export { DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck-model.slint";
 export { FieldRow } from "deck-editor.slint";
@@ -186,6 +186,10 @@ export component DeckScreen inherits Rectangle {
     // A key being dragged in Edit deck, and its middle in the window (owner, 16 Dec): a
     // place to drop it on the phone's bar shows at the bottom, wherever the bar is scrolled
     property <bool> key-dragging;
+    // The key whose right-click menu is open, and where (final design, the key's menu)
+    property <int> key-menu-for: -1;
+    property <length> key-menu-x;
+    property <length> key-menu-y;
     property <length> drag-px;
     property <length> drag-py;
     property <length> keys-width: root.width - (root.dock-open && root.dock-beside ? root.dock-width : 0px);
@@ -873,6 +877,12 @@ export component DeckScreen inherits Rectangle {
                         picked: root.model.picked;
                         selecting: root.selecting;
                         clicked(index) => { root.key-clicked(index); }
+                        menu(index, x, y) => {
+                            root.key-menu-for = index;
+                            root.key-menu-x = min(x - root.absolute-position.x, root.width - 248px);
+                            root.key-menu-y = min(y - root.absolute-position.y, root.height - 320px);
+                            key-menu.show();
+                        }
                         pick(index, range) => {
                             root.selecting = true;
                             root.key-pick(index, range);
@@ -1370,6 +1380,65 @@ export component DeckScreen inherits Rectangle {
         Caption {
             text: "Times like 09:00. Pick no days to turn hours off.";
             wrap: word-wrap;
+        }
+    }
+
+    // A key's menu (final design, "Right-click menu and long-press sheet"): the same items
+    // in the same order as the phone's long-press sheet. Every one can be undone
+    key-menu := PopupWindow {
+        x: root.key-menu-x;
+        y: root.key-menu-y;
+        width: 240px;
+        MenuBox {
+            accessible-label: "Options for this key";
+            VerticalLayout {
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
+                MenuLine {
+                    text: "Edit";
+                    icon: Icons.pencil;
+                    clicked => { root.key-clicked(root.key-menu-for); }
+                }
+                MenuLine {
+                    text: "Duplicate";
+                    icon: Icons.copy;
+                    clicked => {
+                        root.key-clicked(root.key-menu-for);
+                        root.key-duplicate();
+                    }
+                }
+                if root.model.move-choices.length > 0: Rectangle {
+                    height: 1px;
+                    background: Theme.line;
+                }
+                if root.model.move-choices.length > 0: HorizontalLayout {
+                    padding-left: Theme.space-3;
+                    Caption { text: "Move to"; }
+                }
+                for choice[at] in root.model.move-choices: MenuLine {
+                    text: choice;
+                    icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
+                    clicked => {
+                        root.keys-pick-none();
+                        root.key-pick(root.key-menu-for, false);
+                        root.keys-move(at);
+                        root.keys-pick-none();
+                    }
+                }
+                Rectangle {
+                    height: 1px;
+                    background: Theme.line;
+                }
+                MenuLine {
+                    text: "Remove";
+                    icon: Icons.close;
+                    danger: true;
+                    clicked => {
+                        root.key-clicked(root.key-menu-for);
+                        root.remove-key();
+                    }
+                }
+            }
         }
     }
 

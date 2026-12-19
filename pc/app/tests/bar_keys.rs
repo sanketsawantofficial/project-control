@@ -114,6 +114,19 @@ fn move_to(window: &ui::AppWindow, from: LogicalPosition, to: LogicalPosition) {
     }
 }
 
+/// The middle of a key that the page shows whole, below its header: where a person points.
+fn on_screen_key(window: &ui::AppWindow) -> LogicalPosition {
+    (1..=18)
+        .flat_map(|n| shown(window, &format!("Scene {n}")))
+        .find(|e| {
+            e.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
+                && e.absolute_position().y > 120.0
+                && e.absolute_position().y + e.size().height < 700.0
+        })
+        .map(|e| middle(&e))
+        .expect("no key shown whole on the page")
+}
+
 fn click(window: &ui::AppWindow, at: LogicalPosition) {
     let button = PointerEventButton::Left;
     mouse(window, WindowEvent::PointerMoved { position: at });
@@ -417,6 +430,56 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
     window.invoke_undo_edit();
     settle(&window, &engine);
     assert_eq!(bar(&window), ["Scene 2"]);
+
+    // 8. Right-click on a key opens its menu: Duplicate adds a copy, Remove takes it off
+    let at = on_screen_key(&window);
+    let button = PointerEventButton::Right;
+    mouse(&window, WindowEvent::PointerMoved { position: at });
+    mouse(
+        &window,
+        WindowEvent::PointerPressed {
+            position: at,
+            button,
+        },
+    );
+    mouse(
+        &window,
+        WindowEvent::PointerReleased {
+            position: at,
+            button,
+        },
+    );
+    settle(&window, &engine);
+    assert!(
+        !shown(&window, "Options for this key").is_empty(),
+        "right-click on a key showed no menu"
+    );
+    press(&window, "Duplicate");
+    settle(&window, &engine);
+    assert_eq!(window.get_deck().keys.row_count(), 19);
+    let at = on_screen_key(&window);
+    mouse(
+        &window,
+        WindowEvent::PointerPressed {
+            position: at,
+            button,
+        },
+    );
+    mouse(
+        &window,
+        WindowEvent::PointerReleased {
+            position: at,
+            button,
+        },
+    );
+    settle(&window, &engine);
+    press(&window, "Remove");
+    settle(&window, &engine);
+    assert_eq!(window.get_deck().keys.row_count(), 18);
+    assert!(
+        shown(&window, "Options for this key").is_empty(),
+        "the key's menu stayed open"
+    );
 
     // The saved deck keeps the link and the page's keys
     window.invoke_save_deck();
