@@ -21,6 +21,7 @@ How to write an entry:
 
 ### Improved
 
+- Holding a key on the phone says what it does and that keys change on the PC, in Edit deck.
 - A calmer look on the PC, the phone and the website: black pages, grey cards and keys, one orange for the main action, and no glow.
 - Four looks: Midnight (the start), Daylight for bright rooms, Studio in warm grey, and Mono in black and white with outlined keys.
 - A look you picked before opens as Midnight.

@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-788 on the PC, 380 on the phone (each with its Hindi), 0 flagged.
+788 on the PC, 381 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -832,6 +832,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Deck locked. Press and hold to unlock | डेक लॉक है। खोलने के लिए दबाकर रखें |  |
 | Unlock | खोलें |  |
 | What it does | यह क्या करता है |  |
+| Change it on your PC, in Edit deck | इसे अपने PC पर, Edit deck में बदलें |  |
 | Reconnecting… | फिर से जुड़ रहा है… |  |
 | Trying again every 3 seconds. | हर 3 सेकंड में फिर कोशिश हो रही है। |  |
 | Open OBS on your PC. In OBS, Tools › WebSocket Server Settings: turn on the server. If it asks for a password, type it in the PC app's Settings › OBS Studio. | अपने PC पर OBS खोलें। OBS में Tools › WebSocket Server Settings: सर्वर चालू करें। पासवर्ड माँगे तो PC ऐप की Settings › OBS Studio में लिखें। |  |

@@ -86,6 +86,7 @@ private val HINDI = mapOf(
     "Deck locked. Press and hold to unlock" to "डेक लॉक है। खोलने के लिए दबाकर रखें",
     "Unlock" to "खोलें",
     "What it does" to "यह क्या करता है",
+    "Change it on your PC, in Edit deck" to "इसे अपने PC पर, Edit deck में बदलें",
     "Reconnecting…" to "फिर से जुड़ रहा है…",
     "Trying again every 3 seconds." to "हर 3 सेकंड में फिर कोशिश हो रही है।",
     "Open OBS on your PC. In OBS, Tools › WebSocket Server Settings: turn on the server. If it asks for a password, type it in the PC app's Settings › OBS Studio." to "अपने PC पर OBS खोलें। OBS में Tools › WebSocket Server Settings: सर्वर चालू करें। पासवर्ड माँगे तो PC ऐप की Settings › OBS Studio में लिखें।",

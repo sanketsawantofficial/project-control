@@ -6,6 +6,7 @@
 - A key lights up **only after OBS confirms** it. If OBS didn't do it, the key doesn't pretend. If OBS takes a moment, the key says what it's doing (**Switching…**, **Muting…**, **Hiding…**, **Showing…**); with no answer after 2 seconds it says **Didn't work**, then goes back to what OBS shows.
 - **Pages**: swipe left and right, or tap a page's name at the top. The dots at the bottom show where you are. The phone remembers the page you were on, for each deck.
 - **Decks**: tap the deck's name at the top right to switch to another one. See [Decks for every job](decks.html).
+- **Press and hold** any other key to see what it does, without running it, and where to change it: keys change only on the PC, in **Edit deck**, so nobody else on your Wi-Fi can add one.
 - **Hold keys**: **End stream** and **Leave** a call need a long press. A bar fills while you hold; let go early and nothing happens.
 - **Number keys** show a live number from OBS: **Number: time live**, **Number: dropped frames** (with the share of all frames), **Number: sending speed** (kbps), **Number: OBS's processor use** (as OBS says it) or **Number: clips saved** (this stream). They show dashes (– –) until OBS says the stream is live and sends the number; the speed needs two looks, about 2 seconds. The phone asks only while such a key is on screen. Add one in the editor like any OBS key.
 - **Keys with several steps** say how many they have ("4 steps") and, while running, which one: "Step 2 of 4". Panic stops them. See [Change your deck](edit-deck.html).
