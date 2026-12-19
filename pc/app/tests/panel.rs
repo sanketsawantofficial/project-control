@@ -181,3 +181,47 @@ fn the_key_is_kept_so_obs_keeps_its_dock() {
     let mended = deck_app::panel::key_in(&folder).unwrap();
     assert_ne!(mended.as_str(), "short", "a damaged key is replaced");
 }
+
+#[tokio::test]
+async fn obs_gets_the_giveaway_wheel_and_it_only_listens() {
+    let (fake, engine, port, key) = start().await;
+    let host = format!("127.0.0.1:{port}");
+    let page = get(port, &format!("/giveaway?k={}", key.as_str()), &host, None).await;
+    assert!(page.starts_with("HTTP/1.1 200"), "{page}");
+    assert!(
+        page.contains("background:transparent"),
+        "see-through for OBS"
+    );
+    assert!(page.contains("connect-src 'self'"));
+    assert!(get(port, "/giveaway?k=guess", &host, None)
+        .await
+        .starts_with("HTTP/1.1 403"));
+
+    let mut request = format!("ws://127.0.0.1:{port}/giveaway/live?k={}", key.as_str())
+        .into_client_request()
+        .unwrap();
+    request.headers_mut().insert(
+        "Origin",
+        format!("http://127.0.0.1:{port}").parse().unwrap(),
+    );
+    let stream = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+    let (mut socket, _) = tokio_tungstenite::client_async(request, stream)
+        .await
+        .expect("the wheel's own page connects");
+    let first = socket.next().await.unwrap().unwrap();
+    assert!(
+        first.to_text().unwrap().contains("\"show\":false"),
+        "nothing to show before the first giveaway"
+    );
+    // It runs nothing: Panic sent here is ignored
+    socket
+        .send(Message::text(r#"{"type":"panic"}"#))
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(
+        !fake.world().muted.get("Mic/Aux").copied().unwrap_or(false),
+        "Panic from the wheel's page does nothing"
+    );
+    engine.stop();
+}

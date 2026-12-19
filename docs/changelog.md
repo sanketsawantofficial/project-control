@@ -11,6 +11,14 @@ How to write an entry:
 
 ## Unreleased
 
+### New
+
+- Giveaways spin a wheel. The first name it lands on wins, or pick Last one left: each spin knocks a name out until one is left.
+- Spin to the end keeps spinning in Last one left until someone wins, with Stop.
+- The wheel has its own see-through page for OBS: copy its address into a Browser source. It shows only while a giveaway is on.
+- The wheel ticks as it turns and throws confetti for the winner.
+- Pick how long the wheel spins (3, 6 or 10 seconds), and turn its tick sound on or off.
+
 ### Improved
 
 - A new logo: a deck key with an orange status light and the KZ in its corner, on the apps, the website and every icon, including the website's install icon.

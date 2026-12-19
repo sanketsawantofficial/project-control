@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-763 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
+777 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -731,10 +731,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | streaming | Open: type  |  |
 | streaming | End |  |
 | streaming | End the giveaway: no new entries |  |
+| streaming | Last one left |  |
+| streaming | Each spin knocks one name out. The last one left wins |  |
+| streaming | Spin: knock one out |  |
 | streaming | Winner |  |
 | streaming | Copy name |  |
 | streaming | Copy  |  |
-| streaming | Draw again |  |
 | streaming | Prizes and rules are yours. Twitch, YouTube and Kick each have their own giveaway rules. |  |
 | streaming | Who entered |  |
 | streaming | Find a name |  |
@@ -753,6 +755,18 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | streaming | Copy what to tell chat |  |
 | streaming | The app reads chat only and never writes in it, so say or paste this yourself. |  |
 | streaming | Start giveaway |  |
+| streaming | Wheel |  |
+| streaming | Who wins |  |
+| streaming | Spin length |  |
+| streaming | How long the wheel turns before it stops |  |
+| streaming | Tick sound |  |
+| streaming | A soft tick as each name passes the pointer, on the stream page |  |
+| streaming | Show it on stream |  |
+| streaming | Copy address |  |
+| streaming | Copy the wheel's address for OBS |  |
+| streaming | Preview |  |
+| streaming | Open the wheel's page in your browser |  |
+| streaming | The page is see-through and shows only while a giveaway is on, and for 5 minutes after. Keep the address to yourself: it opens your wheel. |  |
 | streaming | Never pick |  |
 | streaming | These names can't enter or win. |  |
 | streaming | Add a name to Never pick |  |

@@ -30,6 +30,34 @@ pub const BOTS: [&str; 5] = [
 pub const FOLDER: &str = "giveaways";
 /// A keyword's longest length.
 pub const KEYWORD_MAX: usize = 30;
+/// How a winner is decided: "first", the first name the wheel lands on wins; "last",
+/// each spin knocks the name it lands on out, and the last one left wins.
+pub const MODES: [&str; 2] = ["first", "last"];
+/// How long the wheel spins on offer, in seconds.
+pub const SPINS: [u32; 3] = [3, 6, 10];
+/// The most names the wheel shows at once. With more entries the wheel shows the name
+/// it lands on and others picked at random: the pick itself is always over everyone.
+pub const WHEEL_MAX: usize = 24;
+/// How long the stream page keeps showing a giveaway after it ended or last spun.
+pub const SHOWN_AFTER: i64 = 5 * 60;
+
+/// A win mode as kept: "first" or "last"; anything else is "first".
+pub fn clean_mode(mode: &str) -> &'static str {
+    if mode == "last" {
+        "last"
+    } else {
+        "first"
+    }
+}
+
+/// A spin length as kept: one of [`SPINS`], else the middle one.
+pub fn clean_spin(seconds: u32) -> u32 {
+    if SPINS.contains(&seconds) {
+        seconds
+    } else {
+        SPINS[1]
+    }
+}
 
 /// Someone who entered: their name as chat showed it, and where.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -64,6 +92,36 @@ pub struct Winner {
     pub answers: Vec<(i64, String)>,
 }
 
+/// One turn of the wheel: the names on it, the one it lands on, and when.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Spin {
+    /// Counts up from 1 in each giveaway: the stream page spins each number once.
+    pub number: u32,
+    /// The names on the wheel, in order round it (at most [`WHEEL_MAX`]).
+    pub names: Vec<String>,
+    /// Where on `names` it lands.
+    pub target: usize,
+    /// Seconds since 1970 on this PC.
+    pub at: i64,
+    /// True when the name it lands on is knocked out (Last one left).
+    pub out: bool,
+    /// Who won with this spin: the name it lands on, or the last one left.
+    pub winner: Option<Entry>,
+    /// Names still in after this spin (Last one left), else 0.
+    pub left: usize,
+}
+
+/// What one spin did.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Turn {
+    /// This name won.
+    Won(Entry),
+    /// This name is out, and this many are still in.
+    Out(Entry, usize),
+    /// This name is out, and the one left won.
+    OutAndWon(Entry, Entry),
+}
+
 /// One giveaway, open or ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Giveaway {
@@ -79,6 +137,10 @@ pub struct Giveaway {
     pub winners: Vec<Winner>,
     /// When it ended; None while it's open.
     pub ended: Option<i64>,
+    /// Knocked out this round (Last one left): cleared once someone wins.
+    pub out: Vec<Entry>,
+    /// The wheel's last turn, for the stream page; not kept on disk.
+    pub spin: Option<Spin>,
 }
 
 /// A site's id, or None for one the app doesn't read.
@@ -150,6 +212,8 @@ impl Giveaway {
             entries: Vec::new(),
             winners: Vec::new(),
             ended: None,
+            out: Vec::new(),
+            spin: None,
         }
     }
 
@@ -247,6 +311,148 @@ impl Giveaway {
         self.draw_with(never, u64::from_le_bytes(bytes), now)
     }
 
+    /// Who is still in this round: drawable and not knocked out.
+    pub fn still_in<'a>(&'a self, never: &'a [String]) -> impl Iterator<Item = &'a Entry> {
+        self.drawable(never).filter(move |entry| {
+            !self
+                .out
+                .iter()
+                .any(|gone| gone.same(&entry.name, &entry.platform))
+        })
+    }
+
+    /// Whether the wheel is still turning at `now`, for a spin of `seconds`.
+    pub fn spinning(&self, seconds: u32, now: i64) -> bool {
+        self.spin
+            .as_ref()
+            .is_some_and(|spin| now < spin.at + i64::from(seconds))
+    }
+
+    /// Turn the wheel (plan 7.8). `mode` "first": the name it lands on wins, as Draw.
+    /// "last": that name is out; when one is left, they win, and the next spin starts a
+    /// new round with everyone not yet a winner. The first knock-out closes entries.
+    /// `random` picks, evenly; `shuffle` only places the names round the wheel.
+    pub fn spin_with(
+        &mut self,
+        never: &[String],
+        mode: &str,
+        random: u64,
+        shuffle: u64,
+        now: i64,
+    ) -> Option<Turn> {
+        let pool: Vec<Entry> = if clean_mode(mode) == "last" {
+            self.still_in(never).cloned().collect()
+        } else {
+            self.drawable(never).cloned().collect()
+        };
+        if pool.is_empty() {
+            return None;
+        }
+        let landed = pool[pick(random, pool.len())].clone();
+        let (names, target) = wheel_of(&pool, &landed, shuffle);
+        let number = self.spin.as_ref().map_or(1, |spin| spin.number + 1);
+        let win = |giveaway: &mut Giveaway, entry: &Entry| {
+            giveaway.winners.push(Winner {
+                entry: entry.clone(),
+                drawn: now,
+                answers: Vec::new(),
+            });
+        };
+        let (turn, out, winner, left) = if clean_mode(mode) == "first" || pool.len() == 1 {
+            win(self, &landed);
+            self.out.clear();
+            (Turn::Won(landed.clone()), false, Some(landed.clone()), 0)
+        } else {
+            self.end(now);
+            self.out.push(landed.clone());
+            let rest: Vec<Entry> = pool
+                .iter()
+                .filter(|entry| !entry.same(&landed.name, &landed.platform))
+                .cloned()
+                .collect();
+            if rest.len() == 1 {
+                win(self, &rest[0]);
+                self.out.clear();
+                (
+                    Turn::OutAndWon(landed.clone(), rest[0].clone()),
+                    true,
+                    Some(rest[0].clone()),
+                    1,
+                )
+            } else {
+                (
+                    Turn::Out(landed.clone(), rest.len()),
+                    true,
+                    None,
+                    rest.len(),
+                )
+            }
+        };
+        self.spin = Some(Spin {
+            number,
+            names,
+            target,
+            at: now,
+            out,
+            winner,
+            left,
+        });
+        Some(turn)
+    }
+
+    /// Turn the wheel with the computer's own random source.
+    pub fn spin(&mut self, never: &[String], mode: &str, now: i64) -> Option<Turn> {
+        let mut bytes = [0u8; 16];
+        getrandom::fill(&mut bytes).ok()?;
+        let random = u64::from_le_bytes(bytes[..8].try_into().ok()?);
+        let shuffle = u64::from_le_bytes(bytes[8..].try_into().ok()?);
+        self.spin_with(never, mode, random, shuffle, now)
+    }
+
+    /// What the stream page shows: the wheel, the count and time left while open, the
+    /// latest spin and winner. Only names that are on the wheel or won.
+    pub fn stream_json(&self, never: &[String], mode: &str, spin_seconds: u32, now: i64) -> Value {
+        let mode = clean_mode(mode);
+        let pool: Vec<&Entry> = if mode == "last" {
+            self.still_in(never).collect()
+        } else {
+            self.drawable(never).collect()
+        };
+        let last = [
+            self.ended,
+            self.spin.as_ref().map(|spin| spin.at),
+            self.winners.last().map(|winner| winner.drawn),
+        ]
+        .into_iter()
+        .flatten()
+        .max()
+        .unwrap_or(self.started);
+        json!({
+            "show": self.open() || now - last < SHOWN_AFTER,
+            // Seconds until the page hides by itself once the giveaway is over
+            "hideIn": (!self.open()).then(|| (SHOWN_AFTER - (now - last)).max(0)),
+            "open": self.open(),
+            "taking": self.taking(now),
+            "keyword": self.keyword,
+            "count": self.entries.len(),
+            "left": self.left(now),
+            "mode": mode,
+            "pool": pool.len(),
+            "names": pool.iter().take(WHEEL_MAX).map(|entry| entry.name.clone()).collect::<Vec<_>>(),
+            "seconds": clean_spin(spin_seconds),
+            "spin": self.spin.as_ref().map(|spin| json!({
+                "number": spin.number,
+                "names": spin.names,
+                "target": spin.target,
+                "ago": (now - spin.at).max(0),
+                "out": spin.out,
+                "left": spin.left,
+                "winner": spin.winner.as_ref().map(|winner| winner.name.clone()),
+            })),
+            "winner": self.winners.last().map(|winner| winner.entry.name.clone()),
+        })
+    }
+
     /// Close entries. Winners can still be drawn afterwards.
     pub fn end(&mut self, now: i64) {
         if self.ended.is_none() {
@@ -290,6 +496,7 @@ impl Giveaway {
                 "answers": winner.answers.iter().map(|(after, text)| json!([after, text])).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
             "ended": self.ended,
+            "out": self.out.iter().map(Entry::to_json).collect::<Vec<_>>(),
         })
     }
 
@@ -346,11 +553,26 @@ impl Giveaway {
             entries,
             winners,
             ended: value["ended"].as_i64(),
+            out: value["out"]
+                .as_array()
+                .map(|out| {
+                    out.iter()
+                        .take(MAX_ENTRIES)
+                        .filter_map(Entry::from_json)
+                        .collect()
+                })
+                .unwrap_or_default(),
+            spin: None,
         })
     }
 
     /// What phones see: the count, time left, the latest winner. No names but the winner's.
-    pub fn phone_json(&self, now: i64) -> Value {
+    pub fn phone_json(&self, never: &[String], mode: &str, now: i64) -> Value {
+        let can = if clean_mode(mode) == "last" {
+            self.still_in(never).count() > 0
+        } else {
+            self.drawable(never).next().is_some()
+        };
         json!({
             "open": self.open(),
             "taking": self.taking(now),
@@ -361,9 +583,35 @@ impl Giveaway {
                 "name": winner.entry.name,
                 "platform": winner.entry.platform,
             })),
-            "canDraw": self.entries.len() > self.winners.len(),
+            "canDraw": can,
         })
     }
+}
+
+/// The names round the wheel: everyone in the pool when they fit, else the one it lands
+/// on and others picked by `shuffle`; then put in an order by `shuffle`.
+fn wheel_of(pool: &[Entry], landed: &Entry, shuffle: u64) -> (Vec<String>, usize) {
+    let mut seed = shuffle | 1;
+    let mut next = move || {
+        // xorshift: only places names, never picks who wins
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed
+    };
+    let mut others: Vec<&Entry> = pool
+        .iter()
+        .filter(|entry| !entry.same(&landed.name, &landed.platform))
+        .collect();
+    for i in (1..others.len()).rev() {
+        let j = (next() % (i as u64 + 1)) as usize;
+        others.swap(i, j);
+    }
+    others.truncate(WHEEL_MAX - 1);
+    let mut names: Vec<String> = others.iter().map(|entry| entry.name.clone()).collect();
+    let at = (next() % (names.len() as u64 + 1)) as usize;
+    names.insert(at, landed.name.clone());
+    (names, at)
 }
 
 /// An even pick of 0..len from a random number: the remainder's bias is dropped by

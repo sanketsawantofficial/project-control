@@ -171,6 +171,8 @@ struct Inner {
     deck_path: PathBuf,
     /// False when the deck file came from a newer app: it is never written over.
     writable: AtomicBool,
+    /// Spin to the end's run: a new number stops the one before (plan 7.8).
+    spin_run: AtomicU64,
     runtime: Handle,
     choice: ObsChoice,
     retry: Duration,
@@ -410,6 +412,7 @@ impl Engine {
                 folder: options.folder,
                 deck_path,
                 writable: AtomicBool::new(writable),
+                spin_run: AtomicU64::new(0),
                 runtime: Handle::current(),
                 choice: options.obs,
                 retry: options.retry,
@@ -1512,10 +1515,60 @@ impl Engine {
         self.toast(outcome.ok, outcome.text);
     }
 
+    /// Spin to the end (Last one left): spin, wait for the wheel and the name that's out
+    /// to show, and spin again, until someone wins, a spin fails, or Stop.
+    pub fn giveaway_spin_to_end(&self) {
+        let run = self.inner.spin_run.fetch_add(1, Ordering::SeqCst) + 1;
+        self.change_view(|view| view.giveaway_auto = true);
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let still = |engine: &Engine| engine.inner.spin_run.load(Ordering::SeqCst) == run;
+            while still(&engine) {
+                if !engine.inner.hub.can_spin() {
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                    if engine.inner.hub.giveaway().is_none() {
+                        break;
+                    }
+                    continue;
+                }
+                let outcome = engine.inner.hub.draw_winner();
+                engine.toast(outcome.ok, outcome.text);
+                let won = engine
+                    .inner
+                    .hub
+                    .giveaway()
+                    .and_then(|giveaway| giveaway.spin)
+                    .is_some_and(|spin| spin.winner.is_some());
+                if !outcome.ok || won {
+                    break;
+                }
+                // The wheel turns, then shows who is out for a moment
+                let seconds = engine.inner.hub.settings().giveaway_spin;
+                tokio::time::sleep(Duration::from_secs(u64::from(seconds) + 4)).await;
+            }
+            if still(&engine) {
+                engine.change_view(|view| view.giveaway_auto = false);
+            }
+        });
+    }
+
+    /// Stop Spin to the end: the spin under way finishes; no more follow.
+    pub fn giveaway_stop_spinning(&self) {
+        self.inner.spin_run.fetch_add(1, Ordering::SeqCst);
+        self.change_view(|view| view.giveaway_auto = false);
+    }
+
     /// Take a name out of the giveaway by hand.
     pub fn giveaway_remove(&self, name: &str, platform: &str) {
         if self.inner.hub.remove_entry(name, platform) {
             self.toast(true, format!("{name} removed from the giveaway"));
+        }
+    }
+
+    /// Open the giveaway wheel's page in the browser, to see it before OBS does.
+    pub fn giveaway_preview(&self, address: &str) {
+        if let Err(problem) = self.inner.laptop.open_website(address) {
+            self.toast(false, problem);
         }
     }
 

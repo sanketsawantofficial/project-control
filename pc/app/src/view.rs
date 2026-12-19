@@ -63,6 +63,8 @@ pub struct View {
     pub recaps: Vec<deck_core::recap::Recap>,
     /// Streaming › Giveaway: the newest giveaways kept, newest first (this PC only).
     pub giveaways: Vec<deck_core::giveaway::Giveaway>,
+    /// Spin to the end is running.
+    pub giveaway_auto: bool,
     /// Routines' Recent runs, newest first (memory only, until the app quits).
     pub runs: Vec<deck_core::routines::Run>,
     /// Routines due while live that wait for the stream to end, by id.

@@ -34,6 +34,11 @@ impl PanelKey {
         format!("http://127.0.0.1:{port}/panel?k={}", self.0)
     }
 
+    /// The giveaway wheel's address, for a browser source in OBS.
+    pub fn wheel_address(&self, port: u16) -> String {
+        format!("http://127.0.0.1:{port}/giveaway?k={}", self.0)
+    }
+
     /// Same key, compared without leaking how much matched.
     fn matches(&self, given: &str) -> bool {
         Sha256::digest(self.0.as_bytes()) == Sha256::digest(given.as_bytes())
@@ -69,6 +74,10 @@ pub enum Wanted {
     Page,
     /// The live connection (a WebSocket from the page).
     Live,
+    /// The giveaway wheel's page, for a browser source in OBS.
+    Wheel,
+    /// The wheel's live connection: it only listens.
+    WheelLive,
 }
 
 /// Check one request. The page may be opened with no Origin (OBS loading the dock); the
@@ -85,6 +94,8 @@ pub fn check(request: &Request, key: &PanelKey, port: u16) -> Result<Wanted, Ref
     let wanted = match path {
         "/panel" => Wanted::Page,
         "/panel/live" => Wanted::Live,
+        "/giveaway" => Wanted::Wheel,
+        "/giveaway/live" => Wanted::WheelLive,
         _ => return Err(Refusal::WrongPath),
     };
     let given = query
@@ -100,6 +111,7 @@ pub fn check(request: &Request, key: &PanelKey, port: u16) -> Result<Wanted, Ref
     ];
     match (wanted, request.origin) {
         (Wanted::Page, None) => Ok(Wanted::Page),
+        (Wanted::Wheel, None) => Ok(Wanted::Wheel),
         (wanted, Some(origin)) if own.iter().any(|o| o == origin) => Ok(wanted),
         _ => Err(Refusal::WrongOrigin),
     }
@@ -138,6 +150,37 @@ mod tests {
                 Some("http://localhost:47821")
             ),
             Ok(Wanted::Live)
+        );
+    }
+
+    #[test]
+    fn obs_opens_the_wheel_and_it_listens() {
+        let host = Some("127.0.0.1:47821");
+        assert_eq!(ask("/giveaway?k=secret", host, None), Ok(Wanted::Wheel));
+        assert_eq!(
+            ask(
+                "/giveaway/live?k=secret",
+                host,
+                Some("http://127.0.0.1:47821")
+            ),
+            Ok(Wanted::WheelLive)
+        );
+        assert_eq!(ask("/giveaway?k=guess", host, None), Err(Refusal::WrongKey));
+        assert_eq!(
+            ask(
+                "/giveaway/live?k=secret",
+                host,
+                Some("https://evil.example")
+            ),
+            Err(Refusal::WrongOrigin)
+        );
+        assert_eq!(
+            ask("/giveaway/live?k=secret", host, None),
+            Err(Refusal::WrongOrigin)
+        );
+        assert_eq!(
+            PanelKey::from("secret").wheel_address(PORT),
+            "http://127.0.0.1:47821/giveaway?k=secret"
         );
     }
 

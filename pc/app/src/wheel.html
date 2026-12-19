@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{name} giveaway</title>
+<meta name="viewport" content="width=device-width">
+<style>
+/* For a browser source in OBS: the page is see-through, so only the wheel shows */
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+body{font:600 28px system-ui,"Segoe UI",sans-serif;color:#fff;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:18px;transition:opacity .4s}
+#stage.hidden{opacity:0}
+#top{display:flex;align-items:center;gap:14px;padding:12px 26px;border-radius:999px;background:rgba(14,15,20,.86);box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:90vw}
+#title{overflow-wrap:anywhere}
+.pill{padding:4px 14px;border-radius:999px;background:#F7931E;color:#17110A;font-size:24px;white-space:nowrap}
+.pill:empty{display:none}
+#clock{background:#2a2b36;color:#fff}
+#wrap{position:relative;width:min(70vh,70vw);height:min(70vh,70vw)}
+canvas{width:100%;height:100%;display:block}
+#pointer{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-top:44px solid #fff;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+#result{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;transition:all .35s cubic-bezier(.2,1.4,.4,1);padding:22px 40px;border-radius:24px;background:rgba(14,15,20,.92);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5);max-width:80%}
+#result.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#result small{display:block;font-size:24px;color:#F7931E;text-transform:uppercase;letter-spacing:.08em}
+#result b{display:block;font-size:52px;overflow-wrap:anywhere}
+#result.out small{color:#ff8a8f}
+#more{font-size:22px;padding:6px 16px;border-radius:999px;background:rgba(14,15,20,.75)}
+#more:empty{display:none}
+#confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none}
+/* Preview in a browser: a dark backdrop stands in for the stream behind the page */
+body.preview{background:#3a3b46}
+#preview{position:fixed;left:16px;bottom:12px;font:500 16px system-ui,sans-serif;color:#c9cad6}
+</style></head><body>
+<canvas id="confetti"></canvas>
+<div id="stage" class="hidden">
+  <div id="top"><span id="title">Giveaway</span><span class="pill" id="count"></span><span class="pill" id="clock"></span></div>
+  <div id="wrap"><canvas id="wheel" width="900" height="900"></canvas><div id="pointer"></div>
+    <div id="result" role="status"><small id="result-label"></small><b id="result-name"></b></div></div>
+  <div id="more"></div>
+</div>
+<script>
+const query = new URLSearchParams(location.search);
+const key = query.get("k") || "";
+if (query.has("preview")) {
+  document.body.classList.add("preview");
+  const note = document.createElement("div");
+  note.id = "preview";
+  note.textContent = "Preview. In OBS this page is see-through, and shows only while a giveaway is on.";
+  document.body.append(note);
+}
+const $ = (id) => document.getElementById(id);
+// Slice colours: the app's orange, then calm darks and brights that read on any scene
+const COLOURS = ["#F7931E", "#2a2b36", "#3dd68c", "#1b1c25", "#5b8def", "#3b3c4a", "#e5484d", "#26272f", "#b07cf0", "#34353f"];
+const wheel = $("wheel"), pen = wheel.getContext("2d");
+let s = null, at = 0, names = [], angle = 0, animating = null, seen = 0, hideTimer = 0, tickAt = -1, audio = null;
+
+function words(n, one, many) { return n === 1 ? `1 ${one}` : `${n.toLocaleString()} ${many}`; }
+function fit(text, width) {
+  if (pen.measureText(text).width <= width) return text;
+  while (text.length > 1 && pen.measureText(text + "…").width > width) text = text.slice(0, -1);
+  return text + "…";
+}
+// No two slices side by side in one colour, round the join too
+function colourOf(i, n) {
+  if (n > 1 && i === n - 1 && n % COLOURS.length === 1) return COLOURS[3];
+  return COLOURS[i % COLOURS.length];
+}
+function draw() {
+  const size = wheel.width, mid = size / 2, r = mid - 8;
+  pen.clearRect(0, 0, size, size);
+  const list = names.length ? names : [""];
+  const w = (Math.PI * 2) / list.length;
+  for (let i = 0; i < list.length; i++) {
+    const start = angle + i * w - Math.PI / 2;
+    pen.beginPath(); pen.moveTo(mid, mid); pen.arc(mid, mid, r, start, start + w); pen.closePath();
+    const bg = names.length ? colourOf(i, list.length) : "#2a2b36";
+    pen.fillStyle = bg;
+    pen.fill();
+    pen.strokeStyle = "rgba(255,255,255,.25)"; pen.lineWidth = 2; pen.stroke();
+    if (!list[i]) continue;
+    pen.save(); pen.translate(mid, mid); pen.rotate(start + w / 2);
+    const fontSize = Math.max(16, Math.min(40, w * r * 0.45));
+    pen.font = `700 ${fontSize}px system-ui, "Segoe UI", sans-serif`;
+    pen.fillStyle = bg === "#F7931E" || bg === "#3dd68c" ? "#17110A" : "#fff";
+    pen.textAlign = "right"; pen.textBaseline = "middle";
+    pen.fillText(fit(list[i], r - 90), r - 24, 0);
+    pen.restore();
+  }
+  // The hub, and the empty wheel's words
+  pen.beginPath(); pen.arc(mid, mid, 56, 0, Math.PI * 2); pen.fillStyle = "#0e0f14"; pen.fill();
+  pen.lineWidth = 6; pen.strokeStyle = "#F7931E"; pen.stroke();
+  pen.beginPath(); pen.arc(mid, mid, r, 0, Math.PI * 2); pen.lineWidth = 10; pen.strokeStyle = "rgba(14,15,20,.9)"; pen.stroke();
+  if (!names.length) {
+    pen.font = "700 38px system-ui, sans-serif"; pen.fillStyle = "#fff"; pen.textAlign = "center"; pen.textBaseline = "middle";
+    pen.fillText("Waiting for entries", mid, mid - 110);
+  }
+}
+function tick() {
+  if (!s || !s.ticks) return;
+  try {
+    audio = audio || new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 1400; o.type = "square";
+    g.gain.setValueAtTime(0.08, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.04);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.05);
+  } catch (e) { /* no sound: the wheel still turns */ }
+}
+function result(label, name, out) {
+  $("result-label").textContent = label; $("result-name").textContent = name;
+  $("result").className = name ? (out ? "on out" : "on") : "";
+}
+// Land the spin: where the wheel stops, and what it says once it does
+function landed(spin) {
+  const name = spin.names[spin.target];
+  if (!spin.out) { result("Winner", spin.winner || name, false); confetti(); return; }
+  if (spin.winner) {
+    result("Out", name, true);
+    setTimeout(() => { result("Winner", spin.winner, false); confetti(); }, 2200);
+    return;
+  }
+  result(`Out · ${words(spin.left, "name", "names")} left`, name, true);
+  // Then the wheel turns back to the names still in
+  setTimeout(() => {
+    if (!animating && s && s.spin && s.spin.number === spin.number) { result("", "", false); names = s.names; angle = 0; draw(); }
+  }, 3500);
+}
+function spinTo(spin) {
+  names = spin.names;
+  const w = (Math.PI * 2) / names.length;
+  // Somewhere inside the slice it lands on (for looks only: the PC already picked)
+  const inside = (Math.random() - 0.5) * w * 0.7;
+  const turns = 4 + s.seconds;
+  const from = angle % (Math.PI * 2);
+  const to = -(spin.target + 0.5) * w + inside + Math.PI * 2 * turns;
+  const length = Math.max(0, s.seconds - spin.ago) * 1000;
+  result("", "", false);
+  if (length < 300) { angle = to; draw(); landed(spin); title(); return; }
+  const begin = performance.now();
+  animating = (now) => {
+    const t = Math.min(1, (now - begin) / length);
+    const eased = 1 - Math.pow(1 - t, 4);
+    angle = from + (to - from) * eased;
+    const slice = Math.floor(((-angle % (Math.PI * 2)) + Math.PI * 4) % (Math.PI * 2) / w);
+    if (slice !== tickAt) { tickAt = slice; tick(); }
+    draw();
+    if (t < 1) requestAnimationFrame(animating); else { animating = null; landed(spin); title(); }
+  };
+  requestAnimationFrame(animating);
+}
+// The words at the top: Spinning while the wheel turns, else how to enter or that it's over
+function title() {
+  if (!s || !s.show) return;
+  const turning = animating || (s.spin && s.spin.ago + (Date.now() - at) / 1000 < s.seconds);
+  const won = s.spin && s.spin.winner && !turning;
+  $("title").textContent = turning ? "Spinning…" : won ? "We have a winner" : s.taking ? `Type ${s.keyword} to enter` : s.open ? "Entries closed" : s.mode === "last" ? "Last one left wins" : "Giveaway";
+}
+function clock() {
+  title();
+  if (!s || s.left == null || !s.open) { $("clock").textContent = ""; return; }
+  const left = Math.max(0, s.left - Math.floor((Date.now() - at) / 1000));
+  $("clock").textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : "Time's up";
+}
+function show(next) {
+  s = next; at = Date.now();
+  clearTimeout(hideTimer);
+  $("stage").className = s.show ? "" : "hidden";
+  if (s.hideIn != null) hideTimer = setTimeout(() => { $("stage").className = "hidden"; }, s.hideIn * 1000);
+  if (!s.show) return;
+  const spinning = s.spin && s.spin.ago < s.seconds;
+  title();
+  $("count").textContent = words(s.count, "entry", "entries");
+  clock();
+  const extra = (!s.spin || !spinning) && s.pool > s.names.length ? s.pool - s.names.length : 0;
+  $("more").textContent = extra ? `and ${extra.toLocaleString()} more` : "";
+  if (s.spin && s.spin.number !== seen) {
+    seen = s.spin.number;
+    spinTo(s.spin);
+    return;
+  }
+  if (animating) return;
+  if (!s.spin || (s.spin.out && !s.spin.winner && s.spin.ago >= s.seconds + 4)) {
+    // No spin yet, or the last knock-out has been shown: the names still in
+    if (!s.spin) result("", "", false);
+    names = s.names; draw();
+  }
+}
+// Confetti for a winner, drawn on its own see-through canvas for a few seconds
+function confetti() {
+  const c = $("confetti"), p = c.getContext("2d");
+  c.width = innerWidth; c.height = innerHeight;
+  const bits = Array.from({ length: 160 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.5, v: 3 + Math.random() * 5, a: Math.random() * 6, colour: COLOURS[Math.floor(Math.random() * COLOURS.length)] }));
+  const end = performance.now() + 4500;
+  const step = (now) => {
+    p.clearRect(0, 0, c.width, c.height);
+    for (const b of bits) { b.y += b.v; b.x += Math.sin(b.a += 0.08) * 2; p.fillStyle = b.colour; p.fillRect(b.x, b.y, 10, 16); }
+    if (now < end) requestAnimationFrame(step); else p.clearRect(0, 0, c.width, c.height);
+  };
+  requestAnimationFrame(step);
+}
+function connect() {
+  const socket = new WebSocket(`ws://${location.host}/giveaway/live?k=${encodeURIComponent(key)}`);
+  socket.onmessage = (event) => show(JSON.parse(event.data));
+  socket.onclose = () => setTimeout(connect, 2000);
+}
+setInterval(clock, 1000);
+draw();
+connect();
+</script></body></html>
