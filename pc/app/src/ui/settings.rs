@@ -256,6 +256,7 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
         hotkeys: model(
             crate::shortcuts::ALL
                 .iter()
+                .chain(crate::shortcuts::IN_WINDOW)
                 .map(|(keys, what, place)| HotkeyRow {
                     keys: (*keys).into(),
                     what: (*what).into(),

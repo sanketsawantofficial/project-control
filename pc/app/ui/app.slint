@@ -1726,6 +1726,8 @@ export component AppWindow inherits Window {
 
     // Leaving Phones puts the QR code away
     changed page => {
+        // A new page: the keyboard stays with the window (Edit deck takes it for its own keys)
+        if (root.page != "deck") { window-keys.focus(); }
         if (root.page != "phones" && root.pairing) {
             root.close-pairing();
         }
@@ -1781,8 +1783,10 @@ export component AppWindow inherits Window {
         visible: !Theme.light;
     }
 
-    // Ctrl+K anywhere in the window opens the command palette
-    FocusScope {
+    // Ctrl+K anywhere in the window opens the command palette; the window starts with the
+    // keyboard here, so the shortcuts work before anything is clicked
+    window-keys := FocusScope {
+        init => { self.focus(); }
         x: 0;
         y: 0;
         width: root.width;
@@ -1794,6 +1798,23 @@ export component AppWindow inherits Window {
             }
             if event.text == Key.F1 {
                 root.open-help();
+                return accept;
+            }
+            // The usual shortcuts (owner, 20 Dec): Ctrl+comma opens Settings, Ctrl+B folds
+            // the side menu, Ctrl+1 to Ctrl+9 open its pages in order
+            if (event.modifiers.control && !event.modifiers.alt && event.text == ",") {
+                root.open-page("settings");
+                return accept;
+            }
+            if (event.modifiers.control && !event.modifiers.alt && (event.text == "b" || event.text == "B")) {
+                root.fold();
+                return accept;
+            }
+            if (event.modifiers.control && !event.modifiers.alt && event.text >= "1" && event.text <= "9" && event.text.character-count == 1) {
+                let at = event.text.to-float() - 1;
+                if (at < root.nav-top.length) {
+                    root.open-page(root.nav-top[at].id);
+                }
                 return accept;
             }
             return reject;

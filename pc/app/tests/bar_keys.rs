@@ -523,6 +523,25 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
         "the Undo bar stayed after another change"
     );
 
+    // Change icon or picture from the menu: the key's panel opens on its icons
+    right_click(on_screen_key(&window));
+    press(&window, "Change icon or picture");
+    settle(&window, &engine);
+    // A tall window, so the panel shows down to its icons without scrolling
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1366.0, 2600.0));
+    settle(&window, &engine);
+    assert!(
+        !shown(&window, "Your own picture…").is_empty(),
+        "the key's panel didn't open on its icons"
+    );
+    window.invoke_key_clicked(-1);
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1366.0, 768.0));
+    settle(&window, &engine);
+
     // The saved deck keeps the link and the page's keys
     window.invoke_save_deck();
     settle(&window, &engine);
@@ -542,5 +561,27 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
         "the saved bar isn't the one link: {:?}",
         saved.profiles[0].bar
     );
+    // The usual shortcuts (owner, 20 Dec): Ctrl+comma opens Settings, Ctrl+1 the first page
+    let ctrl = |text: &str| {
+        let control: slint::SharedString = slint::platform::Key::Control.into();
+        mouse(
+            &window,
+            WindowEvent::KeyPressed {
+                text: control.clone(),
+            },
+        );
+        mouse(&window, WindowEvent::KeyPressed { text: text.into() });
+        mouse(&window, WindowEvent::KeyReleased { text: text.into() });
+        mouse(&window, WindowEvent::KeyReleased { text: control });
+        settle(&window, &engine);
+    };
+    window.invoke_key_clicked(-1);
+    settle(&window, &engine);
+    ctrl(",");
+    assert_eq!(window.get_page(), "settings");
+    ctrl("1");
+    assert_eq!(window.get_page(), "home");
+    ctrl("2");
+    assert_eq!(window.get_page(), "deck");
     let _ = std::fs::remove_dir_all(&folder);
 }
