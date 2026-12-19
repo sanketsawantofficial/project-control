@@ -186,6 +186,8 @@ export component DeckScreen inherits Rectangle {
     property <bool> key-dragging;
     // The key whose right-click menu is open, and where (final design, the key's menu)
     property <int> key-menu-for: -1;
+    // Change icon from a key's menu: that key's panel opens on its icons
+    property <string> icons-for;
     property <length> key-menu-x;
     property <length> key-menu-y;
     property <length> drag-px;
@@ -205,8 +207,15 @@ export component DeckScreen inherits Rectangle {
     accessible-role: main;
     accessible-label: root.model.editing ? "Edit deck" : "Deck";
 
+    // The keyboard comes back to the page when the key panel closes, so Ctrl+Z, Ctrl+K and
+    // the other shortcuts keep working without a click (owner, 20 Dec: the usual shortcuts)
+    property <bool> panel-shown: root.model.selected >= 0 || root.model.pin-selected >= 0;
+    changed panel-shown => {
+        if (!root.panel-shown) { keys-scope.focus(); }
+    }
+    init => { keys-scope.focus(); }
     // Ctrl+F: Find a key
-    FocusScope {
+    keys-scope := FocusScope {
         width: parent.width;
         height: parent.height;
         key-pressed(event) => {
@@ -234,6 +243,12 @@ export component DeckScreen inherits Rectangle {
             }
             if (root.model.editing && (root.model.selected >= 0 || root.model.pin-selected >= 0) && event.text == Key.Delete) {
                 root.remove-key();
+                return accept;
+            }
+            // F2: rename the picked key, its panel open on the name (final design, the key menu)
+            if (root.model.editing && root.model.selected >= 0 && event.text == Key.F2) {
+                root.icons-for = "";
+                root.key-clicked(root.model.selected);
                 return accept;
             }
             // Shift+F10 or the Menu key: the picked key's menu, as a right-click opens it
@@ -851,7 +866,10 @@ export component DeckScreen inherits Rectangle {
                         shot-to: root.shot-drag-to;
                         picked: root.model.picked;
                         selecting: root.selecting;
-                        clicked(index) => { root.key-clicked(index); }
+                        clicked(index) => {
+                            root.icons-for = "";
+                            root.key-clicked(index);
+                        }
                         menu(index, x, y) => {
                             root.key-menu-for = index;
                             root.key-menu-x = min(x - root.absolute-position.x, root.width - 248px);
@@ -1377,6 +1395,26 @@ export component DeckScreen inherits Rectangle {
                         root.key-clicked(root.key-menu-for);
                     }
                 }
+                // Rename (F2): the panel opens on the key's name, ready to type
+                MenuLine {
+                    text: "Rename";
+                    icon: Icons.rename;
+                    clicked => {
+                        key-menu.close();
+                        root.icons-for = "";
+                        root.key-clicked(root.key-menu-for);
+                    }
+                }
+                MenuLine {
+                    text: "Change icon or picture";
+                    icon: Icons.image;
+                    enabled: root.key-menu-for >= 0 && root.key-menu-for < root.model.keys.length;
+                    clicked => {
+                        key-menu.close();
+                        root.icons-for = root.model.keys[root.key-menu-for].id;
+                        root.key-clicked(root.key-menu-for);
+                    }
+                }
                 MenuLine {
                     text: "Duplicate";
                     icon: Icons.copy;
@@ -1455,6 +1493,7 @@ export component DeckScreen inherits Rectangle {
         if !root.model.library-open && (root.model.selected >= 0 || root.model.pin-selected >= 0): KeyEditor {
             flat: true;
             model: root.model;
+            icons-for: root.icons-for;
             turn-module(id, on) => { root.turn-module(id, on); }
             set-label(text) => { root.set-label(text); }
             set-shortcut(text) => { root.set-shortcut(text); }

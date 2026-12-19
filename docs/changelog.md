@@ -16,11 +16,13 @@ How to write an entry:
 - Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.
 - Edit deck saves itself: each change goes to your phones a moment after you make it, with no Save button. Done closes it, and Undo puts back a change.
 - While you're live, changes to the deck on your phones wait until the stream ends, so keys never move under your finger. Apply now sends them at once.
-- In Edit deck, right-click a key (or Shift+F10) for Edit, Duplicate, Move to another page and Remove.
+- In Edit deck, right-click a key (or Shift+F10) for Edit, Rename (F2), Change icon, Duplicate, Move to and Remove.
+- The usual shortcuts: Ctrl+comma opens Settings, Ctrl+1 to Ctrl+9 open pages, Ctrl+B folds the side menu.
 - Removing or moving a key or page shows an Undo bar for 10 seconds.
 
 ### Improved
 
+- Holding a key on the phone says what it does and that keys change on the PC, in Edit deck.
 - A calmer look on the PC, the phone and the website: black pages, grey cards and keys, one orange for the main action, and no glow.
 - Four looks: Midnight (the start), Daylight for bright rooms, Studio in warm grey, and Mono in black and white with outlined keys.
 - A look you picked before opens as Midnight.
@@ -34,6 +36,7 @@ How to write an entry:
 - Settings › Effects is now Battery and speed on the PC and the phone: Best look, Balanced or Saver. Taps, Panic and the mic are never slowed.
 - The app and the website say PC, not laptop.
 - The website's buttons are a flat orange, with no violet. Its home shows a deck for every part of your day, bar keys, keys you can feel and the four looks.
+- The website's What's new and legal pages follow the new look, and a light version of the website loads fast on slow phones.
 
 ## 1.0.0-beta.7 · 19 December 2026
 

@@ -136,7 +136,7 @@ internal fun KeyTile(
     var about by remember { mutableStateOf(false) }
     LaunchedEffect(about) {
         if (about) {
-            kotlinx.coroutines.delay(2500)
+            kotlinx.coroutines.delay(3500)
             about = false
         }
     }
@@ -298,10 +298,15 @@ internal fun KeyTile(
                 style = if (big) TextRole.headingS else TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.caption, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )
         }
-        if (about) TipPopup(keyAbout(key))
+        // Keys change only on the PC (owner, 20 Dec): holding one says what it does and where
+        // to change it, and never edits it here
+        if (about) TipPopup(keyAbout(key) + "\n" + t(CHANGE_ON_PC))
         if (holdTip) TipPopup(holdTipWords)
     }
 }
+
+/** Under what a held key does: decks change on the PC only (owner, 20 Dec). */
+const val CHANGE_ON_PC = "Change it on your PC, in Edit deck"
 
 /** What a plain tap on a hold key says (plan 5.21). */
 const val HOLD_TIP = "Press and hold this key to use it"

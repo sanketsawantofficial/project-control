@@ -73,13 +73,13 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
 
     <!-- The final design's hero: a live deck in the Studio look, drawn with the apps' own
          keys and colours (docs/design/tokens.json), not a picture -->
-    <div class="hero-deck look-studio" role="img" aria-label="A deck in the Studio look: Music at 60%, Gameplay on air, Mic on, Clip, Camera on, Be right back, Hype, and Panic across the foot">
+    <div class="hero-deck look-studio" role="img" aria-label="A deck in the Studio look: Music at 60%, Gameplay on air, Mic (on), Clip, Camera (on), Be right back, Hype, and Panic across the foot">
       <div class="mk-grid">
         <span class="mk bar" style="--fill:60%"><b>Music</b><span class="bar-fill"></span><em>60%</em></span>
         <span class="mk lit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Gameplay</b><i class="tally red"></i></span>
-        <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic on</b><i class="tally green"></i></span>
+        <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span>
         <span class="mk accent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span>
-        <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg><b>Camera on</b><i class="tally green"></i></span>
+        <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg><b>Camera</b><i class="tally green"></i></span>
         <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><b>BRB</b></span>
         <span class="mk accent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><b>Hype</b></span>
       </div>
@@ -319,7 +319,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
     <div class="feel-row">
       <figure><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span><figcaption>Ready</figcaption></figure>
       <figure><span class="mk pressed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span><figcaption>Pressed</figcaption></figure>
-      <figure><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M9 9v2a3 3 0 0 0 5 2.2M15 10V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11.5 5.3M19 11a7 7 0 0 1-.6 2.8M12 18v3"/></svg><b>Mic off</b><i class="tally red"></i></span><figcaption>Off, as your PC says</figcaption></figure>
+      <figure><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M9 9v2a3 3 0 0 0 5 2.2M15 10V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11.5 5.3M19 11a7 7 0 0 1-.6 2.8M12 18v3"/></svg><b>Mic</b><i class="tally red"></i></span><figcaption>Off, as your PC says</figcaption></figure>
       <figure><span class="mk hold"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg><b>Live</b><i class="tally red"></i></span><figcaption>Held: the ring fills</figcaption></figure>
     </div>
   </section>
@@ -684,7 +684,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
       <p>Your phone, as a control deck for streaming and work. Free, no account, private by design.</p>
       <p class="festive festive-greeting">Merry Christmas from {build.name}</p>
     </div>
-    <nav class="foot-col" aria-label="Get it"><b>Get it</b><a href="#download">Download</a><a href="guide.html">Install guide</a><a href="#new">What's new</a></nav>
+    <nav class="foot-col" aria-label="Get it"><b>Get it</b><a href="#download">Download</a><a href="guide.html">Install guide</a><a href="#new">What's new</a><a href="lite.html">Light version, for slow phones</a></nav>
     <nav class="foot-col" aria-label="Learn"><b>Learn</b><a href="docs/index.html">Docs</a><a href="docs/live-chat.html">Live chat</a><a href="docs/work.html">Use it for work</a></nav>
     <nav class="foot-col" aria-label="Help"><b>Help</b><a href="#help">Common questions</a><a href="docs/check-connection.html">When something doesn't work</a><a href="docs/privacy.html">What stays on your devices</a></nav>
     <nav class="foot-col" aria-label="Legal"><b>Legal</b><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of use</a><a href="licenses.html">Open-source licences</a></nav>

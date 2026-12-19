@@ -981,3 +981,30 @@ button:disabled, button[aria-disabled="true"], a[aria-disabled="true"] { opacity
 @media (prefers-reduced-motion: no-preference) {
   .mk { transition: transform var(--press) ease-out; }
 }
+
+/* ---------- The final design's what's new and legal pages (19 Dec) ----------
+   Each version a card with its date in a pill and a tick for each point; the legal pages
+   with their list at the side, tables in a card. */
+.changes { gap: var(--space-5); }
+.change, .change:first-child { padding: 24px 28px; border: 0; border-radius: var(--radius-card); background: var(--surface-1); }
+.change-head { align-items: center; }
+.change-head .ver { font-weight: 600; font-size: 20px; }
+.change-head .when { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--surface-3); }
+.change-group ul { list-style: none; padding-left: 0; }
+.change-group li { position: relative; padding-left: 26px; margin: 6px 0; }
+.change-group li::before { content: ""; position: absolute; left: 4px; top: .55em; width: 8px; height: 4px; border-left: 1.6px solid var(--text-3); border-bottom: 1.6px solid var(--text-3); transform: rotate(-45deg); }
+@media (min-width: 900px) {
+  .legal { display: grid; grid-template-columns: 220px minmax(0, 760px); column-gap: 64px; align-items: start; }
+  .legal-nav { position: sticky; top: 92px; flex-direction: column; gap: 2px; margin: 0; }
+  .legal-nav a { border: 0; border-radius: var(--radius-button); padding: 8px 12px; }
+  .legal-nav a[aria-current="page"] { background: var(--surface-3); border: 0; }
+}
+.legal-body table { border-collapse: separate; border-spacing: 0; width: 100%; border: 1px solid var(--line-2); border-radius: var(--radius-l); overflow: hidden; background: var(--surface-1); }
+.legal-body th, .legal-body td { padding: 14px 18px; border-bottom: 1px solid var(--line); text-align: left; }
+.legal-body tr:last-child td { border-bottom: 0; }
+.legal-body th { font-weight: 600; color: var(--text); }
+.legal-body td + td { color: var(--text-2); }
+/* The privacy policy's short version: in a card, a green tick for each promise */
+.legal-body[data-current="privacy"] h2:first-of-type + ul { list-style: none; padding: 20px 24px; border-radius: var(--radius-l); background: var(--surface-1); }
+.legal-body[data-current="privacy"] h2:first-of-type + ul li { position: relative; padding-left: 28px; }
+.legal-body[data-current="privacy"] h2:first-of-type + ul li::before { content: ""; position: absolute; left: 4px; top: .55em; width: 9px; height: 5px; border-left: 1.8px solid var(--ok); border-bottom: 1.8px solid var(--ok); transform: rotate(-45deg); }

@@ -33,6 +33,26 @@ pub const ALL: &[(&str, &str, &str)] = &[
     ("Ctrl+F", "Find a key", "Deck page, while editing"),
 ];
 
+/// The window's own everyday shortcuts (owner, 20 Dec), shown in Settings beside the ones
+/// above. They work only with the window in front, so a key's shortcut may still use them.
+pub const IN_WINDOW: &[(&str, &str, &str)] = &[
+    ("F1", "Help for this page", "This window"),
+    ("Ctrl+,", "Settings", "This window"),
+    (
+        "Ctrl+1 to Ctrl+9",
+        "Open a page of the side menu",
+        "This window",
+    ),
+    ("Ctrl+B", "Fold the side menu", "This window"),
+    ("Ctrl+Z", "Undo a change", "Edit deck"),
+    ("Ctrl+C, Ctrl+V", "Copy and paste keys", "Edit deck"),
+    ("Ctrl+D", "Duplicate the key", "Edit deck"),
+    ("F2", "Rename the key", "Edit deck"),
+    ("Shift+F10", "The key's menu", "Edit deck"),
+    ("Delete", "Remove the key", "Edit deck"),
+    ("Esc", "Close the panel", "Edit deck"),
+];
+
 /// Called with the keys that were pressed.
 pub type OnPress = Arc<dyn Fn(&str) + Send + Sync>;
 

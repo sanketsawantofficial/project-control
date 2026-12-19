@@ -320,10 +320,18 @@ export component KeyEditor inherits Card {
     // The name box shows the key's name when another key is picked, and otherwise keeps
     // what the person is typing
     property <string> shown-key;
+    // The key whose icons were asked for from its right-click menu (Change icon): the
+    // panel opens on its icons
+    in property <string> icons-for;
+    init => { root.picking-icon = root.icons-for != "" && root.icons-for == root.model.key-id; }
+    changed icons-for => {
+        if (root.icons-for != "" && root.icons-for == root.model.key-id) { root.picking-icon = true; }
+    }
     changed model => {
         if (root.model.key-id != root.shown-key) {
             root.shown-key = root.model.key-id;
             label-field.text = root.model.key-label;
+            root.picking-icon = root.icons-for != "" && root.icons-for == root.model.key-id;
         }
     }
     // A key of the phone's bar's own (owner, 16 Dec): on the bar a key does one thing
