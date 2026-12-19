@@ -17,6 +17,10 @@ How to write an entry:
 - Click a scene's name under the bar to leave it out of the chapters, and click again to put it back. The chapter before it runs on.
 - The Chapters page shows each stream's bar above its chapters, so you can leave scenes out there too.
 
+### Fixed
+
+- In Edit deck, opening a key no longer slides the page right, under the key panel. The keys, Find a key and Undo stay in place, beside the panel.
+
 ## 1.0.0-beta.6 · 18 December 2026
 
 ### New
