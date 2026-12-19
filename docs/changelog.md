@@ -15,7 +15,8 @@ How to write an entry:
 
 - Edit deck saves itself: each change goes to your phones a moment after you make it, with no Save button. Done closes it, and Undo puts back a change.
 - While you're live, changes to the deck on your phones wait until the stream ends, so keys never move under your finger. Apply now sends them at once.
-- In Edit deck, right-click a key for Edit, Duplicate, Move to another page and Remove.
+- In Edit deck, right-click a key (or Shift+F10) for Edit, Duplicate, Move to another page and Remove.
+- Removing or moving a key or page shows an Undo bar for 10 seconds.
 
 ### Improved
 

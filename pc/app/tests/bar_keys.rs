@@ -480,6 +480,16 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
         shown(&window, "Options for this key").is_empty(),
         "the key's menu stayed open"
     );
+    // The Undo bar says what went, and stays for 10 seconds
+    assert!(
+        !shown(&window, "Key removed").is_empty(),
+        "no Undo bar after a key was removed"
+    );
+    // (settling above took 1.6 seconds of the ten)
+    tick(&window, Duration::from_secs(7));
+    assert!(!shown(&window, "Key removed").is_empty());
+    tick(&window, Duration::from_secs(2));
+    assert!(shown(&window, "Key removed").is_empty());
 
     // The saved deck keeps the link and the page's keys
     window.invoke_save_deck();

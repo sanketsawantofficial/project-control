@@ -167,8 +167,6 @@ export component DeckScreen inherits Rectangle {
     callback favourites-move();
     callback favourites-not-now();
     property <bool> asking-deck;
-    // Remove page asks first, like Remove deck (plan 4.8)
-    property <bool> asking-page;
     // A page or deck being renamed in place, from its ⋯ menu (plan 6.13)
     property <bool> renaming-page;
     property <bool> renaming-deck;
@@ -236,6 +234,14 @@ export component DeckScreen inherits Rectangle {
             }
             if (root.model.editing && (root.model.selected >= 0 || root.model.pin-selected >= 0) && event.text == Key.Delete) {
                 root.remove-key();
+                return accept;
+            }
+            // Shift+F10 or the Menu key: the picked key's menu, as a right-click opens it
+            if (root.model.editing && root.model.selected >= 0 && ((event.modifiers.shift && event.text == Key.F10) || event.text == Key.Menu)) {
+                root.key-menu-for = root.model.selected;
+                root.key-menu-x = Theme.side(root.width) + 24px;
+                root.key-menu-y = 160px;
+                key-menu.show();
                 return accept;
             }
             if (event.text == Key.Escape && root.selecting) {
@@ -725,37 +731,6 @@ export component DeckScreen inherits Rectangle {
                         clicked => {
                             root.asking-deck = false;
                             root.remove-deck();
-                        }
-                    }
-                }
-            }
-
-            if root.asking-page: Rectangle {
-                border-radius: Theme.radius-s;
-                border-width: 1px;
-                border-color: Theme.line-2;
-                background: Theme.surface-2;
-                HorizontalLayout {
-                    padding: Theme.space-3;
-                    spacing: Theme.space-2;
-                    Strong {
-                        text: "Remove this page and its keys? Undo puts it back.";
-                        vertical-alignment: center;
-                        horizontal-stretch: 1;
-                        wrap: word-wrap;
-                    }
-                    Button {
-                        compact: true;
-                        text: "Keep it";
-                        clicked => { root.asking-page = false; }
-                    }
-                    Button {
-                        compact: true;
-                        kind: "danger";
-                        text: "Remove page";
-                        clicked => {
-                            root.asking-page = false;
-                            root.remove-page();
                         }
                     }
                 }

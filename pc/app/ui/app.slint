@@ -1236,6 +1236,11 @@ export component AppWindow inherits Window {
     in property <string> toast-text;
     in property <bool> toast-ok: true;
     in property <int> toast-serial;
+    // The Undo bar (final design): after a key or page is removed or moved in Edit deck,
+    // "Key removed" with Undo, for 10 seconds. Ctrl+Z does the same
+    in-out property <string> undo-note;
+    in-out property <int> undo-serial;
+    property <bool> undo-shown;
     // Phones
     in property <[PhoneItem]> phones;
     in property <bool> pairing;
@@ -1723,8 +1728,23 @@ export component AppWindow inherits Window {
         root.home-shown(root.page == "home");
         root.page-shown(root.page);
     }
+    changed undo-serial => {
+        root.undo-shown = root.undo-note != "";
+        undo-timer.running = false;
+        undo-timer.running = root.undo-shown;
+        if root.undo-shown { root.toast-shown = false; }
+    }
+    undo-timer := Timer {
+        interval: 10s;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.undo-shown = false;
+        }
+    }
     changed toast-serial => {
         root.toast-shown = root.toast-text != "";
+        if root.toast-shown { root.undo-shown = false; }
         toast-timer.running = false;
         toast-timer.running = root.toast-shown;
     }
@@ -2201,7 +2221,10 @@ export component AppWindow inherits Window {
                 shot-drag-to: root.shot-drag-to;
                 remove-key => { root.remove-key(); }
                 key-duplicate => { root.key-duplicate(); }
-                undo-edit => { root.undo-edit(); }
+                undo-edit => {
+                    root.undo-shown = false;
+                    root.undo-edit();
+                }
                 add-page => { root.add-page(); }
                 rename-page(name) => { root.rename-page(name); }
                 set-page-icon(name) => { root.set-page-icon(name); }
@@ -2468,6 +2491,20 @@ export component AppWindow inherits Window {
         }
     }
 
+    if root.undo-shown && root.page == "deck": Toast {
+        opacity: 0;
+        init => { self.opacity = 1; }
+        animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+        x: (root.width - self.width) / 2 + (root.narrow ? 38px : 116px);
+        y: root.height - self.height - 24px;
+        text: root.undo-note;
+        action: "Undo";
+        acted => {
+            root.undo-shown = false;
+            root.undo-edit();
+        }
+    }
+
     if root.toast-shown: Toast {
         // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
         opacity: 0;
@@ -2482,7 +2519,7 @@ export component AppWindow inherits Window {
     // "Chat is off" with Turn on, which opens Settings › Modules (plan 6.108)
     if root.off-shown: Toast {
         x: (root.width - self.width) / 2 + (root.narrow ? 38px : 116px);
-        y: root.height - self.height - 24px - (root.toast-shown ? 52px : 0px);
+        y: root.height - self.height - 24px - (root.toast-shown || root.undo-shown ? 52px : 0px);
         text: root.off-note;
         ok: false;
         action: "Turn on";
