@@ -2625,17 +2625,17 @@ export component SettingsScreen inherits Rectangle {
 
             s14 := Section {
                 shown: root.category == 3;
-                title: "Effects";
-                note: "Light is kinder to an old PC";
+                title: "Battery and speed";
+                note: "Saver is kinder to an old PC";
                 icon: "M12 3L12 6 M12 18L12 21 M3 12L6 12 M18 12L21 12 M5.6 5.6L7.7 7.7 M16.3 16.3L18.4 18.4 M5.6 18.4L7.7 16.3 M16.3 7.7L18.4 5.6";
                 Row {
-                    label: "Effects";
-                    info: "Glow, shadows and movement. Light turns them off to save your PC's power for the game and OBS. Auto picks for your PC.";
+                    label: "Battery and speed";
+                    info: "Shadows and movement. Saver turns them off to keep your PC's power for the game and OBS. Balanced picks for your PC. Taps, Panic, the mic and warnings are never slowed.";
                     hint: root.model.effects-note;
                     Select {
-                        label: "Effects";
+                        label: "Battery and speed";
                         width: 160px;
-                        model: ["Auto", "Full", "Light"];
+                        model: ["Balanced", "Best look", "Saver"];
                         current-value: root.model.effects;
                         selected(value) => { root.set-effects(value); }
                     }

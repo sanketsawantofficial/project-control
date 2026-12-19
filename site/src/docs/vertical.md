@@ -15,7 +15,7 @@ Streaming to TikTok, YouTube Shorts or Instagram in 9:16 at the same time as you
 
 1. Install the Aitum Vertical plugin in OBS and set up its vertical scenes.
 2. Open {{APP_NAME}}. A new deck from OBS gets a **Vertical** page by itself.
-3. Already have a deck? Open **Deck** in the laptop app: vertical scenes without keys are listed, and **Add them** puts them on a **Vertical** page. Or add keys by hand: **Edit deck**, then **What it does › Vertical stream**.
+3. Already have a deck? Open **Deck** in the PC app: vertical scenes without keys are listed, and **Add them** puts them on a **Vertical** page. Or add keys by hand: **Edit deck**, then **What it does › Vertical stream**.
 
 ## Good to know
 

@@ -31,11 +31,11 @@ Under the list, **Count down** sets how long the phone counts before going live:
 
 While it counts, a big **Cancel** stops it: OBS hasn't been asked anything yet, so nothing needs taking back. At zero the phone asks OBS to start, says **Going live…**, and shows **On air** only once OBS says the stream started.
 
-## On the laptop
+## On the PC
 
 **Home** shows the same list while OBS is open and you're off air, with every check that passed ticked, and the same fixes as buttons. With two or more safe fixes, one **Fix the safe ones** button does them all.
 
-**Settings › Before you go live › Count down first** sets the laptop's own countdown: **Off** (to start), **3**, **5** or **10 seconds**. **Go live** on Home then counts down with **Cancel** (or Esc) before asking OBS to start.
+**Settings › Before you go live › Count down first** sets the PC's own countdown: **Off** (to start), **3**, **5** or **10 seconds**. **Go live** on Home then counts down with **Cancel** (or Esc) before asking OBS to start.
 
 ## Keys with several steps
 

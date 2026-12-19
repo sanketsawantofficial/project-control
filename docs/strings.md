@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-774 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
+788 on the PC, 380 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -202,8 +202,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Remove  |  |
 | deck | Keep it |  |
 | deck | Remove |  |
-| deck | Remove this page and its keys? Undo puts it back. |  |
-| deck | Remove page |  |
 | deck | Inside the folder  |  |
 | deck | Back to the deck |  |
 | deck | No keys on this page yet. Edit deck to add some. |  |
@@ -249,6 +247,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | End |  |
 | deck | Set times |  |
 | deck | Times like 09:00. Pick no days to turn hours off. |  |
+| deck | Options for this key |  |
+| deck | Edit |  |
+| deck | Duplicate |  |
 | deck | New key |  |
 | float | Mic light |  |
 | float | Mini deck |  |
@@ -260,9 +261,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | float | Hide chat on screen |  |
 | home | Last stream |  |
 | home | Vertical |  |
-| home | Live ·  |  |
-| home | SENT |  |
-| home | Full ring: every frame sent, every frame drawn, OBS using all the CPU. |  |
+| home | On air |  |
+| home | On air for  |  |
+| home | OBS confirms every number here. |  |
+| home | Panic |  |
+| home | Hides everything at once. Ctrl+Alt+P works from any app |  |
+| home | Hides everything at once. Ctrl+Alt+P |  |
 | home | Mic |  |
 | home | Turn on |  |
 | home | Phones |  |
@@ -315,8 +319,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | phones | Helper |  |
 | phones | Lights up when this is on air: |  |
 | phones | The scene  |  |
-| phones | Animations |  |
-| phones | Animations on  |  |
+| phones | Battery and speed |  |
+| phones | Battery and speed on  |  |
 | phones | Opens on  |  |
 | phones | New name for  |  |
 | phones | Save |  |
@@ -616,7 +620,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Hear about test versions too, before everyone else. They can have problems; your decks are backed up first |  |
 | settings | Download it from the website, then run Setup. Your decks and phones stay |  |
 | settings | Download |  |
-| settings | Effects |  |
+| settings | Battery and speed |  |
 | settings | Reduce motion |  |
 | settings | Changes happen at once, with nothing sliding. Windows' own setting is followed too |  |
 | settings | Scene pictures on keys |  |
@@ -697,6 +701,15 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Play it for less time |  |
 | sounds | Longer |  |
 | sounds | Play it for more time |  |
+| stats | Stats |  |
+| stats | Bitrate, last 30 minutes |  |
+| stats | Dashed line: the usual |  |
+| stats | The chart starts when you go live. |  |
+| stats | Now |  |
+| stats | This PC |  |
+| stats | Shows once OBS answers. |  |
+| stats | Tip |  |
+| stats | Copy a report |  |
 | streaming | Parts |  |
 | streaming | Part  |  |
 | streaming | min |  |
@@ -777,6 +790,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | pages | Chat |  |
 | pages | Giveaway |  |
 | pages | Chapters |  |
+| pages | Stats |  |
 | pages | Routines |  |
 | pages | Set up |  |
 | pages | Phones |  |
@@ -918,6 +932,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Normal | सामान्य |  |
 | Fast | तेज़ |  |
 | Effects: Auto picks Light on a slow phone | इफ़ेक्ट: धीमे फ़ोन पर ऑटो हल्का चुनता है |  |
+| Battery and speed: Balanced saves on a slow phone. Taps, Panic and the mic are never slowed | बैटरी और रफ़्तार: धीमे फ़ोन पर संतुलित बचत करता है। टैप, पैनिक और माइक कभी धीमे नहीं होते |  |
+| Best look | सबसे अच्छा रूप |  |
+| Balanced | संतुलित |  |
+| Saver | बचत |  |
 | Auto | ऑटो |  |
 | Full | पूरा |  |
 | Light | हल्का |  |

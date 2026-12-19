@@ -49,7 +49,7 @@ Tap **Skip for now** to see an example deck first. Its keys do nothing and say s
 
 ## Phone names
 
-Each phone shows on the laptop under its own name. The Android app uses the name you gave the phone (Settings › About phone, like **Riya's phone**); otherwise the phone says its model (**ASUS_X00TD**). Two phones never share a name: a second one with the same name gets **2** after it.
+Each phone shows on the PC under its own name. The Android app uses the name you gave the phone (Settings › About phone, like **Riya's phone**); otherwise the phone says its model (**ASUS_X00TD**). Two phones never share a name: a second one with the same name gets **2** after it.
 
 To pick your own name, press **Rename** next to the phone under **Phones**, or on the phone itself in **Look › This phone's name on the PC**. A name you chose stays, and the phone shows it too.
 
@@ -67,7 +67,7 @@ Two more jobs: **Clock** (the stream's time live, big, with the show plan's part
 
 While a phone is connected, **Phones** shows how it's doing, as the phone says it: its Android and app version, **Wi-Fi** or **Cable**, its **battery** (a warning under 20% when it isn't charging: plug it in before you go live) and how fast it **answers** the PC right now. Home's phone list says the same in one line. Nothing is guessed: a phone that hasn't said shows nothing.
 
-**Animations** (in a phone's **⋯ › Phone settings**) sets its Look › Effects from the PC: **Auto**, **Full** or **Light**. With Auto, the line under it says whether the phone picked Light by itself (a weak phone or animations off).
+**Battery and speed** (in a phone's **⋯ › Phone settings**) sets the phone's own Battery and speed from the PC: **Best look**, **Balanced** or **Saver**. With Balanced, the line under it says whether the phone is saving by itself (a slow phone or animations off).
 
 ## Remove a phone
 

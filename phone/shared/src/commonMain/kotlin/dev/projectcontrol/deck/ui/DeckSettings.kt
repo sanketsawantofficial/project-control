@@ -417,7 +417,7 @@ internal fun SettingsBody(
     Label("Keep the screen on")
     Chips { ScreenOn.entries.forEach { each -> Chip(each.words, each == options.screenOn) { onOptions(options.copy(screenOn = each)) } } }
     Switch("Dim after a minute without a tap", options.dim) { onOptions(options.copy(dim = it)) }
-    Label("Effects: Auto picks Light on a slow phone")
+    Label("Battery and speed: Balanced saves on a slow phone. Taps, Panic and the mic are never slowed")
     Chips { Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } } }
 
     }

@@ -909,8 +909,31 @@ async fn live_figures_come_from_obs_and_only_while_live() {
     tokio::time::sleep(Duration::from_millis(200)).await;
     let later = engine.snapshot();
     assert_eq!(later.revision, revision, "figures only, no full redraw");
+    // Stats: OBS's own figures, and the speed for the chart, while live
+    let view = until(&engine, "OBS's figures", |view| {
+        view.obs_stats.is_some() && view.speeds.len() >= 2
+    })
+    .await;
+    let obs = view.obs_stats.unwrap();
+    assert_eq!(obs.fps, 30.0);
+    assert_eq!(obs.fps_set, 30.0, "read from OBS's Video settings");
+    assert_eq!((obs.missed, obs.drawn), (0, 1000));
     fake.set_output("stream", false);
-    until(&engine, "the figures gone", |view| view.stream.is_none()).await;
+    until(&engine, "the figures gone", |view| {
+        view.stream.is_none() && view.speeds.is_empty() && view.obs_stats.is_none()
+    })
+    .await;
+    // Off air, OBS's figures are read only while the Stats page is open
+    engine.watch_stats(true);
+    until(&engine, "OBS's figures off air", |view| {
+        view.obs_stats.is_some()
+    })
+    .await;
+    engine.watch_stats(false);
+    until(&engine, "OBS's figures gone", |view| {
+        view.obs_stats.is_none()
+    })
+    .await;
     engine.stop();
 }
 

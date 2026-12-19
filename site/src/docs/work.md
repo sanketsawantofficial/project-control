@@ -1,6 +1,6 @@
 # Use it for work, without OBS
 
-{{APP_NAME}} isn't only for streaming. Your phone becomes a control deck for your laptop: one tap for the shortcuts, apps and websites you use all day.
+{{APP_NAME}} isn't only for streaming. Your phone becomes a control deck for your PC: one tap for the shortcuts, apps and websites you use all day.
 
 ## Set it up
 
@@ -26,7 +26,7 @@
 | Push to talk | Your mic is on only while you hold the key on the phone, and mutes when you let go, or if the phone loses the PC |
 | Set the desk sign | Puts In a meeting, Focus, Free or Back soon on every phone whose job is Desk sign |
 
-Keys that open apps, websites or files, or type text, are made on the laptop only. A phone can press them but never create them.
+Keys that open apps, websites or files, or type text, are made on the PC only. A phone can press them but never create them.
 
 ## Several steps on one key
 

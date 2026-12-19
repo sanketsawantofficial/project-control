@@ -54,7 +54,7 @@ const fn page(id: &'static str, name: &'static str, icon: &'static str, shows: S
 }
 
 /// Every page, in the sidebar's order (docs/order.md); a group's pages follow it.
-pub const PAGES: [Page; 12] = [
+pub const PAGES: [Page; 13] = [
     page("home", "Home", "home", Shows::Always),
     page("deck", "Deck", "deck", Shows::Always),
     page("sounds", "Sounds", "sound", Shows::Module("sounds")),
@@ -81,6 +81,8 @@ pub const PAGES: [Page; 12] = [
         start: true,
         ..page("after", "Chapters", "view-list", Shows::Switch("chapters"))
     },
+    // Stats (final design, decided 19 Dec): is the stream healthy, and if not, why
+    page("stats", "Stats", "stats", Shows::Always),
     page("routines", "Routines", "routines", Shows::Always),
     Page {
         group: "Set up",

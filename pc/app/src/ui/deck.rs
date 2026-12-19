@@ -725,6 +725,7 @@ pub(super) fn edit(
     whole: bool,
     change: impl FnOnce(&mut Editor) -> Result<(), String>,
 ) {
+    hide_undo_bar(window);
     DESK.with(|desk| {
         let mut desk = desk.borrow_mut();
         let desk = &mut *desk;
@@ -742,9 +743,47 @@ pub(super) fn edit(
     redraw_deck(window, whole);
 }
 
+/// A change that can be undone, then the Undo bar with what happened (final design): "Key
+/// removed" and Undo for 10 seconds. Nothing shows when the change didn't happen.
+fn edit_with_undo(
+    window: &AppWindow,
+    note: impl FnOnce(&Editor) -> String,
+    change: impl FnOnce(&mut Editor) -> Result<(), String>,
+) {
+    let mut said = None;
+    edit(window, true, |editor| {
+        let words = note(editor);
+        change(editor)?;
+        said = Some(words);
+        Ok(())
+    });
+    if let Some(words) = said {
+        window.set_undo_note(words.into());
+        window.set_undo_serial(window.get_undo_serial().wrapping_add(1));
+    }
+}
+
+/// Another change after a removal: the bar's Undo would now undo that change instead, so
+/// the bar goes (Ctrl+Z and the Undo button still step back through every change).
+fn hide_undo_bar(window: &AppWindow) {
+    if !window.get_undo_note().is_empty() {
+        window.set_undo_note("".into());
+        window.set_undo_serial(window.get_undo_serial().wrapping_add(1));
+    }
+}
+
+/// "Key removed", "3 keys removed": what Remove takes off, said before it goes.
+fn removed_words(count: usize) -> String {
+    match count {
+        1 => "Key removed".into(),
+        n => format!("{n} keys removed"),
+    }
+}
+
 /// A key's box changed (plan 6.65): what is wrong goes under that box, not to the top of
 /// the page, and goes as soon as it's put right.
 pub(super) fn edit_field(window: &AppWindow, whole: bool, name: &str, value: &str) {
+    hide_undo_bar(window);
     DESK.with(|desk| {
         let mut desk = desk.borrow_mut();
         let Some(editor) = desk.editor.as_mut() else {
@@ -1467,7 +1506,14 @@ fn connect_key_moves(window: &AppWindow) {
     let weak = window.as_weak();
     window.on_keys_move(move |to| {
         if let (Some(window), Ok(to)) = (weak.upgrade(), usize::try_from(to)) {
-            edit(&window, true, |editor| editor.move_picked_choice(to));
+            edit_with_undo(
+                &window,
+                |editor| match editor.move_choices().get(to) {
+                    Some(place) => format!("Moved to {place}"),
+                    None => "Moved".into(),
+                },
+                |editor| editor.move_picked_choice(to),
+            );
         }
     });
     let weak = window.as_weak();
@@ -1477,7 +1523,11 @@ fn connect_key_moves(window: &AppWindow) {
         }
     });
     window.on_keys_remove(on(window, |window| {
-        edit(window, true, Editor::remove_picked)
+        edit_with_undo(
+            window,
+            |editor| removed_words(editor.picked().len()),
+            Editor::remove_picked,
+        )
     }));
     window.on_keys_copy(on(window, |window| edit(window, true, Editor::copy_keys)));
     window.on_keys_from_obs(on(window, |window| {
@@ -1517,9 +1567,15 @@ fn connect_key_moves(window: &AppWindow) {
                     None => Err("Only a page takes keys".into()),
                 }
             });
+            if DESK.with(|desk| desk.borrow().problems.is_empty()) {
+                window.set_undo_note("Key moved".into());
+                window.set_undo_serial(window.get_undo_serial().wrapping_add(1));
+            }
         }
     });
-    window.on_remove_key(on(window, |window| edit(window, true, Editor::remove_key)));
+    window.on_remove_key(on(window, |window| {
+        edit_with_undo(window, |_| removed_words(1), Editor::remove_key)
+    }));
     window.on_key_duplicate(on(window, |window| {
         edit(window, true, Editor::duplicate_key)
     }));
@@ -1544,7 +1600,9 @@ fn connect_pages_and_decks(window: &AppWindow) {
             edit(&window, true, |editor| editor.rename_page(&name));
         }
     });
-    window.on_remove_page(on(window, |window| edit(window, true, Editor::remove_page)));
+    window.on_remove_page(on(window, |window| {
+        edit_with_undo(window, |_| "Page removed".into(), Editor::remove_page)
+    }));
     let weak = window.as_weak();
     window.on_set_page_icon(move |name| {
         if let Some(window) = weak.upgrade() {

@@ -202,5 +202,6 @@ fun Choices.health(about: JsonObject): ToPc.Health {
     val weak = (about["weak"] as? JsonPrimitive)?.contentOrNull == "true"
     val reduced = (about["reduced"] as? JsonPrimitive)?.contentOrNull == "true"
     val light = effects == Effects.Auto && !effectsOn(effects, weak, reduced)
-    return ToPc.Health(about - "weak" - "reduced", effects.words, light)
+    // Its id (Auto, Full, Light), not its words: the words changed, the PC reads the id
+    return ToPc.Health(about - "weak" - "reduced", effects.name, light)
 }

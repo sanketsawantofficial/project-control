@@ -333,6 +333,13 @@ fn main() {
     fake.set_output("stream", true);
     wait(&engine, "live figures", |view| view.stream.is_some());
     camera.shoot("home-live", &engine.snapshot(), 1280, 800);
+    // Stats while live (final design): OBS's figures and the bitrate so far
+    camera.window.set_page("stats".into());
+    wait(&engine, "the chart", |view| {
+        view.speeds.len() >= 4 && view.obs_stats.is_some()
+    });
+    camera.shoot("stats-live", &engine.snapshot(), 1280, 800);
+    camera.window.set_page("home".into());
 
     // After the stream, while live: a mark and a clip
     let id = |label: &str| {

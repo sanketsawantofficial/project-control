@@ -801,7 +801,7 @@ fn health_words(
     .collect::<Vec<_>>()
     .join(" · ");
     let note = if h.effects == "Auto" && h.light {
-        "Auto picked Light for this phone.".to_string()
+        "Balanced is saving on this slow phone.".to_string()
     } else {
         String::new()
     };
@@ -1368,19 +1368,20 @@ pub fn effects_light(choice: &str, pc_asks: bool) -> bool {
     }
 }
 
-/// The Effects list's words ("Auto", "Full", "Light"), and back.
+/// Battery and speed (final design): "Best look", "Balanced" (picks for this PC) or
+/// "Saver", and back. Taps, Panic, the mic and warnings are never slowed by any of them.
 pub fn effects_words(choice: &str) -> &'static str {
     match choice {
-        "light" => "Light",
-        "full" => "Full",
-        _ => "Auto",
+        "light" => "Saver",
+        "full" => "Best look",
+        _ => "Balanced",
     }
 }
 
 pub fn effects_choice(words: &str) -> &'static str {
     match words {
-        "Light" => "light",
-        "Full" => "full",
+        "Saver" => "light",
+        "Best look" => "full",
         _ => "auto",
     }
 }
@@ -1402,16 +1403,16 @@ pub fn close_choice(words: &str) -> &'static str {
     }
 }
 
-/// Under Effects: what each choice does, and on Auto what this PC got.
+/// Under Battery and speed: what each choice does, and on Balanced what this PC got.
 pub fn effects_note(choice: &str, pc_asks: bool) -> String {
-    let light = "Light turns off the glow, big shadows and movement.";
+    let saver = "Saver turns off shadows and movement. Taps, Panic and the mic stay as fast.";
     match choice {
-        "light" => light.to_string(),
-        "full" => "Full: every glow and shadow, whatever the PC.".to_string(),
+        "light" => saver.to_string(),
+        "full" => "Best look: every shadow and movement, whatever the PC.".to_string(),
         _ if pc_asks => format!(
-            "{light} Auto picked Light: Windows' animations are off, or this PC has 4 GB of memory or less."
+            "{saver} Balanced picked Saver: Windows' animations are off, or this PC has 4 GB of memory or less."
         ),
-        _ => format!("{light} Auto picked Full on this PC."),
+        _ => format!("{saver} Balanced picked Best look on this PC."),
     }
 }
 

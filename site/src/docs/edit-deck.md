@@ -1,10 +1,10 @@
 # Change your deck
 
-Your decks are changed in the laptop app, never on the phone. That way nobody else on your Wi-Fi can add keys that open apps or press shortcuts.
+Your decks are changed in the PC app, never on the phone. That way nobody else on your Wi-Fi can add keys that open apps or press shortcuts.
 
 ## Your decks
 
-On the laptop app's **Deck** page, your decks are at the top.
+On the PC app's **Deck** page, your decks are at the top.
 
 - Click a deck's name to see it; **Use this deck** puts it on your phones.
 - **Click a key** to run it, just like tapping it on the phone (on the deck in use).
@@ -16,6 +16,7 @@ On the laptop app's **Deck** page, your decks are at the top.
 1. Press **Edit deck**.
 2. Click a key to change it: a panel slides in from the right with its **name**, its **colour**, and **what it does**. Scenes and sources come straight from OBS. **Change** picks another action, and **←** at the top goes back to the key. Every change saves itself a moment later and goes to your phones; **Done** at the bottom closes the panel, and **Remove** takes the key off (Undo puts it back).
 3. **Add a key** (the last tile) adds one: type in **Find an action**, or pick a group beside it; each action shows the icon its key will get, and how many match. If nothing matches, **Look in all groups** widens the search. **Earlier** and **Later** move the key you picked.
+   **Right-click a key** (or pick it and press Shift+F10) for its menu: **Edit**, **Duplicate**, **Move to** another page, and **Remove**. Removing or moving a key or a page happens at once, and a bar at the bottom offers **Undo** for 10 seconds.
 4. **New page** adds a page. Every tab has a **⋯** button: on a page it holds **Rename** (the name turns into a box you type in), **Move left**, **Move right** and **Remove page**. **Sounds** and **Chat** are tabs beside your pages, as the phone shows them; their **⋯** moves them, and **Hide on phones** takes them off this deck's phones. The phone's tools, **Preview**, **Plan**, **Focus** and **Levels**, are tabs here too, in the same row the phone shows: move or hide each the same way. **Add a line after** on any tab puts a short line on the phone's row to split it into groups; a line's own **⋯** moves it or takes it away. Chat shows on phones only once a channel is set in **Streaming › Chat**; **New deck** adds a deck (from a ready-made deck or blank), and a deck's **⋯** holds **Rename** and **Remove deck**.
 5. **Try this key** runs the key you picked, as a phone would. It works on a key of the deck in use once its change has saved, a moment after you make it.
 6. There is no Save button: each change saves itself a moment after you make it, and your phones show it. **Undo** (Ctrl+Z) puts back the last change, and **Done** closes Edit deck. While you're live, changes to the deck on your phones wait until the stream ends, so keys never move under your finger; **Apply now** sends them at once.
@@ -64,7 +65,7 @@ Folders hold up to 10 pages and can't hold other folders, so you're never more t
 ## What a key can do
 
 - **OBS**: switch scene, mute, show or hide a source, save a clip, start and stop recording, go live, end the stream; volume, and a volume slider key; filters; Studio Mode; the virtual camera.
-- **This laptop**: play a sound, music and volume keys, press a shortcut, type a text, open an app, a file, a folder or a website, lock the laptop. For an app, a file, a folder or a sound, press **Browse…** to pick it instead of typing its path; a new key takes the program's name. An app key takes the program's own icon, and also offers **Apps and games on this PC**, the list from your Start menu (read on this laptop only, nothing is sent anywhere).
+- **This PC**: play a sound, music and volume keys, press a shortcut, type a text, open an app, a file, a folder or a website, lock the PC. For an app, a file, a folder or a sound, press **Browse…** to pick it instead of typing its path; a new key takes the program's name. An app key takes the program's own icon, and also offers **Apps and games on this PC**, the list from your Start menu (read on this PC only, nothing is sent anywhere).
 - **Work**, **Meetings** (Teams, Zoom, Google Meet), **Presenting**, **Gaming** (Discord) and **Editing** keys.
 - **Vertical stream** (with the Aitum Vertical plugin). See [Vertical streams](vertical.html).
 - **Wait**, between the steps of a key.

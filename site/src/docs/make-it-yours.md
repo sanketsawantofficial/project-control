@@ -11,7 +11,7 @@ How the deck looks is up to you: on each phone, and for each key.
 Tap your picture (or the logo) at the top left of the deck. **Settings** rises from the bottom, one tab at a time: **Look**, **Dock**, **Screen**, **While live** and **This phone**. Tap **✕** or the dimmed part above it to close it.
 
 - **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a phone on its side, five fit across. A tablet shows five across, or six on a big one, with a panel beside the keys: **Chat**, or **Work** (the focus ring and the desk sign).
-- **Effects**: **Full** makes a key dip a little while you press it; **Light** keeps everything still, which is kinder to an old phone's battery; **Auto** (the start) picks Light on a slow phone. If you turned off animations in your phone's settings, nothing moves, whatever you pick here.
+- **Battery and speed**: **Best look** makes a key travel a little while you press it; **Saver** keeps everything still, which is kinder to an old phone's battery; **Balanced** (the start) saves on a slow phone. Taps, Panic and the mic are never slowed. If you turned off animations in your phone's settings, nothing moves, whatever you pick here.
 - **Text size**: 100% to 200%, on top of your phone's own text size.
 - **Panic in the bar**: **Right** (the start) or **Left**, for the hand you hold the phone in. On its side Panic stays at the bottom corner.
 - **Bar keys on this phone**: **Pin** up to two keys to this phone's bottom bar, or **Unpin** one. Until you choose, the phone shows the keys pinned on the PC; **Use the PC's pins** goes back to them. Folders and keys you hold to use (like Stop stream) can't go on the bar.
@@ -51,7 +51,7 @@ At the bottom of every page, the same buttons, always in the same place:
 
 ## A key's colour and icon
 
-In the laptop app, **Deck › Edit deck**, click a key and pick its **Colour**: Lilac, Sky, Mint, Tangerine, Bubblegum or Sand, or none. The phone shows the key's icon in that colour. Green, red and yellow aren't offered: on the deck they mean *on*, *muted* and *warning*.
+In the PC app, **Deck › Edit deck**, click a key and pick its **Colour**: Lilac, Sky, Mint, Tangerine, Bubblegum or Sand, or none. The phone shows the key's icon in that colour. Green, red and yellow aren't offered: on the deck they mean *on*, *muted* and *warning*.
 
 Each key's icon follows what it does, unless you pick one: **Choose an icon** under **Icon**, from the built-in set, in groups: **Stream**, **Sound**, **Apps**, **Layout** and **Work**. **Auto** goes back to the action's own. **Your own picture…** takes a PNG, JPEG or GIF: the app makes a small copy and keeps it, so you can move or delete the original. A GIF that moves plays on the key, on the PC and on the phone; a long one keeps every second frame so it stays small. A key that opens an app takes the program's own icon. Phones get each picture once; decks you share don't carry them, so on another PC the key shows its usual icon.
 
@@ -59,7 +59,7 @@ It saves itself, and every phone shows the new look a moment later.
 
 ## Your name
 
-On the laptop, **Settings › Your setup › Profile**: your name (Home greets you by it, "Good evening, Riya") and your picture: one of your own, or a ready-made pixel picture (a heart, star, bolt, game pad, crown or ghost) in your accent colour. Your picture and name sit at the bottom of the sidebar; click them to open Profile.
+On the PC, **Settings › Your setup › Profile**: your name (Home greets you by it, "Good evening, Riya") and your picture: one of your own, or a ready-made pixel picture (a heart, star, bolt, game pad, crown or ghost) in your accent colour. Your picture and name sit at the bottom of the sidebar; click them to open Profile.
 
 ## The PC window's look
 

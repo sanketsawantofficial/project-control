@@ -142,6 +142,22 @@ pub static TOPICS: &[Topic] = &[
         guide: "after-the-stream",
     },
     Topic {
+        page: "stats",
+        title: "Stats",
+        line: "Is the stream healthy, and if not, why: the figures OBS gives, every 2 seconds.",
+        steps: [
+            "Open Stats while you're live to see how the stream is sent.",
+            "An amber dot marks a figure that needs a look; the tip says what to change.",
+            "Copy a report to paste wherever you ask for help.",
+        ],
+        words: &[
+            ("Dropped frames", "Lost on the way out, usually a busy network."),
+            ("Missed by OBS", "Frames OBS couldn't draw in time."),
+            ("Skipped by encoder", "Frames the encoder couldn't keep up with."),
+        ],
+        guide: "stats",
+    },
+    Topic {
         page: "routines",
         title: "Routines",
         line: "Things that happen by themselves: when you go live, at a time, or from a key.",

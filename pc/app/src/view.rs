@@ -51,6 +51,12 @@ pub struct View {
     pub log: Vec<LogEntry>,
     /// The stream's sending speed and dropped frames, from OBS, while live.
     pub stream: Option<StreamStats>,
+    /// Stats (final design): OBS's own figures, read every 2 seconds while live or while
+    /// the Stats page is open; `None` while OBS is closed or hasn't answered yet.
+    pub obs_stats: Option<ObsStats>,
+    /// The sending speed through this stream, oldest first: (seconds since 1970, kbps),
+    /// the last 30 minutes. Empty off air.
+    pub speeds: Vec<(i64, u64)>,
     /// OBS's scene and source names, for the deck editor to offer.
     pub names: ObsNames,
     /// The Start menu's apps and games, for an app key (read when the editor opens).
@@ -133,6 +139,28 @@ pub struct StreamStats {
     pub cpu: f64,
     /// Frames OBS drew in time, of all it drew since it opened: 0 to 100.
     pub drawn_percent: f64,
+    /// Frames OBS couldn't send this stream, and all it sent: the network's share.
+    pub dropped: u64,
+    pub sent: u64,
+}
+
+/// OBS's own figures for the Stats page, as GetStats and GetVideoSettings give them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ObsStats {
+    /// Frames a second OBS draws now, and what it is set to (0: not known).
+    pub fps: f64,
+    pub fps_set: f64,
+    /// Frames OBS drew too late (rendering lag), of all it drew since it opened.
+    pub missed: u64,
+    pub drawn: u64,
+    /// Frames the encoder skipped (encoding lag), of all it was given since it opened.
+    pub skipped: u64,
+    pub encoded: u64,
+    /// OBS's share of the processor in percent, and its memory in MB.
+    pub cpu: f64,
+    pub memory_mb: f64,
+    /// Free space where OBS records, in MB.
+    pub disk_free_mb: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -170,7 +198,8 @@ pub struct PhoneHealth {
     /// "14" and "0.56.0".
     pub android: String,
     pub app: String,
-    /// Look › Effects on the phone: "Auto", "Full" or "Light"; with Auto, whether it
+    /// Battery and speed on the phone, by id: "Auto" (Balanced), "Full" (Best look) or
+    /// "Light" (Saver); with Auto, whether it
     /// picked Light.
     pub effects: String,
     pub light: bool,

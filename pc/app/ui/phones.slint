@@ -260,15 +260,16 @@ component PhoneCard inherits Card {
         spacing: Theme.space-2;
         alignment: start;
         LabelStrong {
-            text: "Animations";
+            text: "Battery and speed";
             vertical-alignment: center;
         }
-        for e in ["Auto", "Full", "Light"]: Button {
+        // The phone keeps its ids (Auto, Full, Light); the final design's words show here
+        for e in [{ id: "Full", words: "Best look" }, { id: "Auto", words: "Balanced" }, { id: "Light", words: "Saver" }]: Button {
             compact: true;
-            kind: root.phone.effects == e ? "primary" : "secondary";
-            text: e;
-            description: "Animations on " + root.phone.name + ": " + e + ". Light keeps an old phone quick";
-            clicked => { root.set-effects(root.phone.id, e); }
+            kind: root.phone.effects == e.id ? "primary" : "secondary";
+            text: e.words;
+            description: "Battery and speed on " + root.phone.name + ": " + e.words + ". Saver keeps an old phone quick";
+            clicked => { root.set-effects(root.phone.id, e.id); }
         }
         if root.phone.effects-note != "": Label {
             text: root.phone.effects-note;
@@ -277,7 +278,7 @@ component PhoneCard inherits Card {
     }
     // Folded: one line says what it opens on; ⋯ › Its settings changes it
     if !root.settings-open && !root.editing && !root.asking: Hint {
-        text: "Opens on " + (root.phone.job == "chat" ? "Chat" : root.phone.job == "tally" ? "Tally light" : root.phone.job == "sign" ? "Desk sign" : root.phone.job == "clock" ? "Clock" : root.phone.job == "helper" ? "Helper" : "Deck") + (root.phone.connected && root.phone.effects != "" ? " · Animations: " + root.phone.effects : "");
+        text: "Opens on " + (root.phone.job == "chat" ? "Chat" : root.phone.job == "tally" ? "Tally light" : root.phone.job == "sign" ? "Desk sign" : root.phone.job == "clock" ? "Clock" : root.phone.job == "helper" ? "Helper" : "Deck") + (root.phone.connected && root.phone.effects != "" ? " · " + (root.phone.effects == "Full" ? "Best look" : root.phone.effects == "Light" ? "Saver" : "Balanced") : "");
     }
 
     if root.editing: VerticalLayout {

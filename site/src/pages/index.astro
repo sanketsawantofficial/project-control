@@ -12,10 +12,10 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
 <!doctype html>
 <html lang="en">
 <head>
-<PageHead title={`${build.name}: phone as laptop control deck`} description={`${build.name} turns a spare Android phone into a control deck for your laptop: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games. Free during the beta. Works with OBS Studio. No account, no tracking.`}>
+<PageHead title={`${build.name}: phone as PC control deck`} description={`${build.name} turns a spare Android phone into a control deck for your PC: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games. Free during the beta. Works with OBS Studio. No account, no tracking.`}>
 <meta property="og:type" content="website">
 <meta property="og:title" content={`${build.name}: your phone as a control deck`}>
-<meta property="og:description" content="Tap keys on a spare Android phone to run things on your laptop. Free during the beta, no account.">
+<meta property="og:description" content="Tap keys on a spare Android phone to run things on your PC. Free during the beta, no account.">
 <meta property="og:url" content={`${build.siteUrl}/`}>
 <meta property="og:image" content={`${build.siteUrl}/img/deck-side.jpg`}>
 <meta name="twitter:card" content="summary_large_image">
@@ -55,8 +55,8 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
     <div class="hero-copy">
       <div class="hero-main">
       <p class="pill"><span class="dot" aria-hidden="true"></span>Free during the beta · Windows and Android · No account</p>
-      <h1>Phone as laptop <span class="accent">control deck</span>.</h1>
-      <p class="lead">{build.name} turns a spare Android phone into a control deck for your laptop: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games, one tap each.</p>
+      <h1>Your phone becomes a control deck</h1>
+      <p class="lead">Keys you can feel, for streams, calls, work and play. Free, no account, works with the old phone in your drawer.</p>
 
       <div class="downloads">
         <a class="dl primary" id="dl-windows" href={build.files.setup.url} download>
@@ -71,32 +71,19 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
       </div>
     </div>
 
-    <!-- The laptop with the phone on its side over its lower right corner, the encrypted
-         link between them and deck keys popping out around them (design 7, owner, 15 Dec) -->
-    <div class="devices depth">
-      <div class="window" data-depth="0.04">
-        <div class="window-bar" aria-hidden="true"><span></span><span></span><span></span></div>
-        <img src="img/pc/home-live.jpg" alt="The Windows app's Home page while live: the check, the stream's figures from OBS and Mic Guard" width="1280" height="800">
+    <!-- The final design's hero: a live deck in the Studio look, drawn with the apps' own
+         keys and colours (docs/design/tokens.json), not a picture -->
+    <div class="hero-deck look-studio" role="img" aria-label="A deck in the Studio look: Music at 60%, Gameplay on air, Mic on, Clip, Camera on, Be right back, Hype, and Panic across the foot">
+      <div class="mk-grid">
+        <span class="mk bar" style="--fill:60%"><b>Music</b><span class="bar-fill"></span><em>60%</em></span>
+        <span class="mk lit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Gameplay</b><i class="tally red"></i></span>
+        <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic on</b><i class="tally green"></i></span>
+        <span class="mk accent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span>
+        <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg><b>Camera on</b><i class="tally green"></i></span>
+        <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><b>BRB</b></span>
+        <span class="mk accent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><b>Hype</b></span>
       </div>
-      <div class="laptop-base" aria-hidden="true" data-depth="0.04"></div>
-      <div class="hero-phone">
-        <div class="device sideways" data-depth="-0.04">
-          <div class="device-screen">
-            <img src="img/deck-side.jpg" alt="The phone app on its side: the deck in three rows, the mic and Panic beside it" width="1480" height="720">
-          </div>
-        </div>
-      </div>
-      <div class="link-line" aria-hidden="true">
-        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><path class="glow-path" d="M803 424Q712 227 470 227"/><path class="dash-path" d="M803 424Q712 227 470 227"/></svg>
-        <i class="end phone-end"></i><i class="end laptop-end"></i>
-      </div>
-      <p class="link-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Encrypted link</p>
-      <div class="pop-keys" aria-hidden="true">
-        <span class="pop-key k-game on" data-depth="-0.1"><span class="pop-face"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v4M6 13h4M15.5 12.5h.01M18 14.5h.01"/></svg><b>Gameplay</b></span></span>
-        <span class="pop-key k-mic" data-depth="-0.06"><span class="pop-face"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b></span></span>
-        <span class="pop-key k-panic red" data-depth="-0.12"><span class="pop-face"><svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7a14 14 0 0 1-3 4M6.6 6.6C4.4 8 2.8 10 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 4.4-1.1"/></svg><b>Panic</b></span></span>
-        <span class="pop-key k-clip" data-depth="-0.07"><span class="pop-face"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5L20 19M8.5 15.5L20 5"/></svg><b>Clip that</b></span></span>
-      </div>
+      <span class="mk-panic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.7 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.2 3.3M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/></svg><b>Panic</b></span>
     </div>
 
     <div class="hero-after">
@@ -135,26 +122,39 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
 </header>
 
 <main>
-  <!-- What it is: three things it does for you -->
-  <section class="wrap reveal center" id="what">
-    <p class="eyebrow">What it is</p>
-    <h2>Control, safety and your audience, on one screen.</h2>
-    <p class="section-lead">A free Windows app and an Android app. The Windows app talks to your laptop and its apps, OBS Studio among them; the phone is the deck in your hand.</p>
-    <div class="values">
-      <article class="card value">
-        <span class="value-icon blue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>
-        <h3>Control without the keyboard</h3>
-        <p>Scenes, sources, recording, clips, meetings, apps and shortcuts on big keys. Keys can run several steps, take turns between up to five jobs, sit in folders, or run from a shortcut on the PC.</p>
+  <!-- For every part of your day (final design): one deck for each, the same keys -->
+  <section class="wrap reveal" id="what">
+    <h2>For every part of your day</h2>
+    <div class="days">
+      <article class="card day">
+        <h3><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>Streaming</h3>
+        <p>Scenes, mic, clips, chat and Panic.</p>
+        <div class="day-keys" aria-hidden="true"><span class="mk lit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Gameplay</b></span><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b></span><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span></div>
       </article>
-      <article class="card value">
-        <span class="value-icon red"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z"/></svg></span>
-        <h3>A safety net that's always there</h3>
-        <p><b>Panic</b> hides everything at once; <b>Undo</b> brings it back. <b>Mic Guard</b> turns your phone red when you talk while muted. A check before you go live.</p>
+      <article class="card day">
+        <h3><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg>Meetings</h3>
+        <p>Mute, camera, hand and leave in Teams, Zoom and Meet.</p>
+        <div class="day-keys" aria-hidden="true"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b></span><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M16 10l6-3v10l-3-1.5M14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2M10 6h4a2 2 0 0 1 2 2v4"/></svg><b>Camera</b></span><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 4 15l-1-3a1.5 1.5 0 0 1 2.6-1.4L8 13"/></svg><b>Hand</b></span></div>
       </article>
-      <article class="card value">
-        <span class="value-icon green"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5L18 5A2 2 0 0 1 20 7L20 14A2 2 0 0 1 18 16L11 16Q9 16 7.44 17.25L5.56 18.75Q4 20 4 18L4 7A2 2 0 0 1 6 5Z"/></svg></span>
-        <h3>Your audience, close by</h3>
-        <p>Twitch, YouTube and Kick chat on the phone in one list, with no account. Your own sounds on a sound board, played straight into OBS.</p>
+      <article class="card day">
+        <h3><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Work</h3>
+        <p>Shortcuts, snippets, apps and Focus.</p>
+        <div class="day-keys" aria-hidden="true"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg><b>Copy</b></span><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14M12 5v14M9 19h6"/></svg><b>Sign-off</b></span><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><b>Focus</b></span></div>
+      </article>
+      <article class="card day">
+        <h3><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg>Editing</h3>
+        <p>Keys for Premiere, Resolve or CapCut.</p>
+        <div class="day-keys" aria-hidden="true"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Cut</b></span><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg><b>Marker</b></span><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg><b>Play</b></span></div>
+      </article>
+      <article class="card day">
+        <h3><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Everyday</h3>
+        <p>Music, volume, lights and timers.</p>
+        <div class="day-keys" aria-hidden="true"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg><b>Play</b></span><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><b>Lamp</b></span><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg><b>Timer</b></span></div>
+      </article>
+      <article class="card day">
+        <h3><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg>Gaming</h3>
+        <p>Discord, clips and game volume without leaving the game.</p>
+        <div class="day-keys" aria-hidden="true"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M9 9v2a3 3 0 0 0 5 2.2M15 10V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11.5 5.3M19 11a7 7 0 0 1-.6 2.8M12 18v3"/></svg><b>Mute</b></span><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 14a2 2 0 0 1 2-2h1v7H5a2 2 0 0 1-2-2zM21 14a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z"/></svg><b>Deafen</b></span><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span></div>
       </article>
     </div>
   </section>
@@ -190,7 +190,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           </svg>
         </div>
         <span class="how-num">1</span>
-        <h3>Install it on your laptop</h3>
+        <h3>Install it on your PC</h3>
         <p>The free Windows app. It finds OBS Studio by itself, or works without it.</p>
         <span class="how-tag">Windows 10 or 11</span>
       </li>
@@ -212,7 +212,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         </div>
         <span class="how-num">2</span>
         <h3>Pair your phone</h3>
-        <p>Open the Android app and scan the QR code on the laptop. No app? The same code opens the deck in any phone's browser.</p>
+        <p>Open the Android app and scan the QR code on the PC. No app? The same code opens the deck in any phone's browser.</p>
         <span class="how-tag">Android 6 or newer, or any browser</span>
       </li>
       <li class="how-step">
@@ -235,7 +235,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         </div>
         <span class="how-num">3</span>
         <h3>Tap a key</h3>
-        <p>The laptop runs it, and a key for OBS lights up only once OBS confirms.</p>
+        <p>The PC runs it, and a key for OBS lights up only once OBS confirms.</p>
         <span class="how-tag">Confirmed, never guessed</span>
       </li>
     </ol>
@@ -293,60 +293,154 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
     <p class="try-note">A key lights up only after the stream says it's done, as in the app.</p>
   </section>
 
-  <section class="reveal" id="look">
-    <div class="wrap">
-      <p class="eyebrow">On your phone</p>
-      <div class="section-head">
-        <h2>Clear keys. Plain words.</h2>
-        <div class="carousel-buttons">
-          <button class="btn btn-secondary round-btn" type="button" data-carousel="prev" aria-label="Previous screens"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L9.41 10.59Q8 12 9.41 13.41L15 19"/></svg></button>
-          <button class="btn btn-secondary round-btn" type="button" data-carousel="next" aria-label="More screens"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L14.59 10.59Q16 12 14.59 13.41L9 19"/></svg></button>
-        </div>
+  <!-- Bar keys you drag (final design): a level or a timer on one key -->
+  <section class="band reveal" id="bars">
+    <div class="wrap two-up">
+      <div>
+        <h2>Bar keys you drag</h2>
+        <p class="section-lead left">Slide a volume, a light or a zoom. Pick a timer from a list. The bar follows your thumb, the number snaps, and each step gives a light tick.</p>
+      </div>
+      <div class="bar-row" aria-hidden="true">
+        <span class="mk bar tall" style="--fill:80%"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><span class="bar-fill"></span><em>80%</em></span>
+        <span class="mk bar tall" style="--fill:65%"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Game</b><span class="bar-fill"></span><em>65%</em></span>
+        <span class="mk bar tall" style="--fill:70%"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><b>Lamp</b><span class="bar-fill"></span><em>70%</em></span>
+        <span class="mk bar tall warmth" style="--fill:60%"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><b>Warmth</b><span class="bar-fill"></span><em>3200 K</em></span>
+        <span class="mk list tall"><b>Timer</b><span>1 min</span><span>5 min</span><span class="on">10 min</span><span>30 min</span><span class="go">Start</span></span>
       </div>
     </div>
-    <div class="carousel" id="phoneCarousel" tabindex="0" aria-label="Screens from the phone">
-      <figure class="slide">
-        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/deck.jpg" alt="The deck while live: Gameplay is on air" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
-        <figcaption><b>Live</b>The scene on air lights up, only once OBS confirms it.</figcaption>
-      </figure>
-      <figure class="slide">
-        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/panic.jpg" alt="After Panic: mic muted, BRB on air, Undo ready" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
-        <figcaption><b>After Panic</b>Mic muted, the safe scene on air, Undo ready.</figcaption>
-      </figure>
-      <figure class="slide">
-        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/mic-guard.jpg" alt="Mic Guard: the whole screen turns red" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
-        <figcaption><b>Mic Guard</b>Talking while muted? The whole screen tells you.</figcaption>
-      </figure>
-      <figure class="slide">
-        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/chat.jpg" alt="Live chat: YouTube and Twitch in one list" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
-        <figcaption><b>Live chat</b>YouTube, Twitch and Kick in one list. No account.</figcaption>
-      </figure>
-      <figure class="slide">
-        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/sounds.jpg" alt="The Sounds page: your own sound effects" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
-        <figcaption><b>Sound board</b>Your own sounds, heard on stream.</figcaption>
-      </figure>
-      <figure class="slide">
-        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/look.jpg" alt="Look on this phone: key size, theme, this phone's job" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
-        <figcaption><b>Make it yours</b>Key sizes, five themes, one job per phone.</figcaption>
-      </figure>
-      <figure class="slide">
-        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/pictures.jpg" alt="Scene pictures on scene keys" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
-        <figcaption><b>Scene pictures</b>See each scene on its key. Off on old laptops.</figcaption>
-      </figure>
-      <figure class="slide">
-        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/vertical.jpg" alt="The Vertical page: vertical scenes and live" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
-        <figcaption><b>Vertical</b>Shorts, Reels and TikTok, side by side.</figcaption>
-      </figure>
-      <figure class="slide">
-        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/meetings.jpg" alt="The Meetings deck: Mute, Camera, Raise hand, Share, Leave" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
-        <figcaption><b>Meetings</b>Teams, Zoom, Meet: mute, camera, leave.</figcaption>
-      </figure>
-      <figure class="slide">
-        <div class="device"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/list.jpg" alt="The deck as a list: one key a row" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
-        <figcaption><b>List keys</b>Everything in one tidy list.</figcaption>
-      </figure>
+  </section>
+
+  <!-- Keys you can feel (final design): how a key answers a press -->
+  <section class="wrap reveal two-up" id="feel">
+    <div>
+      <h2>Keys you can feel</h2>
+      <p class="section-lead left">Each key moves down and ticks the moment you touch it, lights when your PC answers, and fills a ring on keys you hold.</p>
     </div>
-    <div class="carousel-dots wrap" id="phoneDots" aria-hidden="true"></div>
+    <div class="feel-row">
+      <figure><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span><figcaption>Ready</figcaption></figure>
+      <figure><span class="mk pressed"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span><figcaption>Pressed</figcaption></figure>
+      <figure><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M9 9v2a3 3 0 0 0 5 2.2M15 10V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11.5 5.3M19 11a7 7 0 0 1-.6 2.8M12 18v3"/></svg><b>Mic off</b><i class="tally red"></i></span><figcaption>Off, as your PC says</figcaption></figure>
+      <figure><span class="mk hold"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg><b>Live</b><i class="tally red"></i></span><figcaption>Held: the ring fills</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- A look that fits you (final design): the four looks, on the phone -->
+  <section class="band reveal" id="look">
+    <div class="wrap">
+      <h2>A look that fits you</h2>
+      <div class="looks">
+      <figure class="look-phone look-midnight">
+        <div class="lp-screen" aria-hidden="true">
+          <div class="lp-head"><b>Streaming</b></div>
+          <div class="lp-island"><span><i class="dot red"></i>On air 12:40</span><span><i class="dot green"></i>Mic on</span></div>
+          <div class="lp-tabs"><span class="on">Main</span><span>Vertical</span><span>Chat</span><span>Sounds</span></div>
+          <div class="mk-grid three">
+            <span class="mk bar tall" style="--fill:55%"><b>Music</b><span class="bar-fill"></span><em>55%</em></span>
+            <span class="mk lit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Gameplay</b><i class="tally red"></i></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg><b>Mark</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><b>Break</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><b>Record</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg><b>Live</b><i class="tally red"></i></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg><b>Air horn</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><b>Hype</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7zM18 5v14"/></svg><b>Next part</b></span>
+          </div>
+          <span class="mk-panic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.7 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.2 3.3M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/></svg><b>Panic</b></span>
+        </div>
+        <figcaption>Midnight</figcaption>
+      </figure>
+      <figure class="look-phone look-daylight">
+        <div class="lp-screen" aria-hidden="true">
+          <div class="lp-head"><b>Streaming</b></div>
+          <div class="lp-island"><span><i class="dot red"></i>On air 12:40</span><span><i class="dot green"></i>Mic on</span></div>
+          <div class="lp-tabs"><span class="on">Main</span><span>Vertical</span><span>Chat</span><span>Sounds</span></div>
+          <div class="mk-grid three">
+            <span class="mk bar tall" style="--fill:55%"><b>Music</b><span class="bar-fill"></span><em>55%</em></span>
+            <span class="mk lit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Gameplay</b><i class="tally red"></i></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg><b>Mark</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><b>Break</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><b>Record</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg><b>Live</b><i class="tally red"></i></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg><b>Air horn</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><b>Hype</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7zM18 5v14"/></svg><b>Next part</b></span>
+          </div>
+          <span class="mk-panic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.7 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.2 3.3M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/></svg><b>Panic</b></span>
+        </div>
+        <figcaption>Daylight</figcaption>
+      </figure>
+      <figure class="look-phone look-studio">
+        <div class="lp-screen" aria-hidden="true">
+          <div class="lp-head"><b>Streaming</b></div>
+          <div class="lp-island"><span><i class="dot red"></i>On air 12:40</span><span><i class="dot green"></i>Mic on</span></div>
+          <div class="lp-tabs"><span class="on">Main</span><span>Vertical</span><span>Chat</span><span>Sounds</span></div>
+          <div class="mk-grid three">
+            <span class="mk bar tall" style="--fill:55%"><b>Music</b><span class="bar-fill"></span><em>55%</em></span>
+            <span class="mk lit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Gameplay</b><i class="tally red"></i></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span>
+            <span class="mk accent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span>
+            <span class="mk accent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg><b>Mark</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><b>Break</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><b>Record</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg><b>Live</b><i class="tally red"></i></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg><b>Air horn</b></span>
+            <span class="mk accent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><b>Hype</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7zM18 5v14"/></svg><b>Next part</b></span>
+          </div>
+          <span class="mk-panic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.7 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.2 3.3M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/></svg><b>Panic</b></span>
+        </div>
+        <figcaption>Studio</figcaption>
+      </figure>
+      <figure class="look-phone look-mono">
+        <div class="lp-screen" aria-hidden="true">
+          <div class="lp-head"><b>Streaming</b></div>
+          <div class="lp-island"><span><i class="dot red"></i>On air 12:40</span><span><i class="dot green"></i>Mic on</span></div>
+          <div class="lp-tabs"><span class="on">Main</span><span>Vertical</span><span>Chat</span><span>Sounds</span></div>
+          <div class="mk-grid three">
+            <span class="mk bar tall" style="--fill:55%"><b>Music</b><span class="bar-fill"></span><em>55%</em></span>
+            <span class="mk lit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Gameplay</b><i class="tally red"></i></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg><b>Mark</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3"/></svg><b>Break</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><b>Record</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg><b>Live</b><i class="tally red"></i></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg><b>Air horn</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><b>Hype</b></span>
+            <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7zM18 5v14"/></svg><b>Next part</b></span>
+          </div>
+          <span class="mk-panic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.7 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-2.2 3.3M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20"/></svg><b>Panic</b></span>
+        </div>
+        <figcaption>Mono</figcaption>
+      </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- On every screen you have -->
+  <section class="wrap reveal" id="screens">
+    <h2>On every screen you have</h2>
+    <ul class="screen-tiles">
+      <li class="card screen-tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><b>Android phone</b><span>Old ones too</span></li>
+      <li class="card screen-tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M11 18h2"/></svg><b>Tablet</b><span>With side panels</span></li>
+      <li class="card screen-tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3"/></svg><b>Watch</b><span>Panic on the crown</span></li>
+      <li class="card screen-tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Mini deck</b><span>Over your game</span></li>
+      <li class="card screen-tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 15l-5-5-8 8"/></svg><b>Widgets</b><span>On the home screen</span></li>
+      <li class="card screen-tile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><b>Any browser</b><span>iPhone and iPad too</span></li>
+    </ul>
+  </section>
+
+  <!-- Three promises -->
+  <section class="band reveal" id="promises">
+    <div class="wrap promises">
+      <div><b>No account</b><p>Install, pair with a code, done.</p></div>
+      <div><b>Stays at home</b><p>Your PC and phone talk on your own network only.</p></div>
+      <div><b>Fast on old devices</b><p>Saver keeps keys quick on old PCs and phones.</p></div>
+    </div>
   </section>
 
   <!-- Features, by the job they do -->
@@ -428,7 +522,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           </svg>
         <span class="tag">Your audience</span>
         <h3>Your own sound board</h3>
-        <p>Drop in your sounds on the laptop, tap them on the phone, and viewers hear them in OBS.</p>
+        <p>Drop in your sounds on the PC, tap them on the phone, and viewers hear them in OBS.</p>
       </article>
       <article class="bento-tile">
         <svg class="doodle" viewBox="0 0 320 150" aria-hidden="true">
@@ -529,7 +623,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         </details>
         <details>
           <summary>Why trust a new app?</summary>
-          <ul><li>No account and no tracking; your sound, video, chat and files stay on your laptop and phone; it only sends commands to OBS, so your stream never depends on it; and a key lights up only after OBS confirms it. <a href="docs/privacy.html">Our promises</a></li></ul>
+          <ul><li>No account and no tracking; your sound, video, chat and files stay on your PC and phone; it only sends commands to OBS, so your stream never depends on it; and a key lights up only after OBS confirms it. <a href="docs/privacy.html">Our promises</a></li></ul>
         </details>
         <details>
           <summary>Does it record my voice?</summary>
@@ -564,10 +658,10 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
   </section>
 
   <section class="wrap reveal">
-    <div class="cta">
+    <div class="cta cta-orange">
       <div>
-        <h2>Ready when you are.</h2>
-        <p class="muted">Free. No account. Works on the phone you already have.</p>
+        <h2>Try it tonight</h2>
+        <p>Free. About 5 minutes to set up.</p>
       </div>
       <div class="downloads">
         <a class="dl primary" href={build.files.setup.url} download>

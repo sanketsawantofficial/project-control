@@ -27,6 +27,8 @@ export component KeyTileView {
     callback press;
     callback drag(length, length);
     callback release;
+    // Right-click while editing (final design): the key's menu, where the pointer is
+    callback menu(length, length);
     property <bool> live: root.key.tone == "live";
     property <bool> lit: root.live || root.key.tone == "ok";
     accessible-role: button;
@@ -174,6 +176,9 @@ export component KeyTileView {
             if root.draggable { root.drag(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
         }
         pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right && root.editing {
+                root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
             if e.kind == PointerEventKind.down {
                 root.ctrl = e.modifiers.control;
                 root.shift = e.modifiers.shift;
@@ -197,6 +202,8 @@ export component KeyGrid {
     in property <[bool]> picked;
     in property <bool> selecting;
     callback clicked(int);
+    // A key's right-click menu while editing: which key, and where in the window
+    callback menu(int, length, length);
     // Pick or unpick a key; true: every key from the last one picked
     callback pick(int, bool);
     callback add();
@@ -275,6 +282,7 @@ export component KeyGrid {
         picked: root.editing && index < root.picked.length && root.picked[index];
         selecting: root.editing && root.selecting;
         press => { root.just-dragged = false; }
+        menu(x, y) => { root.menu(index, x, y); }
         drag(dx, dy) => {
             if root.drag-from < 0 && (abs(dx) > 8px || abs(dy) > 8px) {
                 root.drag-from = index;

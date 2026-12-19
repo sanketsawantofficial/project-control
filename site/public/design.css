@@ -76,8 +76,8 @@
   --inverse-bg: #F4F4F5; /* toasts */
   --inverse-text: #000000;
   /* Brand moments only, never a state. --brand never carries words; --brand-strong does. */
-  --brand: linear-gradient(135deg, #7458FF 0%, #B44FF0 52%, #FF6FA8 100%);
-  --brand-strong: linear-gradient(135deg, #6B4EF6 0%, #9B3FE6 55%, #C93A78 100%);
+  --brand: #F7931E;
+  --brand-strong: #F7931E;
 
   /* Space, shape, type, depth, motion */
   --space-1: 4px;

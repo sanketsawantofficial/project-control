@@ -26,9 +26,10 @@
   --pic-chip: rgba(0, 0, 0, .78);
   --safety: #FFD2A8;
   --safety-soft: rgba(247, 147, 30, .12);
-  --brand: linear-gradient(135deg, #FFB347 0%, #F7931E 50%, #E8620F 100%);
-  --brand-strong: linear-gradient(180deg, #FFA338 0%, #F7931E 100%);
-  --on-brand: #17110A;
+  /* The final design: one flat orange for the main action, no fades or glows */
+  --brand: #F7931E;
+  --brand-strong: #F7931E;
+  --on-brand: #140C02;
 }
 html { color-scheme: dark; }
 body { background: #000; background-image: radial-gradient(900px 420px at 50% -120px, rgba(191, 74, 11, .16), transparent 70%); }
@@ -71,8 +72,8 @@ img { max-width: 100%; height: auto; display: block; }
   .top-links a, .foot-links a, .foot-col a, .legal-nav a, .docs-menu a { display: inline-flex; align-items: center; min-height: 44px; }
   .foot-col { gap: 0; }
 }
-.top-links .top-cta { padding: 8px 16px; border-radius: var(--radius-pill); background: var(--brand-strong); color: var(--on-brand); font-weight: 650; box-shadow: 0 6px 18px rgba(247, 147, 30, .35); }
-.top-links .top-cta:hover { background: #FFB347; color: var(--on-brand); }
+.top-links .top-cta { padding: 8px 16px; border-radius: var(--radius-pill); background: var(--brand-strong); color: var(--on-brand); font-weight: 650; }
+.top-links .top-cta:hover { background: #FFA338; color: var(--on-brand); }
 
 /* ---------- Hero ---------- */
 .hero { position: relative; overflow: hidden; padding: 72px 0 40px; }
@@ -121,7 +122,7 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
 .dl:hover, .dl:focus-visible { transform: translateY(-2px); border-color: var(--text-2); }
 /* The main Download (owner, 15 Dec): the brand gradient, a lit top edge and a shine
    that sweeps across it every few seconds; still for reduced motion */
-.dl.primary, .on-android #dl-android { position: relative; overflow: hidden; isolation: isolate; background: var(--brand); border-color: transparent; color: var(--on-brand); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(120, 40, 0, .35), 0 0 0 1px rgba(255, 179, 71, .55), 0 16px 40px -10px rgba(247, 147, 30, .8); }
+.dl.primary, .on-android #dl-android { position: relative; overflow: hidden; isolation: isolate; background: var(--brand); border-color: transparent; color: var(--on-brand); box-shadow: none; }
 .dl.primary::before, .on-android #dl-android::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 52%; background: linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, 0)); pointer-events: none; }
 .dl.primary::after, .on-android #dl-android::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, .6) 47%, transparent 62%); translate: -130% 0; animation: dl-shine 3.4s ease-in-out 1s infinite; pointer-events: none; }
 @keyframes dl-shine { 55%, 100% { translate: 130% 0; } }
@@ -867,4 +868,116 @@ button:disabled, button[aria-disabled="true"], a[aria-disabled="true"] { opacity
 @media (prefers-reduced-motion: reduce) {
   .festive-lights .twinkle { animation: none; }
   :root[data-season="festive"] .festive-snow { display: none; }
+}
+
+/* ---------- The final design's home (19 Dec): drawn keys in the four looks ----------
+   The same key as the apps (docs/design/tokens.json): 18 corners, icon over its name, a
+   tally line at the foot, white when lit. Each look sets its own surfaces. */
+.look-midnight, .hero-deck, .feel-row, .days, .bar-row { --k-bg: #000000; --k-key: #17171A; --k-text: #F4F4F5; --k-lit: #F4F4F5; --k-lit-text: #0A0A0B; --k-edge: inset 0 1px 0 rgba(255, 255, 255, .07); --k-accent: #F7931E; --k-sub: #A9A9B1; --k-chip: #111113; }
+.look-daylight { --k-bg: #F4F4F6; --k-key: #FFFFFF; --k-text: #141416; --k-lit: #141416; --k-lit-text: #FFFFFF; --k-edge: 0 0 0 1px #E2E2E7, 0 1px 2px rgba(0, 0, 0, .06); --k-accent: #F7931E; --k-sub: #4E4E57; --k-chip: #FFFFFF; }
+.look-studio { --k-bg: #BDBCB6; --k-key: #EDECE7; --k-text: #2B2A27; --k-lit: #2B2A27; --k-lit-text: #F4F2EC; --k-edge: inset 0 1px 0 #FFFFFF, 0 4px 0 #9B9A93; --k-accent: #E8571E; --k-sub: #45443F; --k-chip: #D9D8D3; }
+.look-mono { --k-bg: #000000; --k-key: #000000; --k-text: #FFFFFF; --k-lit: #FFFFFF; --k-lit-text: #000000; --k-edge: inset 0 0 0 2px #FFFFFF; --k-accent: #FFFFFF; --k-sub: #E4E4E7; --k-chip: #000000; }
+
+.mk { position: relative; aspect-ratio: 1; min-width: 0; border-radius: var(--radius-key); background: var(--k-key); color: var(--k-text); box-shadow: var(--k-edge); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 10px 6px 16px; font-size: 13px; line-height: 1.2; }
+.mk b { font-weight: 500; }
+.mk .ic { width: 22px; height: 22px; stroke-width: 1.6; }
+.mk .tally { position: absolute; bottom: 9px; left: 50%; width: 22px; height: 4px; margin-left: -11px; border-radius: 2px; }
+.mk .tally.red { background: #E5484D; }
+.mk .tally.green { background: #33C08A; }
+.mk.lit { background: var(--k-lit); color: var(--k-lit-text); box-shadow: none; }
+.mk.accent { background: var(--k-accent); color: #140C02; box-shadow: none; }
+.look-mono .mk.accent { color: #000; }
+.mk.pressed { transform: translateY(4px); box-shadow: none; }
+.mk.hold { box-shadow: 0 0 0 2px var(--bg, #000), 0 0 0 4px var(--accent); }
+.mk.bar { justify-content: flex-start; gap: 6px; overflow: hidden; padding: 12px 8px; isolation: isolate; }
+.mk.bar em { margin-top: auto; }
+.mk.bar .bar-fill { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fill); background: linear-gradient(#F7931E, #E2650A); z-index: -1; }
+.look-mono .mk.bar .bar-fill { background: #FFFFFF; }
+.mk.bar.warmth .bar-fill { background: linear-gradient(#FFFFFF, #CFE2FF); }
+.mk.bar em { font-style: normal; font-weight: 600; font-size: 15px; color: #140C02; }
+.look-mono .mk.bar em { color: #000; }
+.mk.tall { aspect-ratio: auto; height: 220px; }
+.mk.list { justify-content: flex-start; gap: 6px; padding: 12px 8px; color: var(--k-sub); }
+.mk.list b { color: var(--k-text); margin-bottom: 6px; }
+.mk.list .on { color: var(--k-text); font-weight: 600; border: 2px solid var(--accent); border-radius: 999px; padding: 2px 10px; }
+.mk.list .go { margin-top: auto; background: var(--accent); color: #140C02; border-radius: 999px; padding: 6px 14px; font-weight: 600; }
+.mk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.mk-grid .mk.bar:not(.tall) { grid-row: span 2; aspect-ratio: auto; }
+.mk-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mk-grid.three .mk { font-size: 11px; gap: 5px; padding: 6px 4px 12px; border-radius: 14px; }
+.mk-grid.three .mk .ic { width: 16px; height: 16px; }
+.mk-grid.three .mk.bar { grid-row: span 2; }
+.mk-panic { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-top: 12px; border-radius: 12px; background: #C8333A; color: #FFFFFF; font-weight: 600; font-size: 15px; }
+.mk-panic .ic { width: 18px; height: 18px; }
+
+/* The light page: the small keys in Daylight */
+[data-theme="light"] .days, [data-theme="light"] .feel-row, [data-theme="light"] .bar-row { --k-bg: #F4F4F6; --k-key: #FFFFFF; --k-text: #141416; --k-lit: #141416; --k-lit-text: #FFFFFF; --k-edge: 0 0 0 1px #E2E2E7, 0 1px 2px rgba(0, 0, 0, .06); --k-sub: #4E4E57; }
+
+/* The hero: words on the left, the Studio deck on the right */
+.hero-deck { background: var(--k-bg); border-radius: 24px; padding: 16px; box-shadow: var(--k-edge); width: min(100%, 460px); margin: 40px auto 0; }
+@media (min-width: 980px) {
+  .hero-center { display: grid; grid-template-columns: minmax(0, 1fr) 460px; column-gap: 56px; align-items: center; text-align: left; }
+  .hero-center .hero-after { grid-column: 1 / -1; }
+  .hero-deck { margin: 0; }
+  .hero h1 { font-size: 56px; line-height: 1.05; }
+  .hero .downloads { justify-content: flex-start; }
+}
+
+/* Every part of your day */
+.days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin-top: 24px; }
+.day h3 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 18px; }
+.day p { color: var(--text-2); margin: 8px 0 16px; font-size: 15px; }
+.day-keys { display: grid; grid-template-columns: repeat(3, 72px); gap: 10px; }
+.day-keys .mk { font-size: 11px; gap: 6px; padding: 6px 4px 10px; border-radius: 14px; }
+.day-keys .mk .ic { width: 18px; height: 18px; }
+
+/* A band in the next surface up, the full width */
+.band { background: var(--bg-2); padding: 56px 0; }
+.two-up { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: center; }
+@media (min-width: 900px) { .two-up { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.section-lead.left { margin: 0; text-align: left; }
+.bar-row { display: grid; grid-template-columns: repeat(5, minmax(0, 92px)); gap: 12px; justify-content: start; }
+.feel-row { display: grid; grid-template-columns: repeat(4, minmax(0, 96px)); gap: 20px; }
+.feel-row figure { margin: 0; text-align: center; }
+.feel-row figcaption { margin-top: 10px; font-size: 13px; color: var(--text-2); }
+
+/* The four looks */
+.looks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 20px; margin-top: 24px; }
+.look-phone { margin: 0; }
+.look-phone figcaption { margin-top: 10px; font-weight: 500; }
+.lp-screen { background: var(--k-bg); color: var(--k-text); border-radius: 28px; padding: 14px; box-shadow: 0 0 0 1px var(--line-2); }
+.lp-head { font-weight: 600; font-size: 14px; margin-bottom: 10px; }
+.lp-island, .lp-tabs { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; background: var(--k-chip); border-radius: 999px; padding: 5px 10px; margin-bottom: 8px; color: var(--k-text); box-shadow: var(--k-edge); }
+.look-studio .lp-island, .look-studio .lp-tabs { box-shadow: none; }
+.lp-island span { display: inline-flex; align-items: center; gap: 5px; }
+.lp-island .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+.lp-island .dot.red { background: #E5484D; }
+.lp-island .dot.green { background: #33C08A; }
+.lp-tabs { border-radius: 10px; padding: 3px; }
+.lp-tabs span { flex: 1; text-align: center; padding: 3px 0; border-radius: 7px; color: var(--k-sub); }
+.lp-tabs .on { background: var(--k-key); color: var(--k-text); }
+.look-mono .lp-tabs .on { background: #FFFFFF; color: #000000; }
+.lp-screen .mk-panic { min-height: 36px; font-size: 13px; }
+
+/* Every screen, and three promises */
+.screen-tiles { list-style: none; padding: 0; margin: 24px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 14px; }
+.screen-tile { display: flex; flex-direction: column; gap: 4px; padding: 18px; }
+.screen-tile .ic { margin-bottom: 10px; color: var(--text-2); }
+.screen-tile span { font-size: 13px; color: var(--text-2); }
+.promises { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 24px; }
+.promises b { font-size: 17px; }
+.promises p { margin: 6px 0 0; color: var(--text-2); font-size: 15px; }
+
+/* The last call: one orange block with the dark Download */
+.cta.cta-orange { background: var(--accent); color: #140C02; }
+.cta.cta-orange h2, .cta.cta-orange p { color: #140C02; }
+.cta.cta-orange .dl { background: #140C02; color: #FFFFFF; border-color: #140C02; }
+.cta.cta-orange .dl small { color: rgba(255, 255, 255, .75); }
+
+@media (max-width: 560px) {
+  .bar-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .feel-row { grid-template-columns: repeat(2, minmax(0, 96px)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk { transition: transform var(--press) ease-out; }
 }

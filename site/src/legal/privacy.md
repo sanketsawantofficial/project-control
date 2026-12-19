@@ -2,18 +2,18 @@
 
 *Last updated: {{UPDATED}}*
 
-{{APP_NAME}} is a free control deck: a Windows app on your laptop and an Android app on your phone. This policy covers the app, the Android app and this website. In one line: **we don't collect anything about you.** The details follow.
+{{APP_NAME}} is a free control deck: a Windows app on your PC and an Android app on your phone. This policy covers the app, the Android app and this website. In one line: **we don't collect anything about you.** The details follow.
 
 ## The short version
 
 - No account, nothing to sign up for.
 - No analytics, no trackers, no ads, no cookies: not in the app, not on this website.
-- Your audio, video, chat, sound files and decks stay on your laptop and your phone. They are never sent to us; we have no server that could receive them.
+- Your audio, video, chat, sound files and decks stay on your PC and your phone. They are never sent to us; we have no server that could receive them.
 - The app reaches the internet only for things you turn on yourself (live chat, the update check), and only the sites those need.
 
-## What stays on your laptop
+## What stays on your PC
 
-The app keeps these files in its own folder on your laptop (on Windows, `%APPDATA%\project-control`). They never leave it.
+The app keeps these files in its own folder on your PC (on Windows, `%APPDATA%\project-control`). They never leave it.
 
 | What | Why |
 | --- | --- |
@@ -25,16 +25,16 @@ The app keeps these files in its own folder on your laptop (on Windows, `%APPDAT
 
 You can delete all of it at any time: **Settings › Start over**, or uninstall the app and delete that folder.
 
-## Between your phone and your laptop
+## Between your phone and your PC
 
-Your phone talks only to your laptop, on your own Wi-Fi. Every tap is signed with a secret only your phone and laptop know, so nothing else on the network can press your keys. Nothing passes through us.
+Your phone talks only to your PC, on your own Wi-Fi. Every tap is signed with a secret only your phone and PC know, so nothing else on the network can press your keys. Nothing passes through us.
 
 ## What the app sends over the internet, and only when you turn it on
 
 | When | To whom | What they receive |
 | --- | --- | --- |
-| Live chat is set up | Twitch, YouTube or Kick | Requests for your channel's public chat, like any viewer's browser. They see your laptop's internet address, as any website does. Their own privacy policies apply |
-| Settings › Updates is on | This website | A request for its newest version number, with no information about you or your laptop |
+| Live chat is set up | Twitch, YouTube or Kick | Requests for your channel's public chat, like any viewer's browser. They see your PC's internet address, as any website does. Their own privacy policies apply |
+| Settings › Updates is on | This website | A request for its newest version number, with no information about you or your PC |
 | You click a link (Docs, Privacy, Get it) | The page you open | What any web page receives from your browser |
 
 Nothing else is sent. There are no crash reports, usage reports or "phone home" checks.
@@ -42,9 +42,9 @@ Nothing else is sent. There are no crash reports, usage reports or "phone home" 
 ## Microphone, camera and keyboard
 
 - **Microphone:** Mic Guard reads only your mic's *level* from OBS Studio, to warn you when you talk while muted. Nothing is recorded or stored.
-- **Camera (Android app only):** used only to scan the laptop's QR code when you choose to. The picture isn't stored or sent anywhere.
+- **Camera (Android app only):** used only to scan the PC's QR code when you choose to. The picture isn't stored or sent anywhere.
 - **Keyboard:** the app registers a few shortcuts with Windows (such as Ctrl+Alt+P for Panic and Ctrl+Alt+U for Undo; **Settings › Shortcuts** lists them all) and sees no other key.
-- **Programs:** if you set a deck to switch by itself, the app reads only the file name of the program in front (like `zoom.exe`), on your laptop. Not window titles, not what's on screen.
+- **Programs:** if you set a deck to switch by itself, the app reads only the file name of the program in front (like `zoom.exe`), on your PC. Not window titles, not what's on screen.
 
 ## This website
 

@@ -8,7 +8,7 @@ import { Stat, HomeModel } from "home.slint";
 import { SoundRow } from "sounds.slint";
 import { DeckPanels, DeckModel } from "deck-model.slint";
 import { KeyGrid, BarRow, PhonePreview } from "deck-keys.slint";
-import { Arrow, Tabs, TabStrip, ExtraTab } from "deck-tabs.slint";
+import { Arrow, Tabs, TabStrip, ExtraTab, MenuBox, MenuLine } from "deck-tabs.slint";
 import { TemplateGrid, KeyEditor, Library } from "deck-editor.slint";
 export { DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck-model.slint";
 export { FieldRow } from "deck-editor.slint";
@@ -167,8 +167,6 @@ export component DeckScreen inherits Rectangle {
     callback favourites-move();
     callback favourites-not-now();
     property <bool> asking-deck;
-    // Remove page asks first, like Remove deck (plan 4.8)
-    property <bool> asking-page;
     // A page or deck being renamed in place, from its ⋯ menu (plan 6.13)
     property <bool> renaming-page;
     property <bool> renaming-deck;
@@ -186,6 +184,10 @@ export component DeckScreen inherits Rectangle {
     // A key being dragged in Edit deck, and its middle in the window (owner, 16 Dec): a
     // place to drop it on the phone's bar shows at the bottom, wherever the bar is scrolled
     property <bool> key-dragging;
+    // The key whose right-click menu is open, and where (final design, the key's menu)
+    property <int> key-menu-for: -1;
+    property <length> key-menu-x;
+    property <length> key-menu-y;
     property <length> drag-px;
     property <length> drag-py;
     property <length> keys-width: root.width - (root.dock-open && root.dock-beside ? root.dock-width : 0px);
@@ -232,6 +234,14 @@ export component DeckScreen inherits Rectangle {
             }
             if (root.model.editing && (root.model.selected >= 0 || root.model.pin-selected >= 0) && event.text == Key.Delete) {
                 root.remove-key();
+                return accept;
+            }
+            // Shift+F10 or the Menu key: the picked key's menu, as a right-click opens it
+            if (root.model.editing && root.model.selected >= 0 && ((event.modifiers.shift && event.text == Key.F10) || event.text == Key.Menu)) {
+                root.key-menu-for = root.model.selected;
+                root.key-menu-x = Theme.side(root.width) + 24px;
+                root.key-menu-y = 160px;
+                key-menu.show();
                 return accept;
             }
             if (event.text == Key.Escape && root.selecting) {
@@ -726,37 +736,6 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
-            if root.asking-page: Rectangle {
-                border-radius: Theme.radius-s;
-                border-width: 1px;
-                border-color: Theme.line-2;
-                background: Theme.surface-2;
-                HorizontalLayout {
-                    padding: Theme.space-3;
-                    spacing: Theme.space-2;
-                    Strong {
-                        text: "Remove this page and its keys? Undo puts it back.";
-                        vertical-alignment: center;
-                        horizontal-stretch: 1;
-                        wrap: word-wrap;
-                    }
-                    Button {
-                        compact: true;
-                        text: "Keep it";
-                        clicked => { root.asking-page = false; }
-                    }
-                    Button {
-                        compact: true;
-                        kind: "danger";
-                        text: "Remove page";
-                        clicked => {
-                            root.asking-page = false;
-                            root.remove-page();
-                        }
-                    }
-                }
-            }
-
             // One line until opened (owner, 11 December 2026): the keys come first
             if root.model.in-folder: Rectangle {
                 border-radius: Theme.radius-s;
@@ -873,6 +852,12 @@ export component DeckScreen inherits Rectangle {
                         picked: root.model.picked;
                         selecting: root.selecting;
                         clicked(index) => { root.key-clicked(index); }
+                        menu(index, x, y) => {
+                            root.key-menu-for = index;
+                            root.key-menu-x = min(x - root.absolute-position.x, root.width - 248px);
+                            root.key-menu-y = min(y - root.absolute-position.y, root.height - 320px);
+                            key-menu.show();
+                        }
                         pick(index, range) => {
                             root.selecting = true;
                             root.key-pick(index, range);
@@ -1370,6 +1355,71 @@ export component DeckScreen inherits Rectangle {
         Caption {
             text: "Times like 09:00. Pick no days to turn hours off.";
             wrap: word-wrap;
+        }
+    }
+
+    // A key's menu (final design, "Right-click menu and long-press sheet"): the same items
+    // in the same order as the phone's long-press sheet. Every one can be undone
+    key-menu := PopupWindow {
+        x: root.key-menu-x;
+        y: root.key-menu-y;
+        width: 240px;
+        MenuBox {
+            accessible-label: "Options for this key";
+            VerticalLayout {
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
+                MenuLine {
+                    text: "Edit";
+                    icon: Icons.pencil;
+                    clicked => {
+                        key-menu.close();
+                        root.key-clicked(root.key-menu-for);
+                    }
+                }
+                MenuLine {
+                    text: "Duplicate";
+                    icon: Icons.copy;
+                    clicked => {
+                        key-menu.close();
+                        root.key-clicked(root.key-menu-for);
+                        root.key-duplicate();
+                    }
+                }
+                if root.model.move-choices.length > 0: Rectangle {
+                    height: 1px;
+                    background: Theme.line;
+                }
+                if root.model.move-choices.length > 0: HorizontalLayout {
+                    padding-left: Theme.space-3;
+                    Caption { text: "Move to"; }
+                }
+                for choice[at] in root.model.move-choices: MenuLine {
+                    text: choice;
+                    icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
+                    clicked => {
+                        key-menu.close();
+                        root.keys-pick-none();
+                        root.key-pick(root.key-menu-for, false);
+                        root.keys-move(at);
+                        root.keys-pick-none();
+                    }
+                }
+                Rectangle {
+                    height: 1px;
+                    background: Theme.line;
+                }
+                MenuLine {
+                    text: "Remove";
+                    icon: Icons.close;
+                    danger: true;
+                    clicked => {
+                        key-menu.close();
+                        root.key-clicked(root.key-menu-for);
+                        root.remove-key();
+                    }
+                }
+            }
         }
     }
 
