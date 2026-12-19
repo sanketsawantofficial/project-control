@@ -198,7 +198,8 @@ pub struct PhoneHealth {
     /// "14" and "0.56.0".
     pub android: String,
     pub app: String,
-    /// Look › Effects on the phone: "Auto", "Full" or "Light"; with Auto, whether it
+    /// Battery and speed on the phone, by id: "Auto" (Balanced), "Full" (Best look) or
+    /// "Light" (Saver); with Auto, whether it
     /// picked Light.
     pub effects: String,
     pub light: bool,

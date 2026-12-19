@@ -319,8 +319,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | phones | Helper |  |
 | phones | Lights up when this is on air: |  |
 | phones | The scene  |  |
-| phones | Animations |  |
-| phones | Animations on  |  |
+| phones | Battery and speed |  |
+| phones | Battery and speed on  |  |
 | phones | Opens on  |  |
 | phones | New name for  |  |
 | phones | Save |  |

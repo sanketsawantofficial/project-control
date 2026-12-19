@@ -67,7 +67,7 @@ Two more jobs: **Clock** (the stream's time live, big, with the show plan's part
 
 While a phone is connected, **Phones** shows how it's doing, as the phone says it: its Android and app version, **Wi-Fi** or **Cable**, its **battery** (a warning under 20% when it isn't charging: plug it in before you go live) and how fast it **answers** the PC right now. Home's phone list says the same in one line. Nothing is guessed: a phone that hasn't said shows nothing.
 
-**Animations** (in a phone's **⋯ › Phone settings**) sets its Look › Effects from the PC: **Auto**, **Full** or **Light**. With Auto, the line under it says whether the phone picked Light by itself (a weak phone or animations off).
+**Battery and speed** (in a phone's **⋯ › Phone settings**) sets the phone's own Battery and speed from the PC: **Best look**, **Balanced** or **Saver**. With Balanced, the line under it says whether the phone is saving by itself (a slow phone or animations off).
 
 ## Remove a phone
 

@@ -801,7 +801,7 @@ fn health_words(
     .collect::<Vec<_>>()
     .join(" · ");
     let note = if h.effects == "Auto" && h.light {
-        "Auto picked Light for this phone.".to_string()
+        "Balanced is saving on this slow phone.".to_string()
     } else {
         String::new()
     };

@@ -292,7 +292,7 @@ class PhoneController(
                 if (pace.now() - healthSentAt > 60_000) sendHealth()
             }
             "effects" -> text("effects")?.let { picked ->
-                dev.projectcontrol.deck.ui.Effects.entries.firstOrNull { it.words == picked }?.let(choices::chooseEffects)
+                dev.projectcontrol.deck.ui.Effects.entries.firstOrNull { it.name == picked || it.words == picked }?.let(choices::chooseEffects)
             }
             "identify" -> text("name")?.ifBlank { null }?.let { name ->
                 choices.identify(name)

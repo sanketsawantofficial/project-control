@@ -841,7 +841,7 @@ fn a_phones_own_news_shows_as_chips_and_a_low_battery_warns() {
     assert_eq!(phone.answers, "Answers in 28 ms right now");
     assert_eq!(phone.meta, "Android 14 · app 0.57.0");
     assert!(phone.warn.starts_with("Battery is low"));
-    assert_eq!(phone.effects_note, "Auto picked Light for this phone.");
+    assert_eq!(phone.effects_note, "Balanced is saving on this slow phone.");
     view.phones[0].health.as_mut().unwrap().charging = true;
     let phone = words::phones(&view, evening())[0].clone();
     assert_eq!(
