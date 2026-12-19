@@ -1,24 +1,24 @@
 // The phone's own look before a PC shares one, or when the PC's look is a light one:
-// AMOLED Black, the default (owner, 10 December 2026), the same values as the PC's
-// pc/core/src/looks.rs. tests/apps.test.mjs checks they agree.
+// Midnight, the default (final design, 19 December 2026), written by scripts/tokens.mjs from
+// docs/design/tokens.json; the same values as the PC's pc/core/src/looks.rs.
 package dev.projectcontrol.deck.ui
 
 import androidx.compose.ui.graphics.Color
 
 object PhoneLook {
     val bg = Color(0xFF000000)
-    val surface1 = Color(0xFF0F0F10)
-    val surface2 = Color(0xFF161618)
-    val surface3 = Color(0xFF1F1F22)
-    val line2 = Color(0xFF2A2A2E)
-    val text = Color(0xFFF5F5F7)
-    val text2 = Color(0xFFA1A1A8)
-    val text3 = Color(0xFF8E8E96)
+    val surface1 = Color(0xFF0F0F11)
+    val surface2 = Color(0xFF17171A)
+    val surface3 = Color(0xFF1D1D21)
+    val line2 = Color(0xFF222226)
+    val text = Color(0xFFF4F4F5)
+    val text2 = Color(0xFFA9A9B1)
+    val text3 = Color(0xFF8A8A92)
 }
 
-/** The Light look's surfaces and words, the PC's Light (looks.rs, daylight), in follow()'s order. */
+/** The Daylight look's surfaces and words, the PC's Daylight (looks.rs), in follow()'s order. */
 object PhoneDay {
-    val all = listOf(Color(0xFFF2F2F7), Color(0xFFFFFFFF), Color(0xFFF0F0F5), Color(0xFFE5E5EA), Color(0xFFD4D4DC), Color(0xFF1C1C1E), Color(0xFF48484E), Color(0xFF66666C))
+    val all = listOf(Color(0xFFF4F4F6), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFE9E9EE), Color(0xFFD4D4DC), Color(0xFF141416), Color(0xFF4E4E57), Color(0xFF5F5F68))
     val bg: Color get() = all[0]
     /** The PC's Light status words (live, on) and soft lines for them */
     private val status = listOf(Color(0xFFB42A30), Color(0xFFF0C2C4), Color(0xFF1F7A4D), Color(0xFFB5DEC8))

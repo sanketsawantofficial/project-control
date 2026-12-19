@@ -956,7 +956,13 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
     let (accent, _) =
         crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light);
     let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
-    theme.set_key_style(settings.key_style.as_str().into());
+    // Mono draws every key as a white outline (final design, looks)
+    let key_style = if look.id == "mono" {
+        "outline"
+    } else {
+        settings.key_style.as_str()
+    };
+    theme.set_key_style(key_style.into());
     theme.set_text_scale(f32::from(settings.text_size) / 100.0);
     theme.set_bg(rgb(look.bg));
     theme.set_surface_1(rgb(look.surface_1));

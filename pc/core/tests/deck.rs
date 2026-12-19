@@ -831,13 +831,16 @@ fn phone_jobs_are_kept_and_anything_unknown_is_dropped() {
 
 #[test]
 fn the_look_and_accent_are_kept_and_unknown_ones_dropped() {
-    let mut data = json!({"version": 1, "pages": [{"name": "M", "keys": []}], "look": "graphite", "accent": "blue"});
+    let mut data = json!({"version": 1, "pages": [{"name": "M", "keys": []}], "look": "studio", "accent": "blue"});
     let settings = read(&data);
     assert_eq!(
         (settings.look.as_str(), settings.accent.as_str()),
-        ("graphite", "blue")
+        ("studio", "blue")
     );
-    assert_eq!(read(&settings.to_json()).look, "graphite");
+    assert_eq!(read(&settings.to_json()).look, "studio");
+    // A look from before the final design opens as the look that replaced it
+    data["look"] = json!("graphite");
+    assert_eq!(read(&data).look, "midnight");
     data["look"] = json!("hot-pink");
     data["accent"] = json!("red");
     let settings = read(&data);

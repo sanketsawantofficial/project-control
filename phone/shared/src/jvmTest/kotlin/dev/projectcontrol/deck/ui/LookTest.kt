@@ -18,7 +18,7 @@ class LookTest {
         assertEquals(MidnightBase.accent, Midnight.accent, "not a colour: Midnight's own")
         Midnight.follow(null)
         assertEquals(MidnightBase.link, Midnight.link)
-        assertEquals(PhoneLook.text2, Midnight.text2, "back to the phone's own look, AMOLED Black")
+        assertEquals(PhoneLook.text2, Midnight.text2, "back to the phone's own look, Midnight")
     }
 
     @Test

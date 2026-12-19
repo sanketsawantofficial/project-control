@@ -30,7 +30,7 @@ object Midnight {
     /** How keys are drawn (the PC's Settings › Look › Keys): "soft", "solid" or "outline". */
     var keyStyle by mutableStateOf("soft")
     /** The PC's Settings › Look › Background glow: a soft accent light behind the deck. */
-    var glow by mutableStateOf(true)
+    var glow by mutableStateOf(false)
     /** Light (plan 4.20): the phone's System, Light or Dark choice in Settings › Screen.
      *  Light keeps the PC's accent and key style but always uses the Light surfaces. */
     var day by mutableStateOf(false)
@@ -102,6 +102,8 @@ object Midnight {
     /** Dims the screen under a sheet */
     val scrim = Color(0x99000000)
     val live = Color(0xFFE5484D)
+    /** Panic's fill (final design): never changes with the look */
+    val panic: Color get() = MidnightBase.panic
     val liveText: Color get() = if (day) PhoneDay.liveText else MidnightBase.liveText
     val liveLine: Color get() = if (day) PhoneDay.liveLine else MidnightBase.liveLine
     val ok = Color(0xFF33C08A)
@@ -156,18 +158,20 @@ object Midnight {
     }
 }
 
-/** Midnight's values (design.css): the accent and link the phone starts with. */
+/** Midnight's values (docs/design/tokens.json, written by scripts/tokens.mjs). */
 object MidnightBase {
-    val bg = Color(0xFF0A0912)
-    val surface1 = Color(0xFF15131F)
-    val surface2 = Color(0xFF1D1A2A)
-    val surface3 = Color(0xFF28243A)
-    val line2 = Color(0xFF332F45)
-    val text = Color(0xFFF0EEF8)
-    val text2 = Color(0xFFACA7C0)
-    val text3 = Color(0xFF918BA8)
+    val bg = Color(0xFF000000)
+    val surface1 = Color(0xFF0F0F11)
+    val surface2 = Color(0xFF17171A)
+    val surface3 = Color(0xFF1D1D21)
+    val line2 = Color(0xFF222226)
+    val text = Color(0xFFF4F4F5)
+    val text2 = Color(0xFFA9A9B1)
+    val text3 = Color(0xFF8A8A92)
     val accent = Color(0xFFF7931E)
     val link = Color(0xFFFFB870)
+    /** Panic and destructive buttons: white words read 5.3 to 1. Live red is for dots only. */
+    val panic = Color(0xFFC8333A)
     val liveText = Color(0xFFFF9B96)
     val liveLine = Color(0xFF64233A)
     val okText = Color(0xFF74E3B2)

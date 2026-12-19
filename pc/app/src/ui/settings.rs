@@ -798,9 +798,14 @@ fn connect_look(window: &AppWindow, engine: &Engine) {
     window.on_set_look(move |name| {
         change_setting(&doing, |s| {
             s.look = crate::looks::look_id(&name).to_string();
-            // A look made as a set brings its own accent
+            // A look made as a set brings its own accent; leaving one puts Orange back
             if let Some(accent) = crate::looks::look(&s.look).accent {
                 s.accent = accent.to_string();
+            } else if crate::looks::LOOKS
+                .iter()
+                .any(|l| l.accent == Some(s.accent.as_str()))
+            {
+                s.accent = "orange".to_string();
             }
             Ok(())
         })

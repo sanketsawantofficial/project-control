@@ -683,10 +683,11 @@ fn main() {
     camera.shoot("about", &engine.snapshot(), 1280, 800);
     camera.window.set_page("home".into());
 
-    // The light look and the special look
+    // The other three looks of the final design
     for (look, accent, name) in [
         ("daylight", "orange", "look-daylight"),
-        ("neon-coast", "coast-pink", "look-neon-coast"),
+        ("studio", "ember", "look-studio"),
+        ("mono", "white", "look-mono"),
     ] {
         engine.change_settings(|s| {
             s.look = look.into();

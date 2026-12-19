@@ -3464,19 +3464,25 @@ fn phone_look(settings: &Settings) -> Value {
     }
     let (accent, _) =
         crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light);
+    let chosen = crate::looks::look(&settings.look);
+    // Mono draws every key as a white outline, on the phone too
+    let key_style = if chosen.id == "mono" {
+        "outline"
+    } else {
+        settings.key_style.as_str()
+    };
     let mut look = json!({
         "accent": format!("#{:06X}", accent.accent),
         "link": format!("#{:06X}", accent.link),
         "contrast": settings.contrast,
-        "keyStyle": settings.key_style,
+        "keyStyle": key_style,
         "glow": settings.glow,
         // Festive touches (plan 4.34): the PC's switch; each phone checks the dates itself
         "festive": settings.festive,
     });
     // A dark look's surfaces and words go to the phone too, Midnight's included (the phone's
-    // own look is AMOLED Black). A light look stays on the PC: the phone is a deck in a dim
+    // own look is Midnight too). A light look stays on the PC: the phone is a deck in a dim
     // room, and its keys are drawn for dark surfaces.
-    let chosen = crate::looks::look(&settings.look);
     if !chosen.day {
         let hex = |c: crate::looks::Rgb| format!("#{c:06X}");
         look["surfaces"] = json!({

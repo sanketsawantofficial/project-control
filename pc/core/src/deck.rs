@@ -931,7 +931,7 @@ pub struct Settings {
     pub log_days: u32,
     /// The PC window's effects: "auto" (Light on a PC that asks for it), "full" or "light".
     pub effects: String,
-    /// The PC window's look and accent (Settings › Look): "amoled" and "orange" unless
+    /// The PC window's look and accent (Settings › Look): "system" and "orange" unless
     /// picked. Only ids the app knows are kept; the app falls back to the default otherwise.
     pub look: String,
     pub accent: String,
@@ -969,7 +969,8 @@ pub struct Settings {
     pub modules_off: Vec<String>,
     /// Settings › Look: phones take the accent and contrast too.
     pub look_on_phones: bool,
-    /// Settings › Look: a soft accent glow behind each page (plan 6.28), on unless turned off.
+    /// Settings › Look: a soft accent glow behind each page (plan 6.28). Off unless turned
+    /// on: the final design draws flat pages with no glow (19 December 2026).
     pub glow: bool,
     /// Settings › Look › Festive touches (plan 4.34): the Christmas look from 1 December
     /// to 6 January (`season`), on the PC and phones; on unless turned off.
@@ -1144,7 +1145,7 @@ impl Default for Settings {
             seen_tips: Vec::new(),
             modules_off: Vec::new(),
             look_on_phones: true,
-            glow: true,
+            glow: false,
             festive: true,
             alert_obs: true,
             alert_clips: true,
@@ -1349,8 +1350,8 @@ impl Settings {
         if !self.look_on_phones {
             data.insert("lookOnPhones".into(), json!(false));
         }
-        if !self.glow {
-            data.insert("glow".into(), json!(false));
+        if self.glow {
+            data.insert("glow".into(), json!(true));
         }
         if !self.festive {
             data.insert("festive".into(), json!(false));
@@ -1710,10 +1711,11 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .and_then(Value::as_u64)
             .filter(|days| LOG_DAYS.contains(&(*days as u32)))
             .unwrap_or(7) as u32,
-        // Any look the app knows is kept (Daylight and Neon Coast were dropped before)
+        // Any look the app knows is kept; an older look opens as the one that replaced it
         look: data
             .get("look")
             .and_then(Value::as_str)
+            .map(crate::looks::current_id)
             .filter(|id| *id == "system" || crate::looks::LOOKS.iter().any(|look| look.id == *id))
             .unwrap_or(crate::looks::DEFAULT_LOOK)
             .to_string(),
@@ -1729,7 +1731,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "normal".to_string(),
         },
         look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
-        glow: data.get("glow") != Some(&json!(false)),
+        glow: data.get("glow") == Some(&json!(true)),
         festive: data.get("festive") != Some(&json!(false)),
         sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
         // Only groups the sidebar has, once each
