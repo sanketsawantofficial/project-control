@@ -1,0 +1,50 @@
+== Install
+== First open
+Words on screen: 10
+Pressed: Get started
+Pressed: No Wi-Fi? Use a USB cable: turn on USB tethering
+Left the app; coming back
+Pressed: Scan the QR code
+Left the app; coming back
+Pressed: OK
+Pressed: Pair without the camera
+Pressed: Look again
+Every button on this screen pressed once
+== The sample deck
+Pressed: Starting soon Starting soon
+Pressed: Gaming Gaming
+Pressed: Be right back Be right back
+Pressed: Mic Mic
+Pressed: Camera Camera
+Pressed: Save a clip Save a clip
+Pressed: Pair with your PC
+Pressed: No Wi-Fi? Use a USB cable: turn on USB tethering
+Left the app; coming back
+Pressed: Scan the QR code
+Left the app; coming back
+Pressed: OK
+Pressed: Pair without the camera
+Pressed: Look again
+Every button on this screen pressed once
+Held: Starting soon Starting soon
+Held: Gaming Gaming
+Held: Be right back Be right back
+Held: Mic Mic
+Held: Camera Camera
+Held: Save a clip Save a clip
+Held: Pair with your PC
+Held: No Wi-Fi? Use a USB cable: turn on USB tethering
+Left the app; coming back
+Held: Scan the QR code
+Left the app; coming back
+Held: OK
+Held: Pair without the camera
+Held: Look again
+Every button on this screen pressed once
+== Turn the phone on its side and back
+== Leave and come back
+== Back button from the first screen
+== Larger text (a person who set big fonts)
+== Dark and light
+== 3000 random taps and swipes
+== Problems found: 0

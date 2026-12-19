@@ -1,0 +1,3 @@
+Barcode Scanner
+Sorry, the Android camera encountered a problem. You may need to restart the device.
+OK

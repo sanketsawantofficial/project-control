@@ -1,0 +1,8 @@
+KreZ Control
+Logo
+Pair with your PC
+On your PC, open KreZ Control, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi.
+No Wi-Fi? Use a USB cable: turn on USB tethering
+Scan the QR code
+Pair without the camera
+Skip for now

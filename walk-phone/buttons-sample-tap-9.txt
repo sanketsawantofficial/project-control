@@ -1,0 +1,4 @@
+495 934 | No Wi-Fi? Use a USB cable: turn on USB tethering
+540 1659 | Scan the QR code
+540 1835 | Pair without the camera
+540 2011 | Skip for now

@@ -1,0 +1,7 @@
+KreZ Control
+Logo
+No PC found
+Check the PC is on, KreZ Control is open, and both are on the same Wi-Fi. Some routers hide devices from each other: then scan the QR code.
+No Wi-Fi? Use a USB cable: turn on USB tethering
+Look again
+Scan the QR code

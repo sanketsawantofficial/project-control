@@ -1,0 +1,3 @@
+495 934 | No Wi-Fi? Use a USB cable: turn on USB tethering
+540 1835 | Look again
+540 2011 | Scan the QR code
