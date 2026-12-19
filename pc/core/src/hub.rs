@@ -2195,8 +2195,9 @@ impl Hub {
         Outcome::done(words)
     }
 
-    /// Draw a winner from the giveaway's entries (plan 7.8): an even pick from the
-    /// computer's random source, never someone drawn before or on the Never pick list.
+    /// Turn the wheel (plan 7.8): an even pick from the computer's random source, never
+    /// someone drawn before or on the Never pick list. With Who wins set to First name
+    /// picked, that name wins; with Last one left, it's out, and the last one left wins.
     pub fn draw_winner(&self) -> Outcome {
         let settings = self.settings();
         if let Some(off) = giveaway_off(&settings) {
@@ -2209,14 +2210,51 @@ impl Hub {
         if giveaway.entries.is_empty() {
             return Outcome::failed("No one has entered yet");
         }
-        match giveaway.draw(&never, unix_now() as i64) {
-            Some(winner) => {
-                let words = format!("Winner: {} ({})", winner.name, site_name(&winner.platform));
-                self.set_giveaway(giveaway, false);
+        if giveaway.drawable(&never).next().is_none() {
+            return Outcome::failed("Everyone who entered has been drawn");
+        }
+        let now = unix_now() as i64;
+        if giveaway.spinning(settings.giveaway_spin, now) {
+            return Outcome::failed("The wheel is still spinning");
+        }
+        let was_open = giveaway.open();
+        match giveaway.spin(&never, &settings.giveaway_mode, now) {
+            Some(turn) => {
+                let words = match &turn {
+                    crate::giveaway::Turn::Won(winner) => {
+                        format!("Winner: {} ({})", winner.name, site_name(&winner.platform))
+                    }
+                    crate::giveaway::Turn::Out(out, 1) => {
+                        format!("{} is out. 1 name left", out.name)
+                    }
+                    crate::giveaway::Turn::Out(out, left) => {
+                        format!("{} is out. {left} names left", out.name)
+                    }
+                    crate::giveaway::Turn::OutAndWon(out, winner) => format!(
+                        "{} is out. Winner: {} ({})",
+                        out.name,
+                        winner.name,
+                        site_name(&winner.platform)
+                    ),
+                };
+                let reach = was_open != giveaway.open();
+                self.set_giveaway(giveaway, reach);
                 Outcome::done(words)
             }
             None => Outcome::failed("Everyone who entered has been drawn"),
         }
+    }
+
+    /// Whether another spin can go now: a giveaway with someone left to land on, and
+    /// the wheel stopped. For Spin to the end, which stops once someone wins.
+    pub fn can_spin(&self) -> bool {
+        let settings = self.settings();
+        let never = never_pick(&settings);
+        let state = self.state();
+        state.giveaway.as_ref().is_some_and(|giveaway| {
+            !giveaway.spinning(settings.giveaway_spin, unix_now() as i64)
+                && giveaway.still_in(&never).next().is_some()
+        })
     }
 
     /// Close the giveaway's entries (plan 7.8). Its winners stay.
@@ -2810,7 +2848,9 @@ fn state_message(state: &State, runner: &Runner) -> Value {
     // The giveaway for phones (plan 7.8): the count and the winner, never the names
     if crate::modules::shows(&state.settings, "giveaway") {
         if let Some(giveaway) = &state.giveaway {
-            message["giveaway"] = giveaway.phone_json(now as i64);
+            let never = never_pick(&state.settings);
+            message["giveaway"] =
+                giveaway.phone_json(&never, &state.settings.giveaway_mode, now as i64);
         }
     }
     show_words(state, &mut message);

@@ -1015,6 +1015,11 @@ pub struct Settings {
     /// The Never pick list; None until it's changed, which means your own channel names
     /// and common chat bots (`giveaway::first_never`).
     pub giveaway_never: Option<Vec<String>>,
+    /// The giveaway wheel: who wins ("first" name it lands on, or "last" one left), how
+    /// long it spins in seconds, and whether the stream page ticks as it turns.
+    pub giveaway_mode: String,
+    pub giveaway_spin: u32,
+    pub giveaway_ticks: bool,
     /// Settings › Privacy › Suggest my favourites turned off: no presses are counted.
     pub suggestions_off: bool,
     /// Settings › Test report (plan 8.14): the apps time taps and Panic and this app's
@@ -1159,6 +1164,9 @@ impl Default for Settings {
             giveaway_minutes: 2,
             giveaway_platforms: Vec::new(),
             giveaway_never: None,
+            giveaway_mode: "first".into(),
+            giveaway_spin: 6,
+            giveaway_ticks: true,
             suggestions_off: false,
             test_report: false,
             routines: Vec::new(),
@@ -1278,6 +1286,15 @@ impl Settings {
         }
         if let Some(never) = &self.giveaway_never {
             data.insert("giveawayNever".into(), json!(never));
+        }
+        if self.giveaway_mode != "first" {
+            data.insert("giveawayMode".into(), json!(self.giveaway_mode));
+        }
+        if self.giveaway_spin != 6 {
+            data.insert("giveawaySpin".into(), json!(self.giveaway_spin));
+        }
+        if !self.giveaway_ticks {
+            data.insert("giveawayTicks".into(), json!(false));
         }
         if let Some((x, y)) = self.chat_overlay_at {
             data.insert("chatOverlayAt".into(), json!([x, y]));
@@ -1857,6 +1874,21 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
                     .take(200)
                     .collect()
             }),
+        giveaway_mode: crate::giveaway::clean_mode(
+            data.get("giveawayMode")
+                .and_then(Value::as_str)
+                .unwrap_or_default(),
+        )
+        .to_string(),
+        giveaway_spin: crate::giveaway::clean_spin(
+            data.get("giveawaySpin")
+                .and_then(Value::as_u64)
+                .map_or(6, |seconds| seconds.min(60) as u32),
+        ),
+        giveaway_ticks: data
+            .get("giveawayTicks")
+            .and_then(Value::as_bool)
+            .unwrap_or(true),
         chat_overlay_at: pair(data.get("chatOverlayAt")),
         chat_overlay_size: pair(data.get("chatOverlaySize")).map(chat_overlay_size),
         chat_overlay_opacity: match data.get("chatOverlayOpacity").and_then(Value::as_u64) {

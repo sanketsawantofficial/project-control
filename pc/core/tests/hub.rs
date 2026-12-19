@@ -3046,3 +3046,38 @@ async fn a_giveaway_from_keys_takes_chat_entries_draws_and_ends() {
     assert_eq!(start["offSays"], "Giveaway is off");
     assert_eq!(deck["switchesOff"], json!(["giveaway"]));
 }
+
+#[tokio::test]
+async fn the_wheel_spins_one_at_a_time_and_last_one_left_knocks_out() {
+    let r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.chat_twitch = "mychannel".into();
+    settings.giveaway_mode = "last".into();
+    r.hub.change_settings(settings);
+    assert!(r.hub.start_giveaway().ok);
+    let chat = |lines: Value| json!({"type": "chat", "lines": lines});
+    r.hub
+        .handle(
+            "phone",
+            &chat(json!([
+                {"name": "Ana", "text": "!join", "platform": "twitch"},
+                {"name": "Ben", "text": "!join", "platform": "twitch"},
+                {"name": "Cy", "text": "!join", "platform": "twitch"},
+            ])),
+        )
+        .await;
+    let first = r.hub.draw_winner();
+    assert!(first.ok);
+    assert!(
+        first.text.ends_with("is out. 2 names left"),
+        "{}",
+        first.text
+    );
+    assert!(
+        !r.hub.giveaway().unwrap().open(),
+        "a knock-out closes entries"
+    );
+    let again = r.hub.draw_winner();
+    assert_eq!(again.text, "The wheel is still spinning");
+    assert!(!r.hub.can_spin());
+}
