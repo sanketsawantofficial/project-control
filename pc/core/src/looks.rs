@@ -62,181 +62,143 @@ pub struct Accent {
 }
 
 pub static LOOKS: &[Look] = &[
-    // AMOLED Black, the default (owner, 10 December 2026): a pure black background that
-    // turns OLED pixels off, neutral grey cards that step up without borders, soft white
-    // words (pure white glares on black), and no glow.
-    Look {
-        id: "amoled",
-        name: "AMOLED Black",
-        bg: 0x000000,
-        surface_1: 0x0F0F10,
-        surface_2: 0x161618,
-        surface_3: 0x1F1F22,
-        sunken: 0x050506,
-        line: 0x1C1C1F,
-        line_2: 0x2A2A2E,
-        line_strong: 0x6E6E76,
-        text: 0xF5F5F7,
-        text_2: 0xA1A1A8,
-        text_3: 0x8E8E96,
-        glow_top: 0x000000,
-        card: (0x161618, 0x121214),
-        card_raised: (0x1C1C1F, 0x18181B),
-        card_outline: false,
-        button: (0x1F1F22, 0x1A1A1D),
-        button_hover: (0x28282C, 0x222226),
-        sidebar: (0x0C0C0E, 0x0C0C0E),
-        nav_on: (0x1F1F22, 0x1C1C1F),
-        day: false,
-        live_text: DARK_STATUS.0,
-        ok_text: DARK_STATUS.1,
-        warn_text: DARK_STATUS.2,
-        accent: None,
-    },
+    // Midnight, the default (final design hand-off, 19 December 2026): black page, neutral
+    // grey surfaces that step up without borders or gradients, soft white words, one
+    // accent. docs/design/tokens.json holds the same values (tests/tokens.test.mjs).
     Look {
         id: "midnight",
         name: "Midnight",
-        bg: 0x0A0912,
-        surface_1: 0x15131F,
-        surface_2: 0x1D1A2A,
-        surface_3: 0x28243A,
-        sunken: 0x0E0C17,
-        line: 0x262233,
-        line_2: 0x332F45,
-        line_strong: 0x6B6681,
-        text: 0xF0EEF8,
-        text_2: 0xACA7C0,
-        text_3: 0x918BA8,
-        glow_top: 0x1A1530,
-        card: (0x181523, 0x13111D),
-        card_raised: (0x1F1B2C, 0x191624),
-        card_outline: true,
-        button: (0x28243A, 0x201C2E),
-        button_hover: (0x2E2A42, 0x252136),
-        sidebar: (0x15131F, 0x13111C),
-        nav_on: (0x292539, 0x252136),
+        bg: 0x000000,
+        surface_1: 0x0F0F11,
+        surface_2: 0x17171A,
+        surface_3: 0x1D1D21,
+        sunken: 0x0B0B0D,
+        line: 0x1C1C20,
+        line_2: 0x222226,
+        line_strong: 0x6E6E76,
+        text: 0xF4F4F5,
+        text_2: 0xA9A9B1,
+        text_3: 0x8A8A92,
+        glow_top: 0x000000,
+        card: (0x0F0F11, 0x0F0F11),
+        card_raised: (0x17171A, 0x17171A),
+        card_outline: false,
+        button: (0x17171A, 0x17171A),
+        button_hover: (0x1D1D21, 0x1D1D21),
+        sidebar: (0x0B0B0D, 0x0B0B0D),
+        nav_on: (0x1D1D21, 0x1D1D21),
         day: false,
         live_text: DARK_STATUS.0,
         ok_text: DARK_STATUS.1,
         warn_text: DARK_STATUS.2,
         accent: None,
     },
-    Look {
-        id: "graphite",
-        name: "Dark",
-        bg: 0x0E0F11,
-        surface_1: 0x17181B,
-        surface_2: 0x1F2024,
-        surface_3: 0x2A2C31,
-        sunken: 0x0B0C0E,
-        line: 0x26282D,
-        line_2: 0x33363C,
-        line_strong: 0x6A6E76,
-        text: 0xF2F3F5,
-        text_2: 0xB0B3BA,
-        text_3: 0x9396A0,
-        glow_top: 0x16181C,
-        card: (0x191A1D, 0x141518),
-        card_raised: (0x212226, 0x1B1C20),
-        card_outline: true,
-        button: (0x2A2C31, 0x222428),
-        button_hover: (0x313339, 0x292B30),
-        sidebar: (0x17181B, 0x141518),
-        nav_on: (0x2B2D33, 0x25272C),
-        day: false,
-        live_text: DARK_STATUS.0,
-        ok_text: DARK_STATUS.1,
-        warn_text: DARK_STATUS.2,
-        accent: None,
-    },
-    Look {
-        id: "deep-sea",
-        name: "Deep sea",
-        bg: 0x08101A,
-        surface_1: 0x101A26,
-        surface_2: 0x172230,
-        surface_3: 0x212E3F,
-        sunken: 0x0A121C,
-        line: 0x1F2B3A,
-        line_2: 0x2B394B,
-        line_strong: 0x617185,
-        text: 0xEEF3F8,
-        text_2: 0xA9B5C4,
-        text_3: 0x8C9AAC,
-        glow_top: 0x122033,
-        card: (0x121C29, 0x0E1721),
-        card_raised: (0x192534, 0x152030),
-        card_outline: true,
-        button: (0x212E3F, 0x1A2534),
-        button_hover: (0x283648, 0x202C3C),
-        sidebar: (0x101A26, 0x0E1721),
-        nav_on: (0x223043, 0x1D293A),
-        day: false,
-        live_text: DARK_STATUS.0,
-        ok_text: DARK_STATUS.1,
-        warn_text: DARK_STATUS.2,
-        accent: None,
-    },
-    // A light look for daytime and bright rooms: the same layout, dark words on white
+    // Daylight, for bright rooms: the same layout, dark words on white keys
     Look {
         id: "daylight",
-        name: "Light",
-        bg: 0xF2F2F7,
+        name: "Daylight",
+        bg: 0xF4F4F6,
         surface_1: 0xFFFFFF,
-        surface_2: 0xF0F0F5,
-        surface_3: 0xE5E5EA,
-        sunken: 0xEBEBF0,
-        line: 0xE0E0E6,
+        surface_2: 0xFFFFFF,
+        surface_3: 0xE9E9EE,
+        sunken: 0xECECF0,
+        line: 0xE2E2E7,
         line_2: 0xD4D4DC,
         line_strong: 0x85858D,
-        text: 0x1C1C1E,
-        text_2: 0x48484E,
-        text_3: 0x66666C,
-        glow_top: 0xE6E1FA,
-        card: (0xFFFFFF, 0xFCFCFE),
-        card_raised: (0xFFFFFF, 0xF8F8FB),
+        text: 0x141416,
+        text_2: 0x4E4E57,
+        text_3: 0x5F5F68,
+        glow_top: 0xF4F4F6,
+        card: (0xFFFFFF, 0xFFFFFF),
+        card_raised: (0xFFFFFF, 0xFFFFFF),
         card_outline: true,
-        button: (0xFFFFFF, 0xECECF1),
-        button_hover: (0xF6F6F9, 0xE6E6EC),
-        sidebar: (0xEBEBF0, 0xE6E6EC),
-        nav_on: (0xFFFFFF, 0xF7F7FA),
+        button: (0xFFFFFF, 0xFFFFFF),
+        button_hover: (0xF0F0F4, 0xF0F0F4),
+        sidebar: (0xEDEDF1, 0xEDEDF1),
+        nav_on: (0xE4E4EA, 0xE4E4EA),
         day: true,
         live_text: 0xB42A30,
         ok_text: 0x1F7A4D,
         warn_text: 0x8A5A00,
         accent: None,
     },
-    // Neon Coast, the special look: a beach-city night, a pink glow over deep teal,
-    // with its own pink accent
+    // Studio: warm grey like studio gear, light keys, a deeper orange of its own
     Look {
-        id: "neon-coast",
-        name: "Neon Coast",
-        bg: 0x071A22,
-        surface_1: 0x0D2833,
-        surface_2: 0x123440,
-        surface_3: 0x18414F,
-        sunken: 0x06161D,
-        line: 0x1B3B47,
-        line_2: 0x24505E,
-        line_strong: 0x4F8796,
-        text: 0xF0F7F9,
-        text_2: 0xA9DDE6,
-        text_3: 0x86BCC6,
-        glow_top: 0x3A1032,
-        card: (0x0F2C38, 0x0B232D),
-        card_raised: (0x14343F, 0x102C37),
+        id: "studio",
+        name: "Studio",
+        bg: 0xBDBCB6,
+        surface_1: 0xCFCEC8,
+        surface_2: 0xEDECE7,
+        surface_3: 0xDEDDD7,
+        sunken: 0xB3B2AC,
+        line: 0xA9A8A2,
+        line_2: 0x9C9B95,
+        line_strong: 0x63625C,
+        text: 0x2B2A27,
+        text_2: 0x45443F,
+        text_3: 0x45443F,
+        glow_top: 0xBDBCB6,
+        card: (0xCFCEC8, 0xCFCEC8),
+        card_raised: (0xEDECE7, 0xEDECE7),
+        card_outline: false,
+        button: (0xEDECE7, 0xEDECE7),
+        button_hover: (0xF7F6F1, 0xF7F6F1),
+        sidebar: (0xC6C5BF, 0xC6C5BF),
+        nav_on: (0xDEDDD7, 0xDEDDD7),
+        day: true,
+        live_text: 0x84181E,
+        ok_text: 0x0F4D2E,
+        warn_text: 0x5E3D00,
+        accent: Some("ember"),
+    },
+    // Mono: black and white only, keys drawn as white outlines, a white accent
+    Look {
+        id: "mono",
+        name: "Mono",
+        bg: 0x000000,
+        surface_1: 0x000000,
+        surface_2: 0x000000,
+        surface_3: 0x1C1C1C,
+        sunken: 0x000000,
+        line: 0x3A3A3E,
+        line_2: 0xFFFFFF,
+        line_strong: 0xFFFFFF,
+        text: 0xFFFFFF,
+        text_2: 0xE4E4E7,
+        text_3: 0xBDBDC2,
+        glow_top: 0x000000,
+        card: (0x000000, 0x000000),
+        card_raised: (0x000000, 0x000000),
         card_outline: true,
-        button: (0x18414F, 0x133743),
-        button_hover: (0x1D4B5B, 0x17404E),
-        sidebar: (0x0A2029, 0x081B23),
-        nav_on: (0x1A4655, 0x153B48),
+        button: (0x000000, 0x000000),
+        button_hover: (0x1C1C1C, 0x1C1C1C),
+        sidebar: (0x000000, 0x000000),
+        nav_on: (0x1C1C1C, 0x1C1C1C),
         day: false,
         live_text: DARK_STATUS.0,
         ok_text: DARK_STATUS.1,
         warn_text: DARK_STATUS.2,
-        accent: Some("coast-pink"),
+        accent: Some("white"),
     },
 ];
+
+/// Looks from before the final design, and the look each now opens as: their black and
+/// grey surfaces became Midnight, the light one Daylight.
+pub const OLD_LOOKS: [(&str, &str); 5] = [
+    ("amoled", "midnight"),
+    ("graphite", "midnight"),
+    ("deep-sea", "midnight"),
+    ("neon-coast", "midnight"),
+    ("light", "daylight"),
+];
+
+/// A look id as the app knows it now: an older look's id becomes the look that replaced it.
+pub fn current_id(id: &str) -> &str {
+    OLD_LOOKS
+        .iter()
+        .find(|(old, _)| *old == id)
+        .map_or(id, |(_, now)| now)
+}
 
 pub static ACCENTS: &[Accent] = &[
     Accent {
@@ -250,6 +212,30 @@ pub static ACCENTS: &[Accent] = &[
         line: 0x7A4A12,
         link: 0xFFB870,
         primary_hover: (0xF7931E, 0xE8820F),
+    },
+    // Studio's own accent: a deeper orange that reads on its warm grey
+    Accent {
+        id: "ember",
+        name: "Ember",
+        accent: 0xE8571E,
+        hi: 0xF06A33,
+        lo: 0xDF5419,
+        soft: 0xE8571E2E,
+        line: 0x7A2E10,
+        link: 0xFFB08A,
+        primary_hover: (0xF06A33, 0xF06A33),
+    },
+    // Mono's accent: white, with black words on it
+    Accent {
+        id: "white",
+        name: "White",
+        accent: 0xFFFFFF,
+        hi: 0xFFFFFF,
+        lo: 0xE4E4E7,
+        soft: 0xFFFFFF24,
+        line: 0x6E6E76,
+        link: 0xFFFFFF,
+        primary_hover: (0xE4E4E7, 0xE4E4E7),
     },
     Accent {
         id: "violet",
@@ -371,18 +357,19 @@ pub fn link_for(look: &Look, accent: &Accent) -> Rgb {
 pub const DEFAULT_LOOK: &str = "system";
 
 /// The looks Settings shows as tiles (plan 6.27), after System; older looks still work.
-pub const SHOWN_LOOKS: [&str; 3] = ["amoled", "daylight", "graphite"];
+pub const SHOWN_LOOKS: [&str; 4] = ["midnight", "daylight", "studio", "mono"];
 
-/// The look for this id, with System following Windows: Daylight when Windows is light,
-/// AMOLED Black when it is dark.
+/// The look for this id, with System ("Use Daylight when Windows is light") following
+/// Windows: Daylight when Windows is light, Midnight when it is dark.
 pub fn resolve(id: &str, system_light: bool) -> &'static Look {
     if id == "system" {
-        return look(if system_light { "daylight" } else { "amoled" });
+        return look(if system_light { "daylight" } else { "midnight" });
     }
     look(id)
 }
 
 pub fn look(id: &str) -> &'static Look {
+    let id = current_id(id);
     LOOKS.iter().find(|look| look.id == id).unwrap_or(&LOOKS[0])
 }
 
@@ -435,7 +422,7 @@ pub fn on_accent(accent: Rgb) -> Rgb {
     if contrast(0xFFFFFF, accent) >= 4.5 {
         0xFFFFFF
     } else {
-        0x17110A
+        0x140C02
     }
 }
 
@@ -643,7 +630,11 @@ pub fn accent_for(id: &str, hue: u16, light: u8) -> (Accent, bool) {
 /// words instead. (top, bottom, hover top, hover bottom, words)
 pub fn bright_primary(id: &str) -> Option<(Rgb, Rgb, Rgb, Rgb, Rgb)> {
     match id {
-        "orange" => Some((0xFFA338, 0xF7931E, 0xF7931E, 0xE8820F, 0x17110A)),
+        // Flat, as the final design draws every button: one colour, a step lighter under
+        // the pointer, dark words
+        "orange" => Some((0xF7931E, 0xF7931E, 0xFFA338, 0xFFA338, 0x140C02)),
+        "ember" => Some((0xE8571E, 0xE8571E, 0xF06A33, 0xF06A33, 0x140C02)),
+        "white" => Some((0xFFFFFF, 0xFFFFFF, 0xE4E4E7, 0xE4E4E7, 0x000000)),
         _ => None,
     }
 }

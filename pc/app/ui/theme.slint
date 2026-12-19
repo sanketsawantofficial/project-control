@@ -1,4 +1,4 @@
-// The Midnight look (docs/design/build-guide.md, 3): the one source of colour, type and
+// The Midnight look (final design hand-off, 19 December 2026; docs/design/tokens.json): the one source of colour, type and
 // icons for the PC window. Solid red means live, on air, muted and Panic, and nothing
 // else; amber means a problem to fix; delete keeps red words on a plain button (flow
 // review 33); green means on. The values
@@ -44,7 +44,7 @@ export global Theme {
     out property <length> space-8: 48px;
     // Spacing by role (plan 4.17, docs/design/system.md "Spacing by role"): the same kind
     // of box gets the same room everywhere
-    out property <length> pad-card: space-5;
+    out property <length> pad-card: space-6;
     out property <length> pad-panel: space-6;
     out property <length> pad-field: space-3;
     out property <length> pad-chip: space-2;
@@ -72,19 +72,40 @@ export global Theme {
     out property <length> radius-s: 10px;
     out property <length> radius-m: 16px;
     out property <length> radius-l: 20px;
-    in-out property <color> bg: #0A0912;
-    in-out property <color> surface-1: #15131F;
-    in-out property <color> surface-2: #1D1A2A;
+    // tokens: written by scripts/tokens.mjs from docs/design/tokens.json
+    out property <length> radius-button: 12px;
+    out property <length> radius-key: 18px;
+    out property <length> radius-card: 20px;
+    out property <length> radius-sheet: 28px;
+    out property <length> type-key: 15px * text-scale;
+    out property <length> type-home: 34px * text-scale;
+    out property <length> type-timer: 64px * text-scale;
+    out property <duration> press: still || light ? 0ms : 80ms;
+    out property <duration> slide: still || light ? 0ms : 150ms;
+    out property <length> button-height: 40px;
+    out property <length> panic-height: 56px;
+    out property <length> sidebar-width: 232px;
+    out property <length> sidebar-folded: 72px;
+    out property <length> key-gap: 10px;
+    out property <length> drag-start: 6px;
+    out property <duration> long-press: 400ms;
+    out property <duration> undo-time: 10000ms;
+    // tokens: end
+    in-out property <color> bg: #000000;
+    in-out property <color> surface-1: #0F0F11;
+    in-out property <color> surface-2: #17171A;
     // A row or tab under the pointer: one shade up from where it sits, in either theme
     out property <color> hover: surface-2;
-    in-out property <color> surface-3: #28243A;
-    in-out property <color> sunken: #0E0C17;
-    in-out property <color> line: #262233;
-    in-out property <color> line-2: #332F45;
-    in-out property <color> line-strong: #6B6681;
-    in-out property <color> text: #F0EEF8;
-    in-out property <color> text-2: #ACA7C0;
-    in-out property <color> text-3: #918BA8;
+    in-out property <color> surface-3: #1D1D21;
+    in-out property <color> sunken: #0B0B0D;
+    in-out property <color> line: #1C1C20;
+    in-out property <color> line-2: #222226;
+    // The 1 px edge round the sidebar and side panels
+    in-out property <color> sidebar-edge: #222226;
+    in-out property <color> line-strong: #6E6E76;
+    in-out property <color> text: #F4F4F5;
+    in-out property <color> text-2: #A9A9B1;
+    in-out property <color> text-3: #8A8A92;
     in-out property <color> accent: #F7931E;
     in-out property <color> accent-hi: #FFA338;
     in-out property <color> accent-lo: #E8820F;
@@ -94,8 +115,11 @@ export global Theme {
     in-out property <color> focus: #FFB870;
     // Marks and words on a solid accent (a ticked box, a switch's knob): dark on a bright
     // accent like Orange, white on a deep one (plan 6.72)
-    in-out property <color> on-accent: #17110A;
+    in-out property <color> on-accent: #140C02;
     out property <color> live: #E5484D;
+    // Panic and destructive buttons: the one red that carries words (white reads 5.3 to 1).
+    // Live red is for dots and tally lines only. Never changes with the look.
+    out property <color> panic: #C8333A;
     in-out property <color> live-text: #FF9B96;
     out property <color> live-soft: #E5484D29;
     out property <color> live-line: #64233A;
@@ -107,41 +131,42 @@ export global Theme {
     in-out property <color> warn-text: #FFD27A;
     out property <color> warn-soft: #F5B83D24;
     out property <color> warn-line: #6B521C;
-    out property <color> safety: #D2C6FF;
-    out property <color> safety-soft: #B49CFF24;
-    in-out property <color> glow-top: #1A1530;
+    // Safety words (Mic Guard, Panic steps): calm white, no tint (final design: no violet)
+    out property <color> safety: #E4E4E7;
+    out property <color> safety-soft: #FFFFFF14;
+    in-out property <color> glow-top: #000000;
     // A soft glow of the accent behind each page's top, for depth (plan 6.28)
-    in-out property <bool> glow: true;
+    in-out property <bool> glow: false;
     // Cards and tiles: a soft fall from top to bottom, never moving
     // A thin line round cards; off for AMOLED Black (cards stand apart by tone)
-    in-out property <bool> card-outline: true;
+    in-out property <bool> card-outline: false;
     // How keys are drawn (Settings › Look › Keys): "soft", "solid" or "outline"
     in-out property <string> key-style: "soft";
-    in-out property <color> card-top: #181523;
-    in-out property <color> card-bottom: #13111D;
+    in-out property <color> card-top: #0F0F11;
+    in-out property <color> card-bottom: #0F0F11;
     out property <brush> card: @linear-gradient(180deg, card-top 0%, card-bottom 100%);
-    in-out property <color> card-raised-top: #1F1B2C;
-    in-out property <color> card-raised-bottom: #191624;
+    in-out property <color> card-raised-top: #17171A;
+    in-out property <color> card-raised-bottom: #17171A;
     out property <brush> card-raised: @linear-gradient(180deg, card-raised-top 0%, card-raised-bottom 100%);
-    in-out property <color> button-top: #28243A;
-    in-out property <color> button-bottom: #201C2E;
+    in-out property <color> button-top: #17171A;
+    in-out property <color> button-bottom: #17171A;
     out property <brush> button: @linear-gradient(180deg, button-top 0%, button-bottom 100%);
-    in-out property <color> button-hover-top: #2E2A42;
-    in-out property <color> button-hover-bottom: #252136;
+    in-out property <color> button-hover-top: #1D1D21;
+    in-out property <color> button-hover-bottom: #1D1D21;
     out property <brush> button-hover: @linear-gradient(180deg, button-hover-top 0%, button-hover-bottom 100%);
     // Orange's main buttons are bright with dark words (owner, 11 Dec)
-    in-out property <color> primary-top: #FFA338;
+    in-out property <color> primary-top: #F7931E;
     in-out property <color> primary-bottom: #F7931E;
-    in-out property <color> on-primary: #17110A;
+    in-out property <color> on-primary: #140C02;
     out property <brush> primary: @linear-gradient(180deg, primary-top 0%, primary-bottom 100%);
-    in-out property <color> primary-hover-top: #F7931E;
-    in-out property <color> primary-hover-bottom: #E8820F;
+    in-out property <color> primary-hover-top: #FFA338;
+    in-out property <color> primary-hover-bottom: #FFA338;
     out property <brush> primary-hover: @linear-gradient(180deg, primary-hover-top 0%, primary-hover-bottom 100%);
     // Delete and Remove: a plain button that warms to red under the pointer
     out property <brush> danger-hover: live-soft;
     out property <brush> warn-button: day ? @linear-gradient(180deg, #FFF6E0 0%, #FBEBC4 100%) : @linear-gradient(180deg, #33280F 0%, #2A200C 100%);
     // Behind a dialog, the dialog itself, and the shadows under raised things
-    out property <color> scrim: day ? #1C1C1E59 : #05040ACC;
+    out property <color> scrim: day ? #1C1C1E59 : #000000B8;
     // Pop-ups take the look's own surface, so they match the window (owner, 11 Dec)
     out property <color> dialog: surface-1;
     out property <color> shadow: day ? #0000002E : #000000A0;
@@ -152,16 +177,16 @@ export global Theme {
     out property <brush> any-hue: @linear-gradient(135deg, #2F8CFF 0%, #8A5CFF 50%, #E0559C 100%);
     // A link under the pointer
     out property <color> link-hover: text;
-    in-out property <color> sidebar-top: #15131F;
-    in-out property <color> sidebar-bottom: #13111C;
+    in-out property <color> sidebar-top: #0B0B0D;
+    in-out property <color> sidebar-bottom: #0B0B0D;
     out property <brush> sidebar: @linear-gradient(180deg, sidebar-top 0%, sidebar-bottom 100%);
-    in-out property <color> nav-on-top: #292539;
-    in-out property <color> nav-on-bottom: #252136;
+    in-out property <color> nav-on-top: #1D1D21;
+    in-out property <color> nav-on-bottom: #1D1D21;
     out property <brush> nav-on: @linear-gradient(180deg, nav-on-top 0%, nav-on-bottom 100%);
     // A key: the same soft fall as a button, a shade up under the pointer
     out property <brush> key: button;
     out property <brush> key-hover: button-hover;
-    out property <brush> avatar: @linear-gradient(160deg, #5A63C7 0%, #424AA6 100%);
+    out property <brush> avatar: surface-3;
 
     out property <string> sans: "IBM Plex Sans";
     out property <string> mono: "IBM Plex Mono";

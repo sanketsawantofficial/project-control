@@ -12,35 +12,35 @@
 /* ---------- Tokens. On body too, so the old names follow a theme set on body. ---------- */
 :root, body {
   /* Semantic colours: Midnight, the start (docs/design/build-guide.md, section 3).
-     Ink with a violet undertone; violet acts; red is live, on air and muted; green is on. */
-  --bg: #0A0912;
-  --bg-2: #0F0D18;
-  --sunken: #0E0C17;
-  --glow-a: rgba(116, 88, 255, .16);
-  --glow-b: rgba(255, 111, 168, .05);
-  --glow-top: #1A1530;
-  --surface-1: #15131F;
-  --surface-2: #1D1A2A;
-  --surface-3: #28243A;
+     Black, neutral greys, one orange accent; red is live and Panic; green is on. */
+  --bg: #000000;
+  --bg-2: #0B0B0D;
+  --sunken: #0B0B0D;
+  --glow-a: transparent;
+  --glow-b: transparent;
+  --glow-top: #000000;
+  --surface-1: #0F0F11;
+  --surface-2: #17171A;
+  --surface-3: #1D1D21;
   --surface-top: rgba(255, 255, 255, .06); /* the light along a raised edge */
-  --key-top: #252136;
-  --key-bottom: #1B1828;
-  --line: #262233;
-  --line-2: #332F45; /* key edges */
-  --line-strong: #6B6681; /* 3 to 1 or more on every card: edges that must stay visible */
-  --text: #F0EEF8;
-  --text-2: #ACA7C0;
-  --text-3: #918BA8;
+  --key-top: #17171A;
+  --key-bottom: #17171A;
+  --line: #1C1C20;
+  --line-2: #222226; /* key edges */
+  --line-strong: #6E6E76; /* 3 to 1 or more on every card: edges that must stay visible */
+  --text: #F4F4F5;
+  --text-2: #A9A9B1;
+  --text-3: #8A8A92;
   --accent: #F7931E;
   /* Words and marks on a solid colour (the accent, live red, Panic), in every look */
   --on-solid: #FFFFFF;
   /* Words on the main buttons: dark on Orange's bright buttons (owner, 11 Dec) */
-  --on-primary: #17110A;
+  --on-primary: #140C02;
   --accent-hi: #FFA338;
   --accent-lo: #E8820F;
-  --accent-text: #17110A;
+  --accent-text: #140C02;
   /* Marks and words on a solid accent: near-black on the fresh orange (plan 6.72) */
-  --on-accent: #17110A;
+  --on-accent: #140C02;
   --accent-soft: rgba(247, 147, 30, .18);
   --accent-line: #7A4A12;
   --accent-glow: rgba(247, 147, 30, .35);
@@ -54,9 +54,9 @@
   --ok-line: #1D5840;
   --danger: #E5484D;
   --danger-text: #FF9B96;
-  --danger-fill: #C42A33;
+  --danger-fill: #C8333A;
   --danger-soft: rgba(229, 72, 77, .16);
-  --panic: linear-gradient(180deg, #C42A33, #A51F27);
+  --panic: #C8333A;
   --warn: #F5B83D;
   --warn-text: #FFD27A;
   --warn-soft: rgba(245, 184, 61, .14);
@@ -64,17 +64,17 @@
   --live-glow: rgba(229, 72, 77, .45); /* the glow under a live strip and an on-air key */
   /* Over a scene picture, in every theme: a dark chip with light words, and a fade at the
      foot so a key's name stays clear on any picture */
-  --on-pic: #F0EEF8;
-  --pic-chip: rgba(10, 9, 18, .78);
-  --pic-fade: linear-gradient(180deg, rgba(10, 9, 18, .05) 0%, rgba(10, 9, 18, .35) 45%, rgba(10, 9, 18, .9) 100%);
-  --safety: #D2C6FF;
-  --safety-soft: rgba(180, 156, 255, .14);
+  --on-pic: #F4F4F5;
+  --pic-chip: rgba(0, 0, 0, .78);
+  --pic-fade: linear-gradient(180deg, rgba(0, 0, 0, .05) 0%, rgba(0, 0, 0, .35) 45%, rgba(0, 0, 0, .9) 100%);
+  --safety: #E4E4E7;
+  --safety-soft: rgba(255, 255, 255, .08);
   --link: #FFB870;
   --focus: #FFB870;
-  --selected: #342F46; /* the chosen part of a segmented control */
-  --scrim: rgba(5, 4, 12, .62);
-  --inverse-bg: #F0EEF8; /* toasts */
-  --inverse-text: #0A0912;
+  --selected: #1D1D21; /* the chosen part of a segmented control */
+  --scrim: rgba(0, 0, 0, .72);
+  --inverse-bg: #F4F4F5; /* toasts */
+  --inverse-text: #000000;
   /* Brand moments only, never a state. --brand never carries words; --brand-strong does. */
   --brand: linear-gradient(135deg, #7458FF 0%, #B44FF0 52%, #FF6FA8 100%);
   --brand-strong: linear-gradient(135deg, #6B4EF6 0%, #9B3FE6 55%, #C93A78 100%);
@@ -93,6 +93,20 @@
   --radius-m: 16px;
   --radius-l: 20px;
   --radius-pill: 999px;
+  /* tokens: written by scripts/tokens.mjs from docs/design/tokens.json */
+  --radius-button: 12px;
+  --radius-key: 18px;
+  --radius-card: 20px;
+  --radius-sheet: 28px;
+  --type-key: 15px;
+  --type-home: 34px;
+  --type-timer: 64px;
+  --press: 80ms;
+  --slide: 150ms;
+  --button-height: 40px;
+  --sidebar-edge: #222226;
+  --needs-you: #F5B83D;
+  /* tokens: end */
   /* Type (plan 4.11, docs/design/tokens.json): the same scale as the apps */
   --type-caption: 12px;
   --type-label: 13px;

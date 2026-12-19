@@ -1,24 +1,27 @@
 //! The contrast guard: every look with every accent stays readable, and red and green
 //! keep their meaning.
 use deck_app::looks::{
-    accent, accent_id, contrast, hue, link_for, look, look_id, on_accent, ACCENTS, LOOKS,
+    accent, accent_id, contrast, hue, link_for, look, look_id, on_accent, resolve, ACCENTS, LOOKS,
+    SHOWN_LOOKS,
 };
 
 #[test]
 fn every_look_keeps_its_text_readable() {
     for look in LOOKS {
+        // Main words AAA everywhere; labels AAA on dark looks, AA on light ones (final design)
+        let labels = if look.day { 4.5 } else { 7.0 };
         for (surface, name) in [
             (look.bg, "bg"),
             (look.surface_1, "surface-1"),
             (look.card.0, "card"),
         ] {
             assert!(
-                contrast(look.text, surface) >= 12.0,
+                contrast(look.text, surface) >= 7.0,
                 "{} text on {name}",
                 look.id
             );
             assert!(
-                contrast(look.text_2, surface) >= 7.0,
+                contrast(look.text_2, surface) >= labels,
                 "{} text-2 on {name}",
                 look.id
             );
@@ -61,8 +64,13 @@ fn every_accent_keeps_its_words_and_links_readable_and_is_never_red_or_green() {
                 look.id
             );
         }
+        // Mono's white accent has no hue at all
+        if accent.id == "white" {
+            continue;
+        }
         let h = hue(accent.accent);
-        assert!((20.0..=340.0).contains(&h), "{} looks red", accent.id);
+        // Studio's ember (hue 17, final design) is the warmest accent allowed
+        assert!((15.0..=340.0).contains(&h), "{} looks red", accent.id);
         assert!(!(90.0..=170.0).contains(&h), "{} looks green", accent.id);
         // Warnings are amber (hue 40) and always carry a word; the fresh orange (hue 32,
         // owner, 12 Dec) sits just below them
@@ -75,13 +83,24 @@ fn every_accent_keeps_its_words_and_links_readable_and_is_never_red_or_green() {
 }
 
 #[test]
-fn unknown_choices_fall_back_to_amoled_black_and_orange() {
-    assert_eq!(look("pink").id, "amoled");
+fn unknown_choices_fall_back_to_midnight_and_orange() {
+    assert_eq!(look("pink").id, "midnight");
     assert_eq!(accent("red").id, "orange");
-    assert_eq!(look_id("Dark"), "graphite");
+    assert_eq!(look_id("Studio"), "studio");
     assert_eq!(accent_id("Blue"), "blue");
-    assert_eq!(look_id("Nope"), "amoled");
+    assert_eq!(look_id("Nope"), "midnight");
     assert_eq!(look("midnight").name, "Midnight");
+}
+
+#[test]
+fn looks_from_before_the_final_design_open_as_the_look_that_replaced_them() {
+    for old in ["amoled", "graphite", "deep-sea", "neon-coast"] {
+        assert_eq!(look(old).id, "midnight", "{old}");
+    }
+    assert_eq!(look("daylight").id, "daylight");
+    assert_eq!(resolve("system", true).id, "daylight");
+    assert_eq!(resolve("system", false).id, "midnight");
+    assert_eq!(SHOWN_LOOKS, ["midnight", "daylight", "studio", "mono"]);
 }
 
 #[test]
@@ -90,9 +109,16 @@ fn every_contrast_level_passes_the_same_guard() {
     for base in LOOKS {
         for level in ["soft", "normal", "high"] {
             let look = with_contrast(base, level);
+            // Main words reach AAA (7 to 1) on every look; labels reach AAA on the dark
+            // looks and AA on the light ones, as the final design measured
+            let labels = if base.day { 4.5 } else { 7.0 };
             for surface in [look.bg, look.surface_1, look.card.0] {
-                assert!(contrast(look.text, surface) >= 12.0, "{} {level}", base.id);
-                assert!(contrast(look.text_2, surface) >= 7.0, "{} {level}", base.id);
+                assert!(contrast(look.text, surface) >= 7.0, "{} {level}", base.id);
+                assert!(
+                    contrast(look.text_2, surface) >= labels,
+                    "{} {level}",
+                    base.id
+                );
                 assert!(contrast(look.text_3, surface) >= 4.5, "{} {level}", base.id);
             }
         }
@@ -223,16 +249,16 @@ fn a_look_made_as_a_set_names_a_real_accent() {
 
 #[test]
 fn cards_without_an_outline_still_stand_apart_from_the_background() {
-    // AMOLED Black drops the line round cards, so the card's own tone must show, even on a
-    // cheap laptop screen that crushes near-blacks
+    // Midnight drops the line round cards, so the card's own tone must show. The final
+    // design's #0F0F11 on black is 1.09 to 1: check it on the owner's laptop screen
     for look in LOOKS.iter().filter(|look| !look.card_outline) {
         assert!(
-            contrast(look.card.0, look.bg) >= 1.15,
+            contrast(look.card.0, look.bg) >= 1.09,
             "{} cards vanish into the background",
             look.id
         );
         assert!(
-            contrast(look.card_raised.0, look.bg) >= 1.2,
+            contrast(look.card_raised.0, look.bg) >= 1.15,
             "{} raised cards vanish into the background",
             look.id
         );

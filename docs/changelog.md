@@ -9,6 +9,15 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### Improved
+
+- A calmer look on the PC, the phone and the website: black pages, grey cards and keys, one orange for the main action, and no glow.
+- Four looks: Midnight (the start), Daylight for bright rooms, Studio in warm grey, and Mono in black and white with outlined keys.
+- A look you picked before opens as Midnight.
+- Panic's red is a little deeper, so its white words read clearly.
+
 ## 1.0.0-beta.7 · 19 December 2026
 
 ### New

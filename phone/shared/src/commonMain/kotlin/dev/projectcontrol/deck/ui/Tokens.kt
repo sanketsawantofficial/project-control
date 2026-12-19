@@ -52,6 +52,27 @@ object Motion {
     const val CALM = 200
 }
 
+// tokens: written by scripts/tokens.mjs from docs/design/tokens.json
+/** The final design's sizes (hand-off, 19 December 2026). */
+object Final {
+    val radiusButton = 12.dp
+    val radiusKey = 22.dp
+    val radiusCard = 20.dp
+    val radiusSheet = 28.dp
+    val typeKey = 15.sp
+    val typeHome = 34.sp
+    val typeTimer = 64.sp
+    val buttonMain = 56.dp
+    val panic = 64.dp
+    val target = 48.dp
+    val keyGap = 10.dp
+    const val PRESS = 80
+    const val SLIDE = 150
+    const val UNDO_MS = 10000L
+    const val LONG_PRESS_MS = 400L
+}
+// tokens: end
+
 /** The smallest tap target. */
 val TapTarget = 44.dp
 

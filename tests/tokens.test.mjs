@@ -28,8 +28,13 @@ test("the PC, the phone and the website share the spacing steps", () => {
   }
 });
 
+// The base steps are typed by hand in each file; the final design's extra sizes are written
+// by scripts/tokens.mjs and checked below
+const BASE_RADIUS = ["xs", "s", "m", "l"];
+const BASE_TYPE = ["caption", "label", "body", "body-l", "subtitle", "title-s", "title", "title-l", "display"];
+
 test("the three share the corner sizes", () => {
-  for (const [name, size] of Object.entries(TOKENS.radius)) {
+  for (const [name, size] of Object.entries(TOKENS.radius).filter(([n]) => BASE_RADIUS.includes(n))) {
     assert.equal(value(THEME, new RegExp(`property <length> radius-${name}: (\\d+)px;`), `PC radius-${name}`), size);
     assert.equal(value(PHONE, new RegExp(`object Radius \\{[^}]*val ${name} = (\\d+)\\.dp`), `phone Radius.${name}`), size);
     assert.equal(value(SITE, new RegExp(`--radius-${name}: (\\d+)px;`), `site --radius-${name}`), size);
@@ -37,7 +42,7 @@ test("the three share the corner sizes", () => {
 });
 
 test("the three share the type scale", () => {
-  for (const [name, size] of Object.entries(TOKENS.type)) {
+  for (const [name, size] of Object.entries(TOKENS.type).filter(([n]) => BASE_TYPE.includes(n))) {
     assert.equal(value(THEME, new RegExp(`property <length> type-${name}: (\\d+)px \\* text-scale;`), `PC type-${name}`), size);
     assert.equal(value(PHONE, new RegExp(`object Type \\{[^}]*val ${camel(name)} = (\\d+)\\.sp`), `phone Type.${camel(name)}`), size);
     assert.equal(value(SITE, new RegExp(`--type-${name}: (\\d+)px;`), `site --type-${name}`), size);
@@ -154,4 +159,26 @@ test("the phone's padding and gaps come from Space", () => {
     }
   }
   assert.deepEqual(raw, [], "use Space.x…");
+});
+
+// The final design (hand-off, 19 December 2026): colours and the extra sizes are written by
+// scripts/tokens.mjs, so a value changed by hand in one app shows up here.
+test("every app file carries the final design's tokens (node scripts/tokens.mjs)", async () => {
+  const { plan } = await import("../scripts/tokens.mjs");
+  const stale = plan().filter(({ now, want }) => now !== want).map(({ path }) => path);
+  assert.deepEqual(stale, [], "run node scripts/tokens.mjs");
+});
+
+test("the PC's four looks are the token list's looks", () => {
+  const rust = read("pc", "core", "src", "looks.rs");
+  const fields = { page: "bg", surface: "surface_1", text: "text", "text-2": "text_2" };
+  for (const [id, look] of Object.entries(TOKENS.looks)) {
+    const body = rust.split(`id: "${id}"`)[1]?.split("Look {")[0];
+    assert.ok(body, `looks.rs has no ${id} look`);
+    for (const [token, field] of Object.entries(fields)) {
+      if (!look[token]) continue;
+      const got = body.match(new RegExp(`\\b${field}: 0x([0-9A-F]{6}),`))?.[1];
+      assert.equal(`#${got}`, look[token].toUpperCase(), `${id} ${token}`);
+    }
+  }
 });

@@ -148,8 +148,8 @@ test("every package of the apps has a licence row", () => {
   }
 });
 
-test("the phone's own look is the PC's AMOLED Black", () => {
-  const block = read("pc", "core", "src", "looks.rs").split('id: "amoled"')[1].split("Look {")[0];
+test("the phone's own look is the PC's Midnight", () => {
+  const block = read("pc", "core", "src", "looks.rs").split('id: "midnight"')[1].split("Look {")[0];
   const rust = (name) => block.match(new RegExp(`\\b${name}: 0x([0-9A-F]{6}),`))?.[1];
   const kotlin = Object.fromEntries(
     [...read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui/PhoneLook.kt").matchAll(/val (\w+) = Color\(0xFF([0-9A-Fa-f]{6})\)/g)].map(
