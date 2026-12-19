@@ -63,30 +63,12 @@ The blueprint, the clickable design canvas and the deck are claude.ai artifacts 
 - **Licences:** no GPL or LGPL package in the apps until the open-source decision is made. Check a package's licence, and what it brings with it, before adding it, and add its row to `docs/legal-checklist.md`. Slint is used under its Royalty-free licence, met by its official badge on the download page (small, in the footer) and on the website's licences page (section 2(b) of the licence); the app shows no Slint notice, so the badge must never leave the download page.
 - **OBS plugin:** not planned for the first release. If we build one, it goes in its own public GPL repository. Never copy OBS source code into this repo.
 
-## Where the code lives
-
-| Folder | What's in it |
-| --- | --- |
-| `scripts/` | Node scripts, no packages: `product.mjs` gives the builds the name, version and file-name slug; `semver.mjs`, `version-check.mjs` and `changelog.mjs` (version numbers and release notes); `pc-shots.mjs` and `phone-shots.mjs` take the apps' pictures; `link-vectors.mjs` writes the link's worked examples; `cloud-setup.sh` prepares cloud sessions |
-| `installer/` | `pc-setup.iss`, the Inno Setup script for the PC app's Setup.exe |
-| `.github/workflows/` | `checks.yml` the repo's checks (`npm test`); `apps.yml` builds and tests the three apps; `builds.yml` builds the downloads from `main`: "Latest test build" and the version's own release; `version.yml` checks the version and its changelog entry; `walk.yml` a clean PC and phone used as a person would |
-| `spikes/` | `RESULTS.md`: what was measured on the owner's laptop and phone |
-| `tests/` | The repo's checks (`*.test.mjs`, Node's built-in runner): the docs and what the apps share. `tests/vectors/` holds worked examples that Node, Rust and Kotlin all check |
-| `pc/` | The PC app, a Rust workspace: `core/` the brains (no Windows code, no window), `obs/` the OBS client and the stand-in OBS, `apps/` other apps through their local APIs (vMix, Streamlabs Desktop) with stand-ins, `link/` the encrypted phone link, `system/` the Windows parts (the only `unsafe`), `app/` the engine that starts everything (tested without a window) and the Slint window. Rust's version is pinned in `rust-toolchain.toml` |
-| `phone/` | The phone app, Kotlin with Gradle: `shared/` the link and the screens (Android now, iPhone later), `androidApp/` the Android app. Every version in `gradle/libs.versions.toml` |
-| `site/` | The website, Astro and TypeScript: `src/pages/`, `src/styles/`, `scripts/prepare.mjs` (downloads, What's new from `docs/changelog.md` and `docs/known-issues.md`); `netlify.toml` at the top tells Netlify how to build it |
-
 ## Code conventions
 
-- OBS through obs-websocket v5 with our own small client (`pc/obs`); no OBS library. Test OBS code against the stand-in OBS in `pc/obs` (FakeObs); when the app needs a new OBS request, teach the stand-in the same request first.
-- Put every Windows-only API (audio, media keys, tray, hotkeys) behind a small interface with a fake, so tests run on Linux (`pc/system`).
 - Security: sign and number every message from a phone; show labels, scene names and chat as plain text, never as HTML; the phone can never create a key that runs a program, shortcut or website.
 - UI: square keys; on a phone three across upright and three rows on its side (owner, 10 December 2026); keys at least 96 px tall at the Large and Medium sizes upright (on a phone on its side, and at Small and List, at least 56 px), tap targets at least 44 px, never colour alone, every tap answers within 300 ms. Words follow the voice table in `docs/brand.md`.
 - Small pull requests from a branch; `main` stays working.
-- The apps ([rebuild.md](docs/rebuild.md)):
-  - **PC app:** Rust, `cargo fmt` and `cargo clippy -D warnings` clean; Slint with the software renderer; no `unsafe` outside the Windows parts, which sit behind interfaces with fakes as above.
-  - **Phone app:** Kotlin; shared code in `phone/shared` (commonMain), Android-only code in `androidMain` or `androidApp`; Android 6 (API 23) and newer; crypto from the system's own libraries, never our own.
-  - **Website:** Astro, TypeScript strict, pages built ahead of time, no script on a page unless it needs one.
+- The apps ([rebuild.md](docs/rebuild.md); each app's own rules are in `pc/CLAUDE.md`, `phone/CLAUDE.md` and `site/CLAUDE.md`):
   - The name and version are read from `product.toml` by every build; never typed into the code.
 
 ## Commands
