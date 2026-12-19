@@ -260,6 +260,14 @@ struct Desk {
     names: crate::view::ObsNames,
     /// Sounds or Chat shown in the keys' place: "", "sounds" or "chat".
     extra: &'static str,
+    /// While live, a change to the deck in use waits until the stream ends (final design),
+    /// unless the person picks Apply now.
+    waiting: bool,
+    /// The deck as Edit deck left it while live, saved when the stream ends.
+    held: Option<deck_core::deck::Settings>,
+    /// The working copy that last failed its check, so it isn't tried again until it
+    /// changes.
+    failed: Option<serde_json::Value>,
 }
 
 thread_local! {

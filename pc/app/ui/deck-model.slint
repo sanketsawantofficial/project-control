@@ -138,6 +138,8 @@ export struct DeckModel {
     keys: [KeyTile],
     editing: bool,
     changed: bool,
+    // While live, changes to the deck in use wait until the stream ends (final design)
+    waiting: bool,
     // Edit deck can step back (plans 6.84 and 4.32)
     can-undo: bool,
     // -1: no key picked

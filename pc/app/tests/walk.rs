@@ -358,7 +358,7 @@ fn a_person_walks_through_the_window() {
     press(&window, "Edit deck");
     press(&window, "New page");
     press(&window, deck_app::editor::PAGE_STARTERS[0]);
-    press(&window, "Save deck");
+    press(&window, "Done");
     saved_when(&folder, "the new page with the Streaming set", |saved| {
         saved["profiles"][0]["pages"]
             .as_array()
@@ -486,7 +486,7 @@ fn a_person_walks_through_the_window() {
         .map(|app| app.to_string())
         .collect();
     assert_eq!(listed, ["spotify.exe"]);
-    press(&window, "Save deck");
+    press(&window, "Done");
     saved_when(&folder, "spotify.exe in the deck's programs", |saved| {
         saved["profiles"][0]["switchWhen"]["apps"]
             .as_array()

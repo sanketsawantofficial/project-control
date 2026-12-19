@@ -11,6 +11,11 @@ How to write an entry:
 
 ## Unreleased
 
+### New
+
+- Edit deck saves itself: each change goes to your phones a moment after you make it, with no Save button. Done closes it, and Undo puts back a change.
+- While you're live, changes to the deck on your phones wait until the stream ends, so keys never move under your finger. Apply now sends them at once.
+
 ### Improved
 
 - A calmer look on the PC, the phone and the website: black pages, grey cards and keys, one orange for the main action, and no glow.

@@ -1494,9 +1494,11 @@ export component AppWindow inherits Window {
     in property <bool> show-own-colour;
     // The version this PC had before an update, shown once (plan 6.94); empty otherwise
     in-out property <string> updated;
-    // The key panel (plan 6.63): Save keeps Edit deck open; Cancel puts the key back
+    // The key panel (plan 6.63): Done closes it (Edit deck saves itself)
     callback save-key();
     callback cancel-key();
+    // While live: send Edit deck's waiting changes to the phones now
+    callback apply-now();
     callback add-key();
     callback change-action();
     callback library-search(string);
@@ -2157,6 +2159,7 @@ export component AppWindow inherits Window {
                 library-close => { root.library-close(); }
                 save-key => { root.save-key(); }
                 cancel-key => { root.cancel-key(); }
+                apply-now => { root.apply-now(); }
                 set-label(text) => { root.set-label(text); }
                 set-shortcut(text) => { root.set-shortcut(text); }
                 set-color(name) => { root.set-color(name); }
