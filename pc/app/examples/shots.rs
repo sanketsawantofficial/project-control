@@ -396,6 +396,16 @@ fn main() {
             view.chat_heard = Some(std::time::Instant::now());
             camera.window.set_page("giveaway".into());
             camera.shoot("streaming-giveaway", &view, 1280, 800);
+            // Last one left: two spins knocked names out; the Wheel section below
+            let mut last = view.giveaways[0].clone();
+            last.winners.clear();
+            last.spin_with(&[], "last", 3, 5, now - 30);
+            last.spin_with(&[], "last", 7, 5, now - 20);
+            view.giveaways = vec![last];
+            let mut settings = (*view.settings).clone();
+            settings.giveaway_mode = "last".into();
+            view.settings = std::sync::Arc::new(settings);
+            camera.shoot("streaming-giveaway-wheel", &view, 1280, 1500);
         }
         engine.save_settings(before).unwrap();
         camera.window.set_page("home".into());

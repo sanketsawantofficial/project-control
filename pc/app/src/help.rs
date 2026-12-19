@@ -116,10 +116,12 @@ pub static TOPICS: &[Topic] = &[
         steps: [
             "Pick the keyword and a time limit, then tell chat.",
             "Press Start giveaway: each name in chat with the keyword is in once.",
-            "Press Draw winner. Draw again never picks the same name.",
+            "Press Spin the wheel. Spin again never picks the same name.",
         ],
         words: &[
             ("Keyword", "The first word a viewer types to enter, like !join."),
+            ("Last one left", "Each spin knocks a name out. The last name left wins."),
+            ("Wheel on stream", "Copy its address into a Browser source in OBS."),
             ("Never pick", "Names that can't enter or win, like your channel and chat bots."),
         ],
         guide: "giveaway",

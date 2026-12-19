@@ -922,11 +922,11 @@ export component InfoButton inherits Rectangle {
     }
 }
 
-// The KreZ mark (plan 4.12, docs/design/logo/, scripts/logo.mjs): a bold K whose arm
-// sweeps like the top of a Z, white on its black tile in both themes.
+// The KreZ mark (plan 4.35, docs/design/logo/, scripts/logo.mjs): a deck key whose outline
+// opens at the bottom right, where the owner's KZ sits, with a status light, on its black
+// tile in both themes. 40 px and under draws the small version: a thicker outline, a bigger
+// KZ, no light.
 export component Mark {
-    // The owner's KZ (plan 4.16, scripts/logo.mjs): white bars with orange sweeps on the
-    // black tile, each layer with its own gradient
     in property <length> size: 24px;
     // Wears the season's hat while Festive touches are on (the title bar, Home)
     in property <bool> hat: false;
@@ -934,58 +934,168 @@ export component Mark {
     height: root.size;
     accessible-role: image;
     accessible-label: "Logo";
+    // logo.mjs: begin (written by scripts/logo.mjs)
     Rectangle {
         border-radius: root.size * 14 / 64;
         background: #0C0C0E;
-        Path {
-            x: root.size * 0.48274;
-            y: root.size * 0.60582;
-            width: root.size * 0.41126;
-            height: root.size * 0.09156;
-            viewbox-x: 366;
-            viewbox-y: 355;
-            viewbox-width: 274;
-            viewbox-height: 61;
-            fill: @linear-gradient(90deg, #FFFFFF 42%, #FFB13B 70%, #FF4D00 100%);
-            commands: "M389 355H640L594 407Q586 416 572 416H408Q398 416 391 409L369 386Q366 382 370 378Z";
+        if root.size > 40px: Rectangle {
+            Path {
+                x: root.size * 0.21652;
+                y: root.size * 0.21652;
+                width: root.size * 0.56695;
+                height: root.size * 0.56695;
+                viewbox-x: 79;
+                viewbox-y: 79;
+                viewbox-width: 354;
+                viewbox-height: 354;
+                fill: @linear-gradient(180deg, #2B2833 0%, #15141A 100%);
+                commands: "M140.44 79H371.56A61.44 61.44 0 0 1 433 140.44V371.56A61.44 61.44 0 0 1 371.56 433H140.44A61.44 61.44 0 0 1 79 371.56V140.44A61.44 61.44 0 0 1 140.44 79Z";
+            }
+            Path {
+                x: root.size * 0.19250;
+                y: root.size * 0.19250;
+                width: root.size * 0.61500;
+                height: root.size * 0.61500;
+                viewbox-x: 64;
+                viewbox-y: 64;
+                viewbox-width: 384;
+                viewbox-height: 384;
+                fill: #FFFFFF;
+                commands: "M448 261.51V140.44A76.44 76.44 0 0 0 371.56 64H140.44A76.44 76.44 0 0 0 64 140.44V371.56A76.44 76.44 0 0 0 140.44 448H151A15 15 0 0 0 151 418H140.44A46.44 46.44 0 0 1 94 371.56V140.44A46.44 46.44 0 0 1 140.44 94H371.56A46.44 46.44 0 0 1 418 140.44V261.51A15 15 0 0 0 448 261.51Z";
+            }
+            Rectangle {
+                x: root.size * 0.65695;
+                y: root.size * 0.28539;
+                width: root.size * 0.05766;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: #F7931E;
+            }
+            Path {
+                x: root.size * 0.61217;
+                y: root.size * 0.75894;
+                width: root.size * 0.18935;
+                height: root.size * 0.04215;
+                viewbox-x: 326.04;
+                viewbox-y: 417.68;
+                viewbox-width: 118.23;
+                viewbox-height: 26.32;
+                fill: @linear-gradient(90deg, #FFFFFF 42%, #FFB13B 70%, #FF4D00 100%);
+                commands: "M335.96 417.68H444.27L424.42 440.12Q420.97 444 414.93 444H344.16Q339.85 444 336.83 440.98L327.33 431.05Q326.04 429.33 327.76 427.6Z";
+            }
+            Path {
+                x: root.size * 0.43594;
+                y: root.size * 0.61933;
+                width: root.size * 0.33934;
+                height: root.size * 0.18176;
+                viewbox-x: 216;
+                viewbox-y: 330.51;
+                viewbox-width: 211.88;
+                viewbox-height: 113.49;
+                fill: #FFFFFF;
+                commands: "M250.95 330.51H278.57L262.6 381.86L315.68 330.51H351.07L291.95 389.63L268.21 410.34L257.43 399.55L243.62 444H216ZM388.61 359.85H427.88L368.33 418.11H335.96Z";
+            }
+            Path {
+                x: root.size * 0.61701;
+                y: root.size * 0.61933;
+                width: root.size * 0.18729;
+                height: root.size * 0.04424;
+                viewbox-x: 329.06;
+                viewbox-y: 330.51;
+                viewbox-width: 116.94;
+                viewbox-height: 27.62;
+                fill: @linear-gradient(225deg, #FFC21A 0%, #FF4D00 100%);
+                commands: "M356.68 330.51H436.51Q446 330.51 441.68 340L427.88 358.13H329.06Z";
+            }
+            Path {
+                x: root.size * 0.52164;
+                y: root.size * 0.71677;
+                width: root.size * 0.11126;
+                height: root.size * 0.08432;
+                viewbox-x: 269.51;
+                viewbox-y: 391.35;
+                viewbox-width: 69.47;
+                viewbox-height: 52.65;
+                fill: @linear-gradient(135deg, #FFC21A 0%, #FF4D00 100%);
+                commands: "M293.24 391.35L338.98 444H297.99L269.51 411.64Z";
+            }
         }
-        Path {
-            x: root.size * 0.10000;
-            y: root.size * 0.30263;
-            width: root.size * 0.73696;
-            height: root.size * 0.39475;
-            viewbox-x: 111;
-            viewbox-y: 153;
-            viewbox-width: 491;
-            viewbox-height: 263;
-            fill: #FFFFFF;
-            commands: "M192 153H256L219 272L342 153H424L287 290L232 338L207 313L175 416H111Z M511 221H602L464 356H389Z";
-        }
-        Path {
-            x: root.size * 0.49325;
-            y: root.size * 0.30263;
-            width: root.size * 0.40675;
-            height: root.size * 0.09606;
-            viewbox-x: 373;
-            viewbox-y: 153;
-            viewbox-width: 271;
-            viewbox-height: 64;
-            fill: @linear-gradient(225deg, #FFC21A 0%, #FF4D00 100%);
-            commands: "M437 153H622Q644 153 634 175L602 217H373Z";
-        }
-        Path {
-            x: root.size * 0.28612;
-            y: root.size * 0.51426;
-            width: root.size * 0.24165;
-            height: root.size * 0.18311;
-            viewbox-x: 235;
-            viewbox-y: 294;
-            viewbox-width: 161;
-            viewbox-height: 122;
-            fill: @linear-gradient(135deg, #FFC21A 0%, #FF4D00 100%);
-            commands: "M290 294L396 416H301L235 341Z";
+        if root.size <= 40px: Rectangle {
+            Path {
+                x: root.size * 0.18289;
+                y: root.size * 0.18289;
+                width: root.size * 0.63422;
+                height: root.size * 0.63422;
+                viewbox-x: 58;
+                viewbox-y: 58;
+                viewbox-width: 396;
+                viewbox-height: 396;
+                fill: @linear-gradient(180deg, #2B2833 0%, #15141A 100%);
+                commands: "M129.04 58H382.96A71.04 71.04 0 0 1 454 129.04V382.96A71.04 71.04 0 0 1 382.96 454H129.04A71.04 71.04 0 0 1 58 382.96V129.04A71.04 71.04 0 0 1 129.04 58Z";
+            }
+            Path {
+                x: root.size * 0.14445;
+                y: root.size * 0.14445;
+                width: root.size * 0.71109;
+                height: root.size * 0.71109;
+                viewbox-x: 34;
+                viewbox-y: 34;
+                viewbox-width: 444;
+                viewbox-height: 444;
+                fill: #FFFFFF;
+                commands: "M478 269.84V129.04A95.04 95.04 0 0 0 382.96 34H129.04A95.04 95.04 0 0 0 34 129.04V382.96A95.04 95.04 0 0 0 129.04 478H144A24 24 0 0 0 144 430H129.04A47.04 47.04 0 0 1 82 382.96V129.04A47.04 47.04 0 0 1 129.04 82H382.96A47.04 47.04 0 0 1 430 129.04V269.84A24 24 0 0 0 478 269.84Z";
+            }
+            Path {
+                x: root.size * 0.61845;
+                y: root.size * 0.80101;
+                width: root.size * 0.23053;
+                height: root.size * 0.05133;
+                viewbox-x: 329.96;
+                viewbox-y: 443.95;
+                viewbox-width: 143.94;
+                viewbox-height: 32.05;
+                fill: @linear-gradient(90deg, #FFFFFF 42%, #FFB13B 70%, #FF4D00 100%);
+                commands: "M342.04 443.95H473.9L449.73 471.27Q445.53 476 438.18 476H352.02Q346.77 476 343.09 472.32L331.53 460.24Q329.96 458.14 332.06 456.04Z";
+            }
+            Path {
+                x: root.size * 0.40391;
+                y: root.size * 0.63107;
+                width: root.size * 0.41311;
+                height: root.size * 0.22127;
+                viewbox-x: 196;
+                viewbox-y: 337.84;
+                viewbox-width: 257.94;
+                viewbox-height: 138.16;
+                fill: #FFFFFF;
+                commands: "M238.55 337.84H272.17L252.74 400.35L317.35 337.84H360.43L288.46 409.81L259.56 435.02L246.43 421.89L229.62 476H196ZM406.13 373.56H453.94L381.44 444.48H342.04Z";
+            }
+            Path {
+                x: root.size * 0.62435;
+                y: root.size * 0.63107;
+                width: root.size * 0.22800;
+                height: root.size * 0.05384;
+                viewbox-x: 333.64;
+                viewbox-y: 337.84;
+                viewbox-width: 142.36;
+                viewbox-height: 33.62;
+                fill: @linear-gradient(225deg, #FFC21A 0%, #FF4D00 100%);
+                commands: "M367.26 337.84H464.44Q476 337.84 470.75 349.4L453.94 371.46H333.64Z";
+            }
+            Path {
+                x: root.size * 0.50823;
+                y: root.size * 0.74970;
+                width: root.size * 0.13546;
+                height: root.size * 0.10264;
+                viewbox-x: 261.14;
+                viewbox-y: 411.91;
+                viewbox-width: 84.58;
+                viewbox-height: 64.09;
+                fill: @linear-gradient(135deg, #FFC21A 0%, #FF4D00 100%);
+                commands: "M290.03 411.91L345.72 476H295.81L261.14 436.6Z";
+            }
         }
     }
+    // logo.mjs: end
     // Festive touches (plan 4.34): a Santa hat on the top corner, where the mark asks for it
     if root.hat && Theme.festive: SantaHat {
         x: root.size * 0.52;

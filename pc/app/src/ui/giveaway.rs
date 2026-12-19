@@ -44,6 +44,17 @@ pub(super) fn show_giveaway(window: &AppWindow, view: &View) {
         draw_note: g.draw_note.as_str().into(),
         never: model(g.never.iter().map(|n| n.as_str().into()).collect()),
         note: g.note.as_str().into(),
+        mode: g.mode.as_str().into(),
+        last: g.last,
+        spin: g.spin.as_str().into(),
+        ticks: g.ticks,
+        auto: g.auto,
+        still_in: g.still_in.as_str().into(),
+        out: g.out.as_str().into(),
+        round: g.round,
+        wheel_address: WHEEL_ADDRESS
+            .with(|address| address.borrow().clone())
+            .into(),
         past: model(
             g.past
                 .iter()
@@ -75,7 +86,76 @@ fn minutes_of(words: &str) -> Option<u32> {
     MINUTES.contains(&n).then_some(n)
 }
 
+thread_local! {
+    /// The wheel's page for OBS, with the panel's key: made once when the window opens.
+    static WHEEL_ADDRESS: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+/// "3 seconds", "6 seconds", "10 seconds" as Select shows them, back to seconds.
+fn spin_of(words: &str) -> Option<u32> {
+    let n = words.split_whitespace().next()?.parse::<u32>().ok()?;
+    deck_core::giveaway::SPINS.contains(&n).then_some(n)
+}
+
+/// The Wheel section: who wins, the spin length, the tick, Spin to the end, the page.
+fn connect_wheel(window: &AppWindow, engine: &Engine) {
+    let address = crate::panel::key_in(engine.folder())
+        .map(|key| key.wheel_address(crate::panel::PORT))
+        .unwrap_or_default();
+    WHEEL_ADDRESS.with(|shown| *shown.borrow_mut() = address);
+    let doing = engine.clone();
+    window.on_giveaway_mode(move |words| {
+        let mode = if words == "Last one left" {
+            "last"
+        } else {
+            "first"
+        };
+        change_setting(&doing, |s| {
+            s.giveaway_mode = mode.into();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_giveaway_spin_length(move |words| {
+        if let Some(seconds) = spin_of(&words) {
+            change_setting(&doing, |s| {
+                s.giveaway_spin = seconds;
+                Ok(())
+            })
+        }
+    });
+    let doing = engine.clone();
+    window.on_giveaway_ticks(move |on| {
+        change_setting(&doing, |s| {
+            s.giveaway_ticks = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_giveaway_spin_to_end(move || doing.giveaway_spin_to_end());
+    let doing = engine.clone();
+    window.on_giveaway_stop(move || doing.giveaway_stop_spinning());
+    let doing = engine.clone();
+    window.on_giveaway_copy_wheel(move || {
+        let address = WHEEL_ADDRESS.with(|address| address.borrow().clone());
+        if !address.is_empty() {
+            doing.giveaway_copy(
+                &address,
+                "Address copied. Paste it into a Browser source in OBS.",
+            );
+        }
+    });
+    let doing = engine.clone();
+    window.on_giveaway_open_wheel(move || {
+        let address = WHEEL_ADDRESS.with(|address| address.borrow().clone());
+        if !address.is_empty() {
+            doing.giveaway_preview(&format!("{address}&preview"));
+        }
+    });
+}
+
 pub(super) fn connect_giveaway(window: &AppWindow, engine: &Engine) {
+    connect_wheel(window, engine);
     let doing = engine.clone();
     window.on_giveaway_start(move || doing.giveaway_do("start"));
     let doing = engine.clone();
@@ -191,7 +271,14 @@ pub(super) fn connect_giveaway(window: &AppWindow, engine: &Engine) {
 
 #[cfg(test)]
 mod tests {
-    use super::minutes_of;
+    use super::{minutes_of, spin_of};
+
+    #[test]
+    fn the_spin_length_reads_back_from_its_words() {
+        assert_eq!(spin_of("3 seconds"), Some(3));
+        assert_eq!(spin_of("10 seconds"), Some(10));
+        assert_eq!(spin_of("4 seconds"), None);
+    }
 
     #[test]
     fn the_time_limit_reads_back_from_its_words() {

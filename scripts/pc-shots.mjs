@@ -30,6 +30,7 @@ export const KEEP = [
   ["streaming-plan", "Streaming › Show plan: the parts of the show, from Gaming night"],
   ["streaming-chat", "Streaming › Chat: your channels and chat on your screen"],
   ["streaming-giveaway", "Streaming › Giveaway: entries from chat by a keyword, and a fair draw"],
+  ["streaming-giveaway-wheel", "Streaming › Giveaway, Last one left: each spin knocks a name out, and the wheel's page for OBS"],
   ["home-both", "Home: the last stream's bar for each, horizontal and vertical"],
   ["home-bar-tip", "Home: a scene's tip on the Last stream bar, and a scene left out of the chapters"],
   ["after-bar", "Chapters: each stream's bar, its names leave a scene out of the chapters"],

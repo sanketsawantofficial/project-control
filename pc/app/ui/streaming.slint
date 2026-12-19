@@ -4,7 +4,7 @@
 
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { TextField, Select, Check } from "controls.slint";
+import { TextField, Select, Check, Switch } from "controls.slint";
 import { Button, Caption, Muted, PageHeading, Strong, Icon } from "parts.slint";
 import { SettingsModel, Section, Row, Line, Note } from "settings.slint";
 
@@ -285,6 +285,20 @@ export struct GiveawayModel {
     never: [string],
     note: string,
     past: [GiveawayPast],
+    // The wheel: "First name picked" or "Last one left", the spin length, the tick
+    mode: string,
+    last: bool,
+    spin: string,
+    ticks: bool,
+    // Spin to the end is running
+    auto: bool,
+    // Last one left: "12 names still in", "Out: …"
+    still-in: string,
+    out: string,
+    // Names are out and nobody has won this round yet
+    round: bool,
+    // The wheel's page for OBS, with its key; empty when the app couldn't make one
+    wheel-address: string,
 }
 
 // Streaming › Giveaway (plan 7.8): entries from chat by a keyword, and a fair draw
@@ -306,6 +320,13 @@ export component GiveawayScreen inherits Rectangle {
     callback searched(string);
     callback add-channel();
     callback add-phone();
+    callback set-mode(string);
+    callback set-spin(string);
+    callback set-ticks(bool);
+    callback spin-to-end();
+    callback stop();
+    callback copy-wheel();
+    callback open-wheel();
     StreamingPage {
         heading: "Giveaway";
         line: "Viewers type a keyword in chat to enter, and the app draws a winner at random. Names stay on this PC and your phone.";
@@ -354,11 +375,21 @@ export component GiveawayScreen inherits Rectangle {
                     alignment: center;
                     Button {
                         kind: "primary";
-                        text: root.model.winner == "" ? "Draw winner" : "Draw again";
+                        text: root.model.last ? "Spin: knock one out" : root.model.winner == "" ? "Spin the wheel" : "Spin again";
                         icon: Icons.trophy;
-                        enabled: root.model.can-draw;
-                        description: root.model.can-draw ? "Draw a winner at random" : root.model.draw-note;
+                        enabled: root.model.can-draw && !root.model.auto;
+                        description: !root.model.can-draw ? root.model.draw-note
+                            : root.model.last ? "Spin the wheel: the name it lands on is out"
+                            : "Spin the wheel: the name it lands on wins";
                         clicked => { root.draw(); }
+                    }
+                }
+                if root.model.last && root.model.can-draw: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: root.model.auto ? "Stop" : "Spin to the end";
+                        description: root.model.auto ? "Stop after this spin" : "Keep spinning until one name is left";
+                        clicked => { if root.model.auto { root.stop(); } else { root.spin-to-end(); } }
                     }
                 }
                 VerticalLayout {
@@ -373,9 +404,35 @@ export component GiveawayScreen inherits Rectangle {
             if !root.model.can-draw && root.model.draw-note != "": Note {
                 text: root.model.draw-note + (root.model.count == 0 ? ". Wait a moment, or end it." : ".");
             }
+            if root.model.still-in != "": Note {
+                text: root.model.still-in + (root.model.out != "" ? ". " + root.model.out : ". Each spin knocks one name out, and closes entries.");
+            }
             if root.model.note != "": Note {
                 tone: "warn";
                 text: root.model.note;
+            }
+        }
+        // Last one left under way: entries closed, names going out one spin at a time
+        if !root.model.open && root.model.round: Section {
+            title: "Last one left";
+            note: root.model.still-in;
+            icon: Icons.trophy;
+            Row {
+                label: root.model.out;
+                hint: "Each spin knocks one name out. The last one left wins";
+                Button {
+                    kind: "primary";
+                    compact: true;
+                    text: "Spin: knock one out";
+                    enabled: !root.model.auto;
+                    clicked => { root.draw(); }
+                }
+                Button {
+                    compact: true;
+                    text: root.model.auto ? "Stop" : "Spin to the end";
+                    description: root.model.auto ? "Stop after this spin" : "Keep spinning until one name is left";
+                    clicked => { if root.model.auto { root.stop(); } else { root.spin-to-end(); } }
+                }
             }
         }
         // The winner, and whether they're there
@@ -394,14 +451,24 @@ export component GiveawayScreen inherits Rectangle {
                     clicked => { root.copy-winner(); }
                 }
             }
-            if !root.model.open && root.model.can-draw: HorizontalLayout {
+            if !root.model.open && root.model.can-draw && !root.model.round: HorizontalLayout {
                 alignment: LayoutAlignment.start;
+                spacing: Theme.space-2;
                 padding-bottom: Theme.space-2;
                 Button {
                     compact: true;
-                    text: "Draw again";
+                    text: root.model.last ? "Spin: knock one out" : "Spin again";
+                    enabled: !root.model.auto;
                     clicked => { root.draw(); }
                 }
+                if root.model.last: Button {
+                    compact: true;
+                    text: root.model.auto ? "Stop" : "Spin to the end";
+                    clicked => { if root.model.auto { root.stop(); } else { root.spin-to-end(); } }
+                }
+            }
+            if !root.model.open && root.model.still-in != "" && !root.model.round: Note {
+                text: root.model.still-in + (root.model.out != "" ? ". " + root.model.out : "");
             }
             Note {
                 text: "Prizes and rules are yours. Twitch, YouTube and Kick each have their own giveaway rules.";
@@ -525,6 +592,67 @@ export component GiveawayScreen inherits Rectangle {
                     enabled: root.model.fix != "channel";
                     clicked => { root.start(); }
                 }
+            }
+        }
+        // The wheel: who wins, how it spins, and its page for OBS
+        Section {
+            title: "Wheel";
+            icon: Icons.trophy;
+            Row {
+                label: "Who wins";
+                hint: root.model.last ? "Each spin knocks a name out. The last one left wins"
+                    : "The first name the wheel lands on wins";
+                Select {
+                    label: "Who wins";
+                    width: 200px;
+                    model: ["First name picked", "Last one left"];
+                    current-value: root.model.mode;
+                    selected(value) => { root.set-mode(value); }
+                }
+            }
+            Line { }
+            Row {
+                label: "Spin length";
+                hint: "How long the wheel turns before it stops";
+                Select {
+                    label: "Spin length";
+                    width: 200px;
+                    model: ["3 seconds", "6 seconds", "10 seconds"];
+                    current-value: root.model.spin;
+                    selected(value) => { root.set-spin(value); }
+                }
+            }
+            Line { }
+            Row {
+                label: "Tick sound";
+                hint: "A soft tick as each name passes the pointer, on the stream page";
+                Switch {
+                    label: "Tick sound";
+                    on: root.model.ticks;
+                    toggled(on) => { root.set-ticks(on); }
+                }
+            }
+            Line { }
+            Row {
+                label: "Show it on stream";
+                hint: root.model.wheel-address == "" ? "The wheel's page couldn't start on this PC. Restart the app to try again"
+                    : "In OBS: Sources › + › Browser. Paste this address, set 1920 by 1080, and turn on Control audio via OBS for the tick";
+                if root.model.wheel-address != "": Button {
+                    compact: true;
+                    text: "Copy address";
+                    icon: Icons.copy;
+                    description: "Copy the wheel's address for OBS";
+                    clicked => { root.copy-wheel(); }
+                }
+                if root.model.wheel-address != "": Button {
+                    compact: true;
+                    text: "Preview";
+                    description: "Open the wheel's page in your browser";
+                    clicked => { root.open-wheel(); }
+                }
+            }
+            Note {
+                text: "The page is see-through and shows only while a giveaway is on, and for 5 minutes after. Keep the address to yourself: it opens your wheel.";
             }
         }
         // Names that are never drawn: your own channels and chat bots at first

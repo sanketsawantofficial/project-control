@@ -1805,6 +1805,35 @@ pub struct GiveawayWords {
     pub note: String,
     /// The past giveaways: when, keyword, entries, winner.
     pub past: Vec<(String, String, String, String)>,
+    /// Who wins, as Select shows it: "First name picked" or "Last one left".
+    pub mode: String,
+    /// Who wins is Last one left.
+    pub last: bool,
+    /// How long the wheel spins, as Select shows it: "3 seconds"…
+    pub spin: String,
+    /// The stream page ticks as the wheel turns.
+    pub ticks: bool,
+    /// Spin to the end is running.
+    pub auto: bool,
+    /// Last one left: "12 names still in", and who is out this round.
+    pub still_in: String,
+    pub out: String,
+    /// Last one left is under way: names are out and nobody has won this round yet.
+    pub round: bool,
+}
+
+/// Who wins, as the giveaway's Select says it.
+pub fn giveaway_mode_words(mode: &str) -> &'static str {
+    if mode == "last" {
+        "Last one left"
+    } else {
+        "First name picked"
+    }
+}
+
+/// How long the wheel spins, as the giveaway's Select says it.
+pub fn giveaway_spin_words(seconds: u32) -> String {
+    format!("{seconds} seconds")
 }
 
 /// How many names the page lists at once; the search finds the rest.
@@ -1844,6 +1873,11 @@ pub fn giveaway(view: &View, search: &str, now: DateTime<Local>) -> GiveawayWord
             },
         ),
         never: never.clone(),
+        mode: giveaway_mode_words(&settings.giveaway_mode).into(),
+        last: settings.giveaway_mode == "last",
+        spin: giveaway_spin_words(settings.giveaway_spin),
+        ticks: settings.giveaway_ticks,
+        auto: view.giveaway_auto,
         ..GiveawayWords::default()
     };
 
@@ -1942,6 +1976,27 @@ pub fn giveaway(view: &View, search: &str, now: DateTime<Local>) -> GiveawayWord
     }
     let drawable = shown.drawable(&never).count();
     words.can_draw = drawable > 0;
+    if words.last && drawable > 0 {
+        let still = shown.still_in(&never).count();
+        words.still_in = match still {
+            1 => "1 name still in".into(),
+            n => format!("{} names still in", thousands(n as u64)),
+        };
+        words.round = !shown.out.is_empty();
+        if !shown.out.is_empty() {
+            let names: Vec<&str> = shown
+                .out
+                .iter()
+                .rev()
+                .take(5)
+                .map(|e| e.name.as_str())
+                .collect();
+            words.out = match shown.out.len() {
+                n if n > 5 => format!("Out: {} and {} more", names.join(", "), n - 5),
+                _ => format!("Out: {}", names.join(", ")),
+            };
+        }
+    }
     words.draw_note = if shown.entries.is_empty() {
         "No one has entered yet".into()
     } else if drawable == 0 {

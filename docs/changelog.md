@@ -11,8 +11,18 @@ How to write an entry:
 
 ## Unreleased
 
+### New
+
+- Giveaways spin a wheel. The first name it lands on wins, or pick Last one left: each spin knocks a name out until one is left.
+- Spin to the end keeps spinning in Last one left until someone wins, with Stop.
+- The wheel has its own see-through page for OBS: copy its address into a Browser source. It shows only while a giveaway is on.
+- The wheel ticks as it turns and throws confetti for the winner.
+- Pick how long the wheel spins (3, 6 or 10 seconds), and turn its tick sound on or off.
+
 ### Improved
 
+- A new logo: a deck key with an orange status light and the KZ in its corner, on the apps, the website and every icon, including the website's install icon.
+- The logo has a bolder small version, so the key still shows in the taskbar, the tray and a browser tab.
 - Rest the mouse on a scene in Home's Last stream bar to see its name, length and start. Moving to its name with the keyboard shows the same.
 - Click a scene's name under the bar to leave it out of the chapters, and click again to put it back. The chapter before it runs on.
 - The Chapters page shows each stream's bar above its chapters, so you can leave scenes out there too.
