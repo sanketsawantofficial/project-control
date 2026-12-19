@@ -190,6 +190,7 @@ fn live_shows_obs_figures_or_says_it_waits_for_them() {
         dropped_percent: 1.5,
         cpu: 12.4,
         drawn_percent: 100.0,
+        ..Default::default()
     });
     let home = words::home(&view, evening());
     assert_eq!(home.stats[1].value, "1.5%");
@@ -984,6 +985,7 @@ fn the_rings_say_what_obs_counted() {
         dropped_percent: 1.5,
         cpu: 12.4,
         drawn_percent: 99.96,
+        ..Default::default()
     });
     let said: Vec<_> = rings
         .iter()
@@ -1012,6 +1014,7 @@ fn both_streams_live_show_each_streams_own_line() {
         dropped_percent: 0.2,
         cpu: 10.0,
         drawn_percent: 100.0,
+        ..Default::default()
     });
     let home = words::home(&view, evening());
     let labels: Vec<&str> = home.stats.iter().map(|s| s.label.as_str()).collect();

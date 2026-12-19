@@ -622,6 +622,15 @@ impl World {
                 "outputSkippedFrames": self.dropped_frames,
                 "outputTotalFrames": self.dropped_frames.max(1000),
             })),
+            // OBS's Video settings: 1080p at 30 frames a second, for Stats
+            "GetVideoSettings" => Reply::data(json!({
+                "fpsNumerator": 30,
+                "fpsDenominator": 1,
+                "baseWidth": 1920,
+                "baseHeight": 1080,
+                "outputWidth": 1920,
+                "outputHeight": 1080,
+            })),
             "GetSceneList" => self.get_scene_list(),
             "GetCurrentProgramScene" => Reply::data(json!({
                 "sceneName": self.current_scene,

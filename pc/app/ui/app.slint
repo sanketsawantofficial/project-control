@@ -16,6 +16,8 @@ import { PageHelp, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast,
 import { MenuBox, MenuLine } from "deck-tabs.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
 import { AboutScreen } from "about.slint";
+import { StatsScreen, StatsModel } from "stats.slint";
+export { StatsModel } from "stats.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
 import { ShowPlanScreen, ChatScreen, GiveawayScreen, GiveawayModel } from "streaming.slint";
@@ -1238,6 +1240,9 @@ export component AppWindow inherits Window {
     in property <int> toast-serial;
     // The Undo bar (final design): after a key or page is removed or moved in Edit deck,
     // "Key removed" with Undo, for 10 seconds. Ctrl+Z does the same
+    // Stats (final design): the page's figures, and Copy a report
+    in property <StatsModel> stats;
+    callback copy-stats();
     in-out property <string> undo-note;
     in-out property <int> undo-serial;
     property <bool> undo-shown;
@@ -1326,6 +1331,7 @@ export component AppWindow inherits Window {
         if (name == "sound") { return Icons.sound; }
         if (name == "live") { return Icons.live; }
         if (name == "routines") { return Icons.routines; }
+        if (name == "stats") { return Icons.stats; }
         if (name == "phone") { return Icons.phone; }
         if (name == "settings") { return Icons.settings; }
         if (name == "info") { return Icons.info; }
@@ -2402,6 +2408,14 @@ export component AppWindow inherits Window {
                 pads(on) => { root.sounds-pads(on); }
                 fade(id, on) => { root.sound-fade(id, on); }
                 duck(on) => { root.sounds-duck(on); }
+            }
+            if root.page == "stats": StatsScreen {
+                opacity: 0;
+                init => { self.opacity = 1; }
+                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+                vertical-stretch: 1;
+                model: root.stats;
+                copy-report => { root.copy-stats(); }
             }
             if root.page == "about": AboutScreen {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects

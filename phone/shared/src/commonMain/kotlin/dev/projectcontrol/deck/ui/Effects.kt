@@ -1,10 +1,11 @@
-// Effects and battery (module 55): Full, Light, or Auto, which picks Light on a weak phone.
-// The phone's own "remove animations" setting always wins: no motion then.
+// Battery and speed (module 55, final design): Best look, Balanced (which saves on a weak
+// phone) or Saver, kept by their old names. Taps, Panic and the mic are never slowed. The
+// phone's own "remove animations" setting always wins: no motion then.
 package dev.projectcontrol.deck.ui
 
 import androidx.compose.runtime.staticCompositionLocalOf
 
-enum class Effects(val words: String) { Auto("Auto"), Full("Full"), Light("Light") }
+enum class Effects(val words: String) { Full("Best look"), Auto("Balanced"), Light("Saver") }
 
 /** Whether keys move when pressed: never with reduced motion, never on Light, and on
  *  Auto only when the phone isn't a weak one. */

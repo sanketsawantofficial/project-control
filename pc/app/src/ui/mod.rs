@@ -444,6 +444,30 @@ fn show_figures(window: &AppWindow, view: &View) {
     home.level_shown = level.is_some() && view.settings.mic_guard.on;
     home.hears = level.is_some_and(|db| db >= view.settings.mic_guard.threshold_db);
     window.set_home(home);
+    show_stats(window, view);
+}
+
+/// The Stats page (final design): OBS's figures, the chart, this PC and one tip.
+fn show_stats(window: &AppWindow, view: &View) {
+    let words = crate::stats::stats(view, Local::now());
+    let stat = |stat: &words::StatWords| Stat {
+        label: stat.label.as_str().into(),
+        value: stat.value.as_str().into(),
+        sub: stat.sub.as_str().into(),
+        tone: stat.tone.into(),
+    };
+    let old = window.get_stats();
+    window.set_stats(StatsModel {
+        note: words.note.as_str().into(),
+        cards: rows(old.cards, words.cards.iter().map(stat).collect()),
+        chart: words.chart.as_str().into(),
+        usual: words.usual.as_str().into(),
+        chart_from: words.chart_from.as_str().into(),
+        dip: words.dip.as_str().into(),
+        pc: rows(old.pc, words.pc.iter().map(stat).collect()),
+        tip: words.tip.as_str().into(),
+        tip_tone: words.tip_tone.into(),
+    });
 }
 
 /// Draw the view. Called on the window's own thread, each time the view changes.
@@ -467,6 +491,8 @@ pub fn show(window: &AppWindow, view: &View) {
             let mut latest = latest.borrow_mut();
             latest.mic_level = view.mic_level;
             latest.stream = view.stream.clone();
+            latest.obs_stats = view.obs_stats.clone();
+            latest.speeds = view.speeds.clone();
         });
         return;
     }
@@ -481,6 +507,7 @@ pub fn show(window: &AppWindow, view: &View) {
     });
     window.set_own_bar(!view.settings.windows_bar);
     show_home(window, view);
+    show_stats(window, view);
     window.set_mode(words::mode(view).into());
     show_phones(window, view);
     window.set_problem(view.problem.clone().unwrap_or_default().into());
@@ -725,13 +752,18 @@ pub fn tick(window: &AppWindow, view: &View) {
 /// The window's buttons, each sent to the engine.
 pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_page_name(|id| deck_core::pages::title(&id).into());
+    let doing = engine.clone();
+    window.on_copy_stats(move || doing.copy_stats());
     window.on_parent_of(|id| {
         deck_core::pages::find(&id)
             .map_or("", |page| page.parent)
             .into()
     });
     // The page last open in each group, so a group opens where you left it (plan 6.108)
-    window.on_page_shown(|id| {
+    let watching = engine.clone();
+    window.on_page_shown(move |id| {
+        // Stats reads OBS's figures every 2 seconds only while it is open
+        watching.watch_stats(id == "stats");
         if let Some(page) = deck_core::pages::find(&id).filter(|page| !page.parent.is_empty()) {
             GROUP_LAST.with(|last| {
                 let mut last = last.borrow_mut();

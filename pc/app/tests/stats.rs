@@ -1,0 +1,167 @@
+//! Stats (final design): every figure is what OBS said, a dip is named only when the
+//! speed fell, and the tip follows the figures.
+
+use chrono::{Local, TimeZone};
+use deck_app::stats::stats;
+use deck_app::view::{ObsStats, StreamStats, View};
+use serde_json::json;
+
+const START: i64 = 1_800_000_000;
+
+fn obs() -> ObsStats {
+    ObsStats {
+        fps: 60.0,
+        fps_set: 60.0,
+        missed: 0,
+        drawn: 100_000,
+        skipped: 0,
+        encoded: 100_000,
+        cpu: 18.0,
+        memory_mb: 900.0,
+        disk_free_mb: Some(212.0 * 1024.0),
+    }
+}
+
+fn live() -> View {
+    let mut view = View::default();
+    view.obs.connected = true;
+    view.state = json!({"type": "state", "obs": "connected", "live": true});
+    view.stream = Some(StreamStats {
+        kbps: 5993,
+        dropped: 14,
+        sent: 223_140,
+        ..Default::default()
+    });
+    view.obs_stats = Some(obs());
+    view.speeds = (0..60).map(|n| (START + n * 2, 6000)).collect();
+    view
+}
+
+fn label<'a>(words: &'a deck_app::stats::StatsWords, name: &str) -> &'a deck_app::words::StatWords {
+    words.cards.iter().find(|card| card.label == name).unwrap()
+}
+
+#[test]
+fn a_healthy_stream_shows_obs_figures_and_says_nothing_needs_changing() {
+    let now = Local.timestamp_opt(START + 120, 0).unwrap();
+    let words = stats(&live(), now);
+    let labels: Vec<&str> = words.cards.iter().map(|c| c.label.as_str()).collect();
+    assert_eq!(
+        labels,
+        [
+            "Frames per second",
+            "Bitrate",
+            "Dropped frames",
+            "Missed by OBS",
+            "Skipped by encoder"
+        ]
+    );
+    assert_eq!(label(&words, "Frames per second").sub, "Of 60, steady");
+    assert_eq!(label(&words, "Bitrate").value, "5,993 kbps");
+    assert_eq!(label(&words, "Bitrate").sub, "Usually 6,000");
+    assert_eq!(label(&words, "Dropped frames").value, "0.01%");
+    assert_eq!(
+        label(&words, "Dropped frames").sub,
+        "14 of 223,140, network"
+    );
+    assert!(
+        words.cards.iter().all(|card| card.tone == "ok"),
+        "{:?}",
+        words.cards
+    );
+    assert!(words.chart.starts_with("M0.0 "), "{}", words.chart);
+    assert!(!words.usual.is_empty());
+    assert!(words.dip.is_empty(), "a steady stream has no dip");
+    assert_eq!(words.tip_tone, "ok");
+    let pc: Vec<(&str, &str)> = words
+        .pc
+        .iter()
+        .map(|row| (row.label.as_str(), row.value.as_str()))
+        .collect();
+    assert_eq!(
+        pc,
+        [
+            ("OBS's processor use", "18%"),
+            ("OBS's memory", "900 MB"),
+            ("Free space for recordings", "212 GB")
+        ]
+    );
+    assert!(words.report.contains("Bitrate: 5,993 kbps (Usually 6,000)"));
+}
+
+#[test]
+fn a_fall_in_speed_is_marked_with_when_and_how_long() {
+    let mut view = live();
+    // 40 seconds at a tenth of the usual, from the 20th reading
+    for (at, kbps) in view.speeds.iter_mut().skip(20).take(20) {
+        let _ = at;
+        *kbps = 600;
+    }
+    let now = Local.timestamp_opt(START + 120, 0).unwrap();
+    let words = stats(&view, now);
+    let began = Local.timestamp_opt(START + 40, 0).unwrap();
+    assert_eq!(
+        words.dip,
+        format!("{}: the bitrate fell for 40 s", began.format("%-I:%M %p"))
+    );
+    assert!(words.report.contains("the bitrate fell"));
+}
+
+#[test]
+fn the_tip_names_the_first_thing_the_figures_show() {
+    let now = Local.timestamp_opt(START + 120, 0).unwrap();
+    let mut view = live();
+    view.obs_stats = Some(ObsStats {
+        skipped: 500,
+        ..obs()
+    });
+    let words = stats(&view, now);
+    assert_eq!(label(&words, "Skipped by encoder").tone, "warn");
+    assert!(words.tip.contains("encoder"), "{}", words.tip);
+
+    view.stream = Some(StreamStats {
+        kbps: 5000,
+        dropped: 5000,
+        sent: 100_000,
+        ..Default::default()
+    });
+    let words = stats(&view, now);
+    assert_eq!(label(&words, "Dropped frames").tone, "warn");
+    assert!(words.tip.contains("lost on the way out"), "{}", words.tip);
+
+    view.obs_stats = Some(ObsStats { fps: 41.0, ..obs() });
+    view.stream = live().stream;
+    let words = stats(&view, now);
+    assert_eq!(
+        label(&words, "Frames per second").sub,
+        "Of 60, falling behind"
+    );
+    assert!(words.tip.contains("draw every frame"), "{}", words.tip);
+}
+
+#[test]
+fn off_air_and_with_obs_closed_nothing_is_guessed() {
+    let now = Local.timestamp_opt(START, 0).unwrap();
+    let mut view = live();
+    view.state = json!({"type": "state", "obs": "connected", "live": false});
+    view.speeds.clear();
+    let words = stats(&view, now);
+    assert_eq!(label(&words, "Bitrate").value, "–");
+    assert_eq!(label(&words, "Bitrate").sub, "Shows while live");
+    assert_eq!(label(&words, "Dropped frames").value, "–");
+    assert_eq!(
+        label(&words, "Frames per second").value,
+        "60",
+        "OBS's own figures stay"
+    );
+    assert!(words.chart.is_empty());
+    assert!(words.note.starts_with("Off air"));
+
+    view.obs.connected = false;
+    view.obs_stats = None;
+    let words = stats(&view, now);
+    assert!(words.cards.iter().all(|card| card.value == "–"));
+    assert!(words.pc.is_empty());
+    assert!(words.note.starts_with("OBS is closed"));
+    assert_eq!(words.tip, "Open OBS to see its figures.");
+}

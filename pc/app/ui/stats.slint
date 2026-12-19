@@ -1,0 +1,214 @@
+// Stats (final design, "Stats: streaming"): is the stream healthy, and if not, why? The
+// figures OBS gives every 2 seconds, the bitrate over the last 30 minutes with its dip
+// marked, what OBS uses on this PC, one tip, and Copy a report. Nothing here is guessed.
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { Stat } from "home.slint";
+import { Card, Button, Label, Strong, PageHeading, Subheading, Hint } from "parts.slint";
+
+export struct StatsModel {
+    note: string,
+    cards: [Stat],
+    chart: string,
+    usual: string,
+    chart-from: string,
+    dip: string,
+    pc: [Stat],
+    tip: string,
+    tip-tone: string,
+}
+
+component ToneDot inherits Rectangle {
+    in property <string> tone;
+    width: 6px;
+    height: 6px;
+    border-radius: self.height / 2;
+    background: root.tone == "ok" ? Theme.ok : root.tone == "warn" ? Theme.warn : root.tone == "live" ? Theme.live : Theme.text-3;
+}
+
+// One figure: its name, the number, and what the number means
+component Figure inherits Card {
+    in property <Stat> stat;
+    pad: Theme.space-5;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.stat.label + ": " + root.stat.value + ", " + root.stat.sub;
+    Label {
+        text: root.stat.label;
+        overflow: elide;
+    }
+    Text {
+        text: root.stat.value;
+        font-size: Theme.type-title;
+        font-weight: 500;
+        color: Theme.text;
+        overflow: elide;
+    }
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+        ToneDot {
+            y: (parent.height - self.height) / 2;
+            tone: root.stat.tone;
+        }
+        Label {
+            text: root.stat.sub;
+            overflow: elide;
+        }
+    }
+}
+
+export component StatsScreen inherits Rectangle {
+    in property <StatsModel> model;
+    callback copy-report();
+    accessible-role: main;
+    accessible-label: "Stats";
+
+    ScrollView {
+        VerticalLayout {
+            padding-left: Theme.side(root.width);
+            padding-right: Theme.side(root.width);
+            padding-top: Theme.space-7;
+            padding-bottom: Theme.space-7;
+            spacing: Theme.space-5;
+            alignment: start;
+
+            VerticalLayout {
+                spacing: Theme.space-2;
+                PageHeading { text: "Stats"; }
+                Label {
+                    text: root.model.note;
+                    wrap: word-wrap;
+                }
+            }
+
+            // Five figures in a row, each the same width whatever its number
+            HorizontalLayout {
+                spacing: Theme.space-3;
+                for card in root.model.cards: Figure {
+                    horizontal-stretch: 1;
+                    preferred-width: 0px;
+                    min-width: 0px;
+                    stat: card;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.space-4;
+                // The bitrate over the last 30 minutes
+                Card {
+                    horizontal-stretch: 1;
+                    HorizontalLayout {
+                        Subheading {
+                            text: "Bitrate, last 30 minutes";
+                            horizontal-stretch: 1;
+                        }
+                        if root.model.usual != "": Hint {
+                            text: "Dashed line: the usual";
+                            vertical-alignment: center;
+                        }
+                    }
+                    if root.model.chart == "": Rectangle {
+                        height: 180px;
+                        Label {
+                            text: "The chart starts when you go live.";
+                            horizontal-alignment: center;
+                        }
+                    }
+                    if root.model.chart != "": Rectangle {
+                        height: 180px;
+                        accessible-role: AccessibleRole.image;
+                        accessible-label: root.model.dip != "" ? "Bitrate chart. " + root.model.dip : "Bitrate chart, steady";
+                        if root.model.usual != "": Path {
+                            width: parent.width;
+                            height: parent.height;
+                            viewbox-width: 640;
+                            viewbox-height: 180;
+                            commands: root.model.usual;
+                            stroke: Theme.line-strong;
+                            stroke-width: 1px;
+                            stroke-dash-array: [4px, 6px];
+                        }
+                        Path {
+                            width: parent.width;
+                            height: parent.height;
+                            viewbox-width: 640;
+                            viewbox-height: 180;
+                            commands: root.model.chart;
+                            stroke: Theme.text;
+                            stroke-width: 2px;
+                            stroke-line-join: round;
+                        }
+                    }
+                    if root.model.chart != "": HorizontalLayout {
+                        spacing: Theme.space-3;
+                        Hint { text: root.model.chart-from; }
+                        Rectangle { horizontal-stretch: 1; }
+                        if root.model.dip != "": HorizontalLayout {
+                            spacing: Theme.space-2;
+                            ToneDot {
+                                y: (parent.height - self.height) / 2;
+                                tone: "warn";
+                            }
+                            Label { text: root.model.dip; }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        Hint { text: "Now"; }
+                    }
+                }
+
+                // What OBS uses on this PC: only what OBS reports
+                Card {
+                    width: 320px;
+                    Subheading { text: "This PC"; }
+                    if root.model.pc.length == 0: Label {
+                        text: "Shows once OBS answers.";
+                        wrap: word-wrap;
+                    }
+                    for row in root.model.pc: HorizontalLayout {
+                        spacing: Theme.space-2;
+                        accessible-role: AccessibleRole.text;
+                        accessible-label: row.label + ": " + row.value;
+                        Label {
+                            text: row.label;
+                            horizontal-stretch: 1;
+                        }
+                        Strong { text: row.value; }
+                        ToneDot {
+                            y: (parent.height - self.height) / 2;
+                            tone: row.tone;
+                        }
+                    }
+                }
+            }
+
+            // One tip from the figures, and the report to paste where you ask for help
+            Card {
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    Subheading {
+                        text: "Tip";
+                        vertical-alignment: center;
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        horizontal-stretch: 1;
+                        ToneDot {
+                            y: (parent.height - self.height) / 2;
+                            tone: root.model.tip-tone;
+                        }
+                        Label {
+                            text: root.model.tip;
+                            wrap: word-wrap;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Button {
+                        text: "Copy a report";
+                        icon: Icons.copy;
+                        clicked => { root.copy-report(); }
+                    }
+                }
+            }
+        }
+    }
+}

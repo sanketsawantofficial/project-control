@@ -31,7 +31,7 @@ use tokio::task::JoinHandle;
 
 use crate::network;
 use crate::view::{
-    Asking, LinkView, LogEntry, ObsView, PhoneHealth, PhoneView, StreamStats, Toast, View,
+    Asking, LinkView, LogEntry, ObsStats, ObsView, PhoneHealth, PhoneView, StreamStats, Toast, View,
 };
 
 /// The window's own name on the hub: its answers come back to it, not to a phone. (A
@@ -197,6 +197,8 @@ struct Inner {
     announcer: Mutex<Option<Announcer>>,
     /// Settings shows the mic's level ("Try it"): OBS's meters are asked for meanwhile.
     watching_level: AtomicBool,
+    /// The Stats page is open: OBS's figures are read every 2 seconds, live or not.
+    watching_stats: AtomicBool,
     /// The check's mic test is reading OBS's meters (flow review item 44).
     testing_mic: AtomicBool,
     /// Each connected phone's own news, and the ping it hasn't answered yet.
@@ -429,6 +431,7 @@ impl Engine {
                 tasks: Mutex::new(Vec::new()),
                 announcer: Mutex::new(announcer),
                 watching_level: AtomicBool::new(false),
+                watching_stats: AtomicBool::new(false),
                 testing_mic: AtomicBool::new(false),
                 health: Mutex::new(HashMap::new()),
                 pings: Mutex::new(HashMap::new()),
@@ -2303,6 +2306,15 @@ impl Engine {
         }
     }
 
+    /// Stats › Copy a report: the page's figures on the clipboard, to paste anywhere.
+    pub fn copy_stats(&self) {
+        let words = crate::stats::stats(&self.inner.view.borrow(), chrono::Local::now());
+        match self.inner.laptop.copy_text(&words.report) {
+            Ok(()) => self.toast(true, "Report copied. Paste it wherever you ask for help."),
+            Err(problem) => self.toast(false, problem),
+        }
+    }
+
     /// Mic Guard's warning answered "I meant it", "Pause" or "quiet": a dismissal.
     fn count_dismissal(&self, message: &serde_json::Value) {
         let answer = message["answer"].as_str().unwrap_or_default();
@@ -2723,6 +2735,12 @@ impl Engine {
         });
     }
 
+    /// The Stats page opened or closed: while it is open, OBS's figures are read every 2
+    /// seconds even off air; closed and off air, they aren't read at all.
+    pub fn watch_stats(&self, on: bool) {
+        self.inner.watching_stats.store(on, Ordering::Relaxed);
+    }
+
     /// Show the mic's level, ten times a second, while Settings is open at Mic Guard;
     /// stop when it closes. Only a number: nothing is recorded.
     pub fn watch_level(&self, on: bool) {
@@ -2993,6 +3011,8 @@ impl Engine {
         let mut stop = self.inner.stop.subscribe();
         let mut last: Option<(u64, Instant)> = None;
         let mut off_air: u32 = 0;
+        // OBS's frames a second as set, read once while it answers (0: not yet)
+        let mut fps_set = 0.0;
         // The stream's health judges time from here (owner's pick, 16 Dec)
         let began = Instant::now();
         loop {
@@ -3018,8 +3038,24 @@ impl Engine {
                 }
                 off_air = off_air.wrapping_add(1);
                 last = None;
-                if self.inner.view.borrow().stream.is_some() {
-                    self.change_figures(|view| view.stream = None);
+                if self.inner.view.borrow().stream.is_some()
+                    || !self.inner.view.borrow().speeds.is_empty()
+                {
+                    self.change_figures(|view| {
+                        view.stream = None;
+                        view.speeds.clear();
+                    });
+                }
+                // The Stats page is open: OBS's own figures, off air too
+                if self.inner.watching_stats.load(Ordering::Relaxed) {
+                    let general = self.inner.runner.call_obs("GetStats", Value::Null).await;
+                    fps_set = self.fps_set(fps_set).await;
+                    let figures = general.ok().and_then(|g| obs_stats(&g, fps_set));
+                    if self.inner.view.borrow().obs_stats != figures {
+                        self.change_figures(|view| view.obs_stats = figures);
+                    }
+                } else if self.inner.view.borrow().obs_stats.is_some() {
+                    self.change_figures(|view| view.obs_stats = None);
                 }
                 continue;
             }
@@ -3054,6 +3090,8 @@ impl Engine {
             let first = last.is_none();
             last = Some((bytes, now));
             if first {
+                // A new stream: its own chart, from empty
+                self.change_figures(|view| view.speeds.clear());
                 continue; // the speed needs two readings
             }
             // OBS's processor share and frames drawn in time, for the rings (plan 6.56)
@@ -3066,6 +3104,8 @@ impl Engine {
             let drawn_total = general["renderTotalFrames"].as_f64().unwrap_or(0.0);
             let drawn_late = general["renderSkippedFrames"].as_f64().unwrap_or(0.0);
             let stats = StreamStats {
+                dropped: skipped as u64,
+                sent: total as u64,
                 cpu: general["cpuUsage"]
                     .as_f64()
                     .unwrap_or(0.0)
@@ -3082,9 +3122,56 @@ impl Engine {
                     0.0
                 },
             };
-            self.change_figures(|view| view.stream = Some(stats));
+            fps_set = self.fps_set(fps_set).await;
+            let figures = obs_stats(&general, fps_set);
+            let wall = chrono::Utc::now().timestamp();
+            self.change_figures(|view| {
+                view.stream = Some(stats);
+                view.obs_stats = figures;
+                view.speeds.push((wall, kbps));
+                let oldest = wall - 30 * 60;
+                view.speeds.retain(|(at, _)| *at >= oldest);
+            });
         }
     }
+
+    /// OBS's frames a second as set in its Video settings, asked for until it answers.
+    async fn fps_set(&self, known: f64) -> f64 {
+        if known > 0.0 {
+            return known;
+        }
+        let Ok(video) = self
+            .inner
+            .runner
+            .call_obs("GetVideoSettings", Value::Null)
+            .await
+        else {
+            return 0.0;
+        };
+        let top = video["fpsNumerator"].as_f64().unwrap_or(0.0);
+        let bottom = video["fpsDenominator"].as_f64().unwrap_or(1.0).max(1.0);
+        top / bottom
+    }
+}
+
+/// The Stats page's figures from OBS's GetStats answer; `None` when it says nothing.
+pub fn obs_stats(general: &Value, fps_set: f64) -> Option<ObsStats> {
+    let fps = general["activeFps"].as_f64()?;
+    let count = |name: &str| general[name].as_u64().unwrap_or(0);
+    Some(ObsStats {
+        fps,
+        fps_set,
+        missed: count("renderSkippedFrames"),
+        drawn: count("renderTotalFrames"),
+        skipped: count("outputSkippedFrames"),
+        encoded: count("outputTotalFrames"),
+        cpu: general["cpuUsage"]
+            .as_f64()
+            .unwrap_or(0.0)
+            .clamp(0.0, 100.0),
+        memory_mb: general["memoryUsage"].as_f64().unwrap_or(0.0).max(0.0),
+        disk_free_mb: general["availableDiskSpace"].as_f64(),
+    })
 }
 
 /// "2 h 14 min", "5 min", "40 s".

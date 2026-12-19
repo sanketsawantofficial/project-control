@@ -6,7 +6,7 @@ Nothing here moves until the owner says yes to a row. "Keep" means today's order
 
 | List | Today | Proposed | Why |
 | --- | --- | --- | --- |
-| PC sidebar | Home, Deck, Sounds, Streaming (Show plan, Chat, Giveaway, Chapters), Routines · Set up: Phones · Settings, About | Keep (Streaming became a group, plan 6.108) | Most used first; Streaming's pages in the order a stream goes: the plan, chat while live, a giveaway during it, chapters after; set-up and settings apart at the bottom |
+| PC sidebar | Home, Deck, Sounds, Streaming (Show plan, Chat, Giveaway, Chapters), Stats, Routines · Set up: Phones · Settings, About | Keep (Streaming became a group, plan 6.108) | Most used first; Streaming's pages in the order a stream goes: the plan, chat while live, a giveaway during it, chapters after; set-up and settings apart at the bottom |
 | PC Settings › Modules, Streaming | OBS, Show plan, Chat, Chat on your screen, Giveaway, Chapters | Keep (plan 6.108) | The sidebar's order; a switch that needs another sits right under it (Chat on your screen and Giveaway inside Chat, Show plan with OBS) |
 | PC Settings sections | Your setup, Streaming, Safety, Look and feel, Games and keys, Privacy and data, System | Your setup, **Safety**, Streaming, Look and feel, Games and keys, Privacy and data, System | Safety one step away, right after the person's own setup |
 | PC Settings › Your setup | Profile, then Modules | Keep (changed in 0.73.0) | Who you are, then what you use |

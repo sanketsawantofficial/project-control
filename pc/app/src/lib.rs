@@ -24,6 +24,7 @@ pub mod place;
 pub mod routine_editor;
 pub mod setup;
 pub mod shortcuts;
+pub mod stats;
 pub mod templates;
 pub mod tips;
 pub mod tray_alerts;

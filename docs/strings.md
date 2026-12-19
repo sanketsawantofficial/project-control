@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-778 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
+788 on the PC, 380 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -701,6 +701,15 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Play it for less time |  |
 | sounds | Longer |  |
 | sounds | Play it for more time |  |
+| stats | Stats |  |
+| stats | Bitrate, last 30 minutes |  |
+| stats | Dashed line: the usual |  |
+| stats | The chart starts when you go live. |  |
+| stats | Now |  |
+| stats | This PC |  |
+| stats | Shows once OBS answers. |  |
+| stats | Tip |  |
+| stats | Copy a report |  |
 | streaming | Parts |  |
 | streaming | Part  |  |
 | streaming | min |  |
@@ -781,6 +790,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | pages | Chat |  |
 | pages | Giveaway |  |
 | pages | Chapters |  |
+| pages | Stats |  |
 | pages | Routines |  |
 | pages | Set up |  |
 | pages | Phones |  |
@@ -922,6 +932,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Normal | सामान्य |  |
 | Fast | तेज़ |  |
 | Effects: Auto picks Light on a slow phone | इफ़ेक्ट: धीमे फ़ोन पर ऑटो हल्का चुनता है |  |
+| Battery and speed: Balanced saves on a slow phone. Taps, Panic and the mic are never slowed | बैटरी और रफ़्तार: धीमे फ़ोन पर संतुलित बचत करता है। टैप, पैनिक और माइक कभी धीमे नहीं होते |  |
+| Best look | सबसे अच्छा रूप |  |
+| Balanced | संतुलित |  |
+| Saver | बचत |  |
 | Auto | ऑटो |  |
 | Full | पूरा |  |
 | Light | हल्का |  |

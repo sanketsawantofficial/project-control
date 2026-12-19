@@ -13,6 +13,7 @@ How to write an entry:
 
 ### New
 
+- Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.
 - Edit deck saves itself: each change goes to your phones a moment after you make it, with no Save button. Done closes it, and Undo puts back a change.
 - While you're live, changes to the deck on your phones wait until the stream ends, so keys never move under your finger. Apply now sends them at once.
 - In Edit deck, right-click a key (or Shift+F10) for Edit, Duplicate, Move to another page and Remove.
@@ -30,9 +31,9 @@ How to write an entry:
 - The message after a change is a light bar at the bottom of the PC window.
 - Home while live shows the time on air large, Panic beside it with its shortcut, and four figures that each say what they mean.
 - The bar at the top shows how long you've been on air.
-- Settings › Effects is now Battery and speed: Best look, Balanced or Saver. Taps, Panic and the mic are never slowed.
+- Settings › Effects is now Battery and speed on the PC and the phone: Best look, Balanced or Saver. Taps, Panic and the mic are never slowed.
 - The app and the website say PC, not laptop.
-- The website's buttons are a flat orange, with no violet.
+- The website's buttons are a flat orange, with no violet. Its home shows a deck for every part of your day, bar keys, keys you can feel and the four looks.
 
 ## 1.0.0-beta.7 · 19 December 2026
 

@@ -22,6 +22,7 @@ export const KEEP = [
   ["close-ask", "Closing the window: Keep running or Quit"],
   ["routines", "Routines: When this happens, do these steps"],
   ["home-live", "Home, live: the figures come from OBS"],
+  ["stats-live", "Stats, live: OBS's figures, the bitrate chart and one tip"],
   ["home-no-obs", "Home: OBS is closed"],
   ["home-small", "Home in a small window"],
   ["palette", "Ctrl+K: the command palette"],
