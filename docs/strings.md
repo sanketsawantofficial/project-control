@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-777 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
+776 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -39,6 +39,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | after | Back to Home |  |
 | after | Your streams |  |
 | after | Ready to paste into the video's description: each scene change and each mark, timed from when that stream went live. |  |
+| after | Press a scene's name under its bar to leave it out of the chapters; the chapter before it runs on. Press again to put it back. |  |
 | after | Copy every scene change |  |
 | after | Copy every scene change, quick ones too:  |  |
 | after | YouTube needs the first at 00:00, three or more chapters, each at least 10 seconds long. |  |
@@ -255,9 +256,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | float | Chat |  |
 | float | Clicks on chat go to your game |  |
 | float | Hide chat on screen |  |
-| home | Vertical stream's scenes in order |  |
 | home | Last stream |  |
-| home | Scenes in order, with the moments marked above them |  |
 | home | Vertical |  |
 | home | Live ·  |  |
 | home | SENT |  |

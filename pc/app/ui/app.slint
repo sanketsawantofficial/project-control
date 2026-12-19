@@ -1425,6 +1425,9 @@ export component AppWindow inherits Window {
     // true: the vertical stream's chapters
     callback after-copy(bool);
     callback after-copy-scenes(bool);
+    // A name under a stream's bar: vertical, the scene change's place, left out
+    callback after-leave-out(bool, int, bool);
+    callback home-leave-out(bool, int, bool);
     callback after-show-clip(int);
     callback after-make-key(int);
     callback after-next-time(string);
@@ -1993,6 +1996,7 @@ export component AppWindow inherits Window {
                     root.add-phone();
                 }
                 after => { root.open-page("after"); }
+                leave-out(vertical, index, out) => { root.home-leave-out(vertical, index, out); }
             }
             if root.page == "after": AfterScreen {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
@@ -2009,6 +2013,7 @@ export component AppWindow inherits Window {
                 rename(index, name) => { root.after-rename(index, name); }
                 copy(vertical) => { root.after-copy(vertical); }
                 copy-scenes(vertical) => { root.after-copy-scenes(vertical); }
+                leave-out(vertical, index, out) => { root.after-leave-out(vertical, index, out); }
                 make-key(index) => { root.after-make-key(index); }
                 next-time(note) => { root.after-next-time(note); }
                 show-clip(index) => { root.after-show-clip(index); }

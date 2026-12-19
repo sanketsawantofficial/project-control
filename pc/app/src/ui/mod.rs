@@ -181,6 +181,7 @@ fn home_model(home: &HomeWords) -> HomeModel {
         stretches: model(stretch_rows(&home.stretches)),
         vertical_stretches: model(stretch_rows(&home.vertical_stretches)),
         stretch_label: home.stretch_label.as_str().into(),
+        stretch_vertical: home.stretch_vertical,
         ticks: model(
             home.ticks
                 .iter()
@@ -686,13 +687,16 @@ fn show_first_run(window: &AppWindow, view: &View) {
     window.set_tried_ok(view.first_tap.as_ref().is_some_and(|tap| tap.ok));
 }
 
-fn stretch_rows(stretches: &[words::StretchWords]) -> Vec<StretchRow> {
+pub(super) fn stretch_rows(stretches: &[words::StretchWords]) -> Vec<StretchRow> {
     stretches
         .iter()
         .map(|stretch| StretchRow {
             scene: stretch.scene.as_str().into(),
             share: stretch.share as f32 / 1000.0,
             length: stretch.length.as_str().into(),
+            from: stretch.from.as_str().into(),
+            index: stretch.index as i32,
+            left_out: stretch.left_out,
         })
         .collect()
 }

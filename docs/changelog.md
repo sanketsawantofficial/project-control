@@ -23,6 +23,9 @@ How to write an entry:
 
 - A new logo: a deck key with an orange status light and the KZ in its corner, on the apps, the website and every icon, including the website's install icon.
 - The logo has a bolder small version, so the key still shows in the taskbar, the tray and a browser tab.
+- Rest the mouse on a scene in Home's Last stream bar to see its name, length and start. Moving to its name with the keyboard shows the same.
+- Click a scene's name under the bar to leave it out of the chapters, and click again to put it back. The chapter before it runs on.
+- The Chapters page shows each stream's bar above its chapters, so you can leave scenes out there too.
 
 ### Fixed
 

@@ -3,6 +3,7 @@
 // A show that was horizontal, vertical or both gets one chapter list for each stream it
 // had (owner, 17 Dec).
 import { ScrollView } from "std-widgets.slint";
+import { SceneBar, StretchRow } from "stretch-bar.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select } from "controls.slint";
 import { Button, Card, CardTitle, Chip, Icon, Label, Body, Caption, Muted, Hint, LabelStrong, Strong, PageHeading } from "parts.slint";
@@ -29,6 +30,8 @@ export struct ChapterGroup {
     notes: [string],
     // "2 quick scene changes (under 10 seconds) aren't chapters."; empty when none
     left-out: string,
+    // That stream's scenes as a bar: a name pressed leaves it out of the chapters
+    stretches: [StretchRow],
 }
 
 export struct MakeRow {
@@ -161,7 +164,10 @@ component ChapterBox {
     // What the box holds, for the Copy button and when it's empty
     in property <string> what: "chapters";
     in property <string> empty: "No chapters yet";
+    // The stream's scenes as a bar, the same as Home's Last stream (owner, 18 Dec)
+    in property <[StretchRow]> stretches;
     callback copy();
+    callback leave-out(int, bool);
     VerticalLayout {
         spacing: Theme.space-3;
         HorizontalLayout {
@@ -180,6 +186,11 @@ component ChapterBox {
                 enabled: root.chapters != "";
                 clicked => { root.copy(); }
             }
+        }
+        if root.stretches.length > 0: SceneBar {
+            what: root.title + "'s scenes in order";
+            stretches: root.stretches;
+            leave-out(index, out) => { root.leave-out(index, out); }
         }
         Rectangle {
             border-radius: Theme.radius-s;
@@ -222,12 +233,15 @@ export component AfterScreen inherits Rectangle {
     // true: the vertical stream's chapters
     callback copy(bool);
     callback copy-scenes(bool);
+    // A name under a stream's bar: vertical, the scene change's place, left out
+    callback leave-out(bool, int, bool);
     // Open a clip's folder, with the clip picked
     callback show-clip(int);
     callback make-key(int);
     callback next-time(string);
     accessible-role: main;
     accessible-label: "Chapters";
+    property <bool> has-bars: root.model.groups.length > 0 && (root.model.groups[0].stretches.length > 0 || (root.model.groups.length > 1 && root.model.groups[1].stretches.length > 0));
 
     sv := ScrollView {
         content-width: self.visible-width;
@@ -298,13 +312,19 @@ export component AfterScreen inherits Rectangle {
                             text: "Ready to paste into the video's description: each scene change and each mark, timed from when that stream went live.";
                             wrap: word-wrap;
                         }
+                        if root.model.groups.length > 0 && root.has-bars: Hint {
+                            text: "Press a scene's name under its bar to leave it out of the chapters; the chapter before it runs on. Press again to put it back.";
+                            wrap: word-wrap;
+                        }
                         for group in root.model.groups: VerticalLayout {
                             spacing: Theme.space-2;
                             ChapterBox {
                                 title: group.title;
                                 chapters: group.chapters;
                                 notes: group.notes;
+                                stretches: group.stretches;
                                 copy => { root.copy(group.vertical); }
+                                leave-out(index, out) => { root.leave-out(group.vertical, index, out); }
                             }
                             // Only when a scene change was too quick to be a chapter: the
                             // whole list then has its own Copy, so nothing is lost
