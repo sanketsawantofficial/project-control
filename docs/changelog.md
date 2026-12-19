@@ -19,6 +19,11 @@ How to write an entry:
 - The wheel ticks as it turns and throws confetti for the winner.
 - Pick how long the wheel spins (3, 6 or 10 seconds), and turn its tick sound on or off.
 
+### Improved
+
+- A new logo: a deck key with an orange status light and the KZ in its corner, on the apps, the website and every icon, including the website's install icon.
+- The logo has a bolder small version, so the key still shows in the taskbar, the tray and a browser tab.
+
 ### Fixed
 
 - In Edit deck, opening a key no longer slides the page right, under the key panel. The keys, Find a key and Undo stay in place, beside the panel.

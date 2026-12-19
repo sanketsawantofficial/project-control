@@ -173,7 +173,7 @@ Plan 7.1. A drag starts after 8 px of movement, so a click stays a click; the cl
 
 ## The mark
 
-The KreZ mark (plans 4.12 and 4.16, the owner's logo): a K and a Z of slanted white bars with orange-to-amber sweeps, always on its own black tile, in light looks too. Use the `Mark` part (PC `parts.slint`, phone `Mark.kt`), never a redrawn copy; sources and sizes in [logo/README.md](logo/README.md). Never recolour it, stretch it or put words inside the tile.
+The KreZ mark (plan 4.35, owner 18 December 2026): a deck key with a shaded face and an orange status light, its white outline open at the bottom right where the owner's KZ sits (a K and a Z of slanted white bars with orange-to-amber sweeps, plan 4.16), always on its own black tile, in light looks too. At 40 px and under it draws a small version: a thicker outline, a bigger KZ and no light. Use the `Mark` part (PC `parts.slint`, phone `Mark.kt`), never a redrawn copy; sources and sizes in [logo/README.md](logo/README.md). Never recolour it, stretch it or put words inside the tile.
 
 ## Icons
 

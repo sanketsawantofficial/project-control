@@ -15,7 +15,7 @@ A first draft for the owner to look at before anything changes. It writes down w
 | **The story, short** | A streamer on a low-end laptop kept talking while muted and forgetting the replay buffer. A spare phone became the deck that switched scenes and, more importantly, warned them first. |
 | **Signature moment** | The Panic press: one big red key, everything hidden in under 300 ms, Undo brings it back. Second: Mic Guard's "You're muted. You started talking." |
 | **Colour** | Black and near-black surfaces; our own orange gradient (#FFB347 to #F7931E to #E8620F) for the brand, the main button and the chosen thing; red only for Panic and live; green only for "OBS confirmed it". Never colour alone. |
-| **Type and shapes** | IBM Plex Sans and Mono; square keys with soft corners; the KZ mark on a rounded square. |
+| **Type and shapes** | IBM Plex Sans and Mono; square keys with soft corners; the KZ mark: a deck key on a rounded square. |
 | **Glow and motion** | One warm glow behind the hero and the chosen key; motion short and calm, explaining a change, never decoration; all of it off under Reduce motion. |
 | **Sound** | Our own two tones made in code (plan 4.29): Panic two notes going down, a press one soft tick; off by default. |
 | **Pictures** | Only the real apps' screens (npm run pc-shots, phone-shots), never mock-ups; the dummy person is Riya. |
@@ -85,7 +85,7 @@ Red means live, on air and muted, the way YouTube and Twitch show live (changed 
 - IBM Plex Sans for words (400–700), IBM Plex Mono for timers and numbers. Both are free under the SIL Open Font License.
 - On the phone, ship two weights only, cut down to the characters we use, under 60 KB in total. The phone's own font is the fallback, and is what Hindi uses.
 - Outline icons in the Lucide style, 1.8 px stroke. No emoji in the app.
-- Logo: a rounded-square key with a green dot in its top-right corner. Before registering it, compare it with other marks built on a rounded square and a corner dot (Instagram's is the best known) and check it at 16 px.
+- Logo (owner, 18 December 2026): a deck key whose outline opens at the bottom right, where the owner's KZ sits, with a shaded face and an orange status light in its top-right corner, on a black tile. Before registering it, compare it with other marks built on a rounded square and a corner dot (Instagram's is the best known); it is checked at 16 px (a small version for 40 px and under).
 
 ## Voice
 

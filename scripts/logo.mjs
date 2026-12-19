@@ -1,11 +1,17 @@
-// The KreZ mark (plan 4.16, owner 11 Dec): the owner's own logo, a slanted K and Z of
-// white bars with orange sweeps, redrawn as clean vectors from docs/design/logo/owner-logo.webp
-// (the owner's picture, used as given). Writes the SVG sources and the Android icon vectors;
-// the PNG and .ico files are rendered from the SVGs (docs/design/logo/README.md). The PC
-// window draws the same paths (pc/app/ui/parts.slint, Mark) and so does the phone (ui/Mark.kt).
+// The KreZ mark (plan 4.35, owner 18 Dec): a deck key, its outline open at the bottom right
+// where the owner's KZ sits (plan 4.16, docs/design/logo/owner-logo.webp), with a shaded
+// face and an orange status light, like a key on the deck. Writes the SVG sources, the
+// Android icon vectors, the PC window's Mark (pc/app/ui/parts.slint) and the phone's
+// (ui/Mark.kt); the PNG and .ico files are rendered from the SVGs (docs/design/logo/README.md).
+//
+//   node scripts/logo.mjs
+//
+// Everything is drawn on a 512 board. Two versions: big, and small for 40 px and under
+// (a thicker outline, a bigger KZ, no light), so the key still reads in a taskbar or a tab.
+// Every shape is a filled path (no strokes), so SVG, Slint, Compose and Android match.
 import fs from 'node:fs';
 
-// Three layers, drawn in this order, on the owner's picture's grid (half size: 768 by 512)
+// The owner's KZ, four layers on their own grid (768 by 512); the glyph spans 111..644 by 153..416
 export const LAYERS = {
   // The Z's bottom bar: white on the left, sweeping to orange on the right
   bar: 'M389 355H640L594 407Q586 416 572 416H408Q398 416 391 409L369 386Q366 382 370 378Z',
@@ -21,58 +27,255 @@ export const COLOURS = {
   amber: '#FFC21A',
   orange: '#FFB13B',
   red: '#FF4D00',
+  light: '#F7931E',
+  faceTop: '#2B2833',
+  faceBottom: '#15141A',
   tile: '#0C0C0E',
 };
-// The glyph spans 111..644 by 153..416; its centre, and the tile around it
-const CX = 377.5, CY = 284.5, W = 533;
-const TILE = W / 0.8; // the glyph is 80 % of the tile's width
-const BLEED = W / 0.58; // full bleed: the glyph inside the 66-unit safe circle of 108
+// inset: the outline's outer edge from the board's edge; line: its width; kz: the KZ's
+// width, its right and bottom edges; gapY, gapX: how far the outline stops short of the KZ
+// (the bottom edge must stop after its corner, so it keeps a straight piece)
+export const GEO = {
+  big: { inset: 64, line: 30, kz: 230, right: 446, bottom: 444, gapY: 58, gapX: 52, light: 18 },
+  small: { inset: 34, line: 48, kz: 280, right: 476, bottom: 476, gapY: 46, gapX: 30, light: 0 },
+};
+// How much of each square the board fills: the app tile, the maskable web icon (inside its
+// 40 % safe circle) and Android's adaptive icon (inside the 66 of 108 safe circle)
+const TILE = 0.82, MASKABLE = 0.78, ADAPTIVE = 0.62;
 
+const n = (v) => String(+v.toFixed(2));
+// Moves a KZ layer onto the board: scale s, then shift
+function move(d, s, tx, ty) {
+  const out = [];
+  const t = d.match(/[A-Za-z]|-?\d+(?:\.\d+)?/g);
+  let cmd = '', i = 0;
+  while (i < t.length) {
+    if (/[A-Za-z]/.test(t[i])) { cmd = t[i++]; out.push(cmd); if (cmd === 'Z') continue; }
+    if (cmd === 'H') out.push(n(+t[i++] * s + tx));
+    else if (cmd === 'V') out.push(n(+t[i++] * s + ty));
+    else { out.push(`${n(+t[i++] * s + tx)} ${n(+t[i++] * s + ty)}`); }
+  }
+  return out.join(' ').replace(/ ?([A-Za-z]) ?/g, '$1');
+}
+// The box around a path's points (control points included, as the gradients use)
+function box(d) {
+  const t = d.match(/[A-Za-z]|-?\d+(?:\.\d+)?/g);
+  const xs = [], ys = [];
+  let cmd = '', i = 0;
+  while (i < t.length) {
+    if (/[A-Za-z]/.test(t[i])) { cmd = t[i++]; if (cmd === 'Z') continue; }
+    if (cmd === 'H') xs.push(+t[i++]);
+    else if (cmd === 'V') ys.push(+t[i++]);
+    else { xs.push(+t[i++]); ys.push(+t[i++]); }
+  }
+  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+}
+
+// One version's shapes on the board
+export function look(g) {
+  const h = g.line / 2, a = g.inset + h, b = 512 - g.inset - h, r = (512 - 2 * g.inset) * 0.16;
+  const kh = (g.kz * 263) / 533;
+  const gapY = b - kh - g.gapY, gapX = b - g.kz - g.gapX, ro = r + h, ri = r - h;
+  // The outline, open at the bottom right, with round ends
+  const frame = `M${n(b + h)} ${n(gapY)}V${n(a + r)}A${n(ro)} ${n(ro)} 0 0 0 ${n(b - r)} ${n(a - h)}H${n(a + r)}A${n(ro)} ${n(ro)} 0 0 0 ${n(a - h)} ${n(a + r)}` +
+    `V${n(b - r)}A${n(ro)} ${n(ro)} 0 0 0 ${n(a + r)} ${n(b + h)}H${n(gapX)}A${n(h)} ${n(h)} 0 0 0 ${n(gapX)} ${n(b - h)}` +
+    `H${n(a + r)}A${n(ri)} ${n(ri)} 0 0 1 ${n(a + h)} ${n(b - r)}V${n(a + r)}A${n(ri)} ${n(ri)} 0 0 1 ${n(a + r)} ${n(a + h)}` +
+    `H${n(b - r)}A${n(ri)} ${n(ri)} 0 0 1 ${n(b - h)} ${n(a + r)}V${n(gapY)}A${n(h)} ${n(h)} 0 0 0 ${n(b + h)} ${n(gapY)}Z`;
+  // The key's face, under the outline's centre line
+  const face = `M${n(a + r)} ${n(a)}H${n(b - r)}A${n(r)} ${n(r)} 0 0 1 ${n(b)} ${n(a + r)}V${n(b - r)}A${n(r)} ${n(r)} 0 0 1 ${n(b - r)} ${n(b)}` +
+    `H${n(a + r)}A${n(r)} ${n(r)} 0 0 1 ${n(a)} ${n(b - r)}V${n(a + r)}A${n(r)} ${n(r)} 0 0 1 ${n(a + r)} ${n(a)}Z`;
+  const s = g.kz / 533, tx = g.right - 644 * s, ty = g.bottom - 416 * s;
+  const kz = Object.fromEntries(Object.entries(LAYERS).map(([k, d]) => [k, move(d, s, tx, ty)]));
+  const light = g.light ? { x: 512 - g.inset - g.line - 46, y: g.inset + g.line + 46, r: g.light } : null;
+  return {
+    face, frame, kz, light,
+    boxes: { face: { x: a, y: a, w: b - a, h: b - a }, frame: { x: g.inset, y: g.inset, w: 512 - 2 * g.inset, h: 512 - 2 * g.inset }, ...Object.fromEntries(Object.entries(kz).map(([k, d]) => [k, box(d)])) },
+  };
+}
+const BIG = look(GEO.big), SMALL = look(GEO.small);
+
+// SVG
 const defs = `<defs>` +
+  `<linearGradient id="kz-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COLOURS.faceTop}"/><stop offset="1" stop-color="${COLOURS.faceBottom}"/></linearGradient>` +
   `<linearGradient id="kz-top" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COLOURS.amber}"/><stop offset="1" stop-color="${COLOURS.red}"/></linearGradient>` +
   `<linearGradient id="kz-leg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${COLOURS.amber}"/><stop offset="1" stop-color="${COLOURS.red}"/></linearGradient>` +
   `<linearGradient id="kz-bar" x1="0" y1="0" x2="1" y2="0"><stop offset="0.42" stop-color="${COLOURS.white}"/><stop offset="0.7" stop-color="${COLOURS.orange}"/><stop offset="1" stop-color="${COLOURS.red}"/></linearGradient>` +
   `</defs>`;
-const glyph = `<path d="${LAYERS.bar}" fill="url(#kz-bar)"/><path d="${LAYERS.white}" fill="${COLOURS.white}"/>` +
-  `<path d="${LAYERS.top}" fill="url(#kz-top)"/><path d="${LAYERS.leg}" fill="url(#kz-leg)"/>`;
-const box = (side) => `${CX - side / 2} ${CY - side / 2} ${side} ${side}`;
-const svg = (side, background) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box(side)}" role="img" aria-label="Logo">${defs}${background}${glyph}</svg>\n`;
-const tile = svg(TILE, `<rect x="${CX - TILE / 2}" y="${CY - TILE / 2}" width="${TILE}" height="${TILE}" rx="${(TILE * 14) / 64}" fill="${COLOURS.tile}"/>`);
-const square = svg(BLEED, `<rect x="${CX - BLEED / 2}" y="${CY - BLEED / 2}" width="${BLEED}" height="${BLEED}" fill="${COLOURS.tile}"/>`);
+const shapes = (L) => `<path d="${L.face}" fill="url(#kz-face)"/><path d="${L.frame}" fill="${COLOURS.white}"/>` +
+  (L.light ? `<circle cx="${L.light.x}" cy="${L.light.y}" r="${L.light.r}" fill="${COLOURS.light}"/>` : '') +
+  `<path d="${L.kz.bar}" fill="url(#kz-bar)"/><path d="${L.kz.white}" fill="${COLOURS.white}"/>` +
+  `<path d="${L.kz.top}" fill="url(#kz-top)"/><path d="${L.kz.leg}" fill="url(#kz-leg)"/>`;
+const svg = (L, fill, round) => {
+  const off = n((512 * (1 - fill)) / 2);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Logo">${defs}` +
+    `<rect width="512" height="512"${round ? ` rx="${(512 * 14) / 64}"` : ''} fill="${COLOURS.tile}"/>` +
+    `<g transform="translate(${off} ${off}) scale(${fill})">${shapes(L)}</g></svg>\n`;
+};
 
 // Android's adaptive icon (Android 8 and newer only, so gradients are fine): 108 units
-const scale = 108 / BLEED;
+const scale = (108 * ADAPTIVE) / 512;
 const gradient = (x1, y1, x2, y2, stops) =>
   `            <aapt:attr name="android:fillColor">\n` +
-  `                <gradient android:type="linear" android:startX="${x1}" android:startY="${y1}" android:endX="${x2}" android:endY="${y2}">\n` +
+  `                <gradient android:type="linear" android:startX="${n(x1)}" android:startY="${n(y1)}" android:endX="${n(x2)}" android:endY="${n(y2)}">\n` +
   stops.map(([at, colour]) => `                    <item android:offset="${at}" android:color="#FF${colour.slice(1)}"/>\n`).join('') +
   `                </gradient>\n            </aapt:attr>\n`;
-const vector = (mono) =>
-  `<?xml version="1.0" encoding="utf-8"?>\n<!-- Written by scripts/logo.mjs: the KreZ mark (plan 4.16), in the 66dp safe zone -->\n` +
-  `<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    xmlns:aapt="http://schemas.android.com/aapt"\n    android:width="108dp" android:height="108dp"\n    android:viewportWidth="108" android:viewportHeight="108">\n` +
-  `    <group android:scaleX="${scale.toFixed(5)}" android:scaleY="${scale.toFixed(5)}" android:translateX="${(54 - CX * scale).toFixed(3)}" android:translateY="${(54 - CY * scale).toFixed(3)}">\n` +
-  (mono
-    ? Object.values(LAYERS).map((d) => `        <path android:fillColor="#FFFFFFFF" android:pathData="${d}"/>\n`).join('')
-    : `        <path android:pathData="${LAYERS.bar}">\n` + gradient(366, 0, 640, 0, [[0.42, COLOURS.white], [0.7, COLOURS.orange], [1, COLOURS.red]]) + `        </path>\n` +
-      `        <path android:fillColor="#FFFFFFFF" android:pathData="${LAYERS.white}"/>\n` +
-      `        <path android:pathData="${LAYERS.top}">\n` + gradient(644, 153, 373, 217, [[0, COLOURS.amber], [1, COLOURS.red]]) + `        </path>\n` +
-      `        <path android:pathData="${LAYERS.leg}">\n` + gradient(235, 294, 396, 416, [[0, COLOURS.amber], [1, COLOURS.red]]) + `        </path>\n`) +
-  `    </group>\n</vector>\n`;
+const amberRed = [[0, COLOURS.amber], [1, COLOURS.red]];
+const barStops = [[0.42, COLOURS.white], [0.7, COLOURS.orange], [1, COLOURS.red]];
+const circle = (c) => `M${n(c.x - c.r)} ${n(c.y)}A${c.r} ${c.r} 0 1 0 ${n(c.x + c.r)} ${n(c.y)}A${c.r} ${c.r} 0 1 0 ${n(c.x - c.r)} ${n(c.y)}Z`;
+const vector = (mono) => {
+  const L = BIG, B = L.boxes, solid = (d, c) => `        <path android:fillColor="#FF${c.slice(1)}" android:pathData="${d}"/>\n`;
+  const shaded = (d, g) => `        <path android:pathData="${d}">\n${g}        </path>\n`;
+  return `<?xml version="1.0" encoding="utf-8"?>\n<!-- Written by scripts/logo.mjs: the KreZ key mark (plan 4.35), in the 66dp safe zone -->\n` +
+    `<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    xmlns:aapt="http://schemas.android.com/aapt"\n    android:width="108dp" android:height="108dp"\n    android:viewportWidth="108" android:viewportHeight="108">\n` +
+    `    <group android:scaleX="${scale.toFixed(5)}" android:scaleY="${scale.toFixed(5)}" android:translateX="${(54 - 256 * scale).toFixed(3)}" android:translateY="${(54 - 256 * scale).toFixed(3)}">\n` +
+    (mono
+      // Themed icons: one colour, so the face is left out and the outline, light and KZ stay
+      ? [L.frame, circle(L.light), ...Object.values(L.kz)].map((d) => solid(d, COLOURS.white)).join('')
+      : shaded(L.face, gradient(256, B.face.y, 256, B.face.y + B.face.h, [[0, COLOURS.faceTop], [1, COLOURS.faceBottom]])) +
+        solid(L.frame, COLOURS.white) + solid(circle(L.light), COLOURS.light) +
+        shaded(L.kz.bar, gradient(B.bar.x, 0, B.bar.x + B.bar.w, 0, barStops)) +
+        solid(L.kz.white, COLOURS.white) +
+        shaded(L.kz.top, gradient(B.top.x + B.top.w, B.top.y, B.top.x, B.top.y + B.top.h, amberRed)) +
+        shaded(L.kz.leg, gradient(B.leg.x, B.leg.y, B.leg.x + B.leg.w, B.leg.y + B.leg.h, amberRed))) +
+    `    </group>\n</vector>\n`;
+};
 
-const files = {
-  'docs/design/logo/mark.svg': tile,
-  'docs/design/logo/mark-square.svg': square,
-  'site/public/logo.svg': tile,
+// The PC window's Mark: each shape sized to its own box, so the gradients match the SVG's
+const f = (v) => v.toFixed(5);
+const at = (u) => f((1 - TILE) / 2 + (TILE * u) / 512);
+const len = (u) => f((TILE * u) / 512);
+const FILLS = {
+  face: `@linear-gradient(180deg, ${COLOURS.faceTop} 0%, ${COLOURS.faceBottom} 100%)`,
+  frame: COLOURS.white,
+  bar: `@linear-gradient(90deg, ${COLOURS.white} 42%, ${COLOURS.orange} 70%, ${COLOURS.red} 100%)`,
+  white: COLOURS.white,
+  top: `@linear-gradient(225deg, ${COLOURS.amber} 0%, ${COLOURS.red} 100%)`,
+  leg: `@linear-gradient(135deg, ${COLOURS.amber} 0%, ${COLOURS.red} 100%)`,
+};
+const slintLook = (L, pad) => {
+  const paths = { face: L.face, frame: L.frame, ...L.kz };
+  const order = ['face', 'frame', 'light', 'bar', 'white', 'top', 'leg'];
+  return order.map((k) => {
+    if (k === 'light') {
+      if (!L.light) return '';
+      const c = L.light;
+      return `${pad}Rectangle {\n${pad}    x: root.size * ${at(c.x - c.r)};\n${pad}    y: root.size * ${at(c.y - c.r)};\n` +
+        `${pad}    width: root.size * ${len(2 * c.r)};\n${pad}    height: self.width;\n${pad}    border-radius: self.width / 2;\n${pad}    background: ${COLOURS.light};\n${pad}}\n`;
+    }
+    const b = L.boxes[k];
+    return `${pad}Path {\n${pad}    x: root.size * ${at(b.x)};\n${pad}    y: root.size * ${at(b.y)};\n` +
+      `${pad}    width: root.size * ${len(b.w)};\n${pad}    height: root.size * ${len(b.h)};\n` +
+      `${pad}    viewbox-x: ${n(b.x)};\n${pad}    viewbox-y: ${n(b.y)};\n${pad}    viewbox-width: ${n(b.w)};\n${pad}    viewbox-height: ${n(b.h)};\n` +
+      `${pad}    fill: ${FILLS[k]};\n${pad}    commands: "${paths[k]}";\n${pad}}\n`;
+  }).join('');
+};
+const slint = `    // logo.mjs: begin (written by scripts/logo.mjs)\n` +
+  `    Rectangle {\n        border-radius: root.size * 14 / 64;\n        background: ${COLOURS.tile};\n` +
+  `        if root.size > 40px: Rectangle {\n${slintLook(BIG, '            ')}        }\n` +
+  `        if root.size <= 40px: Rectangle {\n${slintLook(SMALL, '            ')}        }\n` +
+  `    }\n    // logo.mjs: end`;
+
+// The phone's Mark
+const kt = (L) => {
+  const B = L.boxes, c = L.light;
+  return `Look(\n        face = p("${L.face}"), faceTop = ${n(B.face.y)}f, faceBottom = ${n(B.face.y + B.face.h)}f,\n` +
+    `        frame = p("${L.frame}"),\n` +
+    `        bar = p("${L.kz.bar}"), barFrom = ${n(B.bar.x)}f, barTo = ${n(B.bar.x + B.bar.w)}f,\n` +
+    `        white = p("${L.kz.white}"),\n` +
+    `        top = p("${L.kz.top}"), topFrom = Offset(${n(B.top.x + B.top.w)}f, ${n(B.top.y)}f), topTo = Offset(${n(B.top.x)}f, ${n(B.top.y + B.top.h)}f),\n` +
+    `        leg = p("${L.kz.leg}"), legFrom = Offset(${n(B.leg.x)}f, ${n(B.leg.y)}f), legTo = Offset(${n(B.leg.x + B.leg.w)}f, ${n(B.leg.y + B.leg.h)}f),\n` +
+    `        light = ${c ? `${c.r}f, lightAt = Offset(${c.x}f, ${c.y}f)` : '0f, lightAt = Offset.Zero'},\n    )`;
+};
+const hex = (c) => `Color(0xFF${c.slice(1)})`;
+const kotlin = `package dev.projectcontrol.deck.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+// Written by scripts/logo.mjs. The KreZ mark (plan 4.35, docs/design/logo/): a deck key whose
+// outline opens at the bottom right, where the owner's KZ sits, with a shaded face and an
+// orange status light, on the black tile; the same shapes as the PC. 40 dp and under draws
+// the small version: a thicker outline, a bigger KZ, no light.
+private fun p(d: String): Path = PathParser().parsePathString(d).toPath()
+
+private class Look(
+    val face: Path, val faceTop: Float, val faceBottom: Float,
+    val frame: Path,
+    val bar: Path, val barFrom: Float, val barTo: Float,
+    val white: Path,
+    val top: Path, val topFrom: Offset, val topTo: Offset,
+    val leg: Path, val legFrom: Offset, val legTo: Offset,
+    val light: Float, val lightAt: Offset,
+)
+
+private val big by lazy {
+    ${kt(BIG)}
+}
+private val small by lazy {
+    ${kt(SMALL)}
+}
+private val amber = ${hex(COLOURS.amber)}
+private val red = ${hex(COLOURS.red)}
+
+@Composable
+internal fun Mark(size: Dp = 64.dp, label: String = "Logo") {
+    val look = if (size <= 40.dp) small else big
+    Canvas(Modifier.size(size).semantics { contentDescription = label }) {
+        val w = this.size.width
+        drawRoundRect(${hex(COLOURS.tile)}, cornerRadius = CornerRadius(w * 14f / 64f))
+        // The 512 board fills ${Math.round(TILE * 100)} % of the tile, centred
+        val u = w * ${TILE}f / 512f
+        translate(w * ${n((1 - TILE) / 2)}f, w * ${n((1 - TILE) / 2)}f) {
+            scale(u, u, pivot = Offset.Zero) {
+                drawPath(look.face, Brush.verticalGradient(listOf(${hex(COLOURS.faceTop)}, ${hex(COLOURS.faceBottom)}), startY = look.faceTop, endY = look.faceBottom))
+                drawPath(look.frame, Color.White)
+                if (look.light > 0f) drawCircle(${hex(COLOURS.light)}, radius = look.light, center = look.lightAt)
+                drawPath(look.bar, Brush.horizontalGradient(0.42f to Color.White, 0.7f to ${hex(COLOURS.orange)}, 1f to red, startX = look.barFrom, endX = look.barTo))
+                drawPath(look.white, Color.White)
+                drawPath(look.top, Brush.linearGradient(listOf(amber, red), start = look.topFrom, end = look.topTo))
+                drawPath(look.leg, Brush.linearGradient(listOf(amber, red), start = look.legFrom, end = look.legTo))
+            }
+        }
+    }
+}
+`;
+
+export const files = {
+  'docs/design/logo/mark.svg': svg(BIG, TILE, true),
+  'docs/design/logo/mark-small.svg': svg(SMALL, TILE, true),
+  'docs/design/logo/mark-square.svg': svg(BIG, MASKABLE, false),
+  // The website shows its logo at 24 and 32 px (the top bar, the footer, the tab)
+  'site/public/logo.svg': svg(SMALL, TILE, true),
   'phone/androidApp/src/main/res/drawable-v26/ic_launcher_foreground.xml': vector(false),
   'phone/androidApp/src/main/res/drawable-v26/ic_launcher_mono.xml': vector(true),
   // The watch deck's icon is the phone app's
   'phone/wearApp/src/main/res/drawable-v26/ic_launcher_foreground.xml': vector(false),
   'phone/wearApp/src/main/res/drawable-v26/ic_launcher_mono.xml': vector(true),
+  'phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui/Mark.kt': kotlin,
 };
+export const SLINT = 'pc/app/ui/parts.slint';
+export const slintBlock = slint;
+
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
-  fs.mkdirSync(new URL('../phone/androidApp/src/main/res/drawable-v26/', import.meta.url), { recursive: true });
-  fs.mkdirSync(new URL('../phone/wearApp/src/main/res/drawable-v26/', import.meta.url), { recursive: true });
-  for (const [path, text] of Object.entries(files)) fs.writeFileSync(new URL(`../${path}`, import.meta.url), text);
-  console.log(`logo: wrote ${Object.keys(files).length} files`);
+  const root = new URL('../', import.meta.url);
+  for (const [path, text] of Object.entries(files)) fs.writeFileSync(new URL(path, root), text);
+  const parts = fs.readFileSync(new URL(SLINT, root), 'utf8');
+  const next = parts.replace(/ {4}\/\/ logo\.mjs: begin[\s\S]*?\/\/ logo\.mjs: end/, slint);
+  if (!next.includes(slint)) throw new Error(`${SLINT}: the logo.mjs markers are missing`);
+  fs.writeFileSync(new URL(SLINT, root), next);
+  console.log(`logo: wrote ${Object.keys(files).length + 1} files`);
 }
