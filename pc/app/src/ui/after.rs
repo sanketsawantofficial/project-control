@@ -36,6 +36,7 @@ pub(super) fn show_after(window: &AppWindow, view: &View) {
                     chapters: g.chapters.as_str().into(),
                     notes: model(g.notes.iter().map(|n| n.as_str().into()).collect()),
                     left_out: g.left_out.as_str().into(),
+                    stretches: model(stretch_rows(&g.stretches)),
                 })
                 .collect(),
         ),
@@ -99,6 +100,28 @@ pub(super) fn connect_after(window: &AppWindow, engine: &Engine) {
         }
     });
     let doing = engine.clone();
+    window.on_after_leave_out(move |vertical, index, out| {
+        let started = AFTER_SHOWN.with(|shown| shown.borrow().as_ref().map(|a| a.started));
+        if let Some(started) = started {
+            leave_out(&doing, started, vertical, index, out);
+        }
+    });
+    // Home's Last stream card: the newest stream that has ended, as Home shows it
+    let doing = engine.clone();
+    window.on_home_leave_out(move |vertical, index, out| {
+        let started = LATEST.with(|latest| {
+            latest
+                .borrow()
+                .recaps
+                .iter()
+                .find(|recap| recap.length().is_some())
+                .map(|recap| recap.started)
+        });
+        if let Some(started) = started {
+            leave_out(&doing, started, vertical, index, out);
+        }
+    });
+    let doing = engine.clone();
     window.on_after_make_key(move |index| {
         let made = AFTER_SHOWN.with(|shown| {
             shown
@@ -119,4 +142,17 @@ pub(super) fn connect_after(window: &AppWindow, engine: &Engine) {
             doing.show_clip(started, index.max(0) as usize);
         }
     });
+}
+
+/// A name under a stream's bar was pressed: leave its scene change out of the chapters,
+/// or put it back, and say so in a line.
+fn leave_out(engine: &Engine, started: i64, vertical: bool, index: i32, out: bool) {
+    if index < 0 {
+        return;
+    }
+    match engine.leave_out_scene(started, vertical, index as usize, out) {
+        Ok(scene) if out => engine.tell(true, format!("{scene} is left out of the chapters")),
+        Ok(scene) => engine.tell(true, format!("{scene} is back in the chapters")),
+        Err(problem) => engine.tell(false, problem),
+    }
 }

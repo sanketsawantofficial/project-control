@@ -61,6 +61,10 @@ pub struct Recap {
     pub vertical_started: Option<i64>,
     pub vertical_ended: Option<i64>,
     pub vertical: Vec<Moment>,
+    /// Scene changes left out of the chapters by hand (Home's and Chapters' bars), by
+    /// their place in `scenes` and `vertical`: the chapter before runs on over them.
+    pub left_out_scenes: Vec<usize>,
+    pub left_out_vertical: Vec<usize>,
 }
 
 /// One stretch of a stream on one scene: its name and how many seconds it lasted.
@@ -68,6 +72,23 @@ pub struct Recap {
 pub struct Stretch {
     pub scene: String,
     pub seconds: i64,
+    /// Its scene change's place in the stream's scenes, to leave it out or put it back.
+    pub index: usize,
+    /// Left out of the chapters by hand.
+    pub left_out: bool,
+    /// When it started, in seconds from that stream's start.
+    pub at: i64,
+}
+
+fn places(value: &Value) -> Vec<usize> {
+    value
+        .as_array()
+        .map(|list| {
+            list.iter()
+                .filter_map(|place| place.as_u64().map(|place| place as usize))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn moments(value: &Value) -> Vec<Moment> {
@@ -140,6 +161,41 @@ impl Recap {
             }
             _ => false,
         }
+    }
+
+    /// Leave one scene change out of a stream's chapters, or put it back (`out` false).
+    /// False when there's no such scene change, or nothing changed.
+    pub fn leave_out(&mut self, vertical: bool, index: usize, out: bool) -> bool {
+        let (count, list) = if vertical {
+            (self.vertical.len(), &mut self.left_out_vertical)
+        } else {
+            (self.scenes.len(), &mut self.left_out_scenes)
+        };
+        if index >= count || list.contains(&index) == out {
+            return false;
+        }
+        if out {
+            list.push(index);
+            list.sort_unstable();
+        } else {
+            list.retain(|kept| *kept != index);
+        }
+        true
+    }
+
+    /// The scene changes still in a stream's chapters, in order.
+    fn kept_scenes(&self, vertical: bool) -> Vec<Moment> {
+        let (scenes, out) = if vertical {
+            (&self.vertical, &self.left_out_vertical)
+        } else {
+            (&self.scenes, &self.left_out_scenes)
+        };
+        scenes
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| !out.contains(index))
+            .map(|(_, scene)| scene.clone())
+            .collect()
     }
 
     /// OBS put this scene on air `now`: noted only when it changed.
@@ -266,11 +322,11 @@ impl Recap {
         let shift = start - self.started;
         let end = self.main_ended.or(self.ended);
         let mut moments: Vec<Moment> = self
-            .scenes
-            .iter()
+            .kept_scenes(false)
+            .into_iter()
             .map(|scene| Moment {
                 at: (scene.at - shift).max(0),
-                ..scene.clone()
+                ..scene
             })
             .collect();
         moments.extend(self.marks_within(start, end));
@@ -284,21 +340,22 @@ impl Recap {
             return Chapters::default();
         };
         let end = self.vertical_ended.or(self.ended);
-        let mut moments = self.vertical.clone();
+        let mut moments = self.kept_scenes(true);
         moments.extend(self.marks_within(start, end));
         chapters(&moments, end.map(|end| (end - start).max(0)))
     }
 
     /// Every scene change, each with its time from when OBS went live (plan 6.46): kept by
     /// itself, so nothing is lost when Mark was forgotten. Unlike chapters, none is left
-    /// out for being short. One line each: "08:12 Gameplay".
+    /// out for being short, but those left out by hand stay out. One line each:
+    /// "08:12 Gameplay".
     pub fn scene_list(&self, vertical: bool) -> String {
-        let (scenes, shift) = if vertical {
-            (&self.vertical, 0)
+        let shift = if vertical {
+            0
         } else {
-            let shift = self.main_start().map_or(0, |start| start - self.started);
-            (&self.scenes, shift)
+            self.main_start().map_or(0, |start| start - self.started)
         };
+        let scenes = self.kept_scenes(vertical);
         scenes
             .iter()
             .map(|scene| format!("{} {}", clock((scene.at - shift).max(0)), scene.name))
@@ -309,10 +366,11 @@ impl Recap {
     /// How many scene changes the chapters left out for being too quick: when none, the
     /// chapters already hold every scene change and the page shows one list, not two.
     pub fn left_out(&self, vertical: bool) -> usize {
-        let (scenes, found) = if vertical {
-            (&self.vertical, self.vertical_chapters())
+        let scenes = self.kept_scenes(vertical);
+        let found = if vertical {
+            self.vertical_chapters()
         } else {
-            (&self.scenes, self.chapters())
+            self.chapters()
         };
         let mut names: Vec<&str> = found
             .lines
@@ -340,7 +398,15 @@ impl Recap {
             .main_ended
             .or(self.ended)
             .map_or_else(|| self.offset(now), |end| self.offset(end));
-        scene_stretches(&self.scenes, end)
+        // Each start timed from when this stream went live, as its chapters are
+        let shift = self.main_start().map_or(0, |start| start - self.started);
+        scene_stretches(&self.scenes, end, &self.left_out_scenes)
+            .into_iter()
+            .map(|stretch| Stretch {
+                at: (stretch.at - shift).max(0),
+                ..stretch
+            })
+            .collect()
     }
 
     /// The vertical stream scene by scene, the same way.
@@ -349,7 +415,11 @@ impl Recap {
             return Vec::new();
         };
         let end = self.vertical_ended.or(self.ended).unwrap_or(now);
-        scene_stretches(&self.vertical, (end - start).max(0))
+        scene_stretches(
+            &self.vertical,
+            (end - start).max(0),
+            &self.left_out_vertical,
+        )
     }
 
     /// How long it was live, once it ended.
@@ -371,6 +441,8 @@ impl Recap {
             "verticalStarted": self.vertical_started,
             "verticalEnded": self.vertical_ended,
             "vertical": list(&self.vertical),
+            "leftOutScenes": self.left_out_scenes,
+            "leftOutVertical": self.left_out_vertical,
         })
     }
 
@@ -387,12 +459,15 @@ impl Recap {
             vertical_started: value["verticalStarted"].as_i64(),
             vertical_ended: value["verticalEnded"].as_i64(),
             vertical: moments(&value["vertical"]),
+            left_out_scenes: places(&value["leftOutScenes"]),
+            left_out_vertical: places(&value["leftOutVertical"]),
         })
     }
 }
 
-/// Scenes in order, each until the next or `end` (seconds on the same clock).
-fn scene_stretches(scenes: &[Moment], end: i64) -> Vec<Stretch> {
+/// Scenes in order, each until the next or `end` (seconds on the same clock), with
+/// those left out of the chapters marked.
+fn scene_stretches(scenes: &[Moment], end: i64, left_out: &[usize]) -> Vec<Stretch> {
     scenes
         .iter()
         .enumerate()
@@ -401,6 +476,9 @@ fn scene_stretches(scenes: &[Moment], end: i64) -> Vec<Stretch> {
             Stretch {
                 scene: scene.name.clone(),
                 seconds: (until.min(end) - scene.at).max(0),
+                index,
+                left_out: left_out.contains(&index),
+                at: scene.at,
             }
         })
         .filter(|stretch| stretch.seconds > 0)

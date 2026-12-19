@@ -93,6 +93,9 @@ fn wait(engine: &Engine, what: &str, wanted: impl Fn(&View) -> bool) {
     }
 }
 
+/// Where the mouse rests for Home's bar tip: on Gameplay in the Last stream card.
+const BAR_TIP: (f32, f32) = (500.0, 446.0);
+
 struct Camera {
     adapter: Rc<MinimalSoftwareWindow>,
     clock: Rc<Cell<Duration>>,
@@ -393,6 +396,16 @@ fn main() {
             view.chat_heard = Some(std::time::Instant::now());
             camera.window.set_page("giveaway".into());
             camera.shoot("streaming-giveaway", &view, 1280, 800);
+            // Last one left: two spins knocked names out; the Wheel section below
+            let mut last = view.giveaways[0].clone();
+            last.winners.clear();
+            last.spin_with(&[], "last", 3, 5, now - 30);
+            last.spin_with(&[], "last", 7, 5, now - 20);
+            view.giveaways = vec![last];
+            let mut settings = (*view.settings).clone();
+            settings.giveaway_mode = "last".into();
+            view.settings = std::sync::Arc::new(settings);
+            camera.shoot("streaming-giveaway-wheel", &view, 1280, 1500);
         }
         engine.save_settings(before).unwrap();
         camera.window.set_page("home".into());
@@ -429,6 +442,24 @@ fn main() {
         camera.shoot("after-both", &view, 1280, 800);
         camera.window.set_page("home".into());
         camera.shoot("home-both", &view, 1280, 800);
+        // Just Chatting left out of the chapters by its name under the bar, and the
+        // mouse resting on Gameplay: its tip names it (owner, 18 Dec)
+        view.recaps[0].leave_out(false, 2, true);
+        let point = |x: f32, y: f32| {
+            camera
+                .adapter
+                .window()
+                .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+                    position: slint::LogicalPosition::new(x, y),
+                });
+        };
+        camera.shoot("home-bar-tip", &view, 1280, 800);
+        point(BAR_TIP.0, BAR_TIP.1);
+        camera.shoot("home-bar-tip", &view, 1280, 800);
+        point(0.0, 0.0);
+        camera.window.set_page("after".into());
+        camera.shoot("after-bar", &view, 1280, 800);
+        camera.window.set_page("home".into());
     }
     camera.window.set_page("home".into());
 

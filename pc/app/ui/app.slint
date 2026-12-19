@@ -1425,6 +1425,9 @@ export component AppWindow inherits Window {
     // true: the vertical stream's chapters
     callback after-copy(bool);
     callback after-copy-scenes(bool);
+    // A name under a stream's bar: vertical, the scene change's place, left out
+    callback after-leave-out(bool, int, bool);
+    callback home-leave-out(bool, int, bool);
     callback after-show-clip(int);
     callback after-make-key(int);
     callback after-next-time(string);
@@ -1651,6 +1654,13 @@ export component AppWindow inherits Window {
     callback giveaway-add-never(string);
     callback giveaway-remove-never(string);
     callback giveaway-searched(string);
+    callback giveaway-mode(string);
+    callback giveaway-spin-length(string);
+    callback giveaway-ticks(bool);
+    callback giveaway-spin-to-end();
+    callback giveaway-stop();
+    callback giveaway-copy-wheel();
+    callback giveaway-open-wheel();
     callback plan-template(string);
     callback plan-remove(int);
     callback plan-change(int, string, string);
@@ -1986,6 +1996,7 @@ export component AppWindow inherits Window {
                     root.add-phone();
                 }
                 after => { root.open-page("after"); }
+                leave-out(vertical, index, out) => { root.home-leave-out(vertical, index, out); }
             }
             if root.page == "after": AfterScreen {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
@@ -2002,6 +2013,7 @@ export component AppWindow inherits Window {
                 rename(index, name) => { root.after-rename(index, name); }
                 copy(vertical) => { root.after-copy(vertical); }
                 copy-scenes(vertical) => { root.after-copy-scenes(vertical); }
+                leave-out(vertical, index, out) => { root.after-leave-out(vertical, index, out); }
                 make-key(index) => { root.after-make-key(index); }
                 next-time(note) => { root.after-next-time(note); }
                 show-clip(index) => { root.after-show-clip(index); }
@@ -2051,6 +2063,13 @@ export component AppWindow inherits Window {
                 add-never(name) => { root.giveaway-add-never(name); }
                 remove-never(name) => { root.giveaway-remove-never(name); }
                 searched(text) => { root.giveaway-searched(text); }
+                set-mode(text) => { root.giveaway-mode(text); }
+                set-spin(text) => { root.giveaway-spin-length(text); }
+                set-ticks(on) => { root.giveaway-ticks(on); }
+                spin-to-end => { root.giveaway-spin-to-end(); }
+                stop => { root.giveaway-stop(); }
+                copy-wheel => { root.giveaway-copy-wheel(); }
+                open-wheel => { root.giveaway-open-wheel(); }
                 add-channel => { root.open-page("chat"); }
                 add-phone => { root.open-page("phones"); }
             }
