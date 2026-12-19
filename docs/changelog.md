@@ -19,6 +19,10 @@ How to write an entry:
 - The wheel ticks as it turns and throws confetti for the winner.
 - Pick how long the wheel spins (3, 6 or 10 seconds), and turn its tick sound on or off.
 
+### Fixed
+
+- In Edit deck, opening a key no longer slides the page right, under the key panel. The keys, Find a key and Undo stay in place, beside the panel.
+
 ## 1.0.0-beta.6 · 18 December 2026
 
 ### New
