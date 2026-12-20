@@ -22,6 +22,7 @@ How to write an entry:
 
 ### Improved
 
+- The phone's clock, helper, tally light and Identify screens follow the new design, with Panic 64 tall.
 - Holding a key on the phone says what it does and that keys change on the PC, in Edit deck.
 - A calmer look on the PC, the phone and the website: black pages, grey cards and keys, one orange for the main action, and no glow.
 - Four looks: Midnight (the start), Daylight for bright rooms, Studio in warm grey, and Mono in black and white with outlined keys.

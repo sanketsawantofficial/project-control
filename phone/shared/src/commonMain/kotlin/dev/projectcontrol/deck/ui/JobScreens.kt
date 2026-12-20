@@ -102,9 +102,11 @@ fun ClockScreen(
             seconds?.let(::streamTimeWords) ?: "–:––",
             style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = 88.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
         )
+        // The final design's clock (board "Phone jobs"): where the time comes from, under it
+        BasicText(t("Live time, from OBS"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.bodyL))
         if (planPart != null && planLeft != null) {
-            Spacer(Modifier.size(24.dp))
-            BasicText(planPart, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.titleS))
+            Spacer(Modifier.size(40.dp))
+            // The part's time left large, then which part it is
             BasicText(
                 if (planLeft.startsWith("Over by")) t("Over by") + planLeft.removePrefix("Over by") else planLeft,
                 style = TextStyle(fontFamily = AppFonts.sans,
@@ -112,8 +114,11 @@ fun ClockScreen(
                     fontSize = 48.sp, fontWeight = FontWeight.SemiBold,
                 ),
             )
+            BasicText(t("Left in") + " " + planPart, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.bodyL, textAlign = TextAlign.Center))
         }
-        Spacer(Modifier.size(32.dp))
+        Spacer(Modifier.size(40.dp))
+        BasicText(t("Clock job · the PC can change it"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text3, fontSize = Type.label))
+        Spacer(Modifier.size(Space.x2))
         JobButton(t("Deck"), Midnight.surface2, Midnight.text, onDeck)
     }
 }
@@ -135,8 +140,15 @@ fun HelperScreen(
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x5),
         verticalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
-        BasicText(t("Helper"), style = TextRole.headingS)
         val obs = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
+        val live = state != null && (onAir(state, false) || onAir(state, true))
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicText(t("Helper"), style = TextRole.headingS, modifier = Modifier.weight(1f))
+            if (live) BasicText("● " + t("On air"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body, fontWeight = FontWeight.Medium))
+        }
         val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
         val muted = (state?.get("mic") as? JsonPrimitive)?.contentOrNull == "muted"
         if (alerts.isEmpty()) {
@@ -160,6 +172,11 @@ fun HelperScreen(
             )
         }
         Spacer(Modifier.weight(1f))
+        BasicText(
+            t("Only warnings and Panic, so nothing else can be pressed by mistake."),
+            modifier = Modifier.fillMaxWidth(),
+            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.label, textAlign = TextAlign.Center),
+        )
         if (canUndo) JobButton(t("Undo Panic"), Midnight.surface3, Midnight.text, onUndo)
         JobButton(t("Panic"), Midnight.panic, Color.White, onPanic, big = true)
         JobButton(t("Deck"), Midnight.surface2, Midnight.text, onDeck)
@@ -170,11 +187,12 @@ fun HelperScreen(
 private fun JobButton(words: String, back: Color, front: Color, onClick: () -> Unit, big: Boolean = false) {
     BasicText(
         words,
-        style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = if (big) Type.title else Type.bodyL, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
-        modifier = Modifier.fillMaxWidth().heightIn(min = if (big) 96.dp else 48.dp)
-            .background(back, Shapes.m)
+        style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = if (big) Type.titleS else Type.bodyL, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+        // Panic is 64 tall and the other buttons 56, with 16 corners (final design)
+        modifier = Modifier.fillMaxWidth().heightIn(min = if (big) Final.panic else Final.buttonMain)
+            .background(back, androidx.compose.foundation.shape.RoundedCornerShape(Final.radiusButton))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = if (big) 32.dp else 14.dp),
+            .padding(vertical = if (big) 18.dp else 16.dp),
     )
 }
 
@@ -185,13 +203,17 @@ fun IdentifyScreen(name: String, onDone: () -> Unit) {
         kotlinx.coroutines.delay(IDENTIFY_MS)
         onDone()
     }
+    // The final design's Identify (board "Phone jobs"): the page stays black, the name large
     Column(
-        Modifier.fillMaxSize().background(Midnight.accent).clickable(onClick = onDone).safeDrawingPadding().padding(Space.x6),
+        Modifier.fillMaxSize().background(Midnight.bg).clickable(onClick = onDone).safeDrawingPadding().padding(Space.x6),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText(t("This is"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.onAccent, fontSize = Type.titleS))
-        BasicText(name, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.onAccent, fontSize = 48.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
+        BasicText(t("The PC is pointing at"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.bodyL))
+        Spacer(Modifier.size(Space.x2))
+        BasicText(name, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = 48.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
+        Spacer(Modifier.size(Space.x2))
+        BasicText(t("Goes away in 3 seconds"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.bodyL))
     }
 }
 

@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-790 on the PC, 381 on the phone (each with its Hindi), 0 flagged.
+790 on the PC, 387 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -1166,6 +1166,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Deck | डेक |  |
 | Mic on. Mic Guard is watching. | माइक चालू। माइक गार्ड देख रहा है। |  |
 | This is | यह है |  |
+| The PC is pointing at | PC इस फ़ोन की ओर इशारा कर रहा है: |  |
+| Goes away in 3 seconds | 3 सेकंड में हट जाएगा |  |
+| Live time, from OBS | लाइव समय, OBS से |  |
+| Left in | बाकी: |  |
+| Clock job · the PC can change it | घड़ी का काम · PC इसे बदल सकता है |  |
+| Only warnings and Panic, so nothing else can be pressed by mistake. | सिर्फ़ चेतावनियाँ और पैनिक, ताकि गलती से कुछ और न दबे। |  |
 | Talking… | बोल रहे हैं… |  |
 | Hold to speak | बोलने के लिए दबाए रखें |  |
 | Start talking | बोलना शुरू करें |  |

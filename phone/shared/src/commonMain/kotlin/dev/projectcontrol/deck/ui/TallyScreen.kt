@@ -62,14 +62,16 @@ fun tallyState(scene: String, state: JsonObject?, linked: Boolean): Tally {
 
 @Composable
 fun TallyScreen(scene: String, tally: Tally, onOff: () -> Unit) {
+    // The final design's tally (board "Phone job: tally light"): Panic red on air, a deep
+    // green with mint words when ready, black off air; the word in capitals, spaced
     val (back, front) = when (tally) {
-        Tally.OnAir -> Midnight.live to Color.White
+        Tally.OnAir -> Midnight.panic to Color.White
         Tally.Recording -> Midnight.liveLine to Color.White
-        Tally.Ready -> Midnight.okLine to Color.White
+        Tally.Ready -> Midnight.okLine to Midnight.okText
         Tally.NoLink -> Midnight.surface3 to Midnight.text
         Tally.ObsClosed, Tally.OffAir -> Midnight.bg to Midnight.text2
     }
-    val words = t(tally.words)
+    val words = t(tally.words).uppercase()
     val buttons = rememberButtonsShown()
     Column(
         Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().padding(Space.x6)
@@ -77,7 +79,7 @@ fun TallyScreen(scene: String, tally: Tally, onOff: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText(words, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = 64.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(words, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = 64.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp))
         BasicText(scene, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.titleS))
         if (tally == Tally.NoLink) {
             BasicText(
