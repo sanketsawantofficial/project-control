@@ -5,7 +5,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Stat } from "home.slint";
 import { Card, Button, Label, Strong, PageHeading, Subheading, Hint } from "parts.slint";
-import { Segmented } from "controls.slint";
+import { Segmented, Switch } from "controls.slint";
 
 export struct StatsModel {
     note: string,
@@ -30,6 +30,8 @@ export struct StatsModel {
     side: [Stat],
     pc-tip: string,
     pc-tip-tone: string,
+    // The phone's Stats tool is on the decks' rows (Edit deck can hide it per deck too)
+    on-phones: bool,
 }
 
 component ToneDot inherits Rectangle {
@@ -209,6 +211,8 @@ export component StatsScreen inherits Rectangle {
     callback copy-report();
     // A tab picked by hand: it stays until the page opens again
     callback tab-picked(int);
+    // Show on phones: the Stats tool on every deck's phones, or on none
+    callback on-phones(bool);
     accessible-role: main;
     accessible-label: "Stats";
 
@@ -239,6 +243,21 @@ export component StatsScreen inherits Rectangle {
                     Hint {
                         text: "Opens on what you're doing now";
                         vertical-alignment: center;
+                    }
+                    HorizontalLayout {
+                        spacing: Theme.space-2;
+                        Label {
+                            text: "Show on phones";
+                            vertical-alignment: center;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            Switch {
+                                label: "Show Stats on phones";
+                                on: root.model.on-phones;
+                                toggled(on) => { root.on-phones(on); }
+                            }
+                        }
                     }
                 }
                 if root.model.tab == 0: Label {

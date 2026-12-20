@@ -41,9 +41,11 @@ pub const DAY_NAMES: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun
 /// The phone pages the app adds to every deck.
 pub const EXTRA_TABS: [&str; 2] = ["sounds", "chat"];
 /// The phone's tools on the same row (plan 6.25): moved and hidden like Sounds and Chat.
-pub const TOOL_TABS: [&str; 4] = ["preview", "plan", "focus", "levels"];
+pub const TOOL_TABS: [&str; 5] = ["preview", "plan", "focus", "levels", "stats"];
 /// Everything on the row besides pages, in the order a new deck shows them.
-pub const ROW_EXTRAS: [&str; 6] = ["sounds", "chat", "preview", "plan", "focus", "levels"];
+pub const ROW_EXTRAS: [&str; 7] = [
+    "sounds", "chat", "preview", "plan", "focus", "levels", "stats",
+];
 /// Short lines that split the row (plan 6.25), at most this many in one deck.
 pub const MAX_ROW_LINES: usize = 8;
 pub const DEFAULT_PROFILE: &str = "Streaming";

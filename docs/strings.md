@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-802 on the PC, 387 on the phone (each with its Hindi), 0 flagged.
+804 on the PC, 410 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -718,6 +718,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | stats | Stats |  |
 | stats | What the figures are for |  |
 | stats | Opens on what you're doing now |  |
+| stats | Show on phones |  |
+| stats | Show Stats on phones |  |
 | stats | Bitrate, last 30 minutes |  |
 | stats | Dashed line: the usual |  |
 | stats | The chart starts when you go live. |  |
@@ -1202,3 +1204,26 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Open the app on your phone | अपने फ़ोन पर ऐप खोलें |  |
 | No phone in reach | कोई फ़ोन पास नहीं |  |
 | Hold for Panic | पैनिक के लिए दबाए रखें |  |
+| Stats | आंकड़े |  |
+| Not connected to the PC. | PC से जुड़ा नहीं है। |  |
+| Last seen &#123;n} s ago | आख़िरी बार &#123;n} सेकंड पहले दिखा |  |
+| Last seen &#123;n} min ago | आख़िरी बार &#123;n} मिनट पहले दिखा |  |
+| Waiting for the PC's figures. | PC के आंकड़ों का इंतज़ार है। |  |
+| From OBS, through the PC, every 2 seconds. | OBS से, PC के ज़रिए, हर 2 सेकंड में। |  |
+| Off air: the bitrate and dropped frames show once you go live. | ऑफ़ एयर: बिटरेट और छूटे फ़्रेम लाइव होने पर दिखेंगे। |  |
+| Bitrate since you opened this | इसे खोलने के बाद से बिटरेट |  |
+| The chart fills in over the next few seconds. | चार्ट अगले कुछ सेकंड में भर जाएगा। |  |
+| The chart starts when you go live. | चार्ट लाइव होने पर शुरू होता है। |  |
+| While you edit, the PC's Stats shows editing figures. Open it on the PC for those. | एडिट करते समय PC के आंकड़े एडिटिंग के आंकड़े दिखाते हैं। उनके लिए इसे PC पर खोलें। |  |
+| Frames per second | फ़्रेम प्रति सेकंड |  |
+| Bitrate | बिटरेट |  |
+| Missed by OBS | OBS से छूटे |  |
+| As OBS draws them | जैसे OBS बनाता है |  |
+| OBS hasn't said | OBS ने नहीं बताया |  |
+| Nothing is going out | कुछ नहीं जा रहा |  |
+| Shows after 2 seconds | 2 सेकंड बाद दिखेगा |  |
+| Shows while live | लाइव होने पर दिखेगा |  |
+| Lost on the network | नेटवर्क पर खो गए |  |
+| The network keeps up | नेटवर्क साथ दे रहा है |  |
+| OBS is overloaded | OBS पर ज़्यादा बोझ है |  |
+| Drawing keeps up | फ़्रेम समय पर बन रहे हैं |  |

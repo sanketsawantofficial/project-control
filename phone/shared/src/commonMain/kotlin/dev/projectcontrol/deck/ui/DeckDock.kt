@@ -172,7 +172,7 @@ fun onItsSide(width: Int, height: Int): Boolean = width > height && height < 600
 /** Each dock tool's name in Look. */
 val DOCK_TOOL_WORDS = mapOf(
     "sounds" to "Sounds", "chat" to "Chat", "preview" to "Preview",
-    "plan" to "Plan", "focus" to "Focus", "levels" to "Levels", "lock" to "Lock the deck",
+    "plan" to "Plan", "focus" to "Focus", "levels" to "Levels", "stats" to "Stats", "lock" to "Lock the deck",
 )
 
 /** One of the dock's buttons: its share, and how to draw it at a size. */

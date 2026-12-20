@@ -1657,6 +1657,10 @@ async fn obs_processor_use_and_clips_saved_are_numbers_too() {
     r.drain();
     let (ack, _) = r.ask(json!({"type": "numbers"})).await;
     assert_eq!(ack["numbers"]["cpu"], 3, "OBS's own 3.2%, rounded");
+    // The phone's Stats: OBS's frames a second, and frames drawn late of all drawn
+    assert_eq!(ack["numbers"]["fps"], 30);
+    assert_eq!(ack["numbers"]["missed"], 0);
+    assert_eq!(ack["numbers"]["drawn"], 1000);
     assert_eq!(ack["numbers"]["clips"], 0);
     assert_eq!(
         r.press("CPU").await.0["toast"],

@@ -1175,7 +1175,8 @@ fn tabs_put_sounds_and_chat_after_the_pages_at_first() {
             Tab::Extra("preview"),
             Tab::Extra("plan"),
             Tab::Extra("focus"),
-            Tab::Extra("levels")
+            Tab::Extra("levels"),
+            Tab::Extra("stats")
         ]
     );
 }
@@ -1195,7 +1196,8 @@ fn tabs_follow_the_order_and_keep_pages_left_out() {
             Tab::Extra("preview"),
             Tab::Extra("plan"),
             Tab::Extra("focus"),
-            Tab::Extra("levels")
+            Tab::Extra("levels"),
+            Tab::Extra("stats")
         ]
     );
 }

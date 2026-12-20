@@ -23,6 +23,7 @@ How to write an entry:
 - On the watch picks up to six keys for your watch, from any page. With none picked, it shows the first page's keys.
 - Stats has Editing, Meetings and This PC tabs: the processor, graphics card, memory and free space, and Windows' mic in Meetings.
 - Stats opens on what you're doing now: Streaming while live, Editing with an editor open, Meetings with a call app open.
+- Stats on the phone: frames per second, bitrate, dropped and missed frames, and a bitrate chart, every 2 seconds.
 
 ### Improved
 
