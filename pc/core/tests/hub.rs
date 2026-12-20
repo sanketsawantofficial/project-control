@@ -3230,3 +3230,54 @@ async fn into_my_mic_finds_a_virtual_cable_among_obs_sound_outputs() {
     settings.sounds_on_laptop = true;
     assert_eq!(deck_core::sounds::sounds_where(&settings), "here");
 }
+
+#[tokio::test]
+async fn the_tablet_sees_the_call_and_switches_its_mic_and_camera() {
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let (hub, mut out) = Hub::new(settings(), runner);
+    // No call: Mic and camera says so, and nothing is pressed
+    hub.handle(PHONE, &json!({"type": "call_both", "id": 1}))
+        .await;
+    let ack = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "ack")
+        .unwrap();
+    assert_eq!(ack["ok"], false);
+    assert!(laptop.calls().iter().all(|(call, _)| call != "hotkey"));
+
+    // Zoom opens: the phones hear it, with when it opened
+    hub.set_call(Some("Zoom".into()));
+    let state = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "state")
+        .expect("the state goes out on a change");
+    assert_eq!(state["call"]["app"], "Zoom");
+    assert!(state["call"]["since"].as_u64().unwrap() > 0);
+    hub.set_call(Some("Zoom".into()));
+    assert!(messages(&mut out).is_empty(), "no change, nothing sent");
+
+    // Mic and camera: Zoom's own mute, then its camera
+    hub.handle(PHONE, &json!({"type": "call_both", "id": 2}))
+        .await;
+    let ack = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "ack")
+        .unwrap();
+    assert_eq!(ack["ok"], true, "{ack}");
+    let keys: Vec<String> = laptop
+        .calls()
+        .into_iter()
+        .filter(|(call, _)| call == "hotkey")
+        .map(|(_, keys)| keys)
+        .collect();
+    assert_eq!(keys, ["alt+a", "alt+v"]);
+
+    // The call ends: the state says so
+    hub.set_call(None);
+    let state = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "state")
+        .unwrap();
+    assert!(state.get("call").is_none());
+}

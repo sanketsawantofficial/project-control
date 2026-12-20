@@ -28,6 +28,7 @@ How to write an entry:
 - Sounds › Settings › Where sounds play: Stream, Into my mic so your calls hear them too, or Only here.
 - Settings › Tips and reminders: everything that repeats, how often it shows, a switch each, and Quiet mode to hold them all.
 - Not now three times stops the favourites suggestion, with Turn back on. Later on a newer version waits for the next one.
+- On a tablet, Work shows the call open on the PC with its time, a big Mic and camera button, and call notes with Mark and Copy.
 - Into my mic looks for a virtual cable, offers the free one if there's none, and shows the three steps once it's found.
 - Settings is one list in five groups: You, What it controls, Devices, Trust and App, each item on a page of its own.
 - Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.

@@ -64,6 +64,15 @@ class MainActivity : ComponentActivity() {
     }
 
     /** This phone's own log, through Android's share sheet: sent only where you pick (plan 6.74). */
+    /** Call notes (final design, "Tablet: Meetings"): kept while the app runs, never sent anywhere. */
+    private val callNotes = androidx.compose.runtime.mutableStateOf("")
+
+    /** Copy the call notes to Android's clipboard. */
+    private fun copyText(text: String) {
+        val clipboard = getSystemService(android.content.ClipboardManager::class.java) ?: return
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Call notes", text))
+    }
+
     private fun shareLog() {
         val text = phone.log.text(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME)
         val send = android.content.Intent(android.content.Intent.ACTION_SEND)
@@ -310,6 +319,7 @@ class MainActivity : ComponentActivity() {
             ),
             dev.projectcontrol.deck.ui.LocalBarLevels provides dev.projectcontrol.deck.ui.BarLevels(phone.deckPart::volume, phone.deckPart::mute),
             dev.projectcontrol.deck.ui.LocalTimerPick provides phone::startTimer,
+            dev.projectcontrol.deck.ui.LocalCallTools provides dev.projectcontrol.deck.ui.CallTools(callNotes, phone::callBoth, ::copyText),
             androidx.compose.ui.platform.LocalViewConfiguration provides dev.projectcontrol.deck.ui.HoldConfiguration(
                 androidx.compose.ui.platform.LocalViewConfiguration.current,
                 phone.choices.options.hold.ms,

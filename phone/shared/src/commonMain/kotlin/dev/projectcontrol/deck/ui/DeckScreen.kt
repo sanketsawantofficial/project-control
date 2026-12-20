@@ -748,7 +748,7 @@ fun DeckScreen(
                 giveaway, onGiveawayDraw,
             )
         } else {
-            WorkPanel(deck, focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, signFollows, onSignFollows, onPutUpSign, press)
+            WorkPanel(deck, state, focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, signFollows, onSignFollows, onPutUpSign, press)
         }
     }
     }
