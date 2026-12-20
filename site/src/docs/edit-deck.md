@@ -35,6 +35,13 @@ To put a key on the phone's bottom bar, press **+** on **The phone's bar** card 
 
 **Shortcut on this PC** runs the key from any app on the PC, without the phone: type keys like Ctrl+Alt+1. A shortcut needs Ctrl, Alt or Win with a letter, a digit or F1 to F24, or F13 to F24 alone. The app's own shortcuts and one another key uses are refused before saving, and only the deck in use answers its shortcuts. The app asks Windows for just those keys; it never watches what you type.
 
+## Keys for every device
+
+One list of keys serves the phone, a tablet, the mini deck, the watch and this PC's deck. In Edit deck, **Edit for** picks one: keys that don't show there are dimmed, still there to pick and move, and a line says how many show. A key's menu has **Show on** to keep it off one device, and **On the watch** to pick it for the watch.
+
+- **Mini deck:** six keys of one page; the line says how many don't fit.
+- **Watch:** six keys from any page. With none picked, it shows the first six of the first page. **Copy the phone's first keys** picks those six for it, in place of what it had; **Undo** puts that back.
+
 ## Find a key
 
 On a big deck, type in **Find a key** at the top of the Deck page, or press **Ctrl+F**: a key's name, a scene, a source, or what it does. Click a result and its deck and page open; in **Edit deck**, the key is picked too, even inside a folder.

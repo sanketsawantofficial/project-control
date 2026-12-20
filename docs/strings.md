@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-939 on the PC, 462 on the phone (each with its Hindi), 0 flagged.
+942 on the PC, 462 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -216,6 +216,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | No keys on this page yet. Edit deck to add some. |  |
 | deck | Start this page with: |  |
 | deck | Add six ready-made keys to this empty page |  |
+| deck | Edit for |  |
+| deck | Copy the phone's first keys |  |
+| deck | The watch takes the first 6 keys of the first page. Undo puts back what it had |  |
 | deck | These keys switch to a scene OBS doesn't have any more:  |  |
 | deck | Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Each change saves itself and goes to your phones. |  |
 | deck | One key for each scene in OBS that isn't on a key yet |  |

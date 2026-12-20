@@ -142,6 +142,10 @@ export component DeckScreen inherits Rectangle {
     // The key menu's Show on and On the watch: which key, and which screen of show-places
     callback key-show-on(int, int);
     callback key-on-watch(int);
+    // Edit keys for every device (final design): the place of show-places being edited for,
+    // and the watch taking the phone's first keys
+    in-out property <int> edit-device: 0;
+    callback watch-from-phone();
     // The screens of Show on, in the order of the key's shown list
     property <[string]> show-places: ["Phone", "Tablet", "Mini deck", "Watch", "PC deck"];
     callback undo-edit();
@@ -902,6 +906,44 @@ export component DeckScreen inherits Rectangle {
                             clicked => { root.fill-page(i); }
                         }
                     }
+                    // Edit for (final design, "Edit keys for every device"): one key list,
+                    // the device picked dims the keys that don't show there
+                    if root.model.editing && !root.selecting: VerticalLayout {
+                        spacing: Theme.space-2;
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            VerticalLayout { alignment: center; Hint { text: "Edit for"; } }
+                            for place[i] in root.show-places: Button {
+                                compact: true;
+                                text: place;
+                                kind: root.edit-device == i ? "primary" : "secondary";
+                                description: root.edit-device == i ? "Picked" : "Keys that don't show on the " + place + " are dimmed";
+                                clicked => { root.edit-device = i; }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            Hint {
+                                horizontal-stretch: 1;
+                                wrap: word-wrap;
+                                property <int> here: root.edit-device < root.model.device-counts.length ? root.model.device-counts[root.edit-device] : 0;
+                                text: root.edit-device == 3
+                                    ? (root.model.watch-picked > 0
+                                        ? root.model.watch-picked + " of 6 keys picked for the watch, from any page. A key's menu has On the watch."
+                                        : "The watch shows the first 6 keys of the first page. Pick your own with a key's menu, On the watch, or start from the phone's.")
+                                    : root.edit-device == 2
+                                    ? "The mini deck shows 6 keys of one page: " + self.here + " show here" + (self.here > 6 ? ", so " + (self.here - 6) + " don't fit." : ".")
+                                    : self.here + " of this page's " + root.model.keys.length + " keys show on the " + root.show-places[root.edit-device] + ". A key's menu has Show on.";
+                            }
+                            if root.edit-device == 3: Button {
+                                compact: true;
+                                text: "Copy the phone's first keys";
+                                description: "The watch takes the first 6 keys of the first page. Undo puts back what it had";
+                                clicked => { root.watch-from-phone(); }
+                            }
+                        }
+                    }
                     edit-grid := KeyGrid {
                         init => { root.grid-columns = self.columns; }
                         changed columns => { root.grid-columns = self.columns; }
@@ -913,6 +955,8 @@ export component DeckScreen inherits Rectangle {
                         shot-to: root.shot-drag-to;
                         picked: root.model.picked;
                         selecting: root.selecting;
+                        dim-place: root.model.editing && root.edit-device > 0 ? root.edit-device : -1;
+                        watch-picked: root.model.watch-picked > 0;
                         clicked(index) => {
                             root.icons-for = "";
                             root.key-clicked(index);

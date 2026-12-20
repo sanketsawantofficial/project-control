@@ -37,6 +37,8 @@ How to write an entry:
 - The phone's first run asks which hand holds it, the key size, buzz and keeping the screen on, before pairing. Skip leaves right hand and medium keys.
 - The website's Start with a deck made for you: pick what you'll use it for and see your starting decks, with the right download for your computer.
 - On an iPhone or iPad, the browser deck shows how to keep it on the home screen, once. Keys flash when pressed, as Safari can't buzz.
+- Edit deck's Edit for: pick Phone, Tablet, Mini deck, Watch or PC deck, and the keys that don't show there are dimmed, with a count.
+- Edit for › Watch has Copy the phone's first keys, which Undo puts back.
 - Into my mic looks for a virtual cable, offers the free one if there's none, and shows the three steps once it's found.
 - Settings is one list in five groups: You, What it controls, Devices, Trust and App, each item on a page of its own.
 - Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.

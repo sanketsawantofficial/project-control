@@ -122,6 +122,10 @@ export struct TabItem {
 }
 
 export struct DeckModel {
+    // Edit keys for every device (final design): this page's keys showing on each place of
+    // Show on (phone, tablet, mini deck, watch, PC deck), and the deck's keys picked for the watch
+    device-counts: [int],
+    watch-picked: int,
     decks: [string],
     // Each deck's own icon (plan 6.30), or empty for the deck icon
     deck-icons: [string],

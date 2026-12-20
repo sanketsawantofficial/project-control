@@ -179,6 +179,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     fill_icons(&mut m, key, desk, shown_group);
     fill_deck_lists(&mut m, &settings);
     fill_editor_counts(&mut m, desk, view, keys.len());
+    fill_devices(&mut m, profile);
     fill_bar(&mut m, profile, &bar_keys, deck_page, desk);
     m
 }
@@ -311,6 +312,37 @@ fn fill_icons(m: &mut DeckModel, key: Option<&Key>, desk: &Desk, shown_group: &s
 }
 
 /// What the editor holds: keys picked and copied, and scenes OBS lacks.
+/// Edit keys for every device (final design): how many of this page's keys show on each
+/// place of Show on, and how many of the deck's keys are picked for the watch.
+fn fill_devices(m: &mut DeckModel, profile: &Profile) {
+    let tiles: Vec<KeyTile> = m.keys.iter().collect();
+    m.device_counts = model(
+        (0..5)
+            .map(|place| {
+                tiles
+                    .iter()
+                    .filter(|tile| tile.shown.row_data(place).unwrap_or(true))
+                    .count() as i32
+            })
+            .collect(),
+    );
+    m.watch_picked = profile
+        .pages
+        .iter()
+        .flat_map(|page| &page.keys)
+        .flat_map(|key| {
+            let inside: Vec<&deck_core::deck::Key> = match &key.body {
+                deck_core::deck::Body::Folder(pages) => {
+                    pages.iter().flat_map(|page| &page.keys).collect()
+                }
+                deck_core::deck::Body::Steps(_) => Vec::new(),
+            };
+            std::iter::once(key).chain(inside)
+        })
+        .filter(|key| key.on_watch)
+        .count() as i32;
+}
+
 fn fill_editor_counts(m: &mut DeckModel, desk: &mut Desk, view: &View, key_count: usize) {
     m.picked = model({
         let picked = desk
@@ -710,6 +742,9 @@ pub(super) fn redraw_deck(window: &AppWindow, whole: bool) {
         now.keys = next.keys;
         now.changed = next.changed;
         now.problems = next.problems;
+        // Edit for: the counts follow each change (Show on, On the watch)
+        now.device_counts = next.device_counts;
+        now.watch_picked = next.watch_picked;
         // The programs list is no box being typed in: a program added or taken off shows
         // at once (it stayed as it was until the panel closed), and the open programs come
         // a moment after "Comes up by itself" opens
@@ -1036,6 +1071,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
     connect_find(window, engine);
     connect_key_fields(window, engine);
     connect_key_moves(window);
+    connect_devices(window);
     connect_pages_and_decks(window);
     connect_comes_up(window, engine);
 }
@@ -1659,6 +1695,16 @@ fn connect_key_moves(window: &AppWindow) {
 }
 
 /// Pages, the phone's tabs and decks: adding, naming, moving and removing.
+/// Edit for › Watch (final design): the watch takes the phone's first keys.
+fn connect_devices(window: &AppWindow) {
+    let weak = window.as_weak();
+    window.on_watch_from_phone(move || {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.watch_from_phone());
+        }
+    });
+}
+
 fn connect_pages_and_decks(window: &AppWindow) {
     window.on_add_page(on(window, |window| edit(window, true, Editor::add_page)));
     let weak = window.as_weak();
