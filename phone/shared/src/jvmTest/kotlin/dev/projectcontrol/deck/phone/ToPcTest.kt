@@ -67,8 +67,8 @@ class ToPcTest {
         ),
         ToPc.Pong(JsonPrimitive(1700000000000L)),
         ToPc.Giveaway("draw"),
-        ToPc.Mode("streaming"),
         ToPc.Timer("k1", 30),
+        ToPc.Mode("streaming"),
     )
 
     /** A new type of message must get a sample here, or this doesn't build. */
