@@ -32,7 +32,7 @@ pub(super) fn hidden(settings: &deck_core::deck::Settings, module: &str) -> bool
     settings.hidden_modules.iter().any(|name| name == module)
 }
 
-/// Settings › Your setup › Modules (plan 6.35): the eight modules, Core and Safety always
+/// Settings › Modules (plan 6.35): the eight modules, Core and Safety always
 /// on, each with the finer switches it holds (plan 6.9's, kept as they were).
 pub(super) fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCard> {
     use deck_core::modules::{is_on, MODULES};

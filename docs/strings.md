@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-804 on the PC, 411 on the phone (each with its Hindi), 0 flagged.
+809 on the PC, 411 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -426,9 +426,14 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Undo, on Home and on phones, puts back the scene, mics and sources Panic changed at once. Panic only sends commands to OBS: if this app stops, your stream carries on as it is. |  |
 | settings | Settings |  |
 | settings | Settings categories |  |
-| settings | Categories |  |
 | settings | Each change saves by itself. |  |
+| settings | Categories |  |
 | settings | The categories of Settings, to open one |  |
+| settings | Phones and devices |  |
+| settings | Phones, tablets, watches and browsers |  |
+| settings | Pair one, rename it, choose its job or remove it on the Phones page. |  |
+| settings | Open Phones |  |
+| settings | Open the Phones page |  |
 | settings | Profile |  |
 | settings | Your name |  |
 | settings | Home greets you by it. Leave it empty for none. |  |
