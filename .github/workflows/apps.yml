@@ -30,7 +30,7 @@ jobs:
   pc-windows:
     name: PC app (Windows build)
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: pc
