@@ -459,6 +459,7 @@ impl Engine {
             tokio::spawn(engine.clone().keep_ticket_fresh()),
             tokio::spawn(engine.clone().follow_stream_stats()),
             tokio::spawn(engine.clone().follow_windows_mic()),
+            tokio::spawn(engine.clone().follow_power()),
             tokio::spawn(engine.clone().ping_phones()),
             tokio::spawn(engine.clone().measure_myself()),
             tokio::spawn(engine.clone().switch_decks_by_themselves()),
@@ -2575,13 +2576,45 @@ impl Engine {
         }
     }
 
+    /// The state the phones get now, as they read it.
+    pub fn phone_state(&self) -> Value {
+        self.inner.hub.state_message()
+    }
+
+    /// Saver on battery (final design): how the PC is powered, every 30 seconds, and the
+    /// call program open (Teams, Zoom) every 5, for Mic Guard's words and the tablet.
+    async fn follow_power(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut looks: u64 = 0;
+        loop {
+            if looks.is_multiple_of(6) {
+                let laptop = self.inner.laptop.clone();
+                let battery = tokio::task::spawn_blocking(move || laptop.on_battery())
+                    .await
+                    .unwrap_or(false);
+                if self.snapshot().on_battery != battery {
+                    self.change_view(|view| view.on_battery = battery);
+                }
+            }
+            let laptop = self.inner.laptop.clone();
+            let running = tokio::task::spawn_blocking(move || laptop.running_apps())
+                .await
+                .unwrap_or_default();
+            self.inner.hub.set_call(deck_core::hub::call_app(&running));
+            looks += 1;
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                _ = stop.changed() => return,
+            }
+        }
+    }
+
     /// While OBS is closed and Mic Guard is on (or its bar is open in Settings), read
     /// Windows' own mic five times a second: its level and mute, a number only. While OBS
     /// is open, OBS's meter and mute count instead (decisions, 3 December 2026).
     async fn follow_windows_mic(self) {
         let mut stop = self.inner.stop.subscribe();
         let started = std::time::Instant::now();
-        let mut readings: u64 = 0;
         loop {
             tokio::select! {
                 _ = tokio::time::sleep(Duration::from_millis(200)) => {}
@@ -2593,15 +2626,6 @@ impl Engine {
                 && lock(&self.inner.obs).is_none();
             if !hub.wants_windows_mic() && !showing {
                 continue;
-            }
-            // A call open (Teams, Zoom)? Read every 5 s: Mic Guard's words name it
-            readings += 1;
-            if hub.wants_windows_mic() && readings % 25 == 1 {
-                let laptop = self.inner.laptop.clone();
-                let running = tokio::task::spawn_blocking(move || laptop.running_apps())
-                    .await
-                    .unwrap_or_default();
-                hub.set_call(deck_core::hub::call_app(&running));
             }
             let laptop = self.inner.laptop.clone();
             let reading = tokio::task::spawn_blocking(move || laptop.mic_meter())

@@ -1501,6 +1501,21 @@ pub fn effects_note(choice: &str, pc_asks: bool) -> String {
     }
 }
 
+/// Saver on battery (final design): on its battery, with the switch on, the window draws
+/// Saver whatever is picked, until the PC is plugged in again.
+pub fn battery_saver(view: &View) -> bool {
+    view.on_battery && view.settings.saver_on_battery
+}
+
+/// Under Saver on battery: what it does, and whether it's doing it now.
+pub fn battery_note(view: &View) -> &'static str {
+    if battery_saver(view) {
+        "On battery now: Saver is on until this PC is plugged in again"
+    } else {
+        "On its battery, this PC uses Saver until it's plugged in again"
+    }
+}
+
 /// What a job does, in a few words: its action, or "3 steps".
 fn job_said(job: &Key) -> String {
     match job.steps() {

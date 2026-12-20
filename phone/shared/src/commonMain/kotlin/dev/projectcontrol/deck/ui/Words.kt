@@ -359,6 +359,7 @@ private val HINDI = mapOf(
     "is out" to "आ गया है",
     "Get it" to "पाएँ",
     "Start" to "शुरू करें",
+    "Battery under 20%: Saver is on until you charge" to "बैटरी 20% से कम: चार्ज होने तक सेवर चालू है",
     "Copy" to "कॉपी करें",
     "Clear" to "मिटाएँ",
     "This call" to "यह कॉल",

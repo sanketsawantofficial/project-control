@@ -574,10 +574,9 @@ pub fn show(window: &AppWindow, view: &View) {
     show_nav(window, view);
     window.set_settings(settings_model(view));
     window.set_countdown(view.settings.countdown as i32);
-    window.global::<Theme>().set_light(words::effects_light(
-        &view.settings.effects,
-        pc_asks_light(),
-    ));
+    window.global::<Theme>().set_light(
+        words::effects_light(&view.settings.effects, pc_asks_light()) || words::battery_saver(view),
+    );
     window
         .global::<Theme>()
         .set_still(view.settings.reduce_motion);

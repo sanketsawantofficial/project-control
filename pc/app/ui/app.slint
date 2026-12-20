@@ -1741,6 +1741,7 @@ export component AppWindow inherits Window {
     callback set-suggestions(bool);
     callback set-tips(bool);
     callback set-quiet-mode(bool);
+    callback set-saver-on-battery(bool);
     callback suggestions-back-on();
     callback forget-counts();
     callback set-test-report(bool);
@@ -2525,6 +2526,7 @@ export component AppWindow inherits Window {
                 set-suggestions(on) => { root.set-suggestions(on); }
                 set-tips(on) => { root.set-tips(on); }
                 set-quiet-mode(on) => { root.set-quiet-mode(on); }
+                set-saver-on-battery(on) => { root.set-saver-on-battery(on); }
                 suggestions-back-on => { root.suggestions-back-on(); }
                 forget-counts => { root.forget-counts(); }
                 set-test-report(on) => { root.set-test-report(on); }
