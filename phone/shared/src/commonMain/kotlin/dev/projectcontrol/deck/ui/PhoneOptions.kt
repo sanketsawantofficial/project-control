@@ -44,6 +44,9 @@ data class PhoneOptions(
     val dockTools: List<String> = emptyList(),
     /** Light, dark or as the phone is (plan 4.20); System from the start, like the PC. */
     val theme: Theme = Theme.System,
+    /** The look (final design): [FOLLOW_PC], or Midnight, Daylight, Studio or Mono picked
+     *  on this phone. Following the PC, [theme] still picks light or dark. */
+    val look: String = FOLLOW_PC,
     /** Panic from both volume buttons pressed together, while the app is open (flow
      *  review item 43). Off from the start, so the buttons do only what they always did. */
     val volumePanic: Boolean = false,
@@ -110,6 +113,7 @@ fun encodeOptions(options: PhoneOptions): String = buildList {
     if (options.volumePanic) add("volumePanic")
     if (options.dockTools.isNotEmpty()) add("dock=" + options.dockTools.joinToString("+"))
     if (options.theme != Theme.System) add("theme=${options.theme.name}")
+    if (options.look != FOLLOW_PC) add("look=${options.look}")
     add("screen=${options.screenOn.name}")
 }.joinToString(",")
 
@@ -117,6 +121,7 @@ fun decodeOptions(text: String?): PhoneOptions {
     val parts = text.orEmpty().split(',').map { it.trim() }.toSet()
     val screen = parts.firstOrNull { it.startsWith("screen=") }?.removePrefix("screen=")
     val theme = parts.firstOrNull { it.startsWith("theme=") }?.removePrefix("theme=")
+    val look = parts.firstOrNull { it.startsWith("look=") }?.removePrefix("look=")
     val dock = parts.firstOrNull { it.startsWith("dock=") }?.removePrefix("dock=").orEmpty().split('+')
     return PhoneOptions(
         buzz = "buzz" in parts,
@@ -131,6 +136,7 @@ fun decodeOptions(text: String?): PhoneOptions {
         dockTools = DOCK_TOOLS.filter { it in dock }.take(DOCK_TOOLS_MAX),
         screenOn = ScreenOn.entries.firstOrNull { it.name == screen } ?: ScreenOn.Connected,
         theme = Theme.entries.firstOrNull { it.name == theme } ?: Theme.System,
+        look = look?.takeIf { it in LOOK_IDS } ?: FOLLOW_PC,
     )
 }
 

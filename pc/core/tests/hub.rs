@@ -1885,10 +1885,12 @@ async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
     let look = &r.hub.deck_message()["look"];
     assert_eq!(look["surfaces"]["text2"], "#E4E4E7");
     assert_eq!(look["keyStyle"], "outline", "Mono's keys are outlines");
-    // A light one stays on the PC
+    assert_eq!(look["id"], "mono");
+    // A light one goes by its id: the phone has its own Daylight and Studio
     settings.look = "studio".into();
     r.hub.change_settings(settings.clone());
     assert!(r.hub.deck_message()["look"].get("surfaces").is_none());
+    assert_eq!(r.hub.deck_message()["look"]["id"], "studio");
     settings.look = "daylight".into();
     r.hub.change_settings(settings.clone());
     assert!(r.hub.deck_message()["look"].get("surfaces").is_none());
