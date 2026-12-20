@@ -99,6 +99,8 @@ pub struct View {
     pub starts_with_windows: bool,
     /// A newer version on the website, once the update check (off unless turned on) saw it.
     pub update: Option<String>,
+    /// The newest version's first three changes, from the website, for phones' What's new
+    pub update_changes: Vec<String>,
     /// What went wrong last time the app hit an error (plan 10.3), until the person copies
     /// the report or puts it away. Nothing is sent by itself.
     pub crash: Option<String>,

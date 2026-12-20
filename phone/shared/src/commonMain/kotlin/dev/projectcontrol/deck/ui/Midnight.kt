@@ -29,6 +29,10 @@ object Midnight {
     val onAccent: Color get() = if (accent.luminance() > 0.18f) Color(0xFF17110A) else Color.White
     /** How keys are drawn (the PC's Settings › Look › Keys): "soft", "solid" or "outline". */
     var keyStyle by mutableStateOf("soft")
+    /** The PC's Look and feel (final design): how round the keys' corners are, as a share
+     *  of the design's corner, and the gap between keys in dp. */
+    var keyRound by mutableStateOf(1f)
+    var keyGap by mutableStateOf(KEY_GAP)
     /** The PC's Settings › Look › Background glow: a soft accent light behind the deck. */
     var glow by mutableStateOf(false)
     /** Light (plan 4.20): the phone's System, Light or Dark choice in Settings › Screen.
@@ -78,6 +82,8 @@ object Midnight {
             else -> "soft"
         }
         glow = (look?.get("glow") as? JsonPrimitive)?.contentOrNull != "false"
+        keyRound = keyRoundFor((look?.get("keyShape") as? JsonPrimitive)?.contentOrNull)
+        keyGap = keyGapFor((look?.get("spacing") as? JsonPrimitive)?.contentOrNull)
         Season.switchedOn = (look?.get("festive") as? JsonPrimitive)?.contentOrNull != "false"
         // A look picked on the phone brings its own accent: Studio's Ember, Mono's white
         accent = when {
@@ -214,4 +220,18 @@ object MidnightBase {
     val okLine = Color(0xFF1D5840)
     val warnText = Color(0xFFFFD27A)
     val warnLine = Color(0xFF6B521C)
+}
+
+/** The keys' corners the PC sends: Square, Rounded (the design's) or Round. */
+fun keyRoundFor(shape: String?): Float = when (shape) {
+    "square" -> 0.35f
+    "round" -> 1.8f
+    else -> 1f
+}
+
+/** The gap between keys the PC sends, in dp: Compact, Normal (the design's) or Roomy. */
+fun keyGapFor(spacing: String?): Int = when (spacing) {
+    "compact" -> 6
+    "roomy" -> 14
+    else -> KEY_GAP
 }

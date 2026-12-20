@@ -372,6 +372,16 @@ fn fill_look(m: &mut SettingsModel, view: &View) {
             .into();
     m.contrast = crate::looks::contrast_words(&settings.contrast).into();
     m.key_style = crate::looks::key_style_words(&settings.key_style).into();
+    m.key_shape = deck_core::looks::KEY_SHAPES
+        .iter()
+        .find(|(id, _)| *id == settings.key_shape)
+        .map_or("Rounded", |(_, name)| *name)
+        .into();
+    m.key_spacing = deck_core::looks::KEY_SPACINGS
+        .iter()
+        .find(|(id, _)| *id == settings.key_spacing)
+        .map_or("Normal", |(_, name)| *name)
+        .into();
     m.look_on_phones = settings.look_on_phones;
     m.windows_bar = settings.windows_bar;
     // System first (plan 4.20), then AMOLED, Light and Dark (owner, 11 Dec)
@@ -1001,6 +1011,7 @@ fn connect_layout(window: &AppWindow, engine: &Engine) {
 
 /// How keys look: style, contrast, accent and effects.
 fn connect_key_look(window: &AppWindow, engine: &Engine) {
+    connect_shape_and_art(window, engine);
     let doing = engine.clone();
     window.on_set_key_style(move |words| {
         change_setting(&doing, |s| {
@@ -1354,5 +1365,67 @@ fn connect_forget(window: &AppWindow, engine: &Engine) {
     window.on_start_over(move || match doing.start_over() {
         Ok(()) => doing.tell(true, "Started over: a fresh deck, and no phones"),
         Err(problem) => doing.tell(false, problem),
+    });
+}
+
+/// Look and feel (final design): the keys' shape and spacing, and the accent from the
+/// person's picture in Profile ("From my channel art").
+fn connect_shape_and_art(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    window.on_set_key_shape(move |words| {
+        change_setting(&doing, |s| {
+            s.key_shape = deck_core::looks::KEY_SHAPES
+                .iter()
+                .find(|(_, name)| *name == words.as_str())
+                .map_or("rounded", |(id, _)| *id)
+                .to_string();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_key_spacing(move |words| {
+        change_setting(&doing, |s| {
+            s.key_spacing = deck_core::looks::KEY_SPACINGS
+                .iter()
+                .find(|(_, name)| *name == words.as_str())
+                .map_or("normal", |(id, _)| *id)
+                .to_string();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_accent_from_art(move || {
+        let settings = LATEST.with(|latest| latest.borrow().settings.clone());
+        let folder = PICTURES.with(|pictures| pictures.borrow().0.clone());
+        let pixels = deck_core::pictures::id_of(&settings.me_picture)
+            .and_then(|id| deck_core::pictures::still_pixels(&folder, id));
+        let Some((_, _, rgba)) = pixels else {
+            doing.tell(
+                false,
+                "Add your channel art as your picture in Settings › Profile first",
+            );
+            return;
+        };
+        let Some((hue, moved)) = deck_core::looks::hue_from_picture(&rgba) else {
+            doing.tell(
+                false,
+                "Your picture is black, white or grey, so it has no colour to take",
+            );
+            return;
+        };
+        change_setting(&doing, |s| {
+            s.accent = "custom".into();
+            s.accent_hue = hue;
+            s.accent_light = 0;
+            Ok(())
+        });
+        doing.tell(
+            true,
+            if moved {
+                "Your picture's main colour is close to red or green, kept for live and on, so this is the nearest"
+            } else {
+                "The accent now takes your picture's main colour"
+            },
+        );
     });
 }

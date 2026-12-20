@@ -19,6 +19,10 @@ How to write an entry:
 - When a mode comes on by itself, your phone says which and why, with Stay on to keep the one before.
 - Arrange Home: each mode has its own Home. Move, size, add and remove widgets, and Reset puts back one mode's Home.
 - Home's new widgets: Quick keys, Chat, Next show part, Now playing, Stats chart, Notes and This week.
+- Look and feel: pick square, rounded or round keys, and compact, normal or roomy spacing. Phones that follow the PC take both.
+- Look and feel's From my channel art takes your accent from your picture in Profile, and a preview shows your keys.
+- The phone's Feel and sound: a Try me key, how strong the tick is, key sounds, keys that move, and how long to hold.
+- The phone asks once to use Saver if the deck draws slowly, and shows a newer version your PC found, with Later.
 - Settings is one list in five groups: You, What it controls, Devices, Trust and App, each item on a page of its own.
 - Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.
 - Edit deck saves itself: each change goes to your phones a moment after you make it, with no Save button. Done closes it, and Undo puts back a change.

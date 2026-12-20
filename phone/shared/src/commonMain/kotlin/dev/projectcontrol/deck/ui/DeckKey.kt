@@ -153,9 +153,13 @@ internal fun KeyTile(
     val useIt = t("Use it")
     val slotSaid = slotWords(key)
     val pressed by touch.collectIsPressedAsState()
+    // Feel and sound (final design): the tick and sound as a finger lands, and keys that
+    // move only if the person wants them to
+    val feel = LocalFeel.current
+    LaunchedEffect(pressed || touching) { if (pressed || touching) feel.touched() }
     // The final design's press: the key travels 4 dp down in 80 ms (none with Light effects)
     val travel by androidx.compose.animation.core.animateFloatAsState(
-        if ((pressed || touching) && LocalEffects.current) 1f else 0f,
+        if ((pressed || touching) && LocalEffects.current && feel.move) 1f else 0f,
         androidx.compose.animation.core.tween(Final.PRESS),
     )
     // Only keys with another job wait to see a second tap; every other key answers at once
@@ -233,7 +237,7 @@ internal fun KeyTile(
     // The key style the PC picked (plan 4.5): soft, a gentle fall of the key's colour (or a
     // faint light from the top); solid, one flat tone; outline, a thin edge on the background
     val style = Midnight.keyStyle
-    val shape = RoundedCornerShape(Final.radiusKey)
+    val shape = RoundedCornerShape(Final.radiusKey * Midnight.keyRound)
     // The final design's key (guide board 5): flat; the scene on air is a white key; a tally
     // line along the foot lights red on air and green when the PC confirms it's on
     val white = tone == Tone.Live && scene
@@ -348,7 +352,7 @@ internal fun SoundTile(name: String, status: String?, height: Int, onPlay: () ->
     // the words under the name say it)
     val said = listOfNotNull("Play $name", status?.let { t(it) }).joinToString(", ")
     val style = Midnight.keyStyle
-    val shape = RoundedCornerShape(Final.radiusKey)
+    val shape = RoundedCornerShape(Final.radiusKey * Midnight.keyRound)
     Box(
         Modifier
             .heightIn(min = height.dp)

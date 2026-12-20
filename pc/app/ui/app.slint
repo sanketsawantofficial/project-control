@@ -1754,6 +1754,9 @@ export component AppWindow inherits Window {
     callback set-accent(string);
     callback set-contrast(string);
     callback set-key-style(string);
+    callback set-key-shape(string);
+    callback set-key-spacing(string);
+    callback accent-from-art();
     callback toggle-use(string);
     callback set-accent-hue(float);
     callback set-accent-hex(string);
@@ -2516,6 +2519,9 @@ export component AppWindow inherits Window {
                 set-accent(name) => { root.set-accent(name); }
                 set-contrast(value) => { root.set-contrast(value); }
                 set-key-style(value) => { root.set-key-style(value); }
+                set-key-shape(value) => { root.set-key-shape(value); }
+                set-key-spacing(value) => { root.set-key-spacing(value); }
+                accent-from-art => { root.accent-from-art(); }
                 set-accent-hue(hue) => { root.set-accent-hue(hue); }
                 set-accent-hex(text) => { root.set-accent-hex(text); }
                 open-panic => { root.panel = "panic"; }

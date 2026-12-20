@@ -487,6 +487,81 @@ pub fn with_contrast(look: &Look, level: &str) -> Look {
 /// The hues "Your own" accent may take: never red, green or the warning's amber.
 pub const OWN_HUES: (f64, f64) = (175.0, 335.0);
 
+/// "From my channel art" (final design, Look and feel): the picture's main colour as the
+/// nearest hue "Your own" can take, and whether it had to move. Only clearly coloured
+/// pixels count (grey, black and white say nothing about a hue), each in one of 36 bins of
+/// 10 degrees; the fullest bin wins. None for a picture with no colour in it.
+pub fn hue_from_picture(rgba: &[u8]) -> Option<(u16, bool)> {
+    let mut bins = [0u32; 36];
+    for pixel in rgba.chunks_exact(4) {
+        if pixel[3] < 128 {
+            continue;
+        }
+        let [r, g, b] = [pixel[0], pixel[1], pixel[2]].map(|c| f64::from(c) / 255.0);
+        let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+        // Too dark, too pale or too grey to have a hue worth taking
+        if max < 0.25 || max - min < 0.25 {
+            continue;
+        }
+        if let Some(hue) = raw_hue(r, g, b) {
+            bins[(hue as usize / 10).min(35)] += 1;
+        }
+    }
+    let (at, count) = bins.iter().enumerate().max_by_key(|(_, count)| **count)?;
+    if *count == 0 {
+        return None;
+    }
+    let hue = at as f64 * 10.0 + 5.0;
+    let rgb = hsl(hue, 0.7, 0.55);
+    hue_from_hex(&format!("{rgb:06X}"))
+}
+
+/// A colour's hue in degrees (each part 0 to 1); None for a grey.
+fn raw_hue(r: f64, g: f64, b: f64) -> Option<f64> {
+    let (max, min) = (r.max(g).max(b), r.min(g).min(b));
+    if (max - min).abs() < f64::EPSILON {
+        return None;
+    }
+    Some(if (max - r).abs() < f64::EPSILON {
+        60.0 * ((g - b) / (max - min)).rem_euclid(6.0)
+    } else if (max - g).abs() < f64::EPSILON {
+        60.0 * ((b - r) / (max - min) + 2.0)
+    } else {
+        60.0 * ((r - g) / (max - min) + 4.0)
+    })
+}
+
+/// The keys' corners and the room between them (final design, Look and feel), as the
+/// settings file keeps them, and their names.
+pub const KEY_SHAPES: [(&str, &str); 3] = [
+    ("square", "Square"),
+    ("rounded", "Rounded"),
+    ("round", "Round"),
+];
+pub const KEY_SPACINGS: [(&str, &str); 3] = [
+    ("compact", "Compact"),
+    ("normal", "Normal"),
+    ("roomy", "Roomy"),
+];
+
+/// How round the keys' corners are, as a share of the design's corner.
+pub fn key_round(shape: &str) -> f32 {
+    match shape {
+        "square" => 0.35,
+        "round" => 1.8,
+        _ => 1.0,
+    }
+}
+
+/// How much room is between keys, as a share of the design's gap.
+pub fn key_space(spacing: &str) -> f32 {
+    match spacing {
+        "compact" => 0.6,
+        "roomy" => 1.4,
+        _ => 1.0,
+    }
+}
+
 /// A colour from hue (degrees), saturation and lightness (0 to 1).
 /// A typed or pasted colour ("#3B82F6", "3b82f6") as the nearest hue "Your own" can take,
 /// and whether it had to move: red and green are kept for live and on (plan 4.31).

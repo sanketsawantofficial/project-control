@@ -9,6 +9,10 @@ export global Theme {
     // Settings › Look › Text size (plan 6.9): every word in the window grows or shrinks
     // by this; 1.0 is the default, steps at 0.9, 1.1 and 1.2
     in-out property <float> text-scale: 1.0;
+    // Look and feel (final design): the keys' corners (Square 0.35, Rounded 1, Round 1.8)
+    // and the room between them (Compact 0.6, Normal 1, Roomy 1.4)
+    in-out property <float> key-round: 1.0;
+    in-out property <float> key-space: 1.0;
     // Light effects (Settings › Effects): no glow, no big shadows, nothing moves
     in-out property <bool> light: false;
     // Reduce motion (Settings › Effects): changes happen at once, nothing slides
@@ -74,7 +78,7 @@ export global Theme {
     out property <length> radius-l: 20px;
     // tokens: written by scripts/tokens.mjs from docs/design/tokens.json
     out property <length> radius-button: 12px;
-    out property <length> radius-key: 18px;
+    out property <length> radius-key: 18px * key-round;
     out property <length> radius-card: 20px;
     out property <length> radius-sheet: 28px;
     out property <length> type-key: 15px * text-scale;
@@ -86,7 +90,7 @@ export global Theme {
     out property <length> panic-height: 56px;
     out property <length> sidebar-width: 232px;
     out property <length> sidebar-folded: 72px;
-    out property <length> key-gap: 10px;
+    out property <length> key-gap: 10px * key-space;
     out property <length> drag-start: 6px;
     out property <duration> long-press: 400ms;
     out property <duration> undo-time: 10000ms;
