@@ -2664,13 +2664,16 @@ impl Engine {
             }
             // Now playing keys (plan 6.49): the song, read every 3 s, only while the deck
             // has one. Title and artist only, and they stay on this PC and its phones.
-            if ticks.is_multiple_of(3) && hub.wants_song() {
+            if ticks.is_multiple_of(3) && (hub.wants_song() || home_wants_song(&settings)) {
                 let laptop = self.inner.laptop.clone();
                 let song = tokio::task::spawn_blocking(move || laptop.now_playing())
                     .await
                     .ok()
                     .flatten();
-                hub.set_song(song);
+                hub.set_song(song.clone());
+                if self.snapshot().song != song {
+                    self.change_view(|view| view.song = song);
+                }
             }
             // PC slider keys (plan 9.13): Windows' and programs' volumes, read every 2 s,
             // only while the deck has one, so a change made in Windows shows on the key
@@ -2695,6 +2698,14 @@ impl Engine {
                 self.mode_changed(&settings, change);
             }
         }
+    }
+
+    /// Home's Now playing widget: play or pause what Windows is playing.
+    pub fn play_pause(&self) {
+        let laptop = self.inner.laptop.clone();
+        std::thread::spawn(move || {
+            let _ = laptop.media("play_pause");
+        });
     }
 
     /// Settings › Modes, the status bar's mode menu or a phone's banner: a mode picked by
@@ -3395,4 +3406,11 @@ pub fn logs_text(log: &[crate::view::LogEntry]) -> String {
         ));
     }
     out
+}
+
+/// Whether a Home that could show (no mode's, or any mode's) has Now playing on it, so
+/// the song is read for it too. Title and artist only, on this PC.
+fn home_wants_song(settings: &Settings) -> bool {
+    let has = |home: &[deck_core::modes::Widget]| home.iter().any(|widget| widget.kind == "song");
+    has(&settings.home) || settings.modes.iter().any(|mode| has(&mode.home))
 }

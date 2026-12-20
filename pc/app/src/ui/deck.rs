@@ -383,7 +383,7 @@ fn tab_items(
 }
 
 /// The page's keys as the window draws them.
-fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
+pub(super) fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
     words::tiles(keys, view)
         .into_iter()
         .map(|tile| KeyTile {

@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-842 on the PC, 414 on the phone (each with its Hindi), 0 flagged.
+878 on the PC, 414 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -270,14 +270,33 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | float | Chat |  |
 | float | Clicks on chat go to your game |  |
 | float | Hide chat on screen |  |
+| home-widgets | On air for  |  |
+| home-widgets | OBS confirms every number here. |  |
+| home-widgets | The time on air shows here once OBS says you're live. |  |
+| home-widgets | Go live |  |
+| home-widgets | Panic |  |
+| home-widgets | Hides everything at once. Ctrl+Alt+P works from any app |  |
+| home-widgets | Hides everything at once. Ctrl+Alt+P |  |
+| home-widgets | Quick keys |  |
+| home-widgets | The first page of  |  |
+| home-widgets | The mini deck's keys, from  |  |
+| home-widgets | Chat |  |
+| home-widgets | Show plan |  |
+| home-widgets | Now |  |
+| home-widgets | Next |  |
+| home-widgets | Now playing |  |
+| home-widgets | Play or pause |  |
+| home-widgets | Notes |  |
+| home-widgets | Kept on this PC only. |  |
+| home-widgets | This week |  |
+| home-widgets | Arrange  |  |
+| home-widgets | Earlier |  |
+| home-widgets | Move  |  |
+| home-widgets | Later |  |
+| home-widgets | Remove |  |
+| home-widgets | Remove  |  |
 | home | Last stream |  |
 | home | Vertical |  |
-| home | On air |  |
-| home | On air for  |  |
-| home | OBS confirms every number here. |  |
-| home | Panic |  |
-| home | Hides everything at once. Ctrl+Alt+P works from any app |  |
-| home | Hides everything at once. Ctrl+Alt+P |  |
 | home | Mic |  |
 | home | Turn on |  |
 | home | Phones |  |
@@ -297,9 +316,26 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Puts this away; no report is kept |  |
 | home | Copy report |  |
 | home | Puts the report on the clipboard, to paste into Report a problem |  |
+| home | Stream health |  |
+| home | OBS's figures show here while you're live. |  |
+| home | Bitrate, last 30 minutes |  |
+| home | The chart starts when you go live. |  |
+| home | Your last stream shows here once it ends: its scenes, marks and clips. |  |
 | home | Home |  |
+| home | Arrange |  |
+| home | Arrange Home: move, size, add and remove widgets |  |
 | home | Undo |  |
 | home | Puts back what Panic hid |  |
+| home | Arrange Home |  |
+| home | Reset |  |
+| home | Put back the starting Home for  |  |
+| home | Done |  |
+| home | Each mode keeps its own Home. Earlier and Later move a widget, S, M and L set its size. Panic can be moved, never removed. |  |
+| home | Home for |  |
+| home | Arrange Home for  |  |
+| home | Add a widget |  |
+| home | Add  |  |
+| home | Every widget is on this Home. |  |
 | parts | Close  |  |
 | parts | Close (Esc) |  |
 | parts | About  |  |

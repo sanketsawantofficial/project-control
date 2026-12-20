@@ -326,6 +326,12 @@ fn main() {
     crashed.crash = Some("What: example".into());
     camera.shoot("home-crash", &crashed, 1280, 800);
 
+    // Home in Evening mode (final design): its own widgets, the song and the week
+    let mut evening = engine.snapshot();
+    evening.mode = Some("evening".into());
+    evening.song = Some(("Midnight City".into(), "M83".into()));
+    camera.shoot("home-evening", &evening, 1280, 900);
+
     // Live, with OBS's figures
     fake.set_muted("Mic/Aux", false);
     fake.set_replay_buffer(true);
@@ -333,6 +339,10 @@ fn main() {
     fake.set_output("stream", true);
     wait(&engine, "live figures", |view| view.stream.is_some());
     camera.shoot("home-live", &engine.snapshot(), 1280, 800);
+    // Arrange Home (final design): each widget's bar, the gallery, Reset and Done
+    camera.window.set_home_arranging(true);
+    camera.shoot("home-arrange", &engine.snapshot(), 1280, 1700);
+    camera.window.set_home_arranging(false);
     // Stats while live (final design): OBS's figures and the bitrate so far
     camera.window.set_page("stats".into());
     wait(&engine, "the chart", |view| {

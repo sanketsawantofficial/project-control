@@ -80,15 +80,18 @@ fn widgets(list: &[(&str, &str)]) -> Vec<Widget> {
 /// Home with no mode on: the cards Home has always had.
 pub fn plain_home() -> Vec<Widget> {
     widgets(&[
-        ("check", "l"),
+        ("live", "m"),
+        ("panic", "s"),
+        ("health", "l"),
+        ("check", "m"),
         ("mic", "s"),
+        ("happened", "m"),
         ("phones", "s"),
-        ("last", "m"),
-        ("happened", "l"),
+        ("last", "l"),
     ])
 }
 
-/// A mode's Home when it starts: what that moment needs first.
+/// A mode's Home when it starts: what that moment needs first. Every Home has Panic.
 pub fn starting_home(id: &str) -> Vec<Widget> {
     match id {
         "streaming" => widgets(&[
@@ -96,25 +99,128 @@ pub fn starting_home(id: &str) -> Vec<Widget> {
             ("panic", "s"),
             ("health", "l"),
             ("keys", "m"),
-            ("chat", "s"),
-            ("plan", "s"),
             ("mic", "s"),
+            ("chat", "m"),
+            ("plan", "s"),
         ]),
         "meetings" => widgets(&[
             ("keys", "m"),
             ("mic", "s"),
-            ("song", "s"),
             ("notes", "m"),
-            ("happened", "s"),
+            ("song", "s"),
+            ("panic", "s"),
+            ("happened", "m"),
         ]),
         "work" => widgets(&[
             ("keys", "m"),
-            ("notes", "s"),
             ("song", "s"),
-            ("happened", "m"),
+            ("notes", "m"),
+            ("panic", "s"),
+            ("happened", "l"),
         ]),
-        "evening" => widgets(&[("song", "m"), ("keys", "m"), ("week", "l"), ("phones", "s")]),
+        "evening" => widgets(&[
+            ("song", "m"),
+            ("phones", "s"),
+            ("keys", "m"),
+            ("panic", "s"),
+            ("week", "l"),
+        ]),
         _ => plain_home(),
+    }
+}
+
+/// A widget's width out of [`ROW`]: a third, two thirds or the whole row.
+pub fn units(size: &str) -> u32 {
+    match size {
+        "s" => 2,
+        "l" => 6,
+        _ => 4,
+    }
+}
+
+/// A row of Home is this many units wide.
+pub const ROW: u32 = 6;
+
+/// Home's rows: the widgets by their place in `sizes`, in order, a row filled until the
+/// next one doesn't fit. In a narrow window every widget has a row of its own.
+pub fn rows(sizes: &[&str], wide: bool) -> Vec<Vec<usize>> {
+    let mut rows: Vec<Vec<usize>> = Vec::new();
+    let mut used = ROW;
+    for (index, size) in sizes.iter().enumerate() {
+        let width = if wide { units(size) } else { ROW };
+        if used + width > ROW {
+            rows.push(Vec::new());
+            used = 0;
+        }
+        used += width;
+        if let Some(row) = rows.last_mut() {
+            row.push(index);
+        }
+    }
+    rows
+}
+
+/// A widget's name, as the gallery shows it.
+pub fn widget_name(kind: &str) -> &'static str {
+    WIDGETS
+        .iter()
+        .find(|(known, _)| *known == kind)
+        .map_or("Widget", |(_, name)| *name)
+}
+
+/// The widgets not on this Home yet, in the gallery's order.
+pub fn gallery(home: &[Widget]) -> Vec<&'static str> {
+    WIDGETS
+        .iter()
+        .map(|(kind, _)| *kind)
+        .filter(|kind| !home.iter().any(|widget| widget.kind == *kind))
+        .collect()
+}
+
+/// Add a widget from the gallery, at the end, medium; false when it's unknown or there.
+pub fn add_widget(home: &mut Vec<Widget>, kind: &str) -> bool {
+    if !gallery(home).contains(&kind) {
+        return false;
+    }
+    home.push(Widget {
+        kind: kind.into(),
+        size: if kind == "panic" { "s" } else { "m" }.into(),
+    });
+    true
+}
+
+/// Take a widget off Home; Panic can be moved, never removed.
+pub fn remove_widget(home: &mut Vec<Widget>, index: usize) -> bool {
+    if home.get(index).is_none_or(|widget| widget.kind == "panic") {
+        return false;
+    }
+    home.remove(index);
+    true
+}
+
+/// Move a widget earlier (negative) or later; false at either end.
+pub fn move_widget(home: &mut [Widget], index: usize, by: i32) -> bool {
+    let to = index as i64 + i64::from(by);
+    if index >= home.len() || to < 0 || to as usize >= home.len() {
+        return false;
+    }
+    let to = to as usize;
+    if to < index {
+        home[to..=index].rotate_right(1);
+    } else {
+        home[index..=to].rotate_left(1);
+    }
+    true
+}
+
+/// Set a widget's size: "s", "m" or "l".
+pub fn resize_widget(home: &mut [Widget], index: usize, size: &str) -> bool {
+    match home.get_mut(index) {
+        Some(widget) if matches!(size, "s" | "m" | "l") && widget.size != size => {
+            widget.size = size.into();
+            true
+        }
+        _ => false,
     }
 }
 
@@ -494,7 +600,7 @@ pub fn widgets_json(home: &[Widget]) -> Value {
 }
 
 /// A Home's widgets from the settings file: unknown kinds and repeats are dropped, a
-/// size that isn't s, m or l reads as m, and Panic is never lost from a Home that had it.
+/// size that isn't s, m or l reads as m, and Panic is never lost.
 pub fn widgets_from(data: &Value) -> Vec<Widget> {
     let mut kept: Vec<Widget> = Vec::new();
     for item in data.as_array().into_iter().flatten() {
@@ -514,6 +620,13 @@ pub fn widgets_from(data: &Value) -> Vec<Widget> {
         kept.push(Widget {
             kind: kind.to_string(),
             size: size.to_string(),
+        });
+    }
+    // Panic can be moved, never removed: a Home without it gets it back at the end
+    if !kept.is_empty() && !kept.iter().any(|widget| widget.kind == "panic") {
+        kept.push(Widget {
+            kind: "panic".into(),
+            size: "s".into(),
         });
     }
     kept

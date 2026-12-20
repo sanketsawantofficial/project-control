@@ -25,6 +25,23 @@ When a mode comes on by itself, your phone shows a banner at the top with the mo
 
 Only a program's file name is read, never what's on your screen.
 
+## Arrange Home
+
+Each mode has its own Home, and so does **No mode**. Press **Arrange** at the top of Home. Every widget then shows a bar with **Earlier** and **Later** to move it, **S**, **M** and **L** for a third, two thirds or the whole row, and **Remove**. **Add a widget** lists the ones not on this Home yet:
+
+- **Live timer**, **Panic** and **Stream health:** the time on air, Panic and OBS's four figures. They show while you're live.
+- **Before you go live**, **Mic level**, **Phones**, **What happened** and **Last stream**
+- **Quick keys:** the mini deck's keys; a click runs one
+- **Chat** and **Next show part:** the last messages, and the part running with the next one
+- **Now playing:** the song Windows says is playing, with Play or pause
+- **Stats chart:** the bitrate over the last 30 minutes
+- **Notes:** a few lines, kept on this PC
+- **This week:** how many streams you finished since Monday and how long you were on air, counted on this PC
+
+**Home for** picks whose Home you're arranging: No mode or one of your modes. **Reset** puts back the starting Home for that mode only. Panic can be moved, never removed. **Done** closes the bars. In a narrow window the widgets show one under another.
+
+Evening's Home starts with Now playing, your phones, Quick keys and This week.
+
 ## Look on this phone
 
 Tap your picture (or the logo) at the top left of the deck. **Settings** rises from the bottom, one tab at a time: **Look**, **Dock**, **Screen**, **While live** and **This phone**. Tap **✕** or the dimmed part above it to close it.
