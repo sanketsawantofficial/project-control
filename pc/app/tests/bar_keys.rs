@@ -629,6 +629,91 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
         mouse(&window, WindowEvent::KeyReleased { text: control });
         settle(&window, &engine);
     };
+    // Moving a key from the keyboard (final design): Ctrl and an arrow moves the picked
+    // key, and the Undo bar says where it went; Ctrl+M opens Move to
+    window.invoke_key_clicked(-1);
+    settle(&window, &engine);
+    press(&window, "Edit deck");
+    settle(&window, &engine);
+    assert!(window.get_deck().editing, "Edit deck didn't open again");
+    window.invoke_key_clicked(0);
+    settle(&window, &engine);
+    // The panel opens on the key's name; Esc hands the keyboard back to the keys
+    let escape: slint::SharedString = slint::platform::Key::Escape.into();
+    mouse(
+        &window,
+        WindowEvent::KeyPressed {
+            text: escape.clone(),
+        },
+    );
+    mouse(
+        &window,
+        WindowEvent::KeyReleased {
+            text: escape.clone(),
+        },
+    );
+    settle(&window, &engine);
+    assert_eq!(
+        window.get_deck().selected,
+        0,
+        "the first Esc closed the key panel"
+    );
+    let first = window.get_deck().keys.row_data(0).unwrap().label;
+    let right: slint::SharedString = slint::platform::Key::RightArrow.into();
+    ctrl(&right);
+    assert_eq!(
+        window.get_deck().keys.row_data(1).unwrap().label,
+        first,
+        "Ctrl and the right arrow didn't move the picked key"
+    );
+    assert!(
+        window.get_undo_note().ends_with("moved to row 1, column 2"),
+        "the Undo bar said {:?}",
+        window.get_undo_note()
+    );
+    let left: slint::SharedString = slint::platform::Key::LeftArrow.into();
+    ctrl(&left);
+    assert_eq!(window.get_deck().keys.row_data(0).unwrap().label, first);
+    ctrl(&left);
+    assert_eq!(
+        window.get_deck().keys.row_data(0).unwrap().label,
+        first,
+        "a key at the start moved off the end"
+    );
+    if window.get_deck().move_choices.row_count() > 0 {
+        ctrl("m");
+        assert!(
+            !shown(&window, "Move this key to").is_empty(),
+            "Ctrl+M opened no Move to list"
+        );
+        mouse(
+            &window,
+            WindowEvent::KeyPressed {
+                text: escape.clone(),
+            },
+        );
+        mouse(
+            &window,
+            WindowEvent::KeyReleased {
+                text: escape.clone(),
+            },
+        );
+        settle(&window, &engine);
+    }
+    // A second Esc, on the keys, closes the panel
+    mouse(
+        &window,
+        WindowEvent::KeyPressed {
+            text: escape.clone(),
+        },
+    );
+    mouse(&window, WindowEvent::KeyReleased { text: escape });
+    settle(&window, &engine);
+    assert_eq!(
+        window.get_deck().selected,
+        -1,
+        "Esc on the keys left the panel open"
+    );
     window.invoke_key_clicked(-1);
     settle(&window, &engine);
     ctrl(",");

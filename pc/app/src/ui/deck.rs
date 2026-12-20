@@ -775,6 +775,16 @@ fn hide_undo_bar(window: &AppWindow) {
     }
 }
 
+/// "Gameplay moved to row 2, column 2": where a moved key landed, counted from 1.
+pub fn moved_words(label: &str, to: usize, columns: i32) -> String {
+    let columns = usize::try_from(columns).unwrap_or(1).max(1);
+    format!(
+        "{label} moved to row {}, column {}",
+        to / columns + 1,
+        to % columns + 1
+    )
+}
+
 /// "Key removed", "3 keys removed": what Remove takes off, said before it goes.
 fn removed_words(count: usize) -> String {
     match count {
@@ -1541,14 +1551,26 @@ fn connect_key_moves(window: &AppWindow) {
     }));
     window.on_keys_paste(on(window, |window| edit(window, true, Editor::paste_keys)));
     let weak = window.as_weak();
-    window.on_move_key_to(move |from, to| {
+    window.on_move_key_to(move |from, to, columns| {
         if let (Some(window), Ok(from), Ok(to)) =
             (weak.upgrade(), usize::try_from(from), usize::try_from(to))
         {
-            edit(&window, true, |editor| {
-                editor.move_key_to(from, to);
-                Ok(())
-            });
+            // By drag or by Ctrl and an arrow (final design): the Undo bar says where the key
+            // went, which Narrator reads, as "Gameplay moved to row 2, column 2"
+            edit_with_undo(
+                &window,
+                |editor| {
+                    let label = editor.page().keys.get(from).map(|key| key.label.clone());
+                    moved_words(label.as_deref().unwrap_or("Key"), to, columns)
+                },
+                |editor| {
+                    if editor.move_key_to(from, to) {
+                        Ok(())
+                    } else {
+                        Err("That key can't move there".into())
+                    }
+                },
+            );
         }
     });
     let weak = window.as_weak();

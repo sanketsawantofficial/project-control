@@ -246,7 +246,8 @@ export component KeyGrid {
     property <length> tile-width: root.tile;
     property <length> tile-height: root.tile;
     property <length> gap: 12px;
-    property <int> columns: max(1, floor((root.width + root.gap) / (root.tile-width + root.gap)));
+    // Out: Ctrl and an arrow moves the picked key a row up or down (final design)
+    out property <int> columns: max(1, floor((root.width + root.gap) / (root.tile-width + root.gap)));
     property <int> count: root.keys.length + (root.editing ? 1 : 0);
     property <int> rows: max(1, ceil(root.count / root.columns));
     // The drag: which key, the place it would land, where the pointer has it
@@ -256,6 +257,18 @@ export component KeyGrid {
     property <length> drag-y;
     // A drag ends in a release; the click that follows it is not a click
     property <bool> just-dragged;
+    // Esc during a drag puts the key back; the rest of that press drags nothing
+    property <bool> drag-cancelled;
+    in property <int> cancel-serial;
+    changed cancel-serial => {
+        if root.drag-from >= 0 {
+            root.drag-cancelled = true;
+            root.just-dragged = true;
+            root.drag-from = -1;
+            root.drag-to = -1;
+            root.dragging(false, 0, 0);
+        }
+    }
     property <int> from: root.drag-from >= 0 ? root.drag-from : root.shot-from;
     // Over the bar, or below the keys, it lands on no place among them
     property <bool> off-grid: root.drag-from >= 0 && (root.over-bar || root.over-tab || root.drag-y > root.grid-height + 24px);
@@ -303,10 +316,14 @@ export component KeyGrid {
         selected: root.editing && index == root.selected;
         picked: root.editing && index < root.picked.length && root.picked[index];
         selecting: root.editing && root.selecting;
-        press => { root.just-dragged = false; }
+        press => {
+            root.just-dragged = false;
+            root.drag-cancelled = false;
+        }
         menu(x, y) => { root.menu(index, x, y); }
         drag(dx, dy) => {
-            if root.drag-from < 0 && (abs(dx) > 8px || abs(dy) > 8px) {
+            // 6 px (final design): a small wobble stays a click
+            if root.drag-from < 0 && !root.drag-cancelled && (abs(dx) > 6px || abs(dy) > 6px) {
                 root.drag-from = index;
             }
             if root.drag-from == index {

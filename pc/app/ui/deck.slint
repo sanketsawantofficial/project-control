@@ -32,6 +32,17 @@ export component DeckScreen inherits Rectangle {
     // "+ Add" on the phone's bar (plan 6.61): picks a key of this deck to link
     in-out property <bool> bar-adding;
     // The working days with day i turned over (-1: as they are), as set-hours reads them
+    // Ctrl and an arrow: the picked key one place along, or a row up or down; nothing at
+    // the ends
+    // The edit grid's columns, and a count that puts a dragged key back on Esc: the grid sits
+    // inside an if, so the page's keys reach it through these
+    property <int> grid-columns: 1;
+    property <int> cancel-drag-serial;
+    function nudge-key(by: int) {
+        if (root.model.selected + by >= 0 && root.model.selected + by < root.model.keys.length && by != 0) {
+            root.move-key-to(root.model.selected, root.model.selected + by, root.grid-columns);
+        }
+    }
     pure function days-with(i: int) -> string {
         return ((i == 0) != root.model.auto-day-on[0] ? "Mon " : "")
             + ((i == 1) != root.model.auto-day-on[1] ? "Tue " : "")
@@ -103,7 +114,8 @@ export component DeckScreen inherits Rectangle {
     callback clear-slot();
     callback set-field(string, string);
     callback move-key(int);
-    callback move-key-to(int, int);
+    // From, to and the grid's columns, so the Undo bar can say the new row and column
+    callback move-key-to(int, int, int);
     // A key let go on a page's tab (flow review item 8): the key, and the tab
     callback key-to-tab(int, int);
     // Several keys at once (plan 6.59)
@@ -254,6 +266,28 @@ export component DeckScreen inherits Rectangle {
             if (root.model.editing && root.model.selected >= 0 && event.text == Key.F2) {
                 root.icons-for = "";
                 root.key-clicked(root.model.selected);
+                return accept;
+            }
+            // Ctrl and an arrow moves the picked key one place, or a row up or down
+            // (final design); Ctrl+M opens Move to
+            if (root.model.editing && root.model.selected >= 0 && event.modifiers.control && !event.modifiers.shift && (event.text == Key.LeftArrow || event.text == Key.RightArrow || event.text == Key.UpArrow || event.text == Key.DownArrow)) {
+                if (root.model.selected < root.model.keys.length) {
+                    root.nudge-key(event.text == Key.LeftArrow ? -1 : event.text == Key.RightArrow ? 1 : event.text == Key.UpArrow ? -root.grid-columns : root.grid-columns);
+                }
+                return accept;
+            }
+            if (root.model.editing && root.model.selected >= 0 && root.model.selected < root.model.keys.length && event.modifiers.control && (event.text == "m" || event.text == "M")) {
+                if (root.model.move-choices.length > 0) {
+                    root.key-menu-for = root.model.selected;
+                    root.key-menu-x = Theme.side(root.width) + 24px;
+                    root.key-menu-y = 160px;
+                    move-menu.show();
+                }
+                return accept;
+            }
+            // Esc during a drag puts the key back where it was
+            if (event.text == Key.Escape && root.key-dragging) {
+                root.cancel-drag-serial += 1;
                 return accept;
             }
             // Shift+F10 or the Menu key: the picked key's menu, as a right-click opens it
@@ -865,7 +899,10 @@ export component DeckScreen inherits Rectangle {
                             clicked => { root.fill-page(i); }
                         }
                     }
-                    KeyGrid {
+                    edit-grid := KeyGrid {
+                        init => { root.grid-columns = self.columns; }
+                        changed columns => { root.grid-columns = self.columns; }
+                        cancel-serial: root.cancel-drag-serial;
                         keys: root.model.keys;
                         editing: root.model.editing;
                         selected: root.model.selected;
@@ -888,7 +925,7 @@ export component DeckScreen inherits Rectangle {
                             root.key-pick(index, range);
                         }
                         add => { root.add-key(); }
-                        dropped(from, to) => { root.move-key-to(from, to); }
+                        dropped(from, to) => { root.move-key-to(from, to, self.columns); }
                         over-bar: root.over-drop;
                         over-tab: page-tabs.drop-at >= 0;
                         dropped-on-tab(index) => { root.key-to-tab(index, page-tabs.drop-at); }
@@ -1497,6 +1534,36 @@ export component DeckScreen inherits Rectangle {
 
     // The key menu's Show on: where the key shows. A tick is shown; a click changes it and
     // the menu stays, so several can be changed in a row. Back returns to the key's menu
+    // Ctrl+M (final design): the pages the picked key can move to
+    move-menu := PopupWindow {
+        x: root.key-menu-x;
+        y: root.key-menu-y;
+        width: 240px;
+        close-policy: close-on-click-outside;
+        MenuBox {
+            accessible-label: "Move this key to";
+            VerticalLayout {
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
+                HorizontalLayout {
+                    padding-left: Theme.space-3;
+                    Caption { text: "Move to"; }
+                }
+                for choice[at] in root.model.move-choices: MenuLine {
+                    text: choice;
+                    icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
+                    clicked => {
+                        move-menu.close();
+                        root.keys-pick-none();
+                        root.key-pick(root.key-menu-for, false);
+                        root.keys-move(at);
+                        root.keys-pick-none();
+                    }
+                }
+            }
+        }
+    }
+
     show-menu := PopupWindow {
         x: root.key-menu-x;
         y: root.key-menu-y;
@@ -1549,6 +1616,10 @@ export component DeckScreen inherits Rectangle {
         unsaved: root.model.changed;
         remove-question: root.model.pin-selected >= 0 ? "Take this key off the phone's bar?" : root.model.key-folder ? "Remove this folder and the keys in it?" : "Remove this key?";
         thing-id: root.model.key-id;
+        // A key on the page: Esc first hands the keyboard back to the keys, so Ctrl and an
+        // arrow moves this key (final design); Esc again closes the panel
+        esc-to-page: !root.model.library-open && root.model.selected >= 0;
+        to-page => { keys-scope.focus(); }
         close => { root.key-clicked(-1); }
         go-back => { root.library-close(); }
         save => { root.save-key(); }
