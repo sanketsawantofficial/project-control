@@ -828,6 +828,9 @@ impl Engine {
     /// and nothing is downloaded: Home says a newer version is ready, with Download.
     async fn check_for_updates(self) {
         let mut stop = self.inner.stop.subscribe();
+        // Woken by any change to the view, so switching the check off clears Home's note at
+        // once rather than at the next 5-second look
+        let mut changes = self.inner.view.subscribe();
         let mut asked: Option<std::time::Instant> = None;
         // Asked again at once when Beta versions is switched
         let mut asked_beta = None;
@@ -865,6 +868,7 @@ impl Engine {
             }
             tokio::select! {
                 _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                _ = changes.changed() => {}
                 _ = stop.changed() => return,
             }
         }
