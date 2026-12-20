@@ -139,3 +139,21 @@ fn it_shows_the_page_picked_for_it_and_the_first_page_if_that_one_is_gone() {
         .settings;
     assert_eq!(back.mini_page, "gone");
 }
+
+#[test]
+fn a_key_kept_off_the_mini_deck_makes_room_for_the_next() {
+    let mut first: Vec<Key> = (1..=7).map(|n| key(&format!("K{n}"))).collect();
+    first[1].set_shown_on("mini", false);
+    // Kept off other screens only: it stays
+    first[2].set_shown_on("phone", false);
+    let settings = Settings {
+        profiles: vec![Profile::new("Streaming", vec![Page::new("Main", first)])],
+        ..Settings::default()
+    };
+    let view = View {
+        settings: Arc::new(settings),
+        ..View::default()
+    };
+    let labels: Vec<String> = keys(&view).into_iter().map(|k| k.label).collect();
+    assert_eq!(labels, ["K1", "K3", "K4", "K5", "K6", "K7"]);
+}

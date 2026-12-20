@@ -1557,6 +1557,8 @@ export component AppWindow inherits Window {
     in property <bool> shot-new-deck;
     callback remove-key();
     callback key-duplicate();
+    callback key-show-on(int, int);
+    callback key-on-watch(int);
     callback undo-edit();
     callback add-page();
     callback rename-page(string);
@@ -2248,6 +2250,8 @@ export component AppWindow inherits Window {
                 shot-drag-to: root.shot-drag-to;
                 remove-key => { root.remove-key(); }
                 key-duplicate => { root.key-duplicate(); }
+                key-show-on(key, place) => { root.key-show-on(key, place); }
+                key-on-watch(key) => { root.key-on-watch(key); }
                 undo-edit => {
                     root.undo-shown = false;
                     root.undo-edit();

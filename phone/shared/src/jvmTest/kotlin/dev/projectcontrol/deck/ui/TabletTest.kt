@@ -8,6 +8,16 @@ import kotlin.test.assertTrue
 
 class TabletTest {
     @Test
+    fun aTabletIsATabletWhicheverWayItIsHeldForShowOn() {
+        assertEquals("phone", screenPlace(411, 891))
+        assertEquals("phone", screenPlace(891, 411), "a phone on its side is still the phone")
+        assertEquals("tablet", screenPlace(800, 1280))
+        assertEquals("tablet", screenPlace(1280, 800))
+        assertTrue(isTablet(600, 960))
+        assertFalse(isTablet(599, 960))
+    }
+
+    @Test
     fun aSmallTabletGetsFiveColumnsAndABigOneSix() {
         assertNull(tabletColumns(599, KeySize.Large))
         assertEquals(5, tabletColumns(600, KeySize.Large))

@@ -7,7 +7,7 @@ use deck_core::actions::{action_type, ActionType, FieldKind, ACTIONS, PACKS};
 use deck_core::deck::{
     self, Action, Body, Key, Page, Profile, Settings, DOUBLE_TAP, KEY_COLORS, LONG_PRESS,
     MAX_BAR_KEYS, MAX_FOLDER_PAGES, MAX_KEYS_PER_PAGE, MAX_LABEL, MAX_PAGES, MAX_PROFILES,
-    MAX_STEPS, SHIFT, TURNS,
+    MAX_STEPS, SHIFT, TURNS, WATCH_KEYS,
 };
 
 /// The editor's working copy, and where the person is in it.
@@ -1052,6 +1052,61 @@ impl Editor {
             self.note =
                 Some("It's a folder now. What the key did is the first key inside it".into());
         }
+        Ok(())
+    }
+
+    /// Show a key of this page on a screen, or keep it off (the key menu's Show on). A key
+    /// kept off the watch is no longer picked for it either.
+    pub fn toggle_shown_on(&mut self, index: usize, place: &str) -> Result<(), String> {
+        let key = self
+            .page_mut()
+            .keys
+            .get_mut(index)
+            .ok_or("That key isn't there any more")?;
+        let shown = key.shows_on(place);
+        key.set_shown_on(place, !shown);
+        if place == "watch" && shown {
+            key.on_watch = false;
+        }
+        Ok(())
+    }
+
+    /// Pick a key of this page for the watch, or take it off (the key menu's On the watch).
+    /// The watch holds [`WATCH_KEYS`]; a key picked for it shows there.
+    pub fn toggle_on_watch(&mut self, index: usize) -> Result<(), String> {
+        let picked = self
+            .profile()
+            .pages
+            .iter()
+            .flat_map(|page| &page.keys)
+            .flat_map(|key| {
+                let inside: Vec<&Key> = match &key.body {
+                    Body::Folder(pages) => pages.iter().flat_map(|page| &page.keys).collect(),
+                    Body::Steps(_) => Vec::new(),
+                };
+                std::iter::once(key).chain(inside)
+            })
+            .filter(|key| key.on_watch)
+            .count();
+        let key = self
+            .page_mut()
+            .keys
+            .get_mut(index)
+            .ok_or("That key isn't there any more")?;
+        if key.on_watch {
+            key.on_watch = false;
+            return Ok(());
+        }
+        if key.is_folder() {
+            return Err("A folder can't go on the watch: pick the keys in it".into());
+        }
+        if picked >= WATCH_KEYS {
+            return Err(format!(
+                "The watch holds {WATCH_KEYS} keys. Take one off it first"
+            ));
+        }
+        key.on_watch = true;
+        key.set_shown_on("watch", true);
         Ok(())
     }
 

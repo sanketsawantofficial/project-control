@@ -52,6 +52,42 @@ class WatchTest {
     }
 
     @Test
+    fun keysPickedOnThePcForTheWatchComeFirstAndKeysKeptOffItNeverShow() {
+        val picked = readDeck(
+            json(
+                """
+                {"type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming"], "panic": true,
+                 "pages": [
+                   {"id": "p1", "name": "Scenes", "keys": [
+                     {"id": "k1", "label": "Gameplay", "icon": "gamepad", "kind": "scene", "scene": "Gameplay", "hideOn": ["watch"]},
+                     {"id": "k2", "label": "BRB", "icon": "scene", "kind": "scene", "scene": "BRB"},
+                     {"id": "k3", "label": "More", "icon": "folder", "kind": "group", "pages": [{"id": "p9", "name": "In", "keys": [
+                       {"id": "k4", "label": "Mark", "icon": "flag", "kind": "chapter.add", "onWatch": true}
+                     ]}]}
+                   ]},
+                   {"id": "p2", "name": "More", "keys": [
+                     {"id": "k5", "label": "Save clip", "icon": "scissors", "kind": "replay.save", "onWatch": true},
+                     {"id": "k6", "label": "Chat", "icon": "scene", "kind": "scene", "scene": "Chat", "onWatch": true, "hideOn": ["watch"]}
+                   ]}
+                 ], "bar": []}
+                """,
+            ),
+        )!!
+        // Picked: from a folder and a later page, in order; kept off the watch wins
+        assertEquals(listOf("k4", "k5"), watchKeys(picked).map { it.id })
+        assertNull(watchKey(picked, "k2"), "with keys picked, only those show")
+        // Nothing picked: the first page's keys, without the one kept off the watch
+        val none = picked.copy(
+            pages = picked.pages.map { page ->
+                page.copy(keys = page.keys.map { key ->
+                    key.copy(onWatch = false, pages = key.pages.map { inner -> inner.copy(keys = inner.keys.map { it.copy(onWatch = false) }) })
+                })
+            },
+        )
+        assertEquals(listOf("k2"), watchKeys(none).map { it.id })
+    }
+
+    @Test
     fun whatThePhoneSendsTheWatchReadsBack() {
         val sent = watchDeck(true, deck, state, mapOf("stream_dropped" to "Dropping frames"), "Saved")
         val read = readWatchDeck(sent.toString().encodeToByteArray())

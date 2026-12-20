@@ -3324,6 +3324,13 @@ fn key_info(key: &Key) -> Value {
     if !slots.is_empty() {
         info["slots"] = Value::Object(slots);
     }
+    // Where it doesn't show (the key menu's Show on): the phone leaves its place empty
+    if key.hidden != 0 {
+        info["hideOn"] = json!(key.hidden_on());
+    }
+    if key.on_watch {
+        info["onWatch"] = json!(true);
+    }
     info
 }
 

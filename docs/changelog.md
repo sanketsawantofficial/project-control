@@ -19,6 +19,8 @@ How to write an entry:
 - In Edit deck, right-click a key (or Shift+F10) for Edit, Rename (F2), Change icon, Duplicate, Move to and Remove.
 - The usual shortcuts: Ctrl+comma opens Settings, Ctrl+1 to Ctrl+9 open pages, Ctrl+B folds the side menu.
 - Removing or moving a key or page shows an Undo bar for 10 seconds.
+- A key's menu has Show on, to keep a key off the phone, a tablet, the mini deck, the watch or the PC's deck.
+- On the watch picks up to six keys for your watch, from any page. With none picked, it shows the first page's keys.
 
 ### Improved
 

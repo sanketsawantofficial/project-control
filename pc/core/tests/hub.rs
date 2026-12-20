@@ -35,7 +35,15 @@ fn settings() -> Settings {
         vec![
             key("Gameplay", Action::new("scene", &[("name", "Gameplay")])),
             key("Mic", Action::new("mute.toggle", &[("source", MIC)])),
-            key("Hello", Action::new("hotkey", &[("keys", "ctrl+h")])),
+            // Kept off the phone and the watch's own list, yet picked for the watch: the
+            // phone is told both, and its watch and deck decide
+            {
+                let mut hello = key("Hello", Action::new("hotkey", &[("keys", "ctrl+h")]));
+                hello.set_shown_on("phone", false);
+                hello.set_shown_on("watch", false);
+                hello.on_watch = true;
+                hello
+            },
             Key {
                 turns: vec![key("Cam", Action::new("show", &[("source", "Webcam")]))],
                 ..key("Cam", Action::new("hide", &[("source", "Webcam")]))
@@ -222,6 +230,12 @@ async fn the_phone_sees_labels_and_kinds_never_what_a_key_runs() {
         "a scene key's light follows its scene"
     );
     assert_eq!(keys[1]["source"], MIC);
+    assert_eq!(keys[2]["hideOn"], json!(["phone", "watch"]));
+    assert_eq!(keys[2]["onWatch"], true);
+    assert!(
+        keys[0].get("hideOn").is_none() && keys[0].get("onWatch").is_none(),
+        "a key shown everywhere says nothing about it"
+    );
     assert_eq!(keys[3]["second"]["label"], "Cam");
     assert_eq!(keys[4]["kind"], "steps");
     assert_eq!(keys[4]["steps"], 3);

@@ -414,6 +414,9 @@ fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
                 .unwrap_or_default(),
             own_frames: tile.own_picture.as_deref().map_or(1, |id| own_motion(id).0),
             own_ms: tile.own_picture.as_deref().map_or(0, |id| own_motion(id).1),
+            shown: std::rc::Rc::new(slint::VecModel::from(tile.shown.to_vec())).into(),
+            on_watch: tile.on_watch,
+            kept_off: tile.kept_off.as_str().into(),
         })
         .collect()
 }
@@ -1579,6 +1582,24 @@ fn connect_key_moves(window: &AppWindow) {
     window.on_key_duplicate(on(window, |window| {
         edit(window, true, Editor::duplicate_key)
     }));
+    // The key menu's Show on and On the watch: they save like any change, and Ctrl+Z puts
+    // them back
+    let weak = window.as_weak();
+    window.on_key_show_on(move |key, place| {
+        let place = usize::try_from(place)
+            .ok()
+            .and_then(|at| deck_core::deck::PLACES.get(at));
+        if let (Some(window), Ok(key), Some(place)) = (weak.upgrade(), usize::try_from(key), place)
+        {
+            edit(&window, true, |editor| editor.toggle_shown_on(key, place));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_key_on_watch(move |key| {
+        if let (Some(window), Ok(key)) = (weak.upgrade(), usize::try_from(key)) {
+            edit(&window, true, |editor| editor.toggle_on_watch(key));
+        }
+    });
     window.on_undo_edit(on(window, |window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();

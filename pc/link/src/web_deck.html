@@ -304,7 +304,15 @@ function draw() {
   }) : []));
 
   const keys = (pages[page] || { keys: [] }).keys;
-  $("grid").replaceChildren(...keys.map(keyElement));
+  // A key kept off phones or tablets on the PC (Show on) leaves its place empty here too
+  const place = typeof innerWidth === "number" && Math.min(innerWidth, innerHeight) >= 600 ? "tablet" : "phone";
+  $("grid").replaceChildren(...keys.map((key) => (key.hideOn || []).includes(place) ? keptOff() : keyElement(key)));
+}
+
+function keptOff() {
+  const gap = document.createElement("div");
+  gap.setAttribute("aria-hidden", "true");
+  return gap;
 }
 
 function keyElement(key) {

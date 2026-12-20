@@ -199,3 +199,17 @@ test("the PC, the phone and the website use the same festive dates", () => {
   const site = read("site", "public", "theme.js");
   assert.ok(site.includes(`(month === ${from[0]} && day >= ${from[1]}) || (month === ${to[0]} && day <= ${to[1]})`), "theme.js has the same dates");
 });
+
+test("the PC and the phone agree on the watch's keys and the screens of Show on", () => {
+  // The key menu's On the watch stops at the watch's size, and Show on's screens are the
+  // ones the phone reads
+  const rust = read("pc", "core", "src", "deck.rs");
+  const kotlin = read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/watch/Watch.kt");
+  assert.equal(Number(rust.match(/pub const WATCH_KEYS: usize = (\d+);/)[1]), Number(kotlin.match(/const val WATCH_KEYS = (\d+)/)[1]));
+  const places = [...rust.match(/pub const PLACES: \[&str; \d+\] = \[([^\]]*)\]/)[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  const dock = read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui/DeckDock.kt");
+  for (const place of ["phone", "tablet"]) {
+    assert.ok(places.includes(place) && dock.includes(`"${place}"`), place);
+  }
+  assert.ok(places.includes("watch") && kotlin.includes('showsOn("watch")'));
+});

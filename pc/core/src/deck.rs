@@ -152,9 +152,54 @@ pub struct Key {
     /// A keyboard shortcut on the PC that runs this key from any app (plan 9.15), like
     /// "Ctrl+Alt+1", or empty for none. Only the deck in use listens for its keys'.
     pub shortcut: String,
+    /// Where the key doesn't show (final design, "Show on"): one bit for each of [`PLACES`],
+    /// in order. Its place stays, empty, so keys never move between screens. 0: everywhere.
+    pub hidden: u8,
+    /// Picked for the watch (final design, "On the watch"): when any key of a deck is, the
+    /// watch shows those keys instead of the first page's first few.
+    pub on_watch: bool,
 }
 
+/// The screens a key can be kept off (final design, the key menu's Show on), in the menu's
+/// order: the phone, a tablet, the PC's mini deck, the watch and the PC's own Deck page.
+/// The design's Widgets is left out: the phone's home screen widget shows Save clip and
+/// Mute everywhere, never the deck's keys, so there is nothing to keep off it yet.
+pub const PLACES: [&str; 5] = ["phone", "tablet", "mini", "watch", "pc"];
+
+/// Keys a watch shows (the phone's WATCH_KEYS): a few, big enough for a finger.
+pub const WATCH_KEYS: usize = 6;
+
 impl Key {
+    /// It shows on this screen, one of [`PLACES`].
+    pub fn shows_on(&self, place: &str) -> bool {
+        PLACES
+            .iter()
+            .position(|p| *p == place)
+            .is_none_or(|at| self.hidden & (1 << at) == 0)
+    }
+
+    /// The screens it's kept off, in [`PLACES`]' order.
+    pub fn hidden_on(&self) -> Vec<&'static str> {
+        PLACES
+            .iter()
+            .enumerate()
+            .filter(|(at, _)| self.hidden & (1 << at) != 0)
+            .map(|(_, place)| *place)
+            .collect()
+    }
+
+    /// Show it on that screen, or keep it off; anything not in [`PLACES`] is left alone.
+    pub fn set_shown_on(&mut self, place: &str, shown: bool) {
+        let Some(at) = PLACES.iter().position(|p| *p == place) else {
+            return;
+        };
+        if shown {
+            self.hidden &= !(1 << at);
+        } else {
+            self.hidden |= 1 << at;
+        }
+    }
+
     /// A copy with fresh ids all through (plan 6.71: paste): its other jobs, and a
     /// folder's pages and keys, so nothing points at the key it came from.
     pub fn with_new_ids(&self) -> Key {
@@ -180,6 +225,9 @@ impl Key {
             turns: self.turns.iter().map(Key::with_new_ids).collect(),
             // A copy never takes the shortcut: one shortcut runs one key
             shortcut: String::new(),
+            // It shows where the key it came from shows
+            hidden: self.hidden,
+            on_watch: self.on_watch,
             long_press: renew(&self.long_press),
             double_tap: renew(&self.double_tap),
             shift: renew(&self.shift),
@@ -199,6 +247,8 @@ impl Key {
             double_tap: None,
             shift: None,
             shortcut: String::new(),
+            hidden: 0,
+            on_watch: false,
         }
     }
 
@@ -282,6 +332,12 @@ impl Key {
         if !self.shortcut.is_empty() {
             data.insert("shortcut".into(), json!(self.shortcut));
         }
+        if self.hidden != 0 {
+            data.insert("hide_on".into(), json!(self.hidden_on()));
+        }
+        if self.on_watch {
+            data.insert("on_watch".into(), json!(true));
+        }
         if let Some(second) = self.turns.first() {
             data.insert("second".into(), second.to_json());
         }
@@ -319,8 +375,8 @@ pub fn turn_index(name: &str) -> Option<usize> {
 }
 
 /// What a later tap's job may not hold: it runs an action or steps, nothing more.
-const TURN_FIELDS: [&str; 7] = [
-    "folder", "second", "more", "shortcut", LONG_PRESS, DOUBLE_TAP, SHIFT,
+const TURN_FIELDS: [&str; 9] = [
+    "folder", "second", "more", "shortcut", "hide_on", "on_watch", LONG_PRESS, DOUBLE_TAP, SHIFT,
 ];
 /// The slot for two quick taps.
 pub const DOUBLE_TAP: &str = "double_tap";
@@ -2371,7 +2427,27 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
         double_tap: None,
         shift: None,
         shortcut: String::new(),
+        hidden: 0,
+        on_watch: false,
     };
+    match raw.get("hide_on") {
+        None => {}
+        Some(Value::Array(places))
+            if places
+                .iter()
+                .all(|p| p.as_str().is_some_and(|p| PLACES.contains(&p))) =>
+        {
+            for place in places.iter().filter_map(Value::as_str) {
+                key.set_shown_on(place, false);
+            }
+        }
+        Some(_) => reader.problem(format!("{at}.hide_on: a list of {}.", PLACES.join(", "))),
+    }
+    match raw.get("on_watch") {
+        None => {}
+        Some(Value::Bool(on)) => key.on_watch = *on,
+        Some(_) => reader.problem(format!("{at}.on_watch: true or false.")),
+    }
     match raw.get("shortcut") {
         None => {}
         Some(Value::String(keys)) if keys.chars().count() <= MAX_LABEL => {
@@ -2431,7 +2507,8 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
         }
         if raw_job.as_object().is_some_and(|job| {
             [
-                "folder", "second", "more", "shortcut", LONG_PRESS, DOUBLE_TAP, SHIFT,
+                "folder", "second", "more", "shortcut", "hide_on", "on_watch", LONG_PRESS,
+                DOUBLE_TAP, SHIFT,
             ]
             .iter()
             .any(|inner| job.contains_key(*inner))
