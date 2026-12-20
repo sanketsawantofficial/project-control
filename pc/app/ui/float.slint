@@ -2,7 +2,7 @@
 // pc/app/src/floats.rs and pc/system/src/float.rs.
 import { Theme } from "theme.slint";
 import { Icon } from "parts.slint";
-import { KeyTile } from "deck.slint";
+import { KeyTile } from "deck-model.slint";
 
 // The mic light: a dot and a word, red only with the word Muted, never colour alone.
 export component MicLight inherits Window {
@@ -46,7 +46,7 @@ export component MicLight inherits Window {
 // One key of the mini deck, drawn like the Deck page's (plan 4.4): the icon over the name, a
 // scene key's name alone, and the state as a dot (red with a red frame on air, green for on,
 // a hollow ring for off). Numbers and clocks keep their words.
-component MiniKey {
+export component MiniKey {
     in property <KeyTile> key;
     callback clicked;
     property <bool> live: root.key.tone == "live";

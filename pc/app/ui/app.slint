@@ -14,7 +14,7 @@ import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
 import { PageHelp, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
 import { MenuBox, MenuLine } from "deck-tabs.slint";
-import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow } from "home.slint";
+import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { StatsScreen, StatsModel } from "stats.slint";
 export { StatsModel } from "stats.slint";
@@ -1299,6 +1299,26 @@ export component AppWindow inherits Window {
         phones-ok: false,
     };
     in property <HomeModel> home;
+    // Arrange Home (final design): the rows of the Home shown and what its widgets show
+    in property <[HomeRow]> home-rows;
+    in property <[HomeCell]> home-cells;
+    in property <WidgetsModel> home-widgets;
+    in-out property <bool> home-arranging;
+    in property <string> home-arrange-mode;
+    in property <string> home-arrange-name;
+    in property <[string]> home-arrange-names;
+    in property <[string]> home-arrange-ids;
+    in property <[GalleryItem]> home-gallery;
+    callback home-arrange(bool);
+    callback home-arrange-for(string);
+    callback home-widget-move(int, int);
+    callback home-widget-size(int, string);
+    callback home-widget-remove(int);
+    callback home-widget-add(string);
+    callback home-widget-reset();
+    callback home-run-key(string);
+    callback home-play();
+    callback home-notes(string);
     in property <string> clock;
     // A mode the person should always see: practice on the stand-in OBS
     in property <string> mode;
@@ -2154,6 +2174,28 @@ export component AppWindow inherits Window {
                 }
                 after => { root.open-page("after"); }
                 leave-out(vertical, index, out) => { root.home-leave-out(vertical, index, out); }
+                rows: root.home-rows;
+                cells: root.home-cells;
+                widgets: root.home-widgets;
+                chart: root.stats.chart;
+                chart-dip: root.stats.dip;
+                arranging <=> root.home-arranging;
+                arrange-mode: root.home-arrange-mode;
+                arrange-name: root.home-arrange-name;
+                arrange-names: root.home-arrange-names;
+                arrange-ids: root.home-arrange-ids;
+                gallery: root.home-gallery;
+                arrange(on) => { root.home-arrange(on); }
+                arrange-for(id) => { root.home-arrange-for(id); }
+                widget-move(index, by) => { root.home-widget-move(index, by); }
+                widget-size(index, size) => { root.home-widget-size(index, size); }
+                widget-remove(index) => { root.home-widget-remove(index); }
+                widget-add(kind) => { root.home-widget-add(kind); }
+                widget-reset => { root.home-widget-reset(); }
+                run-key(id) => { root.home-run-key(id); }
+                open-page(page) => { root.open-page(page); }
+                play => { root.home-play(); }
+                notes(text) => { root.home-notes(text); }
             }
             if root.page == "after": AfterScreen {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects

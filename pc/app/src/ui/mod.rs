@@ -25,6 +25,7 @@ mod after;
 mod deck;
 mod deck_files;
 mod giveaway;
+mod home_widgets;
 mod modes;
 mod routines;
 mod settings;
@@ -409,6 +410,12 @@ fn show_home(window: &AppWindow, view: &View) {
         .into();
     home_shown.crashed = view.crash.is_some();
     window.set_home(home_shown);
+    let now = home_widgets::Now {
+        live: home.live,
+        figures: !home.stats.is_empty(),
+        last: !home.last_stream.is_empty(),
+    };
+    home_widgets::fill(window, view, &now);
 }
 
 /// Draw the next view whole, whatever its revision: for a view changed by hand.
@@ -950,6 +957,7 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     connect_routines(window, engine);
     connect_settings(window, engine);
     modes::connect(window, engine);
+    home_widgets::connect(window, engine);
 }
 
 thread_local! {

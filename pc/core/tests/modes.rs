@@ -2,7 +2,10 @@
 //! hand holds until the next trigger, and the settings file keeps them.
 
 use deck_core::deck::Settings;
-use deck_core::modes::{self, Modes, Moment, Starts};
+use deck_core::modes::{
+    self, add_widget, gallery, move_widget, plain_home, remove_widget, resize_widget, rows,
+    starting_home, widget_name, widgets_from, Modes, Moment, Starts,
+};
 
 fn at<'a>(live: bool, front: &'a str, weekday: u8, minute: u32) -> Moment<'a> {
     Moment {
@@ -130,4 +133,69 @@ fn modes_say_what_starts_them_in_plain_words() {
     );
     assert_eq!(modes::clock_words("09:30"), "9:30 AM");
     assert_eq!(modes::clock_words("00:00"), "12 AM");
+}
+
+#[test]
+fn every_starting_home_has_panic_and_fills_its_rows() {
+    for id in ["", "streaming", "meetings", "work", "evening"] {
+        let home = starting_home(id);
+        assert!(home.iter().any(|widget| widget.kind == "panic"), "{id}");
+        for widget in &home {
+            assert_ne!(widget_name(&widget.kind), "Widget", "{id}: {}", widget.kind);
+        }
+    }
+    // The plain Home keeps today's look: the live timer beside Panic, then the figures,
+    // the check beside the mic, What happened beside the phones, then the last stream
+    let plain = plain_home();
+    let sizes: Vec<&str> = plain.iter().map(|widget| widget.size.as_str()).collect();
+    assert_eq!(
+        rows(&sizes, true),
+        vec![vec![0, 1], vec![2], vec![3, 4], vec![5, 6], vec![7]]
+    );
+    assert_eq!(rows(&sizes, false).len(), plain.len(), "narrow: one a row");
+}
+
+#[test]
+fn rows_start_again_when_the_next_widget_doesnt_fit() {
+    assert_eq!(
+        rows(&["s", "s", "s", "m"], true),
+        vec![vec![0, 1, 2], vec![3]]
+    );
+    assert_eq!(rows(&["m", "m", "s"], true), vec![vec![0], vec![1, 2]]);
+    assert!(rows(&[], true).is_empty());
+}
+
+#[test]
+fn arranging_moves_resizes_adds_and_never_removes_panic() {
+    let mut home = starting_home("evening");
+    let panic = home
+        .iter()
+        .position(|widget| widget.kind == "panic")
+        .unwrap();
+    assert!(!remove_widget(&mut home, panic), "Panic stays");
+    assert!(move_widget(&mut home, panic, -1), "Panic can move");
+    assert_eq!(home[panic - 1].kind, "panic");
+    assert!(!move_widget(&mut home, 0, -1), "nothing before the first");
+    let last = home.len() - 1;
+    assert!(!move_widget(&mut home, last, 1), "nothing after the last");
+    assert!(move_widget(&mut home, 0, 2));
+    assert_eq!(home[2].kind, "song");
+    assert!(resize_widget(&mut home, 2, "l"));
+    assert!(!resize_widget(&mut home, 2, "l"), "already large");
+    assert!(!resize_widget(&mut home, 2, "xl"));
+    assert!(gallery(&home).contains(&"chat"));
+    assert!(add_widget(&mut home, "chat"));
+    assert!(!add_widget(&mut home, "chat"), "one of each");
+    assert!(!add_widget(&mut home, "clock"), "unknown");
+    let chat = home.len() - 1;
+    assert_eq!(home[chat].size, "m");
+    assert!(remove_widget(&mut home, chat));
+    assert!(!gallery(&home).contains(&"song"));
+}
+
+#[test]
+fn a_home_read_back_without_panic_gets_it_back() {
+    let home = widgets_from(&serde_json::json!([{"kind": "song", "size": "l"}]));
+    assert_eq!(home.len(), 2);
+    assert_eq!(home[1].kind, "panic");
 }

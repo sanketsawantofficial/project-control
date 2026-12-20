@@ -73,6 +73,8 @@ pub struct View {
     /// The mode on now (final design, Settings › Modes), by id, and why it came on.
     pub mode: Option<String>,
     pub mode_why: String,
+    /// The song Windows says is playing (title, artist), for Home's Now playing widget
+    pub song: Option<(String, String)>,
     /// OBS's scene and source names, for the deck editor to offer.
     pub names: ObsNames,
     /// The Start menu's apps and games, for an app key (read when the editor opens).

@@ -22,6 +22,8 @@ export const KEEP = [
   ["close-ask", "Closing the window: Keep running or Quit"],
   ["routines", "Routines: When this happens, do these steps"],
   ["home-live", "Home, live: the figures come from OBS"],
+  ["home-arrange", "Arrange Home: each widget with Earlier, Later, S, M, L and Remove; the gallery"],
+  ["home-evening", "Home in Evening mode: Now playing, phones, quick keys and this week"],
   ["stats-live", "Stats, live: OBS's figures, the bitrate chart and one tip"],
   ["stats-editing", "Stats › Editing: the PC's graphics card, memory and space, and what the editor doesn't share"],
   ["stats-meetings", "Stats › Meetings: Windows' mic and the PC's load during a call"],
