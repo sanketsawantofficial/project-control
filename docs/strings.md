@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-804 on the PC, 410 on the phone (each with its Hindi), 0 flagged.
+804 on the PC, 411 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -553,7 +553,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | A soft glow of your accent behind each page, for depth |  |
 | settings | Festive touches |  |
 | settings | Use on phones too |  |
-| settings | Phones take the look, accent, contrast and key style. A light look stays on the PC |  |
+| settings | Phones take the look, accent, contrast and key style, unless one is picked on the phone |  |
 | settings | Privacy |  |
 | settings | Usage tracking |  |
 | settings | Nothing about how you use the app leaves this PC |  |
@@ -1227,3 +1227,4 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | The network keeps up | नेटवर्क साथ दे रहा है |  |
 | OBS is overloaded | OBS पर ज़्यादा बोझ है |  |
 | Drawing keeps up | फ़्रेम समय पर बन रहे हैं |  |
+| Same as the PC | PC जैसा |  |

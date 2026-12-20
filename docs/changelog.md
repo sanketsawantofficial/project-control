@@ -24,6 +24,7 @@ How to write an entry:
 - Stats has Editing, Meetings and This PC tabs: the processor, graphics card, memory and free space, and Windows' mic in Meetings.
 - Stats opens on what you're doing now: Streaming while live, Editing with an editor open, Meetings with a call app open.
 - Stats on the phone: frames per second, bitrate, dropped and missed frames, and a bitrate chart, every 2 seconds.
+- The phone has the four looks too: Same as the PC, or its own Midnight, Daylight, Studio or Mono.
 
 ### Improved
 

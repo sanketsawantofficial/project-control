@@ -339,6 +339,37 @@ fn main() {
         view.speeds.len() >= 4 && view.obs_stats.is_some()
     });
     camera.shoot("stats-live", &engine.snapshot(), 1280, 800);
+    // Stats' other tabs (final design, "Stats: editing"): the whole PC, as Windows says
+    let wall = chrono::Utc::now().timestamp();
+    let mut editing = engine.snapshot();
+    editing.pc_load = Some(deck_system::load::Load {
+        cpu: Some(46.0),
+        gpu: Some(78.0),
+        memory_used_mb: 14.1 * 1024.0,
+        memory_total_mb: 16.0 * 1024.0,
+        free_mb: Some(38.0 * 1024.0),
+    });
+    editing.loads = (0..300)
+        .map(|n| {
+            let wave = |every: i64, low: f64| low + ((n % every) as f64 * 1.5);
+            (
+                wall - 600 + n * 2,
+                Some(wave(40, 22.0)),
+                Some(wave(25, 48.0)),
+            )
+        })
+        .collect();
+    editing.open_apps = vec!["resolve.exe".into()];
+    editing.front_app = "resolve.exe".into();
+    camera.window.invoke_stats_tab_picked(1);
+    camera.shoot("stats-editing", &editing, 1280, 800);
+    let mut meetings = editing.clone();
+    meetings.open_apps = vec!["ms-teams.exe".into()];
+    meetings.front_app = "ms-teams.exe".into();
+    meetings.windows_mic_muted = Some(false);
+    camera.window.invoke_stats_tab_picked(2);
+    camera.shoot("stats-meetings", &meetings, 1280, 800);
+    camera.window.invoke_stats_tab_picked(0);
     camera.window.set_page("home".into());
 
     // After the stream, while live: a mark and a clip

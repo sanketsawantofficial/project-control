@@ -23,6 +23,8 @@ export const KEEP = [
   ["routines", "Routines: When this happens, do these steps"],
   ["home-live", "Home, live: the figures come from OBS"],
   ["stats-live", "Stats, live: OBS's figures, the bitrate chart and one tip"],
+  ["stats-editing", "Stats › Editing: the PC's graphics card, memory and space, and what the editor doesn't share"],
+  ["stats-meetings", "Stats › Meetings: Windows' mic and the PC's load during a call"],
   ["home-no-obs", "Home: OBS is closed"],
   ["home-small", "Home in a small window"],
   ["palette", "Ctrl+K: the command palette"],

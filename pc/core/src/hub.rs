@@ -3479,6 +3479,9 @@ fn phone_look(settings: &Settings) -> Value {
         settings.key_style.as_str()
     };
     let mut look = json!({
+        // Which look (final design): a phone following the PC shows it, light or dark as
+        // that phone's own Light or dark says; a phone that picked its own keeps that
+        "id": chosen.id,
         "accent": format!("#{:06X}", accent.accent),
         "link": format!("#{:06X}", accent.link),
         "contrast": settings.contrast,
@@ -3488,8 +3491,8 @@ fn phone_look(settings: &Settings) -> Value {
         "festive": settings.festive,
     });
     // A dark look's surfaces and words go to the phone too, Midnight's included (the phone's
-    // own look is Midnight too). A light look stays on the PC: the phone is a deck in a dim
-    // room, and its keys are drawn for dark surfaces.
+    // own look is Midnight too). A light look's are the phone's own (Daylight, Studio): only
+    // its id goes, so a phone from before the light looks stays dark.
     if !chosen.day {
         let hex = |c: crate::looks::Rgb| format!("#{c:06X}");
         look["surfaces"] = json!({

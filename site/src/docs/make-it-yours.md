@@ -38,7 +38,9 @@ While you're live, if the phone's battery is at 20% or less and it isn't chargin
 
 These are saved on that phone only, so a second phone can look different. Unpairing keeps them, except the name.
 
-When the PC's **Settings › Look › Use on phones too** is on (it is to start with), phones take the PC's accent colour and contrast. The background stays Midnight.
+**Look** on the phone picks its colours: **Same as the PC** (the start), or this phone's own **Midnight**, **Daylight**, **Studio** (warm grey, with its own deeper orange) or **Mono** (black and white, keys drawn as outlines). With Same as the PC, **Light or dark** still decides: **System** follows the phone's own setting, so a dark look turns to Daylight when the phone is light, and Daylight or Studio turn to Midnight when it's dark.
+
+When the PC's **Settings › Look › Use on phones too** is on (it is to start with), phones that show Same as the PC take the PC's look, accent colour and contrast.
 
 ## The bottom bar
 
@@ -63,4 +65,4 @@ On the PC, **Settings › Your setup › Profile**: your name (Home greets you b
 
 ## The PC window's look
 
-In the PC app, **Settings › Look** picks the window's colours from square tiles: **Midnight** (black with grey cards, to start with), **Daylight** (for a bright room), **Studio** (warm grey, with its own deeper orange) or **Mono** (black and white, keys drawn as outlines). **Use Daylight when Windows is light** follows Windows. An **Accent** colours the main buttons and links: **Orange** to start with, or **Violet**, **Blue**, **Indigo**, **Teal**, **Sky**, **Orchid**, **Magenta**, **Coast pink** or **Slate**. With **Use on phones too** on, phones take the accent and the colours of a dark look; a phone stays dark with Daylight and Studio. Every look keeps its words easy to read, and red, green and yellow keep their meaning: live or muted, on, and a warning. **Your own** gives a slider for any colour between teal and pink; if white words wouldn't read on it, the app darkens it a few steps and says so. **Contrast**: **High** makes the second words brighter and lines clearer, **Soft** calms them; every level stays readable. A look picked before December 2026's redesign opens as Midnight.
+In the PC app, **Settings › Look** picks the window's colours from square tiles: **Midnight** (black with grey cards, to start with), **Daylight** (for a bright room), **Studio** (warm grey, with its own deeper orange) or **Mono** (black and white, keys drawn as outlines). **Use Daylight when Windows is light** follows Windows. An **Accent** colours the main buttons and links: **Orange** to start with, or **Violet**, **Blue**, **Indigo**, **Teal**, **Sky**, **Orchid**, **Magenta**, **Coast pink** or **Slate**. With **Use on phones too** on, phones take the look and its accent too, unless a look is picked on the phone. Every look keeps its words easy to read, and red, green and yellow keep their meaning: live or muted, on, and a warning. **Your own** gives a slider for any colour between teal and pink; if white words wouldn't read on it, the app darkens it a few steps and says so. **Contrast**: **High** makes the second words brighter and lines clearer, **Soft** calms them; every level stays readable. A look picked before December 2026's redesign opens as Midnight.

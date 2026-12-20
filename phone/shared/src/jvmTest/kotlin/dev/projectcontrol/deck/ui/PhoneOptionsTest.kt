@@ -43,6 +43,9 @@ class PhoneOptionsTest {
         assertEquals(PhoneOptions(), decodeOptions(encodeOptions(PhoneOptions())))
         assertEquals(PhoneOptions(), decodeOptions(null), "nothing saved: the first choices")
         assertEquals(PhoneOptions(), decodeOptions("screen=Sometimes,unknown"), "anything unknown is ignored")
+        val studio = PhoneOptions(look = "studio")
+        assertEquals(studio, decodeOptions(encodeOptions(studio)), "a look picked on the phone stays")
+        assertEquals(FOLLOW_PC, decodeOptions("look=sparkly").look, "an unknown look follows the PC")
     }
 
     @Test

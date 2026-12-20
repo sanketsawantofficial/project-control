@@ -2211,8 +2211,8 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Use on phones too";
-                    info: "Your phones take the PC's look, accent, contrast and key style. A light look stays on the PC: phones keep a dark one.";
-                    hint: "Phones take the look, accent, contrast and key style. A light look stays on the PC";
+                    info: "Your phones take the PC's look, accent, contrast and key style, unless a look is picked on the phone. A phone's own Light or dark still turns a dark look to Daylight, or a light one to Midnight.";
+                    hint: "Phones take the look, accent, contrast and key style, unless one is picked on the phone";
                     Switch {
                         label: "Use on phones too";
                         on: root.model.look-on-phones;

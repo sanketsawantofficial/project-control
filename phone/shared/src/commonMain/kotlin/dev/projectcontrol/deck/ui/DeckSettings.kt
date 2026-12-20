@@ -378,8 +378,14 @@ internal fun SettingsBody(
 
     if (settingsTab == "Look") {
     LookSection("Colours", first = true)
-    Label("Light or dark: System follows the phone")
-    Chips { Theme.entries.forEach { each -> Chip(each.words, each == options.theme) { onOptions(options.copy(theme = each)) } } }
+    // The four looks (final design): the PC's, or one of this phone's own
+    Label("Look")
+    // The looks keep their names in every language, as on the PC
+    Chips { LOOK_WORDS.forEach { (id, words) -> Chip(words, id == options.look, own = id != FOLLOW_PC) { onOptions(options.copy(look = id)) } } }
+    if (options.look == FOLLOW_PC) {
+        Label("Light or dark: System follows the phone")
+        Chips { Theme.entries.forEach { each -> Chip(each.words, each == options.theme) { onOptions(options.copy(theme = each)) } } }
+    }
 
     LookSection("Keys")
     Label("Key size")

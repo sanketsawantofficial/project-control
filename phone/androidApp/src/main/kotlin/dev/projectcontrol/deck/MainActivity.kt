@@ -268,8 +268,12 @@ class MainActivity : ComponentActivity() {
         val scaled = androidx.compose.ui.unit.Density(density.density, density.fontScale * phone.choices.textSize / 100f)
         // Light or dark (plan 4.20): System follows the phone's own dark theme. The bars'
         // icons turn dark on Light so the clock and battery stay readable
-        val day = dev.projectcontrol.deck.ui.dayNow(phone.choices.options.theme, dev.projectcontrol.deck.ui.phoneIsDark())
-        androidx.compose.runtime.SideEffect { dev.projectcontrol.deck.ui.Midnight.useDay(day) }
+        // The look (final design): the PC's, or one picked on this phone; following the PC,
+        // Light or dark still picks between a dark look and Daylight
+        val wantsDay = dev.projectcontrol.deck.ui.dayNow(phone.choices.options.theme, dev.projectcontrol.deck.ui.phoneIsDark())
+        val chosenLook = phone.choices.options.look
+        androidx.compose.runtime.SideEffect { dev.projectcontrol.deck.ui.Midnight.useLook(chosenLook, wantsDay) }
+        val day = dev.projectcontrol.deck.ui.Midnight.day
         androidx.compose.runtime.LaunchedEffect(day) {
             val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
             bars.isAppearanceLightStatusBars = day

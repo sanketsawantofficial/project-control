@@ -488,4 +488,6 @@ private val HINDI = mapOf(
     "The network keeps up" to "नेटवर्क साथ दे रहा है",
     "OBS is overloaded" to "OBS पर ज़्यादा बोझ है",
     "Drawing keeps up" to "फ़्रेम समय पर बन रहे हैं",
+    // The four looks on the phone
+    "Same as the PC" to "PC जैसा",
 )
