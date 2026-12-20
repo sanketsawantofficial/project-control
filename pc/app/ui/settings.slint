@@ -241,6 +241,9 @@ export struct SettingsModel {
     // Decks from a file need these switched-off modules: "Gaming", or ""
     incoming-modules: string,
     tips-on: bool,
+    // Battery and speed › Saver on battery (final design): on, and what it's doing now
+    saver-on-battery: bool,
+    battery-note: string,
     quiet-mode: bool,
     favourites-stopped: bool,
     // Test report (plan 8.14): on, and its figures so far
@@ -1190,6 +1193,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-suggestions(bool);
     callback set-tips(bool);
     callback set-quiet-mode(bool);
+    callback set-saver-on-battery(bool);
     callback suggestions-back-on();
     callback forget-counts();
     callback set-test-report(bool);
@@ -3155,6 +3159,16 @@ export component SettingsScreen inherits Rectangle {
                         model: ["Balanced", "Best look", "Saver"];
                         current-value: root.model.effects;
                         selected(value) => { root.set-effects(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Saver on battery";
+                    hint: root.model.battery-note;
+                    Switch {
+                        label: "Saver on battery";
+                        on: root.model.saver-on-battery;
+                        toggled(on) => { root.set-saver-on-battery(on); }
                     }
                 }
                 Line { }

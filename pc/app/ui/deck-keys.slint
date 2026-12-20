@@ -192,7 +192,8 @@ export component KeyTileView {
                         source: root.key.own-picture;
                         // A GIF plays its strip a frame at a time (plan 9.16)
                         source-clip-height: root.key.own-frames > 1 ? root.key.own-picture.height / root.key.own-frames : root.key.own-picture.height;
-                        source-clip-y: root.key.own-frames > 1 ? mod(floor(animation-tick() / (max(root.key.own-ms, 20) * 1ms)), root.key.own-frames) * (root.key.own-picture.height / root.key.own-frames) : 0;
+                        // A GIF stays on its first frame on Saver and with Reduce motion (final design)
+                        source-clip-y: root.key.own-frames > 1 && !Theme.light && !Theme.still ? mod(floor(animation-tick() / (max(root.key.own-ms, 20) * 1ms)), root.key.own-frames) * (root.key.own-picture.height / root.key.own-frames) : 0;
                         image-fit: contain;
                         accessible-role: none;
                     }

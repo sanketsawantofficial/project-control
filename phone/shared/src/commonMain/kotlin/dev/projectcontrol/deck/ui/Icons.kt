@@ -252,12 +252,15 @@ fun Icon(name: String, color: Color, size: Dp = 22.dp, modifier: Modifier = Modi
 
 /**
  * A key's own picture, fitted (or filling, [crop]) and centred. A GIF plays its frames in
- * turn while it's on screen (plan 9.16). Decoration only.
+ * turn while it's on screen (plan 9.16), and holds its first frame on Saver. Decoration only.
  */
 @Composable
 fun PictureView(picture: KeyPicture, modifier: Modifier, crop: Boolean = false) {
     var elapsed by remember(picture) { mutableLongStateOf(0L) }
-    if (picture.frames > 1) {
+    // On Saver, low battery or Reduce motion a GIF shows its first frame (final design)
+    val moving = LocalEffects.current
+    if (!moving) elapsed = 0L
+    if (picture.frames > 1 && moving) {
         LaunchedEffect(picture) {
             val start = withFrameMillis { it }
             while (true) {

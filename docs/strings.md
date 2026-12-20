@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-937 on the PC, 442 on the phone (each with its Hindi), 0 flagged.
+938 on the PC, 443 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -749,6 +749,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Download it from the website, then run Setup. Your decks and phones stay |  |
 | settings | Download |  |
 | settings | Battery and speed |  |
+| settings | Saver on battery |  |
 | settings | Reduce motion |  |
 | settings | Changes happen at once, with nothing sliding. Windows' own setting is followed too |  |
 | settings | Scene pictures on keys |  |
@@ -1240,6 +1241,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | is out | आ गया है |  |
 | Get it | पाएँ |  |
 | Start | शुरू करें |  |
+| Battery under 20%: Saver is on until you charge | बैटरी 20% से कम: चार्ज होने तक सेवर चालू है |  |
 | Copy | कॉपी करें |  |
 | Clear | मिटाएँ |  |
 | This call | यह कॉल |  |

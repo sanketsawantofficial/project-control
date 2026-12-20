@@ -31,6 +31,8 @@ How to write an entry:
 - On a tablet, Work shows the call open on the PC with its time, a big Mic and camera button, and call notes with Mark and Copy.
 - Settings › Backups › A picture of your deck saves the deck's first page as a PNG for posting, with a small mark of the app.
 - A deck file that needs a module that's off asks to turn it on. A file from a newer version says which version it came from.
+- Battery and speed › Saver on battery: an unplugged PC uses Saver until it's plugged in again. Phones do the same under 20% battery.
+- GIF keys hold their first frame on Saver and with Reduce motion, on the PC and the phone.
 - Into my mic looks for a virtual cable, offers the free one if there's none, and shows the three steps once it's found.
 - Settings is one list in five groups: You, What it controls, Devices, Trust and App, each item on a page of its own.
 - Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.

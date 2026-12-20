@@ -436,6 +436,7 @@ internal fun SettingsBody(
     Switch("Dim after a minute without a tap", options.dim) { onOptions(options.copy(dim = it)) }
     Label("Battery and speed: Balanced saves on a slow phone. Taps, Panic and the mic are never slowed")
     Chips { Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } } }
+    if (LocalLowBattery.current) Label("Battery under 20%: Saver is on until you charge")
 
     }
     if (settingsTab == "While live") {

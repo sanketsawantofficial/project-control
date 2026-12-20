@@ -1094,6 +1094,8 @@ pub struct Settings {
     /// the newer version put away with Later until the next one.
     pub tips_off: bool,
     pub quiet_mode: bool,
+    /// Settings › Battery and speed › Saver on battery (final design): on unless turned off.
+    pub saver_on_battery: bool,
     pub update_later: String,
     /// Settings › Test report (plan 8.14): the apps time taps and Panic and this app's
     /// CPU and memory, kept on this PC only. Off unless turned on.
@@ -1256,6 +1258,7 @@ impl Default for Settings {
             suggestions_off: false,
             tips_off: false,
             quiet_mode: false,
+            saver_on_battery: true,
             update_later: String::new(),
             test_report: false,
             routines: Vec::new(),
@@ -1415,6 +1418,9 @@ impl Settings {
         }
         if self.quiet_mode {
             data.insert("quietMode".into(), json!(true));
+        }
+        if !self.saver_on_battery {
+            data.insert("saverOnBattery".into(), json!(false));
         }
         if !self.update_later.is_empty() {
             data.insert("updateLater".into(), json!(self.update_later));
@@ -2036,6 +2042,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         suggestions_off: data.get("suggestionsOff") == Some(&json!(true)),
         tips_off: data.get("tipsOff") == Some(&json!(true)),
         quiet_mode: data.get("quietMode") == Some(&json!(true)),
+        saver_on_battery: data.get("saverOnBattery") != Some(&json!(false)),
         update_later: data
             .get("updateLater")
             .and_then(Value::as_str)

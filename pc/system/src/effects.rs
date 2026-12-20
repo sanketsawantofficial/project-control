@@ -48,9 +48,46 @@ pub fn wants_light() -> bool {
     false
 }
 
+/// Saver on battery (final design): Windows' power status says the PC is unplugged, or
+/// its own battery saver is on. `ac_line` 0 is on battery; `flags` 128 is no battery.
+pub fn battery_from(ac_line: u8, battery_flags: u8, saver_on: bool) -> bool {
+    saver_on || (ac_line == 0 && battery_flags != 128)
+}
+
+/// Ask Windows how this PC is powered now. Anything it can't answer counts as plugged in.
+#[cfg(windows)]
+pub fn on_battery() -> bool {
+    use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+    let mut status = SYSTEM_POWER_STATUS::default();
+    // SAFETY: the struct is ours and lives on this stack for the call, which fills it.
+    if unsafe { GetSystemPowerStatus(&mut status) }.is_err() {
+        return false;
+    }
+    battery_from(
+        status.ACLineStatus,
+        status.BatteryFlag,
+        status.SystemStatusFlag == 1,
+    )
+}
+
+/// Not Windows: always plugged in.
+#[cfg(not(windows))]
+pub fn on_battery() -> bool {
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn on_battery_when_unplugged_or_windows_saver_is_on() {
+        assert!(battery_from(0, 1, false), "unplugged, battery high");
+        assert!(!battery_from(1, 8, false), "plugged in and charging");
+        assert!(!battery_from(0, 128, false), "no battery at all");
+        assert!(!battery_from(255, 255, false), "Windows can't tell");
+        assert!(battery_from(1, 1, true), "Windows' own battery saver");
+    }
 
     #[test]
     fn light_when_windows_animations_are_off_or_memory_is_small() {

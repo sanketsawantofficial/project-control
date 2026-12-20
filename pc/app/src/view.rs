@@ -78,6 +78,8 @@ pub struct View {
     /// Sounds › Into my mic: the virtual cable OBS lists, once looked for; Some(None)
     /// when there is none, None before it was looked for or while OBS was closed
     pub sound_cable: Option<Option<String>>,
+    /// The PC is on its battery (or Windows' battery saver is on), read every 30 seconds
+    pub on_battery: bool,
     /// OBS's scene and source names, for the deck editor to offer.
     pub names: ObsNames,
     /// The Start menu's apps and games, for an app key (read when the editor opens).

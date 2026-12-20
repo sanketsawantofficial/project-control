@@ -352,6 +352,8 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
     m.effects = words::effects_words(&settings.effects).into();
     m.on_close = words::close_words(&settings.on_close).into();
     m.effects_note = words::effects_note(&settings.effects, pc_asks_light()).into();
+    m.saver_on_battery = settings.saver_on_battery;
+    m.battery_note = words::battery_note(view).into();
     m.scene_pictures = settings.scene_pictures;
     m.tones = settings.tones;
     m.reduce_motion = settings.reduce_motion;
@@ -1462,4 +1464,11 @@ fn connect_reminders(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     window.on_suggestions_back_on(move || doing.suggestions_back_on());
+    let doing = engine.clone();
+    window.on_set_saver_on_battery(move |on| {
+        change_setting(&doing, |s| {
+            s.saver_on_battery = on;
+            Ok(())
+        })
+    });
 }
