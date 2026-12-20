@@ -1223,8 +1223,9 @@ fn moving_a_page_past_a_page_swaps_them_in_the_deck() {
 fn a_tab_never_moves_off_the_ends() {
     let mut profile = three_pages();
     assert_eq!(profile.move_tab(0, -1), None);
-    assert_eq!(profile.move_tab(8, 1), None);
-    assert_eq!(profile.move_tab(9, -1), None);
+    // Ten tabs: three pages, Sounds, Chat and the five tools
+    assert_eq!(profile.move_tab(9, 1), None);
+    assert_eq!(profile.move_tab(10, -1), None);
     assert!(profile.tab_order.is_empty());
 }
 

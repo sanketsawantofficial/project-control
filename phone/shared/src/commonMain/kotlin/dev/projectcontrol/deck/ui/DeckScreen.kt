@@ -281,6 +281,10 @@ fun DeckScreen(
     var showLevels by remember { mutableStateOf(opensOn == "levels") }
     // Stats (final design, "Phone: Stats screen"): the stream's figures from OBS
     var showStats by remember { mutableStateOf(opensOn == "stats") }
+    val toggleStats = {
+        showStats = !showStats
+        if (showStats) { showChat = false; showPlan = false; showFocus = false; onPreview(false) }
+    }
     // A slider key's sheet (plan 6.50): its sound's volume, as OBS confirmed it
     var sliderKey by remember { mutableStateOf<Key?>(null) }
     // Back closes what you opened, the top one first; a page this phone opens on stays
@@ -402,10 +406,7 @@ fun DeckScreen(
                 if (showFocus) { showStats = false; showPlan = false; showChat = false; onPreview(false) }
             }
             "levels" -> if (!streamingOn || levelsOf(state).isEmpty()) null else DockTool("gauge", t("Levels"), showLevels) { showLevels = !showLevels }
-            "stats" -> if (!streamingOn) null else DockTool("chart", t("Stats"), showStats) {
-                showStats = !showStats
-                if (showStats) { showChat = false; showPlan = false; showFocus = false; onPreview(false) }
-            }
+            "stats" -> if (!streamingOn) null else DockTool("chart", t("Stats"), showStats, toggleStats)
             // Lock the deck (plan 5.18): keys ignore taps; Panic, the mic and Undo still work
             "lock" -> DockTool("lock", t("Lock the deck"), locked) { locked = true }
             else -> null
@@ -446,12 +447,7 @@ fun DeckScreen(
                 }
             }
             if (streamingOn && levelsOf(state).isNotEmpty()) put("levels") { ToolChip("gauge", "Levels", showLevels) { showLevels = !showLevels } }
-            if (streamingOn) put("stats") {
-                ToolChip("chart", "Stats", showStats) {
-                    showStats = !showStats
-                    if (showStats) { showChat = false; showPlan = false; showFocus = false; onPreview(false) }
-                }
-            }
+            if (streamingOn) put("stats") { ToolChip("chart", "Stats", showStats, toggleStats) }
         }
         val row = if (open != null) tabs.map { RowItem.OfTab(it) } else pcRow(deck, tabs) { it in toolChips }
         val tools = row.filterIsInstance<RowItem.Tool>()
@@ -680,22 +676,7 @@ fun DeckScreen(
             }
         }
         // Locked (plan 5.18): a cover over the keys takes every tap; holding it unlocks
-        if (locked) {
-            val unlockWords = t("Deck locked. Press and hold to unlock")
-            val unlockLabel = t("Unlock")
-            Box(
-                Modifier.matchParentSize()
-                    .background(Midnight.bg.copy(alpha = 0.72f), Shapes.l)
-                    .pointerInput(Unit) { detectTapGestures(onLongPress = { locked = false }) }
-                    .semantics { contentDescription = unlockWords; onLongClick(label = unlockLabel) { locked = false; true } },
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.x2)) {
-                    Icon("lock", Midnight.text, 32.dp)
-                    BasicText(unlockWords, style = TextRole.bodyL)
-                }
-            }
-        }
+        if (locked) LockedCover { locked = false }
         }
         }
         }
