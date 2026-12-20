@@ -155,7 +155,7 @@ fn stats_opens_on_what_you_are_doing_and_each_tab_shows_its_figures() {
     );
     assert!(!shown(&window, "DaVinci Resolve is open").is_empty());
     assert!(
-        shown(&window, "Playback: –, Not shared by DaVinci Resolve").len() == 1,
+        shown(&window, "Playback: –, Not shared").len() == 1,
         "the editor's own figures were guessed"
     );
     assert!(!shown(&window, "Copy a report").is_empty());
