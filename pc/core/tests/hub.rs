@@ -263,7 +263,8 @@ async fn a_new_phone_gets_the_deck_and_the_state() {
             | Outgoing::PanicTook(_)
             | Outgoing::Chat(..)
             | Outgoing::Giveaway(_)
-            | Outgoing::Meters(_) => {
+            | Outgoing::Meters(_)
+            | Outgoing::PickMode(_) => {
                 panic!("a welcome is for one phone")
             }
         })
@@ -1208,7 +1209,8 @@ fn messages(out: &mut mpsc::UnboundedReceiver<Outgoing>) -> Vec<Value> {
             | Outgoing::PanicTook(_)
             | Outgoing::Chat(..)
             | Outgoing::Giveaway(_)
-            | Outgoing::Meters(_) => {}
+            | Outgoing::Meters(_)
+            | Outgoing::PickMode(_) => {}
         }
     }
     all
@@ -3097,4 +3099,37 @@ async fn the_wheel_spins_one_at_a_time_and_last_one_left_knocks_out() {
     let again = r.hub.draw_winner();
     assert_eq!(again.text, "The wheel is still spinning");
     assert!(!r.hub.can_spin());
+}
+
+#[tokio::test]
+async fn phones_hear_the_mode_and_stay_on_picks_the_one_before() {
+    // Modes (final design): the state names the mode and why it came on; the banner's
+    // Stay on sends the mode before back for the app to pick by hand
+    let mut r = rig().await;
+    assert!(
+        r.hub.state_message().get("mode").is_none(),
+        "no mode said before the first change"
+    );
+    r.hub.set_mode(
+        "Meetings",
+        "Teams came to the front",
+        "Streaming",
+        "streaming",
+    );
+    let state = r.hub.state_message();
+    assert_eq!(state["mode"]["name"], "Meetings");
+    assert_eq!(state["mode"]["why"], "Teams came to the front");
+    assert_eq!(state["mode"]["before"], "Streaming");
+    assert_eq!(state["mode"]["beforeId"], "streaming");
+    assert_eq!(state["mode"]["serial"], 1);
+    r.drain();
+    let (ack, sent) = r.ask(json!({"type": "mode", "pick": "streaming"})).await;
+    assert_eq!(ack["ok"], true);
+    assert!(
+        sent.iter()
+            .any(|m| matches!(m, Outgoing::PickMode(Some(id)) if id == "streaming")),
+        "Stay on went to the app"
+    );
+    let (_, sent) = r.ask(json!({"type": "mode", "pick": ""})).await;
+    assert!(sent.iter().any(|m| matches!(m, Outgoing::PickMode(None))));
 }

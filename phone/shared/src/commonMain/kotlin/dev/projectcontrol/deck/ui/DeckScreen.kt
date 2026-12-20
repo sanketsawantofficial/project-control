@@ -680,6 +680,7 @@ fun DeckScreen(
         }
         }
         }
+        ModeBanner(state, Modifier.align(Alignment.TopCenter)) // a mode the PC switched to by itself
         // Over the keys: what it covers takes no tap, TalkBack skips the keys under it, and
         // they stay where they are
         if (covered) Column(

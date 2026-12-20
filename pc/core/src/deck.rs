@@ -1086,6 +1086,16 @@ pub struct Settings {
     pub test_report: bool,
     /// When this happens, run these steps (module 76). Made on this PC only.
     pub routines: Vec<crate::routines::Routine>,
+    /// Modes (final design): what starts each and what it changes, in order; the first
+    /// that fits wins. A file that names none starts with Streaming, Meetings, Work and
+    /// Evening.
+    pub modes: Vec<crate::modes::Mode>,
+    /// Settings › Modes › Switch by themselves. Off unless turned on.
+    pub modes_auto: bool,
+    /// Home with no mode on, as Arrange Home left it.
+    pub home: Vec<crate::modes::Widget>,
+    /// The Notes widget's words, on this PC only.
+    pub notes: String,
     /// The show plan (module 52): made on the PC or a phone, the same for every phone.
     pub plan: Vec<crate::plan::Part>,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
@@ -1229,6 +1239,10 @@ impl Default for Settings {
             suggestions_off: false,
             test_report: false,
             routines: Vec::new(),
+            modes: crate::modes::starting_modes(),
+            modes_auto: false,
+            home: crate::modes::plain_home(),
+            notes: String::new(),
             plan: Vec::new(),
             phone_jobs: BTreeMap::new(),
             connections: BTreeMap::new(),
@@ -1375,6 +1389,19 @@ impl Settings {
         }
         if self.test_report {
             data.insert("testReport".into(), json!(true));
+        }
+        if self.modes != crate::modes::starting_modes() {
+            let list: Vec<Value> = self.modes.iter().map(|m| m.to_json()).collect();
+            data.insert("modes".into(), Value::Array(list));
+        }
+        if self.modes_auto {
+            data.insert("modesAuto".into(), json!(true));
+        }
+        if self.home != crate::modes::plain_home() {
+            data.insert("home".into(), crate::modes::widgets_json(&self.home));
+        }
+        if !self.notes.is_empty() {
+            data.insert("notes".into(), json!(self.notes));
         }
         if let Some((x, y)) = self.mini_deck_at {
             data.insert("miniDeckAt".into(), json!([x, y]));
@@ -1961,6 +1988,17 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         },
         suggestions_off: data.get("suggestionsOff") == Some(&json!(true)),
         test_report: data.get("testReport") == Some(&json!(true)),
+        modes: crate::modes::modes_from(data.get("modes")),
+        modes_auto: data.get("modesAuto") == Some(&json!(true)),
+        home: data
+            .get("home")
+            .map(crate::modes::widgets_from)
+            .unwrap_or_else(crate::modes::plain_home),
+        notes: data
+            .get("notes")
+            .and_then(Value::as_str)
+            .map(|notes| notes.chars().take(2000).collect())
+            .unwrap_or_default(),
         mini_deck_at: data
             .get("miniDeckAt")
             .and_then(Value::as_array)

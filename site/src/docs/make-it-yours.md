@@ -6,6 +6,25 @@ How the deck looks is up to you: on each phone, and for each key.
 
 **Settings › Modules** on the PC lists eight modules. **Core** and **Safety** (Panic, Mic Guard, the check) are always on, and Safety stays free forever. Switch off **Streaming**, **Sounds**, **Gaming**, **Work and meetings**, **Editing** or **Everyday** and its pages, settings, keys to add and templates leave the PC and your phones. Its keys stay on the deck and say **Module off**; nothing is deleted, and switching it back on brings everything back.
 
+## Modes
+
+A mode changes a few things at once when something happens: your phones' deck, whether Windows pop-ups wait, and the accent colour. Open **Settings › Modes** on the PC. Four modes are there to start with:
+
+- **Streaming:** when OBS starts streaming. Phones get the Streaming deck.
+- **Meetings:** when Teams or Zoom comes to the front. Phones get the Meetings deck and pop-ups wait.
+- **Work:** on weekdays from 9 AM to 6 PM. Phones get the Work deck.
+- **Evening:** every day from 8 PM to 6 AM. Phones get the Everyday deck.
+
+**Switch by themselves** is off to start with, so nothing changes until you turn it on. When two modes fit, the higher one in the list wins: **Earlier** and **Later** move a mode. **Edit** changes its name, what starts it (**Going live**, **A program** by its file name, like zoom.exe, or **The clock** with days and hours), the phones' deck, **Quiet alerts** and the accent. **New mode** adds one, up to eight.
+
+To switch by hand, click the status at the top of the window and pick a mode, or **No mode**. Each mode also has **Turn on** in Settings. A hand switch holds until the next thing that starts a mode, like going live.
+
+While a quiet mode is on, only Mic Guard's warnings pop up by the clock. Panic, Mic Guard and your keys work the same in every mode.
+
+When a mode comes on by itself, your phone shows a banner at the top with the mode and why, like "Meetings mode. Zoom came to the front". **Stay on Streaming** keeps the mode before. After five seconds the banner shrinks to a small chip; tap it to see the banner again.
+
+Only a program's file name is read, never what's on your screen.
+
 ## Look on this phone
 
 Tap your picture (or the logo) at the top left of the deck. **Settings** rises from the bottom, one tab at a time: **Look**, **Dock**, **Screen**, **While live** and **This phone**. Tap **✕** or the dimmed part above it to close it.

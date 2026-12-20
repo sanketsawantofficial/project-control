@@ -107,6 +107,11 @@ sealed class ToPc(val type: String) {
 
     data object Numbers : ToPc("numbers")
 
+    /** The mode banner's Stay on (final design): the mode before, by id, or "" for none. */
+    class Mode(val pick: String) : ToPc("mode") {
+        override fun fields(): Map<String, JsonElement> = mapOf("pick" to JsonPrimitive(pick))
+    }
+
     class DeskSign(val sign: String) : ToPc("desk_sign") {
         override fun fields(): Map<String, JsonElement> = mapOf("sign" to JsonPrimitive(sign))
     }

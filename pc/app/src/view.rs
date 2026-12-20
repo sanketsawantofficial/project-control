@@ -70,6 +70,9 @@ pub struct View {
     pub open_apps: Vec<String>,
     /// Windows' own mute on the default mic, while Stats is open; `None` with no mic.
     pub windows_mic_muted: Option<bool>,
+    /// The mode on now (final design, Settings › Modes), by id, and why it came on.
+    pub mode: Option<String>,
+    pub mode_why: String,
     /// OBS's scene and source names, for the deck editor to offer.
     pub names: ObsNames,
     /// The Start menu's apps and games, for an app key (read when the editor opens).

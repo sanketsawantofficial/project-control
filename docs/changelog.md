@@ -13,6 +13,10 @@ How to write an entry:
 
 ### New
 
+- Modes change your phones' deck, quiet pop-ups and the accent when you go live, open a program or reach a time.
+- Settings › Modes has Streaming, Meetings, Work and Evening to start with. Switch by themselves stays off until you turn it on.
+- Switch mode by hand from the status at the top. A hand switch holds until the next thing that starts a mode.
+- When a mode comes on by itself, your phone says which and why, with Stay on to keep the one before.
 - Settings is one list in five groups: You, What it controls, Devices, Trust and App, each item on a page of its own.
 - Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.
 - Edit deck saves itself: each change goes to your phones a moment after you make it, with no Save button. Done closes it, and Undo puts back a change.

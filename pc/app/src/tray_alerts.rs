@@ -43,18 +43,32 @@ impl Seen {
     }
 }
 
+/// A mode with quiet alerts is on (final design, Settings › Modes): only Mic Guard's
+/// pop-ups show meanwhile.
+pub fn quiet(view: &View) -> bool {
+    view.mode.as_deref().is_some_and(|id| {
+        view.settings
+            .modes
+            .iter()
+            .any(|mode| mode.id == id && mode.quiet)
+    })
+}
+
 /// The pop-ups to show now, as (title, words), given what was seen before.
 pub fn news(before: &Seen, view: &View) -> Vec<(String, String)> {
     let mut said = Vec::new();
     for (kind, text) in &view.alerts {
         if !before.alerts.contains(kind) {
-            let title = if deck_core::health::is_stream(kind) {
-                "Stream health"
-            } else {
-                "Mic Guard"
-            };
+            let stream = deck_core::health::is_stream(kind);
+            if stream && quiet(view) {
+                continue;
+            }
+            let title = if stream { "Stream health" } else { "Mic Guard" };
             said.push((title.to_string(), text.clone()));
         }
+    }
+    if quiet(view) {
+        return said;
     }
     let settings = &view.settings;
     if before.live && settings.alert_obs && before.obs && !view.obs.connected {
@@ -79,7 +93,7 @@ pub fn news(before: &Seen, view: &View) -> Vec<(String, String)> {
 /// A clip OBS saved since the last look, while live: (title, words, the file), so a
 /// click on the pop-up can show it in its folder. The newest only: one pop-up at a time.
 pub fn new_clip(before: &Seen, view: &View) -> Option<(String, String, String)> {
-    if !view.settings.alert_clips {
+    if !view.settings.alert_clips || quiet(view) {
         return None;
     }
     let recap = live_recap(view)?;

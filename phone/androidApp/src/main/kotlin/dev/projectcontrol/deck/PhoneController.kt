@@ -51,6 +51,11 @@ class PhoneController(
     val showPart: ShowPart = ShowPart(outbox, pace, store, { deckPart.state }, { deckPart.note(it) }, buzz)
     val choices: Choices = Choices(store, outbox, phoneName(), ::sendHealth)
 
+    /** The mode banner's Stay on (final design): the mode before, by id, or "" for none. */
+    fun stayInMode(id: String) {
+        outbox.sendQuietly(dev.projectcontrol.deck.link.ToPc.Mode(id))
+    }
+
     var screen: Screen by mutableStateOf(Screen.Unpaired)
         private set
 

@@ -78,6 +78,7 @@ export const KEEP = [
   ["settings", "Settings: the jump list, profile, chat and OBS"],
   ["settings-small", "Settings on a small laptop: the jump list as a menu"],
   ["settings-all", "Settings: every section, with the mic's level live"],
+  ["settings-modes", "Settings › Modes: the four starting modes, Meetings open to edit"],
   ["settings-more", "Settings with More settings open"],
   ["settings-report", "Settings › Privacy with the test report on (stand-in figures)"],
   ["settings-look", "Settings › Look: the looks as squares"],

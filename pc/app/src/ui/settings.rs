@@ -271,6 +271,7 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
     };
     fill_app_choices(&mut m, view, &mic);
     fill_look(&mut m, view);
+    super::modes::fill(&mut m, view);
     fill_modules(&mut m, view);
     fill_colours(&mut m, view);
     fill_mic_guard(&mut m, view, &mic, &desktop, sources, &watched, level);

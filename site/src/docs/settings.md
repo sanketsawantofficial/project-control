@@ -3,7 +3,7 @@
 Open **Settings** in the sidebar. Each change saves by itself. One list on the left holds every page, in five groups:
 
 - **You:** Profile, Look and feel
-- **What it controls:** Modules, Streaming, Games and keys, Other apps
+- **What it controls:** Modules, Modes, Streaming, Games and keys, Other apps
 - **Devices:** Phones and devices (it opens the Phones page), Battery and speed
 - **Trust:** Safety (Panic, Mic Guard and the check before you go live), Security, Privacy and data
 - **App:** Backups, Shortcuts, Starting and updates (with the window), Remove and reset, Test report, About
@@ -13,6 +13,7 @@ In a narrow window, **Categories** at the top opens the same list. A module that
 | Section | What it does |
 | --- | --- |
 | **Modules** | Eight cards. **Core** and **Safety** (Panic, Mic Guard, the check) are always on. Turn **Streaming**, **Sounds**, **Gaming**, **Work and meetings**, **Editing** or **Everyday** off to hide what you don't use; nothing you made is deleted, and turning it back on brings it all back. The switches inside a module (OBS Studio, Show plan, Chat, Chat on your screen, Chapters, Alerts, Over games, Shortcuts, and Mic Guard under Safety) work as before. A page's switch has **Open** beside it. Switched off, its page leaves the sidebar, its keys say it's off, and a link to it says so with **Turn on** |
+| **Modes** | Streaming, Meetings, Work and Evening to start with, up to eight. See [Make it yours](make-it-yours.html#modes) |
 | **Profile** | Your name (Home greets you by it) and your picture, your own or a ready-made one |
 | **Chat** and **Show plan** | Moved to their own pages under **Streaming** in the sidebar. A line here with **Open** takes you there. See [Live chat](live-chat.html) |
 | **OBS Studio** | **Use OBS** (off for work only), the connection, the panel inside OBS, and OBS's password if needed. See [Use it for work](work.html) |
