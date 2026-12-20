@@ -89,9 +89,9 @@ pub(super) fn connect_deck_files(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     let weak = window.as_weak();
-    window.on_add_incoming(move || {
+    window.on_add_incoming(move |turn_on| {
         if let Some(incoming) = INCOMING.with(|shown| shown.borrow_mut().take()) {
-            match doing.add_decks(incoming) {
+            match doing.add_decks(incoming, turn_on) {
                 Ok(words) => doing.tell(true, words),
                 Err(problem) => doing.tell(false, problem),
             }
@@ -108,6 +108,7 @@ pub(super) fn connect_deck_files(window: &AppWindow, engine: &Engine) {
         }
     });
     connect_backups(window, engine);
+    connect_picture(window, engine);
 }
 
 /// Backups: made now, removed and put back.
@@ -397,4 +398,80 @@ pub(super) fn save_now(window: &AppWindow, apply_now: bool) {
         }
     }
     redraw_deck(window, false);
+}
+
+/// Share and add decks' picture for posting (final design): Windows' own picker chooses
+/// where the PNG goes; nothing is posted for you.
+fn connect_picture(window: &AppWindow, engine: &Engine) {
+    let weak = window.as_weak();
+    window.on_make_deck_picture(move || {
+        if let Some(window) = weak.upgrade() {
+            LATEST.with(|latest| fill_picture(&window, &latest.borrow()));
+            window.set_picture_open(true);
+        }
+    });
+    let doing = engine.clone();
+    let weak = window.as_weak();
+    window.on_save_deck_picture(move |x, y, w, h| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let png = match deck_picture_png(&window, (x, y, w, h)) {
+            Ok(png) => png,
+            Err(problem) => return doing.tell(false, problem),
+        };
+        #[cfg(windows)]
+        if let Some(file) = rfd::FileDialog::new()
+            .add_filter("Picture", &["png"])
+            .set_file_name(format!(
+                "{} deck.png",
+                safe_file_name(&window.get_picture_deck())
+            ))
+            .save_file()
+        {
+            match std::fs::write(&file, &png) {
+                Ok(()) => {
+                    window.set_picture_open(false);
+                    doing.tell(true, "Saved the picture of your deck");
+                }
+                Err(error) => doing.tell(false, format!("Couldn't save the picture: {error}")),
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = (&doing, png);
+    });
+}
+
+/// The deck's picture, cut from the window as it shows now: `(x, y, w, h)` in the
+/// window's own units, as a PNG.
+pub fn deck_picture_png(
+    window: &AppWindow,
+    (x, y, w, h): (f32, f32, f32, f32),
+) -> Result<Vec<u8>, String> {
+    let shot = window
+        .window()
+        .take_snapshot()
+        .map_err(|error| format!("The picture couldn't be made: {error}"))?;
+    let scale = window.window().scale_factor();
+    let px = |v: f32| (v * scale).round().max(0.0) as u32;
+    deck_core::pictures::cut_png(
+        shot.as_bytes(),
+        shot.width(),
+        shot.height(),
+        (px(x), px(y), px(w), px(h)),
+    )
+}
+
+/// The picture's deck: the deck in use, its first page's keys as the deck draws them.
+pub(super) fn fill_picture(window: &AppWindow, view: &View) {
+    let profile = view.settings.profile();
+    let page = profile.pages.first();
+    let keys: Vec<deck_core::deck::Key> = page.map(|page| page.keys.clone()).unwrap_or_default();
+    window.set_picture_deck(profile.name.as_str().into());
+    window.set_picture_page(
+        page.map(|page| page.name.as_str())
+            .unwrap_or_default()
+            .into(),
+    );
+    window.set_picture_keys(model(super::deck::key_tiles(&keys, view)));
 }

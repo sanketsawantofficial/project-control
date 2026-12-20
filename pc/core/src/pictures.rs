@@ -370,10 +370,57 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_part_of_the_window_becomes_a_png() {
+        // 4 by 2: the right half red
+        let mut rgba = Vec::new();
+        for _ in 0..2 {
+            for x in 0..4 {
+                rgba.extend_from_slice(if x >= 2 {
+                    &[255, 0, 0, 255]
+                } else {
+                    &[0, 0, 0, 255]
+                });
+            }
+        }
+        let png = cut_png(&rgba, 4, 2, (2, 0, 2, 2)).unwrap();
+        let back = image::load_from_memory_with_format(&png, ImageFormat::Png)
+            .unwrap()
+            .to_rgba8();
+        assert_eq!((back.width(), back.height()), (2, 2));
+        assert!(back.pixels().all(|p| p.0 == [255, 0, 0, 255]));
+        // Asked past the edge: kept inside
+        let png = cut_png(&rgba, 4, 2, (3, 1, 10, 10)).unwrap();
+        let back = image::load_from_memory(&png).unwrap();
+        assert_eq!((back.width(), back.height()), (1, 1));
+    }
+
+    #[test]
     fn only_a_picture_id_names_a_picture() {
         assert_eq!(id_of("picture:0123456789abcdef"), Some("0123456789abcdef"));
         assert_eq!(id_of("picture:../../secret.png"), None);
         assert_eq!(id_of("picture:0123456789ABCDEF"), None);
         assert_eq!(id_of("mic"), None);
     }
+}
+
+/// Share and add decks' picture for posting (final design): a part of the window's
+/// pixels (RGBA, `width` wide), from `(x, y)` for `w` by `h`, as a PNG file's bytes. The
+/// part is kept inside the picture it is cut from.
+pub fn cut_png(
+    rgba: &[u8],
+    width: u32,
+    height: u32,
+    (x, y, w, h): (u32, u32, u32, u32),
+) -> Result<Vec<u8>, String> {
+    let whole = RgbaImage::from_raw(width, height, rgba.to_vec())
+        .ok_or_else(|| "The picture couldn't be made.".to_string())?;
+    let x = x.min(width.saturating_sub(1));
+    let y = y.min(height.saturating_sub(1));
+    let w = w.min(width - x).max(1);
+    let h = h.min(height - y).max(1);
+    let part = image::imageops::crop_imm(&whole, x, y, w, h).to_image();
+    let mut png = Vec::new();
+    part.write_to(&mut std::io::Cursor::new(&mut png), ImageFormat::Png)
+        .map_err(|error| format!("The picture couldn't be made: {error}"))?;
+    Ok(png)
 }

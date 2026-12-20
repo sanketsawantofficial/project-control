@@ -1,0 +1,65 @@
+// Share and add decks (final design): a picture of the deck in use for posting, its first
+// page as keys, with a small mark of the app in the corner. Saved as a PNG on this PC;
+// nothing is posted by the app.
+
+import { Theme } from "theme.slint";
+import { Dialog, Mark, Strong, Muted, Caption } from "parts.slint";
+import { KeyTile } from "deck-model.slint";
+import { MiniKey } from "float.slint";
+
+export component DeckPictureDialog inherits Dialog {
+    in property <[KeyTile]> keys;
+    in property <string> deck;
+    in property <string> page;
+    in property <string> app-name;
+    in property <int> across: 4;
+    // The picture's place in the window, to cut it out: x, y, width, height
+    callback save(length, length, length, length);
+    callback cancel();
+    title: "A picture of your deck";
+    note: "For posting. Saved on this PC; nothing is posted for you";
+    panel-width: 640px;
+    quiet-text: "Close";
+    main-text: "Save picture…";
+    close => { root.cancel(); }
+    quiet => { root.cancel(); }
+    main => { root.save(pic.absolute-position.x, pic.absolute-position.y, pic.width, pic.height); }
+    pic := Rectangle {
+        border-radius: Theme.radius-l;
+        background: Theme.surface-1;
+        accessible-role: image;
+        accessible-label: "Picture of " + root.deck;
+        VerticalLayout {
+            padding: Theme.space-5;
+            spacing: Theme.space-3;
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                Strong { text: root.deck; vertical-alignment: center; }
+                Muted { text: root.page; vertical-alignment: center; horizontal-stretch: 1; }
+            }
+            if root.keys.length == 0: Muted {
+                text: "This page has no keys yet.";
+            }
+            for row[r] in Math.ceil(root.keys.length / root.across): HorizontalLayout {
+                spacing: Theme.space-2;
+                for column in root.across: Rectangle {
+                    property <int> at: r * root.across + column;
+                    horizontal-stretch: 1;
+                    height: 72px;
+                    if self.at < root.keys.length: MiniKey {
+                        width: parent.width;
+                        height: parent.height;
+                        key: root.keys[parent.at];
+                    }
+                }
+            }
+            // The small mark in the corner
+            HorizontalLayout {
+                alignment: end;
+                spacing: Theme.space-1;
+                Mark { size: 16px; }
+                Caption { text: root.app-name; vertical-alignment: center; }
+            }
+        }
+    }
+}

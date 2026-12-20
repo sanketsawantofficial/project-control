@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-927 on the PC, 442 on the phone (each with its Hindi), 0 flagged.
+937 on the PC, 442 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -158,6 +158,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-keys | Change what Panic does |  |
 | deck-keys | Your deck as a phone shows it |  |
 | deck-keys | The dock: the mic,  |  |
+| deck-picture | A picture of your deck |  |
+| deck-picture | Close |  |
+| deck-picture | Save picture… |  |
+| deck-picture | Picture of  |  |
+| deck-picture | This page has no keys yet. |  |
 | deck-tabs | New name |  |
 | deck-tabs | Icons |  |
 | deck-tabs | No icon |  |
@@ -699,6 +704,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | To keep, or to give to a friend. Pages, keys and looks go; phones and passwords don't. |  |
 | settings | The deck in use |  |
 | settings | Every deck |  |
+| settings | A picture of your deck |  |
+| settings | For posting: the first page of the deck in use, with a small mark of the app. Saved on this PC |  |
+| settings | Make a picture… |  |
 | settings | Save app logs |  |
 | settings | One file to send when something goes wrong. Locked if a password is above. |  |
 | settings | Save logs… |  |
@@ -707,8 +715,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Choose a file… |  |
 | settings | In this file |  |
 | settings | Look at these keys first. They open programs or websites, or type and press keys on this PC: |  |
+| settings | These decks use  |  |
 | settings | Cancel |  |
-| settings | Add decks |  |
+| settings | Add, keep it off |  |
+| settings | Add the decks and leave  |  |
 | settings | Backups |  |
 | settings | A copy is made once a day by itself (the last 2 are kept), and before every Restore. Yours stay until you delete them. |  |
 | settings | Back up now |  |

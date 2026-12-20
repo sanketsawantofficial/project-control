@@ -24,6 +24,7 @@ slint::include_modules!();
 mod after;
 mod deck;
 mod deck_files;
+pub use deck_files::deck_picture_png;
 mod giveaway;
 mod home_widgets;
 mod modes;
@@ -548,6 +549,10 @@ pub fn show(window: &AppWindow, view: &View) {
     show_phones(window, view);
     window.set_problem(view.problem.clone().unwrap_or_default().into());
     window.set_first_run(!view.settings.welcomed);
+    // Share and add decks' picture (final design): the deck in use's first page
+    if window.get_picture_open() {
+        deck_files::fill_picture(window, view);
+    }
     // First-time tips (plan 6.73): none in first run or while live
     window.set_page_tips(model(
         crate::tips::unseen(

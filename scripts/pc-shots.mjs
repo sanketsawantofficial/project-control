@@ -81,6 +81,7 @@ export const KEEP = [
   ["settings-small", "Settings on a small laptop: the jump list as a menu"],
   ["settings-all", "Settings: every section, with the mic's level live"],
   ["settings-modes", "Settings › Modes: the four starting modes, Meetings open to edit"],
+  ["deck-picture", "A picture of the deck in use, for posting, with the app's mark"],
   ["settings-tips", "Settings › Tips and reminders: what repeats, a switch each, and Quiet mode"],
   ["settings-more", "Settings with More settings open"],
   ["settings-report", "Settings › Privacy with the test report on (stand-in figures)"],

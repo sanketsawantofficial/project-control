@@ -1218,7 +1218,7 @@ async fn decks_go_to_a_file_and_come_back_and_a_backup_restores_them() {
         "{:?}",
         incoming.summary
     );
-    engine.add_decks(incoming).unwrap();
+    engine.add_decks(incoming, false).unwrap();
     let names: Vec<String> = engine
         .hub()
         .settings()

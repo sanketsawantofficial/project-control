@@ -16,6 +16,7 @@ import { PageHelp, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast,
 import { MenuBox, MenuLine } from "deck-tabs.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel } from "home.slint";
 import { AboutScreen } from "about.slint";
+import { DeckPictureDialog } from "deck-picture.slint";
 import { StatsScreen, StatsModel } from "stats.slint";
 export { StatsModel } from "stats.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
@@ -1752,6 +1753,14 @@ export component AppWindow inherits Window {
     callback set-on-close(string);
     // Closing the window asks first (module 69)
     in-out property <bool> closing;
+    // Share and add decks' picture for posting (final design): open, and what it shows
+    in-out property <bool> picture-open;
+    in property <[KeyTile]> picture-keys;
+    in property <string> picture-deck;
+    in property <string> picture-page;
+    in property <int> picture-across: 4;
+    callback save-deck-picture(length, length, length, length);
+    callback make-deck-picture();
     callback close-answer(bool, bool);
     callback set-countdown(string);
     callback set-effects(string);
@@ -1815,7 +1824,7 @@ export component AppWindow inherits Window {
     callback start-over();
     callback save-decks(bool);
     callback open-decks();
-    callback add-incoming();
+    callback add-incoming(bool);
     callback drop-incoming();
     callback back-up-now();
     callback restore(int);
@@ -2560,7 +2569,8 @@ export component AppWindow inherits Window {
                 show-tips-again => { root.show-tips-again(); }
                 save-decks(every) => { root.save-decks(every); }
                 open-decks => { root.open-decks(); }
-                add-incoming => { root.add-incoming(); }
+                add-incoming(turn-on) => { root.add-incoming(turn-on); }
+                make-picture => { root.make-deck-picture(); }
                 drop-incoming => { root.drop-incoming(); }
                 back-up-now => { root.back-up-now(); }
                 restore(index) => { root.restore(index); }
@@ -2782,6 +2792,18 @@ export component AppWindow inherits Window {
             root.asking = false;
             root.start-live();
         }
+    }
+
+    if root.picture-open: DeckPictureDialog {
+        width: root.width;
+        height: root.height;
+        keys: root.picture-keys;
+        deck: root.picture-deck;
+        page: root.picture-page;
+        across: root.picture-across;
+        app-name: root.app-name;
+        cancel => { root.picture-open = false; }
+        save(x, y, w, h) => { root.save-deck-picture(x, y, w, h); }
     }
 
     if root.closing: CloseDialog {

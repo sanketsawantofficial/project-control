@@ -27,7 +27,7 @@ fn a_deck_file_holds_decks_only() {
     assert!(
         names
             .iter()
-            .all(|n| ["version", "kind", "profiles", "active"].contains(n)),
+            .all(|n| ["version", "kind", "profiles", "active", "madeWith"].contains(n)),
         "{names:?}"
     );
     assert_eq!(file["profiles"].as_array().unwrap().len(), 1);
@@ -57,7 +57,7 @@ fn adding_decks_renames_clashes_and_names_keys_to_check() {
         !incoming.decks[0].on_live,
         "the live deck stays this PC's own"
     );
-    share::add(&mut here, incoming);
+    share::add(&mut here, incoming, false);
     assert_eq!(here.profiles.len(), 4);
     deck::parse(&here.to_json()).expect("every id is still unique");
 }
@@ -142,6 +142,45 @@ fn every_deck_takes_the_routines_and_they_come_back_off() {
         "1 routine, off until you turn it on in Routines"
     );
     let mut there = decks();
-    share::add(&mut there, incoming);
+    share::add(&mut there, incoming, false);
     assert_eq!(there.routines.len(), 1);
+}
+
+#[test]
+fn a_file_from_a_newer_app_names_the_update_it_needs() {
+    let mut file = share::export(&decks(), None);
+    assert_eq!(file["madeWith"], deck_core::VERSION);
+    file["version"] = serde_json::json!(999);
+    file["madeWith"] = serde_json::json!("9.9.9");
+    let problem = share::read(&serde_json::to_vec(&file).unwrap(), &decks()).unwrap_err();
+    assert!(problem.contains("9.9.9"), "{problem}");
+    assert!(problem.contains("Update this app"), "{problem}");
+    file.as_object_mut().unwrap().remove("madeWith");
+    let problem = share::read(&serde_json::to_vec(&file).unwrap(), &decks()).unwrap_err();
+    assert!(problem.contains("a newer"), "{problem}");
+}
+
+#[test]
+fn a_deck_that_needs_a_module_thats_off_asks_to_turn_it_on() {
+    let game = Key::new("Clip it", Action::new("replay.save", &[]));
+    let mut from = decks();
+    from.profiles[0].pages[0].keys.push(game);
+    let bytes = serde_json::to_vec(&share::export(&from, Some(0))).unwrap();
+    let mut here = decks();
+    here.modules_off = vec!["streaming".into()];
+    let incoming = share::read(&bytes, &here).unwrap();
+    assert_eq!(incoming.modules_off, ["streaming"]);
+    assert_eq!(share::modules_words(&incoming), "Streaming");
+    let mut kept = here.clone();
+    share::add(&mut kept, incoming.clone(), false);
+    assert_eq!(
+        kept.modules_off,
+        ["streaming"],
+        "left off when the person says so"
+    );
+    share::add(&mut here, incoming, true);
+    assert!(
+        here.modules_off.is_empty(),
+        "turned on when the person says so"
+    );
 }

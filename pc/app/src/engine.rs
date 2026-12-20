@@ -2081,10 +2081,15 @@ impl Engine {
     }
 
     /// Add the decks read from a file, after the person said yes.
-    pub fn add_decks(&self, incoming: deck_core::share::Incoming) -> Result<String, String> {
+    /// `turn_on`: the switched-off modules their keys need come on too, as the person chose.
+    pub fn add_decks(
+        &self,
+        incoming: deck_core::share::Incoming,
+        turn_on: bool,
+    ) -> Result<String, String> {
         let mut settings = self.inner.hub.settings();
         let count = incoming.decks.len();
-        deck_core::share::add(&mut settings, incoming);
+        deck_core::share::add(&mut settings, incoming, turn_on);
         self.save_settings(settings)?;
         Ok(if count == 1 {
             "Added 1 deck".into()
