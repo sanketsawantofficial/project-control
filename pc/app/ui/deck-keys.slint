@@ -29,11 +29,26 @@ export component KeyTileView {
     callback release;
     // Right-click while editing (final design): the key's menu, where the pointer is
     callback menu(length, length);
+    // A bar key (final design): a new level, 0 to 100, from a drag or the wheel
+    callback set-level(int);
+    // While a bar is dragged: its level under the pointer, never the PC's, so the bar never
+    // moves under the finger; -1 when not dragging
+    property <int> drag-level: -1;
+    property <int> start-level;
+    property <bool> bar-moved;
+    property <bool> barring: root.key.bar && !root.editing && root.key.level >= 0;
+    property <int> shown-level: root.drag-level >= 0 ? root.drag-level : root.key.level;
     property <bool> live: root.key.tone == "live";
     property <bool> lit: root.live || root.key.tone == "ok";
+    pure function snap(raw: float, by: int) -> int {
+        return clamp(round(raw / by) * by, 0, 100);
+    }
     accessible-role: button;
     accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "") + (root.editing && root.key.on-watch ? ", on the watch" : "") + (root.editing && root.key.kept-off != "" ? ", " + root.key.kept-off : "") + (root.selecting ? (root.picked ? ", picked" : ", not picked") : "");
     accessible-action-default => { root.clicked(); }
+    accessible-value: root.barring ? root.shown-level + "%" : "";
+    accessible-action-increment => { if root.barring { root.set-level(min(100, root.key.level + 5)); } }
+    accessible-action-decrement => { if root.barring { root.set-level(max(0, root.key.level - 5)); } }
     // The final design's key (guide board 5): flat, the icon and name centred, a tally line
     // along the foot that lights red on air and green when the app confirms it's on; the
     // scene on air is a white key. Picked in Edit deck: an orange ring. Off: a darker key
@@ -50,6 +65,22 @@ export component KeyTileView {
         background: root.white ? Theme.text : root.off ? Theme.sunken : self.outline ? (touch.has-hover ? Theme.hover : transparent) : touch.has-hover ? Theme.key-hover : Theme.key;
         animate background { duration: Theme.quick; }
         clip: true;
+        // A bar key's level (final design): the accent fill from the foot, and the number
+        // beside it; muted, the fill greys
+        if root.barring: Rectangle {
+            y: parent.height * (1 - root.shown-level / 100);
+            width: parent.width;
+            height: parent.height * root.shown-level / 100;
+            background: root.key.muted ? Theme.text-3.with-alpha(0.25) : Theme.accent.with-alpha(root.drag-level >= 0 ? 0.45 : 0.3);
+        }
+        if root.barring: Text {
+            x: parent.width - self.width - 10px;
+            y: 8px;
+            text: root.key.muted ? "Muted" : root.shown-level + "";
+            font-size: Theme.type-caption;
+            font-weight: 600;
+            color: root.white ? Theme.bg : Theme.text;
+        }
         // The scene's picture, darkened so the words stay readable
         if root.key.has-picture: Image {
             width: parent.width;
@@ -188,10 +219,30 @@ export component KeyTileView {
         }
     }
     touch := TouchArea {
-        mouse-cursor: root.draggable ? (self.pressed ? MouseCursor.grabbing : MouseCursor.grab) : MouseCursor.pointer;
-        clicked => { root.clicked(); }
+        mouse-cursor: root.draggable ? (self.pressed ? MouseCursor.grabbing : MouseCursor.grab) : root.barring ? MouseCursor.ns-resize : MouseCursor.pointer;
+        // A click after a bar was dragged is the end of the drag, not a press
+        clicked => {
+            if !root.bar-moved { root.clicked(); }
+            root.bar-moved = false;
+        }
         moved => {
             if root.draggable { root.drag(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
+            // A bar (final design): 6 px up or down starts the drag; the level follows the
+            // pointer in steps of 5, or of 1 once it slides 56 px to the side (fine control)
+            if root.barring && (root.bar-moved || abs(self.mouse-y - self.pressed-y) > 6px) {
+                if !root.bar-moved {
+                    root.bar-moved = true;
+                    root.start-level = root.key.level;
+                }
+                root.drag-level = root.snap(root.start-level + (self.pressed-y - self.mouse-y) / root.height * 100, abs(self.mouse-x - self.pressed-x) > 56px ? 1 : 5);
+                root.set-level(root.drag-level);
+            }
+        }
+        // The wheel over a bar: one step of 5 a notch
+        scroll-event(e) => {
+            if !root.barring || e.delta-y == 0 { return reject; }
+            root.set-level(clamp(root.key.level + (e.delta-y > 0 ? 5 : -5), 0, 100));
+            accept
         }
         pointer-event(e) => {
             if e.kind == PointerEventKind.down && e.button == PointerEventButton.right && root.editing {
@@ -203,7 +254,11 @@ export component KeyTileView {
                 root.press();
             }
             // A drag the window took away (Alt+Tab, a pop-up) ends too, never stuck half-way
-            if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel { root.release(); }
+            if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                root.release();
+                // The bar goes back to what the PC reads once it has heard the last level
+                root.drag-level = -1;
+            }
         }
     }
 }
@@ -223,6 +278,8 @@ export component KeyGrid {
     // a key kept off it leaves its place empty, so the keys don't move. -1 shows every key
     in property <int> place: -1;
     callback clicked(int);
+    // A bar key's new level (final design): which key, and the level
+    callback set-level(int, int);
     // A key's right-click menu while editing: which key, and where in the window
     callback menu(int, length, length);
     // Pick or unpick a key; true: every key from the last one picked
@@ -321,6 +378,7 @@ export component KeyGrid {
             root.drag-cancelled = false;
         }
         menu(x, y) => { root.menu(index, x, y); }
+        set-level(level) => { root.set-level(index, level); }
         drag(dx, dy) => {
             // 6 px (final design): a small wobble stays a click
             if root.drag-from < 0 && !root.drag-cancelled && (abs(dx) > 6px || abs(dy) > 6px) {

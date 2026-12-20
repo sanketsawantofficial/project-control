@@ -1601,6 +1601,7 @@ export component AppWindow inherits Window {
     callback add-line(int);
     callback remove-line(int);
     callback key-clicked(int);
+    callback key-level(int, int);
     callback use-shown-deck();
     callback edit-deck();
     callback cancel-edit();
@@ -2347,6 +2348,7 @@ export component AppWindow inherits Window {
                     }
                 }
                 key-clicked(index) => { root.key-clicked(index); }
+                key-level(index, level) => { root.key-level(index, level); }
                 use-deck => { root.use-shown-deck(); }
                 edit => { root.edit-deck(); }
                 cancel => { root.cancel-edit(); }

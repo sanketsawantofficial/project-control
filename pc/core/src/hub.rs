@@ -1554,6 +1554,9 @@ impl Hub {
             "mic_guard" => self.mic_guard(message).await,
             "profile" => self.use_profile(message["name"].as_str().unwrap_or_default()),
             "level" => self.level(message).await,
+            // A timer key's list on a phone (final design): start its countdown for one of
+            // the listed lengths
+            "timer" => self.timer_pick(message),
             "mic" => self.mic().await,
             // The phone's Quick Settings tiles and live notification (module 53): a fixed
             // name for one built-in action, never an action id from the phone
@@ -2529,6 +2532,40 @@ impl Hub {
         self.send_state();
         self.keep_ticking();
         Outcome::done(said)
+    }
+
+    /// A countdown key started for a length picked from its list: only a listed length,
+    /// only a countdown key on the deck.
+    fn timer_pick(&self, message: &Value) -> Outcome {
+        let key = message["key"].as_str().unwrap_or_default();
+        let minutes = message["minutes"]
+            .as_u64()
+            .and_then(|m| u32::try_from(m).ok())
+            .filter(|m| crate::plan::TIMER_LENGTHS.contains(m));
+        let Some(minutes) = minutes else {
+            return Outcome::failed("Pick a length from the list");
+        };
+        let is_timer = {
+            let state = self.state();
+            all_keys(state.settings.profile()).iter().any(|each| {
+                each.id == key && matches!(each.steps(), [step] if step.id == "countdown")
+            })
+        };
+        if !is_timer {
+            return Outcome::failed("That key isn't a timer any more");
+        }
+        {
+            let mut state = self.state();
+            let clock = state.show.clocks.entry(key.to_string()).or_default();
+            *clock = crate::plan::KeyClock {
+                since: Some(Instant::now()),
+                picked: Some(minutes),
+                ..crate::plan::KeyClock::default()
+            };
+        }
+        self.send_state();
+        self.keep_ticking();
+        Outcome::done(format!("Timer: {minutes} min"))
     }
 
     /// While the show counts, everyone hears the state once a second, so keys' words

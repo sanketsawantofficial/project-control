@@ -51,6 +51,11 @@ class PhoneController(
     val showPart: ShowPart = ShowPart(outbox, pace, store, { deckPart.state }, { deckPart.note(it) }, buzz)
     val choices: Choices = Choices(store, outbox, phoneName(), ::sendHealth)
 
+    /** A timer key's list (final design): its countdown for the length picked. */
+    fun startTimer(key: String, minutes: Int) {
+        outbox.send(dev.projectcontrol.deck.link.ToPc.Timer(key, minutes))
+    }
+
     /** The mode banner's Stay on (final design): the mode before, by id, or "" for none. */
     fun stayInMode(id: String) {
         outbox.sendQuietly(dev.projectcontrol.deck.link.ToPc.Mode(id))

@@ -67,6 +67,7 @@ class ToPcTest {
         ),
         ToPc.Pong(JsonPrimitive(1700000000000L)),
         ToPc.Giveaway("draw"),
+        ToPc.Timer("k1", 30),
         ToPc.Mode("streaming"),
     )
 
@@ -78,7 +79,7 @@ class ToPcTest {
         is ToPc.Panic, is ToPc.BringBack, is ToPc.PanicAgain, ToPc.Undo, ToPc.Mark, is ToPc.Picture, ToPc.Numbers,
         is ToPc.DeskSign, is ToPc.Plan, ToPc.PlanStart, ToPc.PlanNext, ToPc.PlanStop, is ToPc.Transition,
         ToPc.Break, is ToPc.Scene, is ToPc.PreviewFirst, is ToPc.PreviewScene, ToPc.OnAir, is ToPc.Health,
-        is ToPc.Chat, is ToPc.Pong, is ToPc.Giveaway, is ToPc.Mode -> Unit
+        is ToPc.Chat, is ToPc.Pong, is ToPc.Giveaway, is ToPc.Mode, is ToPc.Timer -> Unit
     }
 
     @Test

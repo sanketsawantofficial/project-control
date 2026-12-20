@@ -402,6 +402,9 @@ impl Floats {
                 shown: std::rc::Rc::new(slint::VecModel::from(tile.shown.to_vec())).into(),
                 on_watch: tile.on_watch,
                 kept_off: tile.kept_off.as_str().into(),
+                bar: tile.level.is_some(),
+                level: tile.level.map_or(-1, i32::from),
+                muted: tile.muted,
             })
             .collect();
         mini.set_keys(std::rc::Rc::new(slint::VecModel::from(tiles)).into());

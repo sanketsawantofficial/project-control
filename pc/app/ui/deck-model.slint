@@ -44,6 +44,11 @@ export struct KeyTile {
     on-watch: bool,
     // "Kept off the phone and the watch", said on the key in Edit deck; empty when it shows everywhere
     kept-off: string,
+    // A bar key (final design): a sound's level the PC can read, 0 to 100 (-1 when it can't),
+    // drawn as a fill and set with a drag or the wheel
+    bar: bool,
+    level: int,
+    muted: bool,
 }
 
 export struct IconChoice {

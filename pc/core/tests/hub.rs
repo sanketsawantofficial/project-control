@@ -3164,3 +3164,45 @@ async fn phones_hear_a_newer_version_and_its_three_changes() {
     r.hub.set_update(None);
     assert!(r.hub.state_message().get("update").is_none());
 }
+
+#[tokio::test]
+async fn a_timer_key_starts_for_a_length_picked_from_its_list() {
+    // The timer key (final design): a phone lists 5 to 120 minutes, and Start runs the
+    // countdown for the one picked; stopping it puts the key's own minutes back
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Tea", Action::new("countdown", &[("minutes", "3")])));
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Deaths", Action::new("counter", &[])));
+    r.hub.change_settings(settings);
+    r.drain();
+    let tea = r.key_id("Tea");
+    let text = |r: &Rig| {
+        r.hub.state_message()["keyWords"][&tea]["text"]
+            .as_str()
+            .unwrap_or("")
+            .to_string()
+    };
+    let (ack, _) = r
+        .ask(json!({"type": "timer", "key": tea, "minutes": 30}))
+        .await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(text(&r), "30:00");
+    assert_eq!(r.hub.state_message()["keyWords"][&tea]["tone"], "on");
+    // Only listed lengths, only a timer key
+    let (ack, _) = r
+        .ask(json!({"type": "timer", "key": tea, "minutes": 7}))
+        .await;
+    assert_eq!(ack["ok"], false);
+    let deaths = r.key_id("Deaths");
+    let (ack, _) = r
+        .ask(json!({"type": "timer", "key": deaths, "minutes": 5}))
+        .await;
+    assert_eq!(ack["ok"], false);
+    // A tap stops it, and the key's own 3 minutes come back
+    r.press("Tea").await;
+    assert_eq!(text(&r), "3:00");
+}

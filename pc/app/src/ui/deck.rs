@@ -417,6 +417,9 @@ pub(super) fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
             shown: std::rc::Rc::new(slint::VecModel::from(tile.shown.to_vec())).into(),
             on_watch: tile.on_watch,
             kept_off: tile.kept_off.as_str().into(),
+            bar: tile.level.is_some(),
+            level: tile.level.map_or(-1, i32::from),
+            muted: tile.muted,
         })
         .collect()
 }
@@ -993,6 +996,21 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             desk.borrow_mut().problems = problem.map(|p| vec![p.to_string()]).unwrap_or_default()
         });
         redraw_deck(&window, true);
+    });
+    // A bar key (final design): the level dragged or turned to, for the sound that key names
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_key_level(move |index, level| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let model = window.get_deck();
+        if !model.in_use {
+            return;
+        }
+        if let Some(key) = model.keys.row_data(index.max(0) as usize) {
+            doing.set_level(&key.id, level.clamp(0, 100) as u8);
+        }
     });
     let weak = window.as_weak();
     let doing = engine.clone();

@@ -211,7 +211,13 @@ pub struct KeyClock {
     pub since: Option<Instant>,
     /// A stopwatch's time from before its last pause.
     pub banked: Duration,
+    /// A countdown's length picked from its list on a phone (final design, the timer
+    /// key: 5 to 120 minutes), in place of the key's own minutes until it's stopped.
+    pub picked: Option<u32>,
 }
+
+/// The lengths a timer key lists (final design), in minutes.
+pub const TIMER_LENGTHS: [u32; 9] = [5, 10, 15, 20, 30, 45, 60, 90, 120];
 
 impl KeyClock {
     /// A tap: a counter adds one, a stopwatch starts or pauses, a countdown starts or
@@ -262,7 +268,7 @@ impl KeyClock {
                 )
             }
             _ => {
-                let length = Duration::from_secs(minutes as u64 * 60);
+                let length = Duration::from_secs(u64::from(self.picked.unwrap_or(minutes)) * 60);
                 match self.since {
                     Some(since) => {
                         let left = seconds_left(length, since, now);

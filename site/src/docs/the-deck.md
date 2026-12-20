@@ -21,7 +21,9 @@
 
 Tap **Levels** for your mic and desktop sound. Each has **−**, **+**, **Mute** and a dial: drag along it and the phone ticks once a step; let go and the new level goes to OBS. Pick the step: **Fine** (1%), **Normal** (5%) or **Fast** (10%). The number changes only once OBS confirms it.
 
-**A volume slider key** does the same for any sound in OBS (music, a game, a friend on Discord): the key shows its volume, or Muted. Tap it on the phone for its dial, **−**, **+** and **Mute**; a click on the PC mutes or unmutes it. Add one in Edit deck › OBS › **Volume slider**.
+**A volume slider key** does the same for any sound in OBS (music, a game, a friend on Discord): the key is a bar, filled up to its volume, or grey while muted. On the phone, drag up or down on the key: the fill follows your finger in steps of 5, with a light tick a step, and slide your finger 56 dp to the side for steps of 1. Dragging up a muted sound unmutes it at the new level. A tap opens its dial, **−**, **+** and **Mute**. On the PC's deck, drag the bar with the mouse, or turn the wheel over it for steps of 5; a click mutes or unmutes it. The bar never moves under your finger, and once you let go it shows what OBS reads back. Windows' own volume and a program's volume keys work the same way. Add one in Edit deck › OBS › **Volume slider**.
+
+**A countdown key** on the phone lists **5** to **120 minutes** when it isn't running: tap a length, then **Start**. A tap while it runs stops it, and its own minutes come back. On the PC a click starts it for the minutes set in Edit deck.
 
 ## Show plan and timers
 

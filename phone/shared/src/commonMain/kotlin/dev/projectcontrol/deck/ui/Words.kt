@@ -358,6 +358,7 @@ private val HINDI = mapOf(
     "Version" to "वर्ज़न",
     "is out" to "आ गया है",
     "Get it" to "पाएँ",
+    "Start" to "शुरू करें",
     "Turn it off" to "इसे बंद करें",
     "You went live" to "आप लाइव हुए",
     "Updated" to "अपडेट हुआ",

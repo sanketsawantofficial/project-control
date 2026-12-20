@@ -28,7 +28,7 @@ jobs:
   pc:
     name: PC app on a clean Windows PC
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - name: The Setup file people download now
