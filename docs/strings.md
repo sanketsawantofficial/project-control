@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-878 on the PC, 414 on the phone (each with its Hindi), 0 flagged.
+899 on the PC, 434 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -432,6 +432,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Always on |  |
 | settings | Open |  |
 | settings | Open  |  |
+| settings | Gameplay |  |
+| settings | Clip |  |
+| settings | Mic |  |
+| settings | Panic stays red |  |
+| settings | Panic |  |
 | settings | Your own colour |  |
 | settings | How to pick |  |
 | settings | Colour, column  |  |
@@ -618,16 +623,32 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | The PC window's colours |  |
 | settings | Buttons, links and the key you picked:  |  |
 | settings | Done |  |
+| settings | From my channel art |  |
+| settings | Takes the main colour of your picture in Profile. Put your channel art there first |  |
+| settings | Use its colour |  |
+| settings | Take the accent from your picture in Profile |  |
+| settings | An accent for each mode |  |
+| settings | A mode can lend its own accent while it's on, and Panic stays red |  |
+| settings | Open Modes |  |
 | settings | Text size |  |
 | settings | Contrast |  |
 | settings | High makes words brighter and lines clearer. Every level stays readable |  |
 | settings | Keys |  |
 | settings | Soft: a gentle fall of the key's colour. Solid: one flat tone. Outline: a thin line on the background |  |
+| settings | Key shape |  |
+| settings | How round the keys' corners are, on the PC and phones that follow it |  |
+| settings | Spacing |  |
+| settings | The room between keys. Compact fits more on a small screen |  |
+| settings | Preview |  |
+| settings | Your keys with this look |  |
 | settings | Background glow |  |
 | settings | A soft glow of your accent behind each page, for depth |  |
 | settings | Festive touches |  |
+| settings | Motion |  |
+| settings | Reduce motion: changes happen at once, with nothing sliding. Also in Battery and speed |  |
+| settings | Reduce motion here |  |
 | settings | Use on phones too |  |
-| settings | Phones take the look, accent, contrast and key style, unless one is picked on the phone |  |
+| settings | Phones take the look, accent, key style, shape and spacing, unless one is picked on the phone |  |
 | settings | Privacy |  |
 | settings | Usage tracking |  |
 | settings | Nothing about how you use the app leaves this PC |  |
@@ -1160,6 +1181,26 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Open OBS on your PC, then try again. | अपने PC पर OBS खोलें, फिर कोशिश करें। |  |
 | Close | बंद करें |  |
 | No mode | कोई मोड नहीं |  |
+| Feel and sound | स्पर्श और आवाज़ |  |
+| Tick when you touch a key | कुंजी छूने पर हल्का झटका |  |
+| Strong | तेज़ |  |
+| A second tick when it worked | काम होने पर दूसरा झटका |  |
+| Key sounds (never while your mic is on) | कुंजी की आवाज़ (माइक चालू होने पर कभी नहीं) |  |
+| Keys move when pressed | दबाने पर कुंजियाँ हिलें |  |
+| How long to hold | कितनी देर दबाए रखें |  |
+| Short | कम |  |
+| Long | ज़्यादा |  |
+| Try me | आज़माएँ |  |
+| Tried | आज़माया |  |
+| Your hand: Panic and the mic sit where your thumb rests, upright or on its side | आपका हाथ: पैनिक और माइक वहीं रहते हैं जहाँ आपका अंगूठा टिकता है, सीधा हो या तिरछा |  |
+| Left hand | बायाँ हाथ |  |
+| Right hand | दायाँ हाथ |  |
+| Make this phone faster? | इस फ़ोन को तेज़ करें? |  |
+| The deck took a moment to draw. Saver turns off shadows and movement; taps, Panic and the mic are never slowed. | डेक बनने में थोड़ा समय लगा। सेवर परछाइयाँ और हलचल बंद करता है; टैप, पैनिक और माइक कभी धीमे नहीं होते। |  |
+| Use Saver | सेवर चालू करें |  |
+| Version | वर्ज़न |  |
+| is out | आ गया है |  |
+| Get it | पाएँ |  |
 | Turn it off | इसे बंद करें |  |
 | You went live | आप लाइव हुए |  |
 | Updated | अपडेट हुआ |  |

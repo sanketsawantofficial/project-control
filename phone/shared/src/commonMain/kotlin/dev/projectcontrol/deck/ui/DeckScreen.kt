@@ -633,7 +633,7 @@ fun DeckScreen(
         val keyHeight = when {
             list -> keySize.height
             sideSize != null -> sideSize
-            else -> (inner - KEY_GAP * (across - 1)) / across
+            else -> (inner - Midnight.keyGap * (across - 1)) / across
         }
         LazyVerticalGrid(
             columns = when {
@@ -642,8 +642,8 @@ fun DeckScreen(
                 else -> GridCells.Adaptive(minSize = keySize.columnWidth.dp)
             },
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
-            verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
+            horizontalArrangement = Arrangement.spacedBy(Midnight.keyGap.dp),
+            verticalArrangement = Arrangement.spacedBy(Midnight.keyGap.dp),
         ) {
             if (showSounds) {
                 val groups = soundGroups(sounds)
@@ -680,7 +680,7 @@ fun DeckScreen(
         }
         }
         }
-        ModeBanner(state, Modifier.align(Alignment.TopCenter)) // a mode the PC switched to by itself
+        TopNotes(state, options, onOptions, effects, onEffects, Modifier.align(Alignment.TopCenter)) // mode, Saver, What's new
         // Over the keys: what it covers takes no tap, TalkBack skips the keys under it, and
         // they stay where they are
         if (covered) Column(

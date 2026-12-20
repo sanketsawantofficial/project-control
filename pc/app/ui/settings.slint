@@ -169,6 +169,9 @@ export struct SettingsModel {
     // "Soft", "Normal" or "High"
     contrast: string,
     key-style: string,
+    // Look and feel (final design): "Square", "Rounded" or "Round"; "Compact", "Normal" or "Roomy"
+    key-shape: string,
+    key-spacing: string,
     // "Your own" accent's hue, 175 to 335
     accent-hue: float,
     // What the contrast guard did to it
@@ -659,6 +662,52 @@ component LookTile inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.pick(); }
+    }
+}
+
+// Look and feel's preview (final design): three keys as the look draws them, one on air,
+// one picked in the accent, one plain, with the keys' own corners and spacing, and Panic
+component PreviewKey inherits Rectangle {
+    in property <string> label;
+    in property <string> state;
+    width: 80px;
+    height: 52px;
+    border-radius: Theme.radius-key * 0.72;
+    border-width: root.state == "picked" ? 2px : Theme.key-style == "outline" ? 1px : 0px;
+    border-color: root.state == "picked" ? Theme.accent : Theme.line-2;
+    background: root.state == "live" ? Theme.text : Theme.key-style == "outline" ? Theme.surface-1 : Theme.surface-2;
+    accessible-role: AccessibleRole.image;
+    accessible-label: root.label + (root.state == "live" ? ", on air" : root.state == "picked" ? ", picked" : "");
+    Text {
+        text: root.label;
+        font-size: Theme.type-caption;
+        font-weight: 600;
+        color: root.state == "live" ? Theme.bg : Theme.text;
+        overflow: elide;
+        width: parent.width - 2 * Theme.space-2;
+        horizontal-alignment: center;
+    }
+}
+
+component LookPreview inherits HorizontalLayout {
+    spacing: Theme.key-gap * 0.72;
+    alignment: end;
+    PreviewKey { label: "Gameplay"; state: "live"; }
+    PreviewKey { label: "Clip"; state: "picked"; }
+    PreviewKey { label: "Mic"; state: ""; }
+    Rectangle {
+        width: 80px;
+        height: 52px;
+        border-radius: Theme.radius-key * 0.72;
+        background: Theme.panic;
+        accessible-role: AccessibleRole.image;
+        accessible-label: "Panic stays red";
+        Text {
+            text: "Panic";
+            font-size: Theme.type-caption;
+            font-weight: 600;
+            color: Theme.on-solid;
+        }
     }
 }
 
@@ -1156,6 +1205,9 @@ export component SettingsScreen inherits Rectangle {
     callback set-accent(string);
     callback set-contrast(string);
     callback set-key-style(string);
+    callback set-key-shape(string);
+    callback set-key-spacing(string);
+    callback accent-from-art();
     callback set-accent-hue(float);
     callback set-accent-hex(string);
     callback open-panic();
@@ -2422,6 +2474,27 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
+                    label: "From my channel art";
+                    hint: "Takes the main colour of your picture in Profile. Put your channel art there first";
+                    Button {
+                        compact: true;
+                        text: "Use its colour";
+                        description: "Take the accent from your picture in Profile";
+                        clicked => { root.accent-from-art(); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "An accent for each mode";
+                    hint: "A mode can lend its own accent while it's on, and Panic stays red";
+                    Button {
+                        compact: true;
+                        text: "Open Modes";
+                        clicked => { root.category = 3; }
+                    }
+                }
+                Line { }
+                Row {
                     label: "Text size";
                     info: "Makes every word in this window bigger or smaller. Each phone has its own text size in its Look sheet.";
                     hint: ["Small", "Default", "Large", "Larger"][root.size-step] + " · " + root.model.text-size + "%";
@@ -2478,6 +2551,36 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
+                    label: "Key shape";
+                    hint: "How round the keys' corners are, on the PC and phones that follow it";
+                    Select {
+                        label: "Key shape";
+                        width: 160px;
+                        model: ["Square", "Rounded", "Round"];
+                        current-value: root.model.key-shape;
+                        selected(value) => { root.set-key-shape(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Spacing";
+                    hint: "The room between keys. Compact fits more on a small screen";
+                    Select {
+                        label: "Spacing";
+                        width: 160px;
+                        model: ["Compact", "Normal", "Roomy"];
+                        current-value: root.model.key-spacing;
+                        selected(value) => { root.set-key-spacing(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Preview";
+                    hint: "Your keys with this look";
+                    LookPreview { }
+                }
+                Line { }
+                Row {
                     label: "Background glow";
                     hint: "A soft glow of your accent behind each page, for depth";
                     Switch {
@@ -2500,9 +2603,19 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
+                    label: "Motion";
+                    hint: "Reduce motion: changes happen at once, with nothing sliding. Also in Battery and speed";
+                    Switch {
+                        label: "Reduce motion here";
+                        on: root.model.reduce-motion;
+                        toggled(on) => { root.set-reduce-motion(on); }
+                    }
+                }
+                Line { }
+                Row {
                     label: "Use on phones too";
-                    info: "Your phones take the PC's look, accent, contrast and key style, unless a look is picked on the phone. A phone's own Light or dark still turns a dark look to Daylight, or a light one to Midnight.";
-                    hint: "Phones take the look, accent, contrast and key style, unless one is picked on the phone";
+                    info: "Your phones take the PC's look, accent, contrast, key style, key shape and spacing, unless a look is picked on the phone. A phone's own Light or dark still turns a dark look to Daylight, or a light one to Midnight.";
+                    hint: "Phones take the look, accent, key style, shape and spacing, unless one is picked on the phone";
                     Switch {
                         label: "Use on phones too";
                         on: root.model.look-on-phones;

@@ -134,6 +134,9 @@ struct State {
     ticking: bool,
     /// The song Windows says is playing (title, artist), for Now playing keys (plan 6.49).
     song: Option<(String, String)>,
+    /// A newer version the PC's update check found, and its first three changes, for the
+    /// phones' What's new card (final design). None while the check is off.
+    update: Option<(String, Vec<String>)>,
     /// The mode on now, for the phones' status bar and banner (final design): its name,
     /// why it came on by itself (empty when picked by hand), the mode before by name and
     /// id, and a count that grows with each change.
@@ -295,6 +298,7 @@ impl Hub {
             show: Default::default(),
             ticking: false,
             song: None,
+            update: None,
             mode: Default::default(),
             pc_volumes: BTreeMap::new(),
             words: BTreeMap::new(),
@@ -852,6 +856,18 @@ impl Hub {
                 return;
             }
             state.pc_volumes = read;
+        }
+        self.send_state();
+    }
+
+    /// A newer version and its three changes, or None; phones hear it only when it changed.
+    pub fn set_update(&self, update: Option<(String, Vec<String>)>) {
+        {
+            let mut state = self.state();
+            if state.update == update {
+                return;
+            }
+            state.update = update;
         }
         self.send_state();
     }
@@ -2898,6 +2914,10 @@ fn state_message(state: &State, runner: &Runner) -> Value {
         .map(|d| d.as_secs())
         .unwrap_or(0);
     message["now"] = json!(now);
+    // A newer version (final design, phone's What's new): its number and three changes
+    if let Some((version, changes)) = &state.update {
+        message["update"] = json!({"version": version, "changes": changes});
+    }
     // The giveaway for phones (plan 7.8): the count and the winner, never the names
     if crate::modules::shows(&state.settings, "giveaway") {
         if let Some(giveaway) = &state.giveaway {
@@ -3000,6 +3020,19 @@ fn show_words(state: &State, message: &mut Value) {
     if !words.is_empty() {
         message["keyWords"] = Value::Object(words);
     }
+}
+
+/// The website's three changes for the newest version: words only, each cut to 140
+/// characters, at most three; anything else is left out.
+pub fn update_changes(data: &Value) -> Vec<String> {
+    data.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|line| line.trim().chars().take(140).collect::<String>())
+        .filter(|line| !line.is_empty())
+        .take(3)
+        .collect()
 }
 
 /// What a Now playing key says: the song and its artist, or that nothing plays.
@@ -3528,6 +3561,9 @@ fn phone_look(settings: &Settings) -> Value {
         "link": format!("#{:06X}", accent.link),
         "contrast": settings.contrast,
         "keyStyle": key_style,
+        // Look and feel (final design): the keys' corners and the room between them
+        "keyShape": settings.key_shape,
+        "spacing": settings.key_spacing,
         "glow": settings.glow,
         // Festive touches (plan 4.34): the PC's switch; each phone checks the dates itself
         "festive": settings.festive,

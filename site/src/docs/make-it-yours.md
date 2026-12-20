@@ -49,7 +49,7 @@ Tap your picture (or the logo) at the top left of the deck. **Settings** rises f
 - **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a phone on its side, five fit across. A tablet shows five across, or six on a big one, with a panel beside the keys: **Chat**, or **Work** (the focus ring and the desk sign).
 - **Battery and speed**: **Best look** makes a key travel a little while you press it; **Saver** keeps everything still, which is kinder to an old phone's battery; **Balanced** (the start) saves on a slow phone. Taps, Panic and the mic are never slowed. If you turned off animations in your phone's settings, nothing moves, whatever you pick here.
 - **Text size**: 100% to 200%, on top of your phone's own text size.
-- **Panic in the bar**: **Right** (the start) or **Left**, for the hand you hold the phone in. On its side Panic stays at the bottom corner.
+- **Your hand** (in **Dock**): **Right hand** (the start) or **Left hand**. Panic and the mic sit where your thumb rests, upright or on its side.
 - **Bar keys on this phone**: **Pin** up to two keys to this phone's bottom bar, or **Unpin** one. Until you choose, the phone shows the keys pinned on the PC; **Use the PC's pins** goes back to them. Folders and keys you hold to use (like Stop stream) can't go on the bar.
 - **Pages**: the phone shows the deck's pages in the order set on the PC (Deck › Edit deck › ⋯ on a tab). Arranging and hiding pages is done on the PC.
 - **Language**: **English** or **हिन्दी** (Hindi). The deck's own words change; your key names, scene names and chat stay as you wrote them.
@@ -59,7 +59,7 @@ Tap your picture (or the logo) at the top left of the deck. **Settings** rises f
 ![The deck in Hindi: the app's own words change, your key names stay](../img/hindi.jpg)
 
 
-- **Buzz when a tap works**: a light tick when the PC confirms a key worked, two short buzzes when it didn't. **Off** at the start.
+- **Feel and sound** (in **Look**): a **Try me** key shows each choice at once. **Tick when you touch a key**: **Off**, **Light** (the start) or **Strong**, using your phone's own key feedback, so a phone that can't tick gently gives none rather than a buzz, and none if touch feedback is off in Android's settings. **A second tick when it worked**: a light tick when the PC confirms a key worked, two short buzzes when it didn't (off at the start). **Key sounds**: your phone's click, never while your mic is on, so the stream can't hear them. **Keys move when pressed** (on at the start). **How long to hold**: **Short**, **Normal** or **Long**, for keys you hold to use and for what a key does.
 - **Lock to upright**: the deck never turns on its side, however you hold the phone.
 - **Hide the phone's bars**: the clock at the top and the back buttons at the bottom slide away, so the keys get the whole screen. Swipe in from the edge to see them for a moment.
 - **Keep the screen on**: **While connected** (the start) keeps the screen lit while the phone is connected to your PC, like a real control deck. **While live** only while you're streaming, as OBS says. **Phone's setting** lets your phone's own screen timeout decide.
@@ -69,6 +69,10 @@ Tap your picture (or the logo) at the top left of the deck. **Settings** rises f
 - **Live levels in Mic Guard's warning**: **Off** hides the moving voice meter; the words stay.
 - **This phone's name on the PC**: type a new name and tap **Rename**. Your PC's **Phones** page shows it at once. Each phone's name is used once.
 - **Unpair this phone**: asks first, then your PC lets this phone go and the phone forgets your PC. To use it again, scan the QR code again.
+
+If the deck draws slowly when it opens, the phone asks once: **Make this phone faster?** **Use Saver** turns on Saver; **Not now** never asks again, and Battery and speed keeps the choice.
+
+When your PC's **Check for updates** finds a newer version, your phones show it too, off air: the version, its first three changes, **Get it** (the website's what's new) and **Later**, which hides it until the next version. Nothing downloads by itself.
 
 While you're live, if the phone's battery is at 20% or less and it isn't charging, the deck says **Phone battery 15%: plug it in** (with the real number) above the bar.
 
@@ -102,3 +106,14 @@ On the PC, **Settings › Profile**: your name (Home greets you by it, "Good eve
 ## The PC window's look
 
 In the PC app, **Settings › Look** picks the window's colours from square tiles: **Midnight** (black with grey cards, to start with), **Daylight** (for a bright room), **Studio** (warm grey, with its own deeper orange) or **Mono** (black and white, keys drawn as outlines). **Use Daylight when Windows is light** follows Windows. An **Accent** colours the main buttons and links: **Orange** to start with, or **Violet**, **Blue**, **Indigo**, **Teal**, **Sky**, **Orchid**, **Magenta**, **Coast pink** or **Slate**. With **Use on phones too** on, phones take the look and its accent too, unless a look is picked on the phone. Every look keeps its words easy to read, and red, green and yellow keep their meaning: live or muted, on, and a warning. **Your own** gives a slider for any colour between teal and pink; if white words wouldn't read on it, the app darkens it a few steps and says so. **Contrast**: **High** makes the second words brighter and lines clearer, **Soft** calms them; every level stays readable. A look picked before December 2026's redesign opens as Midnight.
+
+More of **Settings › Look and feel**:
+
+- **From my channel art:** **Use its colour** takes the main colour of your picture in **Settings › Profile** as your accent. Put your channel art there first. If its colour is close to red or green, which mean live and on, the nearest colour that stays clear of them is used, and the app says so.
+- **An accent for each mode:** **Open Modes** goes to Settings › Modes, where each mode can lend its own accent while it's on. Panic stays red in every look.
+- **Key shape:** **Square**, **Rounded** (to start with) or **Round** corners.
+- **Spacing:** **Compact**, **Normal** or **Roomy** room between keys.
+- **Preview:** three keys and Panic as your look draws them: one on air, one picked, one plain.
+- **Motion:** **Reduce motion here** turns off sliding, the same switch as in Battery and speed.
+
+Phones that follow the PC's look take its key shape and spacing too.

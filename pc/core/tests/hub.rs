@@ -3133,3 +3133,34 @@ async fn phones_hear_the_mode_and_stay_on_picks_the_one_before() {
     let (_, sent) = r.ask(json!({"type": "mode", "pick": ""})).await;
     assert!(sent.iter().any(|m| matches!(m, Outgoing::PickMode(None))));
 }
+
+#[tokio::test]
+async fn phones_hear_a_newer_version_and_its_three_changes() {
+    // The phone's What's new (final design): the PC's update check found a newer version;
+    // phones get its number and three changes, words only, and nothing once it's gone
+    let r = rig().await;
+    assert!(r.hub.state_message().get("update").is_none());
+    let changes = deck_core::hub::update_changes(&json!([
+        "Modes change your phones' deck.",
+        42,
+        "  ",
+        "Arrange Home.",
+        "Look and feel.",
+        "A fourth one."
+    ]));
+    assert_eq!(
+        changes,
+        [
+            "Modes change your phones' deck.",
+            "Arrange Home.",
+            "Look and feel."
+        ]
+    );
+    r.hub
+        .set_update(Some(("1.0.0-beta.8".into(), changes.clone())));
+    let state = r.hub.state_message();
+    assert_eq!(state["update"]["version"], "1.0.0-beta.8");
+    assert_eq!(state["update"]["changes"][2], "Look and feel.");
+    r.hub.set_update(None);
+    assert!(r.hub.state_message().get("update").is_none());
+}

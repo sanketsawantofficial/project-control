@@ -846,6 +846,7 @@ impl Engine {
                 || asked_beta != Some(beta);
             if !wanted {
                 if asked.take().is_some() {
+                    self.inner.hub.set_update(None);
                     self.change_view(|view| view.update = None);
                 }
             } else if due {
@@ -857,17 +858,30 @@ impl Engine {
                     .await
                     .ok()
                     .flatten();
-                let latest = answer
-                    .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-                    .and_then(|data| {
-                        deck_system::startup::offered(
-                            deck_core::VERSION,
-                            data["version"].as_str(),
-                            data["stable"].as_str(),
-                            beta,
-                        )
-                    });
-                self.change_view(|view| view.update = latest);
+                let data = answer.and_then(|text| serde_json::from_str::<Value>(&text).ok());
+                let latest = data.as_ref().and_then(|data| {
+                    deck_system::startup::offered(
+                        deck_core::VERSION,
+                        data["version"].as_str(),
+                        data["stable"].as_str(),
+                        beta,
+                    )
+                });
+                // Its three changes only when the version offered is the newest one they're for
+                let changes = data
+                    .as_ref()
+                    .filter(|data| {
+                        latest.is_some() && data["version"].as_str() == latest.as_deref()
+                    })
+                    .map(|data| deck_core::hub::update_changes(&data["changes"]))
+                    .unwrap_or_default();
+                self.inner
+                    .hub
+                    .set_update(latest.clone().map(|version| (version, changes.clone())));
+                self.change_view(|view| {
+                    view.update = latest;
+                    view.update_changes = changes;
+                });
             }
             tokio::select! {
                 _ = tokio::time::sleep(Duration::from_secs(5)) => {}

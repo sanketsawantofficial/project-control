@@ -1003,6 +1003,11 @@ pub struct Settings {
     /// How keys are drawn (plan 4.5): "soft" (a gentle fall of their colour, the default),
     /// "solid" (one flat tone) or "outline" (a thin line on the background).
     pub key_style: String,
+    /// The keys' corners (final design, Look and feel): "square", "rounded" (the default)
+    /// or "round"; and the room between keys: "compact", "normal" (the default) or "roomy".
+    /// Phones that follow the PC's look take both.
+    pub key_shape: String,
+    pub key_spacing: String,
     /// The PC's sidebar folded to icons (plan 6.3), kept after a restart.
     pub sidebar_folded: bool,
     /// The sidebar's groups folded shut (plan 6.108: Streaming), kept after a restart; a
@@ -1200,6 +1205,8 @@ impl Default for Settings {
             accent_hue: 260,
             accent_light: 0,
             key_style: "soft".into(),
+            key_shape: "rounded".into(),
+            key_spacing: "normal".into(),
             sidebar_folded: false,
             closed_groups: Vec::new(),
             deck_panels: DEFAULT_DECK_PANELS
@@ -1443,6 +1450,12 @@ impl Settings {
         }
         if self.key_style != "soft" {
             data.insert("keyStyle".into(), json!(self.key_style));
+        }
+        if self.key_shape != "rounded" {
+            data.insert("keyShape".into(), json!(self.key_shape));
+        }
+        if self.key_spacing != "normal" {
+            data.insert("keySpacing".into(), json!(self.key_spacing));
         }
         if self.windows_bar {
             data.insert("windowsBar".into(), json!(true));
@@ -1888,6 +1901,14 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         key_style: match data.get("keyStyle").and_then(Value::as_str) {
             Some(style @ ("solid" | "outline")) => style.to_string(),
             _ => "soft".to_string(),
+        },
+        key_shape: match data.get("keyShape").and_then(Value::as_str) {
+            Some(shape @ ("square" | "round")) => shape.to_string(),
+            _ => "rounded".to_string(),
+        },
+        key_spacing: match data.get("keySpacing").and_then(Value::as_str) {
+            Some(spacing @ ("compact" | "roomy")) => spacing.to_string(),
+            _ => "normal".to_string(),
         },
         accent_hue: data
             .get("accentHue")

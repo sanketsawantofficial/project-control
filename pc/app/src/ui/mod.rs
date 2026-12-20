@@ -1089,6 +1089,8 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
         settings.key_style.as_str()
     };
     theme.set_key_style(key_style.into());
+    theme.set_key_round(deck_core::looks::key_round(&settings.key_shape));
+    theme.set_key_space(deck_core::looks::key_space(&settings.key_spacing));
     theme.set_text_scale(f32::from(settings.text_size) / 100.0);
     theme.set_bg(rgb(look.bg));
     theme.set_surface_1(rgb(look.surface_1));

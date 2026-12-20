@@ -100,7 +100,7 @@ function sizes(file, text) {
   if (file === "theme") {
     return block(text, file, [
       `out property <length> radius-button: ${radius.button}px;`,
-      `out property <length> radius-key: ${radius.key}px;`,
+      `out property <length> radius-key: ${radius.key}px * key-round;`,
       `out property <length> radius-card: ${radius.l}px;`,
       `out property <length> radius-sheet: ${radius.sheet}px;`,
       `out property <length> type-key: ${type.key}px * text-scale;`,
@@ -112,7 +112,7 @@ function sizes(file, text) {
       `out property <length> panic-height: ${size.panic}px;`,
       `out property <length> sidebar-width: ${size.sidebar}px;`,
       `out property <length> sidebar-folded: ${size["sidebar-folded"]}px;`,
-      `out property <length> key-gap: ${size["key-gap"]}px;`,
+      `out property <length> key-gap: ${size["key-gap"]}px * key-space;`,
       `out property <length> drag-start: ${timing["drag-start-px"]}px;`,
       `out property <duration> long-press: ${timing["long-press-ms"]}ms;`,
       `out property <duration> undo-time: ${timing["undo-ms"]}ms;`,

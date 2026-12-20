@@ -132,6 +132,19 @@ class MainActivity : ComponentActivity() {
         if (phone.choices.options.buzz) tick()
     }
 
+    /** Feel and sound (final design): Android's own key feedback, so each phone ticks as
+     *  well as it can (and not at all if touch feedback is off in Android's settings), and
+     *  its own click sound. */
+    private fun touchFeel(tick: dev.projectcontrol.deck.ui.Tick, sound: Boolean) {
+        val view = window.decorView
+        when (tick) {
+            dev.projectcontrol.deck.ui.Tick.Light -> view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+            dev.projectcontrol.deck.ui.Tick.Strong -> view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            dev.projectcontrol.deck.ui.Tick.Off -> Unit
+        }
+        if (sound) view.playSoundEffect(android.view.SoundEffectConstants.CLICK)
+    }
+
     /** The phone's battery: percent (or null if Android won't say) and charging. */
     private var battery by androidx.compose.runtime.mutableStateOf<Pair<Int?, Boolean>>(null to false)
     private val batteryNews = object : android.content.BroadcastReceiver() {
@@ -289,6 +302,16 @@ class MainActivity : ComponentActivity() {
             dev.projectcontrol.deck.ui.LocalGuardNow provides dev.projectcontrol.deck.ui.GuardNow(phone.deckPart.guardApp, phone.deckPart.voiceDb, phone.deckPart::quietOnPurpose),
             dev.projectcontrol.deck.ui.LocalChatTrouble provides dev.projectcontrol.deck.chat.troubleLines(phone.chatPart.chatTrouble),
             dev.projectcontrol.deck.ui.LocalModeStay provides phone::stayInMode,
+            dev.projectcontrol.deck.ui.LocalFeel provides dev.projectcontrol.deck.ui.Feel(
+                phone.choices.options.tick,
+                dev.projectcontrol.deck.ui.keySoundNow(phone.choices.options.keySounds, phone.deckPart.state),
+                phone.choices.options.keysMove,
+                ::touchFeel,
+            ),
+            androidx.compose.ui.platform.LocalViewConfiguration provides dev.projectcontrol.deck.ui.HoldConfiguration(
+                androidx.compose.ui.platform.LocalViewConfiguration.current,
+                phone.choices.options.hold.ms,
+            ),
         ) {
             Screens()
         }
