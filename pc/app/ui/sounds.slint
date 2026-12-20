@@ -76,6 +76,10 @@ export struct SoundsModel {
     pads: bool,
     // OBS's desktop sound goes quieter while a sound plays
     duck: bool,
+    // Where sounds play (final design): "stream", "mic" or "here"
+    place: string,
+    // Into my mic: the virtual cable OBS lists, or "missing", "unknown" or "no-obs"
+    cable: string,
 }
 
 export component SoundsScreen inherits Rectangle {
@@ -98,6 +102,9 @@ export component SoundsScreen inherits Rectangle {
     callback pads(bool);
     callback fade(string, bool);
     callback duck(bool);
+    callback place(string);
+    callback check-cable();
+    callback cable-setup();
     callback rename(string, string);
     // The sound whose More is open
     property <string> open;
@@ -224,6 +231,65 @@ export component SoundsScreen inherits Rectangle {
                             }
                             Switch { on: root.model.duck; label: "Quieter music while a sound plays"; toggled(on) => { root.duck(on); } }
                         }
+                        VerticalLayout {
+                            spacing: Theme.space-2;
+                            Strong { text: "Where sounds play"; }
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                Button {
+                                    text: "Stream";
+                                    kind: root.model.place == "stream" ? "primary" : "secondary";
+                                    description: root.model.place == "stream" ? "Picked" : "";
+                                    clicked => { root.place("stream"); }
+                                }
+                                Button {
+                                    text: "Into my mic";
+                                    kind: root.model.place == "mic" ? "primary" : "secondary";
+                                    description: root.model.place == "mic" ? "Picked" : "";
+                                    clicked => { root.place("mic"); }
+                                }
+                                Button {
+                                    text: "Only here";
+                                    kind: root.model.place == "here" ? "primary" : "secondary";
+                                    description: root.model.place == "here" ? "Picked" : "";
+                                    clicked => { root.place("here"); }
+                                }
+                            }
+                            Label {
+                                wrap: word-wrap;
+                                text: root.model.place == "stream" ? "Viewers hear them, and you hear them too"
+                                    : root.model.place == "here" ? "Only you hear them, on this PC"
+                                    : "Viewers hear them, and so do people in your calls";
+                            }
+                            if root.model.place == "mic": VerticalLayout {
+                                spacing: Theme.space-2;
+                                if root.model.cable == "no-obs": Muted {
+                                    text: "Open OBS so the app can look for a virtual cable";
+                                    wrap: word-wrap;
+                                }
+                                if root.model.cable == "unknown": Muted { text: "Looking for a virtual cable…"; }
+                                if root.model.cable == "missing": VerticalLayout {
+                                    spacing: Theme.space-2;
+                                    Label {
+                                        text: "Your calls hear your mic through a virtual cable, and this PC has none yet. VB-Audio's CABLE is free.";
+                                        wrap: word-wrap;
+                                    }
+                                    HorizontalLayout {
+                                        spacing: Theme.space-2;
+                                        alignment: start;
+                                        Button { text: "Set it up"; kind: "primary"; clicked => { root.cable-setup(); } }
+                                        Button { text: "Check again"; clicked => { root.check-cable(); } }
+                                    }
+                                }
+                                if root.model.cable != "missing" && root.model.cable != "unknown" && root.model.cable != "no-obs": VerticalLayout {
+                                    spacing: Theme.space-1;
+                                    Label { text: "Found " + root.model.cable + ". Three steps, once:"; wrap: word-wrap; }
+                                    Label { text: "1. In OBS, Settings › Audio › Monitoring Device: pick CABLE Input"; wrap: word-wrap; }
+                                    Label { text: "2. On your mic in OBS, Advanced Audio Properties: pick Monitor and Output"; wrap: word-wrap; }
+                                    Label { text: "3. In Discord or your call app, pick CABLE Output as the mic"; wrap: word-wrap; }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -278,7 +344,7 @@ export component SoundsScreen inherits Rectangle {
                         text: "Settings";
                         icon: Icons.settings;
                         compact: true;
-                        description: "Sound settings: play both, quieter music";
+                        description: "Sound settings: play both, quieter music, where they play";
                         clicked => { settings-menu.show(); }
                     }
                 }

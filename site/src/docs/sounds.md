@@ -41,9 +41,21 @@ Tap **Sounds** at the top. Tap a sound and it says **Starting…**, then **Playi
 
 ## Where sounds play
 
+Pick in **Sounds › Settings › Where sounds play**: **Stream**, **Into my mic** or **Only here**.
+
 | Choice | What happens |
 | --- | --- |
-| **Into OBS** (the start) | The app adds one sound source to the scene on air, the first time a sound plays in that scene. Viewers hear it, and so do you (OBS plays it to your headphones too). No desktop audio capture needed |
-| **This PC's speakers** | Plays like any other sound on the PC. Viewers hear it only if OBS captures your desktop audio |
+| **Stream** (the start) | The app adds one sound source to the scene on air, the first time a sound plays in that scene. Viewers hear it, and so do you (OBS plays it to your headphones too). No desktop audio capture needed |
+| **Into my mic** | Like Into OBS, and people in Discord or a call hear them too, through a free virtual cable |
+| **Only here** | Plays like any other sound on the PC. Viewers hear it only if OBS captures your desktop audio |
 
 Without OBS open, sounds play on the PC's speakers.
+
+### Into my mic
+
+A call app can't hear OBS by itself, so the sounds go through a virtual cable: a pretend speaker whose sound comes out of a pretend mic. When you pick **Into my mic**, the app asks OBS whether this PC has one.
+
+- **None yet**: **Set it up** opens VB-Audio's page for its free CABLE. Install it, restart the PC, then **Check again**.
+- **Found**: the app shows three steps, done once. In OBS, **Settings › Audio › Monitoring Device**: pick **CABLE Input**. On your mic in OBS, **Advanced Audio Properties**: pick **Monitor and Output**, so your voice goes through the cable too. In Discord or your call app, pick **CABLE Output** as the mic.
+
+With OBS closed, the app can't look, and says so. It looks again each time OBS opens.

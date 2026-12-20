@@ -966,6 +966,9 @@ pub struct Settings {
     pub me_picture: String,
     /// The sound board plays on the speakers, not into OBS.
     pub sounds_on_laptop: bool,
+    /// Sounds › Where sounds play › Into my mic (final design): sounds also reach calls and
+    /// Discord, through OBS's monitoring and a virtual cable. Off: Stream.
+    pub sounds_into_mic: bool,
     /// Settings › Effects: our own short tones on this PC's speakers when Panic or a
     /// press is confirmed (plan 4.29). Off unless turned on.
     pub tones: bool,
@@ -1188,6 +1191,7 @@ impl Default for Settings {
             me_color: String::new(),
             me_picture: String::new(),
             sounds_on_laptop: false,
+            sounds_into_mic: false,
             tones: false,
             scene_pictures: false,
             reduce_motion: false,
@@ -1294,6 +1298,9 @@ impl Settings {
                 me["picture"] = json!(self.me_picture);
             }
             data.insert("me".into(), me);
+        }
+        if self.sounds_into_mic {
+            data.insert("soundsIntoMic".into(), json!(true));
         }
         if self.sounds_on_laptop {
             data.insert("soundsOnLaptop".into(), json!(true));
@@ -1785,6 +1792,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .filter(|icon| crate::pictures::id_of(icon).is_some())
             .unwrap_or_default(),
         sounds_on_laptop: data.get("soundsOnLaptop") == Some(&json!(true)),
+        sounds_into_mic: data.get("soundsIntoMic") == Some(&json!(true)),
         tones: data.get("tones") == Some(&json!(true)),
         scene_pictures: data.get("scenePictures") == Some(&json!(true)),
         reduce_motion: data.get("reduceMotion") == Some(&json!(true)),

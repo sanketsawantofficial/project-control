@@ -749,6 +749,32 @@ impl Engine {
         });
     }
 
+    /// Sounds › Where sounds play (final design): "stream", "mic" or "here". Into my mic
+    /// looks for a virtual cable at once.
+    pub fn set_sounds_where(&self, choice: &str) {
+        self.change_settings(|settings| {
+            settings.sounds_on_laptop = choice == "here";
+            settings.sounds_into_mic = choice == "mic";
+        });
+        if choice == "mic" {
+            self.check_cable();
+        }
+    }
+
+    /// Look for a free virtual cable among the sound outputs OBS lists.
+    pub fn check_cable(&self) {
+        let engine = self.clone();
+        tokio::spawn(async move {
+            let found = engine
+                .inner
+                .hub
+                .sound_outputs()
+                .await
+                .map(|outputs| deck_core::sounds::virtual_cable(&outputs));
+            engine.change_view(|view| view.sound_cable = found);
+        });
+    }
+
     /// Help's "More on the website" (plan 6.66): the page's guide, in the browser.
     pub fn open_guide(&self, url: String) {
         let engine = self.clone();
@@ -3134,6 +3160,10 @@ impl Engine {
                     version,
                 }
             });
+            // Into my mic: look for the cable each time OBS opens, as it may be new
+            if self.snapshot().settings.sounds_into_mic {
+                self.check_cable();
+            }
             let words = loop {
                 tokio::select! {
                     event = events.recv() => match event {

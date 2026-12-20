@@ -75,6 +75,9 @@ pub struct View {
     pub mode_why: String,
     /// The song Windows says is playing (title, artist), for Home's Now playing widget
     pub song: Option<(String, String)>,
+    /// Sounds › Into my mic: the virtual cable OBS lists, once looked for; Some(None)
+    /// when there is none, None before it was looked for or while OBS was closed
+    pub sound_cable: Option<Option<String>>,
     /// OBS's scene and source names, for the deck editor to offer.
     pub names: ObsNames,
     /// The Start menu's apps and games, for an app key (read when the editor opens).

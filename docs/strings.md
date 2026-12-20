@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-899 on the PC, 435 on the phone (each with its Hindi), 0 flagged.
+912 on the PC, 435 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -751,6 +751,19 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Play both |  |
 | sounds | Quieter music while a sound plays |  |
 | sounds | OBS's desktop sound goes down while a sound plays, and back after |  |
+| sounds | Where sounds play |  |
+| sounds | Stream |  |
+| sounds | Into my mic |  |
+| sounds | Only here |  |
+| sounds | Open OBS so the app can look for a virtual cable |  |
+| sounds | Looking for a virtual cable… |  |
+| sounds | Your calls hear your mic through a virtual cable, and this PC has none yet. VB-Audio's CABLE is free. |  |
+| sounds | Set it up |  |
+| sounds | Check again |  |
+| sounds | Found  |  |
+| sounds | 1. In OBS, Settings › Audio › Monitoring Device: pick CABLE Input |  |
+| sounds | 2. On your mic in OBS, Advanced Audio Properties: pick Monitor and Output |  |
+| sounds | 3. In Discord or your call app, pick CABLE Output as the mic |  |
 | sounds | Volume |  |
 | sounds | All sounds quieter |  |
 | sounds | Volume of all sounds |  |
@@ -760,7 +773,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Show as pads |  |
 | sounds | Show as a list |  |
 | sounds | Settings |  |
-| sounds | Sound settings: play both, quieter music |  |
+| sounds | Sound settings: play both, quieter music, where they play |  |
 | sounds | No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB). |  |
 | sounds | Play  |  |
 | sounds | New name for  |  |

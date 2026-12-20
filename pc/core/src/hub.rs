@@ -860,6 +860,37 @@ impl Hub {
         self.send_state();
     }
 
+    /// Windows' sound outputs as OBS lists them for its desktop audio (Sounds › Into my
+    /// mic looks for a virtual cable among them). None while OBS is closed or has no
+    /// desktop audio to ask about.
+    pub async fn sound_outputs(&self) -> Option<Vec<String>> {
+        let desktop = {
+            let state = self.state();
+            state
+                .live
+                .as_ref()
+                .and_then(|live| live.state().desktop.clone())
+        }?;
+        let answer = self
+            .inner
+            .runner
+            .call_obs(
+                "GetInputPropertiesListPropertyItems",
+                json!({"inputName": desktop, "propertyName": "device_id"}),
+            )
+            .await
+            .ok()?;
+        Some(
+            answer["propertyItems"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|item| item["itemName"].as_str())
+                .map(str::to_string)
+                .collect(),
+        )
+    }
+
     /// A newer version and its three changes, or None; phones hear it only when it changed.
     pub fn set_update(&self, update: Option<(String, Vec<String>)>) {
         {
