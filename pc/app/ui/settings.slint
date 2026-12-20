@@ -238,6 +238,8 @@ export struct SettingsModel {
     counted: string,
     // Tips and reminders (final design): page tips on, Quiet mode, the favourites
     // suggestion stopped by three Not nows, and Check for updates
+    // Decks from a file need these switched-off modules: "Gaming", or ""
+    incoming-modules: string,
     tips-on: bool,
     quiet-mode: bool,
     favourites-stopped: bool,
@@ -1247,7 +1249,8 @@ export component SettingsScreen inherits Rectangle {
     // A password that locks saved files and opens locked ones (plans 6.74, 6.75); never kept
     in-out property <string> file-password;
     callback save-logs();
-    callback add-incoming();
+    callback add-incoming(bool);
+    callback make-picture();
     callback drop-incoming();
     callback back-up-now();
     callback restore(int);
@@ -2885,6 +2888,16 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
+                    label: "A picture of your deck";
+                    hint: "For posting: the first page of the deck in use, with a small mark of the app. Saved on this PC";
+                    Button {
+                        compact: true;
+                        text: "Make a picture…";
+                        clicked => { root.make-picture(); }
+                    }
+                }
+                Line { }
+                Row {
                     label: "Save app logs";
                     info: "What the app did lately (starts, OBS and phone connects and drops, problems), for fixing a problem. Phone names become Phone 1, Phone 2. Nothing is sent: you choose the file and who gets it.";
                     hint: "One file to send when something goes wrong. Locked if a password is above.";
@@ -2930,6 +2943,10 @@ export component SettingsScreen inherits Rectangle {
                             text: "• " + line;
                             wrap: word-wrap;
                         }
+                        if root.model.incoming-modules != "": Label {
+                            text: "These decks use " + root.model.incoming-modules + ", which is off on this PC. Turn it on so their keys work?";
+                            wrap: word-wrap;
+                        }
                         HorizontalLayout {
                             alignment: end;
                             spacing: Theme.space-2;
@@ -2938,11 +2955,18 @@ export component SettingsScreen inherits Rectangle {
                                 text: "Cancel";
                                 clicked => { root.drop-incoming(); }
                             }
+                            if root.model.incoming-modules != "": Button {
+                                compact: true;
+                                text: "Add, keep it off";
+                                description: "Add the decks and leave " + root.model.incoming-modules + " off";
+                                clicked => { root.add-incoming(false); }
+                            }
                             Button {
                                 compact: true;
                                 kind: "primary";
-                                text: "Add decks";
-                                clicked => { root.add-incoming(); }
+                                text: root.model.incoming-modules != "" ? "Add and turn on" : "Add decks";
+                                description: root.model.incoming-modules != "" ? "Add the decks and turn on " + root.model.incoming-modules : "";
+                                clicked => { root.add-incoming(true); }
                             }
                         }
                     }

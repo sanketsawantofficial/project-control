@@ -800,6 +800,10 @@ fn main() {
     // Tips and reminders (final design): everything that repeats, a switch each, Quiet mode
     camera.window.set_settings_category(2);
     camera.shoot("settings-tips", &engine.snapshot(), 1280, 1100);
+    // Share and add decks (final design): the picture of the deck for posting
+    camera.window.invoke_make_deck_picture();
+    camera.shoot("deck-picture", &engine.snapshot(), 1280, 800);
+    camera.window.set_picture_open(false);
     camera.window.set_settings_category(1);
     camera.shoot("settings-more", &engine.snapshot(), 1280, 2200);
     // Settings › Look: square look tiles (owner, 12 Dec)

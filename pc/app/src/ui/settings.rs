@@ -591,6 +591,15 @@ fn fill_files(m: &mut SettingsModel) {
             .map(|incoming| incoming.summary.iter().map(|line| line.into()).collect())
             .unwrap_or_default()
     }));
+    m.incoming_modules = INCOMING
+        .with(|incoming| {
+            incoming
+                .borrow()
+                .as_ref()
+                .map(deck_core::share::modules_words)
+                .unwrap_or_default()
+        })
+        .into();
     m.incoming_check = model(INCOMING.with(|incoming| {
         incoming
             .borrow()
