@@ -1178,6 +1178,10 @@ export component SidePanel inherits Rectangle {
     in property <string> thing-id;
     // Takes the keyboard when it appears (not for a panel that waits off the window)
     in property <bool> take-focus: true;
+    // Esc gives the keyboard back to the page first, with the panel still open (Edit deck:
+    // then Ctrl and an arrow moves the picked key); a second Esc on the page closes it
+    in property <bool> esc-to-page;
+    callback to-page();
     callback close();
     callback go-back();
     callback save();
@@ -1214,6 +1218,10 @@ export component SidePanel inherits Rectangle {
             return reject;
         }
         key-pressed(event) => {
+            if event.text == Key.Escape && root.esc-to-page {
+                root.to-page();
+                return accept;
+            }
             if event.text == Key.Escape {
                 root.close();
                 return accept;

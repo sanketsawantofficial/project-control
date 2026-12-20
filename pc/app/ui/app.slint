@@ -1622,7 +1622,7 @@ export component AppWindow inherits Window {
     callback clear-slot();
     callback set-field(string, string);
     callback move-key(int);
-    callback move-key-to(int, int);
+    callback move-key-to(int, int, int);
     callback key-to-tab(int, int);
     callback key-pick(int, bool);
     callback keys-pick-all();
@@ -2325,7 +2325,7 @@ export component AppWindow inherits Window {
                 clear-slot => { root.clear-slot(); }
                 set-field(name, value) => { root.set-field(name, value); }
                 move-key(by) => { root.move-key(by); }
-                move-key-to(from, to) => { root.move-key-to(from, to); }
+                move-key-to(from, to, columns) => { root.move-key-to(from, to, columns); }
                 key-to-tab(key, tab) => { root.key-to-tab(key, tab); }
                 key-pick(at, range) => { root.key-pick(at, range); }
                 keys-pick-all => { root.keys-pick-all(); }

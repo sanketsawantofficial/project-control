@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-841 on the PC, 414 on the phone (each with its Hindi), 0 flagged.
+842 on the PC, 414 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -258,6 +258,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Duplicate |  |
 | deck | Show on |  |
 | deck | On the watch |  |
+| deck | Move this key to |  |
 | deck | Show this key on |  |
 | deck | Back |  |
 | deck | New key |  |
