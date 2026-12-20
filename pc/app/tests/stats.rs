@@ -217,9 +217,11 @@ fn editing_shows_the_pcs_own_figures_and_never_guesses_the_editors() {
             "Free space"
         ]
     );
-    assert_eq!(words.cards[0].sub, "Not shared by DaVinci Resolve");
+    assert_eq!(words.cards[0].sub, "Not shared");
+    assert_eq!(words.side[0].label, "Not shared by DaVinci Resolve");
     assert_eq!(words.cards[0].value, "–");
-    assert_eq!(words.cards[3].value, "14.1 of 16 GB");
+    assert_eq!(words.cards[3].value, "14.1 GB");
+    assert_eq!(words.cards[3].sub, "Of 16 GB, nearly full");
     assert_eq!(words.cards[3].tone, "warn", "88% of memory is nearly full");
     assert_eq!(words.cards[4].value, "38 GB");
     assert_eq!(words.side_title, "Render queue");

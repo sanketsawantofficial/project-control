@@ -459,11 +459,12 @@ fn gb(mb: f64) -> String {
     }
 }
 
-fn not_shared(label: &str, who: &str) -> StatWords {
+/// A figure only the app itself could give: "Not shared" (the line above names the app).
+fn not_shared(label: &str) -> StatWords {
     StatWords {
         label: label.into(),
         value: "–".into(),
-        sub: format!("Not shared by {who}"),
+        sub: "Not shared".into(),
         tone: "neutral",
     }
 }
@@ -517,15 +518,12 @@ fn memory_card(load: Option<&deck_system::load::Load>) -> StatWords {
             let share = load.memory_used_mb * 100.0 / load.memory_total_mb;
             StatWords {
                 label: "Memory".into(),
-                value: format!(
-                    "{} of {} GB",
-                    gb(load.memory_used_mb),
-                    gb(load.memory_total_mb)
-                ),
+                // Short enough for five cards across a laptop's window
+                value: format!("{} GB", gb(load.memory_used_mb)),
                 sub: if share >= 85.0 {
-                    "Nearly full".into()
+                    format!("Of {} GB, nearly full", gb(load.memory_total_mb))
                 } else {
-                    "Room to spare".into()
+                    format!("Of {} GB", gb(load.memory_total_mb))
                 },
                 tone: if share >= 85.0 { "warn" } else { "ok" },
             }
@@ -620,8 +618,8 @@ pub fn pc_tab(view: &View, tab: usize, now: DateTime<Local>) -> PcTabWords {
                 .as_ref()
                 .map_or("this editor".to_string(), |(name, _)| name.clone());
             words.cards = vec![
-                not_shared("Playback", &who),
-                not_shared("Export", &who),
+                not_shared("Playback"),
+                not_shared("Export"),
                 graphics_card(load),
                 memory_card(load),
                 space_card(load, true),
