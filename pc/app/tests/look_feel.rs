@@ -181,7 +181,7 @@ fn look_and_feel_changes_the_keys_at_once() {
     // An accent for each mode lives in Modes
     press(&window, "Open Modes");
     settle(&window, &engine);
-    assert_eq!(window.get_settings_category(), 3);
+    assert_eq!(window.get_settings_category(), 4);
 
     let _ = std::fs::remove_dir_all(&folder);
 }

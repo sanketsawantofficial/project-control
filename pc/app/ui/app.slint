@@ -1577,6 +1577,7 @@ export component AppWindow inherits Window {
     callback sound-fade(string, bool);
     callback sounds-duck(bool);
     callback sounds-place(string);
+    callback home-update-later();
     callback sounds-check-cable();
     callback sounds-cable-setup();
     // First run: shown until the welcome is answered, and while decks wait to come over
@@ -1737,6 +1738,9 @@ export component AppWindow inherits Window {
     callback set-mini-see-through(bool);
     callback set-mini-page(string);
     callback set-suggestions(bool);
+    callback set-tips(bool);
+    callback set-quiet-mode(bool);
+    callback suggestions-back-on();
     callback forget-counts();
     callback set-test-report(bool);
     callback copy-report();
@@ -1955,7 +1959,7 @@ export component AppWindow inherits Window {
         mode-on: root.mode-on;
         pick-mode(id) => { root.pick-mode(id); }
         open-modes => {
-            root.settings-category = 3;
+            root.settings-category = 4;
             root.page = "settings";
         }
         fold => { root.fold(); }
@@ -2173,6 +2177,7 @@ export component AppWindow inherits Window {
                 manage-phones => { root.page = "phones"; }
                 download => { root.open-download(); }
                 whats-new => { root.open-site("new"); }
+                update-later => { root.home-update-later(); }
                 copy-error-report => { root.copy-error-report(); }
                 forget-error-report => { root.forget-error-report(); }
                 add-phone => {
@@ -2509,6 +2514,9 @@ export component AppWindow inherits Window {
                 set-mini-see-through(on) => { root.set-mini-see-through(on); }
                 set-mini-page(name) => { root.set-mini-page(name); }
                 set-suggestions(on) => { root.set-suggestions(on); }
+                set-tips(on) => { root.set-tips(on); }
+                set-quiet-mode(on) => { root.set-quiet-mode(on); }
+                suggestions-back-on => { root.suggestions-back-on(); }
                 forget-counts => { root.forget-counts(); }
                 set-test-report(on) => { root.set-test-report(on); }
                 copy-report => { root.copy-report(); }
@@ -2722,8 +2730,8 @@ export component AppWindow inherits Window {
         action: "Turn on";
         acted => {
             root.off-shown = false;
-            // Settings › Modules (the third item of the grouped list)
-            root.settings-category = 2;
+            // Settings › Modules (the fourth item of the grouped list)
+            root.settings-category = 3;
             root.page = "settings";
         }
     }

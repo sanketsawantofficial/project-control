@@ -1089,6 +1089,12 @@ pub struct Settings {
     pub giveaway_ticks: bool,
     /// Settings › Privacy › Suggest my favourites turned off: no presses are counted.
     pub suggestions_off: bool,
+    /// Settings › Tips and reminders (final design): page tips turned off, Quiet mode
+    /// (holds every tip, suggestion and reminder; never a problem with the stream), and
+    /// the newer version put away with Later until the next one.
+    pub tips_off: bool,
+    pub quiet_mode: bool,
+    pub update_later: String,
     /// Settings › Test report (plan 8.14): the apps time taps and Panic and this app's
     /// CPU and memory, kept on this PC only. Off unless turned on.
     pub test_report: bool,
@@ -1248,6 +1254,9 @@ impl Default for Settings {
             giveaway_spin: 6,
             giveaway_ticks: true,
             suggestions_off: false,
+            tips_off: false,
+            quiet_mode: false,
+            update_later: String::new(),
             test_report: false,
             routines: Vec::new(),
             modes: crate::modes::starting_modes(),
@@ -1400,6 +1409,15 @@ impl Settings {
         }
         if self.suggestions_off {
             data.insert("suggestionsOff".into(), json!(true));
+        }
+        if self.tips_off {
+            data.insert("tipsOff".into(), json!(true));
+        }
+        if self.quiet_mode {
+            data.insert("quietMode".into(), json!(true));
+        }
+        if !self.update_later.is_empty() {
+            data.insert("updateLater".into(), json!(self.update_later));
         }
         if self.test_report {
             data.insert("testReport".into(), json!(true));
@@ -2016,6 +2034,13 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "medium".to_string(),
         },
         suggestions_off: data.get("suggestionsOff") == Some(&json!(true)),
+        tips_off: data.get("tipsOff") == Some(&json!(true)),
+        quiet_mode: data.get("quietMode") == Some(&json!(true)),
+        update_later: data
+            .get("updateLater")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string(),
         test_report: data.get("testReport") == Some(&json!(true)),
         modes: crate::modes::modes_from(data.get("modes")),
         modes_auto: data.get("modesAuto") == Some(&json!(true)),

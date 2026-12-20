@@ -329,6 +329,9 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
         .unwrap_or_default()
         .into();
     m.suggestions = !settings.suggestions_off;
+    m.tips_on = !settings.tips_off;
+    m.quiet_mode = settings.quiet_mode;
+    m.favourites_stopped = view.usage.stopped();
     m.counted = words::counted(&view.usage).into();
     m.report_on = settings.test_report;
     m.report_rows = model(
@@ -665,6 +668,7 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
     connect_layout(window, engine);
     connect_key_look(window, engine);
     connect_app_choices(window, engine);
+    connect_reminders(window, engine);
     connect_panic(window, engine);
     connect_plan(window, engine);
     connect_mic_guard(window, engine);
@@ -1428,4 +1432,25 @@ fn connect_shape_and_art(window: &AppWindow, engine: &Engine) {
             },
         );
     });
+}
+
+/// Settings › Tips and reminders (final design): page tips, Quiet mode, and Turn back on
+/// for the favourites suggestion stopped by three Not nows.
+fn connect_reminders(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    window.on_set_tips(move |on| {
+        change_setting(&doing, |s| {
+            s.tips_off = !on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_quiet_mode(move |on| {
+        change_setting(&doing, |s| {
+            s.quiet_mode = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_suggestions_back_on(move || doing.suggestions_back_on());
 }

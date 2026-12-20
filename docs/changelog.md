@@ -26,6 +26,8 @@ How to write an entry:
 - Volume slider keys are bars: drag them on the phone, or drag or use the wheel on the PC's deck. Slide sideways on the phone for steps of 1.
 - A countdown key on the phone lists 5 to 120 minutes, then Start.
 - Sounds › Settings › Where sounds play: Stream, Into my mic so your calls hear them too, or Only here.
+- Settings › Tips and reminders: everything that repeats, how often it shows, a switch each, and Quiet mode to hold them all.
+- Not now three times stops the favourites suggestion, with Turn back on. Later on a newer version waits for the next one.
 - Into my mic looks for a virtual cable, offers the free one if there's none, and shows the three steps once it's found.
 - Settings is one list in five groups: You, What it controls, Devices, Trust and App, each item on a page of its own.
 - Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.

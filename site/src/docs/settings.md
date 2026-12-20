@@ -2,7 +2,7 @@
 
 Open **Settings** in the sidebar. Each change saves by itself. One list on the left holds every page, in five groups:
 
-- **You:** Profile, Look and feel
+- **You:** Profile, Look and feel, Tips and reminders
 - **What it controls:** Modules, Modes, Streaming, Games and keys, Other apps
 - **Devices:** Phones and devices (it opens the Phones page), Battery and speed
 - **Trust:** Safety (Panic, Mic Guard and the check before you go live), Security, Privacy and data
@@ -28,6 +28,7 @@ In a narrow window, **Categories** at the top opens the same list. A module that
 | **Starting and updates** | **Start with Windows** (off to start with): the app opens in the tray when you sign in, so your phone and Ctrl+Alt+P work at once. **Check for updates** (off to start with): once a day the app asks the website for its version number, nothing else; when a newer one is out, this section says **Version … is ready** with **Download**. Nothing downloads or installs by itself |
 | **Battery and speed** | **Balanced**, **Best look** or **Saver**. Saver turns off shadows and movement in this window; taps, Panic, the mic and warnings are never slowed. Balanced picks Saver when Windows' animations are off or the PC has 4 GB of memory or less. **Reduce motion**: nothing slides. **Scene pictures on keys** (off to start with): a small still from OBS on each scene key, taken once when that scene goes on air. Hardware acceleration stays off: the window is drawn by the processor, so games keep the graphics card |
 | **Look and feel** | The window's colours, **Contrast**, **Your own** accent, **From my channel art**, key shape, spacing, a preview, motion, and **Use on phones too**. See [Make it yours](make-it-yours.html#the-pc-windows-look) |
+| **Tips and reminders** | Everything that repeats, with how often it shows and a switch each: **Page tips** (once on each page; **Got it** closes one for good, and **Show tips again** brings them back), **Put your favourites first?** (at most every 14 days; **Not now** three times stops it, and the row says so with **Turn back on**), **A newer version** on Home (once for each version; **Later** puts it away until the next one) and **Clip saved**. **Quiet mode** holds them all until you turn it off. Problems with the stream, Mic Guard and Panic always show |
 | **Privacy** | What stays on this PC, where your settings file is, **Suggest my favourites** (on to start with: counts how many times you press each key and the day of the last press, on this PC only; turn it off and nothing is counted), **Forget the counts**, and how long Home's **What happened** list keeps: **Until I quit**, **1 day** or **7 days** (to start with), in a file on this PC only |
 | **Remove and reset** | Remove every phone, or start over |
 

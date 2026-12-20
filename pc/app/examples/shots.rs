@@ -790,13 +790,16 @@ fn main() {
     camera.shoot("settings", &engine.snapshot(), 1280, 800);
     camera.shoot("settings-small", &engine.snapshot(), 960, 600);
     // Settings' grouped list (final design): Streaming, and Look and feel, each its own page
-    camera.window.set_settings_category(4);
+    camera.window.set_settings_category(5);
     camera.shoot("settings-all", &engine.snapshot(), 1280, 2600);
     // Modes (final design): the four starting modes, with Meetings open to edit
-    camera.window.set_settings_category(3);
+    camera.window.set_settings_category(4);
     camera.window.set_mode_editing("meetings".into());
     camera.shoot("settings-modes", &engine.snapshot(), 1280, 1500);
     camera.window.set_mode_editing("".into());
+    // Tips and reminders (final design): everything that repeats, a switch each, Quiet mode
+    camera.window.set_settings_category(2);
+    camera.shoot("settings-tips", &engine.snapshot(), 1280, 1100);
     camera.window.set_settings_category(1);
     camera.shoot("settings-more", &engine.snapshot(), 1280, 2200);
     // Settings › Look: square look tiles (owner, 12 Dec)
@@ -812,7 +815,7 @@ fn main() {
     report.panic(160);
     report.usage(0.8, 58);
     timed.report = std::sync::Arc::new(report);
-    camera.window.set_settings_category(16);
+    camera.window.set_settings_category(17);
     camera.shoot("settings-report", &timed, 1280, 1750);
     camera.window.set_settings_category(1);
     // Your own colour (plan 4.31): the strip, the fine slider, the code and a preview
@@ -828,7 +831,7 @@ fn main() {
     let mut big = engine.snapshot();
     std::sync::Arc::make_mut(&mut big.settings).text_size = 120;
     camera.shoot("settings-big-text", &big, 1280, 1100);
-    camera.window.set_settings_category(2);
+    camera.window.set_settings_category(3);
     // Modules switched off put their settings away; larger text (plan 6.9)
     let mut trimmed = engine.snapshot();
     {

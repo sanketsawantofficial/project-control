@@ -147,7 +147,7 @@ fn modes_switch_by_hand_and_by_themselves() {
     settle(&window, &engine);
     press(&window, "Modes");
     settle(&window, &engine);
-    assert_eq!(window.get_settings_category(), 3);
+    assert_eq!(window.get_settings_category(), 4);
     assert_eq!(window.get_settings().modes.row_count(), 4);
     assert!(
         !window.get_modes_shown(),
