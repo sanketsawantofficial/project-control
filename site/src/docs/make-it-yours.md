@@ -4,7 +4,7 @@ How the deck looks is up to you: on each phone, and for each key.
 
 ## Only what you use
 
-**Settings › Your setup › Modules** on the PC lists eight modules. **Core** and **Safety** (Panic, Mic Guard, the check) are always on, and Safety stays free forever. Switch off **Streaming**, **Sounds**, **Gaming**, **Work and meetings**, **Editing** or **Everyday** and its pages, settings, keys to add and templates leave the PC and your phones. Its keys stay on the deck and say **Module off**; nothing is deleted, and switching it back on brings everything back.
+**Settings › Modules** on the PC lists eight modules. **Core** and **Safety** (Panic, Mic Guard, the check) are always on, and Safety stays free forever. Switch off **Streaming**, **Sounds**, **Gaming**, **Work and meetings**, **Editing** or **Everyday** and its pages, settings, keys to add and templates leave the PC and your phones. Its keys stay on the deck and say **Module off**; nothing is deleted, and switching it back on brings everything back.
 
 ## Look on this phone
 
@@ -61,7 +61,7 @@ It saves itself, and every phone shows the new look a moment later.
 
 ## Your name
 
-On the PC, **Settings › Your setup › Profile**: your name (Home greets you by it, "Good evening, Riya") and your picture: one of your own, or a ready-made pixel picture (a heart, star, bolt, game pad, crown or ghost) in your accent colour. Your picture and name sit at the bottom of the sidebar; click them to open Profile.
+On the PC, **Settings › Profile**: your name (Home greets you by it, "Good evening, Riya") and your picture: one of your own, or a ready-made pixel picture (a heart, star, bolt, game pad, crown or ghost) in your accent colour. Your picture and name sit at the bottom of the sidebar; click them to open Profile.
 
 ## The PC window's look
 

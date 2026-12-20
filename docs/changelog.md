@@ -13,6 +13,7 @@ How to write an entry:
 
 ### New
 
+- Settings is one list in five groups: You, What it controls, Devices, Trust and App, each item on a page of its own.
 - Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.
 - Edit deck saves itself: each change goes to your phones a moment after you make it, with no Save button. Done closes it, and Undo puts back a change.
 - While you're live, changes to the deck on your phones wait until the stream ends, so keys never move under your finger. Apply now sends them at once.

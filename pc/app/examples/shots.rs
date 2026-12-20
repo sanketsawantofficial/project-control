@@ -779,13 +779,13 @@ fn main() {
     wait(&engine, "the mic's level", |view| view.mic_level.is_some());
     camera.shoot("settings", &engine.snapshot(), 1280, 800);
     camera.shoot("settings-small", &engine.snapshot(), 960, 600);
-    // Settings in categories (plan 6.18): Streaming, and Look and feel, each its own page
-    camera.window.set_settings_category(1);
-    camera.shoot("settings-all", &engine.snapshot(), 1280, 2600);
+    // Settings' grouped list (final design): Streaming, and Look and feel, each its own page
     camera.window.set_settings_category(3);
+    camera.shoot("settings-all", &engine.snapshot(), 1280, 2600);
+    camera.window.set_settings_category(1);
     camera.shoot("settings-more", &engine.snapshot(), 1280, 2200);
     // Settings › Look: square look tiles (owner, 12 Dec)
-    camera.window.set_settings_category(3);
+    camera.window.set_settings_category(1);
     camera.shoot("settings-look", &engine.snapshot(), 1280, 1100);
     // Privacy, with the test report on and a stand-in run in it (plan 8.14)
     let mut timed = engine.snapshot();
@@ -797,8 +797,9 @@ fn main() {
     report.panic(160);
     report.usage(0.8, 58);
     timed.report = std::sync::Arc::new(report);
-    camera.window.set_settings_category(5);
+    camera.window.set_settings_category(15);
     camera.shoot("settings-report", &timed, 1280, 1750);
+    camera.window.set_settings_category(1);
     // Your own colour (plan 4.31): the strip, the fine slider, the code and a preview
     let mut own = engine.snapshot();
     std::sync::Arc::make_mut(&mut own.settings).accent = "custom".into();
@@ -812,7 +813,7 @@ fn main() {
     let mut big = engine.snapshot();
     std::sync::Arc::make_mut(&mut big.settings).text_size = 120;
     camera.shoot("settings-big-text", &big, 1280, 1100);
-    camera.window.set_settings_category(0);
+    camera.window.set_settings_category(2);
     // Modules switched off put their settings away; larger text (plan 6.9)
     let mut trimmed = engine.snapshot();
     {

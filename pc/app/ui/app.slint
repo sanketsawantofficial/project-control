@@ -2569,7 +2569,8 @@ export component AppWindow inherits Window {
         action: "Turn on";
         acted => {
             root.off-shown = false;
-            root.settings-category = 0;
+            // Settings › Modules (the third item of the grouped list)
+            root.settings-category = 2;
             root.page = "settings";
         }
     }

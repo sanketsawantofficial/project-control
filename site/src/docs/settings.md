@@ -1,6 +1,14 @@
 # Settings and quitting
 
-Open **Settings** in the sidebar. Each change saves by itself.
+Open **Settings** in the sidebar. Each change saves by itself. One list on the left holds every page, in five groups:
+
+- **You:** Profile, Look and feel
+- **What it controls:** Modules, Streaming, Games and keys, Other apps
+- **Devices:** Phones and devices (it opens the Phones page), Battery and speed
+- **Trust:** Safety (Panic, Mic Guard and the check before you go live), Security, Privacy and data
+- **App:** Backups, Shortcuts, Starting and updates (with the window), Remove and reset, Test report, About
+
+In a narrow window, **Categories** at the top opens the same list. A module that's off takes its page out of the list.
 
 | Section | What it does |
 | --- | --- |
