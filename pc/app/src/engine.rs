@@ -201,6 +201,8 @@ struct Inner {
     watching_stats: AtomicBool,
     /// Reads the whole PC for Stats (the processor needs the reading before).
     meter: Arc<Mutex<Option<deck_system::load::Meter>>>,
+    /// Which mode is on (final design, Settings › Modes).
+    modes: Mutex<deck_core::modes::Modes>,
     /// The check's mic test is reading OBS's meters (flow review item 44).
     testing_mic: AtomicBool,
     /// Each connected phone's own news, and the ping it hasn't answered yet.
@@ -435,6 +437,7 @@ impl Engine {
                 watching_level: AtomicBool::new(false),
                 watching_stats: AtomicBool::new(false),
                 meter: Arc::new(Mutex::new(None)),
+                modes: Mutex::new(deck_core::modes::Modes::new()),
                 testing_mic: AtomicBool::new(false),
                 health: Mutex::new(HashMap::new()),
                 pings: Mutex::new(HashMap::new()),
@@ -1357,6 +1360,7 @@ impl Engine {
                 Outgoing::PanicTook(ms) => self.in_report(|report| report.panic(ms)),
                 Outgoing::Chat(phone, message) => self.heard_chat(&phone, &message),
                 Outgoing::Giveaway(giveaway) => self.keep_giveaway(*giveaway),
+                Outgoing::PickMode(id) => self.pick_mode(id.as_deref()),
                 Outgoing::Meters(on) => {
                     if self.inner.testing_mic.swap(on, Ordering::Relaxed) != on {
                         self.listen_to_meters();
@@ -2566,7 +2570,12 @@ impl Engine {
             // The program in front, read once for decks and routines alike
             use deck_core::routines::Watcher;
             let wants_front = deck_core::autoswitch::AutoSwitch::watches_apps(&settings)
-                || Watcher::wants_front(&settings.routines);
+                || Watcher::wants_front(&settings.routines)
+                || (settings.modes_auto
+                    && settings
+                        .modes
+                        .iter()
+                        .any(|mode| matches!(mode.starts, deck_core::modes::Starts::Apps(_))));
             let front = if wants_front {
                 let laptop = self.inner.laptop.clone();
                 tokio::task::spawn_blocking(move || laptop.front_app())
@@ -2673,7 +2682,64 @@ impl Engine {
                     self.tell(true, switch.words);
                 }
             }
+            // Modes (final design): after the decks, so a mode's deck has the last word
+            let moment = deck_core::modes::Moment {
+                live,
+                front: &front,
+                weekday,
+                minute,
+            };
+            let change =
+                lock(&self.inner.modes).tick(&settings.modes, settings.modes_auto, &moment);
+            if let Some(change) = change {
+                self.mode_changed(&settings, change);
+            }
         }
+    }
+
+    /// Settings › Modes, the status bar's mode menu or a phone's banner: a mode picked by
+    /// hand (None: no mode). It holds until the next thing that starts a mode.
+    pub fn pick_mode(&self, id: Option<&str>) {
+        let settings = self.inner.hub.settings();
+        let change = lock(&self.inner.modes).pick(&settings.modes, id);
+        if let Some(change) = change {
+            self.mode_changed(&settings, change);
+        }
+    }
+
+    /// A mode came on or went off: the phones' deck, the window's Home and accent, the
+    /// phones' banner.
+    fn mode_changed(&self, settings: &Settings, change: deck_core::modes::Change) {
+        let mode = change
+            .to
+            .as_deref()
+            .and_then(|id| settings.modes.iter().find(|mode| mode.id == id));
+        let name_of = |id: &Option<String>| {
+            id.as_deref()
+                .and_then(|id| settings.modes.iter().find(|mode| mode.id == id))
+                .map(|mode| mode.name.clone())
+                .unwrap_or_default()
+        };
+        if let Some(mode) = mode {
+            if !mode.deck.is_empty()
+                && settings.profiles.iter().any(|p| p.name == mode.deck)
+                && settings.profile().name != mode.deck
+            {
+                self.inner.hub.use_deck(&mode.deck);
+            }
+        }
+        let why = change.why.clone();
+        self.inner.hub.set_mode(
+            &mode.map(|mode| mode.name.clone()).unwrap_or_default(),
+            if change.by_hand { "" } else { &why },
+            &name_of(&change.from),
+            change.from.as_deref().unwrap_or(""),
+        );
+        let id = change.to.clone();
+        self.change_view(|view| {
+            view.mode = id;
+            view.mode_why = why;
+        });
     }
 
     async fn keep_ticket_fresh(self) {

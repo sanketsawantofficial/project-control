@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-810 on the PC, 411 on the phone (each with its Hindi), 0 flagged.
+842 on the PC, 414 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -64,6 +64,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | Got it |  |
 | app | Find anything, Ctrl+K |  |
 | app | Find anything |  |
+| app | Switch mode |  |
+| app | Mode |  |
+| app | No mode |  |
+| app | Settings for modes |  |
 | app | Minimise |  |
 | app | Close |  |
 | app | Not now |  |
@@ -430,6 +434,35 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Each change saves by itself. |  |
 | settings | Categories |  |
 | settings | The categories of Settings, to open one |  |
+| settings | Modes |  |
+| settings | Switch by themselves |  |
+| settings | A mode changes Home, your phones' deck and alerts when something happens. The first one that fits wins. |  |
+| settings | On now |  |
+| settings | Name |  |
+| settings | Mode name |  |
+| settings | Starts |  |
+| settings | What starts  |  |
+| settings | Programs |  |
+| settings | Their file names, like zoom.exe or ms-teams.exe. Only the name is read, never what's on screen. |  |
+| settings | zoom.exe, ms-teams.exe |  |
+| settings | Programs that start  |  |
+| settings | Days |  |
+| settings | From and to |  |
+| settings | An end before the start runs past midnight. |  |
+| settings | From |  |
+| settings | To |  |
+| settings | Phones' deck |  |
+| settings | Phones' deck in  |  |
+| settings | Quiet alerts |  |
+| settings | Windows pop-ups wait while this mode is on. Mic Guard still warns. |  |
+| settings | Quiet alerts in  |  |
+| settings | Accent |  |
+| settings | Accent in  |  |
+| settings | Earlier |  |
+| settings | Move  |  |
+| settings | Later |  |
+| settings | New mode |  |
+| settings | You can always switch by hand from the status at the top. A hand switch holds until the next thing that starts a mode. |  |
 | settings | Phones and devices |  |
 | settings | Phones, tablets, watches and browsers |  |
 | settings | Pair one, rename it, choose its job or remove it on the Phones page. |  |
@@ -547,7 +580,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Shortcuts |  |
 | settings | Look |  |
 | settings | The PC window's colours |  |
-| settings | Accent |  |
 | settings | Buttons, links and the key you picked:  |  |
 | settings | Done |  |
 | settings | Text size |  |
@@ -1091,6 +1123,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | OBS hasn't said you're on air yet. Look at OBS: the stream may still be connecting, or it may not have started. | OBS ने अभी तक ऑन एयर नहीं बताया। OBS देखें: स्ट्रीम अभी जुड़ रही हो सकती है, या शुरू नहीं हुई। |  |
 | Open OBS on your PC, then try again. | अपने PC पर OBS खोलें, फिर कोशिश करें। |  |
 | Close | बंद करें |  |
+| No mode | कोई मोड नहीं |  |
+| Turn it off | इसे बंद करें |  |
+| You went live | आप लाइव हुए |  |
 | Updated | अपडेट हुआ |  |
 | Windows pop-ups: turn on Do not disturb so they don't show on stream. | Windows पॉप-अप: Do not disturb चालू करें, ताकि वे स्ट्रीम पर न दिखें। |  |
 | Show words on keys and the bar | कीज़ और बार पर शब्द दिखाएँ |  |

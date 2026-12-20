@@ -26,6 +26,8 @@ pub struct SideWords {
     pub phones_ok: bool,
     /// How many phones are online now: the sidebar's count beside Phones
     pub phones_online: usize,
+    /// The mode on now by name (final design, Settings › Modes), or empty
+    pub mode: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -201,6 +203,14 @@ pub fn side(view: &View) -> SideWords {
     } else {
         short_obs_words(&view.obs.words)
     };
+    let mode = mode_name(view);
+    // Off air, the island names the mode on (final design: "Evening mode")
+    let mode_chip = format!("{mode} mode");
+    let chip = if !live && !mode.is_empty() {
+        mode_chip.as_str()
+    } else {
+        chip
+    };
     let online = view.phones.iter().filter(|phone| phone.connected).count();
     let phones = match (view.phones.len(), online) {
         (0, _) => "No phone paired".to_string(),
@@ -216,7 +226,17 @@ pub fn side(view: &View) -> SideWords {
         phones,
         phones_ok: online > 0,
         phones_online: online,
+        mode,
     }
+}
+
+/// The mode on now by name, or empty for none.
+pub fn mode_name(view: &View) -> String {
+    view.mode
+        .as_deref()
+        .and_then(|id| view.settings.modes.iter().find(|mode| mode.id == id))
+        .map(|mode| mode.name.clone())
+        .unwrap_or_default()
 }
 
 /// OBS's long words, cut to fit the sidebar.

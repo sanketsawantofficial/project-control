@@ -72,6 +72,9 @@ pub enum Outgoing {
     /// the app asks OBS for its meters only while something reads them. Never sent to a
     /// phone.
     Meters(bool),
+    /// A phone's mode banner said Stay on (final design): that mode by id, or none, picked
+    /// by hand. Never sent to a phone.
+    PickMode(Option<String>),
 }
 
 struct State {
@@ -131,6 +134,10 @@ struct State {
     ticking: bool,
     /// The song Windows says is playing (title, artist), for Now playing keys (plan 6.49).
     song: Option<(String, String)>,
+    /// The mode on now, for the phones' status bar and banner (final design): its name,
+    /// why it came on by itself (empty when picked by hand), the mode before by name and
+    /// id, and a count that grows with each change.
+    mode: (String, String, String, String, u64),
     /// PC slider keys' volumes as Windows read them (plan 9.13), by program ("" is
     /// Windows' own volume): level 0 to 100 and mute. A program that plays nothing is out.
     pc_volumes: BTreeMap<String, (u8, bool)>,
@@ -288,6 +295,7 @@ impl Hub {
             show: Default::default(),
             ticking: false,
             song: None,
+            mode: Default::default(),
             pc_volumes: BTreeMap::new(),
             words: BTreeMap::new(),
             health: crate::health::Health::new(),
@@ -856,6 +864,23 @@ impl Hub {
                 return;
             }
             state.song = song;
+        }
+        self.send_state();
+    }
+
+    /// A mode came on or went off (final design, Settings › Modes): every phone hears it
+    /// in its state, and shows a banner when it came on by itself.
+    pub fn set_mode(&self, name: &str, why: &str, before: &str, before_id: &str) {
+        {
+            let mut state = self.state();
+            let serial = state.mode.4 + 1;
+            state.mode = (
+                name.to_string(),
+                why.to_string(),
+                before.to_string(),
+                before_id.to_string(),
+                serial,
+            );
         }
         self.send_state();
     }
@@ -1621,6 +1646,12 @@ impl Hub {
                 return;
             }
             "desk_sign" => self.set_desk_sign(message["sign"].as_str().unwrap_or_default()),
+            // The mode banner's Stay on: the mode before, by hand (final design)
+            "mode" => {
+                let pick = message["pick"].as_str().filter(|id| !id.is_empty());
+                self.send(Outgoing::PickMode(pick.map(String::from)));
+                Outcome::done(String::new())
+            }
             "plan" => self.set_plan(crate::plan::read(message.get("parts"))),
             "mark" => {
                 let steps = [Action::new("chapter.add", &[])];
@@ -2835,6 +2866,17 @@ fn state_message(state: &State, runner: &Runner) -> Value {
         message["liveAny"] = json!(true);
     }
     message["canUndo"] = json!(runner.can_undo());
+    // The mode on now (final design): the status bar's words, and a banner on a change
+    if state.mode.4 > 0 {
+        let (name, why, before, before_id, serial) = &state.mode;
+        message["mode"] = json!({
+            "name": name,
+            "why": why,
+            "before": before,
+            "beforeId": before_id,
+            "serial": serial,
+        });
+    }
     // Older phones read "second"; newer ones which way each key's next tap goes
     message["second"] = json!(state.turn.keys().collect::<Vec<_>>());
     message["turns"] = json!(state.turn);

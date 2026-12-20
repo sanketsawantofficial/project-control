@@ -35,6 +35,11 @@ fun translate(english: String, language: Language): String {
         return "भेजने की रफ़्तार ${it.groupValues[1]} kbps पर आ गई (आम तौर पर ${it.groupValues[2]} kbps)। आपका इंटरनेट व्यस्त हो सकता है।"
     }
     NOTHING.matchEntire(english)?.let { return "OBS ने ${it.groupValues[1]} सेकंड से कुछ नहीं भेजा। अपना इंटरनेट देखें।" }
+    // Modes (final design): a mode's name is the person's own; the words around it aren't
+    MODE.matchEntire(english)?.let { return "${it.groupValues[1]} मोड" }
+    STAY.matchEntire(english)?.let { return "${it.groupValues[1]} पर रहें" }
+    FRONT.matchEntire(english)?.let { return "${it.groupValues[1]} सामने आया" }
+    CLOCK.matchEntire(english)?.let { return "${it.groupValues[1]} बज गए" }
     // "On air: Scene": the app's words before the colon, the person's own after it
     val colon = english.indexOf(": ")
     if (colon > 0) HINDI[english.substring(0, colon)]?.let { return it + english.substring(colon) }
@@ -46,6 +51,10 @@ fun translate(english: String, language: Language): String {
 fun t(english: String): String = translate(english, LocalLanguage.current)
 
 private val STEPS = Regex("(\\d+) steps")
+private val MODE = Regex("(.+) mode")
+private val STAY = Regex("Stay on (.+)")
+private val FRONT = Regex("(.+) came to the front")
+private val CLOCK = Regex("It's (\\d{1,2}(?::\\d\\d)? ?(?:[AaPp][Mm]))")
 private val BATTERY = Regex("Phone battery (\\d+)%: plug it in")
 private val DROPPING = Regex("Dropping frames: ([0-9.]+)% in the last (\\d+) seconds\\. Your upload may be struggling; a lower bitrate in OBS helps\\.")
 private val FELL = Regex("Sending speed fell to ([0-9,]+) kbps \\(usually ([0-9,]+) kbps\\)\\. Your internet may be busy\\.")
@@ -326,6 +335,9 @@ private val HINDI = mapOf(
     "OBS hasn't said you're on air yet. Look at OBS: the stream may still be connecting, or it may not have started." to "OBS ने अभी तक ऑन एयर नहीं बताया। OBS देखें: स्ट्रीम अभी जुड़ रही हो सकती है, या शुरू नहीं हुई।",
     "Open OBS on your PC, then try again." to "अपने PC पर OBS खोलें, फिर कोशिश करें।",
     "Close" to "बंद करें",
+    "No mode" to "कोई मोड नहीं",
+    "Turn it off" to "इसे बंद करें",
+    "You went live" to "आप लाइव हुए",
     "Updated" to "अपडेट हुआ",
     "Windows pop-ups: turn on Do not disturb so they don't show on stream." to "Windows पॉप-अप: Do not disturb चालू करें, ताकि वे स्ट्रीम पर न दिखें।",
     "Show words on keys and the bar" to "कीज़ और बार पर शब्द दिखाएँ",

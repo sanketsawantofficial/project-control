@@ -25,6 +25,7 @@ mod after;
 mod deck;
 mod deck_files;
 mod giveaway;
+mod modes;
 mod routines;
 mod settings;
 mod sounds;
@@ -90,6 +91,7 @@ fn side_model(side: &SideWords) -> Side {
         phones: side.phones.as_str().into(),
         phones_ok: side.phones_ok,
         phones_online: side.phones_online as i32,
+        mode: side.mode.as_str().into(),
     }
 }
 
@@ -564,7 +566,8 @@ pub fn show(window: &AppWindow, view: &View) {
     window
         .global::<Theme>()
         .set_still(view.settings.reduce_motion);
-    paint(&window.global::<Theme>(), &view.settings);
+    paint(&window.global::<Theme>(), &painted(view));
+    modes::menu(window, view);
     let mut sounds = sounds_model(view);
     window.set_panel_sounds(model(sounds.rows.iter().take(8).collect()));
     // The rows change in place: a new list remade the name box being typed in, and the
@@ -946,6 +949,7 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     connect_giveaway(window, engine);
     connect_routines(window, engine);
     connect_settings(window, engine);
+    modes::connect(window, engine);
 }
 
 thread_local! {
@@ -1024,7 +1028,7 @@ fn follow_system_theme(window: &AppWindow) {
         LATEST.with(|latest| {
             let view = latest.borrow();
             if view.settings.look == "system" {
-                paint(&window.global::<Theme>(), &view.settings);
+                paint(&window.global::<Theme>(), &painted(&view));
             }
         });
     }
@@ -1032,6 +1036,26 @@ fn follow_system_theme(window: &AppWindow) {
 
 /// Windows is set to light (for the System look, plan 6.27); found when the window opens.
 pub static SYSTEM_LIGHT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The settings to paint with: a mode with its own accent (final design, Settings › Modes)
+/// lends it while it's on.
+pub fn painted(view: &View) -> std::borrow::Cow<'_, deck_core::deck::Settings> {
+    let accent = view.mode.as_deref().and_then(|id| {
+        view.settings
+            .modes
+            .iter()
+            .find(|mode| mode.id == id && !mode.accent.is_empty())
+            .map(|mode| mode.accent.clone())
+    });
+    match accent {
+        Some(accent) if crate::looks::ACCENTS.iter().any(|a| a.id == accent) => {
+            let mut settings = (*view.settings).clone();
+            settings.accent = accent;
+            std::borrow::Cow::Owned(settings)
+        }
+        _ => std::borrow::Cow::Borrowed(&view.settings),
+    }
+}
 
 /// Settings › Look: the window's surfaces, text and accent. Red, green and yellow stay.
 /// The mini deck's window takes the same look (it has a Theme of its own).

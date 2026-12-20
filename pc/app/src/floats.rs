@@ -132,7 +132,7 @@ impl Floats {
             return;
         }
         let theme = chat.global::<crate::ui::Theme>();
-        crate::ui::paint(&theme, &view.settings);
+        crate::ui::paint(&theme, &crate::ui::painted(view));
         let settings = &view.settings;
         let (waiting, trouble) = chat_overlay::notes(view, std::time::Instant::now());
         // Redraw the lines only when they changed: chat can be busy, the laptop old
@@ -357,7 +357,10 @@ impl Floats {
             }
             return;
         }
-        crate::ui::paint(&mini.global::<crate::ui::Theme>(), &view.settings);
+        crate::ui::paint(
+            &mini.global::<crate::ui::Theme>(),
+            &crate::ui::painted(view),
+        );
         let keys = mini_deck::keys(view);
         let tiles: Vec<KeyTile> = crate::words::tiles(&keys, view)
             .into_iter()
