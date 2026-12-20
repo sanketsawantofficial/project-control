@@ -3206,3 +3206,27 @@ async fn a_timer_key_starts_for_a_length_picked_from_its_list() {
     r.press("Tea").await;
     assert_eq!(text(&r), "3:00");
 }
+
+#[tokio::test]
+async fn into_my_mic_finds_a_virtual_cable_among_obs_sound_outputs() {
+    // Sounds › Into my mic (final design): the PC asks OBS which sound outputs Windows has
+    // and looks for a free virtual cable among them; no cable, nothing found
+    let r = rig().await;
+    let outputs = r.hub.sound_outputs().await.expect("OBS lists its outputs");
+    assert_eq!(deck_core::sounds::virtual_cable(&outputs), None);
+    r.fake
+        .world()
+        .sound_outputs
+        .push("CABLE Input (VB-Audio Virtual Cable)".into());
+    let outputs = r.hub.sound_outputs().await.unwrap();
+    assert_eq!(
+        deck_core::sounds::virtual_cable(&outputs).as_deref(),
+        Some("CABLE Input (VB-Audio Virtual Cable)")
+    );
+    let mut settings = r.hub.settings();
+    assert_eq!(deck_core::sounds::sounds_where(&settings), "stream");
+    settings.sounds_into_mic = true;
+    assert_eq!(deck_core::sounds::sounds_where(&settings), "mic");
+    settings.sounds_on_laptop = true;
+    assert_eq!(deck_core::sounds::sounds_where(&settings), "here");
+}

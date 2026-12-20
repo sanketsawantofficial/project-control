@@ -29,14 +29,28 @@ pub(super) fn sounds_model(view: &View) -> SoundsModel {
         pads: view.sounds_pads,
         duck: view.sounds_duck,
         can_add: cfg!(windows),
+        place: deck_core::sounds::sounds_where(&view.settings).into(),
+        cable: match &view.sound_cable {
+            _ if !view.obs.connected => "no-obs".into(),
+            None => "unknown".into(),
+            Some(None) => "missing".into(),
+            Some(Some(name)) => name.as_str().into(),
+        },
         r#where: if view.settings.sounds_on_laptop || !view.obs.connected {
             "They play on this PC's speakers"
         } else {
-            "They play into OBS, so viewers hear them"
+            if view.settings.sounds_into_mic {
+                "They play into OBS, so viewers hear them, and on into your mic for calls"
+            } else {
+                "They play into OBS, so viewers hear them"
+            }
         }
         .into(),
     }
 }
+
+/// Where a free virtual cable comes from: VB-Audio's own page for its CABLE.
+pub const CABLE_SITE: &str = "https://vb-audio.com/Cable/";
 
 /// Milliseconds as seconds with one decimal: "1.5".
 pub(super) fn seconds(ms: u64) -> String {
@@ -100,4 +114,10 @@ pub(super) fn connect_sounds(window: &AppWindow, engine: &Engine) {
     window.on_sound_fade(move |id, fade| doing.set_sound_fade(&id, fade));
     let doing = engine.clone();
     window.on_sounds_duck(move |duck| doing.set_sounds_duck(duck));
+    let doing = engine.clone();
+    window.on_sounds_place(move |choice| doing.set_sounds_where(&choice));
+    let doing = engine.clone();
+    window.on_sounds_check_cable(move || doing.check_cable());
+    let doing = engine.clone();
+    window.on_sounds_cable_setup(move || doing.open_guide(CABLE_SITE.into()));
 }

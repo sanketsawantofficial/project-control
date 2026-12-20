@@ -25,6 +25,8 @@ How to write an entry:
 - The phone asks once to use Saver if the deck draws slowly, and shows a newer version your PC found, with Later.
 - Volume slider keys are bars: drag them on the phone, or drag or use the wheel on the PC's deck. Slide sideways on the phone for steps of 1.
 - A countdown key on the phone lists 5 to 120 minutes, then Start.
+- Sounds › Settings › Where sounds play: Stream, Into my mic so your calls hear them too, or Only here.
+- Into my mic looks for a virtual cable, offers the free one if there's none, and shows the three steps once it's found.
 - Settings is one list in five groups: You, What it controls, Devices, Trust and App, each item on a page of its own.
 - Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.
 - Edit deck saves itself: each change goes to your phones a moment after you make it, with no Save button. Done closes it, and Undo puts back a change.

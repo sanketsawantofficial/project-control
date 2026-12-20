@@ -1576,6 +1576,9 @@ export component AppWindow inherits Window {
     callback sounds-pads(bool);
     callback sound-fade(string, bool);
     callback sounds-duck(bool);
+    callback sounds-place(string);
+    callback sounds-check-cable();
+    callback sounds-cable-setup();
     // First run: shown until the welcome is answered, and while decks wait to come over
     in property <bool> first-run;
     callback first-run-done();
@@ -2583,6 +2586,9 @@ export component AppWindow inherits Window {
                 pads(on) => { root.sounds-pads(on); }
                 fade(id, on) => { root.sound-fade(id, on); }
                 duck(on) => { root.sounds-duck(on); }
+                place(choice) => { root.sounds-place(choice); }
+                check-cable => { root.sounds-check-cable(); }
+                cable-setup => { root.sounds-cable-setup(); }
             }
             if root.page == "stats": StatsScreen {
                 opacity: 0;
