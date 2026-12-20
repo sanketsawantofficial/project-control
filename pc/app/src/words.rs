@@ -970,6 +970,45 @@ pub struct KeyTileWords {
     /// Its state in words under the name: only a number or a clock (the minimal key shows
     /// every other state as a dot).
     pub words: bool,
+    /// Where it shows, in [`deck_core::deck::PLACES`]' order (the key menu's Show on).
+    pub shown: [bool; 5],
+    /// Picked for the watch (the key menu's On the watch).
+    pub on_watch: bool,
+    /// "Kept off the phone and the watch": said on the key in Edit deck; empty when it
+    /// shows everywhere.
+    pub kept_off: String,
+}
+
+/// A screen of [`deck_core::deck::PLACES`] as the key menu names it.
+pub fn place_name(place: &str) -> &'static str {
+    match place {
+        "phone" => "Phone",
+        "tablet" => "Tablet",
+        "mini" => "Mini deck",
+        "watch" => "Watch",
+        "pc" => "PC deck",
+        _ => "",
+    }
+}
+
+/// "Kept off the phone and the watch", for a key with screens it doesn't show on.
+pub fn kept_off(key: &Key) -> String {
+    let names: Vec<&str> = deck_core::deck::PLACES
+        .iter()
+        .filter(|place| !key.shows_on(place))
+        .map(|place| match *place {
+            "phone" => "the phone",
+            "tablet" => "tablets",
+            "mini" => "the mini deck",
+            "watch" => "the watch",
+            _ => "this PC's deck",
+        })
+        .collect();
+    match names.as_slice() {
+        [] => String::new(),
+        [one] => format!("Kept off {one}"),
+        [rest @ .., last] => format!("Kept off {} and {last}", rest.join(", ")),
+    }
 }
 
 /// A key colour's look (brand.md: lilac, sky, mint, tangerine, bubblegum, sand). Never
@@ -1132,6 +1171,9 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                 scene,
                 hold: key.holds(),
                 words,
+                shown: deck_core::deck::PLACES.map(|place| key.shows_on(place)),
+                on_watch: key.on_watch,
+                kept_off: kept_off(key),
             }
         })
         .collect()

@@ -396,6 +396,9 @@ impl Floats {
                     .own_picture
                     .as_deref()
                     .map_or(0, |id| crate::ui::own_motion(id).1),
+                shown: std::rc::Rc::new(slint::VecModel::from(tile.shown.to_vec())).into(),
+                on_watch: tile.on_watch,
+                kept_off: tile.kept_off.as_str().into(),
             })
             .collect();
         mini.set_keys(std::rc::Rc::new(slint::VecModel::from(tiles)).into());

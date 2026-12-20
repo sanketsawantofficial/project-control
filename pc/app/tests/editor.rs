@@ -1236,3 +1236,52 @@ fn a_saved_change_leaves_the_key_open_and_undo_still_works() {
         Some("Desk mic")
     );
 }
+
+#[test]
+fn show_on_and_on_the_watch_change_a_key_and_undo_puts_them_back() {
+    let mut editor = Editor::new(deck());
+    editor.toggle_shown_on(2, "phone").unwrap();
+    assert!(!editor.page().keys[2].shows_on("phone"));
+    assert!(editor.changed());
+    editor.toggle_shown_on(2, "phone").unwrap();
+    assert!(editor.page().keys[2].shows_on("phone"));
+    // Picked for the watch: it shows there, even after it was kept off
+    editor.toggle_shown_on(2, "watch").unwrap();
+    editor.toggle_on_watch(2).unwrap();
+    assert!(editor.page().keys[2].on_watch);
+    assert!(editor.page().keys[2].shows_on("watch"));
+    // Kept off the watch again: no longer picked for it either
+    editor.toggle_shown_on(2, "watch").unwrap();
+    assert!(!editor.page().keys[2].on_watch);
+    assert!(editor.toggle_shown_on(9, "phone").is_err());
+}
+
+#[test]
+fn the_watch_holds_six_keys_and_no_folder() {
+    let keys = (0..8)
+        .map(|n| Key::new(&format!("Key {n}"), Action::new("replay.save", &[])))
+        .collect();
+    let mut editor = Editor::new(Settings {
+        profiles: vec![Profile::new("Streaming", vec![Page::new("Main", keys)])],
+        ..Settings::default()
+    });
+    for at in 0..6 {
+        editor.toggle_on_watch(at).unwrap();
+    }
+    let full = editor.toggle_on_watch(6).unwrap_err();
+    assert!(full.contains("holds 6 keys"), "{full}");
+    // Taking one off makes room
+    editor.toggle_on_watch(0).unwrap();
+    editor.toggle_on_watch(6).unwrap();
+    assert!(editor.page().keys[6].on_watch);
+    let mut folder = Key::new("More", Action::new("replay.save", &[]));
+    folder.body = Body::Folder(vec![Page::new("In", Vec::new())]);
+    let mut editor = Editor::new(Settings {
+        profiles: vec![Profile::new(
+            "Streaming",
+            vec![Page::new("Main", vec![folder])],
+        )],
+        ..Settings::default()
+    });
+    assert!(editor.toggle_on_watch(0).unwrap_err().contains("folder"));
+}

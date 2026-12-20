@@ -32,7 +32,7 @@ export component KeyTileView {
     property <bool> live: root.key.tone == "live";
     property <bool> lit: root.live || root.key.tone == "ok";
     accessible-role: button;
-    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "") + (root.selecting ? (root.picked ? ", picked" : ", not picked") : "");
+    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "") + (root.editing && root.key.on-watch ? ", on the watch" : "") + (root.editing && root.key.kept-off != "" ? ", " + root.key.kept-off : "") + (root.selecting ? (root.picked ? ", picked" : ", not picked") : "");
     accessible-action-default => { root.clicked(); }
     // The final design's key (guide board 5): flat, the icon and name centred, a tally line
     // along the foot that lights red on air and green when the app confirms it's on; the
@@ -85,6 +85,24 @@ export component KeyTileView {
             path: "M8 13L8 6A1.5 1.5 0 0 1 11 6L11 11 M11 11L11 4.5A1.5 1.5 0 0 1 14 4.5L14 11 M14 11L14 6A1.5 1.5 0 0 1 17 6L17 13 M17 12A1.5 1.5 0 0 1 20 12L20 14A7 7 0 0 1 13 21L12 21A7 7 0 0 1 6 17.6L4 14A1.5 1.5 0 0 1 6.6 12.5L8 14";
             size: 14px;
             color: root.white ? Theme.bg : Theme.text-3;
+        }
+        // In Edit deck, top right: picked for the watch, and kept off a screen (the key
+        // menu's On the watch and Show on), so the menu isn't the only place that says so
+        if root.editing && (root.key.on-watch || root.key.kept-off != ""): HorizontalLayout {
+            x: parent.width - self.width - 10px;
+            y: 10px;
+            height: 14px;
+            spacing: Theme.space-1;
+            if root.key.on-watch: Icon {
+                path: Icons.watch;
+                size: 14px;
+                color: root.white ? Theme.bg : Theme.text-3;
+            }
+            if root.key.kept-off != "": Icon {
+                path: Icons.eye-off;
+                size: 14px;
+                color: root.white ? Theme.bg : Theme.text-3;
+            }
         }
         // Picked or not (plan 6.59): a tick in a round box, top left, never colour alone
         if root.selecting || root.picked: Rectangle {
@@ -201,6 +219,9 @@ export component KeyGrid {
     // Several keys at once (plan 6.59)
     in property <[bool]> picked;
     in property <bool> selecting;
+    // Which screen this grid stands for, in the key menu's Show on order (4: this PC's deck);
+    // a key kept off it leaves its place empty, so the keys don't move. -1 shows every key
+    in property <int> place: -1;
     callback clicked(int);
     // A key's right-click menu while editing: which key, and where in the window
     callback menu(int, length, length);
@@ -273,6 +294,7 @@ export component KeyGrid {
         // keys mid-way after the window was resized, drawn under the phone's bar at 1920
         animate x, y { duration: root.from >= 0 ? Theme.quick : 0ms; }
         opacity: index == root.from ? 0 : 1;
+        visible: root.place < 0 || root.place >= key.shown.length || key.shown[root.place];
         width: root.tile-width;
         height: root.tile-height;
         key: key;
@@ -583,6 +605,8 @@ export component PhonePreview {
                 y: floor(index / root.across) * (root.key + root.gap);
                 width: root.key;
                 height: root.key;
+                // A key kept off the phone leaves its place empty there (Show on)
+                visible: key.shown.length == 0 || key.shown[0];
                 key: key;
                 compact: true;
                 clicked => { root.clicked(index); }

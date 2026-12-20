@@ -143,6 +143,12 @@ fun tabletColumns(width: Int, size: KeySize): Int? = when {
     else -> null
 }
 
+/** A tablet: its short side is 600 dp or more, whichever way it's held. */
+fun isTablet(width: Int, height: Int): Boolean = minOf(width, height) >= 600
+
+/** Where this screen counts for Show on: "tablet" on a tablet, else "phone". */
+fun screenPlace(width: Int, height: Int): String = if (isTablet(width, height)) "tablet" else "phone"
+
 /** Keys across on its side (owner, 11 Dec): six square keys share the width. */
 const val SIDE_ACROSS = 6
 

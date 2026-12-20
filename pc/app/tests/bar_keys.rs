@@ -542,6 +542,56 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
         .set_size(slint::LogicalSize::new(1366.0, 768.0));
     settle(&window, &engine);
 
+    // Show on, from the menu: untick Phone, and the menu stays for the next; Back returns
+    // to the key's menu, where On the watch picks it for the watch
+    let kept_off_phone = |window: &ui::AppWindow| -> Vec<usize> {
+        let keys = window.get_deck().keys;
+        (0..keys.row_count())
+            .filter(|at| {
+                keys.row_data(*at)
+                    .is_some_and(|key| key.shown.row_data(0) == Some(false))
+            })
+            .collect()
+    };
+    assert!(kept_off_phone(&window).is_empty());
+    right_click(on_screen_key(&window));
+    press(&window, "Show on");
+    settle(&window, &engine);
+    assert!(
+        !shown(&window, "Show this key on").is_empty(),
+        "Show on opened no list of screens"
+    );
+    press(&window, "Phone");
+    settle(&window, &engine);
+    let picked = kept_off_phone(&window);
+    assert_eq!(
+        picked.len(),
+        1,
+        "unticking Phone didn't keep the key off the phone"
+    );
+    assert!(
+        !shown(&window, "Show this key on").is_empty(),
+        "Show on closed after one change"
+    );
+    press(&window, "Watch");
+    settle(&window, &engine);
+    let key = window.get_deck().keys.row_data(picked[0]).unwrap();
+    assert_eq!(key.shown.row_data(3), Some(false));
+    assert_eq!(key.kept_off.as_str(), "Kept off the phone and the watch");
+    press(&window, "Back");
+    settle(&window, &engine);
+    assert!(!shown(&window, "Options for this key").is_empty());
+    press(&window, "On the watch");
+    settle(&window, &engine);
+    let key = window.get_deck().keys.row_data(picked[0]).unwrap();
+    assert!(key.on_watch, "On the watch didn't pick the key");
+    assert_eq!(
+        key.shown.row_data(3),
+        Some(true),
+        "a key picked for the watch stayed kept off it"
+    );
+    assert!(shown(&window, "Options for this key").is_empty());
+
     // The saved deck keeps the link and the page's keys
     window.invoke_save_deck();
     settle(&window, &engine);
@@ -556,6 +606,10 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
         settle(&window, &engine);
     };
     assert_eq!(saved.profiles[0].pages[0].keys.len(), 18);
+    // Where the key shows went into the file with it
+    let kept = &saved.profiles[0].pages[0].keys[picked[0]];
+    assert_eq!(kept.hidden_on(), ["phone"]);
+    assert!(kept.on_watch);
     assert!(
         matches!(saved.profiles[0].bar.as_slice(), [Pin::Link(_)]),
         "the saved bar isn't the one link: {:?}",

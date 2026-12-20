@@ -15,6 +15,7 @@ import dev.projectcontrol.deck.model.Deck
 import dev.projectcontrol.deck.model.Key
 import dev.projectcontrol.deck.model.Tone
 import dev.projectcontrol.deck.model.keyState
+import dev.projectcontrol.deck.model.showsOn
 import dev.projectcontrol.deck.ui.Language
 import dev.projectcontrol.deck.ui.SLIDER_KINDS
 import dev.projectcontrol.deck.ui.isNumberKey
@@ -69,17 +70,23 @@ data class WatchDeck(
 }
 
 /**
- * The keys a watch may show and press: the first page's own keys, in order, without
- * folders, keys that only show a number, sliders, keys held to end a stream (those stay
- * on the phone, where they're held on purpose) and keys whose module is off.
+ * The keys a watch may show and press. The keys picked for it on the PC (the key menu's On
+ * the watch), from any page or folder, in order; with none picked, the first page's own
+ * keys. Never folders, keys that only show a number, sliders, keys held to end a stream
+ * (those stay on the phone, where they're held on purpose), keys whose module is off, or
+ * keys kept off the watch (Show on).
  */
-fun watchKeys(deck: Deck): List<Key> =
-    deck.pages.firstOrNull()?.keys.orEmpty()
-        .filter { key ->
-            key.kind != "group" && key.kind != "none" && key.pages.isEmpty() && !key.hold &&
-                !isNumberKey(key.kind) && key.kind !in SLIDER_KINDS && key.moduleOff.isEmpty()
-        }
-        .take(WATCH_KEYS)
+fun watchKeys(deck: Deck): List<Key> {
+    fun fits(key: Key) =
+        key.kind != "group" && key.kind != "none" && key.pages.isEmpty() && !key.hold &&
+            !isNumberKey(key.kind) && key.kind !in SLIDER_KINDS && key.moduleOff.isEmpty() &&
+            key.showsOn("watch")
+    val picked = deck.pages
+        .flatMap { page -> page.keys.flatMap { key -> listOf(key) + key.pages.flatMap { it.keys } } }
+        .filter { it.onWatch && fits(it) }
+    val keys = picked.ifEmpty { deck.pages.firstOrNull()?.keys.orEmpty().filter(::fits) }
+    return keys.take(WATCH_KEYS)
+}
 
 /** The key the watch asked for, if it is one the watch may press now. */
 fun watchKey(deck: Deck?, id: String): Key? = deck?.let { watchKeys(it) }?.firstOrNull { it.id == id }

@@ -91,6 +91,7 @@ import dev.projectcontrol.deck.model.Deck
 import dev.projectcontrol.deck.model.LONG_PRESS
 import dev.projectcontrol.deck.model.SHIFT
 import dev.projectcontrol.deck.model.shifted
+import dev.projectcontrol.deck.model.showsOn
 import dev.projectcontrol.deck.model.Key
 import dev.projectcontrol.deck.model.Tone
 import dev.projectcontrol.deck.model.keyState
@@ -350,6 +351,8 @@ fun DeckScreen(
     }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().windowMargin()) {
     val side = onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())
+    // Phone or tablet, for the keys kept off one of them on the PC (Show on)
+    val place = screenPlace(maxWidth.value.toInt(), maxHeight.value.toInt())
     // A tablet 900 wide or more keeps chat, or the work panel, beside the keys
     val wide = maxWidth.value.toInt()
     val beside = !side && hasSidePanel(wide)
@@ -648,7 +651,11 @@ fun DeckScreen(
                 }
             } else {
                 items(page?.keys.orEmpty(), key = { it.id }) { key ->
-                    if (shiftOn && key.shift != null) {
+                    if (!key.showsOn(place)) {
+                        // Kept off this screen on the PC: its place stays, empty, so the keys
+                        // after it don't move from where they are on the other screens
+                        Spacer(Modifier.height(keyHeight.dp).testTag("kept-off"))
+                    } else if (shiftOn && key.shift != null) {
                         KeyTile(shifted(key), null, { shiftOn = false; onSlot(key, SHIFT) }, keyHeight, null, keyWords[key.id], list = list)
                     } else {
                         KeyTile(key, state, { shiftOn = false; press(it) }, keyHeight, numbers, keyWords[key.id], { k, slot -> shiftOn = false; onSlot(k, slot) }, list)

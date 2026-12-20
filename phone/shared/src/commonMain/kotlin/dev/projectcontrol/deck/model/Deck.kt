@@ -83,7 +83,17 @@ data class Key(
      * being the key itself. Empty for a key that does the same on every tap.
      */
     val ways: List<Way> = emptyList(),
+    /**
+     * Where the key doesn't show (the PC key menu's Show on): "phone", "tablet", "watch"
+     * (and the PC's own "mini" and "pc"). Its place stays, empty. Empty: everywhere.
+     */
+    val hideOn: List<String> = emptyList(),
+    /** Picked for the watch (the PC key menu's On the watch). */
+    val onWatch: Boolean = false,
 )
+
+/** It shows on this screen: "phone", "tablet" or "watch". */
+fun Key.showsOn(place: String): Boolean = place !in hideOn
 
 /** One of the jobs a key takes turns between: its name and icon. */
 data class Way(val label: String, val icon: String)
@@ -179,6 +189,10 @@ private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().map
         ways = (key["ways"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
             .map { Way(it.text("label").orEmpty().take(40), it.text("icon").orEmpty().take(40)) }
             .take(5),
+        hideOn = (key["hideOn"] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.take(10) }
+            .take(6),
+        onWatch = key.flag("onWatch"),
     )
 }
 
