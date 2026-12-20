@@ -1143,7 +1143,10 @@ impl Engine {
     /// What the Deck page may suggest now: never while live, never while turned off.
     pub fn favourites(&self) -> Option<deck_core::usage::Favourites> {
         let view = self.snapshot();
-        if view.settings.suggestions_off || view.settings.profiles.is_empty() {
+        if view.settings.suggestions_off
+            || view.settings.quiet_mode
+            || view.settings.profiles.is_empty()
+        {
             return None;
         }
         view.usage.suggest(
@@ -1164,6 +1167,7 @@ impl Engine {
         };
         let ids: Vec<String> = found.keys.iter().map(|(id, _)| id.clone()).collect();
         deck_core::usage::move_to_front(profile, &ids);
+        self.change_usage(|usage| usage.taken());
         match self.save_settings(settings) {
             Ok(()) => self.toast(true, "Your favourites are first now, on every phone."),
             Err(problem) => self.toast(false, problem),
@@ -1173,6 +1177,20 @@ impl Engine {
     /// Not now: no suggestions for 14 days.
     pub fn favourites_not_now(&self) {
         self.change_usage(|usage| usage.not_now(Self::today()));
+    }
+
+    /// Tips and reminders › Turn back on: the favourites suggestion stopped by three Not
+    /// nows may come again.
+    pub fn suggestions_back_on(&self) {
+        self.change_usage(|usage| usage.turn_back_on());
+    }
+
+    /// Home's newer version, Later: put away until a version after this one.
+    pub fn update_later(&self) {
+        let Some(version) = self.snapshot().update.clone() else {
+            return;
+        };
+        self.change_settings(|settings| settings.update_later = version);
     }
 
     /// Settings › Forget the counts: the file goes, and every count with it.

@@ -524,6 +524,7 @@ component UpdateCard inherits Card {
     in property <string> text;
     callback download();
     callback whats-new();
+    callback later();
     accessible-role: AccessibleRole.groupbox;
     accessible-label: root.text;
     HorizontalLayout {
@@ -553,6 +554,14 @@ component UpdateCard inherits Card {
                     text: "What's new";
                     description: "What changed in each version, on the website";
                     clicked => { root.whats-new(); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: "Later";
+                    description: "Puts this version away; the next one shows again";
+                    clicked => { root.later(); }
                 }
             }
             VerticalLayout {
@@ -821,6 +830,7 @@ export component HomeScreen inherits Rectangle {
     callback leave-out(bool, int, bool);
     callback download();
     callback whats-new();
+    callback update-later();
     callback copy-error-report();
     callback forget-error-report();
     // Arrange Home (final design): the rows of the Home shown, what the widgets show
@@ -923,6 +933,7 @@ export component HomeScreen inherits Rectangle {
                 text: root.model.update;
                 download => { root.download(); }
                 whats-new => { root.whats-new(); }
+                later => { root.update-later(); }
             }
 
             // Arranging (final design): whose Home, the gallery, Reset and Done

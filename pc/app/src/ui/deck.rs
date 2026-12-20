@@ -836,7 +836,11 @@ pub(super) fn found(view: &View) -> crate::templates::Found {
 /// The Settings screen's model, from the settings in use and OBS's own names.
 /// The Deck page's suggestion, for the deck in use only (the one the counts are for).
 pub(super) fn favourites_words(view: &View, in_use: bool) -> String {
-    if !in_use || view.settings.suggestions_off || view.settings.profiles.is_empty() {
+    if !in_use
+        || view.settings.suggestions_off
+        || view.settings.quiet_mode
+        || view.settings.profiles.is_empty()
+    {
         return String::new();
     }
     let today = std::time::SystemTime::now()

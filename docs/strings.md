@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-912 on the PC, 435 on the phone (each with its Hindi), 0 flagged.
+927 on the PC, 435 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -308,6 +308,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Download it, then run Setup over this one. Your decks, phones and settings stay. |  |
 | home | What's new |  |
 | home | What changed in each version, on the website |  |
+| home | Later |  |
+| home | Puts this version away; the next one shows again |  |
 | home | Download |  |
 | home | Opens the download page in your browser |  |
 | home | Something went wrong last time |  |
@@ -649,6 +651,21 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Reduce motion here |  |
 | settings | Use on phones too |  |
 | settings | Phones take the look, accent, key style, shape and spacing, unless one is picked on the phone |  |
+| settings | Tips and reminders |  |
+| settings | Quiet mode |  |
+| settings | Holds every tip, suggestion and reminder below until you turn it off. Problems with the stream, Mic Guard and Panic still show |  |
+| settings | Page tips |  |
+| settings | Show tips again |  |
+| settings | Put your favourites first? |  |
+| settings | Turn back on |  |
+| settings | Put your favourites first? may show again |  |
+| settings | Favourites suggestion |  |
+| settings | A newer version |  |
+| settings | Newer version on Home |  |
+| settings | Clip saved |  |
+| settings | Clip saved pop-up |  |
+| settings | Problems with the stream |  |
+| settings | OBS stopping, a phone losing its link, stream health and Mic Guard. Neither these switches nor Quiet mode hide them |  |
 | settings | Privacy |  |
 | settings | Usage tracking |  |
 | settings | Nothing about how you use the app leaves this PC |  |
@@ -735,8 +752,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Remove all |  |
 | settings | Remove every phone? They stop working at once. |  |
 | settings | Keep them |  |
-| settings | Show tips again |  |
-| settings | The short box the first time each page opens |  |
 | settings | Start over |  |
 | settings | A fresh deck and no phones on this PC. OBS isn't touched. |  |
 | settings | Start over… |  |

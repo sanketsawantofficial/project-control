@@ -93,7 +93,7 @@ pub fn news(before: &Seen, view: &View) -> Vec<(String, String)> {
 /// A clip OBS saved since the last look, while live: (title, words, the file), so a
 /// click on the pop-up can show it in its folder. The newest only: one pop-up at a time.
 pub fn new_clip(before: &Seen, view: &View) -> Option<(String, String, String)> {
-    if !view.settings.alert_clips || quiet(view) {
+    if !view.settings.alert_clips || view.settings.quiet_mode || quiet(view) {
         return None;
     }
     let recap = live_recap(view)?;

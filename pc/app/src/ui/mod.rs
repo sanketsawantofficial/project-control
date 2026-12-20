@@ -405,6 +405,9 @@ fn show_home(window: &AppWindow, view: &View) {
     home_shown.update = view
         .update
         .as_deref()
+        .filter(|version| {
+            !view.settings.quiet_mode && view.settings.update_later.as_str() != *version
+        })
         .map(|version| format!("Version {version} is ready"))
         .unwrap_or_default()
         .into();
@@ -549,7 +552,7 @@ pub fn show(window: &AppWindow, view: &View) {
     window.set_page_tips(model(
         crate::tips::unseen(
             &view.settings.seen_tips,
-            view.settings.welcomed,
+            view.settings.welcomed && !view.settings.tips_off && !view.settings.quiet_mode,
             words::live_any(&view.state),
         )
         .into_iter()
@@ -887,6 +890,7 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_show_tips_again(move || {
         change_setting(&doing_again, |settings| {
             settings.seen_tips.clear();
+            settings.tips_off = false;
             Ok(())
         });
     });
@@ -997,6 +1001,8 @@ fn connect_help(window: &AppWindow, engine: &Engine) {
         });
         window.set_help_open(true);
     });
+    let doing = engine.clone();
+    window.on_home_update_later(move || doing.update_later());
     let doing = engine.clone();
     window.on_copy_error_report(move || doing.copy_crash_report());
     let doing = engine.clone();
