@@ -37,3 +37,9 @@ Each tab has one thing to try, from its figures, and its own **Copy a report**.
 One tip says the first thing the figures show, such as "The encoder is close to its limit". **Copy a report** puts every figure on the clipboard, to paste wherever you ask for help.
 
 When OBS is closed, its figures show a dash until it opens again.
+
+## On your phone
+
+The phone has **Stats** too, among its tools on the row of tabs (or in the dock, if you put it there in the phone's Look): frames per second, the bitrate, dropped frames and frames missed by OBS, big enough to read at arm's length, with the bitrate since you opened it. The phone asks the PC for them every 2 seconds, only while Stats is open. If the phone loses the PC, the figures grey out and say how long ago they were last seen.
+
+**Show on phones** on the PC's Stats page puts the phone's Stats on every deck, or takes it off them all; in **Edit deck** its tab can also be moved or hidden on one deck.

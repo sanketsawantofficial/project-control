@@ -50,7 +50,7 @@ data class PhoneOptions(
 )
 
 /** The tools the dock can hold, in the order it shows them. */
-val DOCK_TOOLS = listOf("sounds", "chat", "preview", "plan", "focus", "levels", "lock")
+val DOCK_TOOLS = listOf("sounds", "chat", "preview", "plan", "focus", "levels", "stats", "lock")
 
 const val DOCK_TOOLS_MAX = 2
 

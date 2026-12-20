@@ -186,6 +186,24 @@ fn stats_opens_on_what_you_are_doing_and_each_tab_shows_its_figures() {
     assert_eq!(window.get_stats().tab, 0);
     assert!(!shown(&window, "Bitrate, last 30 minutes").is_empty());
 
+    // Show on phones: off takes the Stats tool off every deck's phones, on brings it back
+    assert!(window.get_stats().on_phones);
+    press(&window, "Show Stats on phones");
+    settle(&window, &engine);
+    assert!(
+        !window.get_stats().on_phones,
+        "Show on phones didn't turn off"
+    );
+    assert!(engine
+        .snapshot()
+        .settings
+        .profiles
+        .iter()
+        .all(|deck| deck.hide_tabs.iter().any(|tab| tab == "stats")));
+    press(&window, "Show Stats on phones");
+    settle(&window, &engine);
+    assert!(window.get_stats().on_phones);
+
     // Away and back: it opens on what you're doing again
     press(&window, "Home");
     settle(&window, &engine);

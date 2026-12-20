@@ -2314,6 +2314,18 @@ impl Engine {
     }
 
     /// Stats › Copy a report: the page's figures on the clipboard, to paste anywhere.
+    /// Stats › Show on phones: the phone's Stats tool on every deck's row, or on none.
+    pub fn show_stats_on_phones(&self, on: bool) {
+        self.change_settings(|settings| {
+            for profile in &mut settings.profiles {
+                profile.hide_tabs.retain(|tab| tab != "stats");
+                if !on {
+                    profile.hide_tabs.push("stats".into());
+                }
+            }
+        });
+    }
+
     /// The tab shown says which figures: 0 Streaming, 1 Editing, 2 Meetings, 3 This PC.
     pub fn copy_stats(&self, tab: usize) {
         let view = self.inner.view.borrow();

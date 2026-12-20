@@ -125,7 +125,7 @@ fun pcTabs(deck: Deck, pages: List<Page>, hasChat: Boolean): List<Tab> {
 }
 
 /** The phone's tools that share the row with the pages (plan 6.25), in a new deck's order. */
-val ROW_TOOLS = listOf("preview", "plan", "focus", "levels")
+val ROW_TOOLS = listOf("preview", "plan", "focus", "levels", "stats")
 
 /** One place on the row: a tab, one of the phone's tools, or a short line. */
 sealed interface RowItem {

@@ -1175,7 +1175,8 @@ fn tabs_put_sounds_and_chat_after_the_pages_at_first() {
             Tab::Extra("preview"),
             Tab::Extra("plan"),
             Tab::Extra("focus"),
-            Tab::Extra("levels")
+            Tab::Extra("levels"),
+            Tab::Extra("stats")
         ]
     );
 }
@@ -1195,7 +1196,8 @@ fn tabs_follow_the_order_and_keep_pages_left_out() {
             Tab::Extra("preview"),
             Tab::Extra("plan"),
             Tab::Extra("focus"),
-            Tab::Extra("levels")
+            Tab::Extra("levels"),
+            Tab::Extra("stats")
         ]
     );
 }
@@ -1221,8 +1223,9 @@ fn moving_a_page_past_a_page_swaps_them_in_the_deck() {
 fn a_tab_never_moves_off_the_ends() {
     let mut profile = three_pages();
     assert_eq!(profile.move_tab(0, -1), None);
-    assert_eq!(profile.move_tab(8, 1), None);
-    assert_eq!(profile.move_tab(9, -1), None);
+    // Ten tabs: three pages, Sounds, Chat and the five tools
+    assert_eq!(profile.move_tab(9, 1), None);
+    assert_eq!(profile.move_tab(10, -1), None);
     assert!(profile.tab_order.is_empty());
 }
 

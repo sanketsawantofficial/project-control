@@ -898,6 +898,7 @@ pub(super) fn tab_name(name: &str) -> &'static str {
         "plan" => "Plan",
         "focus" => "Focus",
         "levels" => "Levels",
+        "stats" => "Stats",
         _ => "",
     }
 }
@@ -909,6 +910,7 @@ pub(super) fn tool_icon(name: &str) -> &'static str {
         "plan" => crate::icons::icon("list"),
         "focus" => crate::icons::icon("hourglass"),
         "levels" => crate::icons::icon("gauge"),
+        "stats" => crate::icons::icon("chart"),
         _ => "",
     }
 }

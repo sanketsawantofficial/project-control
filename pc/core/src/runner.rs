@@ -1739,11 +1739,22 @@ impl Runner {
         Ok(numbers)
     }
 
-    /// OBS's own processor use; left out (dashes) if OBS doesn't say.
+    /// OBS's own processor use, and for the phone's Stats its frames a second and the
+    /// frames it drew too late of all it drew; each left out (dashes) if OBS doesn't say.
     async fn add_cpu(&self, numbers: &mut Value) {
         if let Ok(stats) = self.call("GetStats", Value::Null).await {
             if let Some(cpu) = stats["cpuUsage"].as_f64().filter(|cpu| cpu.is_finite()) {
                 numbers["cpu"] = json!(cpu.max(0.0).round() as u64);
+            }
+            if let Some(fps) = stats["activeFps"].as_f64().filter(|fps| fps.is_finite()) {
+                numbers["fps"] = json!(fps.max(0.0).round() as u64);
+            }
+            if let (Some(missed), Some(drawn)) = (
+                stats["renderSkippedFrames"].as_u64(),
+                stats["renderTotalFrames"].as_u64(),
+            ) {
+                numbers["missed"] = json!(missed);
+                numbers["drawn"] = json!(drawn);
             }
         }
     }

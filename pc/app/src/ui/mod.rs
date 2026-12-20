@@ -476,6 +476,12 @@ fn show_stats(window: &AppWindow, view: &View) {
         side: rows(old.side, pc.side.iter().map(stat).collect()),
         pc_tip: pc.tip.as_str().into(),
         pc_tip_tone: pc.tip_tone.into(),
+        on_phones: !view
+            .settings
+            .profile()
+            .hide_tabs
+            .iter()
+            .any(|tab| tab == "stats"),
         note: words.note.as_str().into(),
         cards: rows(old.cards, words.cards.iter().map(stat).collect()),
         chart: words.chart.as_str().into(),
@@ -784,6 +790,8 @@ fn connect_stats(window: &AppWindow, engine: &Engine) {
     });
     let showing = engine.clone();
     let weak = window.as_weak();
+    let changing = engine.clone();
+    window.on_stats_on_phones(move |on| changing.show_stats_on_phones(on));
     window.on_stats_tab_picked(move |tab| {
         STATS_TAB.with(|picked| picked.set(usize::try_from(tab).ok()));
         if let Some(window) = weak.upgrade() {
