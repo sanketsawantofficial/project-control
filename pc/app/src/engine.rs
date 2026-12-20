@@ -1055,6 +1055,12 @@ impl Engine {
 
     /// Press a key of the deck in use, as if on a phone: the Deck page, Ctrl+K and the
     /// mini deck. Counted for favourites like a phone's press.
+    /// A bar key on the PC's deck (final design): set its sound's level, as a phone's drag
+    /// does. The key then shows what OBS or Windows reads back.
+    pub fn set_level(&self, key: &str, level: u8) {
+        self.send(json!({"type": "level", "key": key, "volume": level}));
+    }
+
     pub fn press(&self, key: &str) {
         let deck = self.inner.hub.deck_message()["id"].clone();
         self.send(json!({"type": "press", "deck": deck, "key": key}));

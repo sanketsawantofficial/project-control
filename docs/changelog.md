@@ -23,6 +23,8 @@ How to write an entry:
 - Look and feel's From my channel art takes your accent from your picture in Profile, and a preview shows your keys.
 - The phone's Feel and sound: a Try me key, how strong the tick is, key sounds, keys that move, and how long to hold.
 - The phone asks once to use Saver if the deck draws slowly, and shows a newer version your PC found, with Later.
+- Volume slider keys are bars: drag them on the phone, or drag or use the wheel on the PC's deck. Slide sideways on the phone for steps of 1.
+- A countdown key on the phone lists 5 to 120 minutes, then Start.
 - Settings is one list in five groups: You, What it controls, Devices, Trust and App, each item on a page of its own.
 - Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.
 - Edit deck saves itself: each change goes to your phones a moment after you make it, with no Save button. Done closes it, and Undo puts back a change.

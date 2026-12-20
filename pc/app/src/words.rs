@@ -997,6 +997,27 @@ pub struct KeyTileWords {
     /// "Kept off the phone and the watch": said on the key in Edit deck; empty when it
     /// shows everywhere.
     pub kept_off: String,
+    /// A bar key (final design): a sound's level the PC can read, 0 to 100, drawn as a
+    /// fill and dragged; None for any other key, or while the level can't be read.
+    pub level: Option<u8>,
+    pub muted: bool,
+}
+
+/// A slider key's level and mute, as the PC last read them; None for any other key.
+pub fn bar_level(key: &Key, view: &View) -> Option<(u8, bool)> {
+    let [step] = key.steps() else { return None };
+    if ![
+        deck_core::hub::SLIDER,
+        deck_core::hub::PC_SLIDER,
+        deck_core::hub::APP_SLIDER,
+    ]
+    .contains(&step.id.as_str())
+    {
+        return None;
+    }
+    let words = &view.state["keyWords"][&key.id];
+    let level = words["level"].as_u64().filter(|level| *level <= 100)?;
+    Some((level as u8, words["muted"].as_bool().unwrap_or(false)))
 }
 
 /// A screen of [`deck_core::deck::PLACES`] as the key menu names it.
@@ -1194,6 +1215,8 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                 shown: deck_core::deck::PLACES.map(|place| key.shows_on(place)),
                 on_watch: key.on_watch,
                 kept_off: kept_off(key),
+                level: bar_level(key, view).map(|(level, _)| level),
+                muted: bar_level(key, view).is_some_and(|(_, muted)| muted),
             }
         })
         .collect()

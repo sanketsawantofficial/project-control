@@ -107,6 +107,11 @@ sealed class ToPc(val type: String) {
 
     data object Numbers : ToPc("numbers")
 
+    /** A timer key's list (final design): start its countdown for one of the listed lengths. */
+    class Timer(val key: String, val minutes: Int) : ToPc("timer") {
+        override fun fields(): Map<String, JsonElement> = mapOf("key" to JsonPrimitive(key), "minutes" to JsonPrimitive(minutes))
+    }
+
     /** The mode banner's Stay on (final design): the mode before, by id, or "" for none. */
     class Mode(val pick: String) : ToPc("mode") {
         override fun fields(): Map<String, JsonElement> = mapOf("pick" to JsonPrimitive(pick))

@@ -71,6 +71,8 @@ export component DeckScreen inherits Rectangle {
     // Another page of the app: "sounds" or "settings"
     callback go(string);
     callback key-clicked(int);
+    // A bar key dragged or turned with the wheel (final design): which key, and the level
+    callback key-level(int, int);
     // The phone preview: upright, or on its side
     in-out property <bool> sideways;
     // Normal (the keys as a grid) or the phone's preview, upright or on its side
@@ -843,6 +845,7 @@ export component DeckScreen inherits Rectangle {
                             place: 4;
                             tile: clamp((self.width + 12px) / 6 - 12px, 120px, 152px);
                             clicked(index) => { root.key-clicked(index); }
+                            set-level(index, level) => { root.key-level(index, level); }
                         }
                         // The phone's bar in Normal view too (plan 6.80): the mic, the pinned
                         // keys and Panic; Panic opens its side panel like a key (plan 6.89)

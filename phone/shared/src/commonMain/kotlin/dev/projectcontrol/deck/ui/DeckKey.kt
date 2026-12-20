@@ -157,6 +157,15 @@ internal fun KeyTile(
     // move only if the person wants them to
     val feel = LocalFeel.current
     LaunchedEffect(pressed || touching) { if (pressed || touching) feel.touched() }
+    // A timer key that isn't running (final design): a tap lists 5 to 120 minutes first
+    var picking by remember { mutableStateOf(false) }
+    val pickTimer = LocalTimerPick.current
+    val run: (Key) -> Unit = if (timerToPick(key, state)) ({ picking = true }) else onPress
+    if (picking) {
+        TimerPicker(key.label, timerStart(timerMinutes(key, state)), { minutes -> pickTimer(key.id, minutes); picking = false }) { picking = false }
+    }
+    // A bar key (final design): its level as a fill, set by a drag up or down
+    val bar = rememberBarDrag(key, state, ::barNow)
     // The final design's press: the key travels 4 dp down in 80 ms (none with Light effects)
     val travel by androidx.compose.animation.core.animateFloatAsState(
         if ((pressed || touching) && LocalEffects.current && feel.move) 1f else 0f,
@@ -191,7 +200,7 @@ internal fun KeyTile(
             .pointerInput(key.id, key.longPress, key.doubleTap) {
                 detectTapGestures(
                     onPress = { touching = true; tryAwaitRelease(); touching = false },
-                    onTap = if (key.hold) ({ holdTip = true }) else ({ onPress(key) }),
+                    onTap = if (key.hold) ({ holdTip = true }) else ({ run(key) }),
                     onLongPress = when {
                         key.hold -> ({ onPress(key) })
                         key.longPress != null -> ({ onSlot(key, LONG_PRESS) })
@@ -209,7 +218,7 @@ internal fun KeyTile(
                     onClick(label = holdTipWords) { holdTip = true; true }
                     onLongClick(label = useIt) { onPress(key); true }
                 } else {
-                    onClick { onPress(key); true }
+                    onClick { run(key); true }
                     if (key.longPress != null) onLongClick(label = key.longPress) { onSlot(key, LONG_PRESS); true }
                 }
                 if (key.doubleTap != null) {
@@ -223,7 +232,7 @@ internal fun KeyTile(
         Modifier.combinedClickable(
             interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button,
             onLongClickLabel = t("What it does"), onLongClick = { about = true },
-        ) { onPress(key) }
+        ) { run(key) }
     }
     // The minimal key (plan 4.3 and 4.4): no outline; icon over name, centred; a state is an
     // indicator, not words: on air a red dot and a red frame, on a filled green dot, off a
@@ -262,6 +271,8 @@ internal fun KeyTile(
             .onGloballyPositioned { middle = it.positionInRoot().y + it.size.height / 2f }
             .graphicsLayer { translationY = travel * 4.dp.toPx() }
             .background(fill, shape)
+            .clip(shape)
+            .then(bar.modifier)
             .border(1.dp, frame, shape)
             .then(
                 if (hidden) Modifier.clearAndSetSemantics {}

@@ -308,6 +308,8 @@ class MainActivity : ComponentActivity() {
                 phone.choices.options.keysMove,
                 ::touchFeel,
             ),
+            dev.projectcontrol.deck.ui.LocalBarLevels provides dev.projectcontrol.deck.ui.BarLevels(phone.deckPart::volume, phone.deckPart::mute),
+            dev.projectcontrol.deck.ui.LocalTimerPick provides phone::startTimer,
             androidx.compose.ui.platform.LocalViewConfiguration provides dev.projectcontrol.deck.ui.HoldConfiguration(
                 androidx.compose.ui.platform.LocalViewConfiguration.current,
                 phone.choices.options.hold.ms,

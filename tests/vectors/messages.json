@@ -37,6 +37,7 @@
     { "type": "chat", "lines": [{ "name": "viewer", "text": "hi", "color": "#9147FF", "platform": "twitch", "paid": false }], "trouble": { "kick": "Kick chat stopped" } },
     { "type": "pong", "t": 1700000000000 },
     { "type": "giveaway", "what": "draw" },
+    { "type": "timer", "key": "k1", "minutes": 30 },
     { "type": "mode", "pick": "streaming" }
   ]
 }
