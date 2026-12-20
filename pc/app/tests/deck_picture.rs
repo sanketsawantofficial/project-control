@@ -70,15 +70,6 @@ fn press(window: &ui::AppWindow, label: &str) {
         .invoke_accessible_default_action();
 }
 
-fn press_described(window: &ui::AppWindow, label: &str, description: &str) {
-    ElementHandle::find_by_accessible_label(window, label)
-        .find(|e| {
-            e.accessible_description().as_deref() == Some(description) && e.size().width > 0.0
-        })
-        .unwrap_or_else(|| panic!("no \"{label}\" button for \"{description}\""))
-        .invoke_accessible_default_action();
-}
-
 #[test]
 fn a_deck_becomes_a_picture_and_a_file_asks_for_its_module() {
     let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
@@ -176,14 +167,16 @@ fn a_deck_becomes_a_picture_and_a_file_asks_for_its_module() {
     assert!(!window.get_picture_open());
 
     // A deck file whose keys need Gaming, which is off here: asked, then turned on
-    let mut from = Settings::default();
-    from.profiles = vec![Profile::new(
-        "Games",
-        vec![Page::new(
-            "Main",
-            vec![Key::new("Discord mute", Action::new("discord.mute", &[]))],
+    let from = Settings {
+        profiles: vec![Profile::new(
+            "Games",
+            vec![Page::new(
+                "Main",
+                vec![Key::new("Discord mute", Action::new("discord.mute", &[]))],
+            )],
         )],
-    )];
+        ..Settings::default()
+    };
     let file = folder.join("Games deck.json");
     std::fs::write(
         &file,
