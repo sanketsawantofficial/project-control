@@ -82,6 +82,56 @@
     navigator.serviceWorker.register(here + 'sw.js').catch(function () { /* fine without */ });
   }
 
+  // Start with a deck made for you (final design): the picks show their starting decks and
+  // stay in this browser only; the right download for this computer comes first.
+  var start = document.getElementById('start');
+  if (start) {
+    var KEY = 'start-picks';
+    var picks = [];
+    try { picks = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { picks = []; }
+    var buttons = start.querySelectorAll('.start-pick');
+    var cards = start.querySelectorAll('.start-deck');
+    var showPicks = function () {
+      for (var i = 0; i < buttons.length; i++) {
+        buttons[i].setAttribute('aria-pressed', picks.indexOf(buttons[i].getAttribute('data-use')) >= 0 ? 'true' : 'false');
+      }
+      for (var j = 0; j < cards.length; j++) {
+        var its = (cards[j].getAttribute('data-uses') || '').split(' ');
+        var fits = picks.length === 0 ? cards[j].getAttribute('data-deck') === 'everyday'
+          : its.some(function (use) { return picks.indexOf(use) >= 0; });
+        cards[j].hidden = !fits;
+      }
+      document.getElementById('startNone').hidden = picks.length > 0;
+    };
+    for (var b = 0; b < buttons.length; b++) {
+      buttons[b].addEventListener('click', function (event) {
+        var use = event.currentTarget.getAttribute('data-use');
+        var at = picks.indexOf(use);
+        if (at >= 0) picks.splice(at, 1); else picks.push(use);
+        try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (e) { /* kept for this visit only */ }
+        showPicks();
+      });
+    }
+    showPicks();
+    // The download for this computer; unknown systems keep both
+    var ua = navigator.userAgent;
+    var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var system = apple ? 'iphone' : /Android/i.test(ua) ? 'android' : /Windows/.test(ua) ? 'windows' : '';
+    var words = { windows: 'For this PC: the Windows app. Then put the Android app on your phone.',
+      android: 'For this phone: the Android app. The PC app goes on your Windows computer.',
+      iphone: 'For this iPhone: no app needed, the deck runs in Safari.' };
+    if (system) {
+      document.getElementById('startFor').textContent = words[system];
+      var first = start.querySelector('[data-get="' + (system === 'iphone' ? 'windows' : system) + '"]');
+      var other = start.querySelector('[data-get="' + (system === 'android' ? 'windows' : 'android') + '"]');
+      if (first && other) { first.className = 'dl primary'; other.className = 'dl'; }
+      if (system === 'iphone') {
+        document.getElementById('startIphone').hidden = false;
+        if (other) other.hidden = true;
+      }
+    }
+  }
+
   // Android visitors see the Android app first.
   if (/Android/i.test(navigator.userAgent)) {
     document.documentElement.className += ' on-android';

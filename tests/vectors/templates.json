@@ -1,0 +1,154 @@
+{
+  "uses": [
+    {
+      "id": "work",
+      "name": "Work"
+    },
+    {
+      "id": "editing",
+      "name": "Editing"
+    },
+    {
+      "id": "streaming",
+      "name": "Streaming"
+    },
+    {
+      "id": "sounds",
+      "name": "Sounds"
+    },
+    {
+      "id": "gaming",
+      "name": "Gaming"
+    },
+    {
+      "id": "everyday",
+      "name": "Everyday"
+    },
+    {
+      "id": "presenting",
+      "name": "Presenting"
+    }
+  ],
+  "decks": [
+    {
+      "id": "streaming",
+      "name": "Streaming",
+      "line": "Your scenes, mic, clip, record and going live",
+      "uses": [
+        "streaming"
+      ],
+      "keys": [
+        "Your scenes",
+        "Mic",
+        "Save a clip",
+        "Recording on/off",
+        "Go live",
+        "End stream (hold)"
+      ]
+    },
+    {
+      "id": "meetings",
+      "name": "Meetings",
+      "line": "Mute, camera, hand and leave in Zoom, Teams and Meet",
+      "uses": [
+        "work"
+      ],
+      "keys": [
+        "Zoom: mute on/off",
+        "Zoom: camera on/off",
+        "Zoom: raise hand",
+        "Zoom: share screen",
+        "Zoom: chat",
+        "Zoom: end or leave (hold)",
+        "Teams: mute on/off",
+        "Teams: camera on/off"
+      ]
+    },
+    {
+      "id": "work",
+      "name": "Work",
+      "line": "Copy, paste, screenshots, windows and your mic everywhere",
+      "uses": [
+        "work",
+        "everyday"
+      ],
+      "keys": [
+        "Copy",
+        "Paste",
+        "Undo",
+        "Screenshot",
+        "Switch app",
+        "Show desktop",
+        "Mic everywhere on/off",
+        "Lock this PC"
+      ]
+    },
+    {
+      "id": "presenting",
+      "name": "Presenting",
+      "line": "Start, next, back, black screen and end your slides",
+      "uses": [
+        "presenting",
+        "work"
+      ],
+      "keys": [
+        "Start the slideshow",
+        "Previous slide",
+        "Next slide",
+        "Black screen on/off",
+        "End the slideshow"
+      ]
+    },
+    {
+      "id": "editing",
+      "name": "Editing",
+      "line": "Play, cut, mark and save in DaVinci Resolve",
+      "uses": [
+        "editing"
+      ],
+      "keys": [
+        "DaVinci Resolve: play/stop",
+        "DaVinci Resolve: blade tool",
+        "DaVinci Resolve: add marker",
+        "DaVinci Resolve: undo",
+        "DaVinci Resolve: redo",
+        "DaVinci Resolve: save project"
+      ]
+    },
+    {
+      "id": "gaming",
+      "name": "Gaming",
+      "line": "Discord mute and deafen, your mic, screenshots and music",
+      "uses": [
+        "gaming"
+      ],
+      "keys": [
+        "Discord: mute on/off",
+        "Discord: deafen on/off",
+        "Mic everywhere on/off",
+        "Screenshot",
+        "Play/pause",
+        "Volume down",
+        "Volume up"
+      ]
+    },
+    {
+      "id": "everyday",
+      "name": "Everyday",
+      "line": "Music, volume, screenshots, your files and lock",
+      "uses": [
+        "everyday"
+      ],
+      "keys": [
+        "Play/pause",
+        "Previous track",
+        "Next track",
+        "Volume down",
+        "Volume up",
+        "Sound on/off",
+        "Screenshot",
+        "File Explorer"
+      ]
+    }
+  ]
+}

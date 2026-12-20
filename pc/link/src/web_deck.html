@@ -52,6 +52,11 @@
   #toast.shown { opacity: 1; }
   #toast.bad { border-color: var(--danger); }
   .hidden { display: none !important; }
+  /* iPhone and iPad (final design): keep the deck on the home screen; Safari can't buzz, so keys flash */
+  .tip { margin: 10px 14px 0; padding: 12px 14px; border-radius: 14px; background: var(--s2); border: 1px solid var(--line); }
+  .tip p { margin: 0 0 8px; color: var(--text2); }
+  .tip strong { color: var(--text); }
+  .key.flash { box-shadow: inset 0 0 0 2px var(--accent); }
 </style>
 </head>
 <body>
@@ -62,6 +67,11 @@
   <button id="back" class="chip hidden">Back</button>
   <button id="panic" class="panic hidden">Panic</button>
 </header>
+<div id="homescreen" class="tip hidden" role="note">
+  <p><strong>Keep the deck on your home screen</strong></p>
+  <p>In Safari, tap Share, then Add to Home Screen. It opens full screen and signs in by itself.</p>
+  <button id="tipDone" class="chip">Got it</button>
+</div>
 <nav id="pages" aria-label="Pages"></nav>
 <main id="main"><div class="message" id="message"><h2>Connecting…</h2></div><div class="grid hidden" id="grid"></div></main>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -185,6 +195,7 @@ async function hear(message) {
       $("dot").classList.add("on");
       $("dot").setAttribute("aria-label", "Connected");
       show("Connected", "Waiting for the deck…");
+      showHomeScreenTip();
       break;
     case "refused":
       if (["unknown_phone", "bad_proof", "ticket", "version"].includes(message.kind)) {
@@ -373,11 +384,27 @@ function animate(el, picture) {
   requestAnimationFrame(step);
 }
 
+// An iPhone or iPad in Safari, not yet opened from the home screen
+function homeScreenTip() {
+  const ua = navigator.userAgent || "";
+  const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  return apple && !standalone && localStorage.getItem(STORE + "-home") !== "seen";
+}
+function showHomeScreenTip() {
+  const tip = $("homescreen");
+  if (!tip || !homeScreenTip()) return;
+  tip.classList.remove("hidden");
+  $("tipDone").onclick = () => { localStorage.setItem(STORE + "-home", "seen"); tip.classList.add("hidden"); };
+}
+
 function press(key, extra) {
   const id = nextId++;
   busy.set(id, key.id);
   const el = document.querySelector('[data-key="' + CSS.escape(key.id) + '"]');
   if (el && !extra) el.classList.add("busy");
+  // Safari can't buzz: the key flashes instead
+  if (el && !navigator.vibrate) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 180); }
   send(Object.assign({ type: "press", id: id, key: key.id }, extra || {}));
 }
 

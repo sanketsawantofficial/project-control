@@ -6,6 +6,7 @@ import Brand from "../components/Brand.astro";
 import Changes from "../components/Changes.astro";
 import { PUBLISHER } from "../lib/product";
 import { modules, counts } from "../lib/modules";
+import { uses, decks } from "../lib/templates";
 // Rounded down, never up: 180 shows as 180+, 17 as 15+
 const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Math.floor(n / 5) * 5 : n);
 ---
@@ -122,6 +123,39 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
 </header>
 
 <main>
+  <!-- Start with a deck made for you (final design): picks stay in this browser; the
+       app's first screen asks the same, so the decks are ready when it opens -->
+  <section class="wrap reveal" id="start">
+    <h2>Start with a deck made for you</h2>
+    <p class="section-lead left">What will you use it for? Pick as many as you like. Your picks stay in this browser.</p>
+    <div class="start-picks" role="group" aria-label="What you'll use it for">
+      {uses.map((use) => <button type="button" class="start-pick" data-use={use.id} aria-pressed="false">{use.name}</button>)}
+    </div>
+    <div class="start-decks">
+      {decks.map((deck) => (
+        <article class="card start-deck" data-uses={deck.uses.join(" ")} data-deck={deck.id} hidden={deck.id !== "everyday"}>
+          <h3>{deck.name}</h3>
+          <p>{deck.line}</p>
+          <ul class="start-keys">{deck.keys.map((key) => <li>{key}</li>)}</ul>
+        </article>
+      ))}
+      <article class="card start-deck" data-uses="sounds" data-deck="sounds" hidden>
+        <h3>Sounds</h3>
+        <p>Your own sound board: add your sound files on the PC, and each one is a pad on your phone.</p>
+      </article>
+    </div>
+    <p class="start-none" id="startNone">No picks yet: you start with Everyday, and every other deck is one tap away.</p>
+    <div class="start-get" id="startGet">
+      <p class="start-for" id="startFor">Get both: the PC app, and the Android app for your phone.</p>
+      <div class="downloads">
+        <a class="dl primary" data-get="windows" href={build.files.setup.url} download><span class="dl-text"><b>Download for Windows</b><small>Windows 10 or 11 · {size(build.files.setup)}</small></span></a>
+        <a class="dl" data-get="android" href={build.files.apk.url} download><span class="dl-text"><b>Android app</b><small>Android 6 or newer · {size(build.files.apk)}</small></span></a>
+      </div>
+      <p class="start-iphone" id="startIphone" hidden>On an iPhone or iPad the deck runs in Safari, with no app to install: get the PC app on your computer, then open <b>Phones › Add a phone › Use a web browser</b> there. <a href="docs/connect-phone.html">The steps</a></p>
+      <p class="build-line">{buildLine}. When the app first opens, pick the same uses and your decks are ready.</p>
+    </div>
+  </section>
+
   <!-- For every part of your day (final design): one deck for each, the same keys -->
   <section class="wrap reveal" id="what">
     <h2>For every part of your day</h2>
