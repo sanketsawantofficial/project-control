@@ -108,9 +108,9 @@ fun ModeBanner(state: JsonObject?, modifier: Modifier = Modifier) {
             BasicText(t(modeTitle(note)), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold))
             if (note.why.isNotEmpty()) BasicText(t(note.why), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.label))
         }
-        AlertButton(t(stayWords(note)), Midnight.surface3) {
+        AlertButton(t(stayWords(note)), Midnight.surface3, onClick = {
             stay(note.beforeId)
             gone = true
-        }
+        })
     }
 }
