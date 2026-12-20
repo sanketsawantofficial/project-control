@@ -373,10 +373,11 @@ internal fun pinGestures(key: Key, onPress: (Key) -> Unit, onSlot: (Key, String)
     }
 }
 
-/** The tablet's Work panel beside the keys: Focus, the desk sign, call keys and snippets. */
+/** The tablet's Work panel beside the keys: the call and its notes, Focus, the desk sign, call keys and snippets. */
 @Composable
 internal fun androidx.compose.foundation.layout.ColumnScope.WorkPanel(
     deck: Deck,
+    state: JsonObject?,
     focus: FocusRun?,
     clock: Long,
     focusAsk: Boolean,
@@ -388,6 +389,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.WorkPanel(
     onPutUpSign: (String) -> Unit,
     press: (Key) -> Unit,
 ) {
+    CallCard(state) // the call open on the PC, Mic and camera, call notes
     FocusPage(focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, Modifier.weight(1f).padding(top = Space.x2), signFollows, onSignFollows)
     BasicText(t("Desk sign") + " · " + t("on your desk sign phone"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
     Row(Modifier.padding(top = Space.x1).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {

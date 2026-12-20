@@ -117,6 +117,9 @@ sealed class ToPc(val type: String) {
         override fun fields(): Map<String, JsonElement> = mapOf("pick" to JsonPrimitive(pick))
     }
 
+    /** The tablet's Mic and camera (final design, "Tablet: Meetings"): the call app's own shortcuts for both. */
+    data object CallBoth : ToPc("call_both")
+
     class DeskSign(val sign: String) : ToPc("desk_sign") {
         override fun fields(): Map<String, JsonElement> = mapOf("sign" to JsonPrimitive(sign))
     }

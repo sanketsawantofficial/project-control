@@ -56,6 +56,11 @@ class PhoneController(
         outbox.send(dev.projectcontrol.deck.link.ToPc.Timer(key, minutes))
     }
 
+    /** The tablet's Mic and camera (final design, "Tablet: Meetings"). */
+    fun callBoth() {
+        outbox.send(dev.projectcontrol.deck.link.ToPc.CallBoth)
+    }
+
     /** The mode banner's Stay on (final design): the mode before, by id, or "" for none. */
     fun stayInMode(id: String) {
         outbox.sendQuietly(dev.projectcontrol.deck.link.ToPc.Mode(id))

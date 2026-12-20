@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-927 on the PC, 435 on the phone (each with its Hindi), 0 flagged.
+927 on the PC, 442 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -1230,6 +1230,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | is out | आ गया है |  |
 | Get it | पाएँ |  |
 | Start | शुरू करें |  |
+| Copy | कॉपी करें |  |
+| Clear | मिटाएँ |  |
+| This call | यह कॉल |  |
+| Mic and camera | माइक और कैमरा |  |
+| Turns both the other way in the call app | कॉल ऐप में दोनों को उलट देता है |  |
+| Call notes | कॉल नोट्स |  |
+| Type here. Mark adds the call's time. | यहाँ लिखें। Mark कॉल का समय जोड़ता है। |  |
 | Turn it off | इसे बंद करें |  |
 | You went live | आप लाइव हुए |  |
 | Updated | अपडेट हुआ |  |

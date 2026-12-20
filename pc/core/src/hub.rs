@@ -215,6 +215,8 @@ struct WindowsGuard {
     level: Option<f64>,
     /// A call program open on the PC (Teams, Zoom), so the alert says "in your call".
     call: Option<String>,
+    /// When that call program opened (seconds since 1970), for the tablet's call time.
+    call_since: u64,
 }
 
 /// The call programs Mic Guard names when Windows' mic is muted (file names only).
@@ -282,6 +284,7 @@ impl Hub {
                 alert: false,
                 level: None,
                 call: None,
+                call_since: 0,
             },
             guard_paused_until: None,
             now_playing: None,
@@ -932,8 +935,41 @@ impl Hub {
         self.send_state();
     }
 
+    /// The call program open on the PC, looked at every few seconds. A change goes to
+    /// the phones: the tablet's Work panel shows the call, its time and call notes.
     pub fn set_call(&self, call: Option<String>) {
-        self.state().windows.call = call;
+        {
+            let mut state = self.state();
+            if state.windows.call == call {
+                return;
+            }
+            state.windows.call_since = if call.is_some() { unix_now() } else { 0 };
+            state.windows.call = call;
+        }
+        self.send_state();
+    }
+
+    /// The tablet's Mic and camera (final design, "Tablet: Meetings"): the open call
+    /// program's own mute and camera shortcuts, one after the other. The call apps don't
+    /// tell other programs whether either is on, so both turn the other way.
+    async fn call_both(&self) -> Outcome {
+        let call = self.state().windows.call.clone();
+        let Some(app) = call else {
+            return Outcome::failed("No call is open on the PC");
+        };
+        let prefix = match app.as_str() {
+            "Zoom" => "zoom",
+            "Google Meet" | "Meet" => "meet",
+            _ => "teams",
+        };
+        for what in ["mute", "camera"] {
+            let step = Action::new(&format!("{prefix}.{what}"), &[]);
+            let outcome = self.inner.runner.run(&step, false).await;
+            if !outcome.ok {
+                return outcome;
+            }
+        }
+        Outcome::done(format!("Mic and camera switched in {app}"))
     }
 
     /// While Mic Guard's talking alert shows, the phones get "your voice right now": a
@@ -1703,6 +1739,7 @@ impl Hub {
                 Outcome::done(String::new())
             }
             "plan" => self.set_plan(crate::plan::read(message.get("parts"))),
+            "call_both" => self.call_both().await,
             "mark" => {
                 let steps = [Action::new("chapter.add", &[])];
                 if !self.streaming() {
@@ -2950,6 +2987,11 @@ fn state_message(state: &State, runner: &Runner) -> Value {
         message["liveAny"] = json!(true);
     }
     message["canUndo"] = json!(runner.can_undo());
+    // A call program open on the PC (final design, "Tablet: Meetings"): its name and
+    // when it opened
+    if let Some(app) = &state.windows.call {
+        message["call"] = json!({"app": app, "since": state.windows.call_since});
+    }
     // The mode on now (final design): the status bar's words, and a banner on a change
     if state.mode.4 > 0 {
         let (name, why, before, before_id, serial) = &state.mode;
