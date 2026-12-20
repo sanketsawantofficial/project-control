@@ -365,6 +365,28 @@ pub fn ready_made_pixels(id: &str, colour: u32) -> Option<(u32, u32, Vec<u8>)> {
     Some((size, size, rgba))
 }
 
+/// Share and add decks' picture for posting (final design): a part of the window's
+/// pixels (RGBA, `width` wide), from `(x, y)` for `w` by `h`, as a PNG file's bytes. The
+/// part is kept inside the picture it is cut from.
+pub fn cut_png(
+    rgba: &[u8],
+    width: u32,
+    height: u32,
+    (x, y, w, h): (u32, u32, u32, u32),
+) -> Result<Vec<u8>, String> {
+    let whole = RgbaImage::from_raw(width, height, rgba.to_vec())
+        .ok_or_else(|| "The picture couldn't be made.".to_string())?;
+    let x = x.min(width.saturating_sub(1));
+    let y = y.min(height.saturating_sub(1));
+    let w = w.min(width - x).max(1);
+    let h = h.min(height - y).max(1);
+    let part = image::imageops::crop_imm(&whole, x, y, w, h).to_image();
+    let mut png = Vec::new();
+    part.write_to(&mut std::io::Cursor::new(&mut png), ImageFormat::Png)
+        .map_err(|error| format!("The picture couldn't be made: {error}"))?;
+    Ok(png)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -401,26 +423,4 @@ mod tests {
         assert_eq!(id_of("picture:0123456789ABCDEF"), None);
         assert_eq!(id_of("mic"), None);
     }
-}
-
-/// Share and add decks' picture for posting (final design): a part of the window's
-/// pixels (RGBA, `width` wide), from `(x, y)` for `w` by `h`, as a PNG file's bytes. The
-/// part is kept inside the picture it is cut from.
-pub fn cut_png(
-    rgba: &[u8],
-    width: u32,
-    height: u32,
-    (x, y, w, h): (u32, u32, u32, u32),
-) -> Result<Vec<u8>, String> {
-    let whole = RgbaImage::from_raw(width, height, rgba.to_vec())
-        .ok_or_else(|| "The picture couldn't be made.".to_string())?;
-    let x = x.min(width.saturating_sub(1));
-    let y = y.min(height.saturating_sub(1));
-    let w = w.min(width - x).max(1);
-    let h = h.min(height - y).max(1);
-    let part = image::imageops::crop_imm(&whole, x, y, w, h).to_image();
-    let mut png = Vec::new();
-    part.write_to(&mut std::io::Cursor::new(&mut png), ImageFormat::Png)
-        .map_err(|error| format!("The picture couldn't be made: {error}"))?;
-    Ok(png)
 }

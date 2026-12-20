@@ -949,6 +949,16 @@ impl Hub {
         self.send_state();
     }
 
+    /// The talk timer's slide buttons (final design, "Phone: talk timer"): PowerPoint's
+    /// own Start, Next, Previous and Black screen, as the deck's present keys run them.
+    async fn present(&self, which: &str) -> Outcome {
+        if !matches!(which, "start" | "next" | "previous" | "black") {
+            return Outcome::failed("The talk timer can't do that");
+        }
+        let step = Action::new(&format!("present.{which}"), &[]);
+        self.inner.runner.run(&step, false).await
+    }
+
     /// The tablet's Mic and camera (final design, "Tablet: Meetings"): the open call
     /// program's own mute and camera shortcuts, one after the other. The call apps don't
     /// tell other programs whether either is on, so both turn the other way.
@@ -1740,6 +1750,10 @@ impl Hub {
             }
             "plan" => self.set_plan(crate::plan::read(message.get("parts"))),
             "call_both" => self.call_both().await,
+            "present" => {
+                self.present(message["which"].as_str().unwrap_or_default())
+                    .await
+            }
             "mark" => {
                 let steps = [Action::new("chapter.add", &[])];
                 if !self.streaming() {

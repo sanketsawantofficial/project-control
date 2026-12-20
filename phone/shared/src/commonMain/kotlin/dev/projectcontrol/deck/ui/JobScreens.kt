@@ -53,8 +53,8 @@ fun liveSeconds(numbers: JsonObject?, live: Boolean, sinceArrivedMs: Long): Long
     return liveFor + sinceArrivedMs / 1000
 }
 
-/** The jobs that take the whole screen: "clock" or "helper". */
-val JOB_SCREENS = listOf("clock", "helper")
+/** The jobs that take the whole screen: "clock", "helper" or "talk". */
+val JOB_SCREENS = listOf("clock", "helper", "talk")
 
 @Composable
 fun ClockScreen(
@@ -184,7 +184,7 @@ fun HelperScreen(
 }
 
 @Composable
-private fun JobButton(words: String, back: Color, front: Color, onClick: () -> Unit, big: Boolean = false) {
+internal fun JobButton(words: String, back: Color, front: Color, onClick: () -> Unit, big: Boolean = false) {
     BasicText(
         words,
         style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = if (big) Type.titleS else Type.bodyL, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),

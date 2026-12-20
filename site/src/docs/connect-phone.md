@@ -2,6 +2,8 @@
 
 Your phone is the deck. Install the [Android app](android-app.html) on it; the phone and PC must be on the same Wi-Fi.
 
+The first time it opens, **Get started** asks which hand holds the phone (Panic and the mic go where your thumb rests), the key size, whether to buzz when a tap works, and whether to keep the screen on while live. **Skip** leaves right hand and medium keys. All of it is in the phone's Settings later.
+
 ## With the QR code
 
 1. In the PC app, open **Phones** and press **Add a phone**. A QR code shows.
@@ -57,7 +59,7 @@ To pick your own name, press **Rename** next to the phone under **Phones**, or o
 
 With two phones, one can do something other than keys. Under **Phones**, a phone's **⋯ › Phone settings** shows **Opens on**, which picks what it shows: **Deck** (its keys), **Chat** (once a Twitch, YouTube or Kick name is in Settings), **Tally light** (pick the scene; the screen lights red while it's on air) or **Desk sign** (In a meeting, Focus, Free, Back soon; a **Set the desk sign** key or the focus timer can change it, see [Work](work.html)). The phone switches as soon as it's connected, or when it next connects if it was off, and its keys stay one tap away. Removing a phone removes its job too.
 
-Two more jobs: **Clock** (the stream's time live from OBS, big, with the time left in the show plan's part under it) and **Helper** (Mic Guard's warning and your mic, as OBS says, with Panic one tap away; only warnings and Panic, so nothing else can be pressed by mistake; for a phone held by someone helping you). On a Clock or Helper phone, **Deck** goes back to the keys.
+Two more jobs: **Clock** (the stream's time live from OBS, big, with the time left in the show plan's part under it) and **Helper** (Mic Guard's warning and your mic, as OBS says, with Panic one tap away; only warnings and Panic, so nothing else can be pressed by mistake; for a phone held by someone helping you). A third, **Talk timer**, is for presenting: pick how long your talk is, then **Start slideshow** (it starts PowerPoint's or Google Slides' show on the PC and the timer together) or **Start timer** without slides. A ring shows the time left, then the time over; under it, how many slides a minute you're going. **Previous**, **Next** and **Black screen** work the slides on the PC, and the phone buzzes at 5 minutes left and at the end. On a Clock, Helper or Talk timer phone, **Deck** goes back to the keys.
 
 ## Which phone is which
 

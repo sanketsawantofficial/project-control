@@ -33,6 +33,8 @@ How to write an entry:
 - A deck file that needs a module that's off asks to turn it on. A file from a newer version says which version it came from.
 - Battery and speed › Saver on battery: an unplugged PC uses Saver until it's plugged in again. Phones do the same under 20% battery.
 - GIF keys hold their first frame on Saver and with Reduce motion, on the PC and the phone.
+- A phone's new job, Talk timer: time left on a ring, slides a minute, Previous, Next and Black screen, and a buzz at 5 minutes left and at the end.
+- The phone's first run asks which hand holds it, the key size, buzz and keeping the screen on, before pairing. Skip leaves right hand and medium keys.
 - Into my mic looks for a virtual cable, offers the free one if there's none, and shows the three steps once it's found.
 - Settings is one list in five groups: You, What it controls, Devices, Trust and App, each item on a page of its own.
 - Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.

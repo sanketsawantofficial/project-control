@@ -321,6 +321,7 @@ class MainActivity : ComponentActivity() {
             ),
             dev.projectcontrol.deck.ui.LocalBarLevels provides dev.projectcontrol.deck.ui.BarLevels(phone.deckPart::volume, phone.deckPart::mute),
             dev.projectcontrol.deck.ui.LocalTimerPick provides phone::startTimer,
+            dev.projectcontrol.deck.ui.LocalTalkTools provides dev.projectcontrol.deck.ui.TalkTools(phone::present, phone::talkBuzz),
             dev.projectcontrol.deck.ui.LocalCallTools provides dev.projectcontrol.deck.ui.CallTools(callNotes, phone::callBoth, ::copyText),
             androidx.compose.ui.platform.LocalViewConfiguration provides dev.projectcontrol.deck.ui.HoldConfiguration(
                 androidx.compose.ui.platform.LocalViewConfiguration.current,
@@ -372,9 +373,25 @@ class MainActivity : ComponentActivity() {
             }
         }
         val forgetAsked = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+        val handStep = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
         when (val screen = phone.screen) {
-            Screen.Unpaired -> if (!phone.choices.welcomed) {
-                dev.projectcontrol.deck.ui.WelcomeScreen(name, onStart = { phone.welcome() }, onSample = { phone.welcome(sample = true) })
+            Screen.Unpaired -> if (!phone.choices.welcomed && handStep.value) {
+                // Your hand (final design): before pairing; Skip leaves right hand, medium keys
+                val choices = phone.choices
+                dev.projectcontrol.deck.ui.HandScreen(
+                    choices.panicLeft, choices::choosePanicLeft, choices.keySize, choices::chooseKeySize,
+                    choices.options.buzz, { choices.chooseOptions(choices.options.copy(buzz = it)) },
+                    choices.options.screenOn == dev.projectcontrol.deck.ui.ScreenOn.Live,
+                    { choices.chooseOptions(choices.options.copy(screenOn = if (it) dev.projectcontrol.deck.ui.ScreenOn.Live else dev.projectcontrol.deck.ui.ScreenOn.Connected)) },
+                    onContinue = { phone.welcome() },
+                    onSkip = {
+                        choices.choosePanicLeft(dev.projectcontrol.deck.ui.HAND_SKIPPED.first)
+                        choices.chooseKeySize(dev.projectcontrol.deck.ui.HAND_SKIPPED.second)
+                        phone.welcome()
+                    },
+                )
+            } else if (!phone.choices.welcomed) {
+                dev.projectcontrol.deck.ui.WelcomeScreen(name, onStart = { handStep.value = true }, onSample = { phone.welcome(sample = true) })
             } else PairScreen(
                 name, "Pair with your PC",
                 app("On your PC, open {app}, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi."),

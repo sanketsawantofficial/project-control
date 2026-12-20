@@ -255,10 +255,8 @@ fun DeckScreen(
         DeskSign(deskSign, onDeskSign)
         return
     }
-    if (tallyScene != null) {
-        TallyScreen(tallyScene, tallyState(tallyScene, state, linked = true)) { onTallyScene(null) }
-        return
-    }
+    if (tallyScene != null) { TallyScreen(tallyScene, tallyState(tallyScene, state, linked = true)) { onTallyScene(null) }; return }
+    if (jobScreen == "talk") { TalkScreen { onJobScreen(null) }; return }
     if (jobScreen == "clock") {
         val part = planRun?.let { run -> plan.getOrNull(run.index)?.name }
         val left = planRun?.let { leftWords(partLeft(plan, it, clock)) }

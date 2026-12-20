@@ -299,6 +299,7 @@ sealed interface PhoneJob {
     data class Sign(val words: String) : PhoneJob
     data object Clock : PhoneJob
     data object Helper : PhoneJob
+    data object Talk : PhoneJob
 }
 
 /** A `job` message, or null when it isn't one this phone knows or is missing its part. */
@@ -309,6 +310,7 @@ fun phoneJobOf(message: JsonObject): PhoneJob? {
         "chat" -> PhoneJob.Chat
         "clock" -> PhoneJob.Clock
         "helper" -> PhoneJob.Helper
+        "talk" -> PhoneJob.Talk
         "tally" -> part("scene")?.let { PhoneJob.Tally(it) }
         "sign" -> part("sign")?.takeIf { it in dev.projectcontrol.deck.ui.DESK_SIGNS }?.let { PhoneJob.Sign(it) }
         else -> null
