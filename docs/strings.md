@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-794 on the PC, 387 on the phone (each with its Hindi), 0 flagged.
+802 on the PC, 387 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -707,15 +707,23 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Play it for less time |  |
 | sounds | Longer |  |
 | sounds | Play it for more time |  |
+| stats | Graphics card and processor, last 10 minutes |  |
+| stats | Graphics |  |
+| stats | Processor |  |
+| stats | The chart fills in over the next few seconds. |  |
+| stats | Chart of the graphics card's and processor's use |  |
+| stats | Now |  |
+| stats | What to try |  |
+| stats | Copy a report |  |
 | stats | Stats |  |
+| stats | What the figures are for |  |
+| stats | Opens on what you're doing now |  |
 | stats | Bitrate, last 30 minutes |  |
 | stats | Dashed line: the usual |  |
 | stats | The chart starts when you go live. |  |
-| stats | Now |  |
-| stats | This PC |  |
+| stats | OBS on this PC |  |
 | stats | Shows once OBS answers. |  |
 | stats | Tip |  |
-| stats | Copy a report |  |
 | streaming | Parts |  |
 | streaming | Part  |  |
 | streaming | min |  |

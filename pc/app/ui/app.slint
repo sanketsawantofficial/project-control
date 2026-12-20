@@ -1243,6 +1243,8 @@ export component AppWindow inherits Window {
     // Stats (final design): the page's figures, and Copy a report
     in property <StatsModel> stats;
     callback copy-stats();
+    // Stats: a tab picked by hand
+    callback stats-tab-picked(int);
     in-out property <string> undo-note;
     in-out property <int> undo-serial;
     property <bool> undo-shown;
@@ -2441,6 +2443,7 @@ export component AppWindow inherits Window {
                 vertical-stretch: 1;
                 model: root.stats;
                 copy-report => { root.copy-stats(); }
+                tab-picked(tab) => { root.stats-tab-picked(tab); }
             }
             if root.page == "about": AboutScreen {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects

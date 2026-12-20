@@ -199,6 +199,8 @@ struct Inner {
     watching_level: AtomicBool,
     /// The Stats page is open: OBS's figures are read every 2 seconds, live or not.
     watching_stats: AtomicBool,
+    /// Reads the whole PC for Stats (the processor needs the reading before).
+    meter: Arc<Mutex<Option<deck_system::load::Meter>>>,
     /// The check's mic test is reading OBS's meters (flow review item 44).
     testing_mic: AtomicBool,
     /// Each connected phone's own news, and the ping it hasn't answered yet.
@@ -432,6 +434,7 @@ impl Engine {
                 announcer: Mutex::new(announcer),
                 watching_level: AtomicBool::new(false),
                 watching_stats: AtomicBool::new(false),
+                meter: Arc::new(Mutex::new(None)),
                 testing_mic: AtomicBool::new(false),
                 health: Mutex::new(HashMap::new()),
                 pings: Mutex::new(HashMap::new()),
@@ -2307,9 +2310,16 @@ impl Engine {
     }
 
     /// Stats › Copy a report: the page's figures on the clipboard, to paste anywhere.
-    pub fn copy_stats(&self) {
-        let words = crate::stats::stats(&self.inner.view.borrow(), chrono::Local::now());
-        match self.inner.laptop.copy_text(&words.report) {
+    /// The tab shown says which figures: 0 Streaming, 1 Editing, 2 Meetings, 3 This PC.
+    pub fn copy_stats(&self, tab: usize) {
+        let view = self.inner.view.borrow();
+        let report = if tab == 0 {
+            crate::stats::stats(&view, chrono::Local::now()).report
+        } else {
+            crate::stats::pc_tab(&view, tab, chrono::Local::now()).report
+        };
+        drop(view);
+        match self.inner.laptop.copy_text(&report) {
             Ok(()) => self.toast(true, "Report copied. Paste it wherever you ask for help."),
             Err(problem) => self.toast(false, problem),
         }
@@ -2738,7 +2748,48 @@ impl Engine {
     /// The Stats page opened or closed: while it is open, OBS's figures are read every 2
     /// seconds even off air; closed and off air, they aren't read at all.
     pub fn watch_stats(&self, on: bool) {
-        self.inner.watching_stats.store(on, Ordering::Relaxed);
+        let was = self.inner.watching_stats.swap(on, Ordering::Relaxed);
+        if !on || was {
+            return;
+        }
+        // The whole PC, every 2 seconds while the page is open: the processor, graphics
+        // card, memory and space, the program in front and Windows' mic mute
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let mut round = 0u32;
+            while engine.inner.watching_stats.load(Ordering::Relaxed) {
+                let laptop = engine.inner.laptop.clone();
+                let meter = engine.inner.meter.clone();
+                let every_fifth = round.is_multiple_of(5);
+                let read = tokio::task::spawn_blocking(move || {
+                    let load = meter.lock().ok().map(|mut meter| {
+                        meter
+                            .get_or_insert_with(deck_system::load::Meter::new)
+                            .read()
+                    });
+                    let open = every_fifth.then(|| laptop.running_apps());
+                    (load, laptop.front_app(), open, laptop.mic_muted())
+                })
+                .await;
+                if let Ok((load, front, open, muted)) = read {
+                    let wall = chrono::Utc::now().timestamp();
+                    engine.change_figures(|view| {
+                        if let Some(load) = load {
+                            view.loads.push((wall, load.cpu, load.gpu));
+                            view.loads.retain(|(at, _, _)| *at >= wall - 10 * 60);
+                            view.pc_load = Some(load);
+                        }
+                        view.front_app = front;
+                        if let Some(open) = open {
+                            view.open_apps = open;
+                        }
+                        view.windows_mic_muted = muted;
+                    });
+                }
+                round = round.wrapping_add(1);
+                tokio::time::sleep(engine.inner.stats_every).await;
+            }
+        });
     }
 
     /// Show the mic's level, ten times a second, while Settings is open at Mic Guard;

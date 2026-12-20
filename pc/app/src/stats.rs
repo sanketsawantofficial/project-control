@@ -373,3 +373,425 @@ pub fn stats(view: &View, now: DateTime<Local>) -> StatsWords {
     words.report = lines.join("\n");
     words
 }
+
+// Editing, Meetings and This PC (final design, "Stats: editing", and the page's tabs):
+// the whole PC as Windows reports it. Figures an editor or a call app would have to share
+// say so instead of a guess.
+
+/// The page's tabs, in order.
+pub const TABS: [&str; 4] = ["Streaming", "Editing", "Meetings", "This PC"];
+
+/// The tabs' charts: the last 10 minutes, in the same box as the bitrate chart.
+const LOAD_SPAN: i64 = 10 * 60;
+
+/// Free space under this turns amber (the design: 20 GB).
+const LOW_SPACE_MB: f64 = 20.0 * 1024.0;
+
+/// Programs the Editing or Meetings packs work with ("resolve.exe", "zoom.exe").
+fn programs_of(pack: &str) -> Vec<&'static str> {
+    let mut programs: Vec<&'static str> = deck_core::actions::ACTIONS
+        .iter()
+        .filter(|action| action.pack == pack)
+        .flat_map(|action| action.focus.iter())
+        .map(|target| target.split('|').next().unwrap_or(target))
+        .collect();
+    programs.sort_unstable();
+    programs.dedup();
+    programs
+}
+
+/// The first open program of a pack, in front first: (its name, in front).
+fn open_one(view: &View, pack: &str) -> Option<(String, bool)> {
+    let programs = programs_of(pack);
+    let front = view.front_app.to_lowercase();
+    if programs.contains(&front.as_str()) {
+        return Some((deck_core::autoswitch::app_name(&front), true));
+    }
+    view.open_apps
+        .iter()
+        .map(|program| program.to_lowercase())
+        .find(|program| programs.contains(&program.as_str()))
+        .map(|program| (deck_core::autoswitch::app_name(&program), false))
+}
+
+/// The tab Stats opens on (the design: "Opens on what you're doing now"): Streaming while
+/// live, Editing with an editing app open, Meetings with a call app open, else Streaming.
+pub fn opens_on(view: &View) -> usize {
+    if view.state["live"] == true {
+        0
+    } else if open_one(view, "editing").is_some() {
+        1
+    } else if open_one(view, "meetings").is_some() {
+        2
+    } else {
+        0
+    }
+}
+
+/// One of the Editing, Meetings and This PC tabs.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PcTabWords {
+    /// The line under the tabs: what's open, or that Windows hasn't said yet, and its dot.
+    pub line: String,
+    pub line_tone: &'static str,
+    pub cards: Vec<StatWords>,
+    /// The processor and graphics card over the last 10 minutes, as path commands in the
+    /// chart's box; each empty until it has two readings.
+    pub cpu_chart: String,
+    pub gpu_chart: String,
+    /// "7:20 PM", when the chart starts.
+    pub chart_from: String,
+    /// The card beside the chart: its heading and rows.
+    pub side_title: String,
+    pub side: Vec<StatWords>,
+    pub tip: String,
+    pub tip_tone: &'static str,
+    pub report: String,
+}
+
+/// "14.1" or "16": GB with one decimal, none when it's a whole number.
+fn gb(mb: f64) -> String {
+    let tenths = (mb / 1024.0 * 10.0).round() as u64;
+    if tenths.is_multiple_of(10) {
+        format!("{}", tenths / 10)
+    } else {
+        format!("{}.{}", tenths / 10, tenths % 10)
+    }
+}
+
+fn not_shared(label: &str, who: &str) -> StatWords {
+    StatWords {
+        label: label.into(),
+        value: "–".into(),
+        sub: format!("Not shared by {who}"),
+        tone: "neutral",
+    }
+}
+
+fn processor_card(load: Option<&deck_system::load::Load>, meeting: bool) -> StatWords {
+    match load.and_then(|load| load.cpu) {
+        Some(cpu) => StatWords {
+            label: "Processor".into(),
+            value: format!("{}%", cpu.round() as u64),
+            sub: match (cpu >= 85.0, meeting) {
+                (true, true) => "Busy: video may stutter".into(),
+                (true, false) => "Busy".into(),
+                (false, true) => "Calls stay smooth".into(),
+                (false, false) => "Room to spare".into(),
+            },
+            tone: if cpu >= 85.0 { "warn" } else { "ok" },
+        },
+        None => StatWords {
+            label: "Processor".into(),
+            value: "–".into(),
+            sub: "Shows after 2 seconds".into(),
+            tone: "neutral",
+        },
+    }
+}
+
+fn graphics_card(load: Option<&deck_system::load::Load>) -> StatWords {
+    match load.and_then(|load| load.gpu) {
+        Some(gpu) => StatWords {
+            label: "Graphics card".into(),
+            value: format!("{}%", gpu.round() as u64),
+            sub: if gpu >= 90.0 {
+                "Nearly flat out".into()
+            } else {
+                "Room to spare".into()
+            },
+            tone: if gpu >= 90.0 { "warn" } else { "ok" },
+        },
+        None => StatWords {
+            label: "Graphics card".into(),
+            value: "–".into(),
+            sub: "Windows hasn't said".into(),
+            tone: "neutral",
+        },
+    }
+}
+
+fn memory_card(load: Option<&deck_system::load::Load>) -> StatWords {
+    match load.filter(|load| load.memory_total_mb > 0.0) {
+        Some(load) => {
+            let share = load.memory_used_mb * 100.0 / load.memory_total_mb;
+            StatWords {
+                label: "Memory".into(),
+                value: format!(
+                    "{} of {} GB",
+                    gb(load.memory_used_mb),
+                    gb(load.memory_total_mb)
+                ),
+                sub: if share >= 85.0 {
+                    "Nearly full".into()
+                } else {
+                    "Room to spare".into()
+                },
+                tone: if share >= 85.0 { "warn" } else { "ok" },
+            }
+        }
+        None => StatWords {
+            label: "Memory".into(),
+            value: "–".into(),
+            sub: "Windows hasn't said".into(),
+            tone: "neutral",
+        },
+    }
+}
+
+fn space_card(load: Option<&deck_system::load::Load>, editing: bool) -> StatWords {
+    match load.and_then(|load| load.free_mb) {
+        Some(free) => StatWords {
+            label: "Free space".into(),
+            value: space(free),
+            sub: match (free < LOW_SPACE_MB, editing) {
+                (true, true) => "Low: caches and exports need room".into(),
+                (true, false) => "Low".into(),
+                (false, _) => "On the Windows drive".into(),
+            },
+            tone: if free < LOW_SPACE_MB { "warn" } else { "ok" },
+        },
+        None => StatWords {
+            label: "Free space".into(),
+            value: "–".into(),
+            sub: "Windows hasn't said".into(),
+            tone: "neutral",
+        },
+    }
+}
+
+fn mic_card(muted: Option<bool>) -> StatWords {
+    match muted {
+        Some(true) => StatWords {
+            label: "Mic in Windows".into(),
+            value: "Muted".into(),
+            sub: "No app hears you".into(),
+            tone: "neutral",
+        },
+        Some(false) => StatWords {
+            label: "Mic in Windows".into(),
+            value: "On".into(),
+            sub: "Apps can hear you".into(),
+            tone: "ok",
+        },
+        None => StatWords {
+            label: "Mic in Windows".into(),
+            value: "–".into(),
+            sub: "No mic found".into(),
+            tone: "neutral",
+        },
+    }
+}
+
+/// A use line over the last 10 minutes, 0 to 100 from the foot to near the top.
+fn load_chart(points: &[(i64, f64)], from: i64, to: i64) -> String {
+    if points.len() < 2 {
+        return String::new();
+    }
+    let span = (to - from).max(1) as f64;
+    let mut path = String::new();
+    for (index, (at, value)) in points.iter().enumerate() {
+        let x = (at - from) as f64 / span * CHART_WIDTH;
+        let y = CHART_HEIGHT - (value / 100.0).clamp(0.0, 1.0) * (CHART_HEIGHT - 8.0);
+        path.push_str(&format!(
+            "{}{x:.1} {y:.1} ",
+            if index == 0 { "M" } else { "L" }
+        ));
+    }
+    path.trim_end().to_string()
+}
+
+/// The words of Editing (1), Meetings (2) or This PC (3).
+pub fn pc_tab(view: &View, tab: usize, now: DateTime<Local>) -> PcTabWords {
+    let load = view.pc_load.as_ref();
+    let mut words = PcTabWords::default();
+    match tab {
+        1 => {
+            let open = open_one(view, "editing");
+            (words.line, words.line_tone) = match &open {
+                Some((name, true)) => (format!("{name} is in front"), "ok"),
+                Some((name, false)) => (format!("{name} is open"), "ok"),
+                None => (
+                    "No editing app is open. The PC's own figures still show.".into(),
+                    "neutral",
+                ),
+            };
+            let who = open
+                .as_ref()
+                .map_or("this editor".to_string(), |(name, _)| name.clone());
+            words.cards = vec![
+                not_shared("Playback", &who),
+                not_shared("Export", &who),
+                graphics_card(load),
+                memory_card(load),
+                space_card(load, true),
+            ];
+            words.side_title = "Render queue".into();
+            words.side = vec![StatWords {
+                label: format!("Not shared by {who}"),
+                value: String::new(),
+                sub: String::new(),
+                tone: "neutral",
+            }];
+        }
+        2 => {
+            let open = open_one(view, "meetings");
+            (words.line, words.line_tone) = match &open {
+                Some((name, true)) => (format!("{name} is in front"), "ok"),
+                Some((name, false)) => (format!("{name} is open"), "ok"),
+                None => (
+                    "No call app is open. A call in a web browser can't be told apart.".into(),
+                    "neutral",
+                ),
+            };
+            words.cards = vec![
+                mic_card(view.windows_mic_muted),
+                processor_card(load, true),
+                graphics_card(load),
+                memory_card(load),
+            ];
+            words.side_title = "In this call".into();
+            let who = open
+                .as_ref()
+                .map_or("the call app".to_string(), |(name, _)| name.clone());
+            words.side = vec![StatWords {
+                label: format!("Who's speaking and the call's quality: not shared by {who}"),
+                value: String::new(),
+                sub: String::new(),
+                tone: "neutral",
+            }];
+        }
+        _ => {
+            (words.line, words.line_tone) = if load.is_some() {
+                (
+                    "This PC, as Windows reports it, every 2 seconds.".into(),
+                    "ok",
+                )
+            } else {
+                ("Reading this PC…".into(), "neutral")
+            };
+            words.cards = vec![
+                processor_card(load, false),
+                graphics_card(load),
+                memory_card(load),
+                space_card(load, false),
+            ];
+            if let Some(obs) = view.obs_stats.as_ref() {
+                words.side_title = "OBS on this PC".into();
+                words.side = vec![
+                    StatWords {
+                        label: "OBS's processor use".into(),
+                        value: format!("{}%", obs.cpu.round() as u64),
+                        sub: String::new(),
+                        tone: if obs.cpu < 80.0 { "ok" } else { "warn" },
+                    },
+                    StatWords {
+                        label: "OBS's memory".into(),
+                        value: space(obs.memory_mb),
+                        sub: String::new(),
+                        tone: "ok",
+                    },
+                ];
+            } else {
+                words.side_title = "OBS on this PC".into();
+                words.side = vec![StatWords {
+                    label: if view.obs.connected {
+                        "Shows once OBS answers".into()
+                    } else {
+                        "OBS is closed".into()
+                    },
+                    value: String::new(),
+                    sub: String::new(),
+                    tone: "neutral",
+                }];
+            }
+        }
+    }
+
+    // The charts: the last 10 minutes
+    if let (Some((first, _, _)), Some((last, _, _))) = (view.loads.first(), view.loads.last()) {
+        let from = (*last - LOAD_SPAN).max(*first);
+        let cpu: Vec<(i64, f64)> = view
+            .loads
+            .iter()
+            .filter_map(|(at, cpu, _)| cpu.map(|c| (*at, c)))
+            .collect();
+        let gpu: Vec<(i64, f64)> = view
+            .loads
+            .iter()
+            .filter_map(|(at, _, gpu)| gpu.map(|g| (*at, g)))
+            .collect();
+        words.cpu_chart = load_chart(&cpu, from, *last);
+        words.gpu_chart = load_chart(&gpu, from, *last);
+        words.chart_from = when(from, now);
+    }
+
+    // One thing to try: the first the figures show
+    let warn = |label: &str| {
+        words
+            .cards
+            .iter()
+            .any(|card| card.label == label && card.tone == "warn")
+    };
+    (words.tip, words.tip_tone) = if load.is_none() {
+        (
+            "Reading this PC. The figures show in a moment.".into(),
+            "neutral",
+        )
+    } else if warn("Memory") {
+        (
+            if tab == 1 {
+                "Memory is nearly full. Closing other apps usually helps playback keep up.".into()
+            } else {
+                "Memory is nearly full. Closing apps you aren't using gives the rest room.".into()
+            },
+            "warn",
+        )
+    } else if warn("Free space") {
+        (
+            "Space is running low. Clearing the editor's cache or old exports frees room.".into(),
+            "warn",
+        )
+    } else if warn("Processor") {
+        (
+            if tab == 2 {
+                "The processor is busy. Turning off a blurred background in the call eases it."
+                    .into()
+            } else {
+                "The processor is busy. Task Manager shows which app is using it.".into()
+            },
+            "warn",
+        )
+    } else if warn("Graphics card") {
+        (
+            "The graphics card is nearly flat out. A lower preview quality gives it room.".into(),
+            "warn",
+        )
+    } else {
+        ("Everything keeps up. Nothing to change.".into(), "ok")
+    };
+
+    // Copy a report, from this tab
+    let mut lines = vec![
+        format!(
+            "{} stats, {}, {}",
+            deck_core::APP_NAME,
+            TABS[tab.min(3)],
+            now.format("%-d %B %Y, %-I:%M %p")
+        ),
+        words.line.clone(),
+    ];
+    for card in &words.cards {
+        lines.push(format!("{}: {} ({})", card.label, card.value, card.sub));
+    }
+    for row in &words.side {
+        if row.value.is_empty() {
+            lines.push(format!("{}: {}", words.side_title, row.label));
+        } else {
+            lines.push(format!("{}: {}", row.label, row.value));
+        }
+    }
+    lines.push(words.tip.clone());
+    words.report = lines.join("\n");
+    words
+}

@@ -66,6 +66,11 @@ pub trait Laptop: Send + Sync {
     fn mic_meter(&self) -> Option<(f64, bool)> {
         None
     }
+    /// Whether Windows has the default mic muted, for Stats' Meetings tab; `None` when
+    /// there is no mic (and everywhere but Windows).
+    fn mic_muted(&self) -> Option<bool> {
+        None
+    }
     /// Put text on the clipboard, for the person to paste (After the stream's chapters).
     fn copy_text(&self, _text: &str) -> Result<(), String> {
         Err("Copying isn't ready on this computer. Select the text and press Ctrl+C.".into())
@@ -432,6 +437,10 @@ impl Laptop for FakeLaptop {
 
     fn front_app(&self) -> String {
         self.state().front.clone()
+    }
+
+    fn mic_muted(&self) -> Option<bool> {
+        self.state().mic_muted
     }
 
     fn running_apps(&self) -> Vec<String> {

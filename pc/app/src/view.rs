@@ -57,6 +57,19 @@ pub struct View {
     /// The sending speed through this stream, oldest first: (seconds since 1970, kbps),
     /// the last 30 minutes. Empty off air.
     pub speeds: Vec<(i64, u64)>,
+    /// Stats' Editing, Meetings and This PC tabs: the whole PC as Windows reports it, read
+    /// every 2 seconds while the page is open; `None` until the first reading.
+    pub pc_load: Option<deck_system::load::Load>,
+    /// The processor's and graphics card's use over the last 10 minutes, oldest first:
+    /// (seconds since 1970, processor %, graphics %), while the page is open.
+    pub loads: Vec<(i64, Option<f64>, Option<f64>)>,
+    /// The program in front ("resolve.exe"), and the programs with a window open, read
+    /// while Stats is open: which tab it opens on, and what the Editing and Meetings tabs
+    /// say. Only program names, never a window's title.
+    pub front_app: String,
+    pub open_apps: Vec<String>,
+    /// Windows' own mute on the default mic, while Stats is open; `None` with no mic.
+    pub windows_mic_muted: Option<bool>,
     /// OBS's scene and source names, for the deck editor to offer.
     pub names: ObsNames,
     /// The Start menu's apps and games, for an app key (read when the editor opens).

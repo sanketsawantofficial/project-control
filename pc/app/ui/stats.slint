@@ -5,6 +5,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Stat } from "home.slint";
 import { Card, Button, Label, Strong, PageHeading, Subheading, Hint } from "parts.slint";
+import { Segmented } from "controls.slint";
 
 export struct StatsModel {
     note: string,
@@ -16,6 +17,19 @@ export struct StatsModel {
     pc: [Stat],
     tip: string,
     tip-tone: string,
+    // The tab shown: 0 Streaming, 1 Editing, 2 Meetings, 3 This PC
+    tab: int,
+    // Editing, Meetings and This PC: the whole PC as Windows reports it
+    pc-line: string,
+    pc-line-tone: string,
+    pc-cards: [Stat],
+    cpu-chart: string,
+    gpu-chart: string,
+    pc-chart-from: string,
+    side-title: string,
+    side: [Stat],
+    pc-tip: string,
+    pc-tip-tone: string,
 }
 
 component ToneDot inherits Rectangle {
@@ -57,9 +71,144 @@ component Figure inherits Card {
     }
 }
 
+// Editing, Meetings and This PC (final design, "Stats: editing"): the figures in a row,
+// the processor and graphics card over the last 10 minutes, a card beside it, one tip
+component PcTab inherits VerticalLayout {
+    in property <StatsModel> model;
+    callback copy-report();
+    spacing: Theme.space-5;
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        for card in root.model.pc-cards: Figure {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            min-width: 0px;
+            stat: card;
+        }
+    }
+    HorizontalLayout {
+        spacing: Theme.space-4;
+        Card {
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                spacing: Theme.space-4;
+                Subheading {
+                    text: "Graphics card and processor, last 10 minutes";
+                    horizontal-stretch: 1;
+                }
+                // The key: never colour alone, each line named beside its colour
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: 14px;
+                        height: 3px;
+                        border-radius: self.height / 2;
+                        background: Theme.text;
+                    }
+                    Hint { text: "Graphics"; vertical-alignment: center; }
+                    Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: 14px;
+                        height: 3px;
+                        border-radius: self.height / 2;
+                        background: Theme.accent;
+                    }
+                    Hint { text: "Processor"; vertical-alignment: center; }
+                }
+            }
+            if root.model.cpu-chart == "" && root.model.gpu-chart == "": Rectangle {
+                height: 180px;
+                Label {
+                    text: "The chart fills in over the next few seconds.";
+                    horizontal-alignment: center;
+                }
+            }
+            if root.model.cpu-chart != "" || root.model.gpu-chart != "": Rectangle {
+                height: 180px;
+                accessible-role: AccessibleRole.image;
+                accessible-label: "Chart of the graphics card's and processor's use";
+                if root.model.gpu-chart != "": Path {
+                    width: parent.width;
+                    height: parent.height;
+                    viewbox-width: 640;
+                    viewbox-height: 180;
+                    commands: root.model.gpu-chart;
+                    stroke: Theme.text;
+                    stroke-width: 2px;
+                    stroke-line-join: round;
+                }
+                if root.model.cpu-chart != "": Path {
+                    width: parent.width;
+                    height: parent.height;
+                    viewbox-width: 640;
+                    viewbox-height: 180;
+                    commands: root.model.cpu-chart;
+                    stroke: Theme.accent;
+                    stroke-width: 2px;
+                    stroke-line-join: round;
+                }
+            }
+            if root.model.cpu-chart != "" || root.model.gpu-chart != "": HorizontalLayout {
+                Hint { text: root.model.pc-chart-from; }
+                Rectangle { horizontal-stretch: 1; }
+                Hint { text: "Now"; }
+            }
+        }
+        Card {
+            width: 320px;
+            Subheading { text: root.model.side-title; }
+            for row in root.model.side: HorizontalLayout {
+                spacing: Theme.space-2;
+                accessible-role: AccessibleRole.text;
+                accessible-label: row.value != "" ? row.label + ": " + row.value : row.label;
+                Label {
+                    text: row.label;
+                    horizontal-stretch: 1;
+                    wrap: word-wrap;
+                }
+                if row.value != "": Strong { text: row.value; }
+                if row.value != "": ToneDot {
+                    y: (parent.height - self.height) / 2;
+                    tone: row.tone;
+                }
+            }
+        }
+    }
+    Card {
+        HorizontalLayout {
+            spacing: Theme.space-4;
+            Subheading {
+                text: "What to try";
+                vertical-alignment: center;
+            }
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                horizontal-stretch: 1;
+                ToneDot {
+                    y: (parent.height - self.height) / 2;
+                    tone: root.model.pc-tip-tone;
+                }
+                Label {
+                    text: root.model.pc-tip;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                }
+            }
+            Button {
+                text: "Copy a report";
+                icon: Icons.copy;
+                clicked => { root.copy-report(); }
+            }
+        }
+    }
+}
+
 export component StatsScreen inherits Rectangle {
     in property <StatsModel> model;
     callback copy-report();
+    // A tab picked by hand: it stays until the page opens again
+    callback tab-picked(int);
     accessible-role: main;
     accessible-label: "Stats";
 
@@ -74,15 +223,49 @@ export component StatsScreen inherits Rectangle {
 
             VerticalLayout {
                 spacing: Theme.space-2;
-                PageHeading { text: "Stats"; }
-                Label {
+                HorizontalLayout {
+                    spacing: Theme.space-4;
+                    PageHeading { text: "Stats"; }
+                    VerticalLayout {
+                        alignment: center;
+                        Segmented {
+                            label: "What the figures are for";
+                            choices: ["Streaming", "Editing", "Meetings", "This PC"];
+                            picked: root.model.tab;
+                            pick(index) => { root.tab-picked(index); }
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    Hint {
+                        text: "Opens on what you're doing now";
+                        vertical-alignment: center;
+                    }
+                }
+                if root.model.tab == 0: Label {
                     text: root.model.note;
                     wrap: word-wrap;
                 }
+                if root.model.tab > 0: HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: start;
+                    ToneDot {
+                        y: (parent.height - self.height) / 2;
+                        tone: root.model.pc-line-tone;
+                    }
+                    Label {
+                        text: root.model.pc-line;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            if root.model.tab > 0: PcTab {
+                model: root.model;
+                copy-report => { root.copy-report(); }
             }
 
             // Five figures in a row, each the same width whatever its number
-            HorizontalLayout {
+            if root.model.tab == 0: HorizontalLayout {
                 spacing: Theme.space-3;
                 for card in root.model.cards: Figure {
                     horizontal-stretch: 1;
@@ -92,7 +275,7 @@ export component StatsScreen inherits Rectangle {
                 }
             }
 
-            HorizontalLayout {
+            if root.model.tab == 0: HorizontalLayout {
                 spacing: Theme.space-4;
                 // The bitrate over the last 30 minutes
                 Card {
@@ -159,7 +342,7 @@ export component StatsScreen inherits Rectangle {
                 // What OBS uses on this PC: only what OBS reports
                 Card {
                     width: 320px;
-                    Subheading { text: "This PC"; }
+                    Subheading { text: "OBS on this PC"; }
                     if root.model.pc.length == 0: Label {
                         text: "Shows once OBS answers.";
                         wrap: word-wrap;
@@ -182,7 +365,7 @@ export component StatsScreen inherits Rectangle {
             }
 
             // One tip from the figures, and the report to paste where you ask for help
-            Card {
+            if root.model.tab == 0: Card {
                 HorizontalLayout {
                     spacing: Theme.space-4;
                     Subheading {

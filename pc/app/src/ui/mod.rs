@@ -217,6 +217,9 @@ pub fn qr_image(link: &str) -> Image {
 }
 
 thread_local! {
+    /// Stats: the tab picked by hand since the page opened; `None` follows what you're
+    /// doing now (the design: "Opens on what you're doing now").
+    static STATS_TAB: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
     /// The QR code shown now, made again only when its link changes.
     static QR: RefCell<(String, Image)> = RefCell::new((String::new(), Image::default()));
 }
@@ -457,7 +460,22 @@ fn show_stats(window: &AppWindow, view: &View) {
         tone: stat.tone.into(),
     };
     let old = window.get_stats();
+    let tab = STATS_TAB
+        .with(|tab| tab.get())
+        .unwrap_or_else(|| crate::stats::opens_on(view));
+    let pc = crate::stats::pc_tab(view, tab.max(1), Local::now());
     window.set_stats(StatsModel {
+        tab: tab as i32,
+        pc_line: pc.line.as_str().into(),
+        pc_line_tone: pc.line_tone.into(),
+        pc_cards: rows(old.pc_cards, pc.cards.iter().map(stat).collect()),
+        cpu_chart: pc.cpu_chart.as_str().into(),
+        gpu_chart: pc.gpu_chart.as_str().into(),
+        pc_chart_from: pc.chart_from.as_str().into(),
+        side_title: pc.side_title.as_str().into(),
+        side: rows(old.side, pc.side.iter().map(stat).collect()),
+        pc_tip: pc.tip.as_str().into(),
+        pc_tip_tone: pc.tip_tone.into(),
         note: words.note.as_str().into(),
         cards: rows(old.cards, words.cards.iter().map(stat).collect()),
         chart: words.chart.as_str().into(),
@@ -754,11 +772,30 @@ pub fn tick(window: &AppWindow, view: &View) {
     }
 }
 
+/// Stats: Copy a report from the tab shown, and a tab picked by hand.
+fn connect_stats(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    let weak = window.as_weak();
+    window.on_copy_stats(move || {
+        let tab = weak
+            .upgrade()
+            .map_or(0, |window| window.get_stats().tab.max(0) as usize);
+        doing.copy_stats(tab);
+    });
+    let showing = engine.clone();
+    let weak = window.as_weak();
+    window.on_stats_tab_picked(move |tab| {
+        STATS_TAB.with(|picked| picked.set(usize::try_from(tab).ok()));
+        if let Some(window) = weak.upgrade() {
+            show_stats(&window, &showing.snapshot());
+        }
+    });
+}
+
 /// The window's buttons, each sent to the engine.
 pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_page_name(|id| deck_core::pages::title(&id).into());
-    let doing = engine.clone();
-    window.on_copy_stats(move || doing.copy_stats());
+    connect_stats(window, engine);
     window.on_parent_of(|id| {
         deck_core::pages::find(&id)
             .map_or("", |page| page.parent)
@@ -769,6 +806,10 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_page_shown(move |id| {
         // Stats reads OBS's figures every 2 seconds only while it is open
         watching.watch_stats(id == "stats");
+        if id == "stats" {
+            // It opens on what you're doing now, until a tab is picked by hand
+            STATS_TAB.with(|picked| picked.set(None));
+        }
         if let Some(page) = deck_core::pages::find(&id).filter(|page| !page.parent.is_empty()) {
             GROUP_LAST.with(|last| {
                 let mut last = last.borrow_mut();
