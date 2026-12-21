@@ -120,6 +120,11 @@ sealed class ToPc(val type: String) {
     /** The tablet's Mic and camera (final design, "Tablet: Meetings"): the call app's own shortcuts for both. */
     data object CallBoth : ToPc("call_both")
 
+    /** The talk timer's slide buttons (final design): "start", "next", "previous" or "black". */
+    class Present(val which: String) : ToPc("present") {
+        override fun fields(): Map<String, JsonElement> = mapOf("which" to JsonPrimitive(which))
+    }
+
     class DeskSign(val sign: String) : ToPc("desk_sign") {
         override fun fields(): Map<String, JsonElement> = mapOf("sign" to JsonPrimitive(sign))
     }

@@ -3281,3 +3281,43 @@ async fn the_tablet_sees_the_call_and_switches_its_mic_and_camera() {
         .unwrap();
     assert!(state.get("call").is_none());
 }
+
+#[tokio::test]
+async fn the_talk_timer_moves_the_slides_and_nothing_else() {
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let (hub, mut out) = Hub::new(settings(), runner);
+    for (id, which) in [(1, "next"), (2, "previous"), (3, "black")] {
+        hub.handle(PHONE, &json!({"type": "present", "which": which, "id": id}))
+            .await;
+        let ack = messages(&mut out)
+            .into_iter()
+            .find(|m| m["type"] == "ack")
+            .unwrap();
+        assert_eq!(ack["ok"], true, "{which}: {ack}");
+    }
+    let keys: Vec<String> = laptop
+        .calls()
+        .into_iter()
+        .filter(|(call, _)| call == "hotkey")
+        .map(|(_, keys)| keys)
+        .collect();
+    assert_eq!(keys.len(), 3);
+    assert_eq!(keys[0], "right");
+    // Anything else is refused, and nothing is pressed
+    hub.handle(PHONE, &json!({"type": "present", "which": "end", "id": 4}))
+        .await;
+    let ack = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "ack")
+        .unwrap();
+    assert_eq!(ack["ok"], false);
+    assert_eq!(
+        laptop
+            .calls()
+            .iter()
+            .filter(|(call, _)| call == "hotkey")
+            .count(),
+        3
+    );
+}

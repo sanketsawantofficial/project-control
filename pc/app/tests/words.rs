@@ -612,7 +612,11 @@ fn a_phone_job_is_checked_against_obs_and_the_desk_signs() {
         words::phone_job(&view, "helper", ""),
         Ok(Some(PhoneJob::Helper))
     );
-    for job in [PhoneJob::Clock, PhoneJob::Helper] {
+    assert_eq!(
+        words::phone_job(&view, "talk", ""),
+        Ok(Some(PhoneJob::Talk))
+    );
+    for job in [PhoneJob::Clock, PhoneJob::Helper, PhoneJob::Talk] {
         assert_eq!(PhoneJob::from_json(&job.to_json()), Some(job));
     }
 

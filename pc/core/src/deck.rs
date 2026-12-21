@@ -1134,6 +1134,9 @@ pub enum PhoneJob {
     Clock,
     /// Only Mic Guard's alerts and Panic: nothing else to press by mistake.
     Helper,
+    /// A presenter's talk timer (final design, "Phone: talk timer"): time left, slides
+    /// a minute, Previous, Next and Black screen.
+    Talk,
 }
 
 /// The desk signs a phone can show; the phone has the same four.
@@ -1148,6 +1151,7 @@ impl PhoneJob {
             PhoneJob::Sign(words) => json!({"job": "sign", "sign": words}),
             PhoneJob::Clock => json!({"job": "clock"}),
             PhoneJob::Helper => json!({"job": "helper"}),
+            PhoneJob::Talk => json!({"job": "talk"}),
         }
     }
 
@@ -1165,6 +1169,7 @@ impl PhoneJob {
             "chat" => Some(PhoneJob::Chat),
             "clock" => Some(PhoneJob::Clock),
             "helper" => Some(PhoneJob::Helper),
+            "talk" => Some(PhoneJob::Talk),
             "tally" => part("scene").map(PhoneJob::Tally),
             "sign" => part("sign")
                 .filter(|sign| DESK_SIGNS.contains(&sign.as_str()))

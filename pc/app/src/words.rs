@@ -876,6 +876,7 @@ pub fn phones(view: &View, now: DateTime<Local>) -> Vec<PhoneItemWords> {
                     Some(PhoneJob::Sign(_)) => "sign",
                     Some(PhoneJob::Clock) => "clock",
                     Some(PhoneJob::Helper) => "helper",
+                    Some(PhoneJob::Talk) => "talk",
                 }
                 .into(),
                 job_part: match view.settings.phone_jobs.get(&phone.id) {
@@ -908,6 +909,7 @@ pub fn phone_job(view: &View, job: &str, part: &str) -> Result<Option<PhoneJob>,
         "chat" => Ok(Some(PhoneJob::Chat)),
         "clock" => Ok(Some(PhoneJob::Clock)),
         "helper" => Ok(Some(PhoneJob::Helper)),
+        "talk" => Ok(Some(PhoneJob::Talk)),
         "tally" => {
             let scenes = &view.names.scenes;
             let scene = if part.is_empty() {

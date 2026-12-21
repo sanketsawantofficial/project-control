@@ -139,6 +139,7 @@ class Choices(
             when (job) {
                 PhoneJob.Clock -> "clock"
                 PhoneJob.Helper -> "helper"
+                PhoneJob.Talk -> "talk"
                 else -> null
             },
         )

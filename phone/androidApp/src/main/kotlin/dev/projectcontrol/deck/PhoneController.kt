@@ -56,6 +56,14 @@ class PhoneController(
         outbox.send(dev.projectcontrol.deck.link.ToPc.Timer(key, minutes))
     }
 
+    /** The talk timer's slide buttons (final design, "Phone: talk timer"). */
+    fun present(which: String) {
+        outbox.send(dev.projectcontrol.deck.link.ToPc.Present(which))
+    }
+
+    /** The talk timer's buzz at 5 minutes left and at the end. */
+    fun talkBuzz() = buzz()
+
     /** The tablet's Mic and camera (final design, "Tablet: Meetings"). */
     fun callBoth() {
         outbox.send(dev.projectcontrol.deck.link.ToPc.CallBoth)

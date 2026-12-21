@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-938 on the PC, 443 on the phone (each with its Hindi), 0 flagged.
+939 on the PC, 462 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -371,6 +371,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | phones | Desk sign |  |
 | phones | Clock |  |
 | phones | Helper |  |
+| phones | Talk timer |  |
 | phones | Lights up when this is on air: |  |
 | phones | The scene  |  |
 | phones | Battery and speed |  |
@@ -955,7 +956,14 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Works over your home Wi-Fi. No account. | घर के Wi-Fi पर चलता है। कोई अकाउंट नहीं। |  |
 | What you say, show or type never leaves your PC and phone. | आप जो बोलते, दिखाते या लिखते हैं, वह आपके PC और फ़ोन से बाहर नहीं जाता। |  |
 | Panic and Mic Guard are free, always. | Panic और Mic Guard हमेशा मुफ़्त हैं। |  |
-| Step 1 of 2: next, pair with your PC | चरण 1/2: अब अपने PC से जोड़ें |  |
+| Step 1 of 3: next, set it up for your hand | चरण 1/3: अब इसे अपने हाथ के हिसाब से सेट करें |  |
+| Step 2 of 3: next, pair with your PC | चरण 2/3: अब अपने PC से जोड़ें |  |
+| Continue | आगे बढ़ें |  |
+| Set it up for your hand | इसे अपने हाथ के हिसाब से सेट करें |  |
+| Panic and the mic go where your thumb rests. You can change all of this later in Settings. | Panic और माइक वहाँ जाते हैं जहाँ आपका अंगूठा रहता है। यह सब बाद में सेटिंग्स में बदल सकते हैं। |  |
+| Which hand holds the phone? | फ़ोन किस हाथ में रहता है? |  |
+| Buzz when a tap works | टैप काम करे तो कंपन |  |
+| Keep the screen on while live | लाइव के दौरान स्क्रीन चालू रखें |  |
 | Get started | शुरू करें |  |
 | See a sample deck first | पहले एक नमूना डेक देखें |  |
 | On air | ऑन एयर |  |
@@ -1241,6 +1249,18 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | is out | आ गया है |  |
 | Get it | पाएँ |  |
 | Start | शुरू करें |  |
+| Talk timer | टॉक टाइमर |  |
+| How long is your talk? | आपकी बात कितनी लंबी है? |  |
+| Start slideshow | स्लाइड शो शुरू करें |  |
+| Start timer | टाइमर शुरू करें |  |
+| left | बाकी |  |
+| over | ज़्यादा |  |
+| slide a minute | स्लाइड प्रति मिनट |  |
+| slides a minute | स्लाइड प्रति मिनट |  |
+| Previous | पिछला |  |
+| Black screen | काली स्क्रीन |  |
+| Stop timer | टाइमर रोकें |  |
+| Talk timer job · the PC can change it | टॉक टाइमर का काम · PC इसे बदल सकता है |  |
 | Battery under 20%: Saver is on until you charge | बैटरी 20% से कम: चार्ज होने तक सेवर चालू है |  |
 | Copy | कॉपी करें |  |
 | Clear | मिटाएँ |  |
