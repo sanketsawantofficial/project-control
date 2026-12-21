@@ -34,6 +34,15 @@ No app needed: any device with a browser on the same Wi-Fi can be the deck.
 3. The browser warns that it doesn't know the PC's certificate. That is expected: the certificate is the PC's own. Choose **Advanced**, then continue. Do this only on your own Wi-Fi.
 4. Your deck appears. Next time, open the same page again (or keep it on the home screen) and it signs in by itself.
 
+On an iPhone or iPad, four steps keep it on the home screen, with no App Store:
+
+1. Scan the code with the camera and open it in Safari.
+2. Tap **Share** (the square with an arrow).
+3. Tap **Add to Home Screen**, then **Add**.
+4. Open it from the home screen and press a key.
+
+The deck shows these steps once, after it pairs, with **Got it**. From the home screen it opens full screen and signs in by itself. Safari can't buzz, so a key flashes when you press it.
+
 The address works once, for 5 minutes. The browser shows under **Phones** as **Browser on iPad** (or iPhone, Windows PC and so on), and **Remove** takes it away like a phone. Keys, pages, folders, pictures, hold and push to talk, long press, double tap, profiles and **Panic** all work; Chat, Tally light and the other phone jobs need the Android app.
 
 ## Phone can't find the PC?

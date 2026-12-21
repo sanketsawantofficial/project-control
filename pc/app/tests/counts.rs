@@ -52,3 +52,45 @@ fn the_websites_modules_grid_matches_the_code() {
     }
     assert_eq!(said, counted, "see tests/vectors/modules.json.new");
 }
+
+#[test]
+fn the_websites_ready_decks_match_the_code() {
+    let path = format!("{ROOT}/tests/vectors/templates.json");
+    let said: Value = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or(Value::Null);
+    let uses: Vec<Value> = deck_core::deck::USES
+        .iter()
+        .map(|id| serde_json::json!({"id": id, "name": deck_core::deck::use_name(id)}))
+        .collect();
+    let decks: Vec<Value> = deck_app::templates::TEMPLATES
+        .iter()
+        .filter(|template| !template.uses.is_empty())
+        .map(|template| {
+            serde_json::json!({
+                "id": template.id,
+                "name": template.name,
+                "line": template.line,
+                "uses": template.uses,
+                "keys": template
+                    .preview(&deck_app::templates::Found {
+                        scenes: vec!["Your scenes".into()],
+                        mic: Some("Mic".into()),
+                    })
+                    .into_iter()
+                    .take(8)
+                    .collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    let counted = serde_json::json!({"uses": uses, "decks": decks});
+    if said != counted {
+        std::fs::write(
+            format!("{path}.new"),
+            serde_json::to_string_pretty(&counted).unwrap() + "\n",
+        )
+        .unwrap();
+    }
+    assert_eq!(said, counted, "see tests/vectors/templates.json.new");
+}
