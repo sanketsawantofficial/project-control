@@ -1110,6 +1110,40 @@ impl Editor {
         Ok(())
     }
 
+    /// Edit keys for every device (final design): the watch takes the phone's first keys,
+    /// the first [`WATCH_KEYS`] of the deck's first page that can go there, in place of
+    /// what it had.
+    pub fn watch_from_phone(&mut self) -> Result<(), String> {
+        let profile = self.profile_mut();
+        for page in &mut profile.pages {
+            for key in &mut page.keys {
+                key.on_watch = false;
+                if let Body::Folder(inner) = &mut key.body {
+                    for key in inner.iter_mut().flat_map(|page| &mut page.keys) {
+                        key.on_watch = false;
+                    }
+                }
+            }
+        }
+        let first = profile
+            .pages
+            .first_mut()
+            .ok_or("This deck has no pages yet")?;
+        let mut given = 0;
+        for key in first.keys.iter_mut().filter(|key| !key.is_folder()) {
+            if given == WATCH_KEYS {
+                break;
+            }
+            key.on_watch = true;
+            key.set_shown_on("watch", true);
+            given += 1;
+        }
+        if given == 0 {
+            return Err("The first page has no keys for the watch yet".into());
+        }
+        Ok(())
+    }
+
     /// A copy of the key being edited, right after it, picked to edit (Ctrl+D).
     pub fn duplicate_key(&mut self) -> Result<(), String> {
         if self.pin.is_some() {

@@ -278,6 +278,10 @@ export component KeyGrid {
     // Which screen this grid stands for, in the key menu's Show on order (4: this PC's deck);
     // a key kept off it leaves its place empty, so the keys don't move. -1 shows every key
     in property <int> place: -1;
+    // Edit for (final design): keys that don't show on this place are dimmed, not hidden,
+    // so they can still be picked and moved; the watch goes by its picks when it has some
+    in property <int> dim-place: -1;
+    in property <bool> watch-picked;
     callback clicked(int);
     // A bar key's new level (final design): which key, and the level
     callback set-level(int, int);
@@ -364,7 +368,10 @@ export component KeyGrid {
         // Keys slide aside only during a drag (plan 6.98): sliding on every change left
         // keys mid-way after the window was resized, drawn under the phone's bar at 1920
         animate x, y { duration: root.from >= 0 ? Theme.quick : 0ms; }
-        opacity: index == root.from ? 0 : 1;
+        opacity: index == root.from ? 0
+            : root.dim-place < 0 ? 1
+            : root.dim-place == 3 && root.watch-picked ? (key.on-watch ? 1 : 0.35)
+            : root.dim-place < key.shown.length && !key.shown[root.dim-place] ? 0.35 : 1;
         visible: root.place < 0 || root.place >= key.shown.length || key.shown[root.place];
         width: root.tile-width;
         height: root.tile-height;
