@@ -39,11 +39,25 @@ class SliderTest {
         val lamp = Key("k4", "Desk lamp", "", "hue.level", needsObs = false, hold = false)
         val warmth = Key("k5", "Warmth", "", "elgato.warmth", needsObs = false, hold = false)
         assert(lamp.kind in SLIDER_KINDS && warmth.kind in SLIDER_KINDS)
-        assertEquals(LevelView("key:k4", "Desk lamp", true, 30), sliderLevel(lamp, state("""{"keyWords":{"k4":{"text":"Off","tone":"over","level":30,"muted":true}}}""")))
+        // It reads in the light's own words, and its button turns the lamp on, never "Mute"
+        assertEquals(LevelView("key:k4", "Desk lamp", true, 30, "Off", LevelSwitch.Light), sliderLevel(lamp, state("""{"keyWords":{"k4":{"text":"Off","tone":"over","level":30,"muted":true}}}""")))
         assertNull(sliderLevel(warmth, state("""{"keyWords":{"k5":{"text":"No answer"}}}""")))
         assertEquals("No answer", sliderWaiting(warmth))
         assert(isWarmth(warmth.kind) && !isWarmth(lamp.kind))
         assertEquals(Midnight.warmLight, warmthColour(0f), "warm at the bottom")
         assertEquals(Midnight.coolLight, warmthColour(1f), "cool at the top")
+    }
+
+    @Test
+    fun theTransitionsLengthIsABarWithNoMute() {
+        // What a bar key can control (final design): how long OBS's scene transition lasts
+        val bar = Key("k6", "Fade", "", TRANSITION_KIND, needsObs = true, hold = false)
+        assert(bar.kind in SLIDER_KINDS)
+        assertEquals(
+            LevelView("key:k6", "Fade", false, 13, "310 ms", LevelSwitch.None),
+            sliderLevel(bar, state("""{"keyWords":{"k6":{"text":"310 ms","level":13,"muted":false}}}""")),
+        )
+        assertNull(sliderLevel(bar, state("""{"keyWords":{"k6":{"text":"OBS is closed"}}}""")))
+        assertEquals("OBS is closed", sliderWaiting(bar))
     }
 }

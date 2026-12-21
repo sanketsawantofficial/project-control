@@ -157,6 +157,8 @@ pub struct World {
     /// Name and kind.
     pub transitions: Vec<(String, String)>,
     pub transition: String,
+    /// The transition's length in milliseconds, as OBS's Duration box has it.
+    pub transition_ms: u64,
     pub streaming: bool,
     pub stream_started: Option<Instant>,
     /// How long "starting" lasts before the stream is live.
@@ -248,6 +250,7 @@ impl World {
                 .map(|(name, kind)| (name.to_string(), kind.to_string()))
                 .collect(),
             transition: DEFAULT_TRANSITIONS[0].0.to_string(),
+            transition_ms: 300,
             streaming: false,
             stream_started: None,
             go_live: Duration::ZERO,
@@ -706,6 +709,24 @@ impl World {
                 Reply::ok(None).with(events)
             }
             "GetSceneTransitionList" => self.get_scene_transition_list(),
+            "GetCurrentSceneTransition" => Reply::data(json!({
+                "transitionName": self.transition,
+                "transitionUuid": id(&self.transition),
+                "transitionDuration": self.transition_ms,
+                "transitionFixed": false,
+                "transitionConfigurable": false,
+            })),
+            "SetCurrentSceneTransitionDuration" => match data["transitionDuration"].as_u64() {
+                Some(ms) if (50..=20000).contains(&ms) => {
+                    self.transition_ms = ms;
+                    Reply::ok(None).with(vec![emit(
+                        "CurrentSceneTransitionDurationChanged",
+                        Events::TRANSITIONS,
+                        json!({"transitionDuration": ms}),
+                    )])
+                }
+                _ => Reply::not_found("transitionDuration"),
+            },
             "SetCurrentSceneTransition" => {
                 let name = data["transitionName"]
                     .as_str()

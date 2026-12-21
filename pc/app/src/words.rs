@@ -1010,14 +1010,7 @@ pub struct KeyTileWords {
 /// A slider key's level and mute, as the PC last read them; None for any other key.
 pub fn bar_level(key: &Key, view: &View) -> Option<(u8, bool)> {
     let [step] = key.steps() else { return None };
-    if ![
-        deck_core::hub::SLIDER,
-        deck_core::hub::PC_SLIDER,
-        deck_core::hub::APP_SLIDER,
-    ]
-    .contains(&step.id.as_str())
-        && !deck_core::hub::LIGHT_BARS.contains(&step.id.as_str())
-    {
+    if !deck_core::hub::is_bar(&step.id) {
         return None;
     }
     let words = &view.state["keyWords"][&key.id];

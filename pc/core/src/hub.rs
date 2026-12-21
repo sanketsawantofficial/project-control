@@ -207,6 +207,39 @@ fn light_for<'a>(
     })
 }
 pub const APP_SLIDER: &str = "app.volume.slider";
+/// The transition bar key (final design, "What a bar key can control"): how long OBS's
+/// scene transition lasts, from 50 ms at the bottom to 2.05 s at the top.
+pub const TRANSITION_BAR: &str = "transition.slider";
+
+/// Every bar key's kind: a sound's, Windows' and a program's volume, the lights', and the
+/// transition's. The watch shows none of them, as the phone works it out.
+pub fn is_bar(kind: &str) -> bool {
+    [SLIDER, PC_SLIDER, APP_SLIDER, TRANSITION_BAR].contains(&kind) || LIGHT_BARS.contains(&kind)
+}
+
+/// Where a transition length sits on its bar, 0 to 100.
+pub fn transition_level(ms: u64) -> u8 {
+    (ms.saturating_sub(50) / 20).min(100) as u8
+}
+
+/// The transition length a place on the bar asks for.
+pub fn transition_ms(level: u8) -> u64 {
+    50 + u64::from(level.min(100)) * 20
+}
+
+/// How a transition length reads on its key: "300 ms", or "1.2 s" from a second up.
+pub fn transition_words(ms: u64) -> String {
+    if ms < 1000 {
+        format!("{ms} ms")
+    } else {
+        let tenths = (ms + 50) / 100;
+        if tenths.is_multiple_of(10) {
+            format!("{} s", tenths / 10)
+        } else {
+            format!("{}.{} s", tenths / 10, tenths % 10)
+        }
+    }
+}
 
 /// The program a PC slider key sets ("" for Windows' own volume), from the key itself.
 fn pc_slider(key: &Key) -> Option<String> {
@@ -3016,6 +3049,31 @@ impl Hub {
         if let Some(key) = light {
             return self.light_level(&key, message).await;
         }
+        let transition = message["key"].as_str().is_some_and(|id| {
+            let state = self.state();
+            all_keys(state.settings.profile()).into_iter().any(|key| {
+                key.id == id && matches!(key.steps(), [step] if step.id == TRANSITION_BAR)
+            })
+        });
+        if transition {
+            // Mute means nothing for a length: only a place on the bar
+            let Some(level) = message["volume"].as_u64().filter(|v| *v <= 100) else {
+                return Outcome::done("");
+            };
+            if self.state().live.is_none() {
+                return Outcome::failed("OBS is closed");
+            }
+            let request = json!({"transitionDuration": transition_ms(level as u8)});
+            return match self
+                .inner
+                .runner
+                .call_obs("SetCurrentSceneTransitionDuration", request)
+                .await
+            {
+                Ok(_) => Outcome::done(""), // the key shows what OBS confirms, from its event
+                Err(_) => Outcome::failed("OBS didn't change the transition length"),
+            };
+        }
         // A PC slider key (plan 9.13): Windows' volume or one program's, never OBS
         let pc = message["key"].as_str().and_then(|id| {
             let state = self.state();
@@ -3262,6 +3320,20 @@ fn show_words(state: &State, message: &mut Value) {
                         }
                     }
                     None => Some(("No answer".to_string(), "")),
+                }
+            }
+            TRANSITION_BAR => {
+                match state.live.as_ref().map(|live| live.state().transition_ms) {
+                    Some(Some(ms)) => {
+                        words.insert(
+                            key.id.clone(),
+                            json!({"text": transition_words(ms), "tone": "", "level": transition_level(ms), "muted": false}),
+                        );
+                        None
+                    }
+                    // Cut, and any transition OBS gives no length
+                    Some(None) => Some(("No length".to_string(), "")),
+                    None => Some(("OBS is closed".to_string(), "")),
                 }
             }
             PC_SLIDER | APP_SLIDER => {

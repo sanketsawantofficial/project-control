@@ -111,12 +111,15 @@ val LIGHT_KINDS = setOf("elgato.level", "elgato.warmth", "hue.level", "hue.warmt
 /** Warmth bars show the light's own colour, warm to cool, because there the colour is the value. */
 fun isWarmth(kind: String): Boolean = kind.endsWith(".warmth") && kind in LIGHT_KINDS
 
-/** Every slider key: OBS's sound, Windows' own volume and one program's (plan 9.13), and lights. */
-val SLIDER_KINDS = setOf(SLIDER_KIND, "pc.volume.slider", "app.volume.slider") + LIGHT_KINDS
+/** The transition bar (final design): how long OBS's scene transition lasts. */
+const val TRANSITION_KIND = "transition.slider"
+
+/** Every slider key: OBS's sound, Windows' own volume and one program's (plan 9.13), lights and the transition. */
+val SLIDER_KINDS = setOf(SLIDER_KIND, "pc.volume.slider", "app.volume.slider", TRANSITION_KIND) + LIGHT_KINDS
 
 /** What a slider key's sheet says while the PC hasn't given its volume. */
 fun sliderWaiting(key: Key): String = when {
-    key.kind == SLIDER_KIND -> "OBS is closed"
+    key.kind == SLIDER_KIND || key.kind == TRANSITION_KIND -> "OBS is closed"
     key.kind in LIGHT_KINDS -> "No answer"
     else -> "Not playing"
 }
@@ -129,10 +132,29 @@ fun sliderLevel(key: Key, state: JsonObject?): LevelView? {
     val said = (state?.get("keyWords") as? JsonObject)?.get(key.id) as? JsonObject ?: return null
     val volume = (said["level"] as? JsonPrimitive)?.intOrNull ?: return null
     val muted = (said["muted"] as? JsonPrimitive)?.booleanOrNull == true
-    return LevelView("key:${key.id}", key.source ?: key.label, muted, volume)
+    val text = (said["text"] as? JsonPrimitive)?.contentOrNull
+    return when (key.kind) {
+        in LIGHT_KINDS -> LevelView("key:${key.id}", key.label, muted, volume, text, LevelSwitch.Light)
+        TRANSITION_KIND -> LevelView("key:${key.id}", key.label, false, volume, text, LevelSwitch.None)
+        else -> LevelView("key:${key.id}", key.source ?: key.label, muted, volume)
+    }
 }
 
-data class LevelView(val which: String, val name: String, val muted: Boolean, val volume: Int)
+/** What a level's button below the dial does: mute a sound, turn a light on or off, or nothing. */
+enum class LevelSwitch { Mute, Light, None }
+
+/**
+ * One level the phone can set. [said] is what the PC says the key reads, like "Warm" or
+ * "300 ms", shown in place of a percentage when the level isn't a sound's.
+ */
+data class LevelView(
+    val which: String,
+    val name: String,
+    val muted: Boolean,
+    val volume: Int,
+    val said: String? = null,
+    val switch: LevelSwitch = LevelSwitch.Mute,
+)
 
 fun levelsOf(state: JsonObject?): List<LevelView> =
     (state?.get("levels") as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { item ->
@@ -328,17 +350,31 @@ internal fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute:
                 style = TextRole.heading,
             )
             BasicText(
-                if (level.muted) t("Muted") else "${level.volume}%",
+                when {
+                    level.said != null -> t(level.said)
+                    level.muted -> t("Muted")
+                    else -> "${level.volume}%"
+                },
                 style = TextStyle(fontFamily = AppFonts.sans, color = if (level.muted) Midnight.liveText else Midnight.text2, fontSize = Type.bodyL, fontWeight = FontWeight.SemiBold),
             )
         }
         Row(Modifier.padding(top = Space.x3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-            SquareButton("−", "Quieter", { onVolume(level.which, (level.volume - step).coerceAtLeast(0)) })
+            val (less, more) = when (level.switch) {
+                LevelSwitch.Mute -> "Quieter" to "Louder"
+                LevelSwitch.Light -> "Dimmer" to "Brighter"
+                LevelSwitch.None -> "Shorter" to "Longer"
+            }
+            SquareButton("−", less, { onVolume(level.which, (level.volume - step).coerceAtLeast(0)) })
             Dial(level.volume, step, level.name, onTick, { onVolume(level.which, it) }, Modifier.weight(1f))
-            SquareButton("+", "Louder", { onVolume(level.which, (level.volume + step).coerceAtMost(100)) })
+            SquareButton("+", more, { onVolume(level.which, (level.volume + step).coerceAtMost(100)) })
+        }
+        if (level.switch == LevelSwitch.None) return@Column
+        val switchWords = when (level.switch) {
+            LevelSwitch.Light -> if (level.muted) "Turn on" else "Turn off"
+            else -> if (level.muted) "Unmute" else "Mute"
         }
         BasicText(
-            t(if (level.muted) "Unmute" else "Mute"),
+            t(switchWords),
             style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             modifier = Modifier
                 .padding(top = Space.x2)

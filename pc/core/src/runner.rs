@@ -965,6 +965,16 @@ impl Runner {
                 self.call("SetInputMute", data).await?;
                 Ok(Outcome::done(mute_words(&field("source"), id == "mute")))
             }
+            // A press on the transition bar on the PC says how long the transition is
+            "transition.slider" => {
+                let answer = self.call("GetCurrentSceneTransition", json!({})).await?;
+                Ok(match answer["transitionDuration"].as_u64() {
+                    Some(ms) => {
+                        Outcome::done(format!("Transition: {}", crate::hub::transition_words(ms)))
+                    }
+                    None => Outcome::done("This transition has no length to set"),
+                })
+            }
             "mute.toggle" | "volume.slider" => {
                 let answer = self.call("ToggleInputMute", input(action)).await?;
                 let muted = answer["inputMuted"].as_bool() == Some(true);

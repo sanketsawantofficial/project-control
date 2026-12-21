@@ -382,9 +382,7 @@ pub fn watch_candidates(profile: &Profile, settings: &Settings) -> Vec<Key> {
             && key.shows_on("watch")
             && deck_core::modules::key_off(key, settings).is_none()
             && key.steps().first().is_some_and(|step| {
-                !step.id.starts_with("number.")
-                    && !["volume.slider", "pc.volume.slider", "app.volume.slider"]
-                        .contains(&step.id.as_str())
+                !step.id.starts_with("number.") && !deck_core::hub::is_bar(&step.id)
             })
     };
     let picked: Vec<Key> = profile
