@@ -1098,6 +1098,11 @@ impl Engine {
         self.send(json!({"type": "press", "deck": deck, "key": key}));
     }
 
+    /// A timer key started from its list on the PC's deck, as a phone's pick does.
+    pub fn timer_pick(&self, key: &str, minutes: u32) {
+        self.send(json!({"type": "timer", "key": key, "minutes": minutes}));
+    }
+
     /// Try this key, from the editor: runs it, never counted for favourites.
     pub fn try_key(&self, key: &str) {
         let deck = self.inner.hub.deck_message()["id"].clone();

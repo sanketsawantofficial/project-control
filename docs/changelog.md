@@ -18,6 +18,7 @@ How to write an entry:
 - Your calendar: paste its private iCal link in Settings › Other apps. Home's Tomorrow lists tomorrow's events, and a tablet shows your next call.
 - Edit for draws the device you picked, with its keys in order and Panic where it sits. The watch and the mini deck can keep an order of their own.
 - The mini deck's last key is Panic, so it shows five of your keys.
+- A timer key on the PC's deck lists 5 to 120 minutes first, then Start, as on the phone.
 
 ## 1.0.0-beta.8 · 21 December 2026
 

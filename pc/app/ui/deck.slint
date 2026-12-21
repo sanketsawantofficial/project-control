@@ -146,6 +146,12 @@ export component DeckScreen inherits Rectangle {
     // Edit keys for every device (final design): the place of show-places being edited for,
     // and the watch taking the phone's first keys
     in-out property <int> edit-device: 0;
+    // A timer key on the PC's deck (final design): a click lists 5 to 120 minutes first,
+    // then Start; which key, its name and the length picked
+    in-out property <string> timer-for;
+    in-out property <string> timer-name;
+    in-out property <int> timer-picked: 5;
+    callback timer-start(string, int);
     callback watch-from-phone();
     // Edit for › Watch or Mini deck: an order of its own, or the phone's; a key moved in it
     callback device-own-order(int, bool);
@@ -1481,6 +1487,55 @@ export component DeckScreen inherits Rectangle {
 
     // A key's menu (final design, "Right-click menu and long-press sheet"): the same items
     // in the same order as the phone's long-press sheet. Every one can be undone
+    // The timer's list: a length, then Start (Esc or Cancel closes it)
+    if root.timer-for != "": Rectangle {
+        background: Theme.scrim;
+        TouchArea { clicked => { root.timer-for = ""; } }
+        Rectangle {
+            width: 360px;
+            height: timer-box.preferred-height;
+            border-radius: Theme.radius-card;
+            background: Theme.surface-2;
+            border-width: 1px;
+            border-color: Theme.line-2;
+            accessible-role: AccessibleRole.groupbox;
+            accessible-label: root.timer-name + ": how long?";
+            TouchArea { }
+            timer-box := VerticalLayout {
+                padding: Theme.space-5;
+                spacing: Theme.space-3;
+                Heading { text: root.timer-name + ": how long?"; }
+                for row in 3: HorizontalLayout {
+                    spacing: Theme.space-2;
+                    for column in 3: Button {
+                        property <int> minutes: [5, 10, 15, 20, 30, 45, 60, 90, 120][row * 3 + column];
+                        text: self.minutes + " min";
+                        kind: root.timer-picked == self.minutes ? "primary" : "secondary";
+                        description: self.minutes + " minutes";
+                        clicked => { root.timer-picked = self.minutes; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: end;
+                    Button {
+                        text: "Cancel";
+                        clicked => { root.timer-for = ""; }
+                    }
+                    Button {
+                        text: "Start";
+                        kind: "primary";
+                        description: "Start the timer for " + root.timer-picked + " minutes";
+                        clicked => {
+                            root.timer-start(root.timer-for, root.timer-picked);
+                            root.timer-for = "";
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     key-menu := PopupWindow {
         x: root.key-menu-x;
         y: root.key-menu-y;
