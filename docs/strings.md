@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-942 on the PC, 462 on the phone (each with its Hindi), 0 flagged.
+946 on the PC, 462 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -297,12 +297,14 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home-widgets | Notes |  |
 | home-widgets | Kept on this PC only. |  |
 | home-widgets | This week |  |
-| home-widgets | Arrange  |  |
 | home-widgets | Earlier |  |
 | home-widgets | Move  |  |
 | home-widgets | Later |  |
 | home-widgets | Remove |  |
 | home-widgets | Remove  |  |
+| home-widgets | Arrange  |  |
+| home-widgets | Drag |  |
+| home-widgets | Drag  |  |
 | home | Last stream |  |
 | home | Vertical |  |
 | home | Mic |  |
@@ -330,7 +332,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | OBS's figures show here while you're live. |  |
 | home | Bitrate, last 30 minutes |  |
 | home | The chart starts when you go live. |  |
+| home | Drop here, before  |  |
 | home | Your last stream shows here once it ends: its scenes, marks and clips. |  |
+| home | Drop here, after  |  |
 | home | Home |  |
 | home | Arrange |  |
 | home | Arrange Home: move, size, add and remove widgets |  |
@@ -340,7 +344,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Reset |  |
 | home | Put back the starting Home for  |  |
 | home | Done |  |
-| home | Each mode keeps its own Home. Earlier and Later move a widget, S, M and L set its size. Panic can be moved, never removed. |  |
+| home | Each mode keeps its own Home. Drag a widget by Drag, or use Earlier and Later, to move it. S, M and L set its size. Drag from Add a widget to put one in a place. Panic can be moved, never removed. |  |
 | home | Home for |  |
 | home | Arrange Home for  |  |
 | home | Add a widget |  |

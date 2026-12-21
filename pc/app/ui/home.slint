@@ -714,6 +714,20 @@ component HomeWidget inherits VerticalLayout {
     in property <string> chart-dip;
     in property <string> clock;
     in property <bool> arranging;
+    // Drag to move (final design): the widget or gallery item being dragged, and the
+    // pointer in window coordinates
+    in property <bool> drag-on;
+    in property <int> drag-from: -1;
+    in property <length> drag-x;
+    in property <length> drag-y;
+    // The pointer is over this widget during a drag: it's where the drop lands
+    out property <bool> over: root.drag-on && root.cell.index >= 0 && root.cell.index != root.drag-from
+        && root.drag-x >= self.absolute-position.x && root.drag-x < self.absolute-position.x + self.width
+        && root.drag-y >= self.absolute-position.y && root.drag-y < self.absolute-position.y + self.height;
+    callback hover(bool);
+    callback drag-moved(length, length);
+    callback drag-ended(bool);
+    changed over => { root.hover(self.over); }
     callback panic();
     callback go-live();
     callback fix(string);
@@ -733,12 +747,29 @@ component HomeWidget inherits VerticalLayout {
     // what's inside, so the rows line up; widgets in a row share its height
     preferred-width: 0px;
     min-width: 0px;
+    // The orange slot where a dragged widget lands: it takes this one's place, so the slot
+    // is before it when it comes from later or the gallery, after it when from earlier
+    // (always there while arranging, lit only when over, so the layout never moves under
+    // the pointer)
+    if root.arranging: before-slot := Rectangle {
+        property <bool> lit: root.over && (root.drag-from < 0 || root.drag-from > root.cell.index);
+        height: 4px;
+        border-radius: self.height / 2;
+        background: self.lit ? Theme.accent : transparent;
+        if before-slot.lit: Rectangle {
+            accessible-role: AccessibleRole.text;
+            accessible-label: "Drop here, before " + root.cell.name;
+        }
+    }
     if root.arranging: ArrangeBar {
         vertical-stretch: 0;
         cell: root.cell;
+        lifted: root.drag-on && root.drag-from == root.cell.index;
         move(by) => { root.move(by); }
         size(to) => { root.size(to); }
         remove => { root.remove(); }
+        drag-moved(x, y) => { root.drag-moved(x, y); }
+        drag-ended(dropped) => { root.drag-ended(dropped); }
     }
     if root.cell.kind == "live": LiveCard {
         live: root.model.live;
@@ -812,6 +843,16 @@ component HomeWidget inherits VerticalLayout {
     if root.cell.kind == "week": WeekCard {
         model: root.widgets;
     }
+    if root.arranging: after-slot := Rectangle {
+        property <bool> lit: root.over && root.drag-from >= 0 && root.drag-from < root.cell.index;
+        height: 4px;
+        border-radius: self.height / 2;
+        background: self.lit ? Theme.accent : transparent;
+        if after-slot.lit: Rectangle {
+            accessible-role: AccessibleRole.text;
+            accessible-label: "Drop here, after " + root.cell.name;
+        }
+    }
 }
 
 export component HomeScreen inherits Rectangle {
@@ -853,12 +894,53 @@ export component HomeScreen inherits Rectangle {
     callback widget-size(int, string);
     callback widget-remove(int);
     callback widget-add(string);
+    // A gallery item dropped on a widget: added in that widget's place
+    callback widget-add-at(string, int);
     callback widget-reset();
     callback run-key(string);
     callback open-page(string);
     callback play();
     callback notes(string);
     out property <bool> wide: root.width >= 860px;
+    // Drag to move (final design): a widget by its place, or a gallery item by its kind
+    // (its place -1), where the pointer is, and the widget it's over (-1 for none)
+    property <bool> drag-on;
+    property <int> drag-from: -1;
+    property <string> drag-kind;
+    property <string> drag-name;
+    property <length> drag-x;
+    property <length> drag-y;
+    property <int> drag-to: -1;
+    function dragging(from: int, kind: string, name: string, x: length, y: length) {
+        root.drag-on = true;
+        root.drag-from = from;
+        root.drag-kind = kind;
+        root.drag-name = name;
+        root.drag-x = x;
+        root.drag-y = y;
+    }
+    function hover(index: int, on: bool) {
+        if on {
+            root.drag-to = index;
+        } else if root.drag-to == index {
+            root.drag-to = -1;
+        }
+    }
+    // Let go over a widget: the dragged one takes its place, or the gallery item goes in
+    // there. Let go anywhere else, or the window took the pointer: nothing changes
+    function drop(dropped: bool) {
+        if dropped && root.drag-to >= 0 {
+            if root.drag-from >= 0 {
+                root.widget-move(root.drag-from, root.drag-to - root.drag-from);
+            } else if root.drag-kind != "" {
+                root.widget-add-at(root.drag-kind, root.drag-to);
+            }
+        }
+        root.drag-on = false;
+        root.drag-from = -1;
+        root.drag-kind = "";
+        root.drag-to = -1;
+    }
 
     accessible-role: main;
     accessible-label: "Home";
@@ -962,7 +1044,7 @@ export component HomeScreen inherits Rectangle {
                     }
                 }
                 Muted {
-                    text: "Each mode keeps its own Home. Earlier and Later move a widget, S, M and L set its size. Panic can be moved, never removed.";
+                    text: "Each mode keeps its own Home. Drag a widget by Drag, or use Earlier and Later, to move it. S, M and L set its size. Drag from Add a widget to put one in a place. Panic can be moved, never removed.";
                     wrap: word-wrap;
                 }
                 HorizontalLayout {
@@ -992,8 +1074,11 @@ export component HomeScreen inherits Rectangle {
                                 text: root.gallery[parent.at].name;
                                 icon: "M12 5V19 M5 12H19";
                                 compact: true;
-                                description: "Add " + root.gallery[parent.at].name + " to Home";
+                                description: "Add " + root.gallery[parent.at].name + " to Home, at the end. Or drag it onto a widget to put it there";
+                                draggable: true;
                                 clicked => { root.widget-add(root.gallery[parent.at].kind); }
+                                drag-moved(x, y) => { root.dragging(-1, root.gallery[parent.at].kind, root.gallery[parent.at].name, x, y); }
+                                drag-ended(dropped) => { root.drop(dropped); }
                             }
                         }
                     }
@@ -1032,6 +1117,13 @@ export component HomeScreen inherits Rectangle {
                         move(by) => { root.widget-move(row.a.index, by); }
                         size(to) => { root.widget-size(row.a.index, to); }
                         remove => { root.widget-remove(row.a.index); }
+                        drag-on: root.drag-on;
+                        drag-from: root.drag-from;
+                        drag-x: root.drag-x;
+                        drag-y: root.drag-y;
+                        hover(on) => { root.hover(row.a.index, on); }
+                        drag-moved(x, y) => { root.dragging(row.a.index, "", row.a.name, x, y); }
+                        drag-ended(dropped) => { root.drop(dropped); }
                     }
                     if row.count > 1: HomeWidget {
                         horizontal-stretch: row.b.size == "s" ? 2 : row.b.size == "l" ? 6 : 4;
@@ -1056,6 +1148,13 @@ export component HomeScreen inherits Rectangle {
                         move(by) => { root.widget-move(row.b.index, by); }
                         size(to) => { root.widget-size(row.b.index, to); }
                         remove => { root.widget-remove(row.b.index); }
+                        drag-on: root.drag-on;
+                        drag-from: root.drag-from;
+                        drag-x: root.drag-x;
+                        drag-y: root.drag-y;
+                        hover(on) => { root.hover(row.b.index, on); }
+                        drag-moved(x, y) => { root.dragging(row.b.index, "", row.b.name, x, y); }
+                        drag-ended(dropped) => { root.drop(dropped); }
                     }
                     if row.count > 2: HomeWidget {
                         horizontal-stretch: row.c.size == "s" ? 2 : row.c.size == "l" ? 6 : 4;
@@ -1080,6 +1179,13 @@ export component HomeScreen inherits Rectangle {
                         move(by) => { root.widget-move(row.c.index, by); }
                         size(to) => { root.widget-size(row.c.index, to); }
                         remove => { root.widget-remove(row.c.index); }
+                        drag-on: root.drag-on;
+                        drag-from: root.drag-from;
+                        drag-x: root.drag-x;
+                        drag-y: root.drag-y;
+                        hover(on) => { root.hover(row.c.index, on); }
+                        drag-moved(x, y) => { root.dragging(row.c.index, "", row.c.name, x, y); }
+                        drag-ended(dropped) => { root.drop(dropped); }
                     }
                     // What's left of the row stays empty, so a third is always a third
                     if row.spare > 0: Rectangle {
@@ -1112,6 +1218,13 @@ export component HomeScreen inherits Rectangle {
                     move(by) => { root.widget-move(cell.index, by); }
                     size(to) => { root.widget-size(cell.index, to); }
                     remove => { root.widget-remove(cell.index); }
+                    drag-on: root.drag-on;
+                    drag-from: root.drag-from;
+                    drag-x: root.drag-x;
+                    drag-y: root.drag-y;
+                    hover(on) => { root.hover(cell.index, on); }
+                    drag-moved(x, y) => { root.dragging(cell.index, "", cell.name, x, y); }
+                    drag-ended(dropped) => { root.drop(dropped); }
                 }
             }
         }
@@ -1120,5 +1233,22 @@ export component HomeScreen inherits Rectangle {
     if root.model.season != "" && !Theme.still && !Theme.light && !Festive.snowed && !root.model.live: Snowfall {
         width: 100%;
         height: 100%;
+    }
+    // What's being dragged, beside the pointer: its name in an orange ring
+    if root.drag-on: Rectangle {
+        x: root.drag-x - root.absolute-position.x + 14px;
+        y: root.drag-y - root.absolute-position.y + 14px;
+        width: ghost-words.preferred-width + 2 * Theme.space-3;
+        height: 36px;
+        border-radius: Theme.radius-l;
+        background: Theme.surface-2;
+        border-width: 2px;
+        border-color: Theme.accent;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.drag-to >= 0 ? "Moving " + root.drag-name + ": let go to put it here" : "Moving " + root.drag-name;
+        ghost-words := Strong {
+            text: root.drag-to >= 0 ? root.drag-name + " · let go to put it here" : root.drag-name;
+            vertical-alignment: center;
+        }
     }
 }

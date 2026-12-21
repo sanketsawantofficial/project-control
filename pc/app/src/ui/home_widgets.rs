@@ -313,6 +313,10 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_home_widget_add(move |kind| {
         adding(&|home, _| modes::add_widget(home, &kind));
     });
+    let placing = edit.clone();
+    window.on_home_widget_add_at(move |kind, index| {
+        placing(&|home, _| modes::add_widget_at(home, &kind, index.max(0) as usize));
+    });
     window.on_home_widget_reset(move || {
         edit(&|home, mode| {
             *home = modes::starting_home(mode);

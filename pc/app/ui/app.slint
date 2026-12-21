@@ -1316,6 +1316,7 @@ export component AppWindow inherits Window {
     callback home-widget-size(int, string);
     callback home-widget-remove(int);
     callback home-widget-add(string);
+    callback home-widget-add-at(string, int);
     callback home-widget-reset();
     callback home-run-key(string);
     callback home-play();
@@ -2214,6 +2215,7 @@ export component AppWindow inherits Window {
                 widget-size(index, size) => { root.home-widget-size(index, size); }
                 widget-remove(index) => { root.home-widget-remove(index); }
                 widget-add(kind) => { root.home-widget-add(kind); }
+                widget-add-at(kind, at) => { root.home-widget-add-at(kind, at); }
                 widget-reset => { root.home-widget-reset(); }
                 run-key(id) => { root.home-run-key(id); }
                 open-page(page) => { root.open-page(page); }
