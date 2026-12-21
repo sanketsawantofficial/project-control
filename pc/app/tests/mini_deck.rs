@@ -159,5 +159,5 @@ fn a_key_kept_off_the_mini_deck_makes_room_for_the_next() {
         ..View::default()
     };
     let labels: Vec<String> = keys(&view).into_iter().map(|k| k.label).collect();
-    assert_eq!(labels, ["K1", "K3", "K4", "K5", "K6", "K7"]);
+    assert_eq!(labels, ["K1", "K3", "K4", "K5", "K6"], "five, then Panic");
 }
