@@ -12,7 +12,7 @@ pub struct Template {
     pub line: &'static str,
     /// Pages by name, each a list of action ids (scene keys are added from OBS).
     pages: &'static [(&'static str, &'static [&'static str])],
-    /// Its first page starts with a key for each of OBS's scenes (up to four).
+    /// Its first page starts with a key for each of OBS's scenes (up to eight).
     scenes: bool,
     /// Needs OBS Studio: hidden by New deck's "Only decks that work without OBS".
     pub obs: bool,
@@ -20,28 +20,57 @@ pub struct Template {
     pub uses: &'static [&'static str],
 }
 
-/// What OBS has, so keys point at real scenes and the real mic.
+/// What OBS and Settings › Other apps have, so keys point at real scenes, the real mic
+/// and desktop audio, and a light that's set up.
 #[derive(Clone, Debug, Default)]
 pub struct Found {
     pub scenes: Vec<String>,
     pub mic: Option<String>,
+    /// OBS's desktop audio, for the Mix page's bar.
+    pub desktop: Option<String>,
+    /// The first light set up: "elgato", or "hue" and its room. None: the light keys
+    /// still come, and say Set up a light until one is.
+    pub light: Option<(String, String)>,
 }
+
+// A key in a template, as text (final design's decks): an action id; "media:next" for a
+// music key; or "Label|id|field=value" to name it and fill its fields. "$mic" and
+// "$desktop" are OBS's own names, and "$light" the light set up. Steps run in order
+// when joined by "+", as in "Good night|light.off+work.minimize_all+lock".
 
 pub static TEMPLATES: &[Template] = &[
     Template {
         id: "streaming",
         name: "Streaming",
-        line: "Your scenes, mic, clip, record and going live",
-        pages: &[(
-            "Main",
-            &[
-                "mute.toggle",
-                "replay.save",
-                "record.toggle",
-                "stream.start",
-                "stream.stop",
-            ],
-        )],
+        line: "Your scenes, mic, clip, record, going live and a Mix page of bars",
+        pages: &[
+            ("Scenes", &[]),
+            (
+                "Controls",
+                &[
+                    "mute.toggle",
+                    "replay.save",
+                    "record.toggle",
+                    "stream.start",
+                    "stream.stop",
+                    "chapter.add",
+                    "record.pause.toggle",
+                    "studio.toggle",
+                ],
+            ),
+            (
+                "Mix",
+                &[
+                    "Mic|volume.slider|source=$mic",
+                    "Desktop|volume.slider|source=$desktop",
+                    "PC sound|pc.volume.slider",
+                    "Fade|transition.slider",
+                    "Countdown|countdown|minutes=10",
+                    "mute.toggle",
+                    "Mute everywhere|mic.all.toggle",
+                ],
+            ),
+        ],
         scenes: true,
         obs: true,
         uses: &["streaming"],
@@ -49,7 +78,7 @@ pub static TEMPLATES: &[Template] = &[
     Template {
         id: "meetings",
         name: "Meetings",
-        line: "Mute, camera, hand and leave in Zoom, Teams and Meet",
+        line: "Mute, camera, hand and leave in Zoom, Teams and Meet, and your desk",
         pages: &[
             (
                 "Zoom",
@@ -76,6 +105,16 @@ pub static TEMPLATES: &[Template] = &[
                 "Meet",
                 &["meet.mute", "meet.camera", "meet.hand", "meet.chat"],
             ),
+            (
+                "Desk",
+                &[
+                    "Mute everywhere|mic.all.toggle",
+                    "Focus 25 min|countdown|minutes=25",
+                    "Light|light.toggle",
+                    "PC sound|pc.volume.slider",
+                    "lock",
+                ],
+            ),
         ],
         scenes: false,
         obs: false,
@@ -84,20 +123,48 @@ pub static TEMPLATES: &[Template] = &[
     Template {
         id: "work",
         name: "Work",
-        line: "Copy, paste, screenshots, windows and your mic everywhere",
-        pages: &[(
-            "Main",
-            &[
-                "work.copy",
-                "work.paste",
-                "work.undo",
-                "work.screenshot",
-                "work.switch_app",
-                "work.show_desktop",
-                "mic.all.toggle",
-                "lock",
-            ],
-        )],
+        line: "Shortcuts, windows, files and your mic everywhere",
+        pages: &[
+            (
+                "Shortcuts",
+                &[
+                    "work.copy",
+                    "work.paste",
+                    "work.cut",
+                    "work.undo",
+                    "work.redo",
+                    "work.find",
+                    "work.select_all",
+                    "work.save",
+                    "work.screenshot",
+                ],
+            ),
+            (
+                "Windows",
+                &[
+                    "work.switch_app",
+                    "work.task_view",
+                    "work.show_desktop",
+                    "work.snap_left",
+                    "work.snap_right",
+                    "work.maximize",
+                    "work.other_screen",
+                    "work.next_desktop",
+                    "work.previous_desktop",
+                ],
+            ),
+            (
+                "Apps and files",
+                &[
+                    "work.explorer",
+                    "work.clipboard",
+                    "work.emoji",
+                    "Mute everywhere|mic.all.toggle",
+                    "Focus 25 min|countdown|minutes=25",
+                    "lock",
+                ],
+            ),
+        ],
         scenes: false,
         obs: false,
         uses: &["work", "everyday"],
@@ -110,6 +177,7 @@ pub static TEMPLATES: &[Template] = &[
             "Slides",
             &[
                 "present.start",
+                "present.from_here",
                 "present.previous",
                 "present.next",
                 "present.black",
@@ -123,18 +191,45 @@ pub static TEMPLATES: &[Template] = &[
     Template {
         id: "editing",
         name: "Editing",
-        line: "Play, cut, mark and save in DaVinci Resolve",
-        pages: &[(
-            "Resolve",
-            &[
-                "resolve.play",
-                "resolve.blade",
-                "resolve.marker",
-                "resolve.undo",
-                "resolve.redo",
-                "resolve.save",
-            ],
-        )],
+        line: "Cut, colour and audio in DaVinci Resolve",
+        pages: &[
+            (
+                "Cut",
+                &[
+                    "Play/stop|resolve.play",
+                    "Blade|resolve.blade",
+                    "Split|resolve.split",
+                    "Select|resolve.select",
+                    "Mark in|resolve.in",
+                    "Mark out|resolve.out",
+                    "Marker|resolve.marker",
+                    "Snap|resolve.snap",
+                    "Zoom to fit|resolve.fit",
+                    "Undo|resolve.undo",
+                    "Redo|resolve.redo",
+                    "Save|resolve.save",
+                ],
+            ),
+            (
+                "Colour",
+                &[
+                    "Colour page|hotkey|keys=shift+6",
+                    "Add a node|hotkey|keys=alt+s",
+                    "Bypass grades|hotkey|keys=shift+d",
+                    "Grab a still|hotkey|keys=ctrl+alt+g",
+                    "Edit page|hotkey|keys=shift+4",
+                ],
+            ),
+            (
+                "Audio",
+                &[
+                    "Fairlight page|hotkey|keys=shift+7",
+                    "PC sound|pc.volume.slider",
+                    "media:volume_mute",
+                    "Deliver page|hotkey|keys=shift+8",
+                ],
+            ),
+        ],
         scenes: false,
         obs: false,
         uses: &["editing"],
@@ -142,19 +237,24 @@ pub static TEMPLATES: &[Template] = &[
     Template {
         id: "gaming",
         name: "Gaming",
-        line: "Discord mute and deafen, your mic, screenshots and music",
-        pages: &[(
-            "Main",
-            &[
-                "discord.mute",
-                "discord.deafen",
-                "mic.all.toggle",
-                "work.screenshot",
-                "media:play_pause",
-                "media:volume_down",
-                "media:volume_up",
-            ],
-        )],
+        line: "Your game, Discord mute and deafen, and clips",
+        pages: &[
+            (
+                "Game",
+                &[
+                    "Mute everywhere|mic.all.toggle",
+                    "PC sound|pc.volume.slider",
+                    "work.screenshot",
+                    "Stopwatch|stopwatch",
+                    "Chat over the game|float.chat",
+                    "Mini deck|float.mini",
+                    "media:play_pause",
+                    "media:next",
+                ],
+            ),
+            ("Discord", &["discord.mute", "discord.deafen"]),
+            ("Clips", &["replay.save", "chapter.add", "record.toggle"]),
+        ],
         scenes: false,
         obs: false,
         uses: &["gaming"],
@@ -162,21 +262,39 @@ pub static TEMPLATES: &[Template] = &[
     Template {
         id: "everyday",
         name: "Everyday",
-        line: "Music, volume, screenshots, your files and lock",
-        pages: &[(
-            "Main",
-            &[
-                "media:play_pause",
-                "media:previous",
-                "media:next",
-                "media:volume_down",
-                "media:volume_up",
-                "media:volume_mute",
-                "work.screenshot",
-                "work.explorer",
-                "lock",
-            ],
-        )],
+        line: "Lights, music, a timer, your desk and Good night",
+        pages: &[
+            (
+                "Home",
+                &[
+                    "Lamp|light.level",
+                    "Warmth|light.warmth",
+                    "Light|light.toggle",
+                    "Timer 10 min|countdown|minutes=10",
+                    "Good night|light.off+work.minimize_all+lock",
+                ],
+            ),
+            (
+                "Music",
+                &[
+                    "media:play_pause",
+                    "media:previous",
+                    "media:next",
+                    "PC sound|pc.volume.slider",
+                    "media:volume_mute",
+                ],
+            ),
+            (
+                "Desk",
+                &[
+                    "work.screenshot",
+                    "work.explorer",
+                    "work.clipboard",
+                    "work.show_desktop",
+                    "lock",
+                ],
+            ),
+        ],
         scenes: false,
         obs: false,
         uses: &["everyday"],
@@ -215,7 +333,7 @@ impl Template {
             .map(|(index, (name, ids))| {
                 let mut keys: Vec<Key> = Vec::new();
                 if self.scenes && index == 0 {
-                    for scene in found.scenes.iter().take(4) {
+                    for scene in found.scenes.iter().take(8) {
                         let label: String = scene.chars().take(MAX_LABEL).collect();
                         keys.push(Key::new(&label, Action::new("scene", &[("name", scene)])));
                     }
@@ -235,30 +353,110 @@ impl Template {
     }
 }
 
-fn key(id: &str, found: &Found) -> Option<Key> {
-    // "media:next": a music key with its key picked
-    let (id, media) = match id.split_once(':') {
-        Some((id, value)) => (id, Some(value)),
-        None => (id, None),
+/// The light keys' own actions for the light set up: an Elgato light, or a Hue room.
+/// With none set up, the Elgato's, which say Set up a light until one is.
+fn light_action(what: &str, found: &Found) -> (String, Vec<(String, String)>) {
+    let (app, room) = found
+        .light
+        .clone()
+        .unwrap_or_else(|| ("elgato".into(), String::new()));
+    let id = match (app.as_str(), what) {
+        ("hue", "off") => "hue.off",
+        ("hue", "toggle") => "hue.toggle",
+        ("hue", "level") => "hue.level",
+        ("hue", "warmth") => "hue.warmth",
+        // The Elgato light has no "off" of its own: level 0 is off, so Good night leaves it
+        (_, "level") => "elgato.level",
+        (_, "warmth") => "elgato.warmth",
+        _ => "elgato.toggle",
     };
-    let kind = action_type(id)?;
-    let mut fields: Vec<(&str, &str)> = Vec::new();
+    let fields = if app == "hue" && !room.is_empty() {
+        vec![("room".to_string(), room)]
+    } else {
+        Vec::new()
+    };
+    (id.to_string(), fields)
+}
+
+/// One step of a template key: "id", "media:next" or "light.level"; None when it can't
+/// be made whole here (a mic key with no mic found).
+fn step(spec: &str, extra: &[(&str, &str)], found: &Found) -> Option<Action> {
+    let (id, media) = match spec.split_once(':') {
+        Some((id, value)) => (id, Some(value)),
+        None => (spec, None),
+    };
+    let (id, mut fields): (String, Vec<(String, String)>) = match id.strip_prefix("light.") {
+        Some(what) => {
+            // An Elgato light has no "off": Good night leaves it out
+            if what == "off" && found.light.as_ref().is_none_or(|(app, _)| app != "hue") {
+                return None;
+            }
+            light_action(what, found)
+        }
+        None => (id.to_string(), Vec::new()),
+    };
+    for (name, value) in extra {
+        let value = match *value {
+            "$mic" => found.mic.clone()?,
+            "$desktop" => found.desktop.clone()?,
+            other => other.to_string(),
+        };
+        fields.push((name.to_string(), value));
+    }
+    let kind = action_type(&id)?;
     for field in kind.fields.iter().filter(|field| field.required) {
+        if fields.iter().any(|(name, _)| name == field.name) {
+            continue;
+        }
         match (field.name, &found.mic, media) {
-            ("source", Some(mic), _) => fields.push(("source", mic.as_str())),
-            ("key", _, Some(value)) => fields.push(("key", value)),
+            ("source", Some(mic), _) => fields.push(("source".into(), mic.clone())),
+            ("key", _, Some(value)) => fields.push(("key".into(), value.to_string())),
             _ => return None,
         }
     }
-    let label = match (id, media) {
-        ("mute.toggle", _) => "Mic",
-        (_, Some("play_pause")) => "Play/pause",
-        (_, Some("next")) => "Next track",
-        (_, Some("previous")) => "Previous track",
-        (_, Some("volume_up")) => "Volume up",
-        (_, Some("volume_down")) => "Volume down",
-        (_, Some("volume_mute")) => "Sound on/off",
-        _ => kind.label,
+    let pairs: Vec<(&str, &str)> = fields
+        .iter()
+        .map(|(a, b)| (a.as_str(), b.as_str()))
+        .collect();
+    Some(Action::new(kind.id, &pairs))
+}
+
+fn key(spec: &str, found: &Found) -> Option<Key> {
+    // "Label|id|field=value": a name of its own and its fields filled
+    let mut parts = spec.split('|');
+    let (label, steps) = match (parts.next(), parts.next()) {
+        (Some(label), Some(steps)) => (Some(label), steps),
+        (Some(steps), None) => (None, steps),
+        _ => return None,
     };
-    Some(Key::new(label, Action::new(kind.id, &fields)))
+    let extra: Vec<(&str, &str)> = parts.filter_map(|pair| pair.split_once('=')).collect();
+    let mut actions: Vec<Action> = Vec::new();
+    for (at, part) in steps.split('+').enumerate() {
+        // Fields after the steps belong to the first step
+        let fields: &[(&str, &str)] = if at == 0 { &extra } else { &[] };
+        match step(part, fields, found) {
+            Some(action) => actions.push(action),
+            // One step can't be made: a key of one step is left out, a longer key goes on without it
+            None if steps.contains('+') => continue,
+            None => return None,
+        }
+    }
+    let first = actions.first()?.clone();
+    let media = steps.split_once(':').map(|(_, value)| value);
+    let label = match (label, first.id.as_str(), media) {
+        (Some(label), _, _) => label,
+        (None, "mute.toggle", _) => "Mic",
+        (None, _, Some("play_pause")) => "Play/pause",
+        (None, _, Some("next")) => "Next track",
+        (None, _, Some("previous")) => "Previous track",
+        (None, _, Some("volume_up")) => "Volume up",
+        (None, _, Some("volume_down")) => "Volume down",
+        (None, _, Some("volume_mute")) => "Sound on/off",
+        (None, id, _) => action_type(id)?.label,
+    };
+    let mut key = Key::new(label, first);
+    if actions.len() > 1 {
+        key.body = deck_core::deck::Body::Steps(actions);
+    }
+    Some(key)
 }

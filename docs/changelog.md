@@ -22,6 +22,8 @@ How to write an entry:
 - Light bar keys: drag your Elgato light's or a Hue room's brightness and warmth. The warmth bar shows the light's own colour.
 - Three more phone widgets: Mic, Four keys and Stream health. The Live widget shows how long you've been live.
 - Show on › Widgets picks which keys the Four keys widget shows.
+- Ready decks as designed: Streaming gets Scenes, Controls and a Mix page of bars; Meetings a Desk page; Work, Editing, Gaming and Everyday come in pages.
+- Everyday's Good night key turns off a Hue light, hides the windows and locks the PC. A light key with no light set up says Set up a light.
 - Transition length bar key: drag how long OBS's scene transition lasts, from 50 ms to about 2 seconds.
 
 ## 1.0.0-beta.8 · 21 December 2026

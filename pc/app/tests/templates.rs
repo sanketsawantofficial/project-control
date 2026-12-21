@@ -6,6 +6,8 @@ fn found() -> Found {
     Found {
         scenes: vec!["Starting soon".into(), "Gameplay".into(), "BRB".into()],
         mic: Some("Mic/Aux".into()),
+        desktop: Some("Desktop Audio".into()),
+        light: None,
     }
 }
 

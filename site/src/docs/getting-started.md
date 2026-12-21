@@ -19,7 +19,7 @@ Start **{{APP_NAME}}** from the Start menu. Had the first {{APP_NAME}} app? It f
 
 1. **Pick your modules:** Core and Safety (Panic, Mic Guard, the check) are always on. Pick any of Streaming, Sounds, Gaming, Work and meetings, Editing and Everyday; the ones you leave out stay out of your way, and **Settings › Modules** changes this any time. Skip it and every module stays on. With Streaming, **Connect OBS Studio:** press **Find it for me**: the app reads OBS's own settings file on this PC for the password, and says **Connected to OBS Studio** with how many scenes it sees. Not found? **Do it by hand instead** shows the three clicks in OBS. OBS is optional: **I don't use OBS** sets the app up for work keys only (change it later in **Settings › OBS Studio**). Once OBS is connected, pick the scene **Panic** cuts to.
 2. **Pair your phone:** the QR code is right there. Open the phone app, tap **Pair** and point it at the code; the step ticks once the phone is paired. **Pair later** skips it.
-3. **Pick a starting deck:** Streaming (your OBS scenes, mic, clip, record, going live), Meetings, Work, Presenting or Editing. It fills your deck; change any key later.
+3. **Pick a starting deck:** Streaming (your OBS scenes, controls and a Mix page of bars), Meetings, Work, Presenting, Editing, Gaming or Everyday. It fills your deck; change any key later.
 4. **Try it:** tap the key it names on your phone. The step says **It worked** only once this PC did it (with how fast the phone answers), or why it didn't. Then **Open my deck**, or one of the next steps: Mic Guard, your first sound, your keys.
 
 **Skip setup for now** is always there. Your phone shows a few lines on how the deck works, once.

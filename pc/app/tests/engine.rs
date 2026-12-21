@@ -1537,6 +1537,7 @@ async fn first_run_picks_a_starting_deck_and_says_how_the_first_tap_went() {
     let found = deck_app::templates::Found {
         scenes: vec!["Gameplay".into(), "Starting soon".into()],
         mic: Some(MIC.into()),
+        ..Default::default()
     };
     // The empty deck becomes the starting deck
     assert_eq!(

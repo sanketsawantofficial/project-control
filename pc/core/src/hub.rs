@@ -3319,6 +3319,11 @@ fn show_words(state: &State, message: &mut Value) {
                             None => Some(("—".to_string(), "")),
                         }
                     }
+                    // No light of that app at all: it isn't set up yet (final design's
+                    // Everyday deck: "the Lamp bar becomes Set up a light")
+                    None if !state.settings.connections.contains_key(app) => {
+                        Some(("Set up a light".to_string(), ""))
+                    }
                     None => Some(("No answer".to_string(), "")),
                 }
             }

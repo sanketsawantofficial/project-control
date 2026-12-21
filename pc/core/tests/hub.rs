@@ -3456,3 +3456,18 @@ fn a_transition_length_reads_in_ms_then_seconds() {
     assert_eq!(transition_level(20000), 100);
     assert_eq!(transition_level(10), 0);
 }
+
+#[tokio::test]
+async fn a_light_bar_without_a_light_set_up_says_so() {
+    // Final design's Everyday deck: "No light found: the Lamp bar becomes Set up a light"
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let mut plain = settings();
+    let lamp = Key::new("Lamp", Action::new("elgato.level", &[]));
+    let lamp_id = lamp.id.clone();
+    plain.profiles[0].pages[0].keys.push(lamp);
+    let (hub, _out) = Hub::new(plain, runner);
+    assert_eq!(
+        hub.state_message()["keyWords"][&lamp_id]["text"],
+        "Set up a light"
+    );
+}
