@@ -1663,6 +1663,8 @@ export component AppWindow inherits Window {
     callback keys-from-obs();
     in-out property <bool> shot-selecting;
     in property <int> shot-drag-from: -1;
+    // Edit for's device picked, for the pictures
+    in-out property <int> deck-edit-device: 0;
     // For the pictures: Comes up by itself open (plan 6.64)
     in property <bool> shot-auto;
     in property <int> shot-drag-to: -1;
@@ -1672,6 +1674,8 @@ export component AppWindow inherits Window {
     callback key-show-on(int, int);
     callback key-on-watch(int);
     callback watch-from-phone();
+    callback device-own-order(int, bool);
+    callback device-move(int, string, int);
     callback undo-edit();
     callback add-page();
     callback rename-page(string);
@@ -2418,6 +2422,7 @@ export component AppWindow inherits Window {
                 keys-from-obs => { root.keys-from-obs(); }
                 selecting <=> root.shot-selecting;
                 shot-drag-from: root.shot-drag-from;
+                edit-device <=> root.deck-edit-device;
                 shot-auto: root.shot-auto;
                 shot-new-deck: root.shot-new-deck;
                 shot-drag-to: root.shot-drag-to;
@@ -2426,6 +2431,8 @@ export component AppWindow inherits Window {
                 key-show-on(key, place) => { root.key-show-on(key, place); }
                 key-on-watch(key) => { root.key-on-watch(key); }
                 watch-from-phone => { root.watch-from-phone(); }
+                device-own-order(device, own) => { root.device-own-order(device, own); }
+                device-move(device, id, by) => { root.device-move(device, id, by); }
                 undo-edit => {
                     root.undo-shown = false;
                     root.undo-edit();

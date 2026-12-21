@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-965 on the PC, 464 on the phone (each with its Hindi), 0 flagged.
+982 on the PC, 464 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -270,10 +270,27 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Show this key on |  |
 | deck | Back |  |
 | deck | New key |  |
+| device-picture | What the  |  |
+| device-picture | The phone |  |
+| device-picture | The tablet |  |
+| device-picture | The mini deck |  |
+| device-picture | Mini deck |  |
+| device-picture | The watch: Panic is held on the crown |  |
+| device-picture | The PC's deck page |  |
+| device-picture | Order |  |
+| device-picture | Same as the phone |  |
+| device-picture | The  |  |
+| device-picture | Its own |  |
+| device-picture | Doesn't fit |  |
+| device-picture | Earlier |  |
+| device-picture | Move  |  |
+| device-picture | Later |  |
 | float | Mic light |  |
 | float | Mini deck |  |
 | float | Hide the mini deck |  |
 | float | No keys yet. Add some on the Deck page. |  |
+| float | Panic |  |
+| float | Hides everything at once, as Ctrl+Alt+P does |  |
 | float | Chat on screen |  |
 | float | Chat |  |
 | float | Clicks on chat go to your game |  |

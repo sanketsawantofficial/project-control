@@ -85,7 +85,11 @@ fun watchKeys(deck: Deck): List<Key> {
         .flatMap { page -> page.keys.flatMap { key -> listOf(key) + key.pages.flatMap { it.keys } } }
         .filter { it.onWatch && fits(it) }
     val keys = picked.ifEmpty { deck.pages.firstOrNull()?.keys.orEmpty().filter(::fits) }
-    return keys.take(WATCH_KEYS)
+    // The watch's own order from the PC, if it has one: those keys first, as it has them
+    val ordered = if (deck.watchOrder.isEmpty()) keys else keys.sortedBy { key ->
+        deck.watchOrder.indexOf(key.id).let { if (it < 0) Int.MAX_VALUE else it }
+    }
+    return ordered.take(WATCH_KEYS)
 }
 
 /** The key the watch asked for, if it is one the watch may press now. */

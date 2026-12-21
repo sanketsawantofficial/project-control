@@ -3314,6 +3314,9 @@ fn deck_message(state: &State) -> Value {
         "plan": settings.plan.iter().map(crate::plan::Part::to_json).collect::<Vec<_>>(),
         "showBar": profile.show_bar,
         "tabs": {"order": profile.tab_order, "hide": hidden_tabs(settings)},
+        // The watch's own order (final design, "Edit keys for every device"); empty
+        // follows the phone's
+        "watchOrder": profile.watch_order,
         // Modules switched off (plan 6.35): the phone hides their tabs, tools and jobs
         "modulesOff": settings.modules_off,
         // Page switches off inside modules that are on (plan 6.108): Show plan off hides

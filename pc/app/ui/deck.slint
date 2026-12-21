@@ -10,7 +10,8 @@ import { DeckPanels, DeckModel } from "deck-model.slint";
 import { KeyGrid, BarRow, PhonePreview } from "deck-keys.slint";
 import { Arrow, Tabs, TabStrip, ExtraTab, MenuBox, MenuLine } from "deck-tabs.slint";
 import { TemplateGrid, KeyEditor, Library } from "deck-editor.slint";
-export { DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck-model.slint";
+import { DevicePicture } from "device-picture.slint";
+export { DeckPanels, DeckModel, DevicePreview, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck-model.slint";
 export { FieldRow } from "deck-editor.slint";
 
 export component DeckScreen inherits Rectangle {
@@ -146,6 +147,9 @@ export component DeckScreen inherits Rectangle {
     // and the watch taking the phone's first keys
     in-out property <int> edit-device: 0;
     callback watch-from-phone();
+    // Edit for › Watch or Mini deck: an order of its own, or the phone's; a key moved in it
+    callback device-own-order(int, bool);
+    callback device-move(int, string, int);
     // The screens of Show on, in the order of the key's shown list
     property <[string]> show-places: ["Phone", "Tablet", "Mini deck", "Watch", "PC deck"];
     callback undo-edit();
@@ -933,7 +937,7 @@ export component DeckScreen inherits Rectangle {
                                         ? root.model.watch-picked + " of 6 keys picked for the watch, from any page. A key's menu has On the watch."
                                         : "The watch shows the first 6 keys of the first page. Pick your own with a key's menu, On the watch, or start from the phone's.")
                                     : root.edit-device == 2
-                                    ? "The mini deck shows 6 keys of one page: " + self.here + " show here" + (self.here > 6 ? ", so " + (self.here - 6) + " don't fit." : ".")
+                                    ? "The mini deck shows 5 keys of one page, then Panic: " + self.here + " show here" + (self.here > 5 ? ", so " + (self.here - 5) + " don't fit." : ".")
                                     : self.here + " of this page's " + root.model.keys.length + " keys show on the " + root.show-places[root.edit-device] + ". A key's menu has Show on.";
                             }
                             if root.edit-device == 3: Button {
@@ -942,6 +946,14 @@ export component DeckScreen inherits Rectangle {
                                 description: "The watch takes the first 6 keys of the first page. Undo puts back what it had";
                                 clicked => { root.watch-from-phone(); }
                             }
+                        }
+                        // A picture of the device picked, with the keys it shows in its order
+                        if root.edit-device < root.model.device-previews.length: DevicePicture {
+                            device: root.edit-device;
+                            name: root.show-places[root.edit-device];
+                            preview: root.model.device-previews[root.edit-device];
+                            own-order(own) => { root.device-own-order(root.edit-device, own); }
+                            move(id, by) => { root.device-move(root.edit-device, id, by); }
                         }
                     }
                     edit-grid := KeyGrid {

@@ -88,6 +88,17 @@ class WatchTest {
     }
 
     @Test
+    fun theWatchsOwnOrderFromThePcPicksWhichShowAndWhere() {
+        val ordered = deck.copy(watchOrder = listOf("k11", "k7", "k3"))
+        // The PC's order first (a held key in it still never shows), then the rest as they were
+        assertEquals(listOf("k11", "k7", "k1", "k6", "k8", "k9"), watchKeys(ordered).map { it.id })
+        assertEquals("Seventh", watchKey(ordered, "k11")?.label, "a key moved into the first six shows")
+        assertNull(watchKey(ordered, "k10"), "and the one moved out doesn't")
+        val read = readDeck(json("""{"type":"deck","id":"d","profile":"P","profiles":["P"],"pages":[],"bar":[],"watchOrder":["a","b"]}"""))!!
+        assertEquals(listOf("a", "b"), read.watchOrder)
+    }
+
+    @Test
     fun whatThePhoneSendsTheWatchReadsBack() {
         val sent = watchDeck(true, deck, state, mapOf("stream_dropped" to "Dropping frames"), "Saved")
         val read = readWatchDeck(sent.toString().encodeToByteArray())

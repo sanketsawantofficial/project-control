@@ -504,6 +504,10 @@ pub struct Profile {
     /// Where Sounds and Chat sit among the pages: "page" stands for the deck's next page.
     pub tab_order: Vec<String>,
     pub hide_tabs: Vec<String>,
+    /// Edit keys for every device (final design): the watch's and the mini deck's own
+    /// order, by key id; empty follows the phone's.
+    pub watch_order: Vec<String>,
+    pub mini_order: Vec<String>,
 }
 
 /// App keys still on the plain app icon (plan 7.2), in every deck, page and folder, get
@@ -788,6 +792,8 @@ impl Profile {
             bar_per_page: false,
             show_bar: None,
             tab_order: Vec::new(),
+            watch_order: Vec::new(),
+            mini_order: Vec::new(),
             hide_tabs: Vec::new(),
         }
     }
@@ -824,6 +830,12 @@ impl Profile {
         }
         if !self.hide_tabs.is_empty() {
             data.insert("hideTabs".into(), json!(self.hide_tabs));
+        }
+        if !self.watch_order.is_empty() {
+            data.insert("watchOrder".into(), json!(self.watch_order));
+        }
+        if !self.mini_order.is_empty() {
+            data.insert("miniOrder".into(), json!(self.mini_order));
         }
         Value::Object(data)
     }
@@ -2246,9 +2258,40 @@ fn profiles(raw: Option<&Value>, reader: &mut Reader) -> Vec<Profile> {
             show_bar,
             tab_order,
             hide_tabs,
+            watch_order: key_ids(profile.get("watchOrder")),
+            mini_order: key_ids(profile.get("miniOrder")),
         });
     }
     profiles
+}
+
+/// A device's own order: key ids, 200 at most; anything else is left out, never an error.
+fn key_ids(raw: Option<&Value>) -> Vec<String> {
+    raw.and_then(Value::as_array)
+        .map(|ids| {
+            ids.iter()
+                .filter_map(Value::as_str)
+                .filter(|id| !id.is_empty() && id.len() <= 64)
+                .take(200)
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Keys in a device's own order (Edit keys for every device): those in `order` first, as
+/// it has them, then the rest as they were. An empty order changes nothing.
+pub fn in_order(mut keys: Vec<Key>, order: &[String]) -> Vec<Key> {
+    if order.is_empty() {
+        return keys;
+    }
+    keys.sort_by_key(|key| {
+        order
+            .iter()
+            .position(|id| *id == key.id)
+            .unwrap_or(usize::MAX)
+    });
+    keys
 }
 
 /// A tab's icon name: short letters, digits and dashes, else none. Never an error.

@@ -1144,6 +1144,56 @@ impl Editor {
         Ok(())
     }
 
+    /// Edit for › Watch or Mini deck (final design): its own order, starting from the
+    /// order it has now (`ids`), or back to the phone's.
+    pub fn set_own_order(
+        &mut self,
+        device: &str,
+        own: bool,
+        ids: Vec<String>,
+    ) -> Result<(), String> {
+        let profile = self.profile_mut();
+        let order = match device {
+            "watch" => &mut profile.watch_order,
+            "mini" => &mut profile.mini_order,
+            _ => return Err("Only the watch and the mini deck have an order of their own".into()),
+        };
+        if own {
+            if ids.is_empty() {
+                return Err("There are no keys for it yet".into());
+            }
+            *order = ids;
+        } else {
+            order.clear();
+        }
+        Ok(())
+    }
+
+    /// Move a key earlier (negative) or later in a device's own order.
+    pub fn move_in_order(&mut self, device: &str, id: &str, by: i32) -> Result<(), String> {
+        let profile = self.profile_mut();
+        let order = match device {
+            "watch" => &mut profile.watch_order,
+            "mini" => &mut profile.mini_order,
+            _ => return Err("Only the watch and the mini deck have an order of their own".into()),
+        };
+        // A key added since the order was made joins it at the end first
+        let at = match order.iter().position(|each| each == id) {
+            Some(at) => at,
+            None => {
+                order.push(id.to_string());
+                order.len() - 1
+            }
+        };
+        let to = at as i64 + i64::from(by);
+        if to < 0 || to as usize >= order.len() {
+            return Err("It's already at the end".into());
+        }
+        let item = order.remove(at);
+        order.insert(to as usize, item);
+        Ok(())
+    }
+
     /// A copy of the key being edited, right after it, picked to edit (Ctrl+D).
     pub fn duplicate_key(&mut self) -> Result<(), String> {
         if self.pin.is_some() {

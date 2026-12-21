@@ -31,7 +31,11 @@ fn it_holds_the_first_six_keys_that_run_something() {
         ..View::default()
     };
     let labels: Vec<String> = keys(&view).into_iter().map(|k| k.label).collect();
-    assert_eq!(labels, ["K1", "K2", "K3", "K4", "K5", "K6"]);
+    assert_eq!(
+        labels,
+        ["K1", "K2", "K3", "K4", "K5"],
+        "five of the deck's keys; Panic is the sixth"
+    );
     assert_eq!(KEYS, 6);
 }
 
