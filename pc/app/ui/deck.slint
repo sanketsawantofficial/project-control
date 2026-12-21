@@ -948,7 +948,8 @@ export component DeckScreen inherits Rectangle {
                             }
                         }
                         // A picture of the device picked, with the keys it shows in its order
-                        if root.edit-device < root.model.device-previews.length: DevicePicture {
+                        // (the keys below are the phone's own view, so the phone needs none)
+                        if root.edit-device > 0 && root.edit-device < root.model.device-previews.length: DevicePicture {
                             device: root.edit-device;
                             name: root.show-places[root.edit-device];
                             preview: root.model.device-previews[root.edit-device];

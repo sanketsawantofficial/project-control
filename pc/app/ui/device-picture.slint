@@ -14,7 +14,9 @@ component LittleKey inherits Rectangle {
     background: root.panic ? Theme.panic : Theme.surface-3;
     border-width: root.panic ? 0px : 1px;
     border-color: Theme.line-2;
+    // The picture as a whole is named; its little keys aren't read out one by one
     Text {
+        accessible-role: AccessibleRole.none;
         text: root.name;
         color: root.panic ? Theme.on-solid : Theme.text;
         font-size: Theme.type-caption;
