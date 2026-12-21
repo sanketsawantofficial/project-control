@@ -1071,6 +1071,8 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             redraw_deck(&window, true);
         }
     });
+    let timing = engine.clone();
+    window.on_deck_timer_start(move |key, minutes| timing.timer_pick(&key, minutes.max(0) as u32));
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_key_clicked(move |index| {
@@ -1099,6 +1101,12 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             Some("This deck isn't on your phones. Use this deck to run its keys.")
         } else if key.folder {
             Some("A folder opens its keys on the phone.")
+        } else if let Some(minutes) = timer_to_pick(&doing.snapshot(), &key.id) {
+            // A timer key that isn't running lists its lengths first (final design)
+            window.set_deck_timer_name(key.label.clone());
+            window.set_deck_timer_picked(minutes as i32);
+            window.set_deck_timer_for(key.id.clone());
+            None
         } else {
             doing.press(&key.id);
             None
@@ -1798,6 +1806,40 @@ fn connect_devices(window: &AppWindow) {
             });
         }
     });
+}
+
+/// A timer key that isn't running, as the phone works it out: Some(the listed length its
+/// list opens on), from its own minutes; None for any other key, or one that's running.
+pub fn timer_to_pick(view: &View, id: &str) -> Option<u32> {
+    let key = view
+        .settings
+        .profile()
+        .pages
+        .iter()
+        .flat_map(|page| &page.keys)
+        .find(|key| key.id == id)?;
+    if !matches!(key.steps(), [step] if step.id == "countdown") {
+        return None;
+    }
+    let words = &view.state["keyWords"][id];
+    if matches!(words["tone"].as_str(), Some("on" | "over")) {
+        return None;
+    }
+    let own: u32 = words["text"]
+        .as_str()
+        .and_then(|text| text.split(':').next())
+        .and_then(|minutes| minutes.trim().parse().ok())
+        .or_else(|| {
+            key.steps()
+                .first()
+                .and_then(|step| step.field("minutes"))
+                .and_then(|m| m.parse().ok())
+        })
+        .unwrap_or(5);
+    deck_core::plan::TIMER_LENGTHS
+        .iter()
+        .copied()
+        .min_by_key(|length| length.abs_diff(own))
 }
 
 /// Edit for's places by number: only the mini deck and the watch keep an order.

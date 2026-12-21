@@ -1665,6 +1665,10 @@ export component AppWindow inherits Window {
     in property <int> shot-drag-from: -1;
     // Edit for's device picked, for the pictures
     in-out property <int> deck-edit-device: 0;
+    in-out property <string> deck-timer-for;
+    in-out property <string> deck-timer-name;
+    in-out property <int> deck-timer-picked: 5;
+    callback deck-timer-start(string, int);
     // For the pictures: Comes up by itself open (plan 6.64)
     in property <bool> shot-auto;
     in property <int> shot-drag-to: -1;
@@ -2423,6 +2427,10 @@ export component AppWindow inherits Window {
                 selecting <=> root.shot-selecting;
                 shot-drag-from: root.shot-drag-from;
                 edit-device <=> root.deck-edit-device;
+                timer-for <=> root.deck-timer-for;
+                timer-name <=> root.deck-timer-name;
+                timer-picked <=> root.deck-timer-picked;
+                timer-start(key, minutes) => { root.deck-timer-start(key, minutes); }
                 shot-auto: root.shot-auto;
                 shot-new-deck: root.shot-new-deck;
                 shot-drag-to: root.shot-drag-to;
