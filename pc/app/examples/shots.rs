@@ -930,9 +930,30 @@ fn main() {
         deck_core::deck::toggle_use(s, "streaming");
     });
     wait(&engine, "the uses", |view| view.settings.uses.len() == 2);
+    camera.window.set_first_run_step(1);
     camera.shoot("first-run-uses", &engine.snapshot(), 1280, 800);
-    // The starting decks, the ones for Gaming and Streaming first
+    // Your apps: the ones found in the Start menu, with a switch for their use
     camera.window.set_first_run_step(2);
+    let mut with_apps = engine.snapshot();
+    with_apps.apps = [
+        "OBS Studio",
+        "Discord",
+        "Spotify",
+        "Zoom Workplace",
+        "Notepad",
+    ]
+    .iter()
+    .map(|name| deck_core::laptop::InstalledApp {
+        name: name.to_string(),
+        path: format!("{name}.lnk"),
+    })
+    .collect();
+    camera.shoot("first-run-apps", &with_apps, 1280, 800);
+    // Your look
+    camera.window.set_first_run_step(4);
+    camera.shoot("first-run-look", &engine.snapshot(), 1280, 800);
+    // The starting decks, the ones for Gaming and Streaming first
+    camera.window.set_first_run_step(5);
     camera.shoot("first-run-decks", &engine.snapshot(), 1280, 800);
 
     runtime.block_on(async move { drop(phone.next().await) });

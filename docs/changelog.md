@@ -22,6 +22,7 @@ How to write an entry:
 - Light bar keys: drag your Elgato light's or a Hue room's brightness and warmth. The warmth bar shows the light's own colour.
 - Three more phone widgets: Mic, Four keys and Stream health. The Live widget shows how long you've been live.
 - Show on › Widgets picks which keys the Four keys widget shows.
+- First run has six steps: a welcome, what you'll use it for, the apps found on this PC, your phone, your look, then your decks.
 - Ready decks as designed: Streaming gets Scenes, Controls and a Mix page of bars; Meetings a Desk page; Work, Editing, Gaming and Everyday come in pages.
 - Everyday's Good night key turns off a Hue light, hides the windows and locks the PC. A light key with no light set up says Set up a light.
 - A key for Teams, Zoom, Discord or an editing app says Open Teams, and is dimmed, while that app is closed.
