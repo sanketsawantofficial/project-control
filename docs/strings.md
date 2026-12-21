@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-984 on the PC, 468 on the phone (each with its Hindi), 0 flagged.
+984 on the PC, 473 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -1318,6 +1318,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Warm | गर्म |  |
 | Neutral | सामान्य |  |
 | Cool | ठंडा |  |
+| Turn on | चालू करें |  |
+| Dimmer | मद्धम |  |
+| Brighter | ज़्यादा रोशन |  |
+| Shorter | छोटा |  |
+| Longer | लंबा |  |
 | Starting now | अभी शुरू हो रही है |  |
 | Type here. Mark adds the call's time. | यहाँ लिखें। Mark कॉल का समय जोड़ता है। |  |
 | Turn it off | इसे बंद करें |  |

@@ -3405,3 +3405,54 @@ async fn a_light_bar_shows_and_sets_the_lamp_as_it_says() {
     assert_eq!(state["keyWords"][&lamp_id]["muted"], true);
     assert!(!bridge.rooms.lock().unwrap()[0].1);
 }
+
+#[tokio::test]
+async fn the_transition_bar_shows_and_sets_how_long_the_transition_lasts() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Fade", Action::new("transition.slider", &[])));
+    r.hub.change_settings(settings);
+    r.settle().await;
+    r.drain();
+    let fade = r.key_id("Fade");
+    let said = |r: &Rig| r.hub.state_message()["keyWords"][&fade].clone();
+    // OBS's own length, read when the PC connects: 300 ms sits 12 steps up
+    assert_eq!(said(&r)["text"], "300 ms", "{}", said(&r));
+    assert_eq!(said(&r)["level"], 12);
+    // Dragged to the top: OBS sets 2.05 s, and its own event moves the key
+    let (ack, _) = r
+        .ask(json!({"type": "level", "key": fade, "volume": 100}))
+        .await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    r.settle().await;
+    assert_eq!(r.fake.world().transition_ms, 2050);
+    assert_eq!(said(&r)["text"], "2.1 s", "{}", said(&r));
+    assert_eq!(said(&r)["level"], 100);
+    // The bottom is OBS's shortest, never 0; mute means nothing for a length
+    r.ask(json!({"type": "level", "key": fade, "volume": 0}))
+        .await;
+    r.settle().await;
+    assert_eq!(r.fake.world().transition_ms, 50);
+    let (ack, _) = r
+        .ask(json!({"type": "level", "key": fade, "mute": true}))
+        .await;
+    assert_eq!(ack["ok"], true);
+    assert_eq!(r.fake.world().transition_ms, 50);
+    // A press on the PC says the length
+    let (ack, _) = r.press("Fade").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(ack["toast"], "Transition: 50 ms");
+}
+
+#[test]
+fn a_transition_length_reads_in_ms_then_seconds() {
+    use deck_core::hub::{transition_level, transition_ms, transition_words};
+    assert_eq!(transition_words(300), "300 ms");
+    assert_eq!(transition_words(1000), "1 s");
+    assert_eq!(transition_words(1250), "1.3 s");
+    assert_eq!(transition_level(transition_ms(37)), 37);
+    assert_eq!(transition_level(20000), 100);
+    assert_eq!(transition_level(10), 0);
+}

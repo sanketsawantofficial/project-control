@@ -98,6 +98,8 @@ pub struct LiveState {
     pub preview: Option<String>,
     /// The transition OBS uses to put a scene on air, and every one OBS has.
     pub transition: String,
+    /// The transition's length in milliseconds, as OBS says; None until it says.
+    pub transition_ms: Option<u64>,
     pub transitions: Vec<String>,
 }
 
@@ -307,6 +309,11 @@ impl Live {
             }
             _ => None,
         };
+        self.state.transition_ms = obs
+            .call("GetCurrentSceneTransition", Value::Null)
+            .await
+            .ok()
+            .and_then(|now| now["transitionDuration"].as_u64());
         // An OBS that can't list transitions leaves the choice out, never guessed
         if let Ok(listed) = obs.call("GetSceneTransitionList", Value::Null).await {
             self.state.transition = text(&listed, "currentSceneTransitionName").unwrap_or_default();
@@ -494,6 +501,11 @@ impl Live {
             "CurrentSceneTransitionChanged" => {
                 if let Some(name) = text(data, "transitionName") {
                     self.state.transition = name;
+                }
+            }
+            "CurrentSceneTransitionDurationChanged" => {
+                if let Some(ms) = data["transitionDuration"].as_u64() {
+                    self.state.transition_ms = Some(ms);
                 }
             }
             "CurrentPreviewSceneChanged" => {
