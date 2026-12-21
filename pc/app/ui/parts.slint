@@ -326,8 +326,17 @@ export component Button {
     // Its shortcut, shown as key caps in the tooltip (plan 4.22)
     in property <[string]> shortcut;
     in property <bool> compact;
+    // Arrange Home (final design): a button that can also be dragged. A drag starts after
+    // 6 px, so a small wobble stays a click; the pointer goes out in window coordinates
+    in property <bool> draggable;
     callback clicked;
+    callback drag-moved(length, length);
+    // The drag ended: true on a release, false when the window took the pointer away
+    callback drag-ended(bool);
     property <bool> keyboard;
+    property <bool> dragging;
+    // A press that became a drag doesn't click when it's let go
+    property <bool> was-dragged;
     // "destructive": Panic red with white words, only in a confirm pop-up (final design)
     property <brush> ink: root.kind == "primary" ? Theme.on-primary : root.kind == "destructive" ? Theme.on-solid : root.kind == "danger" ? Theme.live-text : root.kind == "warn" ? Theme.warn-text : Theme.text;
     min-height: root.compact ? 36px : 40px;
@@ -381,8 +390,30 @@ export component Button {
     }
     touch := TouchArea {
         enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => { root.clicked(); }
+        mouse-cursor: !root.enabled ? default : root.dragging ? MouseCursor.grabbing : root.draggable ? MouseCursor.grab : pointer;
+        clicked => {
+            if root.was-dragged {
+                root.was-dragged = false;
+            } else {
+                root.clicked();
+            }
+        }
+        moved => {
+            if root.draggable && self.pressed && (root.dragging || abs(self.mouse-x - self.pressed-x) > 6px || abs(self.mouse-y - self.pressed-y) > 6px) {
+                root.dragging = true;
+                root.was-dragged = true;
+                root.drag-moved(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                root.was-dragged = false;
+            }
+            if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) && root.dragging {
+                root.dragging = false;
+                root.drag-ended(e.kind == PointerEventKind.up);
+            }
+        }
     }
     // What the button does, in a line, when the mouse rests on it (plan 4.9)
     if root.description != "": Tooltip {

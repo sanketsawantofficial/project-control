@@ -283,54 +283,116 @@ export component WeekCard inherits Card {
     }
 }
 
+// Arrange bar's Earlier and Later
+component MoveButtons inherits HorizontalLayout {
+    in property <HomeCell> cell;
+    callback move(int);
+    spacing: Theme.space-2;
+    alignment: start;
+    Button {
+        text: "Earlier";
+        compact: true;
+        enabled: !root.cell.first;
+        description: "Move " + root.cell.name + " earlier";
+        clicked => { root.move(-1); }
+    }
+    Button {
+        text: "Later";
+        compact: true;
+        enabled: !root.cell.last;
+        description: "Move " + root.cell.name + " later";
+        clicked => { root.move(1); }
+    }
+}
+
+// Arrange bar's S, M and L, and Remove (never for Panic)
+component SizeButtons inherits HorizontalLayout {
+    in property <HomeCell> cell;
+    callback size(string);
+    callback remove();
+    spacing: Theme.space-2;
+    alignment: start;
+    for sz[i] in ["s", "m", "l"]: Button {
+        text: ["S", "M", "L"][i];
+        compact: true;
+        kind: root.cell.size == sz ? "primary" : "secondary";
+        description: ["Small: a third of the row", "Medium: two thirds of the row", "Large: the whole row"][i] + ", " + root.cell.name;
+        clicked => { root.size(sz); }
+    }
+    if root.cell.kind != "panic": Button {
+        text: "Remove";
+        compact: true;
+        description: "Remove " + root.cell.name + " from Home";
+        clicked => { root.remove(); }
+    }
+}
+
 // Over a widget while arranging: its name, Earlier and Later, its size, and Remove
 export component ArrangeBar inherits Rectangle {
     in property <HomeCell> cell;
+    // This widget is the one being dragged
+    in property <bool> lifted;
     callback move(int);
     callback size(string);
     callback remove();
+    // Drag to move (final design): the pointer in window coordinates, then the release
+    callback drag-moved(length, length);
+    callback drag-ended(bool);
     border-radius: Theme.radius-l;
     background: Theme.surface-2;
-    border-width: 1px;
+    border-width: root.lifted ? 2px : 1px;
     border-color: Theme.accent;
     accessible-role: AccessibleRole.groupbox;
     accessible-label: "Arrange " + root.cell.name;
-    HorizontalLayout {
+    // As tall as its buttons, whatever the row's height
+    max-height: bar.preferred-height;
+    bar := VerticalLayout {
         padding: Theme.space-2;
         spacing: Theme.space-2;
-        Strong {
-            text: root.cell.name;
-            vertical-alignment: center;
-            overflow: elide;
-            horizontal-stretch: 1;
-            min-width: 40px;
+        // The grip and the name on one line, the buttons under them, so a small widget
+        // keeps every button
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            Button {
+                text: "Drag";
+                icon: "M12 3V21 M3 12H21 M12 3L9 6 M12 3L15 6 M12 21L9 18 M12 21L15 18 M3 12L6 9 M3 12L6 15 M21 12L18 9 M21 12L18 15";
+                compact: true;
+                draggable: true;
+                description: "Drag " + root.cell.name + " onto another widget to put it there. Earlier and Later do the same from the keyboard";
+                drag-moved(x, y) => { root.drag-moved(x, y); }
+                drag-ended(dropped) => { root.drag-ended(dropped); }
+            }
+            Strong {
+                text: root.cell.name;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+                min-width: 40px;
+            }
         }
-        Button {
-            text: "Earlier";
-            compact: true;
-            enabled: !root.cell.first;
-            description: "Move " + root.cell.name + " earlier";
-            clicked => { root.move(-1); }
+        // Earlier, Later, the sizes and Remove: on one line, or on two for a small widget
+        // so every button fits in a third of the row
+        if root.cell.size != "s": HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            MoveButtons {
+                cell: root.cell;
+                move(by) => { root.move(by); }
+            }
+            SizeButtons {
+                cell: root.cell;
+                size(to) => { root.size(to); }
+                remove => { root.remove(); }
+            }
         }
-        Button {
-            text: "Later";
-            compact: true;
-            enabled: !root.cell.last;
-            description: "Move " + root.cell.name + " later";
-            clicked => { root.move(1); }
+        if root.cell.size == "s": MoveButtons {
+            cell: root.cell;
+            move(by) => { root.move(by); }
         }
-        for sz[i] in ["s", "m", "l"]: Button {
-            text: ["S", "M", "L"][i];
-            compact: true;
-            kind: root.cell.size == sz ? "primary" : "secondary";
-            description: ["Small: a third of the row", "Medium: two thirds of the row", "Large: the whole row"][i] + ", " + root.cell.name;
-            clicked => { root.size(sz); }
-        }
-        if root.cell.kind != "panic": Button {
-            text: "Remove";
-            compact: true;
-            description: "Remove " + root.cell.name + " from Home";
-            clicked => { root.remove(); }
+        if root.cell.size == "s": SizeButtons {
+            cell: root.cell;
+            size(to) => { root.size(to); }
+            remove => { root.remove(); }
         }
     }
 }

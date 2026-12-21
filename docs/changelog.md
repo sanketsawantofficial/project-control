@@ -9,6 +9,12 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### New
+
+- Arrange Home: drag a widget by Drag onto another to put it there, or drag one from Add a widget into the place you want.
+
 ## 1.0.0-beta.8 · 21 December 2026
 
 ### New

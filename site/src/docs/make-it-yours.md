@@ -27,7 +27,7 @@ Only a program's file name is read, never what's on your screen.
 
 ## Arrange Home
 
-Each mode has its own Home, and so does **No mode**. Press **Arrange** at the top of Home. Every widget then shows a bar with **Earlier** and **Later** to move it, **S**, **M** and **L** for a third, two thirds or the whole row, and **Remove**. **Add a widget** lists the ones not on this Home yet:
+Each mode has its own Home, and so does **No mode**. Press **Arrange** at the top of Home. Every widget then shows a bar with **Drag** (hold it and drop the widget on another to take that one's place) and **Earlier** and **Later** to move it from the keyboard, **S**, **M** and **L** for a third, two thirds or the whole row, and **Remove**. **Add a widget** lists the ones not on this Home yet:
 
 - **Live timer**, **Panic** and **Stream health:** the time on air, Panic and OBS's four figures. They show while you're live.
 - **Before you go live**, **Mic level**, **Phones**, **What happened** and **Last stream**
@@ -37,6 +37,8 @@ Each mode has its own Home, and so does **No mode**. Press **Arrange** at the to
 - **Stats chart:** the bitrate over the last 30 minutes
 - **Notes:** a few lines, kept on this PC
 - **This week:** how many streams you finished since Monday and how long you were on air, counted on this PC
+
+Press one to add it at the end, or drag it onto a widget to put it in that place.
 
 **Home for** picks whose Home you're arranging: No mode or one of your modes. **Reset** puts back the starting Home for that mode only. Panic can be moved, never removed. **Done** closes the bars. In a narrow window the widgets show one under another.
 

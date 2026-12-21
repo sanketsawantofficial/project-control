@@ -189,6 +189,19 @@ pub fn add_widget(home: &mut Vec<Widget>, kind: &str) -> bool {
     true
 }
 
+/// Add a widget from the gallery in another's place (a drop on it); at the end when
+/// `index` is past the last. False when it's unknown or there.
+pub fn add_widget_at(home: &mut Vec<Widget>, kind: &str, index: usize) -> bool {
+    if !add_widget(home, kind) {
+        return false;
+    }
+    let last = home.len() - 1;
+    if index < last {
+        home[index..].rotate_right(1);
+    }
+    true
+}
+
 /// Take a widget off Home; Panic can be moved, never removed.
 pub fn remove_widget(home: &mut Vec<Widget>, index: usize) -> bool {
     if home.get(index).is_none_or(|widget| widget.kind == "panic") {

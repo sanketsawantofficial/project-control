@@ -16,7 +16,8 @@ use deck_link::Timing;
 use deck_obs::FakeObs;
 use i_slint_backend_testing::ElementHandle;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
-use slint::platform::{Platform, WindowAdapter};
+use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::LogicalPosition;
 use slint::Model;
 use slint::{ComponentHandle, PlatformError};
 
@@ -77,6 +78,61 @@ fn press_described(window: &ui::AppWindow, label: &str, description: &str) {
         })
         .unwrap_or_else(|| panic!("no \"{label}\" button for \"{description}\""))
         .invoke_accessible_default_action();
+}
+
+fn described(window: &ui::AppWindow, label: &str, description: &str) -> ElementHandle {
+    ElementHandle::find_by_accessible_label(window, label)
+        .find(|e| {
+            e.accessible_description().as_deref() == Some(description) && e.size().width > 0.0
+        })
+        .unwrap_or_else(|| panic!("no \"{label}\" for \"{description}\""))
+}
+
+fn middle(element: &ElementHandle) -> LogicalPosition {
+    let at = element.absolute_position();
+    let size = element.size();
+    LogicalPosition::new(at.x + size.width / 2.0, at.y + size.height / 2.0)
+}
+
+fn mouse(window: &ui::AppWindow, event: WindowEvent) {
+    window.window().dispatch_event(event);
+    tick(window, Duration::from_millis(16));
+}
+
+/// Press, move there in small steps, and let go: a person dragging with the mouse.
+fn drag(window: &ui::AppWindow, from: LogicalPosition, to: LogicalPosition) {
+    let button = PointerEventButton::Left;
+    mouse(window, WindowEvent::PointerMoved { position: from });
+    mouse(
+        window,
+        WindowEvent::PointerPressed {
+            position: from,
+            button,
+        },
+    );
+    for step in 1..=20 {
+        let f = step as f32 / 20.0;
+        let position =
+            LogicalPosition::new(from.x + (to.x - from.x) * f, from.y + (to.y - from.y) * f);
+        mouse(window, WindowEvent::PointerMoved { position });
+    }
+    mouse(
+        window,
+        WindowEvent::PointerReleased {
+            position: to,
+            button,
+        },
+    );
+}
+
+fn home_kinds(engine: &Engine) -> Vec<String> {
+    engine
+        .snapshot()
+        .settings
+        .home
+        .iter()
+        .map(|widget| widget.kind.clone())
+        .collect()
 }
 
 fn kinds(window: &ui::AppWindow) -> Vec<String> {
@@ -179,7 +235,11 @@ fn home_is_arranged_per_mode() {
     press_described(&window, "Earlier", "Move Panic earlier");
     settle(&window, &engine);
     assert_eq!(engine.snapshot().settings.home[0].kind, "panic");
-    press_described(&window, "Notes", "Add Notes to Home");
+    press_described(
+        &window,
+        "Notes",
+        "Add Notes to Home, at the end. Or drag it onto a widget to put it there",
+    );
     settle(&window, &engine);
     assert_eq!(
         engine
@@ -197,6 +257,114 @@ fn home_is_arranged_per_mode() {
             .any(|item| item.kind == "notes"),
         "Notes left the gallery"
     );
+
+    // Drag to move: Notes by its Drag button onto Phones takes Phones' place; the slot and
+    // the name beside the pointer show while dragging; let go off any widget changes nothing
+    let before = home_kinds(&engine);
+    let notes = described(
+        &window,
+        "Drag",
+        "Drag Notes onto another widget to put it there. Earlier and Later do the same from the keyboard",
+    );
+    let phones = shown(&window, "Arrange Phones");
+    let target = middle(&phones[0]);
+    let start = middle(&notes);
+    let button = PointerEventButton::Left;
+    mouse(&window, WindowEvent::PointerMoved { position: start });
+    mouse(
+        &window,
+        WindowEvent::PointerPressed {
+            position: start,
+            button,
+        },
+    );
+    for step in 1..=20 {
+        let f = step as f32 / 20.0;
+        let position = LogicalPosition::new(
+            start.x + (target.x - start.x) * f,
+            start.y + (target.y - start.y) * f,
+        );
+        mouse(&window, WindowEvent::PointerMoved { position });
+    }
+    tick(&window, Duration::from_millis(50));
+    assert!(
+        !shown(&window, "Drop here, before Phones").is_empty(),
+        "an orange slot shows where Notes lands"
+    );
+    assert!(!shown(&window, "Moving Notes: let go to put it here").is_empty());
+    mouse(
+        &window,
+        WindowEvent::PointerReleased {
+            position: target,
+            button,
+        },
+    );
+    settle(&window, &engine);
+    let phones_at = before.iter().position(|kind| kind == "phones").unwrap();
+    let after = home_kinds(&engine);
+    assert_eq!(after[phones_at], "notes", "Notes took Phones' place");
+    assert_eq!(after[phones_at + 1], "phones");
+    assert_eq!(after.len(), before.len());
+    assert!(shown(&window, "Moving Notes").is_empty(), "the drag ended");
+    let notes = described(
+        &window,
+        "Drag",
+        "Drag Notes onto another widget to put it there. Earlier and Later do the same from the keyboard",
+    );
+    // The sidebar: not a widget
+    let off = LogicalPosition::new(100.0, 1000.0);
+    drag(&window, middle(&notes), off);
+    settle(&window, &engine);
+    assert_eq!(
+        home_kinds(&engine),
+        after,
+        "let go off any widget: nothing moves"
+    );
+    // A plain click on Drag moves nothing either
+    let notes = described(
+        &window,
+        "Drag",
+        "Drag Notes onto another widget to put it there. Earlier and Later do the same from the keyboard",
+    );
+    let at = middle(&notes);
+    mouse(
+        &window,
+        WindowEvent::PointerPressed {
+            position: at,
+            button,
+        },
+    );
+    mouse(
+        &window,
+        WindowEvent::PointerReleased {
+            position: at,
+            button,
+        },
+    );
+    settle(&window, &engine);
+    assert_eq!(home_kinds(&engine), after);
+
+    // From the gallery: Chat dragged onto Panic goes in Panic's place, the first
+    let chat = described(
+        &window,
+        "Chat",
+        "Add Chat to Home, at the end. Or drag it onto a widget to put it there",
+    );
+    let panic = shown(&window, "Arrange Panic");
+    drag(&window, middle(&chat), middle(&panic[0]));
+    settle(&window, &engine);
+    let home = home_kinds(&engine);
+    assert_eq!(home[0], "chat", "Chat in the place it was dropped on");
+    assert_eq!(home[1], "panic");
+    assert!(
+        !window
+            .get_home_gallery()
+            .iter()
+            .any(|item| item.kind == "chat"),
+        "Chat left the gallery"
+    );
+    window.invoke_home_widget_remove(0);
+    settle(&window, &engine);
 
     // Evening's own Home: changed, then Reset for Evening only
     press_described(&window, "Evening", "Arrange Home for Evening");

@@ -3,8 +3,8 @@
 
 use deck_core::deck::Settings;
 use deck_core::modes::{
-    self, add_widget, gallery, move_widget, plain_home, remove_widget, resize_widget, rows,
-    starting_home, widget_name, widgets_from, Modes, Moment, Starts,
+    self, add_widget, add_widget_at, gallery, move_widget, plain_home, remove_widget,
+    resize_widget, rows, starting_home, widget_name, widgets_from, Modes, Moment, Starts,
 };
 
 fn at<'a>(live: bool, front: &'a str, weekday: u8, minute: u32) -> Moment<'a> {
@@ -191,6 +191,23 @@ fn arranging_moves_resizes_adds_and_never_removes_panic() {
     assert_eq!(home[chat].size, "m");
     assert!(remove_widget(&mut home, chat));
     assert!(!gallery(&home).contains(&"song"));
+}
+
+#[test]
+fn a_widget_dropped_from_the_gallery_takes_that_place() {
+    let mut home = starting_home("evening");
+    let count = home.len();
+    assert!(add_widget_at(&mut home, "chat", 1));
+    assert_eq!(home.len(), count + 1);
+    assert_eq!(home[1].kind, "chat", "in the place it was dropped on");
+    assert_eq!(home[2].kind, "phones", "the widget there moves on one");
+    assert!(!add_widget_at(&mut home, "chat", 0), "one of each");
+    assert!(
+        add_widget_at(&mut home, "notes", 99),
+        "past the last: at the end"
+    );
+    assert_eq!(home.last().unwrap().kind, "notes");
+    assert!(!add_widget_at(&mut home, "clock", 0), "unknown");
 }
 
 #[test]
