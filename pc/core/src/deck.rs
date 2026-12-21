@@ -162,11 +162,14 @@ pub struct Key {
     pub on_watch: bool,
 }
 
-/// The screens a key can be kept off (final design, the key menu's Show on), in the menu's
-/// order: the phone, a tablet, the PC's mini deck, the watch and the PC's own Deck page.
-/// The design's Widgets is left out: the phone's home screen widget shows Save clip and
-/// Mute everywhere, never the deck's keys, so there is nothing to keep off it yet.
-pub const PLACES: [&str; 5] = ["phone", "tablet", "mini", "watch", "pc"];
+/// The screens a key can be kept off (final design, the key menu's Show on): the phone, a
+/// tablet, the PC's mini deck, the watch, the PC's own Deck page, and the phone's Four keys
+/// home screen widget. The first five are Edit for's devices; the menu puts Widgets
+/// before PC deck, as the design does. Widgets is last here so saved bits keep their place.
+pub const PLACES: [&str; 6] = ["phone", "tablet", "mini", "watch", "pc", "widgets"];
+
+/// Keys the phone's Four keys widget shows.
+pub const WIDGET_KEYS: usize = 4;
 
 /// Keys a watch shows (the phone's WATCH_KEYS): a few, big enough for a finger.
 pub const WATCH_KEYS: usize = 6;

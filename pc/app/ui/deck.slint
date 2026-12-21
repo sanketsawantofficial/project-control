@@ -156,7 +156,7 @@ export component DeckScreen inherits Rectangle {
     // Edit for › Watch or Mini deck: an order of its own, or the phone's; a key moved in it
     callback device-own-order(int, bool);
     callback device-move(int, string, int);
-    // The screens of Show on, in the order of the key's shown list
+    // Edit for's devices, in the order of the key's shown list; Show on adds Widgets, 6th
     property <[string]> show-places: ["Phone", "Tablet", "Mini deck", "Watch", "PC deck"];
     callback undo-edit();
     callback add-page();
@@ -1701,11 +1701,12 @@ export component DeckScreen inherits Rectangle {
                     padding-left: Theme.space-3;
                     Caption { text: "Show on"; }
                 }
-                for place[at] in root.show-places: MenuLine {
+                // The design's order: Widgets (the phone's Four keys widget) before PC deck
+                for at in [0, 1, 2, 3, 5, 4]: MenuLine {
                     property <bool> on: root.key-menu-for >= 0 && root.key-menu-for < root.model.keys.length
                         && at < root.model.keys[root.key-menu-for].shown.length
                         && root.model.keys[root.key-menu-for].shown[at];
-                    text: place;
+                    text: at < root.show-places.length ? root.show-places[at] : "Widgets";
                     icon: self.on ? "M5 12.5L10 17L19 7" : "";
                     checkable: true;
                     checked: self.on;

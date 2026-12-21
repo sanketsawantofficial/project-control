@@ -400,6 +400,7 @@ private val HINDI = mapOf(
     "Brighter" to "ज़्यादा रोशन",
     "Shorter" to "छोटा",
     "Longer" to "लंबा",
+    "No keys show on Widgets. On the PC, a key's menu has Show on." to "Widgets पर कोई key नहीं है। PC पर key के मेनू में Show on है।",
     "Starting now" to "अभी शुरू हो रही है",
     "Type here. Mark adds the call's time." to "यहाँ लिखें। Mark कॉल का समय जोड़ता है।",
     "Turn it off" to "इसे बंद करें",

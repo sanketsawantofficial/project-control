@@ -1,4 +1,4 @@
-// The home screen widget (module 53): the stream and the mic as the PC last confirmed,
+// The live home screen widget, 4×2 (module 53): on air with its time, and the mic, as the PC last confirmed,
 // with Save clip and Mute everywhere while connected, and Open. With no link to the PC it
 // says Not connected and offers only Open. If Android closes the app by force mid-stream,
 // the last picture stays until Android's next redraw (30 minutes at most) or the app
@@ -12,10 +12,12 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.Toast
 import dev.projectcontrol.deck.ui.translate
+import dev.projectcontrol.deck.ui.widgetLiveSeconds
 import dev.projectcontrol.deck.ui.widgetLook
 
 class DeckWidget : AppWidgetProvider() {
@@ -34,7 +36,7 @@ class DeckWidget : AppWidgetProvider() {
         phone.quick(what) { words ->
             if (words.isNotBlank()) Toast.makeText(context, translate(words, phone.choices.language), Toast.LENGTH_SHORT).show()
         }
-        refresh(context) // a stale picture from a closed app goes at once
+        Widgets.refreshAll(context) // a stale picture from a closed app goes at once
     }
 
     companion object {
@@ -55,6 +57,15 @@ class DeckWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_deck)
             views.setTextViewText(R.id.widget_title, translate(look.title, language))
             views.setTextViewText(R.id.widget_line, translate(look.line, language))
+            // The time on air (final design's live widget): Android's own clock counts on
+            // from when the PC says the stream started, so the widget needs no redraws
+            val seconds = if (phone.connected) widgetLiveSeconds(phone.deckPart.state, System.currentTimeMillis() / 1000) else null
+            views.setViewVisibility(R.id.widget_time, if (seconds != null) View.VISIBLE else View.GONE)
+            if (seconds != null) {
+                views.setChronometer(R.id.widget_time, SystemClock.elapsedRealtime() - seconds * 1000, null, true)
+            } else {
+                views.setChronometer(R.id.widget_time, SystemClock.elapsedRealtime(), null, false)
+            }
             val shown = if (look.buttons) View.VISIBLE else View.GONE
             views.setViewVisibility(R.id.widget_clip, shown)
             views.setViewVisibility(R.id.widget_mute, shown)
@@ -63,11 +74,7 @@ class DeckWidget : AppWidgetProvider() {
             views.setTextViewText(R.id.widget_open, translate("Open", language))
             views.setOnClickPendingIntent(R.id.widget_clip, press(context, CLIP))
             views.setOnClickPendingIntent(R.id.widget_mute, press(context, MUTE))
-            val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            views.setOnClickPendingIntent(
-                R.id.widget_open,
-                PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
-            )
+            views.setOnClickPendingIntent(R.id.widget_open, openApp(context))
             manager.updateAppWidget(ids, views)
         }
 

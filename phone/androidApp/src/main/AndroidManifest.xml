@@ -36,9 +36,11 @@
             android:name=".LinkService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
-        <!-- The home screen widget: redrawn by the app, never on a timer -->
+        <!-- The home screen widgets (final design): live 4×2, mic 2×2, four keys 2×2 and the
+             health line 4×1, redrawn by the app as the PC's word changes -->
         <receiver
             android:name=".DeckWidget"
+            android:label="Live"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -46,6 +48,39 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/deck_widget" />
+        </receiver>
+        <receiver
+            android:name=".MicWidget"
+            android:label="Mic"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mic_widget" />
+        </receiver>
+        <receiver
+            android:name=".KeysWidget"
+            android:label="Four keys"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/keys_widget" />
+        </receiver>
+        <receiver
+            android:name=".HealthWidget"
+            android:label="Stream health"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/health_widget" />
         </receiver>
         <!-- Quick Settings tiles, Android 7 and newer: Android 6 has no tiles, so it never
              starts these (tools:targetApi tells Lint so, plan 8.17) -->

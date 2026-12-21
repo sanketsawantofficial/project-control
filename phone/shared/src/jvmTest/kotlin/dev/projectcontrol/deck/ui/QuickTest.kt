@@ -82,4 +82,52 @@ class QuickTest {
         val passed = listOf("Your mic is on.", "Your note from last time: Charge the phone first", "Mic Guard is on.")
         assertEquals(listOf("Your note from last time: Charge the phone first"), notesIn(passed))
     }
+
+    @Test
+    fun theMicWidgetShowsOnlyWhatObsConfirmed() {
+        val muted = state("""{"obs":"connected","micName":"Mic","mic":"muted"}""")
+        assertEquals(MicWidgetLook("Mic muted", "Unmute"), micWidgetLook(true, muted))
+        assertEquals(MicWidgetLook("Mic on", "Mute"), micWidgetLook(true, state("""{"obs":"connected","micName":"Mic","mic":"on"}""")))
+        // No link, OBS closed or no mic: nothing to press, only Open
+        assertEquals(MicWidgetLook("Not connected", null), micWidgetLook(false, muted))
+        assertEquals(MicWidgetLook("OBS is closed", null), micWidgetLook(true, state("""{"obs":"closed"}""")))
+        assertEquals(MicWidgetLook("No mic found in OBS", null), micWidgetLook(true, state("""{"obs":"connected"}""")))
+    }
+
+    @Test
+    fun theFourKeysWidgetTakesTheFirstKeysThatShowOnWidgets() {
+        fun key(id: String, kind: String = "scene", hold: Boolean = false, hideOn: List<String> = emptyList()) =
+            dev.projectcontrol.deck.model.Key(id, id, "", kind, needsObs = true, hold = hold, hideOn = hideOn)
+        val first = listOf(key("a"), key("held", "stream.stop", hold = true), key("bar", SLIDER_KIND), key("off", hideOn = listOf("widgets")))
+        val second = listOf(key("b"), key("folder", "group"), key("c"), key("d"), key("e"))
+        val deck = dev.projectcontrol.deck.model.Deck(
+            "d1", "Streaming", emptyList(),
+            listOf(dev.projectcontrol.deck.model.Page("p1", "Main", first), dev.projectcontrol.deck.model.Page("p2", "More", second)),
+            emptyList(), hasPanic = true, usesObs = true,
+        )
+        // Page by page, never a held key, a bar, a folder or a key kept off Widgets; four at most
+        assertEquals(listOf("a", "b", "c", "d"), widgetKeys(deck).map { it.id })
+        assertTrue(widgetKeys(null).isEmpty())
+    }
+
+    @Test
+    fun theHealthLineSaysTheStreamsOwnWarningFirst() {
+        val live = state("""{"obs":"connected","live":true,"liveAny":true}""")
+        assertEquals(HealthLine("Stream looks healthy", false), healthLine(true, live, emptyMap()))
+        assertEquals(
+            HealthLine("Dropping frames", true),
+            healthLine(true, live, mapOf("stream_dropped" to "Dropping frames", "mic_guard" to "You're muted")),
+        )
+        assertEquals(HealthLine("Off air", false), healthLine(true, state("""{"obs":"connected","live":false}"""), emptyMap()))
+        assertEquals(HealthLine("OBS is closed", false), healthLine(true, state("""{"obs":"closed"}"""), emptyMap()))
+        assertEquals(HealthLine("Not connected", false), healthLine(false, live, mapOf("stream_dropped" to "x")), "never the last state it heard")
+    }
+
+    @Test
+    fun theLiveWidgetsClockStartsWhenThePcSaysTheStreamDid() {
+        val live = state("""{"obs":"connected","liveAny":true,"liveAnySince":1000}""")
+        assertEquals(125L, widgetLiveSeconds(live, 1125))
+        assertEquals(0L, widgetLiveSeconds(live, 900), "a phone clock behind the PC's never counts down")
+        assertEquals(null, widgetLiveSeconds(state("""{"obs":"connected","liveAny":false,"liveAnySince":1000}"""), 1125))
+    }
 }

@@ -48,11 +48,20 @@ class DeckApp : Application() {
         super.onCreate()
         // The home screen widget follows what the PC confirms: redrawn only when its words
         // change, and at once when the app starts (a killed app leaves its last picture)
-        DeckWidget.refresh(this)
+        Widgets.refreshAll(this)
         kotlinx.coroutines.MainScope().launch {
             androidx.compose.runtime.snapshotFlow {
-                dev.projectcontrol.deck.ui.widgetLook(phone.connected, phone.deckPart.state, phone.deckPart.alerts.values.firstOrNull()) to phone.choices.language
-            }.distinctUntilChanged().collect { DeckWidget.refresh(this@DeckApp) }
+                val state = phone.deckPart.state
+                listOf(
+                    dev.projectcontrol.deck.ui.widgetLook(phone.connected, state, phone.deckPart.alerts.values.firstOrNull()),
+                    dev.projectcontrol.deck.ui.micWidgetLook(phone.connected, state),
+                    dev.projectcontrol.deck.ui.healthLine(phone.connected, state, phone.deckPart.alerts),
+                    dev.projectcontrol.deck.ui.widgetKeys(phone.deckPart.deck).map { it.id to it.label },
+                    // When the stream started, not the time itself: the widget's clock counts by itself
+                    state?.get("liveAnySince"),
+                    phone.choices.language,
+                )
+            }.distinctUntilChanged().collect { Widgets.refreshAll(this@DeckApp) }
         }
         // A paired watch follows the same: sent only when what it shows changes
         kotlinx.coroutines.MainScope().launch {

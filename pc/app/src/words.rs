@@ -993,7 +993,7 @@ pub struct KeyTileWords {
     /// every other state as a dot).
     pub words: bool,
     /// Where it shows, in [`deck_core::deck::PLACES`]' order (the key menu's Show on).
-    pub shown: [bool; 5],
+    pub shown: [bool; 6],
     /// Picked for the watch (the key menu's On the watch).
     pub on_watch: bool,
     /// "Kept off the phone and the watch": said on the key in Edit deck; empty when it
@@ -1026,6 +1026,7 @@ pub fn place_name(place: &str) -> &'static str {
         "mini" => "Mini deck",
         "watch" => "Watch",
         "pc" => "PC deck",
+        "widgets" => "Widgets",
         _ => "",
     }
 }
@@ -1040,6 +1041,7 @@ pub fn kept_off(key: &Key) -> String {
             "tablet" => "tablets",
             "mini" => "the mini deck",
             "watch" => "the watch",
+            "widgets" => "the phone's widgets",
             _ => "this PC's deck",
         })
         .collect();

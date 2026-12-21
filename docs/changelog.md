@@ -20,6 +20,8 @@ How to write an entry:
 - The mini deck's last key is Panic, so it shows five of your keys.
 - A timer key on the PC's deck lists 5 to 120 minutes first, then Start, as on the phone.
 - Light bar keys: drag your Elgato light's or a Hue room's brightness and warmth. The warmth bar shows the light's own colour.
+- Three more phone widgets: Mic, Four keys and Stream health. The Live widget shows how long you've been live.
+- Show on › Widgets picks which keys the Four keys widget shows.
 - Transition length bar key: drag how long OBS's scene transition lasts, from 50 ms to about 2 seconds.
 
 ## 1.0.0-beta.8 · 21 December 2026

@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-984 on the PC, 473 on the phone (each with its Hindi), 0 flagged.
+984 on the PC, 474 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -1323,6 +1323,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Brighter | ज़्यादा रोशन |  |
 | Shorter | छोटा |  |
 | Longer | लंबा |  |
+| No keys show on Widgets. On the PC, a key's menu has Show on. | Widgets पर कोई key नहीं है। PC पर key के मेनू में Show on है। |  |
 | Starting now | अभी शुरू हो रही है |  |
 | Type here. Mark adds the call's time. | यहाँ लिखें। Mark कॉल का समय जोड़ता है। |  |
 | Turn it off | इसे बंद करें |  |
