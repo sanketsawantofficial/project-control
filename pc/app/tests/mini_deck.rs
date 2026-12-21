@@ -31,7 +31,11 @@ fn it_holds_the_first_six_keys_that_run_something() {
         ..View::default()
     };
     let labels: Vec<String> = keys(&view).into_iter().map(|k| k.label).collect();
-    assert_eq!(labels, ["K1", "K2", "K3", "K4", "K5", "K6"]);
+    assert_eq!(
+        labels,
+        ["K1", "K2", "K3", "K4", "K5"],
+        "five of the deck's keys; Panic is the sixth"
+    );
     assert_eq!(KEYS, 6);
 }
 
@@ -155,5 +159,5 @@ fn a_key_kept_off_the_mini_deck_makes_room_for_the_next() {
         ..View::default()
     };
     let labels: Vec<String> = keys(&view).into_iter().map(|k| k.label).collect();
-    assert_eq!(labels, ["K1", "K3", "K4", "K5", "K6", "K7"]);
+    assert_eq!(labels, ["K1", "K3", "K4", "K5", "K6"], "five, then Panic");
 }

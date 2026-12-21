@@ -54,6 +54,8 @@ export const KEEP = [
   ["help", "Help for the Deck page, from the ? beside its name"],
   ["deck-auto", "Comes up by itself, from the deck tab's menu"],
   ["deck-edit", "Deck: editing a key"],
+  ["deck-edit-watch", "Edit for › Watch: the watch drawn with its six keys and Panic on the crown"],
+  ["deck-edit-mini", "Edit for › Mini deck: its window with five keys and Panic last"],
   ["deck-drag", "Deck: dragging a key to a new place"],
   ["deck-new", "Deck: New deck, with the ready decks for your apps"],
   ["deck-library", "Deck: picking what a key does"],

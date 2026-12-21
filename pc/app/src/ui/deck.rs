@@ -179,7 +179,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     fill_icons(&mut m, key, desk, shown_group);
     fill_deck_lists(&mut m, &settings);
     fill_editor_counts(&mut m, desk, view, keys.len());
-    fill_devices(&mut m, profile);
+    fill_devices(&mut m, profile, &settings, keys);
     fill_bar(&mut m, profile, &bar_keys, deck_page, desk);
     m
 }
@@ -314,7 +314,7 @@ fn fill_icons(m: &mut DeckModel, key: Option<&Key>, desk: &Desk, shown_group: &s
 /// What the editor holds: keys picked and copied, and scenes OBS lacks.
 /// Edit keys for every device (final design): how many of this page's keys show on each
 /// place of Show on, and how many of the deck's keys are picked for the watch.
-fn fill_devices(m: &mut DeckModel, profile: &Profile) {
+fn fill_devices(m: &mut DeckModel, profile: &Profile, settings: &Settings, page_keys: &[Key]) {
     let tiles: Vec<KeyTile> = m.keys.iter().collect();
     m.device_counts = model(
         (0..5)
@@ -341,6 +341,78 @@ fn fill_devices(m: &mut DeckModel, profile: &Profile) {
         })
         .filter(|key| key.on_watch)
         .count() as i32;
+    let preview = |keys: Vec<&Key>, room: i32, own: bool| DevicePreview {
+        names: model(keys.iter().map(|key| key.label.as_str().into()).collect()),
+        ids: model(keys.iter().map(|key| key.id.as_str().into()).collect()),
+        room,
+        own,
+    };
+    let on = |place: &str| {
+        page_keys
+            .iter()
+            .filter(|key| key.shows_on(place))
+            .collect::<Vec<_>>()
+    };
+    let mini = crate::mini_deck::candidates(profile, &settings.mini_page);
+    let watch = watch_candidates(profile, settings);
+    m.device_previews = model(vec![
+        preview(on("phone"), 0, false),
+        preview(on("tablet"), 0, false),
+        preview(
+            mini.iter().collect(),
+            crate::mini_deck::ROOM as i32,
+            !profile.mini_order.is_empty(),
+        ),
+        preview(
+            watch.iter().collect(),
+            deck_core::deck::WATCH_KEYS as i32,
+            !profile.watch_order.is_empty(),
+        ),
+        preview(on("pc"), 0, false),
+    ]);
+}
+
+/// Every key the watch could show, in its order, as the phone works it out: the keys
+/// picked with On the watch, or else the first page's, that a tap can run on a watch.
+/// The first six are the ones it shows.
+pub fn watch_candidates(profile: &Profile, settings: &Settings) -> Vec<Key> {
+    let fits = |key: &Key| {
+        !key.is_folder()
+            && !key.holds()
+            && key.shows_on("watch")
+            && deck_core::modules::key_off(key, settings).is_none()
+            && key.steps().first().is_some_and(|step| {
+                !step.id.starts_with("number.")
+                    && !["volume.slider", "pc.volume.slider", "app.volume.slider"]
+                        .contains(&step.id.as_str())
+            })
+    };
+    let picked: Vec<Key> = profile
+        .pages
+        .iter()
+        .flat_map(|page| &page.keys)
+        .flat_map(|key| {
+            let inside: Vec<&Key> = match &key.body {
+                deck_core::deck::Body::Folder(pages) => {
+                    pages.iter().flat_map(|page| &page.keys).collect()
+                }
+                deck_core::deck::Body::Steps(_) => Vec::new(),
+            };
+            std::iter::once(key).chain(inside)
+        })
+        .filter(|key| key.on_watch && fits(key))
+        .cloned()
+        .collect();
+    let keys = if picked.is_empty() {
+        profile
+            .pages
+            .first()
+            .map(|page| page.keys.iter().filter(|key| fits(key)).cloned().collect())
+            .unwrap_or_default()
+    } else {
+        picked
+    };
+    deck_core::deck::in_order(keys, &profile.watch_order)
 }
 
 fn fill_editor_counts(m: &mut DeckModel, desk: &mut Desk, view: &View, key_count: usize) {
@@ -1703,6 +1775,38 @@ fn connect_devices(window: &AppWindow) {
             edit(&window, true, |editor| editor.watch_from_phone());
         }
     });
+    // Edit for › Watch or Mini deck: an order of its own starts as the order it has now
+    let weak = window.as_weak();
+    window.on_device_own_order(move |device, own| {
+        if let Some(window) = weak.upgrade() {
+            let ids: Vec<String> = window
+                .get_deck()
+                .device_previews
+                .row_data(device.max(0) as usize)
+                .map(|preview| preview.ids.iter().map(|id| id.to_string()).collect())
+                .unwrap_or_default();
+            edit(&window, true, |editor| {
+                editor.set_own_order(device_name(device), own, ids.clone())
+            });
+        }
+    });
+    let weak = window.as_weak();
+    window.on_device_move(move |device, id, by| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.move_in_order(device_name(device), &id, by)
+            });
+        }
+    });
+}
+
+/// Edit for's places by number: only the mini deck and the watch keep an order.
+fn device_name(device: i32) -> &'static str {
+    match device {
+        2 => "mini",
+        3 => "watch",
+        _ => "",
+    }
 }
 
 fn connect_pages_and_decks(window: &AppWindow) {

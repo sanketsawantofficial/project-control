@@ -658,6 +658,12 @@ fn main() {
     camera.window.set_shot_new_deck(true);
     camera.shoot("deck-new", &engine.snapshot(), 1280, 3000);
     camera.window.set_shot_new_deck(false);
+    // Edit for › Watch and Mini deck (final design): each device's picture
+    camera.window.set_deck_edit_device(3);
+    camera.shoot("deck-edit-watch", &engine.snapshot(), 1280, 1100);
+    camera.window.set_deck_edit_device(2);
+    camera.shoot("deck-edit-mini", &engine.snapshot(), 1280, 1100);
+    camera.window.set_deck_edit_device(0);
     camera.window.invoke_key_clicked(1);
     camera.shoot("deck-edit", &engine.snapshot(), 1280, 800);
     camera.window.invoke_change_action();

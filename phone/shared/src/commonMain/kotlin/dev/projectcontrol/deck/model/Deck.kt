@@ -26,6 +26,8 @@ data class Deck(
     val kick: String? = null,
     /** Where Sounds and Chat sit among the pages, as set on the PC: "page" is the next page. */
     val tabOrder: List<String> = emptyList(),
+    /** The watch's own order of keys, by id, set in the PC's Edit for › Watch; empty follows the deck's. */
+    val watchOrder: List<String> = emptyList(),
     /** Sounds or Chat hidden on the PC for this deck's phones. */
     val hideTabs: Set<String> = emptySet(),
     /** The person's name from the PC's Settings › Profile; empty for none. */
@@ -141,6 +143,7 @@ fun readDeck(message: JsonObject): Deck? {
         youtube = (message["chat"] as? JsonObject)?.text("youtube")?.trim()?.takeIf { dev.projectcontrol.deck.chat.youtubeTarget(it) != null },
         kick = (message["chat"] as? JsonObject)?.text("kick")?.let { dev.projectcontrol.deck.chat.kickChannel(it) },
         tabOrder = words((message["tabs"] as? JsonObject)?.get("order")).take(200),
+        watchOrder = words(message["watchOrder"]).take(200),
         hideTabs = words((message["tabs"] as? JsonObject)?.get("hide")).toSet(),
         meName = (message["me"] as? JsonObject)?.text("name").orEmpty().take(40),
         meColor = (message["me"] as? JsonObject)?.text("color").orEmpty(),

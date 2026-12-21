@@ -70,6 +70,15 @@ fn press(window: &ui::AppWindow, label: &str) {
         .invoke_accessible_default_action();
 }
 
+fn press_described(window: &ui::AppWindow, label: &str, description: &str) {
+    ElementHandle::find_by_accessible_label(window, label)
+        .find(|e| {
+            e.accessible_description().as_deref() == Some(description) && e.size().width > 0.0
+        })
+        .unwrap_or_else(|| panic!("no \"{label}\" button for \"{description}\""))
+        .invoke_accessible_default_action();
+}
+
 #[test]
 fn edit_deck_shows_each_device_and_the_watch_copies_the_phone() {
     let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
@@ -160,9 +169,37 @@ fn edit_deck_shows_each_device_and_the_watch_copies_the_phone() {
     settle(&window, &engine);
     assert!(!shown(
         &window,
-        "The mini deck shows 6 keys of one page: 8 show here, so 2 don't fit."
+        "The mini deck shows 5 keys of one page, then Panic: 8 show here, so 3 don't fit."
     )
     .is_empty());
+    // Its picture, and an order of its own picks which five show
+    assert!(!shown(&window, "The mini deck").is_empty());
+    assert!(!shown(
+        &window,
+        "3 keys don't fit on the Mini deck. Pick an order of its own to choose which show."
+    )
+    .is_empty());
+    press(&window, "Its own");
+    settle(&window, &engine);
+    let order = engine.snapshot().settings.profiles[0].mini_order.clone();
+    assert_eq!(order.len(), 8, "it starts as the order it had");
+    for _ in 0..4 {
+        press_described(&window, "Earlier", "Move Key 8 earlier on the Mini deck");
+        settle(&window, &engine);
+    }
+    let shows: Vec<String> = deck_app::mini_deck::keys(&engine.snapshot())
+        .into_iter()
+        .map(|key| key.label)
+        .collect();
+    assert_eq!(
+        shows,
+        ["Key 1", "Key 2", "Key 3", "Key 8", "Key 4"],
+        "Key 8 moved into the five"
+    );
+    assert!(!shown(&window, "Doesn't fit").is_empty());
+    press(&window, "Same as the phone");
+    settle(&window, &engine);
+    assert!(engine.snapshot().settings.profiles[0].mini_order.is_empty());
 
     // The watch takes the phone's first six keys, in place of the one it had
     press(&window, "Watch");
@@ -180,9 +217,33 @@ fn edit_deck_shows_each_device_and_the_watch_copies_the_phone() {
     assert_eq!(on, ["Key 1", "Key 2", "Key 3", "Key 4", "Key 5", "Key 6"]);
     assert_eq!(window.get_deck().watch_picked, 6);
 
-    // Undo puts back what the watch had
-    press(&window, "Undo");
+    // The watch's picture, and its own order sent to the phones
+    assert!(!shown(&window, "The watch: Panic is held on the crown").is_empty());
+    press(&window, "Its own");
     settle(&window, &engine);
+    press_described(&window, "Later", "Move Key 1 later on the Watch");
+    settle(&window, &engine);
+    let order = engine.snapshot().settings.profiles[0].watch_order.clone();
+    assert_eq!(
+        &order[..2],
+        ["Key 2", "Key 1"].map(|label| {
+            engine.snapshot().settings.profiles[0].pages[0]
+                .keys
+                .iter()
+                .find(|k| k.label == label)
+                .unwrap()
+                .id
+                .clone()
+        })
+    );
+    press(&window, "Same as the phone");
+    settle(&window, &engine);
+
+    // Undo, step by step, puts back the order and then what the watch had
+    for _ in 0..4 {
+        press(&window, "Undo");
+        settle(&window, &engine);
+    }
     let profile = engine.snapshot().settings.profiles[0].clone();
     assert!(profile.pages[1].keys[0].on_watch);
     assert!(!profile.pages[0].keys[0].on_watch);

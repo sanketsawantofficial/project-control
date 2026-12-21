@@ -124,6 +124,8 @@ export component MiniDeck inherits Window {
     in property <[KeyTile]> keys;
     in property <string> deck-name;
     callback clicked(string);
+    // Its last key, always (final design, "Edit keys for every device")
+    callback panic();
     // Dragging the handle: how far, in logical pixels; and when it's let go
     callback drag(length, length);
     callback dropped();
@@ -197,13 +199,36 @@ export component MiniDeck inherits Window {
             vertical-alignment: center;
             horizontal-alignment: center;
         }
-        if root.keys.length > 0: GridLayout {
+        GridLayout {
             spacing: 6px;
             for key[index] in root.keys: MiniKey {
                 col: mod(index, 3);
                 row: floor(index / 3);
                 key: key;
                 clicked => { root.clicked(key.id); }
+            }
+            // Panic, last: a click hides everything, as Ctrl+Alt+P does
+            Rectangle {
+                col: mod(root.keys.length, 3);
+                row: floor(root.keys.length / 3);
+                min-height: 44px;
+                border-radius: Theme.radius-s;
+                background: panic-touch.has-hover ? Theme.panic.darker(10%) : Theme.panic;
+                accessible-role: button;
+                accessible-label: "Panic";
+                accessible-description: "Hides everything at once, as Ctrl+Alt+P does";
+                accessible-action-default => { root.panic(); }
+                Text {
+                    text: "Panic";
+                    color: Theme.on-solid;
+                    font-size: 12px;
+                    font-weight: 600;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                panic-touch := TouchArea {
+                    clicked => { root.panic(); }
+                }
             }
         }
     }
