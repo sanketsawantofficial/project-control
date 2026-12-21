@@ -4,8 +4,8 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Festive, FestiveLights, Snowfall } from "festive.slint";
 import { SceneBar, StretchRow, TickRow } from "stretch-bar.slint";
-import { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LiveCard, PanicCard, KeysCard, ChatCard, PlanCard, SongCard, NotesCard, WeekCard, ArrangeBar } from "home-widgets.slint";
-export { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel } from "home-widgets.slint";
+import { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LiveCard, PanicCard, KeysCard, ChatCard, PlanCard, SongCard, NotesCard, WeekCard, LightsCard, ArrangeBar } from "home-widgets.slint";
+export { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LightRow } from "home-widgets.slint";
 import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, Ring, Label, LabelStrong, Caption, Strong, Subheading, Heading, Hint, PageHeading, Muted } from "parts.slint";
 export { StretchRow, TickRow } from "stretch-bar.slint";
 
@@ -739,6 +739,7 @@ component HomeWidget inherits VerticalLayout {
     callback open-page(string);
     callback play();
     callback notes(string);
+    callback light(string, string, string);
     callback move(int);
     callback size(string);
     callback remove();
@@ -843,6 +844,11 @@ component HomeWidget inherits VerticalLayout {
     if root.cell.kind == "week": WeekCard {
         model: root.widgets;
     }
+    if root.cell.kind == "lights": LightsCard {
+        model: root.widgets;
+        light(app, room, job) => { root.light(app, room, job); }
+        set-up => { root.open-page("other-apps"); }
+    }
     if root.arranging: after-slot := Rectangle {
         property <bool> lit: root.over && root.drag-from >= 0 && root.drag-from < root.cell.index;
         height: 4px;
@@ -901,6 +907,7 @@ export component HomeScreen inherits Rectangle {
     callback open-page(string);
     callback play();
     callback notes(string);
+    callback light(string, string, string);
     out property <bool> wide: root.width >= 860px;
     // Drag to move (final design): a widget by its place, or a gallery item by its kind
     // (its place -1), where the pointer is, and the widget it's over (-1 for none)
@@ -1114,6 +1121,7 @@ export component HomeScreen inherits Rectangle {
                         open-page(page) => { root.open-page(page); }
                         play => { root.play(); }
                         notes(text) => { root.notes(text); }
+                        light(app, room, job) => { root.light(app, room, job); }
                         move(by) => { root.widget-move(row.a.index, by); }
                         size(to) => { root.widget-size(row.a.index, to); }
                         remove => { root.widget-remove(row.a.index); }
@@ -1145,6 +1153,7 @@ export component HomeScreen inherits Rectangle {
                         open-page(page) => { root.open-page(page); }
                         play => { root.play(); }
                         notes(text) => { root.notes(text); }
+                        light(app, room, job) => { root.light(app, room, job); }
                         move(by) => { root.widget-move(row.b.index, by); }
                         size(to) => { root.widget-size(row.b.index, to); }
                         remove => { root.widget-remove(row.b.index); }
@@ -1176,6 +1185,7 @@ export component HomeScreen inherits Rectangle {
                         open-page(page) => { root.open-page(page); }
                         play => { root.play(); }
                         notes(text) => { root.notes(text); }
+                        light(app, room, job) => { root.light(app, room, job); }
                         move(by) => { root.widget-move(row.c.index, by); }
                         size(to) => { root.widget-size(row.c.index, to); }
                         remove => { root.widget-remove(row.c.index); }
@@ -1215,6 +1225,7 @@ export component HomeScreen inherits Rectangle {
                     open-page(page) => { root.open-page(page); }
                     play => { root.play(); }
                     notes(text) => { root.notes(text); }
+                    light(app, room, job) => { root.light(app, room, job); }
                     move(by) => { root.widget-move(cell.index, by); }
                     size(to) => { root.widget-size(cell.index, to); }
                     remove => { root.widget-remove(cell.index); }

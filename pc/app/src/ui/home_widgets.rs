@@ -8,7 +8,9 @@ use deck_core::deck::Settings;
 use deck_core::modes::{self, Widget};
 use slint::{ComponentHandle, Model, SharedString};
 
-use super::{model, rows, AppWindow, GalleryItem, HomeCell, HomeChatLine, HomeRow, WidgetsModel};
+use super::{
+    model, rows, AppWindow, GalleryItem, HomeCell, HomeChatLine, HomeRow, LightRow, WidgetsModel,
+};
 use crate::engine::Engine;
 use crate::view::View;
 
@@ -182,7 +184,42 @@ pub fn widgets(view: &View) -> WidgetsModel {
         week: week.into(),
         week_sub: week_sub.into(),
         scene: SharedString::new(),
+        lights: model(light_rows(view)),
+        lights_set_up: lights_set_up(&view.settings),
     }
+}
+
+/// Whether a light is set up in Settings › Other apps: an Elgato light, or a paired Hue
+/// Bridge.
+pub fn lights_set_up(settings: &Settings) -> bool {
+    let has = |name: &str| {
+        settings
+            .connections
+            .get(name)
+            .is_some_and(|at| !at.trim().is_empty())
+    };
+    has("elgato") || (has("hue") && has("hue.token"))
+}
+
+/// The Lights card's rows: "On, 60%" or "Off" only as each light said at the last look.
+pub fn light_rows(view: &View) -> Vec<LightRow> {
+    view.lights
+        .iter()
+        .map(|light| LightRow {
+            app: light.app.as_str().into(),
+            room: light.room.as_str().into(),
+            name: light.name.as_str().into(),
+            words: if !light.problem.is_empty() {
+                light.problem.as_str().into()
+            } else if light.on {
+                format!("On, {}%", light.level).into()
+            } else {
+                "Off".into()
+            },
+            on: light.on,
+            answered: light.problem.is_empty(),
+        })
+        .collect()
 }
 
 fn part_words(part: &deck_core::plan::Part) -> String {
@@ -327,6 +364,8 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_home_run_key(move |id| pressing.press(&id));
     let playing = engine.clone();
     window.on_home_play(move || playing.play_pause());
+    let lighting = engine.clone();
+    window.on_home_light(move |app, room, job| lighting.light(&app, &room, &job));
     let noting = engine.clone();
     window.on_home_notes(move |text| {
         let text: String = text.chars().take(2000).collect();

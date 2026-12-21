@@ -330,6 +330,34 @@ fn main() {
     let mut evening = engine.snapshot();
     evening.mode = Some("evening".into());
     evening.song = Some(("Midnight City".into(), "M83".into()));
+    {
+        let mut settings = (*evening.settings).clone();
+        for (name, at) in [
+            ("elgato", "192.168.1.30"),
+            ("hue", "192.168.1.20"),
+            ("hue.token", "paired"),
+        ] {
+            settings.connections.insert(name.into(), at.into());
+        }
+        evening.settings = std::sync::Arc::new(settings);
+    }
+    let light = |app: &str, name: &str, on: bool, level: u8| deck_core::runner::Light {
+        app: app.into(),
+        room: if app == "hue" {
+            name.into()
+        } else {
+            String::new()
+        },
+        name: name.into(),
+        on,
+        level,
+        problem: String::new(),
+    };
+    evening.lights = vec![
+        light("elgato", "Elgato light", false, 50),
+        light("hue", "Desk", true, 39),
+        light("hue", "Living room", true, 80),
+    ];
     camera.shoot("home-evening", &evening, 1280, 900);
 
     // Live, with OBS's figures

@@ -80,6 +80,9 @@ pub struct View {
     pub sound_cable: Option<Option<String>>,
     /// The PC is on its battery (or Windows' battery saver is on), read every 30 seconds
     pub on_battery: bool,
+    /// Home's Lights card: the lights set up, as each said it was at the last look
+    /// (every 20 seconds while a Home has the card, and right after a press there)
+    pub lights: Vec<deck_core::runner::Light>,
     /// OBS's scene and source names, for the deck editor to offer.
     pub names: ObsNames,
     /// The Start menu's apps and games, for an app key (read when the editor opens).

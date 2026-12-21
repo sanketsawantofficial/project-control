@@ -200,7 +200,7 @@ fn a_widget_dropped_from_the_gallery_takes_that_place() {
     assert!(add_widget_at(&mut home, "chat", 1));
     assert_eq!(home.len(), count + 1);
     assert_eq!(home[1].kind, "chat", "in the place it was dropped on");
-    assert_eq!(home[2].kind, "phones", "the widget there moves on one");
+    assert_eq!(home[2].kind, "lights", "the widget there moves on one");
     assert!(!add_widget_at(&mut home, "chat", 0), "one of each");
     assert!(
         add_widget_at(&mut home, "notes", 99),

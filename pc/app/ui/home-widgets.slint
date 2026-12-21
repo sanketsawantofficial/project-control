@@ -32,6 +32,17 @@ export struct HomeChatLine {
     text: string,
 }
 
+// One light on the Lights card: its app, its Hue room, its name, what it says it is,
+// and whether it answered
+export struct LightRow {
+    app: string,
+    room: string,
+    name: string,
+    words: string,
+    on: bool,
+    answered: bool,
+}
+
 export struct GalleryItem {
     kind: string,
     name: string,
@@ -54,6 +65,9 @@ export struct WidgetsModel {
     week-sub: string,
     // Off air: "Off air" and why the live widgets wait
     scene: string,
+    // Lights: as each says it is; set-up is false when none is set up in Other apps
+    lights: [LightRow],
+    lights-set-up: bool,
 }
 
 // The time on air, big, and the scene
@@ -280,6 +294,77 @@ export component WeekCard inherits Card {
     if root.model.week-sub != "": Muted {
         text: root.model.week-sub;
         wrap: word-wrap;
+    }
+}
+
+// Lights (final design, "Home in Evening mode"): each light set up in Settings › Other
+// apps, on or off only as the light says, with a switch and brighter and dimmer
+export component LightsCard inherits Card {
+    in property <WidgetsModel> model;
+    callback light(string, string, string);
+    callback set-up();
+    CardTitle { text: "Lights"; }
+    if !root.model.lights-set-up: Muted {
+        text: "Connect Philips Hue or an Elgato light in Settings › Other apps, then switch them here.";
+        wrap: word-wrap;
+    }
+    if !root.model.lights-set-up: HorizontalLayout {
+        alignment: start;
+        Button {
+            text: "Set up lights";
+            description: "Opens Settings › Other apps";
+            clicked => { root.set-up(); }
+        }
+    }
+    if root.model.lights-set-up && root.model.lights.length == 0: Muted {
+        text: "Asking your lights how they are…";
+        wrap: word-wrap;
+    }
+    for row in root.model.lights: VerticalLayout {
+        spacing: Theme.space-1;
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            Dot {
+                y: (parent.height - self.height) / 2;
+                tint: !row.answered ? Theme.warn : row.on ? Theme.ok : Theme.text-3;
+            }
+            Strong {
+                text: row.name;
+                overflow: elide;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+            Caption {
+                text: row.words;
+                vertical-alignment: center;
+            }
+        }
+        if !row.answered: Muted {
+            text: "We can't switch it until it answers.";
+            wrap: word-wrap;
+        }
+        if row.answered: HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            Button {
+                text: row.on ? "Turn off" : "Turn on";
+                compact: true;
+                description: (row.on ? "Turn off " : "Turn on ") + row.name;
+                clicked => { root.light(row.app, row.room, "toggle"); }
+            }
+            Button {
+                text: "Dimmer";
+                compact: true;
+                description: "Make " + row.name + " dimmer";
+                clicked => { root.light(row.app, row.room, "dimmer"); }
+            }
+            Button {
+                text: "Brighter";
+                compact: true;
+                description: "Make " + row.name + " brighter";
+                clicked => { root.light(row.app, row.room, "brighter"); }
+            }
+        }
     }
 }
 

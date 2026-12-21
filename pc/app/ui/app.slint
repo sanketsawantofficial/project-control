@@ -14,7 +14,7 @@ import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
 import { PageHelp, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
 import { MenuBox, MenuLine } from "deck-tabs.slint";
-import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel } from "home.slint";
+import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LightRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { DeckPictureDialog } from "deck-picture.slint";
 import { StatsScreen, StatsModel } from "stats.slint";
@@ -1317,6 +1317,7 @@ export component AppWindow inherits Window {
     callback home-widget-remove(int);
     callback home-widget-add(string);
     callback home-widget-add-at(string, int);
+    callback home-light(string, string, string);
     callback home-widget-reset();
     callback home-run-key(string);
     callback home-play();
@@ -2218,7 +2219,16 @@ export component AppWindow inherits Window {
                 widget-add-at(kind, at) => { root.home-widget-add-at(kind, at); }
                 widget-reset => { root.home-widget-reset(); }
                 run-key(id) => { root.home-run-key(id); }
-                open-page(page) => { root.open-page(page); }
+                open-page(page) => {
+                    // The Lights card's Set up lights: Settings › Other apps
+                    if page == "other-apps" {
+                        root.settings-category = 7;
+                        root.page = "settings";
+                    } else {
+                        root.open-page(page);
+                    }
+                }
+                light(app, room, job) => { root.home-light(app, room, job); }
                 play => { root.home-play(); }
                 notes(text) => { root.home-notes(text); }
             }

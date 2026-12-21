@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-946 on the PC, 462 on the phone (each with its Hindi), 0 flagged.
+955 on the PC, 462 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -297,6 +297,15 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home-widgets | Notes |  |
 | home-widgets | Kept on this PC only. |  |
 | home-widgets | This week |  |
+| home-widgets | Lights |  |
+| home-widgets | Connect Philips Hue or an Elgato light in Settings › Other apps, then switch them here. |  |
+| home-widgets | Set up lights |  |
+| home-widgets | Opens Settings › Other apps |  |
+| home-widgets | Asking your lights how they are… |  |
+| home-widgets | We can't switch it until it answers. |  |
+| home-widgets | Dimmer |  |
+| home-widgets | Make  |  |
+| home-widgets | Brighter |  |
 | home-widgets | Earlier |  |
 | home-widgets | Move  |  |
 | home-widgets | Later |  |

@@ -28,6 +28,32 @@ pub const WINDOW_WAIT: Duration = Duration::from_secs(60);
 /// How often it looks for the window meanwhile.
 const WINDOW_LOOK: Duration = Duration::from_millis(500);
 
+/// One light on Home's Lights card, as its app says it is now.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Light {
+    /// "hue" or "elgato"
+    pub app: String,
+    /// The Hue room or zone; empty for an Elgato light
+    pub room: String,
+    pub name: String,
+    pub on: bool,
+    /// Brightness out of 100
+    pub level: u8,
+    /// Why its state can't be read; empty when it can
+    pub problem: String,
+}
+
+impl Light {
+    fn problem(app: &str, name: &str, why: &str) -> Light {
+        Light {
+            app: app.into(),
+            name: name.into(),
+            problem: why.into(),
+            ..Light::default()
+        }
+    }
+}
+
 /// The answer to one press: whether it worked, and a short message for the phone.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Outcome {
@@ -584,6 +610,70 @@ impl Runner {
             Err(error) => steps.push(Step::failed(format!("Its scenes: {error}"))),
         }
         AppCheck::from("OBS", steps)
+    }
+
+    /// Home's Lights card (final design, "Home in Evening mode"): every light set up in
+    /// Settings › Other apps, as each says it is now. An app that doesn't answer is a row
+    /// that says so, never a guess at on or off.
+    pub async fn lights(&self) -> Vec<Light> {
+        let mut lights = Vec::new();
+        if let Some(at) = self.connection("elgato") {
+            lights.push(match deck_apps::elgato::state(&at).await {
+                Ok((on, level)) => Light {
+                    app: "elgato".into(),
+                    room: String::new(),
+                    name: "Elgato light".into(),
+                    on,
+                    level,
+                    problem: String::new(),
+                },
+                Err(_) => Light::problem(
+                    "elgato",
+                    "Elgato light",
+                    "Didn't answer: is it on and on this network?",
+                ),
+            });
+        }
+        if let Some(at) = self.connection("hue") {
+            match deck_apps::hue::rooms(&at).await {
+                Ok(rooms) if rooms.is_empty() => {
+                    lights.push(Light::problem(
+                        "hue",
+                        "Philips Hue",
+                        "The bridge has no rooms yet",
+                    ));
+                }
+                Ok(rooms) => lights.extend(rooms.into_iter().take(8).map(|room| Light {
+                    app: "hue".into(),
+                    room: room.name.clone(),
+                    name: room.name,
+                    on: room.on,
+                    level: room.level,
+                    problem: String::new(),
+                })),
+                Err(error) => lights.push(Light::problem("hue", "Philips Hue", &error)),
+            }
+        }
+        lights
+    }
+
+    /// Whether any lights are set up, so Home knows to read them.
+    pub fn has_lights(&self) -> bool {
+        self.connection("elgato").is_some() || self.connection("hue").is_some()
+    }
+
+    /// A press on the Lights card: "toggle", "brighter" or "dimmer" for one light, run as
+    /// that light's own key would run it.
+    pub async fn light(&self, app: &str, room: &str, job: &str) -> Outcome {
+        if !matches!(job, "toggle" | "brighter" | "dimmer") {
+            return Outcome::failed("That isn't something a light does");
+        }
+        let action = match app {
+            "elgato" => Action::new(&format!("elgato.{job}"), &[]),
+            "hue" => Action::new(&format!("hue.{job}"), &[("room", room)]),
+            _ => return Outcome::failed("That light isn't set up"),
+        };
+        self.run(&action, false).await
     }
 
     /// Where another app is, read from its settings; None when it isn't set up.

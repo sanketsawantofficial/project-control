@@ -460,6 +460,7 @@ impl Engine {
             tokio::spawn(engine.clone().follow_stream_stats()),
             tokio::spawn(engine.clone().follow_windows_mic()),
             tokio::spawn(engine.clone().follow_power()),
+            tokio::spawn(engine.clone().follow_lights()),
             tokio::spawn(engine.clone().ping_phones()),
             tokio::spawn(engine.clone().measure_myself()),
             tokio::spawn(engine.clone().switch_decks_by_themselves()),
@@ -2609,6 +2610,62 @@ impl Engine {
         }
     }
 
+    /// Home's Lights card: while a Home has it and a light is set up, ask the lights how
+    /// they are every 20 seconds. Nothing is asked otherwise.
+    /// The card added or a light set up is read at once, not 20 seconds later.
+    async fn follow_lights(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut seen: Option<(bool, Vec<String>)> = None;
+        let mut read_at: Option<std::time::Instant> = None;
+        loop {
+            let settings = self.inner.hub.settings();
+            let now = (
+                lights_wanted(&settings),
+                settings
+                    .connections
+                    .iter()
+                    .filter(|(name, _)| name.starts_with("hue") || name.starts_with("elgato"))
+                    .map(|(name, at)| format!("{name}={at}"))
+                    .collect(),
+            );
+            if seen.as_ref() != Some(&now)
+                || read_at.is_none_or(|at| at.elapsed() >= Duration::from_secs(20))
+            {
+                self.read_lights().await;
+                seen = Some(now);
+                read_at = Some(std::time::Instant::now());
+            }
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(2)) => {}
+                _ = stop.changed() => return,
+            }
+        }
+    }
+
+    async fn read_lights(&self) {
+        let wanted = lights_wanted(&self.inner.hub.settings());
+        let lights = if wanted && self.inner.hub.has_lights() {
+            self.inner.hub.lights().await
+        } else {
+            Vec::new()
+        };
+        if self.snapshot().lights != lights {
+            self.change_view(|view| view.lights = lights);
+        }
+    }
+
+    /// A press on Home's Lights card: run it, say what the light said, then read the
+    /// lights again so the card shows what they are now.
+    pub fn light(&self, app: &str, room: &str, job: &str) {
+        let engine = self.clone();
+        let (app, room, job) = (app.to_string(), room.to_string(), job.to_string());
+        self.inner.runtime.spawn(async move {
+            let outcome = engine.inner.hub.light(&app, &room, &job).await;
+            engine.tell(outcome.ok, outcome.text);
+            engine.read_lights().await;
+        });
+    }
+
     /// While OBS is closed and Mic Guard is on (or its bar is open in Settings), read
     /// Windows' own mic five times a second: its level and mute, a number only. While OBS
     /// is open, OBS's meter and mute count instead (decisions, 3 December 2026).
@@ -3510,4 +3567,14 @@ pub fn logs_text(log: &[crate::view::LogEntry]) -> String {
 fn home_wants_song(settings: &Settings) -> bool {
     let has = |home: &[deck_core::modes::Widget]| home.iter().any(|widget| widget.kind == "song");
     has(&settings.home) || settings.modes.iter().any(|mode| has(&mode.home))
+}
+
+/// Whether any Home, a mode's or no mode's, has the Lights card.
+fn lights_wanted(settings: &deck_core::deck::Settings) -> bool {
+    settings
+        .modes
+        .iter()
+        .map(|mode| &mode.home)
+        .chain(std::iter::once(&settings.home))
+        .any(|home| home.iter().any(|widget| widget.kind == "lights"))
 }

@@ -47,6 +47,15 @@ pub fn words((on, brightness): (bool, u8)) -> String {
     }
 }
 
+/// The light's state now, for Home's Lights card: on, and brightness out of 100.
+pub async fn state(at: &Connection) -> Result<(bool, u8), String> {
+    let now = request(at, "GET", PATH, &[], None).await?;
+    if now.status != 200 {
+        return Err(format!("The light said no ({})", now.status));
+    }
+    read(&now.body)
+}
+
 pub async fn run(at: &Connection, job: Job) -> Result<String, String> {
     let now = request(at, "GET", PATH, &[], None).await?;
     let now = read(&now.body)?;

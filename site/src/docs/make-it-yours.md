@@ -34,6 +34,7 @@ Each mode has its own Home, and so does **No mode**. Press **Arrange** at the to
 - **Quick keys:** the mini deck's keys; a click runs one
 - **Chat** and **Next show part:** the last messages, and the part running with the next one
 - **Now playing:** the song Windows says is playing, with Play or pause
+- **Lights:** your Philips Hue rooms and your Elgato light, each on or off as it says, with **Turn on** or **Turn off**, **Dimmer** and **Brighter**. Set them up in Settings › Other apps first; **Set up lights** takes you there
 - **Stats chart:** the bitrate over the last 30 minutes
 - **Notes:** a few lines, kept on this PC
 - **This week:** how many streams you finished since Monday and how long you were on air, counted on this PC
