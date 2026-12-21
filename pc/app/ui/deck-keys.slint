@@ -71,7 +71,10 @@ export component KeyTileView {
             y: parent.height * (1 - root.shown-level / 100);
             width: parent.width;
             height: parent.height * root.shown-level / 100;
-            background: root.key.muted ? Theme.text-3.with-alpha(0.25) : Theme.accent.with-alpha(root.drag-level >= 0 ? 0.45 : 0.3);
+            // A warmth bar is the light's own colour, candle-warm to daylight-cool
+            background: root.key.muted ? Theme.text-3.with-alpha(0.25)
+                : root.key.warmth ? Theme.warm-light.mix(Theme.cool-light, 1 - root.shown-level / 100).with-alpha(root.drag-level >= 0 ? 0.7 : 0.55)
+                : Theme.accent.with-alpha(root.drag-level >= 0 ? 0.45 : 0.3);
         }
         if root.barring: Text {
             x: parent.width - self.width - 10px;

@@ -39,6 +39,8 @@ pub struct Light {
     pub on: bool,
     /// Brightness out of 100
     pub level: u8,
+    /// Warmth out of 100 (0 the warmest, 100 the coolest); None for lights that don't say
+    pub warmth: Option<u8>,
     /// Why its state can't be read; empty when it can
     pub problem: String,
 }
@@ -618,13 +620,14 @@ impl Runner {
     pub async fn lights(&self) -> Vec<Light> {
         let mut lights = Vec::new();
         if let Some(at) = self.connection("elgato") {
-            lights.push(match deck_apps::elgato::state(&at).await {
-                Ok((on, level)) => Light {
+            lights.push(match deck_apps::elgato::full(&at).await {
+                Ok(((on, level), warmth)) => Light {
                     app: "elgato".into(),
                     room: String::new(),
                     name: "Elgato light".into(),
                     on,
                     level,
+                    warmth,
                     problem: String::new(),
                 },
                 Err(_) => Light::problem(
@@ -649,12 +652,40 @@ impl Runner {
                     name: room.name,
                     on: room.on,
                     level: room.level,
+                    warmth: room.warmth,
                     problem: String::new(),
                 })),
                 Err(error) => lights.push(Light::problem("hue", "Philips Hue", &error)),
             }
         }
         lights
+    }
+
+    /// A light bar key (final design): a level or warmth, or on and off from its mute
+    /// button, set as the light's own app sets it; the words are the light's answer.
+    pub async fn set_light(
+        &self,
+        app: &str,
+        room: &str,
+        which: &str,
+        value: Option<u8>,
+        on: Option<bool>,
+    ) -> Outcome {
+        let said = match app {
+            "elgato" => match self.connection("elgato") {
+                Some(at) => deck_apps::elgato::set(&at, which, value, on).await,
+                None => return Outcome::failed("Set up the Elgato light in Settings › Other apps"),
+            },
+            "hue" => match self.connection("hue") {
+                Some(at) => deck_apps::hue::set(&at, room, which, value, on).await,
+                None => return Outcome::failed("Set up Philips Hue in Settings › Other apps"),
+            },
+            _ => return Outcome::failed("That light isn't set up"),
+        };
+        match said {
+            Ok(words) => Outcome::done(words),
+            Err(error) => Outcome::failed(error),
+        }
     }
 
     /// Whether any lights are set up, so Home knows to read them.
@@ -786,6 +817,13 @@ impl Runner {
             }
             "homeassistant.service" => {
                 deck_apps::homeassistant::run(&at, &field("service"), &field("entity")).await
+            }
+            // A tap on a light bar key on the PC turns its light on or off
+            "elgato.level" | "elgato.warmth" => {
+                deck_apps::elgato::run(&at, deck_apps::elgato::Job::Toggle).await
+            }
+            "hue.level" | "hue.warmth" => {
+                deck_apps::hue::run(&at, &deck_apps::hue::Job::Toggle, &field("room")).await
             }
             hue if hue.starts_with("hue.") => {
                 use deck_apps::hue::Job;

@@ -1585,3 +1585,68 @@ async fn the_lights_card_reads_and_switches_each_light() {
     assert_eq!(lights.len(), 1);
     assert!(lights[0].problem.starts_with("Didn't answer"));
 }
+
+#[tokio::test]
+async fn light_bars_set_a_lamps_level_and_warmth() {
+    let r = rig().await;
+    let light = deck_apps::fake::FakeElgato::start(true, 40).await;
+    let bridge = deck_apps::fake::FakeHue::start().await;
+    r.runner.set_connections(at(&[
+        ("elgato", format!("127.0.0.1:{}", light.at.port)),
+        ("hue", format!("127.0.0.1:{}", bridge.at.port)),
+        ("hue.token", deck_apps::fake::FakeHue::USER.into()),
+    ]));
+    // The Elgato light's level, then off at 0, then its warmth
+    assert_eq!(
+        r.runner
+            .set_light("elgato", "", "level", Some(70), None)
+            .await,
+        done("Light on, 70%")
+    );
+    assert_eq!(
+        r.runner
+            .set_light("elgato", "", "level", Some(0), None)
+            .await,
+        done("Light off")
+    );
+    assert!(
+        r.runner
+            .set_light("elgato", "", "warmth", Some(100), None)
+            .await
+            .ok
+    );
+    let lights = r.runner.lights().await;
+    assert_eq!(
+        lights[0].warmth,
+        Some(100),
+        "as cool as it goes, as the light says"
+    );
+    assert!(!lights[0].on);
+    // A Hue room's level at the bridge, and on and off from the bar's button
+    assert_eq!(
+        r.runner
+            .set_light("hue", "Living room", "level", Some(50), None)
+            .await,
+        done("Living room 50%")
+    );
+    assert_eq!(
+        bridge.rooms.lock().unwrap()[1],
+        ("Living room".into(), true, 127)
+    );
+    assert_eq!(
+        r.runner
+            .set_light("hue", "Desk", "level", None, Some(false))
+            .await,
+        done("Desk off")
+    );
+    assert!(!bridge.rooms.lock().unwrap()[0].1);
+    assert!(
+        !r.runner
+            .set_light("hue", "Attic", "level", Some(10), None)
+            .await
+            .ok
+    );
+    // A tap on a light bar on the PC turns it on or off
+    let tap = r.runner.run(&act("elgato.level", &[]), false).await;
+    assert_eq!(tap, done("Light on, 70%"), "back on at the level it had");
+}

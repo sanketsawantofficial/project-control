@@ -214,6 +214,9 @@ object MidnightBase {
     val link = Color(0xFFFFB870)
     /** Panic and destructive buttons: white words read 5.3 to 1. Live red is for dots only. */
     val panic = Color(0xFFC8333A)
+    // A light's warmth on warmth bars: the colour is the value, the same in every look
+    val warmLight = Color(0xFFFFB15C)
+    val coolLight = Color(0xFFCFE3FF)
     val liveText = Color(0xFFFF9B96)
     val liveLine = Color(0xFF64233A)
     val okText = Color(0xFF74E3B2)

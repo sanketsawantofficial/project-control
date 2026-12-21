@@ -19,6 +19,7 @@ How to write an entry:
 - Edit for draws the device you picked, with its keys in order and Panic where it sits. The watch and the mini deck can keep an order of their own.
 - The mini deck's last key is Panic, so it shows five of your keys.
 - A timer key on the PC's deck lists 5 to 120 minutes first, then Start, as on the phone.
+- Light bar keys: drag your Elgato light's or a Hue room's brightness and warmth. The warmth bar shows the light's own colour.
 
 ## 1.0.0-beta.8 · 21 December 2026
 

@@ -153,6 +153,7 @@ impl FakeElgato {
     pub async fn start(on: bool, brightness: u8) -> FakeElgato {
         let state = Arc::new(Mutex::new((on, brightness)));
         let light = state.clone();
+        let warm = Arc::new(Mutex::new(213u64));
         let (at, _) = serve(Box::new(move |asked: &Asked| {
             if asked.path != crate::elgato::PATH {
                 return (404, String::new());
@@ -167,8 +168,12 @@ impl FakeElgato {
                 if let Some(level) = change["brightness"].as_u64() {
                     light.1 = level as u8;
                 }
+                if let Some(temperature) = change["temperature"].as_u64() {
+                    *warm.lock().unwrap() = temperature;
+                }
             }
-            let state = json!({"numberOfLights": 1, "lights": [{"on": u8::from(light.0), "brightness": light.1, "temperature": 213}]});
+            let temperature = *warm.lock().unwrap();
+            let state = json!({"numberOfLights": 1, "lights": [{"on": u8::from(light.0), "brightness": light.1, "temperature": temperature}]});
             (200, state.to_string())
         }))
         .await;
@@ -287,6 +292,9 @@ impl FakeHue {
                         let room = &mut rooms[at];
                         if let Some(on) = body["on"].as_bool() {
                             room.1 = on;
+                        }
+                        if let Some(bri) = body["bri"].as_i64() {
+                            room.2 = bri.clamp(1, 254);
                         }
                         if let Some(step) = body["bri_inc"].as_i64() {
                             if !room.1 {

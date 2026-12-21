@@ -167,6 +167,9 @@ pub struct Room {
     pub name: String,
     pub on: bool,
     pub level: u8,
+    /// Warmth out of 100 (0 the warmest, 500 mireds; 100 the coolest, 153), for lights
+    /// with white tones; None for lights without
+    pub warmth: Option<u8>,
 }
 
 /// The rooms, then the zones, each by name, from the bridge's groups.
@@ -190,6 +193,9 @@ pub fn rooms_from(groups: &Map<String, Value>) -> Vec<Room> {
                     name: name.chars().take(40).collect(),
                     on: group["state"]["any_on"].as_bool().unwrap_or(false),
                     level: ((bri * 100 + 127) / 254) as u8,
+                    warmth: group["action"]["ct"]
+                        .as_u64()
+                        .map(|ct| ((500 - ct.clamp(153, 500)) * 100 / (500 - 153)) as u8),
                 },
             ))
         })
@@ -201,6 +207,59 @@ pub fn rooms_from(groups: &Map<String, Value>) -> Vec<Room> {
 /// The bridge's rooms and zones as they are now.
 pub async fn rooms(at: &Connection) -> Result<Vec<Room>, String> {
     Ok(rooms_from(&groups(at).await?))
+}
+
+/// A bar key (final design): a room's brightness (off at 0) or warmth, set at the bridge.
+pub async fn set(
+    at: &Connection,
+    room: &str,
+    which: &str,
+    value: Option<u8>,
+    on: Option<bool>,
+) -> Result<String, String> {
+    let groups = groups(at).await?;
+    let (id, name) = group(&groups, room)?;
+    let mut body = Map::new();
+    if let Some(on) = on {
+        body.insert("on".into(), json!(on));
+    }
+    match (which, value) {
+        ("level", Some(0)) => {
+            body.insert("on".into(), json!(false));
+        }
+        ("level", Some(level)) => {
+            body.insert("on".into(), json!(true));
+            body.insert(
+                "bri".into(),
+                json!((u64::from(level.min(100)) * 254 / 100).max(1)),
+            );
+        }
+        ("warmth", Some(warmth)) => {
+            body.insert(
+                "ct".into(),
+                json!(500 - u64::from(warmth.min(100)) * (500 - 153) / 100),
+            );
+        }
+        _ => {}
+    }
+    let path = format!("/api/{}/groups/{id}/action", at.token);
+    let answer = request(
+        at,
+        "PUT",
+        &path,
+        &[],
+        Some(&Value::Object(body).to_string()),
+    )
+    .await?;
+    if let Some(no) = refusal(&parse(&answer.body)?) {
+        return Err(no);
+    }
+    Ok(match (which, value, on) {
+        (_, _, Some(false)) | ("level", Some(0), _) => format!("{name} off"),
+        ("warmth", Some(warmth), _) => format!("{name} warmth {warmth}%"),
+        (_, Some(level), _) => format!("{name} {level}%"),
+        _ => format!("{name} on"),
+    })
 }
 
 /// Pair with the bridge, its button pressed: the user name to keep as the token.
@@ -296,17 +355,20 @@ mod tests {
                 Room {
                     name: "Bedroom".into(),
                     on: false,
-                    level: 100
+                    level: 100,
+                    warmth: None,
                 },
                 Room {
                     name: "Desk".into(),
                     on: true,
-                    level: 50
+                    level: 50,
+                    warmth: None,
                 },
                 Room {
                     name: "Upstairs".into(),
                     on: false,
-                    level: 0
+                    level: 0,
+                    warmth: None,
                 },
             ]
         );

@@ -1003,6 +1003,8 @@ pub struct KeyTileWords {
     /// fill and dragged; None for any other key, or while the level can't be read.
     pub level: Option<u8>,
     pub muted: bool,
+    /// A light's warmth bar, drawn in its own colour.
+    pub warmth: bool,
 }
 
 /// A slider key's level and mute, as the PC last read them; None for any other key.
@@ -1014,6 +1016,7 @@ pub fn bar_level(key: &Key, view: &View) -> Option<(u8, bool)> {
         deck_core::hub::APP_SLIDER,
     ]
     .contains(&step.id.as_str())
+        && !deck_core::hub::LIGHT_BARS.contains(&step.id.as_str())
     {
         return None;
     }
@@ -1219,6 +1222,7 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                 kept_off: kept_off(key),
                 level: bar_level(key, view).map(|(level, _)| level),
                 muted: bar_level(key, view).is_some_and(|(_, muted)| muted),
+                warmth: matches!(key.steps(), [step] if step.id.ends_with(".warmth")),
             }
         })
         .collect()
