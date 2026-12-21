@@ -1563,7 +1563,7 @@ fn a_wrong_show_on_list_is_refused_with_the_screens_it_takes() {
     let bad = json!({"version": 1, "pages": [{"name": "Main", "keys": [
         {"label": "Clip", "action": {"do": "replay.save"}, "hide_on": ["fridge"]},
     ]}]});
-    assert!(problems(&bad)[0].contains("phone, tablet, mini, watch, pc"));
+    assert!(problems(&bad)[0].contains("phone, tablet, mini, watch, pc, widgets"));
     let bad = json!({"version": 1, "pages": [{"name": "Main", "keys": [
         {"label": "Clip", "action": {"do": "replay.save"}, "on_watch": "yes"},
     ]}]});

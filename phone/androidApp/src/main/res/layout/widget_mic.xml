@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mic widget, 2×2 (final design): the mic as OBS confirmed it, Mute or Unmute while
+     the PC can hear it, and Open. Buttons at least 48 dp tall. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mic_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/mic_line"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:textColor="#F4F4F5"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/mic_button"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/widget_button"
+        android:textAllCaps="false"
+        android:textColor="#F4F4F5"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/mic_open"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="@drawable/widget_open"
+        android:textAllCaps="false"
+        android:textColor="#17110A"
+        android:textSize="14sp" />
+</LinearLayout>

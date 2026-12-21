@@ -5,6 +5,7 @@ package dev.projectcontrol.deck.ui
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import dev.projectcontrol.deck.model.showsOn
 
 /** The tiles. Panic, Focus and Desk sign open the app: Panic asks there first, always. */
 enum class Tile(val words: String) {
@@ -84,4 +85,55 @@ fun widgetLook(connected: Boolean, state: JsonObject?, warning: String? = null):
     if (!connected || state == null) return WidgetLook("Not connected", "Open the app to connect", buttons = false)
     val (title, line) = liveNotice(true, state, warning)
     return WidgetLook(title, line, buttons = true)
+}
+
+/** The mic widget (2×2, final design): the mic as OBS confirmed it, and its button's word
+ *  (Mute or Unmute), or none when there's nothing to press. Open always shows. */
+data class MicWidgetLook(val line: String, val button: String?)
+
+fun micWidgetLook(connected: Boolean, state: JsonObject?): MicWidgetLook {
+    if (!connected || state == null) return MicWidgetLook("Not connected", null)
+    if ((state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return MicWidgetLook("OBS is closed", null)
+    return when (micMuted(state)) {
+        true -> MicWidgetLook("Mic muted", "Unmute")
+        false -> MicWidgetLook("Mic on", "Mute")
+        null -> MicWidgetLook("No mic found in OBS", null)
+    }
+}
+
+/** How many keys the Four keys widget holds (the PC's deck::WIDGET_KEYS). */
+const val WIDGET_KEYS = 4
+
+/**
+ * The Four keys widget's keys (final design): the first four of the deck, page by page,
+ * that show on Widgets (the PC key menu's Show on) and that one tap runs. Never folders,
+ * keys held to use, bars, number keys or keys whose module is off: those need the app.
+ */
+fun widgetKeys(deck: dev.projectcontrol.deck.model.Deck?): List<dev.projectcontrol.deck.model.Key> =
+    deck?.pages.orEmpty().flatMap { it.keys }.filter { key ->
+        key.kind != "group" && key.kind != "none" && key.pages.isEmpty() && !key.hold &&
+            !isNumberKey(key.kind) && key.kind !in SLIDER_KINDS && key.moduleOff.isEmpty() &&
+            key.showsOn("widgets")
+    }.take(WIDGET_KEYS)
+
+/** The health line widget (4×1): one line and whether it's a warning. The stream's own
+ *  warnings first, as the PC sent them; with no link it says Not connected. */
+data class HealthLine(val words: String, val warning: Boolean)
+
+fun healthLine(connected: Boolean, state: JsonObject?, alerts: Map<String, String>): HealthLine {
+    if (!connected || state == null) return HealthLine("Not connected", false)
+    if ((state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return HealthLine("OBS is closed", false)
+    if (!liveAny(state)) return HealthLine("Off air", false)
+    val warning = streamAlerts(alerts).firstOrNull()?.second
+    return if (warning != null) HealthLine(warning, true) else HealthLine("Stream looks healthy", false)
+}
+
+/** How long the stream has been on air, in seconds, from when the PC says it started and
+ *  the phone's clock now; null off air. The widget's clock counts on from there. */
+fun widgetLiveSeconds(state: JsonObject?, nowSeconds: Long): Long? {
+    if (state == null || !liveAny(state)) return null
+    val since = (state["liveAnySince"] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
+        ?: (state["liveSince"] as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()
+        ?: return null
+    return (nowSeconds - since.toLong()).coerceAtLeast(0)
 }
