@@ -24,6 +24,7 @@ How to write an entry:
 - Show on › Widgets picks which keys the Four keys widget shows.
 - Ready decks as designed: Streaming gets Scenes, Controls and a Mix page of bars; Meetings a Desk page; Work, Editing, Gaming and Everyday come in pages.
 - Everyday's Good night key turns off a Hue light, hides the windows and locks the PC. A light key with no light set up says Set up a light.
+- A key for Teams, Zoom, Discord or an editing app says Open Teams, and is dimmed, while that app is closed.
 - Transition length bar key: drag how long OBS's scene transition lasts, from 50 ms to about 2 seconds.
 
 ## 1.0.0-beta.8 · 21 December 2026

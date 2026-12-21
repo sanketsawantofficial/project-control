@@ -213,6 +213,8 @@ fun keyState(key: Key, state: JsonObject?): Pair<String, Tone> {
             return text to when (said.text("tone")) {
                 "on" -> Tone.Ok
                 "over" -> Tone.Live
+                // Its app isn't open on the PC ("Open Teams"): dimmed
+                "off" -> Tone.Off
                 else -> Tone.Neutral
             }
         }

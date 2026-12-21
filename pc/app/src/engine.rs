@@ -2611,6 +2611,7 @@ impl Engine {
                 .await
                 .unwrap_or_default();
             self.inner.hub.set_call(deck_core::hub::call_app(&running));
+            self.inner.hub.set_running(&running);
             looks += 1;
             tokio::select! {
                 _ = tokio::time::sleep(Duration::from_secs(5)) => {}
