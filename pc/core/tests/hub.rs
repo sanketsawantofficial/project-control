@@ -3283,6 +3283,37 @@ async fn the_tablet_sees_the_call_and_switches_its_mic_and_camera() {
 }
 
 #[tokio::test]
+async fn the_tablet_hears_the_next_call_and_nothing_else_of_the_calendar() {
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let mut with_link = settings();
+    with_link.calendar_link = "https://calendar.example/private-abc/basic.ics".into();
+    let (hub, mut out) = Hub::new(with_link, runner);
+    let _ = messages(&mut out);
+    hub.set_next_call(Some(("Design review".into(), 1_800_000_000)));
+    let state = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "state")
+        .expect("the state goes out on a change");
+    assert_eq!(state["nextCall"]["title"], "Design review");
+    assert_eq!(state["nextCall"]["at"], 1_800_000_000);
+    assert!(
+        !state.to_string().contains("private-abc"),
+        "the calendar's link never goes to a phone"
+    );
+    hub.set_next_call(Some(("Design review".into(), 1_800_000_000)));
+    assert!(messages(&mut out).is_empty(), "no change, nothing sent");
+    hub.set_next_call(None);
+    let state = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "state")
+        .unwrap();
+    assert!(state.get("nextCall").is_none());
+    let everything: String = messages(&mut out).iter().map(|m| m.to_string()).collect();
+    assert!(!everything.contains("private-abc"));
+}
+
+#[tokio::test]
 async fn the_talk_timer_moves_the_slides_and_nothing_else() {
     let laptop = Arc::new(FakeLaptop::new());
     let runner = Arc::new(Runner::new(None, laptop.clone()));

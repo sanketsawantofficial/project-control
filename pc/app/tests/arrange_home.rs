@@ -370,10 +370,13 @@ fn home_is_arranged_per_mode() {
     press_described(&window, "Evening", "Arrange Home for Evening");
     settle(&window, &engine);
     assert_eq!(window.get_home_arrange_mode(), "evening");
-    assert_eq!(kinds(&window), ["song", "lights", "keys", "panic", "week"]);
+    assert_eq!(
+        kinds(&window),
+        ["song", "lights", "keys", "tomorrow", "panic", "week"]
+    );
     press_described(&window, "Remove", "Remove This week from Home");
     settle(&window, &engine);
-    assert_eq!(engine.snapshot().settings.modes[3].home.len(), 4);
+    assert_eq!(engine.snapshot().settings.modes[3].home.len(), 5);
     press_described(
         &window,
         "Reset",

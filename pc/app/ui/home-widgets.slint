@@ -43,6 +43,13 @@ export struct LightRow {
     answered: bool,
 }
 
+// One of tomorrow's events: its time ("All day" or "9:30 AM") and its title
+export struct DayRow {
+    time: string,
+    title: string,
+    call: bool,
+}
+
 export struct GalleryItem {
     kind: string,
     name: string,
@@ -68,6 +75,11 @@ export struct WidgetsModel {
     // Lights: as each says it is; set-up is false when none is set up in Other apps
     lights: [LightRow],
     lights-set-up: bool,
+    // Tomorrow: the events, a line when there are none or the calendar couldn't be read,
+    // and whether a calendar link is set
+    tomorrow: [DayRow],
+    tomorrow-note: string,
+    calendar-set: bool,
 }
 
 // The time on air, big, and the scene
@@ -294,6 +306,44 @@ export component WeekCard inherits Card {
     if root.model.week-sub != "": Muted {
         text: root.model.week-sub;
         wrap: word-wrap;
+    }
+}
+
+// Tomorrow (final design, "Home in Evening mode"): tomorrow's events from your calendar,
+// all-day ones first. Without a calendar it shows only while arranging
+export component TomorrowCard inherits Card {
+    in property <WidgetsModel> model;
+    callback set-up();
+    CardTitle { text: "Tomorrow"; }
+    for row in root.model.tomorrow: HorizontalLayout {
+        spacing: Theme.space-3;
+        Caption {
+            text: row.time;
+            width: 64px;
+            vertical-alignment: center;
+        }
+        Strong {
+            text: row.title;
+            overflow: elide;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+        }
+        if row.call: Caption {
+            text: "Call";
+            vertical-alignment: center;
+        }
+    }
+    if root.model.tomorrow-note != "": Muted {
+        text: root.model.tomorrow-note;
+        wrap: word-wrap;
+    }
+    if !root.model.calendar-set: HorizontalLayout {
+        alignment: start;
+        Button {
+            text: "Add your calendar";
+            description: "Opens Settings › Other apps, where your calendar's link goes";
+            clicked => { root.set-up(); }
+        }
     }
 }
 

@@ -35,6 +35,7 @@ Each mode has its own Home, and so does **No mode**. Press **Arrange** at the to
 - **Chat** and **Next show part:** the last messages, and the part running with the next one
 - **Now playing:** the song Windows says is playing, with Play or pause
 - **Lights:** your Philips Hue rooms and your Elgato light, each on or off as it says, with **Turn on** or **Turn off**, **Dimmer** and **Brighter**. Set them up in Settings › Other apps first; **Set up lights** takes you there
+- **Tomorrow:** tomorrow's events from your calendar, all-day ones first. It shows once your calendar's link is in Settings › Other apps
 - **Stats chart:** the bitrate over the last 30 minutes
 - **Notes:** a few lines, kept on this PC
 - **This week:** how many streams you finished since Monday and how long you were on air, counted on this PC

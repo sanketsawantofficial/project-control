@@ -14,7 +14,7 @@ import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
 import { PageHelp, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
 import { MenuBox, MenuLine } from "deck-tabs.slint";
-import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LightRow } from "home.slint";
+import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LightRow, DayRow } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { DeckPictureDialog } from "deck-picture.slint";
 import { StatsScreen, StatsModel } from "stats.slint";
@@ -1731,6 +1731,8 @@ export component AppWindow inherits Window {
     callback set-beta-updates(bool);
     callback check-apps();
     callback pair-hue();
+    callback set-calendar(string);
+    callback read-calendar();
     callback open-download();
     // Home's error report (plan 10.3)
     callback copy-error-report();
@@ -2520,6 +2522,8 @@ export component AppWindow inherits Window {
                 set-connection(name, text) => { root.set-connection(name, text); }
                 check-apps => { root.check-apps(); }
                 pair-hue => { root.pair-hue(); }
+                set-calendar(text) => { root.set-calendar(text); }
+                read-calendar => { root.read-calendar(); }
                 use-obs(on) => { root.use-obs(on); }
                 look-for-obs => { root.look-for-obs(); }
                 set-password(text) => { root.set-password(text); }

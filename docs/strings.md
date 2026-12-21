@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-955 on the PC, 462 on the phone (each with its Hindi), 0 flagged.
+965 on the PC, 464 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -297,6 +297,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home-widgets | Notes |  |
 | home-widgets | Kept on this PC only. |  |
 | home-widgets | This week |  |
+| home-widgets | Tomorrow |  |
+| home-widgets | Call |  |
+| home-widgets | Add your calendar |  |
+| home-widgets | Opens Settings › Other apps, where your calendar's link goes |  |
 | home-widgets | Lights |  |
 | home-widgets | Connect Philips Hue or an Elgato light in Settings › Other apps, then switch them here. |  |
 | home-widgets | Set up lights |  |
@@ -560,6 +564,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | A key never guesses |  |
 | settings | Your stream key stays in OBS |  |
 | settings | Phones see the service's name only, like YouTube |  |
+| settings | Calendar |  |
+| settings | Calendar link |  |
+| settings | Your calendar's private address in iCal format: blank for none. |  |
+| settings | https://…/basic.ics |  |
+| settings | Read now |  |
+| settings | Read your calendar again now |  |
 | settings | Other apps |  |
 | settings | vMix |  |
 | settings | Where vMix is: blank for off, 127.0.0.1 for this PC. |  |
@@ -1284,6 +1294,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Mic and camera | माइक और कैमरा |  |
 | Turns both the other way in the call app | कॉल ऐप में दोनों को उलट देता है |  |
 | Call notes | कॉल नोट्स |  |
+| Next call | अगली कॉल |  |
+| Starting now | अभी शुरू हो रही है |  |
 | Type here. Mark adds the call's time. | यहाँ लिखें। Mark कॉल का समय जोड़ता है। |  |
 | Turn it off | इसे बंद करें |  |
 | You went live | आप लाइव हुए |  |

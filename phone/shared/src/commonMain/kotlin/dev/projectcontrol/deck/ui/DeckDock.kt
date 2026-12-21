@@ -389,6 +389,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.WorkPanel(
     onPutUpSign: (String) -> Unit,
     press: (Key) -> Unit,
 ) {
+    NextCallCard(state) // the next call on the PC's calendar, when there is one
     CallCard(state) // the call open on the PC, Mic and camera, call notes
     FocusPage(focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, Modifier.weight(1f).padding(top = Space.x2), signFollows, onSignFollows)
     BasicText(t("Desk sign") + " · " + t("on your desk sign phone"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)

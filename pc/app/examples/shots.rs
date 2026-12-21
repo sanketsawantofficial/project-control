@@ -339,8 +339,32 @@ fn main() {
         ] {
             settings.connections.insert(name.into(), at.into());
         }
+        settings.calendar_link = "https://calendar.example/private/basic.ics".into();
         evening.settings = std::sync::Arc::new(settings);
     }
+    // Tomorrow's calendar, at fixed times on tomorrow's date
+    let tomorrow = chrono::Local::now().date_naive() + chrono::Days::new(1);
+    let at = |h: u32, m: u32| {
+        chrono::TimeZone::from_local_datetime(
+            &chrono::Local,
+            &tomorrow.and_hms_opt(h, m, 0).unwrap_or_default(),
+        )
+        .earliest()
+        .map_or(0, |at| at.timestamp())
+    };
+    let event = |title: &str, start: i64, call: bool| deck_core::calendar::Event {
+        title: title.into(),
+        start,
+        end: start + 1800,
+        all_day: false,
+        call,
+    };
+    evening.calendar = vec![
+        event("Team standup", at(9, 30), true),
+        event("Dentist", at(13, 0), false),
+        event("Call with Sam", at(16, 0), true),
+    ];
+    evening.calendar_read = chrono::Utc::now().timestamp();
     let light = |app: &str, name: &str, on: bool, level: u8| deck_core::runner::Light {
         app: app.into(),
         room: if app == "hue" {

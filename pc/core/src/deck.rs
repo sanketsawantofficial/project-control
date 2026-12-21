@@ -1112,6 +1112,9 @@ pub struct Settings {
     pub home: Vec<crate::modes::Widget>,
     /// The Notes widget's words, on this PC only.
     pub notes: String,
+    /// Your calendar's private iCal address (final design: Tomorrow on Home, the next
+    /// call on a tablet), https only; empty when none. Read on this PC every 15 minutes.
+    pub calendar_link: String,
     /// The show plan (module 52): made on the PC or a phone, the same for every phone.
     pub plan: Vec<crate::plan::Part>,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
@@ -1271,6 +1274,7 @@ impl Default for Settings {
             modes_auto: false,
             home: crate::modes::plain_home(),
             notes: String::new(),
+            calendar_link: String::new(),
             plan: Vec::new(),
             phone_jobs: BTreeMap::new(),
             connections: BTreeMap::new(),
@@ -1442,6 +1446,9 @@ impl Settings {
         }
         if self.home != crate::modes::plain_home() {
             data.insert("home".into(), crate::modes::widgets_json(&self.home));
+        }
+        if !self.calendar_link.is_empty() {
+            data.insert("calendarLink".into(), json!(self.calendar_link));
         }
         if !self.notes.is_empty() {
             data.insert("notes".into(), json!(self.notes));
@@ -2060,6 +2067,11 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .get("home")
             .map(crate::modes::widgets_from)
             .unwrap_or_else(crate::modes::plain_home),
+        calendar_link: data
+            .get("calendarLink")
+            .and_then(Value::as_str)
+            .and_then(|link| crate::calendar::link(link).ok())
+            .unwrap_or_default(),
         notes: data
             .get("notes")
             .and_then(Value::as_str)

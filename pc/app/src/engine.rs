@@ -197,6 +197,8 @@ struct Inner {
     announcer: Mutex<Option<Announcer>>,
     /// Settings shows the mic's level ("Try it"): OBS's meters are asked for meanwhile.
     watching_level: AtomicBool,
+    /// Settings' Read now on the calendar
+    calendar_now: tokio::sync::watch::Sender<bool>,
     /// The Stats page is open: OBS's figures are read every 2 seconds, live or not.
     watching_stats: AtomicBool,
     /// Reads the whole PC for Stats (the processor needs the reading before).
@@ -435,6 +437,7 @@ impl Engine {
                 tasks: Mutex::new(Vec::new()),
                 announcer: Mutex::new(announcer),
                 watching_level: AtomicBool::new(false),
+                calendar_now: tokio::sync::watch::channel(false).0,
                 watching_stats: AtomicBool::new(false),
                 meter: Arc::new(Mutex::new(None)),
                 modes: Mutex::new(deck_core::modes::Modes::new()),
@@ -461,6 +464,7 @@ impl Engine {
             tokio::spawn(engine.clone().follow_windows_mic()),
             tokio::spawn(engine.clone().follow_power()),
             tokio::spawn(engine.clone().follow_lights()),
+            tokio::spawn(engine.clone().follow_calendar()),
             tokio::spawn(engine.clone().ping_phones()),
             tokio::spawn(engine.clone().measure_myself()),
             tokio::spawn(engine.clone().switch_decks_by_themselves()),
@@ -2652,6 +2656,80 @@ impl Engine {
         if self.snapshot().lights != lights {
             self.change_view(|view| view.lights = lights);
         }
+    }
+
+    /// Your calendar (final design: Tomorrow on Home, the next call on a tablet): with a
+    /// link set, read it every 15 minutes and at once when the link changes, on this PC
+    /// only. The next call goes to the phones; nothing else of it does.
+    async fn follow_calendar(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut seen: Option<String> = None;
+        let mut read_at: Option<std::time::Instant> = None;
+        let mut asked_now = self.inner.calendar_now.subscribe();
+        loop {
+            let link = self.inner.hub.settings().calendar_link.clone();
+            let due = seen.as_deref() != Some(link.as_str())
+                || read_at.is_none_or(|at| at.elapsed() >= Duration::from_secs(15 * 60))
+                || *asked_now.borrow_and_update();
+            if due {
+                self.read_calendar(&link).await;
+                seen = Some(link);
+                read_at = Some(std::time::Instant::now());
+                self.inner.calendar_now.send_replace(false);
+            }
+            // The next call moves into and out of the 12 hours as time passes
+            let view = self.snapshot();
+            let call =
+                deck_core::calendar::next_call(&view.calendar, chrono::Utc::now().timestamp())
+                    .map(|event| (event.title.clone(), event.start));
+            self.inner.hub.set_next_call(call);
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                _ = asked_now.changed() => {}
+                _ = stop.changed() => return,
+            }
+        }
+    }
+
+    async fn read_calendar(&self, link: &str) {
+        if link.is_empty() {
+            if !self.snapshot().calendar.is_empty() || !self.snapshot().calendar_problem.is_empty()
+            {
+                self.change_view(|view| {
+                    view.calendar.clear();
+                    view.calendar_problem.clear();
+                    view.calendar_read = 0;
+                });
+            }
+            return;
+        }
+        let laptop = self.inner.laptop.clone();
+        let url = link.to_string();
+        let text = tokio::task::spawn_blocking(move || laptop.fetch_text(&url))
+            .await
+            .ok()
+            .flatten();
+        let now = chrono::Utc::now().timestamp();
+        let read = match text {
+            Some(text) => deck_core::calendar::read(&text, now - 3600, now + 2 * 86_400 + 3600),
+            None => {
+                Err("Couldn't read the calendar: check the link and that this PC is online".into())
+            }
+        };
+        self.change_view(|view| match read {
+            Ok(events) => {
+                view.calendar = events;
+                view.calendar_problem.clear();
+                view.calendar_read = now;
+            }
+            // Keep what was read last; say what went wrong
+            Err(problem) => view.calendar_problem = problem,
+        });
+    }
+
+    /// Settings' Read now: read the calendar at once.
+    pub fn read_calendar_now(&self) {
+        self.inner.calendar_now.send_replace(true);
     }
 
     /// A press on Home's Lights card: run it, say what the light said, then read the

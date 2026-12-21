@@ -37,6 +37,9 @@ fun translate(english: String, language: Language): String {
     NOTHING.matchEntire(english)?.let { return "OBS ने ${it.groupValues[1]} सेकंड से कुछ नहीं भेजा। अपना इंटरनेट देखें।" }
     // Modes (final design): a mode's name is the person's own; the words around it aren't
     MODE.matchEntire(english)?.let { return "${it.groupValues[1]} मोड" }
+    // The next call (final design, "Tablet: Meetings"): how long until it starts
+    IN_MINUTES.matchEntire(english)?.let { return "${it.groupValues[1]} मिनट में" }
+    IN_HOURS.matchEntire(english)?.let { return "${it.groupValues[1]} घंटे ${it.groupValues[2]} मिनट में" }
     STAY.matchEntire(english)?.let { return "${it.groupValues[1]} पर रहें" }
     FRONT.matchEntire(english)?.let { return "${it.groupValues[1]} सामने आया" }
     CLOCK.matchEntire(english)?.let { return "${it.groupValues[1]} बज गए" }
@@ -59,6 +62,8 @@ private val BATTERY = Regex("Phone battery (\\d+)%: plug it in")
 private val DROPPING = Regex("Dropping frames: ([0-9.]+)% in the last (\\d+) seconds\\. Your upload may be struggling; a lower bitrate in OBS helps\\.")
 private val FELL = Regex("Sending speed fell to ([0-9,]+) kbps \\(usually ([0-9,]+) kbps\\)\\. Your internet may be busy\\.")
 private val NOTHING = Regex("OBS has sent nothing for (\\d+) seconds\\. Check your internet\\.")
+private val IN_MINUTES = Regex("in (\\d+) min")
+private val IN_HOURS = Regex("in (\\d+) h (\\d+) min")
 private val SILENT = Regex("Your mic has been silent for (\\d+) (minutes?|seconds?)\\. Is it plugged in and on\\?")
 
 private val HINDI = mapOf(
@@ -385,6 +390,8 @@ private val HINDI = mapOf(
     "Mic and camera" to "माइक और कैमरा",
     "Turns both the other way in the call app" to "कॉल ऐप में दोनों को उलट देता है",
     "Call notes" to "कॉल नोट्स",
+    "Next call" to "अगली कॉल",
+    "Starting now" to "अभी शुरू हो रही है",
     "Type here. Mark adds the call's time." to "यहाँ लिखें। Mark कॉल का समय जोड़ता है।",
     "Turn it off" to "इसे बंद करें",
     "You went live" to "आप लाइव हुए",

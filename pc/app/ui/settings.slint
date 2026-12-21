@@ -298,6 +298,10 @@ export struct SettingsModel {
     homeassistant-at: string,
     homeassistant-token: string,
     hue-at: string,
+    // Your calendar (final design): its private link, and what the last read found
+    calendar-link: string,
+    calendar-words: string,
+    calendar-problem: bool,
     hue-paired: bool,
     pairing-hue: bool,
     // Decks read from a file, waiting for Add decks: one line per deck
@@ -1173,6 +1177,8 @@ export component SettingsScreen inherits Rectangle {
     callback set-connection(string, string);
     callback check-apps();
     callback pair-hue();
+    callback set-calendar(string);
+    callback read-calendar();
     callback use-obs(bool);
     callback look-for-obs();
     callback set-password(string);
@@ -1284,7 +1290,7 @@ export component SettingsScreen inherits Rectangle {
     property <[string]> groups: ["You", "What it controls", "Devices", "Trust", "App"];
     property <[int]> group-of: [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4];
     // A module switched off puts its sections away; an item left empty goes too
-    property <[bool]> cat-shown: [true, true, true, true, true, root.model.show-streaming || root.model.show-alerts, root.model.show-games, root.model.show-streaming, true, true, true, true, true, true, root.model.show-shortcuts, true, true, true, true];
+    property <[bool]> cat-shown: [true, true, true, true, true, root.model.show-streaming || root.model.show-alerts, root.model.show-games, true, true, true, true, true, true, true, root.model.show-shortcuts, true, true, true, true];
     // Each section's item, in the order the sections are written
     property <[int]> cat-of: [4, 8, 0, 3, 5, 5, 7, 10, 10, 5, 5, 6, 14, 1, 2, 12, 17, 18, 11, 13, 15, 15, 9, 16];
     in-out property <int> category: 0;
@@ -1922,8 +1928,41 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
+            // Your calendar (final design: Tomorrow on Home, the next call on a tablet):
+            // a private iCal link, read on this PC
+            Section {
+                shown: root.category == 7;
+                title: "Calendar";
+                note: "Read on this PC every 15 minutes, for Tomorrow on Home and the next call on a tablet";
+                icon: "M5 6H19Q20 6 20 7V19Q20 20 19 20H5Q4 20 4 19V7Q4 6 5 6Z M4 10H20 M8 4V8 M16 4V8";
+                Row {
+                    label: "Calendar link";
+                    info: "Google Calendar: Settings, your calendar, then Secret address in iCal format. Outlook: Settings, Calendar, Shared calendars, Publish a calendar, then the ICS link. Anyone with the link can see your calendar, so it stays on this PC and never goes to your phones.";
+                    hint: "Your calendar's private address in iCal format: blank for none.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.calendar-link;
+                        input-type: InputType.password;
+                        placeholder-text: "https://…/basic.ics";
+                        label: "Calendar link";
+                        accepted(text) => { root.set-calendar(text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.calendar-link { root.set-calendar(self.text); } }
+                    }
+                }
+                if root.model.calendar-link != "": Row {
+                    label: root.model.calendar-problem ? "Couldn't read it" : "Last read";
+                    hint: root.model.calendar-words;
+                    Button {
+                        text: "Read now";
+                        description: "Read your calendar again now";
+                        clicked => { root.read-calendar(); }
+                    }
+                }
+            }
+
+            // For everyone: lights and Home Assistant aren't only for streaming
             sx := Section {
-                shown: root.category == 7 && root.model.show-streaming;
+                shown: root.category == 7;
                 title: "Other apps";
                 note: "On this PC or your home network, never the internet";
                 icon: "M6 6L18 6Q20 6 20 8L20 14Q20 16 18 16L6 16Q4 16 4 14L4 8Q4 6 6 6Z M8 20L16 20 M12 16L12 20";
