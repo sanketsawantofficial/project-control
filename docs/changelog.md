@@ -15,6 +15,7 @@ How to write an entry:
 
 - Arrange Home: drag a widget by Drag onto another to put it there, or drag one from Add a widget into the place you want.
 - Home's Lights widget: your Philips Hue rooms and Elgato light, on or off as each says, with Turn on, Dimmer and Brighter. Evening's Home has it.
+- Your calendar: paste its private iCal link in Settings › Other apps. Home's Tomorrow lists tomorrow's events, and a tablet shows your next call.
 
 ## 1.0.0-beta.8 · 21 December 2026
 

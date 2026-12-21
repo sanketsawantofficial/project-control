@@ -218,6 +218,9 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
         homeassistant_at: connection(settings, "homeassistant"),
         homeassistant_token: connection(settings, "homeassistant.token"),
         hue_at: connection(settings, "hue"),
+        calendar_link: settings.calendar_link.as_str().into(),
+        calendar_words: calendar_words(view).into(),
+        calendar_problem: !view.calendar_problem.is_empty(),
         hue_paired: settings.connections.contains_key("hue.token"),
         pairing_hue: view.pairing_hue,
         obs_words: view.obs.words.as_str().into(),
@@ -680,6 +683,7 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
     connect_key_look(window, engine);
     connect_app_choices(window, engine);
     connect_reminders(window, engine);
+    connect_calendar(window, engine);
     connect_panic(window, engine);
     connect_plan(window, engine);
     connect_mic_guard(window, engine);
@@ -1447,6 +1451,39 @@ fn connect_shape_and_art(window: &AppWindow, engine: &Engine) {
 
 /// Settings › Tips and reminders (final design): page tips, Quiet mode, and Turn back on
 /// for the favourites suggestion stopped by three Not nows.
+/// Settings' calendar line: when it was last read and how many events are coming, or
+/// what went wrong.
+pub fn calendar_words(view: &View) -> String {
+    if !view.calendar_problem.is_empty() {
+        return view.calendar_problem.clone();
+    }
+    if view.calendar_read == 0 {
+        return "Reading it…".into();
+    }
+    let count = view.calendar.len();
+    format!(
+        "At {}: {} in the next 2 days.",
+        deck_core::calendar::clock(view.calendar_read),
+        match count {
+            0 => "nothing".to_string(),
+            1 => "1 event".to_string(),
+            n => format!("{n} events"),
+        }
+    )
+}
+
+fn connect_calendar(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    window.on_set_calendar(move |text| {
+        change_setting(&doing, |s| {
+            s.calendar_link = deck_core::calendar::link(&text)?;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_read_calendar(move || doing.read_calendar_now());
+}
+
 fn connect_reminders(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_tips(move |on| {

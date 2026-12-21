@@ -1,7 +1,7 @@
 // The tablet as a meeting console (final design, "Tablet: Meetings"): the call open on the
 // PC with its time, one big Mic and camera button, and call notes typed on the tablet,
-// marked with the call's time and copied in one tap. Without a calendar there is no next
-// call, so that card isn't shown.
+// marked with the call's time and copied in one tap. With a calendar on the PC, the next
+// call shows above it; without one, that card isn't shown.
 package dev.projectcontrol.deck.ui
 
 import androidx.compose.foundation.background
@@ -50,6 +50,47 @@ fun callNow(state: JsonObject?): CallNow? {
     val since = (call["since"] as? JsonPrimitive)?.longOrNull ?: return null
     val now = (state["now"] as? JsonPrimitive)?.longOrNull ?: since
     return CallNow(app, since, now)
+}
+
+/** The next call on the PC's calendar: its title, its start and the PC's clock when it said. */
+data class NextCall(val title: String, val at: Long, val pcNow: Long)
+
+/** The next call from the PC's state, or null without a calendar or a call in 12 hours. */
+fun nextCall(state: JsonObject?): NextCall? {
+    val call = state?.get("nextCall") as? JsonObject ?: return null
+    val title = (call["title"] as? JsonPrimitive)?.contentOrNull ?: return null
+    val at = (call["at"] as? JsonPrimitive)?.longOrNull ?: return null
+    val now = (state["now"] as? JsonPrimitive)?.longOrNull ?: at
+    return NextCall(title, at, now)
+}
+
+/** How long until it starts: "Starting now", "in 25 min" or "in 2 h 10 min". */
+fun untilWords(seconds: Long): String {
+    if (seconds < 60) return "Starting now"
+    val minutes = (seconds + 59) / 60
+    return if (minutes < 60) "in $minutes min" else "in ${minutes / 60} h ${minutes % 60} min"
+}
+
+/** The next call card at the top of the tablet's Work panel. */
+@Composable
+internal fun NextCallCard(state: JsonObject?) {
+    val call = nextCall(state) ?: return
+    var since by remember(call) { mutableLongStateOf(0L) }
+    LaunchedEffect(call) {
+        val arrived = TimeSource.Monotonic.markNow()
+        while (true) {
+            delay(15_000)
+            since = arrived.elapsedNow().inWholeSeconds
+        }
+    }
+    val left = call.at - call.pcNow - since
+    Column(
+        Modifier.fillMaxWidth().padding(top = Space.x2).background(Midnight.surface2, Shapes.l).padding(Space.x3),
+        verticalArrangement = Arrangement.spacedBy(Space.x1),
+    ) {
+        BasicText(t("Next call") + " · " + t(untilWords(left)), style = TextRole.label)
+        BasicText(call.title, style = TextRole.bodyL)
+    }
 }
 
 /** How long the call has gone: the PC's time when it said, moved on by the seconds since. */

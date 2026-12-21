@@ -4,8 +4,8 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Festive, FestiveLights, Snowfall } from "festive.slint";
 import { SceneBar, StretchRow, TickRow } from "stretch-bar.slint";
-import { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LiveCard, PanicCard, KeysCard, ChatCard, PlanCard, SongCard, NotesCard, WeekCard, LightsCard, ArrangeBar } from "home-widgets.slint";
-export { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LightRow } from "home-widgets.slint";
+import { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LiveCard, PanicCard, KeysCard, ChatCard, PlanCard, SongCard, NotesCard, WeekCard, LightsCard, TomorrowCard, ArrangeBar } from "home-widgets.slint";
+export { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LightRow, DayRow } from "home-widgets.slint";
 import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, Ring, Label, LabelStrong, Caption, Strong, Subheading, Heading, Hint, PageHeading, Muted } from "parts.slint";
 export { StretchRow, TickRow } from "stretch-bar.slint";
 
@@ -843,6 +843,10 @@ component HomeWidget inherits VerticalLayout {
     }
     if root.cell.kind == "week": WeekCard {
         model: root.widgets;
+    }
+    if root.cell.kind == "tomorrow": TomorrowCard {
+        model: root.widgets;
+        set-up => { root.open-page("other-apps"); }
     }
     if root.cell.kind == "lights": LightsCard {
         model: root.widgets;

@@ -83,6 +83,12 @@ pub struct View {
     /// Home's Lights card: the lights set up, as each said it was at the last look
     /// (every 20 seconds while a Home has the card, and right after a press there)
     pub lights: Vec<deck_core::runner::Light>,
+    /// Your calendar from the next 2 days, read every 15 minutes while a link is set; and
+    /// what went wrong at the last read, if anything
+    pub calendar: Vec<deck_core::calendar::Event>,
+    pub calendar_problem: String,
+    /// When the calendar was last read (unix seconds), 0 for never
+    pub calendar_read: i64,
     /// OBS's scene and source names, for the deck editor to offer.
     pub names: ObsNames,
     /// The Start menu's apps and games, for an app key (read when the editor opens).

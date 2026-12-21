@@ -3,6 +3,7 @@
 
 pub mod actions;
 pub mod autoswitch;
+pub mod calendar;
 pub mod chat;
 pub mod deck;
 pub mod giveaway;

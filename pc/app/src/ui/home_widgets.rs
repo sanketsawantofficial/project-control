@@ -9,7 +9,8 @@ use deck_core::modes::{self, Widget};
 use slint::{ComponentHandle, Model, SharedString};
 
 use super::{
-    model, rows, AppWindow, GalleryItem, HomeCell, HomeChatLine, HomeRow, LightRow, WidgetsModel,
+    model, rows, AppWindow, DayRow, GalleryItem, HomeCell, HomeChatLine, HomeRow, LightRow,
+    WidgetsModel,
 };
 use crate::engine::Engine;
 use crate::view::View;
@@ -56,6 +57,8 @@ fn shows(kind: &str, view: &View, now: &Now, arranging: bool) -> bool {
         "last" => now.last,
         "chat" => deck_core::modules::shows(&view.settings, "chat"),
         "plan" => deck_core::modules::shows(&view.settings, "plan"),
+        // Without a calendar the card waits (final design)
+        "tomorrow" => !view.settings.calendar_link.is_empty(),
         _ => true,
     }
 }
@@ -186,6 +189,47 @@ pub fn widgets(view: &View) -> WidgetsModel {
         scene: SharedString::new(),
         lights: model(light_rows(view)),
         lights_set_up: lights_set_up(&view.settings),
+        tomorrow: model(day_rows(view, Local::now())),
+        tomorrow_note: tomorrow_note(view, Local::now()).into(),
+        calendar_set: !view.settings.calendar_link.is_empty(),
+    }
+}
+
+/// Tomorrow's events, five at most: "All day" or the time, and the title.
+pub fn day_rows(view: &View, now: chrono::DateTime<Local>) -> Vec<DayRow> {
+    deck_core::calendar::tomorrow(&view.calendar, now)
+        .into_iter()
+        .take(5)
+        .map(|event| DayRow {
+            time: if event.all_day {
+                "All day".into()
+            } else {
+                deck_core::calendar::clock(event.start).into()
+            },
+            title: event.title.as_str().into(),
+            call: event.call,
+        })
+        .collect()
+}
+
+/// The Tomorrow card's line: how to add a calendar, what went wrong, a free day, or how
+/// many more there are.
+pub fn tomorrow_note(view: &View, now: chrono::DateTime<Local>) -> String {
+    if view.settings.calendar_link.is_empty() {
+        return "Add your calendar's private link in Settings › Other apps to see tomorrow here."
+            .into();
+    }
+    if view.calendar_read == 0 && view.calendar_problem.is_empty() {
+        return "Reading your calendar…".into();
+    }
+    let count = deck_core::calendar::tomorrow(&view.calendar, now).len();
+    if !view.calendar_problem.is_empty() && view.calendar_read == 0 {
+        return view.calendar_problem.clone();
+    }
+    match count {
+        0 => "Nothing on your calendar tomorrow.".into(),
+        1..=5 => String::new(),
+        more => format!("{} more tomorrow.", more - 5),
     }
 }
 

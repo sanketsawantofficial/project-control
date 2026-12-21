@@ -217,6 +217,9 @@ struct WindowsGuard {
     call: Option<String>,
     /// When that call program opened (seconds since 1970), for the tablet's call time.
     call_since: u64,
+    /// The next call on your calendar (final design, "Tablet: Meetings"): its title and
+    /// start in unix seconds; None without a calendar or a call in the next 12 hours.
+    next_call: Option<(String, i64)>,
 }
 
 /// The call programs Mic Guard names when Windows' mic is muted (file names only).
@@ -285,6 +288,7 @@ impl Hub {
                 level: None,
                 call: None,
                 call_since: 0,
+                next_call: None,
             },
             guard_paused_until: None,
             now_playing: None,
@@ -945,6 +949,18 @@ impl Hub {
             }
             state.windows.call_since = if call.is_some() { unix_now() } else { 0 };
             state.windows.call = call;
+        }
+        self.send_state();
+    }
+
+    /// The next call on the calendar, for the tablet's Meetings panel.
+    pub fn set_next_call(&self, call: Option<(String, i64)>) {
+        {
+            let mut state = self.state();
+            if state.windows.next_call == call {
+                return;
+            }
+            state.windows.next_call = call;
         }
         self.send_state();
     }
@@ -3019,6 +3035,10 @@ fn state_message(state: &State, runner: &Runner) -> Value {
     // when it opened
     if let Some(app) = &state.windows.call {
         message["call"] = json!({"app": app, "since": state.windows.call_since});
+    }
+    // The next call on the calendar: its title and start; hidden without one
+    if let Some((title, at)) = &state.windows.next_call {
+        message["nextCall"] = json!({"title": title, "at": at});
     }
     // The mode on now (final design): the status bar's words, and a banner on a change
     if state.mode.4 > 0 {
