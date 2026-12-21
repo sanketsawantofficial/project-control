@@ -43,6 +43,7 @@ pub const WIDGETS: &[(&str, &str)] = &[
     ("chat", "Chat"),
     ("plan", "Next show part"),
     ("song", "Now playing"),
+    ("lights", "Lights"),
     ("stats", "Stats chart"),
     ("mic", "Mic level"),
     ("phones", "Phones"),
@@ -120,7 +121,7 @@ pub fn starting_home(id: &str) -> Vec<Widget> {
         ]),
         "evening" => widgets(&[
             ("song", "m"),
-            ("phones", "s"),
+            ("lights", "s"),
             ("keys", "m"),
             ("panic", "s"),
             ("week", "l"),

@@ -370,7 +370,7 @@ fn home_is_arranged_per_mode() {
     press_described(&window, "Evening", "Arrange Home for Evening");
     settle(&window, &engine);
     assert_eq!(window.get_home_arrange_mode(), "evening");
-    assert_eq!(kinds(&window), ["song", "phones", "keys", "panic", "week"]);
+    assert_eq!(kinds(&window), ["song", "lights", "keys", "panic", "week"]);
     press_described(&window, "Remove", "Remove This week from Home");
     settle(&window, &engine);
     assert_eq!(engine.snapshot().settings.modes[3].home.len(), 4);
@@ -395,7 +395,7 @@ fn home_is_arranged_per_mode() {
     // Evening comes on: Home is Evening's, with the mini deck's keys, the song and the week
     window.invoke_pick_mode("evening".into());
     settle(&window, &engine);
-    assert_eq!(kinds(&window), ["song", "phones", "keys", "week"]);
+    assert_eq!(kinds(&window), ["song", "lights", "keys", "week"]);
     let widgets = window.get_home_widgets();
     assert_eq!(widgets.song, "Nothing playing");
     assert_eq!(widgets.week, "No streams yet this week");

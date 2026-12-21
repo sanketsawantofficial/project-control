@@ -1883,6 +1883,20 @@ impl Hub {
     /// Try this key from the key panel before it's saved (plan 6.63): its steps run as
     /// they are in the panel. Keys whose job lives in the saved deck (push to talk, a
     /// routine, a counter, the show plan) are tried once saved; see [`can_try_unsaved`].
+    /// Home's Lights card: every light set up, as each says it is now.
+    pub async fn lights(&self) -> Vec<crate::runner::Light> {
+        self.inner.runner.lights().await
+    }
+
+    pub fn has_lights(&self) -> bool {
+        self.inner.runner.has_lights()
+    }
+
+    /// A press on the Lights card: one light's toggle, brighter or dimmer.
+    pub async fn light(&self, app: &str, room: &str, job: &str) -> Outcome {
+        self.inner.runner.light(app, room, job).await
+    }
+
     pub async fn try_unsaved(&self, key: &Key) -> Outcome {
         if !can_try_unsaved(key) {
             return Outcome::failed("Save first to try this key");
