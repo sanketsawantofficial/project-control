@@ -111,7 +111,11 @@ fun rememberBarDrag(key: Key, state: JsonObject?, now: () -> Long): BarDrag {
         .drawBehind {
             val share = (dragging ?: level.volume) / 100f
             drawRect(
-                color = if (level.muted) Midnight.text3.copy(alpha = 0.25f) else Midnight.accent.copy(alpha = if (dragging != null) 0.45f else 0.3f),
+                color = when {
+                    level.muted -> Midnight.text3.copy(alpha = 0.25f)
+                    isWarmth(key.kind) -> warmthColour(share).copy(alpha = if (dragging != null) 0.7f else 0.55f)
+                    else -> Midnight.accent.copy(alpha = if (dragging != null) 0.45f else 0.3f)
+                },
                 topLeft = Offset(0f, size.height * (1 - share)),
                 size = Size(size.width, size.height * share),
             )
@@ -170,4 +174,10 @@ fun TimerPicker(name: String, opensOn: Int, onStart: (Int) -> Unit, onClose: () 
             }
         }
     }
+}
+
+/** A warmth bar's colour: candle-warm at 0, daylight-cool at 1. */
+fun warmthColour(share: Float): androidx.compose.ui.graphics.Color {
+    val t = share.coerceIn(0f, 1f)
+    return androidx.compose.ui.graphics.lerp(Midnight.warmLight, Midnight.coolLight, t)
 }

@@ -375,6 +375,7 @@ fn main() {
         name: name.into(),
         on,
         level,
+        warmth: None,
         problem: String::new(),
     };
     evening.lights = vec![

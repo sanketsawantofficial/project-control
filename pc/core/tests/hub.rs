@@ -3352,3 +3352,56 @@ async fn the_talk_timer_moves_the_slides_and_nothing_else() {
         3
     );
 }
+
+#[tokio::test]
+async fn a_light_bar_shows_and_sets_the_lamp_as_it_says() {
+    let bridge = deck_apps::fake::FakeHue::start().await;
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let mut lit = settings();
+    let lamp = Key::new("Desk lamp", Action::new("hue.level", &[("room", "Desk")]));
+    let lamp_id = lamp.id.clone();
+    lit.profiles[0].pages[0].keys.push(lamp);
+    lit.connections
+        .insert("hue".into(), format!("127.0.0.1:{}", bridge.at.port));
+    lit.connections
+        .insert("hue.token".into(), deck_apps::fake::FakeHue::USER.into());
+    let (hub, mut out) = Hub::new(lit, runner.clone());
+    assert!(hub.has_light_bars());
+    // Nothing read yet: the bar says so, with no level to drag
+    let state = hub.state_message();
+    assert_eq!(state["keyWords"][&lamp_id]["text"], "No answer");
+    assert!(state["keyWords"][&lamp_id].get("level").is_none());
+    // Read: Desk at 39%, on
+    hub.set_lights(runner.lights().await);
+    let state = messages(&mut out)
+        .into_iter()
+        .rfind(|m| m["type"] == "state")
+        .unwrap();
+    assert_eq!(state["keyWords"][&lamp_id]["level"], 39);
+    assert_eq!(state["keyWords"][&lamp_id]["muted"], false);
+    // A drag to 80 from the phone: the bridge sets it and the bar shows what it read back
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "key": lamp_id, "volume": 80, "id": 7}),
+    )
+    .await;
+    let all = messages(&mut out);
+    let ack = all.iter().find(|m| m["type"] == "ack").unwrap();
+    assert_eq!(ack["ok"], true, "{ack}");
+    let state = all.iter().rfind(|m| m["type"] == "state").unwrap();
+    assert_eq!(state["keyWords"][&lamp_id]["level"], 80);
+    // Its button: off
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "key": lamp_id, "mute": true, "id": 8}),
+    )
+    .await;
+    let state = messages(&mut out)
+        .into_iter()
+        .rfind(|m| m["type"] == "state")
+        .unwrap();
+    assert_eq!(state["keyWords"][&lamp_id]["text"], "Off");
+    assert_eq!(state["keyWords"][&lamp_id]["muted"], true);
+    assert!(!bridge.rooms.lock().unwrap()[0].1);
+}

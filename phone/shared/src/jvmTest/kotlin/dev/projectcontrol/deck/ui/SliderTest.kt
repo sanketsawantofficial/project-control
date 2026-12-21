@@ -32,4 +32,18 @@ class SliderTest {
         assertEquals("Not playing", sliderWaiting(app))
         assertEquals("OBS is closed", sliderWaiting(key))
     }
+
+    @Test
+    fun aLightsLevelAndWarmthAreBarsToo() {
+        // What a bar key can control (final design): a lamp's level and its warmth
+        val lamp = Key("k4", "Desk lamp", "", "hue.level", needsObs = false, hold = false)
+        val warmth = Key("k5", "Warmth", "", "elgato.warmth", needsObs = false, hold = false)
+        assert(lamp.kind in SLIDER_KINDS && warmth.kind in SLIDER_KINDS)
+        assertEquals(LevelView("key:k4", "Desk lamp", true, 30), sliderLevel(lamp, state("""{"keyWords":{"k4":{"text":"Off","tone":"over","level":30,"muted":true}}}""")))
+        assertNull(sliderLevel(warmth, state("""{"keyWords":{"k5":{"text":"No answer"}}}""")))
+        assertEquals("No answer", sliderWaiting(warmth))
+        assert(isWarmth(warmth.kind) && !isWarmth(lamp.kind))
+        assertEquals(Midnight.warmLight, warmthColour(0f), "warm at the bottom")
+        assertEquals(Midnight.coolLight, warmthColour(1f), "cool at the top")
+    }
 }

@@ -57,6 +57,9 @@
   --danger-fill: #C8333A;
   --danger-soft: rgba(229, 72, 77, .16);
   --panic: #C8333A;
+  /* A light's warmth on warmth bars: the colour is the value, the same in every look */
+  --warm-light: #FFB15C;
+  --cool-light: #CFE3FF;
   --warn: #F5B83D;
   --warn-text: #FFD27A;
   --warn-soft: rgba(245, 184, 61, .14);

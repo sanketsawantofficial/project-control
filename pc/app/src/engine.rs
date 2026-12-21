@@ -2619,8 +2619,9 @@ impl Engine {
         }
     }
 
-    /// Home's Lights card: while a Home has it and a light is set up, ask the lights how
-    /// they are every 20 seconds. Nothing is asked otherwise.
+    /// Home's Lights card and light bar keys: while a Home has the card or the deck a
+    /// light bar, and a light is set up, ask the lights how they are every 20 seconds.
+    /// Nothing is asked otherwise.
     /// The card added or a light set up is read at once, not 20 seconds later.
     async fn follow_lights(self) {
         let mut stop = self.inner.stop.subscribe();
@@ -2629,7 +2630,7 @@ impl Engine {
         loop {
             let settings = self.inner.hub.settings();
             let now = (
-                lights_wanted(&settings),
+                lights_wanted(&settings) || self.inner.hub.has_light_bars(),
                 settings
                     .connections
                     .iter()
@@ -2652,12 +2653,14 @@ impl Engine {
     }
 
     async fn read_lights(&self) {
-        let wanted = lights_wanted(&self.inner.hub.settings());
+        // Home's Lights card, or a light bar key on the deck in use
+        let wanted = lights_wanted(&self.inner.hub.settings()) || self.inner.hub.has_light_bars();
         let lights = if wanted && self.inner.hub.has_lights() {
             self.inner.hub.lights().await
         } else {
             Vec::new()
         };
+        self.inner.hub.set_lights(lights.clone());
         if self.snapshot().lights != lights {
             self.change_view(|view| view.lights = lights);
         }

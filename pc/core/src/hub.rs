@@ -144,6 +144,8 @@ struct State {
     /// PC slider keys' volumes as Windows read them (plan 9.13), by program ("" is
     /// Windows' own volume): level 0 to 100 and mute. A program that plays nothing is out.
     pc_volumes: BTreeMap<String, (u8, bool)>,
+    /// The lights as last read, for light bar keys.
+    lights: Vec<crate::runner::Light>,
     /// The values by name that phones last heard (plan 6.51 and 9.18): a copy of the
     /// runner's, which Set words and Add to a value steps change as they run.
     words: BTreeMap<String, String>,
@@ -173,6 +175,37 @@ fn slider_source(key: &Key) -> Option<String> {
 
 /// The PC's own slider keys (plan 9.13): Windows' volume, and one program's volume.
 pub const PC_SLIDER: &str = "pc.volume.slider";
+/// Light bar keys (final design, "What a bar key can control"): a lamp's level and
+/// warmth, for the Elgato light and Hue rooms.
+pub const LIGHT_BARS: [&str; 4] = ["elgato.level", "elgato.warmth", "hue.level", "hue.warmth"];
+
+/// A light bar key's light: its app, its Hue room, and whether it sets warmth.
+fn light_bar(key: &Key) -> Option<(&'static str, String, bool)> {
+    let [step] = key.steps() else { return None };
+    let app = match step.id.as_str() {
+        "elgato.level" | "elgato.warmth" => "elgato",
+        "hue.level" | "hue.warmth" => "hue",
+        _ => return None,
+    };
+    Some((
+        app,
+        step.field("room").unwrap_or_default().trim().to_string(),
+        step.id.ends_with(".warmth"),
+    ))
+}
+
+/// The light a light bar key sets, among those last read.
+fn light_for<'a>(
+    lights: &'a [crate::runner::Light],
+    app: &str,
+    room: &str,
+) -> Option<&'a crate::runner::Light> {
+    lights.iter().find(|light| {
+        light.app == app
+            && light.problem.is_empty()
+            && (app != "hue" || light.room.eq_ignore_ascii_case(room))
+    })
+}
 pub const APP_SLIDER: &str = "app.volume.slider";
 
 /// The program a PC slider key sets ("" for Windows' own volume), from the key itself.
@@ -308,6 +341,7 @@ impl Hub {
             update: None,
             mode: Default::default(),
             pc_volumes: BTreeMap::new(),
+            lights: Vec::new(),
             words: BTreeMap::new(),
             health: crate::health::Health::new(),
             giveaway: None,
@@ -1908,6 +1942,25 @@ impl Hub {
         self.inner.runner.has_lights()
     }
 
+    /// The lights as read, for light bar keys' levels.
+    pub fn set_lights(&self, lights: Vec<crate::runner::Light>) {
+        {
+            let mut state = self.state();
+            if state.lights == lights {
+                return;
+            }
+            state.lights = lights;
+        }
+        self.send_state();
+    }
+
+    /// Whether the deck in use has a light bar key, so the lights are read for it.
+    pub fn has_light_bars(&self) -> bool {
+        all_keys(self.settings().profile())
+            .iter()
+            .any(|key| light_bar(key).is_some())
+    }
+
     /// A press on the Lights card: one light's toggle, brighter or dimmer.
     pub async fn light(&self, app: &str, room: &str, job: &str) -> Outcome {
         self.inner.runner.light(app, room, job).await
@@ -2920,7 +2973,49 @@ impl Hub {
 
     /// The phone's Levels: the mic's or desktop audio's volume (0 to 100, where OBS's
     /// fader sits) or its mute. Only those two: the phone never names a source.
+    /// A light bar key dragged or its button pressed: the light sets it, then the lights
+    /// are read again so the bar shows what they say.
+    async fn light_level(&self, key: &Key, message: &Value) -> Outcome {
+        let Some((app, room, warmth)) = light_bar(key) else {
+            return Outcome::failed("That key isn't a light bar any more");
+        };
+        let which = if warmth { "warmth" } else { "level" };
+        let outcome = if let Value::Bool(mute) = message["mute"] {
+            self.inner
+                .runner
+                .set_light(app, &room, which, None, Some(!mute))
+                .await
+        } else {
+            match message["volume"].as_u64().filter(|v| *v <= 100) {
+                Some(value) => {
+                    self.inner
+                        .runner
+                        .set_light(app, &room, which, Some(value as u8), None)
+                        .await
+                }
+                None => Outcome::failed("The PC couldn't read that. Try again."),
+            }
+        };
+        let lights = self.inner.runner.lights().await;
+        self.set_lights(lights);
+        if outcome.ok {
+            Outcome::done("")
+        } else {
+            outcome
+        }
+    }
+
     async fn level(&self, message: &Value) -> Outcome {
+        let light = message["key"].as_str().and_then(|id| {
+            let state = self.state();
+            all_keys(state.settings.profile())
+                .into_iter()
+                .find(|key| key.id == id && light_bar(key).is_some())
+                .cloned()
+        });
+        if let Some(key) = light {
+            return self.light_level(&key, message).await;
+        }
         // A PC slider key (plan 9.13): Windows' volume or one program's, never OBS
         let pc = message["key"].as_str().and_then(|id| {
             let state = self.state();
@@ -3132,6 +3227,42 @@ fn show_words(state: &State, message: &mut Value) {
                     Some(text) => (text.clone(), "on"),
                     None => ("Not set yet".to_string(), ""),
                 })
+            }
+            kind if LIGHT_BARS.contains(&kind) => {
+                let (app, room, warmth) = light_bar(key).unwrap_or(("", String::new(), false));
+                match light_for(&state.lights, app, &room) {
+                    Some(light) => {
+                        let level = if warmth {
+                            light.warmth
+                        } else {
+                            Some(light.level)
+                        };
+                        match level {
+                            Some(level) => {
+                                let text = if !light.on {
+                                    "Off".to_string()
+                                } else if warmth {
+                                    match level {
+                                        0..=33 => "Warm",
+                                        34..=66 => "Neutral",
+                                        _ => "Cool",
+                                    }
+                                    .to_string()
+                                } else {
+                                    format!("{level}%")
+                                };
+                                words.insert(
+                                    key.id.clone(),
+                                    json!({"text": text, "tone": if light.on { "" } else { "over" }, "level": level, "muted": !light.on}),
+                                );
+                                None
+                            }
+                            // A light without white tones: a dash, as the design says
+                            None => Some(("—".to_string(), "")),
+                        }
+                    }
+                    None => Some(("No answer".to_string(), "")),
+                }
             }
             PC_SLIDER | APP_SLIDER => {
                 match pc_slider(key).and_then(|program| state.pc_volumes.get(&program)) {

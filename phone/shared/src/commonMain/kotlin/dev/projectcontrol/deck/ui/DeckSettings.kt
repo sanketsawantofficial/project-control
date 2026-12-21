@@ -105,11 +105,21 @@ import kotlinx.serialization.json.contentOrNull
 /** The slider key's kind: its sound's volume on the key, a slider when tapped (plan 6.50). */
 const val SLIDER_KIND = "volume.slider"
 
-/** Every slider key: OBS's sound, Windows' own volume and one program's (plan 9.13). */
-val SLIDER_KINDS = setOf(SLIDER_KIND, "pc.volume.slider", "app.volume.slider")
+/** Light bar keys (final design, "What a bar key can control"): a lamp's level and warmth. */
+val LIGHT_KINDS = setOf("elgato.level", "elgato.warmth", "hue.level", "hue.warmth")
+
+/** Warmth bars show the light's own colour, warm to cool, because there the colour is the value. */
+fun isWarmth(kind: String): Boolean = kind.endsWith(".warmth") && kind in LIGHT_KINDS
+
+/** Every slider key: OBS's sound, Windows' own volume and one program's (plan 9.13), and lights. */
+val SLIDER_KINDS = setOf(SLIDER_KIND, "pc.volume.slider", "app.volume.slider") + LIGHT_KINDS
 
 /** What a slider key's sheet says while the PC hasn't given its volume. */
-fun sliderWaiting(key: Key): String = if (key.kind == SLIDER_KIND) "OBS is closed" else "Not playing"
+fun sliderWaiting(key: Key): String = when {
+    key.kind == SLIDER_KIND -> "OBS is closed"
+    key.kind in LIGHT_KINDS -> "No answer"
+    else -> "Not playing"
+}
 
 /**
  * A slider key's sound as the PC says (its keyWords), or null while OBS hasn't said.
