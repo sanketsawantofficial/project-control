@@ -9,7 +9,7 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
-## Unreleased
+## 1.0.0-beta.8 · 21 December 2026
 
 ### New
 
@@ -49,7 +49,7 @@ How to write an entry:
 - Removing or moving a key or page shows an Undo bar for 10 seconds.
 - A key's menu has Show on, to keep a key off the phone, a tablet, the mini deck, the watch or the PC's deck.
 - In Edit deck, Ctrl and an arrow moves the picked key, Ctrl+M moves it to another page, and Esc puts back a key you're dragging.
-- On the watch picks up to six keys for your watch, from any page. With none picked, it shows the first page's keys.
+- A key's menu has On the watch: pick up to six keys for your watch, from any page. With none picked, it shows the first page's keys.
 - Stats has Editing, Meetings and This PC tabs: the processor, graphics card, memory and free space, and Windows' mic in Meetings.
 - Stats opens on what you're doing now: Streaming while live, Editing with an editor open, Meetings with a call app open.
 - Stats on the phone: frames per second, bitrate, dropped and missed frames, and a bitrate chart, every 2 seconds.
