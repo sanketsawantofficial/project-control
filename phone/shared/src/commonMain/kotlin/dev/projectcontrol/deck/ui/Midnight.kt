@@ -26,6 +26,9 @@ object Midnight {
     var accent by mutableStateOf(MidnightBase.accent)
     var link by mutableStateOf(MidnightBase.link)
     /** Marks and words on a solid accent (plan 6.72): dark on a bright accent like Orange. */
+    /** A light's warmth on warmth bars: the colour is the value, the same in every look. */
+    val warmLight: Color get() = MidnightBase.warmLight
+    val coolLight: Color get() = MidnightBase.coolLight
     val onAccent: Color get() = if (accent.luminance() > 0.18f) Color(0xFF17110A) else Color.White
     /** How keys are drawn (the PC's Settings › Look › Keys): "soft", "solid" or "outline". */
     var keyStyle by mutableStateOf("soft")
