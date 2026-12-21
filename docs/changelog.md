@@ -27,6 +27,9 @@ How to write an entry:
 - Everyday's Good night key turns off a Hue light, hides the windows and locks the PC. A light key with no light set up says Set up a light.
 - A key for Teams, Zoom, Discord or an editing app says Open Teams, and is dimmed, while that app is closed.
 - Transition length bar key: drag how long OBS's scene transition lasts, from 50 ms to about 2 seconds.
+- Website: Try it here has a Music bar to drag, the four looks and, on a computer, a code to open the demo on your phone.
+- Website: a page for addresses it doesn't have, the light version by itself on a slow connection, and Send the Windows link to my PC on a phone.
+- Docs search: when nothing matches, the closest pages are offered.
 
 ## 1.0.0-beta.8 · 21 December 2026
 

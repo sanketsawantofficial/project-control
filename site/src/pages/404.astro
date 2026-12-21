@@ -1,0 +1,43 @@
+---
+// Not found (final design): the page that answers any address the site doesn't have.
+// Netlify serves it for every miss, at any depth, so every link and file starts at "/".
+import { build } from "../lib/build";
+import PageHead from "../components/PageHead.astro";
+import Brand from "../components/Brand.astro";
+---
+<!doctype html>
+<html lang="en">
+<head>
+<PageHead title={`Page not found · ${build.name}`} description="This page isn't here." root="/" cover={false} />
+</head>
+<body class="guide-page">
+
+<nav class="top">
+  <div class="wrap top-row">
+    <Brand href="/index.html" root="/" />
+    <div class="top-links">
+      <a class="keep" href="/docs/index.html">Docs</a>
+      <a href="/index.html#help">Help</a>
+      <a class="top-cta" href={/^https?:/.test(build.files.setup.url) ? build.files.setup.url : `/${build.files.setup.url}`} download>Download</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap lost">
+  <p class="eyebrow">404</p>
+  <h1>This page isn't here.</h1>
+  <p>It may have moved, or the address has a typo. The docs search finds most things.</p>
+  <div class="lost-links">
+    <a class="dl primary" href="/index.html"><span class="dl-text"><b>Go to the home page</b></span></a>
+    <a class="dl" href="/docs/index.html"><span class="dl-text"><b>Search the docs</b></span></a>
+  </div>
+</main>
+
+<footer class="wrap foot">
+  <Brand root="/" />
+  <nav class="foot-links"><a href="/index.html">Home</a><a href="/docs/index.html">Docs</a><a href="/whats-new.html">What's new</a><a href="/index.html#help">Help</a><a href="/privacy.html">Privacy</a></nav>
+  <p>Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
+</footer>
+<script is:inline src="/site.js"></script>
+</body>
+</html>

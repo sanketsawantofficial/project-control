@@ -13,6 +13,16 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
 <!doctype html>
 <html lang="en">
 <head>
+<script is:inline>
+  // A slow or data-saving connection gets the light version by itself, unless "Full site" was chosen there
+  (function () {
+    try {
+      var net = navigator.connection;
+      var slow = net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ''));
+      if (slow && !localStorage.getItem('kc-full') && location.hash !== '#full') { location.replace('lite.html'); }
+    } catch (e) {}
+  })();
+</script>
 <PageHead title={`${build.name}: phone as PC control deck`} description={`${build.name} turns a spare Android phone into a control deck for your PC: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games. Free during the beta. Works with OBS Studio. No account, no tracking.`}>
 <meta property="og:type" content="website">
 <meta property="og:title" content={`${build.name}: your phone as a control deck`}>
@@ -69,6 +79,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           <span class="dl-text"><b>Android app</b><small>Android 6 or newer · {size(build.files.apk)}</small></span>
         </a>
       </div>
+      <button type="button" class="send-link" id="send-windows" data-url={build.files.setup.url} hidden>Send the Windows link to my PC</button>
       </div>
     </div>
 
@@ -312,7 +323,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
             <button type="button" class="try-key" data-try="scene" data-scene="chat" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Just chatting</span></button>
             <button type="button" class="try-key" data-try="cam" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg><span>Webcam</span></button>
             <button type="button" class="try-key" data-try="clip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><span>Save a clip</span></button>
-            <button type="button" class="try-key" data-try="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg><span>Mark</span></button>
+            <button type="button" class="try-key try-bar" data-try="bar" role="slider" aria-label="Music" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" aria-valuetext="60%" style="--fill:60%"><i class="try-fill" aria-hidden="true"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg><span>Music <b id="try-level">60%</b></span></button>
             <button type="button" class="try-key" data-try="rec" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span>Record</span></button>
             <button type="button" class="try-key" data-try="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Applause</span></button>
             <button type="button" class="try-key" data-try="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg><span>Pretend to talk</span></button>
@@ -324,7 +335,17 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         </div>
       </div>
     </div>
-    <p class="try-note">A key lights up only after the stream says it's done, as in the app.</p>
+    <div class="try-more">
+      <div class="try-looks" role="group" aria-label="Look">
+        <span>Look</span>
+        <button type="button" data-look="midnight" aria-pressed="true">Midnight</button>
+        <button type="button" data-look="daylight" aria-pressed="false">Daylight</button>
+        <button type="button" data-look="studio" aria-pressed="false">Studio</button>
+        <button type="button" data-look="mono" aria-pressed="false">Mono</button>
+      </div>
+      {build.tryQr && <div class="qr-card try-qr"><div class="qr" set:html={build.tryQr} /><p><b>On your phone?</b> Scan this to try the same deck there.</p></div>}
+    </div>
+    <p class="try-note">A key lights up only after the stream says it's done, as in the app. Drag the Music bar up or down, or use the arrow keys.</p>
   </section>
 
   <!-- Bar keys you drag (final design): a level or a timer on one key -->
