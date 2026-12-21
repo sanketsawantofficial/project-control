@@ -39,7 +39,7 @@ To put a key on the phone's bottom bar, press **+** on **The phone's bar** card 
 
 One list of keys serves the phone, a tablet, the mini deck, the watch and this PC's deck. In Edit deck, **Edit for** picks one: keys that don't show there are dimmed, still there to pick and move, and a line says how many show. A key's menu has **Show on** to keep it off one device, and **On the watch** to pick it for the watch.
 
-Under the line, a picture of that device shows the keys it shows, in its order, with Panic where it keeps it: the phone's and the tablet's bar, the mini deck's last key, the watch's crown.
+For the tablet, the mini deck, the watch and the PC deck, a picture of that device under the line shows the keys it shows, in its order, with Panic where it keeps it: the phone's and the tablet's bar, the mini deck's last key, the watch's crown.
 
 - **Mini deck:** five keys of one page, then Panic; the line says how many don't fit.
 - **Watch:** six keys from any page. With none picked, it shows the first six of the first page. **Copy the phone's first keys** picks those six for it, in place of what it had; **Undo** puts that back.
