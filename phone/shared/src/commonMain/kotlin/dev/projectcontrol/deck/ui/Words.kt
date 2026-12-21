@@ -35,6 +35,11 @@ fun translate(english: String, language: Language): String {
         return "भेजने की रफ़्तार ${it.groupValues[1]} kbps पर आ गई (आम तौर पर ${it.groupValues[2]} kbps)। आपका इंटरनेट व्यस्त हो सकता है।"
     }
     NOTHING.matchEntire(english)?.let { return "OBS ने ${it.groupValues[1]} सेकंड से कुछ नहीं भेजा। अपना इंटरनेट देखें।" }
+    // Modes (final design): a mode's name is the person's own; the words around it aren't
+    MODE.matchEntire(english)?.let { return "${it.groupValues[1]} मोड" }
+    STAY.matchEntire(english)?.let { return "${it.groupValues[1]} पर रहें" }
+    FRONT.matchEntire(english)?.let { return "${it.groupValues[1]} सामने आया" }
+    CLOCK.matchEntire(english)?.let { return "${it.groupValues[1]} बज गए" }
     // "On air: Scene": the app's words before the colon, the person's own after it
     val colon = english.indexOf(": ")
     if (colon > 0) HINDI[english.substring(0, colon)]?.let { return it + english.substring(colon) }
@@ -46,6 +51,10 @@ fun translate(english: String, language: Language): String {
 fun t(english: String): String = translate(english, LocalLanguage.current)
 
 private val STEPS = Regex("(\\d+) steps")
+private val MODE = Regex("(.+) mode")
+private val STAY = Regex("Stay on (.+)")
+private val FRONT = Regex("(.+) came to the front")
+private val CLOCK = Regex("It's (\\d{1,2}(?::\\d\\d)? ?(?:[AaPp][Mm]))")
 private val BATTERY = Regex("Phone battery (\\d+)%: plug it in")
 private val DROPPING = Regex("Dropping frames: ([0-9.]+)% in the last (\\d+) seconds\\. Your upload may be struggling; a lower bitrate in OBS helps\\.")
 private val FELL = Regex("Sending speed fell to ([0-9,]+) kbps \\(usually ([0-9,]+) kbps\\)\\. Your internet may be busy\\.")
@@ -58,7 +67,14 @@ private val HINDI = mapOf(
     "Works over your home Wi-Fi. No account." to "घर के Wi-Fi पर चलता है। कोई अकाउंट नहीं।",
     "What you say, show or type never leaves your PC and phone." to "आप जो बोलते, दिखाते या लिखते हैं, वह आपके PC और फ़ोन से बाहर नहीं जाता।",
     "Panic and Mic Guard are free, always." to "Panic और Mic Guard हमेशा मुफ़्त हैं।",
-    "Step 1 of 2: next, pair with your PC" to "चरण 1/2: अब अपने PC से जोड़ें",
+    "Step 1 of 3: next, set it up for your hand" to "चरण 1/3: अब इसे अपने हाथ के हिसाब से सेट करें",
+    "Step 2 of 3: next, pair with your PC" to "चरण 2/3: अब अपने PC से जोड़ें",
+    "Continue" to "आगे बढ़ें",
+    "Set it up for your hand" to "इसे अपने हाथ के हिसाब से सेट करें",
+    "Panic and the mic go where your thumb rests. You can change all of this later in Settings." to "Panic और माइक वहाँ जाते हैं जहाँ आपका अंगूठा रहता है। यह सब बाद में सेटिंग्स में बदल सकते हैं।",
+    "Which hand holds the phone?" to "फ़ोन किस हाथ में रहता है?",
+    "Buzz when a tap works" to "टैप काम करे तो कंपन",
+    "Keep the screen on while live" to "लाइव के दौरान स्क्रीन चालू रखें",
     "Get started" to "शुरू करें",
     "See a sample deck first" to "पहले एक नमूना डेक देखें",
     // The deck
@@ -86,6 +102,7 @@ private val HINDI = mapOf(
     "Deck locked. Press and hold to unlock" to "डेक लॉक है। खोलने के लिए दबाकर रखें",
     "Unlock" to "खोलें",
     "What it does" to "यह क्या करता है",
+    "Change it on your PC, in Edit deck" to "इसे अपने PC पर, Edit deck में बदलें",
     "Reconnecting…" to "फिर से जुड़ रहा है…",
     "Trying again every 3 seconds." to "हर 3 सेकंड में फिर कोशिश हो रही है।",
     "Open OBS on your PC. In OBS, Tools › WebSocket Server Settings: turn on the server. If it asks for a password, type it in the PC app's Settings › OBS Studio." to "अपने PC पर OBS खोलें। OBS में Tools › WebSocket Server Settings: सर्वर चालू करें। पासवर्ड माँगे तो PC ऐप की Settings › OBS Studio में लिखें।",
@@ -186,6 +203,10 @@ private val HINDI = mapOf(
     "Normal" to "सामान्य",
     "Fast" to "तेज़",
     "Effects: Auto picks Light on a slow phone" to "इफ़ेक्ट: धीमे फ़ोन पर ऑटो हल्का चुनता है",
+    "Battery and speed: Balanced saves on a slow phone. Taps, Panic and the mic are never slowed" to "बैटरी और रफ़्तार: धीमे फ़ोन पर संतुलित बचत करता है। टैप, पैनिक और माइक कभी धीमे नहीं होते",
+    "Best look" to "सबसे अच्छा रूप",
+    "Balanced" to "संतुलित",
+    "Saver" to "बचत",
     "Auto" to "ऑटो",
     "Full" to "पूरा",
     "Light" to "हल्का",
@@ -321,6 +342,52 @@ private val HINDI = mapOf(
     "OBS hasn't said you're on air yet. Look at OBS: the stream may still be connecting, or it may not have started." to "OBS ने अभी तक ऑन एयर नहीं बताया। OBS देखें: स्ट्रीम अभी जुड़ रही हो सकती है, या शुरू नहीं हुई।",
     "Open OBS on your PC, then try again." to "अपने PC पर OBS खोलें, फिर कोशिश करें।",
     "Close" to "बंद करें",
+    "No mode" to "कोई मोड नहीं",
+    // Feel and sound (final design)
+    "Feel and sound" to "स्पर्श और आवाज़",
+    "Tick when you touch a key" to "कुंजी छूने पर हल्का झटका",
+    "Strong" to "तेज़",
+    "A second tick when it worked" to "काम होने पर दूसरा झटका",
+    "Key sounds (never while your mic is on)" to "कुंजी की आवाज़ (माइक चालू होने पर कभी नहीं)",
+    "Keys move when pressed" to "दबाने पर कुंजियाँ हिलें",
+    "How long to hold" to "कितनी देर दबाए रखें",
+    "Short" to "कम",
+    "Long" to "ज़्यादा",
+    "Try me" to "आज़माएँ",
+    "Tried" to "आज़माया",
+    "Your hand: Panic and the mic sit where your thumb rests, upright or on its side" to "आपका हाथ: पैनिक और माइक वहीं रहते हैं जहाँ आपका अंगूठा टिकता है, सीधा हो या तिरछा",
+    "Left hand" to "बायाँ हाथ",
+    "Right hand" to "दायाँ हाथ",
+    // Saver once, and a newer version (final design)
+    "Make this phone faster?" to "इस फ़ोन को तेज़ करें?",
+    "The deck took a moment to draw. Saver turns off shadows and movement; taps, Panic and the mic are never slowed." to "डेक बनने में थोड़ा समय लगा। सेवर परछाइयाँ और हलचल बंद करता है; टैप, पैनिक और माइक कभी धीमे नहीं होते।",
+    "Use Saver" to "सेवर चालू करें",
+    "Version" to "वर्ज़न",
+    "is out" to "आ गया है",
+    "Get it" to "पाएँ",
+    "Start" to "शुरू करें",
+    "Talk timer" to "टॉक टाइमर",
+    "How long is your talk?" to "आपकी बात कितनी लंबी है?",
+    "Start slideshow" to "स्लाइड शो शुरू करें",
+    "Start timer" to "टाइमर शुरू करें",
+    "left" to "बाकी",
+    "over" to "ज़्यादा",
+    "slide a minute" to "स्लाइड प्रति मिनट",
+    "slides a minute" to "स्लाइड प्रति मिनट",
+    "Previous" to "पिछला",
+    "Black screen" to "काली स्क्रीन",
+    "Stop timer" to "टाइमर रोकें",
+    "Talk timer job · the PC can change it" to "टॉक टाइमर का काम · PC इसे बदल सकता है",
+    "Battery under 20%: Saver is on until you charge" to "बैटरी 20% से कम: चार्ज होने तक सेवर चालू है",
+    "Copy" to "कॉपी करें",
+    "Clear" to "मिटाएँ",
+    "This call" to "यह कॉल",
+    "Mic and camera" to "माइक और कैमरा",
+    "Turns both the other way in the call app" to "कॉल ऐप में दोनों को उलट देता है",
+    "Call notes" to "कॉल नोट्स",
+    "Type here. Mark adds the call's time." to "यहाँ लिखें। Mark कॉल का समय जोड़ता है।",
+    "Turn it off" to "इसे बंद करें",
+    "You went live" to "आप लाइव हुए",
     "Updated" to "अपडेट हुआ",
     "Windows pop-ups: turn on Do not disturb so they don't show on stream." to "Windows पॉप-अप: Do not disturb चालू करें, ताकि वे स्ट्रीम पर न दिखें।",
     "Show words on keys and the bar" to "कीज़ और बार पर शब्द दिखाएँ",
@@ -432,6 +499,12 @@ private val HINDI = mapOf(
     "Deck" to "डेक",
     "Mic on. Mic Guard is watching." to "माइक चालू। माइक गार्ड देख रहा है।",
     "This is" to "यह है",
+    "The PC is pointing at" to "PC इस फ़ोन की ओर इशारा कर रहा है:",
+    "Goes away in 3 seconds" to "3 सेकंड में हट जाएगा",
+    "Live time, from OBS" to "लाइव समय, OBS से",
+    "Left in" to "बाकी:",
+    "Clock job · the PC can change it" to "घड़ी का काम · PC इसे बदल सकता है",
+    "Only warnings and Panic, so nothing else can be pressed by mistake." to "सिर्फ़ चेतावनियाँ और पैनिक, ताकि गलती से कुछ और न दबे।",
     "Talking…" to "बोल रहे हैं…",
     "Hold to speak" to "बोलने के लिए दबाए रखें",
     "Start talking" to "बोलना शुरू करें",
@@ -453,4 +526,30 @@ private val HINDI = mapOf(
     "Open the app on your phone" to "अपने फ़ोन पर ऐप खोलें",
     "No phone in reach" to "कोई फ़ोन पास नहीं",
     "Hold for Panic" to "पैनिक के लिए दबाए रखें",
+    // Stats on the phone (final design, "Phone: Stats screen")
+    "Stats" to "आंकड़े",
+    "Not connected to the PC." to "PC से जुड़ा नहीं है।",
+    "Last seen {n} s ago" to "आख़िरी बार {n} सेकंड पहले दिखा",
+    "Last seen {n} min ago" to "आख़िरी बार {n} मिनट पहले दिखा",
+    "Waiting for the PC's figures." to "PC के आंकड़ों का इंतज़ार है।",
+    "From OBS, through the PC, every 2 seconds." to "OBS से, PC के ज़रिए, हर 2 सेकंड में।",
+    "Off air: the bitrate and dropped frames show once you go live." to "ऑफ़ एयर: बिटरेट और छूटे फ़्रेम लाइव होने पर दिखेंगे।",
+    "Bitrate since you opened this" to "इसे खोलने के बाद से बिटरेट",
+    "The chart fills in over the next few seconds." to "चार्ट अगले कुछ सेकंड में भर जाएगा।",
+    "The chart starts when you go live." to "चार्ट लाइव होने पर शुरू होता है।",
+    "While you edit, the PC's Stats shows editing figures. Open it on the PC for those." to "एडिट करते समय PC के आंकड़े एडिटिंग के आंकड़े दिखाते हैं। उनके लिए इसे PC पर खोलें।",
+    "Frames per second" to "फ़्रेम प्रति सेकंड",
+    "Bitrate" to "बिटरेट",
+    "Missed by OBS" to "OBS से छूटे",
+    "As OBS draws them" to "जैसे OBS बनाता है",
+    "OBS hasn't said" to "OBS ने नहीं बताया",
+    "Nothing is going out" to "कुछ नहीं जा रहा",
+    "Shows after 2 seconds" to "2 सेकंड बाद दिखेगा",
+    "Shows while live" to "लाइव होने पर दिखेगा",
+    "Lost on the network" to "नेटवर्क पर खो गए",
+    "The network keeps up" to "नेटवर्क साथ दे रहा है",
+    "OBS is overloaded" to "OBS पर ज़्यादा बोझ है",
+    "Drawing keeps up" to "फ़्रेम समय पर बन रहे हैं",
+    // The four looks on the phone
+    "Same as the PC" to "PC जैसा",
 )

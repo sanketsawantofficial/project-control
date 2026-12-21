@@ -213,9 +213,9 @@ fn a_person_walks_through_the_window() {
         .find(|list| list.size().width > 0.0)
         .expect("Settings shows its categories")
         .query_descendants()
-        .match_accessible_label("Your setup")
+        .match_accessible_label("Modules")
         .find_first()
-        .expect("Your setup among Settings' categories")
+        .expect("Modules in Settings' list")
         .invoke_accessible_default_action();
     settle(&window, &engine);
     // Tall enough that the whole Modules list is on screen
@@ -358,7 +358,7 @@ fn a_person_walks_through_the_window() {
     press(&window, "Edit deck");
     press(&window, "New page");
     press(&window, deck_app::editor::PAGE_STARTERS[0]);
-    press(&window, "Save deck");
+    press(&window, "Done");
     saved_when(&folder, "the new page with the Streaming set", |saved| {
         saved["profiles"][0]["pages"]
             .as_array()
@@ -428,14 +428,14 @@ fn a_person_walks_through_the_window() {
         .insert("vmix".into(), format!("127.0.0.1:{}", vmix.at.port));
     engine.save_settings(settings).unwrap();
     press(&window, "Settings");
-    // The category in Settings' own list (the sidebar has a Streaming page too)
+    // Other apps, an item of its own in Settings' grouped list (final design)
     let list = ElementHandle::find_by_accessible_label(&window, "Settings categories")
         .find(|list| list.size().width > 0.0)
         .expect("Settings shows its categories");
     list.query_descendants()
-        .match_accessible_label("Streaming")
+        .match_accessible_label("Other apps")
         .find_first()
-        .expect("Streaming among Settings' categories")
+        .expect("Other apps in Settings' list")
         .invoke_accessible_default_action();
     assert_eq!(window.get_page(), "settings");
     // A tall window, so Other apps is in view without scrolling
@@ -486,7 +486,7 @@ fn a_person_walks_through_the_window() {
         .map(|app| app.to_string())
         .collect();
     assert_eq!(listed, ["spotify.exe"]);
-    press(&window, "Save deck");
+    press(&window, "Done");
     saved_when(&folder, "spotify.exe in the deck's programs", |saved| {
         saved["profiles"][0]["switchWhen"]["apps"]
             .as_array()

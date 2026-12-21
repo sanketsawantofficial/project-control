@@ -9,6 +9,71 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## 1.0.0-beta.8 · 21 December 2026
+
+### New
+
+- Modes change your phones' deck, quiet pop-ups and the accent when you go live, open a program or reach a time.
+- Settings › Modes has Streaming, Meetings, Work and Evening to start with. Switch by themselves stays off until you turn it on.
+- Switch mode by hand from the status at the top. A hand switch holds until the next thing that starts a mode.
+- When a mode comes on by itself, your phone says which and why, with Stay on to keep the one before.
+- Arrange Home: each mode has its own Home. Move, size, add and remove widgets, and Reset puts back one mode's Home.
+- Home's new widgets: Quick keys, Chat, Next show part, Now playing, Stats chart, Notes and This week.
+- Look and feel: pick square, rounded or round keys, and compact, normal or roomy spacing. Phones that follow the PC take both.
+- Look and feel's From my channel art takes your accent from your picture in Profile, and a preview shows your keys.
+- The phone's Feel and sound: a Try me key, how strong the tick is, key sounds, keys that move, and how long to hold.
+- The phone asks once to use Saver if the deck draws slowly, and shows a newer version your PC found, with Later.
+- Volume slider keys are bars: drag them on the phone, or drag or use the wheel on the PC's deck. Slide sideways on the phone for steps of 1.
+- A countdown key on the phone lists 5 to 120 minutes, then Start.
+- Sounds › Settings › Where sounds play: Stream, Into my mic so your calls hear them too, or Only here.
+- Settings › Tips and reminders: everything that repeats, how often it shows, a switch each, and Quiet mode to hold them all.
+- Not now three times stops the favourites suggestion, with Turn back on. Later on a newer version waits for the next one.
+- On a tablet, Work shows the call open on the PC with its time, a big Mic and camera button, and call notes with Mark and Copy.
+- Settings › Backups › A picture of your deck saves the deck's first page as a PNG for posting, with a small mark of the app.
+- A deck file that needs a module that's off asks to turn it on. A file from a newer version says which version it came from.
+- Battery and speed › Saver on battery: an unplugged PC uses Saver until it's plugged in again. Phones do the same under 20% battery.
+- GIF keys hold their first frame on Saver and with Reduce motion, on the PC and the phone.
+- A phone's new job, Talk timer: time left on a ring, slides a minute, Previous, Next and Black screen, and a buzz at 5 minutes left and at the end.
+- The phone's first run asks which hand holds it, the key size, buzz and keeping the screen on, before pairing. Skip leaves right hand and medium keys.
+- The website's Start with a deck made for you: pick what you'll use it for and see your starting decks, with the right download for your computer.
+- On an iPhone or iPad, the browser deck shows how to keep it on the home screen, once. Keys flash when pressed, as Safari can't buzz.
+- Edit deck's Edit for: pick Phone, Tablet, Mini deck, Watch or PC deck, and the keys that don't show there are dimmed, with a count.
+- Edit for › Watch has Copy the phone's first keys, which Undo puts back.
+- Into my mic looks for a virtual cable, offers the free one if there's none, and shows the three steps once it's found.
+- Settings is one list in five groups: You, What it controls, Devices, Trust and App, each item on a page of its own.
+- Stats: frames per second, bitrate, dropped frames, frames missed by OBS and by the encoder, a 30-minute bitrate chart, one tip and Copy a report.
+- Edit deck saves itself: each change goes to your phones a moment after you make it, with no Save button. Done closes it, and Undo puts back a change.
+- While you're live, changes to the deck on your phones wait until the stream ends, so keys never move under your finger. Apply now sends them at once.
+- In Edit deck, right-click a key (or Shift+F10) for Edit, Rename (F2), Change icon, Duplicate, Move to and Remove.
+- The usual shortcuts: Ctrl+comma opens Settings, Ctrl+1 to Ctrl+9 open pages, Ctrl+B folds the side menu.
+- Removing or moving a key or page shows an Undo bar for 10 seconds.
+- A key's menu has Show on, to keep a key off the phone, a tablet, the mini deck, the watch or the PC's deck.
+- In Edit deck, Ctrl and an arrow moves the picked key, Ctrl+M moves it to another page, and Esc puts back a key you're dragging.
+- A key's menu has On the watch: pick up to six keys for your watch, from any page. With none picked, it shows the first page's keys.
+- Stats has Editing, Meetings and This PC tabs: the processor, graphics card, memory and free space, and Windows' mic in Meetings.
+- Stats opens on what you're doing now: Streaming while live, Editing with an editor open, Meetings with a call app open.
+- Stats on the phone: frames per second, bitrate, dropped and missed frames, and a bitrate chart, every 2 seconds.
+- The phone has the four looks too: Same as the PC, or its own Midnight, Daylight, Studio or Mono.
+
+### Improved
+
+- The phone's clock, helper, tally light and Identify screens follow the new design, with Panic 64 tall.
+- Holding a key on the phone says what it does and that keys change on the PC, in Edit deck.
+- A calmer look on the PC, the phone and the website: black pages, grey cards and keys, one orange for the main action, and no glow.
+- Four looks: Midnight (the start), Daylight for bright rooms, Studio in warm grey, and Mono in black and white with outlined keys.
+- A look you picked before opens as Midnight.
+- Panic's red is a little deeper, so its white words read clearly.
+- Keys are flat with their icon and name centred. The scene on air turns white, and a line along the foot lights red on air or green when on.
+- A key travels down a little as you press it, on the PC and the phone.
+- Go live on the phone is the orange main button. Buttons that delete for good are red and come after the safe choice.
+- The message after a change is a light bar at the bottom of the PC window.
+- Home while live shows the time on air large, Panic beside it with its shortcut, and four figures that each say what they mean.
+- The bar at the top shows how long you've been on air.
+- Settings › Effects is now Battery and speed on the PC and the phone: Best look, Balanced or Saver. Taps, Panic and the mic are never slowed.
+- The app and the website say PC, not laptop.
+- The website's buttons are a flat orange, with no violet. Its home shows a deck for every part of your day, bar keys, keys you can feel and the four looks.
+- The website's What's new and legal pages follow the new look, and a light version of the website loads fast on slow phones.
+
 ## 1.0.0-beta.7 · 19 December 2026
 
 ### New

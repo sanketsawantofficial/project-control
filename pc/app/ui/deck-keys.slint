@@ -27,22 +27,60 @@ export component KeyTileView {
     callback press;
     callback drag(length, length);
     callback release;
+    // Right-click while editing (final design): the key's menu, where the pointer is
+    callback menu(length, length);
+    // A bar key (final design): a new level, 0 to 100, from a drag or the wheel
+    callback set-level(int);
+    // While a bar is dragged: its level under the pointer, never the PC's, so the bar never
+    // moves under the finger; -1 when not dragging
+    property <int> drag-level: -1;
+    property <int> start-level;
+    property <bool> bar-moved;
+    property <bool> barring: root.key.bar && !root.editing && root.key.level >= 0;
+    property <int> shown-level: root.drag-level >= 0 ? root.drag-level : root.key.level;
     property <bool> live: root.key.tone == "live";
     property <bool> lit: root.live || root.key.tone == "ok";
-    // The corner dot only when it means something (plan 5.14): on air or on, never a ring for off
-    property <bool> marked: root.key.state != "" && root.lit;
+    pure function snap(raw: float, by: int) -> int {
+        return clamp(round(raw / by) * by, 0, 100);
+    }
     accessible-role: button;
-    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "") + (root.selecting ? (root.picked ? ", picked" : ", not picked") : "");
+    accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "") + (root.editing && root.key.on-watch ? ", on the watch" : "") + (root.editing && root.key.kept-off != "" ? ", " + root.key.kept-off : "") + (root.selecting ? (root.picked ? ", picked" : ", not picked") : "");
     accessible-action-default => { root.clicked(); }
+    accessible-value: root.barring ? root.shown-level + "%" : "";
+    accessible-action-increment => { if root.barring { root.set-level(min(100, root.key.level + 5)); } }
+    accessible-action-decrement => { if root.barring { root.set-level(max(0, root.key.level - 5)); } }
+    // The final design's key (guide board 5): flat, the icon and name centred, a tally line
+    // along the foot that lights red on air and green when the app confirms it's on; the
+    // scene on air is a white key. Picked in Edit deck: an orange ring. Off: a darker key
+    // whose words stay readable (no see-through text). Pressed: it travels down 4 px.
+    property <bool> white: root.live && root.key.scene && !root.key.has-picture;
+    property <bool> off: root.key.tone == "off";
     Rectangle {
         property <bool> outline: Theme.key-style == "outline";
-        border-radius: Theme.radius-m;
-        border-width: root.selected || root.picked || root.live ? 2px : self.outline ? 1px : 0px;
-        border-color: root.picked ? Theme.accent : root.selected ? Theme.link : root.live ? Theme.live : Theme.line-2;
-        background: self.outline ? (touch.has-hover ? Theme.hover : transparent) : touch.has-hover ? Theme.key-hover : Theme.key;
+        y: touch.pressed ? 4px : 0px;
+        animate y { duration: Theme.press; }
+        border-radius: Theme.radius-key;
+        border-width: root.selected || root.picked ? 2px : self.outline ? (Theme.key-style == "outline" && root.white ? 0px : 1px) : 0px;
+        border-color: root.picked || root.selected ? Theme.accent : Theme.line-2;
+        background: root.white ? Theme.text : root.off ? Theme.sunken : self.outline ? (touch.has-hover ? Theme.hover : transparent) : touch.has-hover ? Theme.key-hover : Theme.key;
         animate background { duration: Theme.quick; }
-        opacity: root.key.tone == "off" ? 0.6 : 1.0;
         clip: true;
+        // A bar key's level (final design): the accent fill from the foot, and the number
+        // beside it; muted, the fill greys
+        if root.barring: Rectangle {
+            y: parent.height * (1 - root.shown-level / 100);
+            width: parent.width;
+            height: parent.height * root.shown-level / 100;
+            background: root.key.muted ? Theme.text-3.with-alpha(0.25) : Theme.accent.with-alpha(root.drag-level >= 0 ? 0.45 : 0.3);
+        }
+        if root.barring: Text {
+            x: parent.width - self.width - 10px;
+            y: 8px;
+            text: root.key.muted ? "Muted" : root.shown-level + "";
+            font-size: Theme.type-caption;
+            font-weight: 600;
+            color: root.white ? Theme.bg : Theme.text;
+        }
         // The scene's picture, darkened so the words stay readable
         if root.key.has-picture: Image {
             width: parent.width;
@@ -52,17 +90,24 @@ export component KeyTileView {
             accessible-role: none;
         }
         if root.key.has-picture: Rectangle {
-            background: @linear-gradient(180deg, #0A091260 0%, #0A0912E6 70%);
+            background: @linear-gradient(180deg, #00000060 0%, #000000E6 70%);
         }
-        // Soft keys: a gentle fall of the key's colour, or a faint light from the top
-        if Theme.key-style == "soft" && !root.key.has-picture: Rectangle {
-            background: root.key.has-color
-                ? @linear-gradient(160deg, root.key.color.with-alpha(0.26) 0%, root.key.color.with-alpha(0.06) 100%)
-                : @linear-gradient(180deg, #FFFFFF12 0%, #FFFFFF00 100%);
+        // Solid keys keep a calm wash of the key's own colour; soft and outline keys are flat
+        if Theme.key-style == "solid" && root.key.has-color && !root.key.has-picture && !root.white: Rectangle {
+            background: root.key.color.with-alpha(0.22);
         }
         // Pressed: a brief tint over the key (Material 3's pressed state layer)
         if touch.pressed: Rectangle {
-            background: Theme.day ? #0000001F : #FFFFFF1F;
+            background: Theme.day || root.white ? #0000001F : #FFFFFF1F;
+        }
+        // The tally line: on air or confirmed on, never colour alone (the name says it too)
+        if root.lit: Rectangle {
+            x: parent.width * 0.3;
+            y: parent.height - self.height - (root.compact ? 5px : 8px);
+            width: parent.width * 0.4;
+            height: root.compact ? 3px : 4px;
+            border-radius: self.height / 2;
+            background: root.live ? Theme.live : Theme.ok;
         }
         // Held to use: a small hand, top left
         if root.key.hold: Icon {
@@ -70,18 +115,25 @@ export component KeyTileView {
             y: 10px;
             path: "M8 13L8 6A1.5 1.5 0 0 1 11 6L11 11 M11 11L11 4.5A1.5 1.5 0 0 1 14 4.5L14 11 M14 11L14 6A1.5 1.5 0 0 1 17 6L17 13 M17 12A1.5 1.5 0 0 1 20 12L20 14A7 7 0 0 1 13 21L12 21A7 7 0 0 1 6 17.6L4 14A1.5 1.5 0 0 1 6.6 12.5L8 14";
             size: 14px;
-            color: Theme.text-3;
+            color: root.white ? Theme.bg : Theme.text-3;
         }
-        // The state: filled when on or on air, a hollow ring when off
-        if root.marked: Rectangle {
-            x: parent.width - (root.compact ? 12px : 20px);
-            y: root.compact ? 6px : 12px;
-            width: root.compact ? 6px : 8px;
-            height: self.width;
-            border-radius: self.height / 2;
-            background: root.lit ? (root.live ? Theme.live : Theme.ok) : transparent;
-            border-width: root.lit ? 0px : 1.5px;
-            border-color: Theme.text-3;
+        // In Edit deck, top right: picked for the watch, and kept off a screen (the key
+        // menu's On the watch and Show on), so the menu isn't the only place that says so
+        if root.editing && (root.key.on-watch || root.key.kept-off != ""): HorizontalLayout {
+            x: parent.width - self.width - 10px;
+            y: 10px;
+            height: 14px;
+            spacing: Theme.space-1;
+            if root.key.on-watch: Icon {
+                path: Icons.watch;
+                size: 14px;
+                color: root.white ? Theme.bg : Theme.text-3;
+            }
+            if root.key.kept-off != "": Icon {
+                path: Icons.eye-off;
+                size: 14px;
+                color: root.white ? Theme.bg : Theme.text-3;
+            }
         }
         // Picked or not (plan 6.59): a tick in a round box, top left, never colour alone
         if root.selecting || root.picked: Rectangle {
@@ -124,7 +176,7 @@ export component KeyTileView {
                 Icon {
                     path: root.key.icon;
                     size: root.compact ? 22px : 28px;
-                    color: root.key.has-color ? root.key.color : Theme.text;
+                    color: root.white ? Theme.bg : root.off ? Theme.text-2 : root.key.has-color ? root.key.color : Theme.text;
                 }
             }
             if !root.key.divider && !root.key.scene && root.key.has-own-picture: HorizontalLayout {
@@ -140,7 +192,8 @@ export component KeyTileView {
                         source: root.key.own-picture;
                         // A GIF plays its strip a frame at a time (plan 9.16)
                         source-clip-height: root.key.own-frames > 1 ? root.key.own-picture.height / root.key.own-frames : root.key.own-picture.height;
-                        source-clip-y: root.key.own-frames > 1 ? mod(floor(animation-tick() / (max(root.key.own-ms, 20) * 1ms)), root.key.own-frames) * (root.key.own-picture.height / root.key.own-frames) : 0;
+                        // A GIF stays on its first frame on Saver and with Reduce motion (final design)
+                        source-clip-y: root.key.own-frames > 1 && !Theme.light && !Theme.still ? mod(floor(animation-tick() / (max(root.key.own-ms, 20) * 1ms)), root.key.own-frames) * (root.key.own-picture.height / root.key.own-frames) : 0;
                         image-fit: contain;
                         accessible-role: none;
                     }
@@ -150,7 +203,7 @@ export component KeyTileView {
                 text: root.key.label;
                 font-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : root.key.scene ? 14.5px * Theme.text-scale : 13px * Theme.text-scale);
                 font-weight: root.key.scene ? 600 : 500;
-                color: root.key.scene ? Theme.text : Theme.text-2;
+                color: root.white ? Theme.bg : root.off ? Theme.text-2 : Theme.text;
                 horizontal-alignment: center;
                 wrap: word-wrap;
                 overflow: elide;
@@ -160,26 +213,53 @@ export component KeyTileView {
                 text: root.key.state;
                 font-size: Theme.type-caption;
                 font-weight: 600;
-                color: root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-2;
+                color: root.white ? Theme.bg : root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-2;
                 horizontal-alignment: center;
                 overflow: elide;
             }
         }
     }
     touch := TouchArea {
-        mouse-cursor: root.draggable ? (self.pressed ? MouseCursor.grabbing : MouseCursor.grab) : MouseCursor.pointer;
-        clicked => { root.clicked(); }
+        mouse-cursor: root.draggable ? (self.pressed ? MouseCursor.grabbing : MouseCursor.grab) : root.barring ? MouseCursor.ns-resize : MouseCursor.pointer;
+        // A click after a bar was dragged is the end of the drag, not a press
+        clicked => {
+            if !root.bar-moved { root.clicked(); }
+            root.bar-moved = false;
+        }
         moved => {
             if root.draggable { root.drag(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
+            // A bar (final design): 6 px up or down starts the drag; the level follows the
+            // pointer in steps of 5, or of 1 once it slides 56 px to the side (fine control)
+            if root.barring && (root.bar-moved || abs(self.mouse-y - self.pressed-y) > 6px) {
+                if !root.bar-moved {
+                    root.bar-moved = true;
+                    root.start-level = root.key.level;
+                }
+                root.drag-level = root.snap(root.start-level + (self.pressed-y - self.mouse-y) / root.height * 100, abs(self.mouse-x - self.pressed-x) > 56px ? 1 : 5);
+                root.set-level(root.drag-level);
+            }
+        }
+        // The wheel over a bar: one step of 5 a notch
+        scroll-event(e) => {
+            if !root.barring || e.delta-y == 0 { return reject; }
+            root.set-level(clamp(root.key.level + (e.delta-y > 0 ? 5 : -5), 0, 100));
+            accept
         }
         pointer-event(e) => {
+            if e.kind == PointerEventKind.down && e.button == PointerEventButton.right && root.editing {
+                root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
             if e.kind == PointerEventKind.down {
                 root.ctrl = e.modifiers.control;
                 root.shift = e.modifiers.shift;
                 root.press();
             }
             // A drag the window took away (Alt+Tab, a pop-up) ends too, never stuck half-way
-            if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel { root.release(); }
+            if e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel {
+                root.release();
+                // The bar goes back to what the PC reads once it has heard the last level
+                root.drag-level = -1;
+            }
         }
     }
 }
@@ -195,7 +275,18 @@ export component KeyGrid {
     // Several keys at once (plan 6.59)
     in property <[bool]> picked;
     in property <bool> selecting;
+    // Which screen this grid stands for, in the key menu's Show on order (4: this PC's deck);
+    // a key kept off it leaves its place empty, so the keys don't move. -1 shows every key
+    in property <int> place: -1;
+    // Edit for (final design): keys that don't show on this place are dimmed, not hidden,
+    // so they can still be picked and moved; the watch goes by its picks when it has some
+    in property <int> dim-place: -1;
+    in property <bool> watch-picked;
     callback clicked(int);
+    // A bar key's new level (final design): which key, and the level
+    callback set-level(int, int);
+    // A key's right-click menu while editing: which key, and where in the window
+    callback menu(int, length, length);
     // Pick or unpick a key; true: every key from the last one picked
     callback pick(int, bool);
     callback add();
@@ -217,7 +308,8 @@ export component KeyGrid {
     property <length> tile-width: root.tile;
     property <length> tile-height: root.tile;
     property <length> gap: 12px;
-    property <int> columns: max(1, floor((root.width + root.gap) / (root.tile-width + root.gap)));
+    // Out: Ctrl and an arrow moves the picked key a row up or down (final design)
+    out property <int> columns: max(1, floor((root.width + root.gap) / (root.tile-width + root.gap)));
     property <int> count: root.keys.length + (root.editing ? 1 : 0);
     property <int> rows: max(1, ceil(root.count / root.columns));
     // The drag: which key, the place it would land, where the pointer has it
@@ -227,6 +319,18 @@ export component KeyGrid {
     property <length> drag-y;
     // A drag ends in a release; the click that follows it is not a click
     property <bool> just-dragged;
+    // Esc during a drag puts the key back; the rest of that press drags nothing
+    property <bool> drag-cancelled;
+    in property <int> cancel-serial;
+    changed cancel-serial => {
+        if root.drag-from >= 0 {
+            root.drag-cancelled = true;
+            root.just-dragged = true;
+            root.drag-from = -1;
+            root.drag-to = -1;
+            root.dragging(false, 0, 0);
+        }
+    }
     property <int> from: root.drag-from >= 0 ? root.drag-from : root.shot-from;
     // Over the bar, or below the keys, it lands on no place among them
     property <bool> off-grid: root.drag-from >= 0 && (root.over-bar || root.over-tab || root.drag-y > root.grid-height + 24px);
@@ -264,7 +368,11 @@ export component KeyGrid {
         // Keys slide aside only during a drag (plan 6.98): sliding on every change left
         // keys mid-way after the window was resized, drawn under the phone's bar at 1920
         animate x, y { duration: root.from >= 0 ? Theme.quick : 0ms; }
-        opacity: index == root.from ? 0 : 1;
+        opacity: index == root.from ? 0
+            : root.dim-place < 0 ? 1
+            : root.dim-place == 3 && root.watch-picked ? (key.on-watch ? 1 : 0.35)
+            : root.dim-place < key.shown.length && !key.shown[root.dim-place] ? 0.35 : 1;
+        visible: root.place < 0 || root.place >= key.shown.length || key.shown[root.place];
         width: root.tile-width;
         height: root.tile-height;
         key: key;
@@ -273,9 +381,15 @@ export component KeyGrid {
         selected: root.editing && index == root.selected;
         picked: root.editing && index < root.picked.length && root.picked[index];
         selecting: root.editing && root.selecting;
-        press => { root.just-dragged = false; }
+        press => {
+            root.just-dragged = false;
+            root.drag-cancelled = false;
+        }
+        menu(x, y) => { root.menu(index, x, y); }
+        set-level(level) => { root.set-level(index, level); }
         drag(dx, dy) => {
-            if root.drag-from < 0 && (abs(dx) > 8px || abs(dy) > 8px) {
+            // 6 px (final design): a small wobble stays a click
+            if root.drag-from < 0 && !root.drag-cancelled && (abs(dx) > 6px || abs(dy) > 6px) {
                 root.drag-from = index;
             }
             if root.drag-from == index {
@@ -422,9 +536,9 @@ export component BarRow inherits HorizontalLayout {
     }
     panic-key := Rectangle {
         width: 120px;
-        height: 56px;
-        border-radius: Theme.radius-m;
-        background: panic-touch.has-hover ? Theme.live.darker(15%) : Theme.live;
+        height: Theme.panic-height;
+        border-radius: Theme.radius-key;
+        background: panic-touch.pressed ? Theme.panic.darker(20%) : panic-touch.has-hover ? Theme.panic.darker(10%) : Theme.panic;
         accessible-role: button;
         accessible-label: "Panic: hides the stream. Open to change what it does";
         accessible-action-default => { root.panic(); }
@@ -574,6 +688,8 @@ export component PhonePreview {
                 y: floor(index / root.across) * (root.key + root.gap);
                 width: root.key;
                 height: root.key;
+                // A key kept off the phone leaves its place empty there (Show on)
+                visible: key.shown.length == 0 || key.shown[0];
                 key: key;
                 compact: true;
                 clicked => { root.clicked(index); }
@@ -601,7 +717,7 @@ export component PhonePreview {
                 width: root.sideways ? parent.square : self.long;
                 height: root.sideways ? self.long : parent.square;
                 border-radius: Theme.nested(Theme.radius-m, 6px);
-                background: self.panic ? Theme.live : Theme.surface-3;
+                background: self.panic ? Theme.panic : Theme.surface-3;
                 if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }
                 if index == root.bar.length + 1: Icon { path: Icons.hide; size: 18px; color: Theme.on-solid; }
                 if self.panic: TouchArea {

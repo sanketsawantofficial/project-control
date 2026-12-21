@@ -43,13 +43,13 @@ class LookPagesTest {
 
     @Test
     fun theToolsFollowALineWhenThePcSetsNoOrder() {
-        assertEquals(listOf("main", "vert", "talk", SOUNDS_TAB, CHAT_TAB, "|", "preview", "plan", "focus", "levels"), row(deck()))
+        assertEquals(listOf("main", "vert", "talk", SOUNDS_TAB, CHAT_TAB, "|", "preview", "plan", "focus", "levels", "stats"), row(deck()))
     }
 
     @Test
     fun toolsAndLinesSitWhereThePcPutThem() {
         val d = deck(listOf("page", "line", "plan", "page", "page", "sounds", "chat", "preview", "focus", "levels"))
-        assertEquals(listOf("main", "|", "plan", "vert", "talk", SOUNDS_TAB, CHAT_TAB, "preview", "focus", "levels"), row(d))
+        assertEquals(listOf("main", "|", "plan", "vert", "talk", SOUNDS_TAB, CHAT_TAB, "preview", "focus", "levels", "stats"), row(d))
     }
 
     @Test

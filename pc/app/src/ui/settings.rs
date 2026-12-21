@@ -32,7 +32,7 @@ pub(super) fn hidden(settings: &deck_core::deck::Settings, module: &str) -> bool
     settings.hidden_modules.iter().any(|name| name == module)
 }
 
-/// Settings › Your setup › Modules (plan 6.35): the eight modules, Core and Safety always
+/// Settings › Modules (plan 6.35): the eight modules, Core and Safety always
 /// on, each with the finer switches it holds (plan 6.9's, kept as they were).
 pub(super) fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCard> {
     use deck_core::modules::{is_on, MODULES};
@@ -256,6 +256,7 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
         hotkeys: model(
             crate::shortcuts::ALL
                 .iter()
+                .chain(crate::shortcuts::IN_WINDOW)
                 .map(|(keys, what, place)| HotkeyRow {
                     keys: (*keys).into(),
                     what: (*what).into(),
@@ -270,6 +271,7 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
     };
     fill_app_choices(&mut m, view, &mic);
     fill_look(&mut m, view);
+    super::modes::fill(&mut m, view);
     fill_modules(&mut m, view);
     fill_colours(&mut m, view);
     fill_mic_guard(&mut m, view, &mic, &desktop, sources, &watched, level);
@@ -327,6 +329,9 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
         .unwrap_or_default()
         .into();
     m.suggestions = !settings.suggestions_off;
+    m.tips_on = !settings.tips_off;
+    m.quiet_mode = settings.quiet_mode;
+    m.favourites_stopped = view.usage.stopped();
     m.counted = words::counted(&view.usage).into();
     m.report_on = settings.test_report;
     m.report_rows = model(
@@ -347,6 +352,8 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
     m.effects = words::effects_words(&settings.effects).into();
     m.on_close = words::close_words(&settings.on_close).into();
     m.effects_note = words::effects_note(&settings.effects, pc_asks_light()).into();
+    m.saver_on_battery = settings.saver_on_battery;
+    m.battery_note = words::battery_note(view).into();
     m.scene_pictures = settings.scene_pictures;
     m.tones = settings.tones;
     m.reduce_motion = settings.reduce_motion;
@@ -370,6 +377,16 @@ fn fill_look(m: &mut SettingsModel, view: &View) {
             .into();
     m.contrast = crate::looks::contrast_words(&settings.contrast).into();
     m.key_style = crate::looks::key_style_words(&settings.key_style).into();
+    m.key_shape = deck_core::looks::KEY_SHAPES
+        .iter()
+        .find(|(id, _)| *id == settings.key_shape)
+        .map_or("Rounded", |(_, name)| *name)
+        .into();
+    m.key_spacing = deck_core::looks::KEY_SPACINGS
+        .iter()
+        .find(|(id, _)| *id == settings.key_spacing)
+        .map_or("Normal", |(_, name)| *name)
+        .into();
     m.look_on_phones = settings.look_on_phones;
     m.windows_bar = settings.windows_bar;
     // System first (plan 4.20), then AMOLED, Light and Dark (owner, 11 Dec)
@@ -576,6 +593,15 @@ fn fill_files(m: &mut SettingsModel) {
             .map(|incoming| incoming.summary.iter().map(|line| line.into()).collect())
             .unwrap_or_default()
     }));
+    m.incoming_modules = INCOMING
+        .with(|incoming| {
+            incoming
+                .borrow()
+                .as_ref()
+                .map(deck_core::share::modules_words)
+                .unwrap_or_default()
+        })
+        .into();
     m.incoming_check = model(INCOMING.with(|incoming| {
         incoming
             .borrow()
@@ -653,6 +679,7 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
     connect_layout(window, engine);
     connect_key_look(window, engine);
     connect_app_choices(window, engine);
+    connect_reminders(window, engine);
     connect_panic(window, engine);
     connect_plan(window, engine);
     connect_mic_guard(window, engine);
@@ -798,9 +825,14 @@ fn connect_look(window: &AppWindow, engine: &Engine) {
     window.on_set_look(move |name| {
         change_setting(&doing, |s| {
             s.look = crate::looks::look_id(&name).to_string();
-            // A look made as a set brings its own accent
+            // A look made as a set brings its own accent; leaving one puts Orange back
             if let Some(accent) = crate::looks::look(&s.look).accent {
                 s.accent = accent.to_string();
+            } else if crate::looks::LOOKS
+                .iter()
+                .any(|l| l.accent == Some(s.accent.as_str()))
+            {
+                s.accent = "orange".to_string();
             }
             Ok(())
         })
@@ -994,6 +1026,7 @@ fn connect_layout(window: &AppWindow, engine: &Engine) {
 
 /// How keys look: style, contrast, accent and effects.
 fn connect_key_look(window: &AppWindow, engine: &Engine) {
+    connect_shape_and_art(window, engine);
     let doing = engine.clone();
     window.on_set_key_style(move |words| {
         change_setting(&doing, |s| {
@@ -1347,5 +1380,95 @@ fn connect_forget(window: &AppWindow, engine: &Engine) {
     window.on_start_over(move || match doing.start_over() {
         Ok(()) => doing.tell(true, "Started over: a fresh deck, and no phones"),
         Err(problem) => doing.tell(false, problem),
+    });
+}
+
+/// Look and feel (final design): the keys' shape and spacing, and the accent from the
+/// person's picture in Profile ("From my channel art").
+fn connect_shape_and_art(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    window.on_set_key_shape(move |words| {
+        change_setting(&doing, |s| {
+            s.key_shape = deck_core::looks::KEY_SHAPES
+                .iter()
+                .find(|(_, name)| *name == words.as_str())
+                .map_or("rounded", |(id, _)| *id)
+                .to_string();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_key_spacing(move |words| {
+        change_setting(&doing, |s| {
+            s.key_spacing = deck_core::looks::KEY_SPACINGS
+                .iter()
+                .find(|(_, name)| *name == words.as_str())
+                .map_or("normal", |(id, _)| *id)
+                .to_string();
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_accent_from_art(move || {
+        let settings = LATEST.with(|latest| latest.borrow().settings.clone());
+        let folder = PICTURES.with(|pictures| pictures.borrow().0.clone());
+        let pixels = deck_core::pictures::id_of(&settings.me_picture)
+            .and_then(|id| deck_core::pictures::still_pixels(&folder, id));
+        let Some((_, _, rgba)) = pixels else {
+            doing.tell(
+                false,
+                "Add your channel art as your picture in Settings › Profile first",
+            );
+            return;
+        };
+        let Some((hue, moved)) = deck_core::looks::hue_from_picture(&rgba) else {
+            doing.tell(
+                false,
+                "Your picture is black, white or grey, so it has no colour to take",
+            );
+            return;
+        };
+        change_setting(&doing, |s| {
+            s.accent = "custom".into();
+            s.accent_hue = hue;
+            s.accent_light = 0;
+            Ok(())
+        });
+        doing.tell(
+            true,
+            if moved {
+                "Your picture's main colour is close to red or green, kept for live and on, so this is the nearest"
+            } else {
+                "The accent now takes your picture's main colour"
+            },
+        );
+    });
+}
+
+/// Settings › Tips and reminders (final design): page tips, Quiet mode, and Turn back on
+/// for the favourites suggestion stopped by three Not nows.
+fn connect_reminders(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    window.on_set_tips(move |on| {
+        change_setting(&doing, |s| {
+            s.tips_off = !on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_quiet_mode(move |on| {
+        change_setting(&doing, |s| {
+            s.quiet_mode = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_suggestions_back_on(move || doing.suggestions_back_on());
+    let doing = engine.clone();
+    window.on_set_saver_on_battery(move |on| {
+        change_setting(&doing, |s| {
+            s.saver_on_battery = on;
+            Ok(())
+        })
     });
 }

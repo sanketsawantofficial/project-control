@@ -326,6 +326,12 @@ fn main() {
     crashed.crash = Some("What: example".into());
     camera.shoot("home-crash", &crashed, 1280, 800);
 
+    // Home in Evening mode (final design): its own widgets, the song and the week
+    let mut evening = engine.snapshot();
+    evening.mode = Some("evening".into());
+    evening.song = Some(("Midnight City".into(), "M83".into()));
+    camera.shoot("home-evening", &evening, 1280, 900);
+
     // Live, with OBS's figures
     fake.set_muted("Mic/Aux", false);
     fake.set_replay_buffer(true);
@@ -333,6 +339,48 @@ fn main() {
     fake.set_output("stream", true);
     wait(&engine, "live figures", |view| view.stream.is_some());
     camera.shoot("home-live", &engine.snapshot(), 1280, 800);
+    // Arrange Home (final design): each widget's bar, the gallery, Reset and Done
+    camera.window.set_home_arranging(true);
+    camera.shoot("home-arrange", &engine.snapshot(), 1280, 1700);
+    camera.window.set_home_arranging(false);
+    // Stats while live (final design): OBS's figures and the bitrate so far
+    camera.window.set_page("stats".into());
+    wait(&engine, "the chart", |view| {
+        view.speeds.len() >= 4 && view.obs_stats.is_some()
+    });
+    camera.shoot("stats-live", &engine.snapshot(), 1280, 800);
+    // Stats' other tabs (final design, "Stats: editing"): the whole PC, as Windows says
+    let wall = chrono::Utc::now().timestamp();
+    let mut editing = engine.snapshot();
+    editing.pc_load = Some(deck_system::load::Load {
+        cpu: Some(46.0),
+        gpu: Some(78.0),
+        memory_used_mb: 14.1 * 1024.0,
+        memory_total_mb: 16.0 * 1024.0,
+        free_mb: Some(38.0 * 1024.0),
+    });
+    editing.loads = (0..300)
+        .map(|n| {
+            let wave = |every: i64, low: f64| low + ((n % every) as f64 * 1.5);
+            (
+                wall - 600 + n * 2,
+                Some(wave(40, 22.0)),
+                Some(wave(25, 48.0)),
+            )
+        })
+        .collect();
+    editing.open_apps = vec!["resolve.exe".into()];
+    editing.front_app = "resolve.exe".into();
+    camera.window.invoke_stats_tab_picked(1);
+    camera.shoot("stats-editing", &editing, 1280, 800);
+    let mut meetings = editing.clone();
+    meetings.open_apps = vec!["ms-teams.exe".into()];
+    meetings.front_app = "ms-teams.exe".into();
+    meetings.windows_mic_muted = Some(false);
+    camera.window.invoke_stats_tab_picked(2);
+    camera.shoot("stats-meetings", &meetings, 1280, 800);
+    camera.window.invoke_stats_tab_picked(0);
+    camera.window.set_page("home".into());
 
     // After the stream, while live: a mark and a clip
     let id = |label: &str| {
@@ -683,10 +731,11 @@ fn main() {
     camera.shoot("about", &engine.snapshot(), 1280, 800);
     camera.window.set_page("home".into());
 
-    // The light look and the special look
+    // The other three looks of the final design
     for (look, accent, name) in [
         ("daylight", "orange", "look-daylight"),
-        ("neon-coast", "coast-pink", "look-neon-coast"),
+        ("studio", "ember", "look-studio"),
+        ("mono", "white", "look-mono"),
     ] {
         engine.change_settings(|s| {
             s.look = look.into();
@@ -740,13 +789,25 @@ fn main() {
     wait(&engine, "the mic's level", |view| view.mic_level.is_some());
     camera.shoot("settings", &engine.snapshot(), 1280, 800);
     camera.shoot("settings-small", &engine.snapshot(), 960, 600);
-    // Settings in categories (plan 6.18): Streaming, and Look and feel, each its own page
-    camera.window.set_settings_category(1);
+    // Settings' grouped list (final design): Streaming, and Look and feel, each its own page
+    camera.window.set_settings_category(5);
     camera.shoot("settings-all", &engine.snapshot(), 1280, 2600);
-    camera.window.set_settings_category(3);
+    // Modes (final design): the four starting modes, with Meetings open to edit
+    camera.window.set_settings_category(4);
+    camera.window.set_mode_editing("meetings".into());
+    camera.shoot("settings-modes", &engine.snapshot(), 1280, 1500);
+    camera.window.set_mode_editing("".into());
+    // Tips and reminders (final design): everything that repeats, a switch each, Quiet mode
+    camera.window.set_settings_category(2);
+    camera.shoot("settings-tips", &engine.snapshot(), 1280, 1100);
+    // Share and add decks (final design): the picture of the deck for posting
+    camera.window.invoke_make_deck_picture();
+    camera.shoot("deck-picture", &engine.snapshot(), 1280, 800);
+    camera.window.set_picture_open(false);
+    camera.window.set_settings_category(1);
     camera.shoot("settings-more", &engine.snapshot(), 1280, 2200);
     // Settings › Look: square look tiles (owner, 12 Dec)
-    camera.window.set_settings_category(3);
+    camera.window.set_settings_category(1);
     camera.shoot("settings-look", &engine.snapshot(), 1280, 1100);
     // Privacy, with the test report on and a stand-in run in it (plan 8.14)
     let mut timed = engine.snapshot();
@@ -758,8 +819,9 @@ fn main() {
     report.panic(160);
     report.usage(0.8, 58);
     timed.report = std::sync::Arc::new(report);
-    camera.window.set_settings_category(5);
+    camera.window.set_settings_category(17);
     camera.shoot("settings-report", &timed, 1280, 1750);
+    camera.window.set_settings_category(1);
     // Your own colour (plan 4.31): the strip, the fine slider, the code and a preview
     let mut own = engine.snapshot();
     std::sync::Arc::make_mut(&mut own.settings).accent = "custom".into();
@@ -773,7 +835,7 @@ fn main() {
     let mut big = engine.snapshot();
     std::sync::Arc::make_mut(&mut big.settings).text_size = 120;
     camera.shoot("settings-big-text", &big, 1280, 1100);
-    camera.window.set_settings_category(0);
+    camera.window.set_settings_category(3);
     // Modules switched off put their settings away; larger text (plan 6.9)
     let mut trimmed = engine.snapshot();
     {

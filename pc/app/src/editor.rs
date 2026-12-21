@@ -7,7 +7,7 @@ use deck_core::actions::{action_type, ActionType, FieldKind, ACTIONS, PACKS};
 use deck_core::deck::{
     self, Action, Body, Key, Page, Profile, Settings, DOUBLE_TAP, KEY_COLORS, LONG_PRESS,
     MAX_BAR_KEYS, MAX_FOLDER_PAGES, MAX_KEYS_PER_PAGE, MAX_LABEL, MAX_PAGES, MAX_PROFILES,
-    MAX_STEPS, SHIFT, TURNS,
+    MAX_STEPS, SHIFT, TURNS, WATCH_KEYS,
 };
 
 /// The editor's working copy, and where the person is in it.
@@ -695,6 +695,12 @@ impl Editor {
         &self.settings
     }
 
+    /// The working copy was saved as it is (final design: Edit deck saves itself), so
+    /// nothing is waiting. Where the person is, Undo and the key panel stay as they were.
+    pub fn mark_saved(&mut self) {
+        self.changed = false;
+    }
+
     /// Something was changed since the editor opened.
     pub fn changed(&self) -> bool {
         self.changed
@@ -1045,6 +1051,95 @@ impl Editor {
         if had {
             self.note =
                 Some("It's a folder now. What the key did is the first key inside it".into());
+        }
+        Ok(())
+    }
+
+    /// Show a key of this page on a screen, or keep it off (the key menu's Show on). A key
+    /// kept off the watch is no longer picked for it either.
+    pub fn toggle_shown_on(&mut self, index: usize, place: &str) -> Result<(), String> {
+        let key = self
+            .page_mut()
+            .keys
+            .get_mut(index)
+            .ok_or("That key isn't there any more")?;
+        let shown = key.shows_on(place);
+        key.set_shown_on(place, !shown);
+        if place == "watch" && shown {
+            key.on_watch = false;
+        }
+        Ok(())
+    }
+
+    /// Pick a key of this page for the watch, or take it off (the key menu's On the watch).
+    /// The watch holds [`WATCH_KEYS`]; a key picked for it shows there.
+    pub fn toggle_on_watch(&mut self, index: usize) -> Result<(), String> {
+        let picked = self
+            .profile()
+            .pages
+            .iter()
+            .flat_map(|page| &page.keys)
+            .flat_map(|key| {
+                let inside: Vec<&Key> = match &key.body {
+                    Body::Folder(pages) => pages.iter().flat_map(|page| &page.keys).collect(),
+                    Body::Steps(_) => Vec::new(),
+                };
+                std::iter::once(key).chain(inside)
+            })
+            .filter(|key| key.on_watch)
+            .count();
+        let key = self
+            .page_mut()
+            .keys
+            .get_mut(index)
+            .ok_or("That key isn't there any more")?;
+        if key.on_watch {
+            key.on_watch = false;
+            return Ok(());
+        }
+        if key.is_folder() {
+            return Err("A folder can't go on the watch: pick the keys in it".into());
+        }
+        if picked >= WATCH_KEYS {
+            return Err(format!(
+                "The watch holds {WATCH_KEYS} keys. Take one off it first"
+            ));
+        }
+        key.on_watch = true;
+        key.set_shown_on("watch", true);
+        Ok(())
+    }
+
+    /// Edit keys for every device (final design): the watch takes the phone's first keys,
+    /// the first [`WATCH_KEYS`] of the deck's first page that can go there, in place of
+    /// what it had.
+    pub fn watch_from_phone(&mut self) -> Result<(), String> {
+        let profile = self.profile_mut();
+        for page in &mut profile.pages {
+            for key in &mut page.keys {
+                key.on_watch = false;
+                if let Body::Folder(inner) = &mut key.body {
+                    for key in inner.iter_mut().flat_map(|page| &mut page.keys) {
+                        key.on_watch = false;
+                    }
+                }
+            }
+        }
+        let first = profile
+            .pages
+            .first_mut()
+            .ok_or("This deck has no pages yet")?;
+        let mut given = 0;
+        for key in first.keys.iter_mut().filter(|key| !key.is_folder()) {
+            if given == WATCH_KEYS {
+                break;
+            }
+            key.on_watch = true;
+            key.set_shown_on("watch", true);
+            given += 1;
+        }
+        if given == 0 {
+            return Err("The first page has no keys for the watch yet".into());
         }
         Ok(())
     }

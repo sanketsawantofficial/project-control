@@ -1,6 +1,6 @@
 # Use it for work, without OBS
 
-{{APP_NAME}} isn't only for streaming. Your phone becomes a control deck for your laptop: one tap for the shortcuts, apps and websites you use all day.
+{{APP_NAME}} isn't only for streaming. Your phone becomes a control deck for your PC: one tap for the shortcuts, apps and websites you use all day.
 
 ## Set it up
 
@@ -26,7 +26,7 @@
 | Push to talk | Your mic is on only while you hold the key on the phone, and mutes when you let go, or if the phone loses the PC |
 | Set the desk sign | Puts In a meeting, Focus, Free or Back soon on every phone whose job is Desk sign |
 
-Keys that open apps, websites or files, or type text, are made on the laptop only. A phone can press them but never create them.
+Keys that open apps, websites or files, or type text, are made on the PC only. A phone can press them but never create them.
 
 ## Several steps on one key
 
@@ -46,4 +46,6 @@ Tap **Focus** at the top of the phone's deck, then **Focus · 25 min** or **Focu
 
 ## On a tablet
 
-A tablet 900 wide or more keeps **Work** beside the keys: the focus ring; the desk sign (the sign on your desk sign phone, through the PC); your **call keys** (Teams, Zoom, Meet); and **Snippets**, your Type text keys, one tap to type them on the PC.
+A tablet 900 wide or more keeps **Work** beside the keys: while Teams or Zoom is open on the PC, **This call** with how long it has gone, a big **Mic and camera** button and **Call notes** (below); the focus ring; the desk sign (the sign on your desk sign phone, through the PC); your **call keys** (Teams, Zoom, Meet); and **Snippets**, your Type text keys, one tap to type them on the PC.
+
+**Mic and camera** presses the call app's own shortcuts for both, one after the other. Teams and Zoom don't tell other programs whether your mic or camera is on, so both turn the other way: check the call's own window the first time. **Call notes** are typed on the tablet and stay there while the app runs; nothing is sent anywhere. **Mark** adds the call's time on a new line, **Copy** puts the notes on the tablet's clipboard to paste into a mail or a doc, and **Clear** empties them. The next call isn't shown, as the app doesn't connect to a calendar.

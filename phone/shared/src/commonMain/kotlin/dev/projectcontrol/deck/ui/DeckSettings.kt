@@ -378,13 +378,30 @@ internal fun SettingsBody(
 
     if (settingsTab == "Look") {
     LookSection("Colours", first = true)
-    Label("Light or dark: System follows the phone")
-    Chips { Theme.entries.forEach { each -> Chip(each.words, each == options.theme) { onOptions(options.copy(theme = each)) } } }
+    // The four looks (final design): the PC's, or one of this phone's own
+    Label("Look")
+    // The looks keep their names in every language, as on the PC
+    Chips { LOOK_WORDS.forEach { (id, words) -> Chip(words, id == options.look, own = id != FOLLOW_PC) { onOptions(options.copy(look = id)) } } }
+    if (options.look == FOLLOW_PC) {
+        Label("Light or dark: System follows the phone")
+        Chips { Theme.entries.forEach { each -> Chip(each.words, each == options.theme) { onOptions(options.copy(theme = each)) } } }
+    }
 
     LookSection("Keys")
     Label("Key size")
     Chips { KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } } }
     Switch("Show words on keys and the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
+
+    // Feel and sound (final design): changes apply at once to the Try me key
+    LookSection("Feel and sound")
+    TryMeKey()
+    Label("Tick when you touch a key")
+    Chips { Tick.entries.forEach { each -> Chip(each.words, each == options.tick, ticked = true) { onOptions(options.copy(tick = each)) } } }
+    Switch("A second tick when it worked", options.buzz) { onOptions(options.copy(buzz = it)) }
+    Switch("Key sounds (never while your mic is on)", options.keySounds) { onOptions(options.copy(keySounds = it)) }
+    Switch("Keys move when pressed", options.keysMove) { onOptions(options.copy(keysMove = it)) }
+    Label("How long to hold")
+    Chips { HoldTime.entries.forEach { each -> Chip(each.words, each == options.hold, ticked = true) { onOptions(options.copy(hold = each)) } } }
 
     LookSection("Text and language")
     Label("Text size")
@@ -395,10 +412,10 @@ internal fun SettingsBody(
     }
     if (settingsTab == "Dock") {
     LookSection("Dock", first = true)
-    Label("Where Panic and the dock sit when the phone is on its side")
+    Label("Your hand: Panic and the mic sit where your thumb rests, upright or on its side")
     Chips {
-        Chip("Left", panicLeft) { onPanicLeft(true) }
-        Chip("Right", !panicLeft) { onPanicLeft(false) }
+        Chip("Left hand", panicLeft) { onPanicLeft(true) }
+        Chip("Right hand", !panicLeft) { onPanicLeft(false) }
     }
     Label("Bar keys on this phone (up to 2)")
     BarEditor(deck, pageLayout, onPageLayout)
@@ -417,13 +434,13 @@ internal fun SettingsBody(
     Label("Keep the screen on")
     Chips { ScreenOn.entries.forEach { each -> Chip(each.words, each == options.screenOn) { onOptions(options.copy(screenOn = each)) } } }
     Switch("Dim after a minute without a tap", options.dim) { onOptions(options.copy(dim = it)) }
-    Label("Effects: Auto picks Light on a slow phone")
+    Label("Battery and speed: Balanced saves on a slow phone. Taps, Panic and the mic are never slowed")
     Chips { Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } } }
+    if (LocalLowBattery.current) Label("Battery under 20%: Saver is on until you charge")
 
     }
     if (settingsTab == "While live") {
     LookSection("While live", first = true)
-    Switch("Buzz when a tap works", options.buzz) { onOptions(options.copy(buzz = it)) }
     Switch("Hold pop-ups while live", options.holdPopups) { onOptions(options.copy(holdPopups = it)) }
     Switch("Panic from both volume buttons, pressed together while this app is open", options.volumePanic) { onOptions(options.copy(volumePanic = it)) }
     Switch("Scene pictures on Preview", options.scenePictures) { onOptions(options.copy(scenePictures = it)) }

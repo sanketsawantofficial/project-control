@@ -31,7 +31,7 @@ use tokio::task::JoinHandle;
 
 use crate::network;
 use crate::view::{
-    Asking, LinkView, LogEntry, ObsView, PhoneHealth, PhoneView, StreamStats, Toast, View,
+    Asking, LinkView, LogEntry, ObsStats, ObsView, PhoneHealth, PhoneView, StreamStats, Toast, View,
 };
 
 /// The window's own name on the hub: its answers come back to it, not to a phone. (A
@@ -197,6 +197,12 @@ struct Inner {
     announcer: Mutex<Option<Announcer>>,
     /// Settings shows the mic's level ("Try it"): OBS's meters are asked for meanwhile.
     watching_level: AtomicBool,
+    /// The Stats page is open: OBS's figures are read every 2 seconds, live or not.
+    watching_stats: AtomicBool,
+    /// Reads the whole PC for Stats (the processor needs the reading before).
+    meter: Arc<Mutex<Option<deck_system::load::Meter>>>,
+    /// Which mode is on (final design, Settings › Modes).
+    modes: Mutex<deck_core::modes::Modes>,
     /// The check's mic test is reading OBS's meters (flow review item 44).
     testing_mic: AtomicBool,
     /// Each connected phone's own news, and the ping it hasn't answered yet.
@@ -429,6 +435,9 @@ impl Engine {
                 tasks: Mutex::new(Vec::new()),
                 announcer: Mutex::new(announcer),
                 watching_level: AtomicBool::new(false),
+                watching_stats: AtomicBool::new(false),
+                meter: Arc::new(Mutex::new(None)),
+                modes: Mutex::new(deck_core::modes::Modes::new()),
                 testing_mic: AtomicBool::new(false),
                 health: Mutex::new(HashMap::new()),
                 pings: Mutex::new(HashMap::new()),
@@ -450,6 +459,7 @@ impl Engine {
             tokio::spawn(engine.clone().keep_ticket_fresh()),
             tokio::spawn(engine.clone().follow_stream_stats()),
             tokio::spawn(engine.clone().follow_windows_mic()),
+            tokio::spawn(engine.clone().follow_power()),
             tokio::spawn(engine.clone().ping_phones()),
             tokio::spawn(engine.clone().measure_myself()),
             tokio::spawn(engine.clone().switch_decks_by_themselves()),
@@ -740,6 +750,32 @@ impl Engine {
         });
     }
 
+    /// Sounds › Where sounds play (final design): "stream", "mic" or "here". Into my mic
+    /// looks for a virtual cable at once.
+    pub fn set_sounds_where(&self, choice: &str) {
+        self.change_settings(|settings| {
+            settings.sounds_on_laptop = choice == "here";
+            settings.sounds_into_mic = choice == "mic";
+        });
+        if choice == "mic" {
+            self.check_cable();
+        }
+    }
+
+    /// Look for a free virtual cable among the sound outputs OBS lists.
+    pub fn check_cable(&self) {
+        let engine = self.clone();
+        tokio::spawn(async move {
+            let found = engine
+                .inner
+                .hub
+                .sound_outputs()
+                .await
+                .map(|outputs| deck_core::sounds::virtual_cable(&outputs));
+            engine.change_view(|view| view.sound_cable = found);
+        });
+    }
+
     /// Help's "More on the website" (plan 6.66): the page's guide, in the browser.
     pub fn open_guide(&self, url: String) {
         let engine = self.clone();
@@ -822,6 +858,9 @@ impl Engine {
     /// and nothing is downloaded: Home says a newer version is ready, with Download.
     async fn check_for_updates(self) {
         let mut stop = self.inner.stop.subscribe();
+        // Woken by any change to the view, so switching the check off clears Home's note at
+        // once rather than at the next 5-second look
+        let mut changes = self.inner.view.subscribe();
         let mut asked: Option<std::time::Instant> = None;
         // Asked again at once when Beta versions is switched
         let mut asked_beta = None;
@@ -834,6 +873,7 @@ impl Engine {
                 || asked_beta != Some(beta);
             if !wanted {
                 if asked.take().is_some() {
+                    self.inner.hub.set_update(None);
                     self.change_view(|view| view.update = None);
                 }
             } else if due {
@@ -845,20 +885,34 @@ impl Engine {
                     .await
                     .ok()
                     .flatten();
-                let latest = answer
-                    .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-                    .and_then(|data| {
-                        deck_system::startup::offered(
-                            deck_core::VERSION,
-                            data["version"].as_str(),
-                            data["stable"].as_str(),
-                            beta,
-                        )
-                    });
-                self.change_view(|view| view.update = latest);
+                let data = answer.and_then(|text| serde_json::from_str::<Value>(&text).ok());
+                let latest = data.as_ref().and_then(|data| {
+                    deck_system::startup::offered(
+                        deck_core::VERSION,
+                        data["version"].as_str(),
+                        data["stable"].as_str(),
+                        beta,
+                    )
+                });
+                // Its three changes only when the version offered is the newest one they're for
+                let changes = data
+                    .as_ref()
+                    .filter(|data| {
+                        latest.is_some() && data["version"].as_str() == latest.as_deref()
+                    })
+                    .map(|data| deck_core::hub::update_changes(&data["changes"]))
+                    .unwrap_or_default();
+                self.inner
+                    .hub
+                    .set_update(latest.clone().map(|version| (version, changes.clone())));
+                self.change_view(|view| {
+                    view.update = latest;
+                    view.update_changes = changes;
+                });
             }
             tokio::select! {
                 _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                _ = changes.changed() => {}
                 _ = stop.changed() => return,
             }
         }
@@ -1028,6 +1082,12 @@ impl Engine {
 
     /// Press a key of the deck in use, as if on a phone: the Deck page, Ctrl+K and the
     /// mini deck. Counted for favourites like a phone's press.
+    /// A bar key on the PC's deck (final design): set its sound's level, as a phone's drag
+    /// does. The key then shows what OBS or Windows reads back.
+    pub fn set_level(&self, key: &str, level: u8) {
+        self.send(json!({"type": "level", "key": key, "volume": level}));
+    }
+
     pub fn press(&self, key: &str) {
         let deck = self.inner.hub.deck_message()["id"].clone();
         self.send(json!({"type": "press", "deck": deck, "key": key}));
@@ -1084,7 +1144,10 @@ impl Engine {
     /// What the Deck page may suggest now: never while live, never while turned off.
     pub fn favourites(&self) -> Option<deck_core::usage::Favourites> {
         let view = self.snapshot();
-        if view.settings.suggestions_off || view.settings.profiles.is_empty() {
+        if view.settings.suggestions_off
+            || view.settings.quiet_mode
+            || view.settings.profiles.is_empty()
+        {
             return None;
         }
         view.usage.suggest(
@@ -1105,6 +1168,7 @@ impl Engine {
         };
         let ids: Vec<String> = found.keys.iter().map(|(id, _)| id.clone()).collect();
         deck_core::usage::move_to_front(profile, &ids);
+        self.change_usage(|usage| usage.taken());
         match self.save_settings(settings) {
             Ok(()) => self.toast(true, "Your favourites are first now, on every phone."),
             Err(problem) => self.toast(false, problem),
@@ -1114,6 +1178,20 @@ impl Engine {
     /// Not now: no suggestions for 14 days.
     pub fn favourites_not_now(&self) {
         self.change_usage(|usage| usage.not_now(Self::today()));
+    }
+
+    /// Tips and reminders › Turn back on: the favourites suggestion stopped by three Not
+    /// nows may come again.
+    pub fn suggestions_back_on(&self) {
+        self.change_usage(|usage| usage.turn_back_on());
+    }
+
+    /// Home's newer version, Later: put away until a version after this one.
+    pub fn update_later(&self) {
+        let Some(version) = self.snapshot().update.clone() else {
+            return;
+        };
+        self.change_settings(|settings| settings.update_later = version);
     }
 
     /// Settings › Forget the counts: the file goes, and every count with it.
@@ -1347,6 +1425,7 @@ impl Engine {
                 Outgoing::PanicTook(ms) => self.in_report(|report| report.panic(ms)),
                 Outgoing::Chat(phone, message) => self.heard_chat(&phone, &message),
                 Outgoing::Giveaway(giveaway) => self.keep_giveaway(*giveaway),
+                Outgoing::PickMode(id) => self.pick_mode(id.as_deref()),
                 Outgoing::Meters(on) => {
                     if self.inner.testing_mic.swap(on, Ordering::Relaxed) != on {
                         self.listen_to_meters();
@@ -2003,10 +2082,15 @@ impl Engine {
     }
 
     /// Add the decks read from a file, after the person said yes.
-    pub fn add_decks(&self, incoming: deck_core::share::Incoming) -> Result<String, String> {
+    /// `turn_on`: the switched-off modules their keys need come on too, as the person chose.
+    pub fn add_decks(
+        &self,
+        incoming: deck_core::share::Incoming,
+        turn_on: bool,
+    ) -> Result<String, String> {
         let mut settings = self.inner.hub.settings();
         let count = incoming.decks.len();
-        deck_core::share::add(&mut settings, incoming);
+        deck_core::share::add(&mut settings, incoming, turn_on);
         self.save_settings(settings)?;
         Ok(if count == 1 {
             "Added 1 deck".into()
@@ -2303,6 +2387,34 @@ impl Engine {
         }
     }
 
+    /// Stats › Copy a report: the page's figures on the clipboard, to paste anywhere.
+    /// Stats › Show on phones: the phone's Stats tool on every deck's row, or on none.
+    pub fn show_stats_on_phones(&self, on: bool) {
+        self.change_settings(|settings| {
+            for profile in &mut settings.profiles {
+                profile.hide_tabs.retain(|tab| tab != "stats");
+                if !on {
+                    profile.hide_tabs.push("stats".into());
+                }
+            }
+        });
+    }
+
+    /// The tab shown says which figures: 0 Streaming, 1 Editing, 2 Meetings, 3 This PC.
+    pub fn copy_stats(&self, tab: usize) {
+        let view = self.inner.view.borrow();
+        let report = if tab == 0 {
+            crate::stats::stats(&view, chrono::Local::now()).report
+        } else {
+            crate::stats::pc_tab(&view, tab, chrono::Local::now()).report
+        };
+        drop(view);
+        match self.inner.laptop.copy_text(&report) {
+            Ok(()) => self.toast(true, "Report copied. Paste it wherever you ask for help."),
+            Err(problem) => self.toast(false, problem),
+        }
+    }
+
     /// Mic Guard's warning answered "I meant it", "Pause" or "quiet": a dismissal.
     fn count_dismissal(&self, message: &serde_json::Value) {
         let answer = message["answer"].as_str().unwrap_or_default();
@@ -2464,13 +2576,45 @@ impl Engine {
         }
     }
 
+    /// The state the phones get now, as they read it.
+    pub fn phone_state(&self) -> Value {
+        self.inner.hub.state_message()
+    }
+
+    /// Saver on battery (final design): how the PC is powered, every 30 seconds, and the
+    /// call program open (Teams, Zoom) every 5, for Mic Guard's words and the tablet.
+    async fn follow_power(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut looks: u64 = 0;
+        loop {
+            if looks.is_multiple_of(6) {
+                let laptop = self.inner.laptop.clone();
+                let battery = tokio::task::spawn_blocking(move || laptop.on_battery())
+                    .await
+                    .unwrap_or(false);
+                if self.snapshot().on_battery != battery {
+                    self.change_view(|view| view.on_battery = battery);
+                }
+            }
+            let laptop = self.inner.laptop.clone();
+            let running = tokio::task::spawn_blocking(move || laptop.running_apps())
+                .await
+                .unwrap_or_default();
+            self.inner.hub.set_call(deck_core::hub::call_app(&running));
+            looks += 1;
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                _ = stop.changed() => return,
+            }
+        }
+    }
+
     /// While OBS is closed and Mic Guard is on (or its bar is open in Settings), read
     /// Windows' own mic five times a second: its level and mute, a number only. While OBS
     /// is open, OBS's meter and mute count instead (decisions, 3 December 2026).
     async fn follow_windows_mic(self) {
         let mut stop = self.inner.stop.subscribe();
         let started = std::time::Instant::now();
-        let mut readings: u64 = 0;
         loop {
             tokio::select! {
                 _ = tokio::time::sleep(Duration::from_millis(200)) => {}
@@ -2482,15 +2626,6 @@ impl Engine {
                 && lock(&self.inner.obs).is_none();
             if !hub.wants_windows_mic() && !showing {
                 continue;
-            }
-            // A call open (Teams, Zoom)? Read every 5 s: Mic Guard's words name it
-            readings += 1;
-            if hub.wants_windows_mic() && readings % 25 == 1 {
-                let laptop = self.inner.laptop.clone();
-                let running = tokio::task::spawn_blocking(move || laptop.running_apps())
-                    .await
-                    .unwrap_or_default();
-                hub.set_call(deck_core::hub::call_app(&running));
             }
             let laptop = self.inner.laptop.clone();
             let reading = tokio::task::spawn_blocking(move || laptop.mic_meter())
@@ -2528,7 +2663,12 @@ impl Engine {
             // The program in front, read once for decks and routines alike
             use deck_core::routines::Watcher;
             let wants_front = deck_core::autoswitch::AutoSwitch::watches_apps(&settings)
-                || Watcher::wants_front(&settings.routines);
+                || Watcher::wants_front(&settings.routines)
+                || (settings.modes_auto
+                    && settings
+                        .modes
+                        .iter()
+                        .any(|mode| matches!(mode.starts, deck_core::modes::Starts::Apps(_))));
             let front = if wants_front {
                 let laptop = self.inner.laptop.clone();
                 tokio::task::spawn_blocking(move || laptop.front_app())
@@ -2617,13 +2757,16 @@ impl Engine {
             }
             // Now playing keys (plan 6.49): the song, read every 3 s, only while the deck
             // has one. Title and artist only, and they stay on this PC and its phones.
-            if ticks.is_multiple_of(3) && hub.wants_song() {
+            if ticks.is_multiple_of(3) && (hub.wants_song() || home_wants_song(&settings)) {
                 let laptop = self.inner.laptop.clone();
                 let song = tokio::task::spawn_blocking(move || laptop.now_playing())
                     .await
                     .ok()
                     .flatten();
-                hub.set_song(song);
+                hub.set_song(song.clone());
+                if self.snapshot().song != song {
+                    self.change_view(|view| view.song = song);
+                }
             }
             // PC slider keys (plan 9.13): Windows' and programs' volumes, read every 2 s,
             // only while the deck has one, so a change made in Windows shows on the key
@@ -2635,7 +2778,72 @@ impl Engine {
                     self.tell(true, switch.words);
                 }
             }
+            // Modes (final design): after the decks, so a mode's deck has the last word
+            let moment = deck_core::modes::Moment {
+                live,
+                front: &front,
+                weekday,
+                minute,
+            };
+            let change =
+                lock(&self.inner.modes).tick(&settings.modes, settings.modes_auto, &moment);
+            if let Some(change) = change {
+                self.mode_changed(&settings, change);
+            }
         }
+    }
+
+    /// Home's Now playing widget: play or pause what Windows is playing.
+    pub fn play_pause(&self) {
+        let laptop = self.inner.laptop.clone();
+        std::thread::spawn(move || {
+            let _ = laptop.media("play_pause");
+        });
+    }
+
+    /// Settings › Modes, the status bar's mode menu or a phone's banner: a mode picked by
+    /// hand (None: no mode). It holds until the next thing that starts a mode.
+    pub fn pick_mode(&self, id: Option<&str>) {
+        let settings = self.inner.hub.settings();
+        let change = lock(&self.inner.modes).pick(&settings.modes, id);
+        if let Some(change) = change {
+            self.mode_changed(&settings, change);
+        }
+    }
+
+    /// A mode came on or went off: the phones' deck, the window's Home and accent, the
+    /// phones' banner.
+    fn mode_changed(&self, settings: &Settings, change: deck_core::modes::Change) {
+        let mode = change
+            .to
+            .as_deref()
+            .and_then(|id| settings.modes.iter().find(|mode| mode.id == id));
+        let name_of = |id: &Option<String>| {
+            id.as_deref()
+                .and_then(|id| settings.modes.iter().find(|mode| mode.id == id))
+                .map(|mode| mode.name.clone())
+                .unwrap_or_default()
+        };
+        if let Some(mode) = mode {
+            if !mode.deck.is_empty()
+                && settings.profiles.iter().any(|p| p.name == mode.deck)
+                && settings.profile().name != mode.deck
+            {
+                self.inner.hub.use_deck(&mode.deck);
+            }
+        }
+        let why = change.why.clone();
+        self.inner.hub.set_mode(
+            &mode.map(|mode| mode.name.clone()).unwrap_or_default(),
+            if change.by_hand { "" } else { &why },
+            &name_of(&change.from),
+            change.from.as_deref().unwrap_or(""),
+        );
+        let id = change.to.clone();
+        self.change_view(|view| {
+            view.mode = id;
+            view.mode_why = why;
+        });
     }
 
     async fn keep_ticket_fresh(self) {
@@ -2720,6 +2928,53 @@ impl Engine {
         let events = self.events_wanted();
         self.inner.runtime.spawn(async move {
             let _ = obs.reidentify(events).await;
+        });
+    }
+
+    /// The Stats page opened or closed: while it is open, OBS's figures are read every 2
+    /// seconds even off air; closed and off air, they aren't read at all.
+    pub fn watch_stats(&self, on: bool) {
+        let was = self.inner.watching_stats.swap(on, Ordering::Relaxed);
+        if !on || was {
+            return;
+        }
+        // The whole PC, every 2 seconds while the page is open: the processor, graphics
+        // card, memory and space, the program in front and Windows' mic mute
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let mut round = 0u32;
+            while engine.inner.watching_stats.load(Ordering::Relaxed) {
+                let laptop = engine.inner.laptop.clone();
+                let meter = engine.inner.meter.clone();
+                let every_fifth = round.is_multiple_of(5);
+                let read = tokio::task::spawn_blocking(move || {
+                    let load = meter.lock().ok().map(|mut meter| {
+                        meter
+                            .get_or_insert_with(deck_system::load::Meter::new)
+                            .read()
+                    });
+                    let open = every_fifth.then(|| laptop.running_apps());
+                    (load, laptop.front_app(), open, laptop.mic_muted())
+                })
+                .await;
+                if let Ok((load, front, open, muted)) = read {
+                    let wall = chrono::Utc::now().timestamp();
+                    engine.change_figures(|view| {
+                        if let Some(load) = load {
+                            view.loads.push((wall, load.cpu, load.gpu));
+                            view.loads.retain(|(at, _, _)| *at >= wall - 10 * 60);
+                            view.pc_load = Some(load);
+                        }
+                        view.front_app = front;
+                        if let Some(open) = open {
+                            view.open_apps = open;
+                        }
+                        view.windows_mic_muted = muted;
+                    });
+                }
+                round = round.wrapping_add(1);
+                tokio::time::sleep(engine.inner.stats_every).await;
+            }
         });
     }
 
@@ -2952,6 +3207,10 @@ impl Engine {
                     version,
                 }
             });
+            // Into my mic: look for the cable each time OBS opens, as it may be new
+            if self.snapshot().settings.sounds_into_mic {
+                self.check_cable();
+            }
             let words = loop {
                 tokio::select! {
                     event = events.recv() => match event {
@@ -2993,6 +3252,8 @@ impl Engine {
         let mut stop = self.inner.stop.subscribe();
         let mut last: Option<(u64, Instant)> = None;
         let mut off_air: u32 = 0;
+        // OBS's frames a second as set, read once while it answers (0: not yet)
+        let mut fps_set = 0.0;
         // The stream's health judges time from here (owner's pick, 16 Dec)
         let began = Instant::now();
         loop {
@@ -3018,8 +3279,24 @@ impl Engine {
                 }
                 off_air = off_air.wrapping_add(1);
                 last = None;
-                if self.inner.view.borrow().stream.is_some() {
-                    self.change_figures(|view| view.stream = None);
+                if self.inner.view.borrow().stream.is_some()
+                    || !self.inner.view.borrow().speeds.is_empty()
+                {
+                    self.change_figures(|view| {
+                        view.stream = None;
+                        view.speeds.clear();
+                    });
+                }
+                // The Stats page is open: OBS's own figures, off air too
+                if self.inner.watching_stats.load(Ordering::Relaxed) {
+                    let general = self.inner.runner.call_obs("GetStats", Value::Null).await;
+                    fps_set = self.fps_set(fps_set).await;
+                    let figures = general.ok().and_then(|g| obs_stats(&g, fps_set));
+                    if self.inner.view.borrow().obs_stats != figures {
+                        self.change_figures(|view| view.obs_stats = figures);
+                    }
+                } else if self.inner.view.borrow().obs_stats.is_some() {
+                    self.change_figures(|view| view.obs_stats = None);
                 }
                 continue;
             }
@@ -3054,6 +3331,8 @@ impl Engine {
             let first = last.is_none();
             last = Some((bytes, now));
             if first {
+                // A new stream: its own chart, from empty
+                self.change_figures(|view| view.speeds.clear());
                 continue; // the speed needs two readings
             }
             // OBS's processor share and frames drawn in time, for the rings (plan 6.56)
@@ -3066,6 +3345,8 @@ impl Engine {
             let drawn_total = general["renderTotalFrames"].as_f64().unwrap_or(0.0);
             let drawn_late = general["renderSkippedFrames"].as_f64().unwrap_or(0.0);
             let stats = StreamStats {
+                dropped: skipped as u64,
+                sent: total as u64,
                 cpu: general["cpuUsage"]
                     .as_f64()
                     .unwrap_or(0.0)
@@ -3082,9 +3363,56 @@ impl Engine {
                     0.0
                 },
             };
-            self.change_figures(|view| view.stream = Some(stats));
+            fps_set = self.fps_set(fps_set).await;
+            let figures = obs_stats(&general, fps_set);
+            let wall = chrono::Utc::now().timestamp();
+            self.change_figures(|view| {
+                view.stream = Some(stats);
+                view.obs_stats = figures;
+                view.speeds.push((wall, kbps));
+                let oldest = wall - 30 * 60;
+                view.speeds.retain(|(at, _)| *at >= oldest);
+            });
         }
     }
+
+    /// OBS's frames a second as set in its Video settings, asked for until it answers.
+    async fn fps_set(&self, known: f64) -> f64 {
+        if known > 0.0 {
+            return known;
+        }
+        let Ok(video) = self
+            .inner
+            .runner
+            .call_obs("GetVideoSettings", Value::Null)
+            .await
+        else {
+            return 0.0;
+        };
+        let top = video["fpsNumerator"].as_f64().unwrap_or(0.0);
+        let bottom = video["fpsDenominator"].as_f64().unwrap_or(1.0).max(1.0);
+        top / bottom
+    }
+}
+
+/// The Stats page's figures from OBS's GetStats answer; `None` when it says nothing.
+pub fn obs_stats(general: &Value, fps_set: f64) -> Option<ObsStats> {
+    let fps = general["activeFps"].as_f64()?;
+    let count = |name: &str| general[name].as_u64().unwrap_or(0);
+    Some(ObsStats {
+        fps,
+        fps_set,
+        missed: count("renderSkippedFrames"),
+        drawn: count("renderTotalFrames"),
+        skipped: count("outputSkippedFrames"),
+        encoded: count("outputTotalFrames"),
+        cpu: general["cpuUsage"]
+            .as_f64()
+            .unwrap_or(0.0)
+            .clamp(0.0, 100.0),
+        memory_mb: general["memoryUsage"].as_f64().unwrap_or(0.0).max(0.0),
+        disk_free_mb: general["availableDiskSpace"].as_f64(),
+    })
 }
 
 /// "2 h 14 min", "5 min", "40 s".
@@ -3175,4 +3503,11 @@ pub fn logs_text(log: &[crate::view::LogEntry]) -> String {
         ));
     }
     out
+}
+
+/// Whether a Home that could show (no mode's, or any mode's) has Now playing on it, so
+/// the song is read for it too. Title and artist only, on this PC.
+fn home_wants_song(settings: &Settings) -> bool {
+    let has = |home: &[deck_core::modes::Widget]| home.iter().any(|widget| widget.kind == "song");
+    has(&settings.home) || settings.modes.iter().any(|mode| has(&mode.home))
 }

@@ -1226,7 +1226,7 @@ impl Runner {
             "mic.all.toggle" | "mic.all.mute" | "mic.all.unmute" => {
                 let change = action.id.trim_start_matches("mic.all.");
                 match laptop.mic_everywhere(change).map_err(Fail::Laptop)? {
-                    None => Ok(Outcome::failed("No microphone on this laptop")),
+                    None => Ok(Outcome::failed("No microphone on this PC")),
                     // What Windows read back, never what was asked
                     Some(true) => Ok(Outcome::done("Mic muted for every app")),
                     Some(false) => Ok(Outcome::done("Mic on for every app")),
@@ -1739,11 +1739,22 @@ impl Runner {
         Ok(numbers)
     }
 
-    /// OBS's own processor use; left out (dashes) if OBS doesn't say.
+    /// OBS's own processor use, and for the phone's Stats its frames a second and the
+    /// frames it drew too late of all it drew; each left out (dashes) if OBS doesn't say.
     async fn add_cpu(&self, numbers: &mut Value) {
         if let Ok(stats) = self.call("GetStats", Value::Null).await {
             if let Some(cpu) = stats["cpuUsage"].as_f64().filter(|cpu| cpu.is_finite()) {
                 numbers["cpu"] = json!(cpu.max(0.0).round() as u64);
+            }
+            if let Some(fps) = stats["activeFps"].as_f64().filter(|fps| fps.is_finite()) {
+                numbers["fps"] = json!(fps.max(0.0).round() as u64);
+            }
+            if let (Some(missed), Some(drawn)) = (
+                stats["renderSkippedFrames"].as_u64(),
+                stats["renderTotalFrames"].as_u64(),
+            ) {
+                numbers["missed"] = json!(missed);
+                numbers["drawn"] = json!(drawn);
             }
         }
     }

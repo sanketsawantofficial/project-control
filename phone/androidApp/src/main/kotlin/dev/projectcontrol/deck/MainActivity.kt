@@ -64,6 +64,15 @@ class MainActivity : ComponentActivity() {
     }
 
     /** This phone's own log, through Android's share sheet: sent only where you pick (plan 6.74). */
+    /** Call notes (final design, "Tablet: Meetings"): kept while the app runs, never sent anywhere. */
+    private val callNotes = androidx.compose.runtime.mutableStateOf("")
+
+    /** Copy the call notes to Android's clipboard. */
+    private fun copyText(text: String) {
+        val clipboard = getSystemService(android.content.ClipboardManager::class.java) ?: return
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Call notes", text))
+    }
+
     private fun shareLog() {
         val text = phone.log.text(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME)
         val send = android.content.Intent(android.content.Intent.ACTION_SEND)
@@ -130,6 +139,19 @@ class MainActivity : ComponentActivity() {
      *  the PC's answer instead (plan 6.86), so the buzz means it worked. */
     private fun tapped() {
         if (phone.choices.options.buzz) tick()
+    }
+
+    /** Feel and sound (final design): Android's own key feedback, so each phone ticks as
+     *  well as it can (and not at all if touch feedback is off in Android's settings), and
+     *  its own click sound. */
+    private fun touchFeel(tick: dev.projectcontrol.deck.ui.Tick, sound: Boolean) {
+        val view = window.decorView
+        when (tick) {
+            dev.projectcontrol.deck.ui.Tick.Light -> view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+            dev.projectcontrol.deck.ui.Tick.Strong -> view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+            dev.projectcontrol.deck.ui.Tick.Off -> Unit
+        }
+        if (sound) view.playSoundEffect(android.view.SoundEffectConstants.CLICK)
     }
 
     /** The phone's battery: percent (or null if Android won't say) and charging. */
@@ -268,22 +290,43 @@ class MainActivity : ComponentActivity() {
         val scaled = androidx.compose.ui.unit.Density(density.density, density.fontScale * phone.choices.textSize / 100f)
         // Light or dark (plan 4.20): System follows the phone's own dark theme. The bars'
         // icons turn dark on Light so the clock and battery stay readable
-        val day = dev.projectcontrol.deck.ui.dayNow(phone.choices.options.theme, dev.projectcontrol.deck.ui.phoneIsDark())
-        androidx.compose.runtime.SideEffect { dev.projectcontrol.deck.ui.Midnight.useDay(day) }
+        // The look (final design): the PC's, or one picked on this phone; following the PC,
+        // Light or dark still picks between a dark look and Daylight
+        val wantsDay = dev.projectcontrol.deck.ui.dayNow(phone.choices.options.theme, dev.projectcontrol.deck.ui.phoneIsDark())
+        val chosenLook = phone.choices.options.look
+        androidx.compose.runtime.SideEffect { dev.projectcontrol.deck.ui.Midnight.useLook(chosenLook, wantsDay) }
+        val day = dev.projectcontrol.deck.ui.Midnight.day
         androidx.compose.runtime.LaunchedEffect(day) {
             val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
             bars.isAppearanceLightStatusBars = day
             bars.isAppearanceLightNavigationBars = day
             window.decorView.setBackgroundColor(if (day) 0xFFF2F2F7.toInt() else 0xFF0A0912.toInt())
         }
-        val moving = dev.projectcontrol.deck.ui.effectsOn(phone.choices.effects, weakPhone(), reducedMotion())
+        val low = dev.projectcontrol.deck.ui.lowBattery(battery.first, battery.second)
+        val moving = dev.projectcontrol.deck.ui.effectsOn(phone.choices.effects, weakPhone(), reducedMotion(), low)
         androidx.compose.runtime.CompositionLocalProvider(
             dev.projectcontrol.deck.ui.LocalLanguage provides phone.choices.language,
             androidx.compose.ui.platform.LocalDensity provides scaled,
             dev.projectcontrol.deck.ui.LocalEffects provides moving,
+            dev.projectcontrol.deck.ui.LocalLowBattery provides low,
             dev.projectcontrol.deck.ui.LocalAbout provides dev.projectcontrol.deck.ui.AboutApp(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, BuildConfig.PUBLISHER, updated.value, ::openWhatsNew, ::updateSeen, ::shareLog),
             dev.projectcontrol.deck.ui.LocalGuardNow provides dev.projectcontrol.deck.ui.GuardNow(phone.deckPart.guardApp, phone.deckPart.voiceDb, phone.deckPart::quietOnPurpose),
             dev.projectcontrol.deck.ui.LocalChatTrouble provides dev.projectcontrol.deck.chat.troubleLines(phone.chatPart.chatTrouble),
+            dev.projectcontrol.deck.ui.LocalModeStay provides phone::stayInMode,
+            dev.projectcontrol.deck.ui.LocalFeel provides dev.projectcontrol.deck.ui.Feel(
+                phone.choices.options.tick,
+                dev.projectcontrol.deck.ui.keySoundNow(phone.choices.options.keySounds, phone.deckPart.state),
+                phone.choices.options.keysMove,
+                ::touchFeel,
+            ),
+            dev.projectcontrol.deck.ui.LocalBarLevels provides dev.projectcontrol.deck.ui.BarLevels(phone.deckPart::volume, phone.deckPart::mute),
+            dev.projectcontrol.deck.ui.LocalTimerPick provides phone::startTimer,
+            dev.projectcontrol.deck.ui.LocalTalkTools provides dev.projectcontrol.deck.ui.TalkTools(phone::present, phone::talkBuzz),
+            dev.projectcontrol.deck.ui.LocalCallTools provides dev.projectcontrol.deck.ui.CallTools(callNotes, phone::callBoth, ::copyText),
+            androidx.compose.ui.platform.LocalViewConfiguration provides dev.projectcontrol.deck.ui.HoldConfiguration(
+                androidx.compose.ui.platform.LocalViewConfiguration.current,
+                phone.choices.options.hold.ms,
+            ),
         ) {
             Screens()
         }
@@ -330,9 +373,25 @@ class MainActivity : ComponentActivity() {
             }
         }
         val forgetAsked = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+        val handStep = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
         when (val screen = phone.screen) {
-            Screen.Unpaired -> if (!phone.choices.welcomed) {
-                dev.projectcontrol.deck.ui.WelcomeScreen(name, onStart = { phone.welcome() }, onSample = { phone.welcome(sample = true) })
+            Screen.Unpaired -> if (!phone.choices.welcomed && handStep.value) {
+                // Your hand (final design): before pairing; Skip leaves right hand, medium keys
+                val choices = phone.choices
+                dev.projectcontrol.deck.ui.HandScreen(
+                    choices.panicLeft, choices::choosePanicLeft, choices.keySize, choices::chooseKeySize,
+                    choices.options.buzz, { choices.chooseOptions(choices.options.copy(buzz = it)) },
+                    choices.options.screenOn == dev.projectcontrol.deck.ui.ScreenOn.Live,
+                    { choices.chooseOptions(choices.options.copy(screenOn = if (it) dev.projectcontrol.deck.ui.ScreenOn.Live else dev.projectcontrol.deck.ui.ScreenOn.Connected)) },
+                    onContinue = { phone.welcome() },
+                    onSkip = {
+                        choices.choosePanicLeft(dev.projectcontrol.deck.ui.HAND_SKIPPED.first)
+                        choices.chooseKeySize(dev.projectcontrol.deck.ui.HAND_SKIPPED.second)
+                        phone.welcome()
+                    },
+                )
+            } else if (!phone.choices.welcomed) {
+                dev.projectcontrol.deck.ui.WelcomeScreen(name, onStart = { handStep.value = true }, onSample = { phone.welcome(sample = true) })
             } else PairScreen(
                 name, "Pair with your PC",
                 app("On your PC, open {app}, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi."),

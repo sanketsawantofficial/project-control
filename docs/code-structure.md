@@ -6,7 +6,7 @@ Three apps, three folders, and a few shared helpers. How the parts talk to each 
 | --- | --- | --- |
 | `pc/` | The PC app for Windows | Rust, with Slint for the window |
 | `phone/` | The phone app (Android now, iPhone later) | Kotlin, with Compose Multiplatform |
-| `site/` | The download website and the owner's private Studio | TypeScript, with Astro |
+| `site/` | The download website | TypeScript, with Astro |
 | `installer/` | `pc-setup.iss`, which makes the PC app's Setup.exe | Inno Setup |
 | `scripts/` | The name and version for every build, the version check, the app pictures, the link's worked examples, rounding icon corners (`round-icons.mjs`), cloud-session setup | JavaScript (Node), shell |
 | `tests/` | Checks of the docs and of what the three apps share (`npm test`); `tests/vectors/` holds worked examples Node, Rust and Kotlin all check | JavaScript (Node) |

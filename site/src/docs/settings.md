@@ -1,10 +1,19 @@
 # Settings and quitting
 
-Open **Settings** in the sidebar. Each change saves by itself.
+Open **Settings** in the sidebar. Each change saves by itself. One list on the left holds every page, in five groups:
+
+- **You:** Profile, Look and feel, Tips and reminders
+- **What it controls:** Modules, Modes, Streaming, Games and keys, Other apps
+- **Devices:** Phones and devices (it opens the Phones page), Battery and speed
+- **Trust:** Safety (Panic, Mic Guard and the check before you go live), Security, Privacy and data
+- **App:** Backups, Shortcuts, Starting and updates (with the window), Remove and reset, Test report, About
+
+In a narrow window, **Categories** at the top opens the same list. A module that's off takes its page out of the list.
 
 | Section | What it does |
 | --- | --- |
 | **Modules** | Eight cards. **Core** and **Safety** (Panic, Mic Guard, the check) are always on. Turn **Streaming**, **Sounds**, **Gaming**, **Work and meetings**, **Editing** or **Everyday** off to hide what you don't use; nothing you made is deleted, and turning it back on brings it all back. The switches inside a module (OBS Studio, Show plan, Chat, Chat on your screen, Chapters, Alerts, Over games, Shortcuts, and Mic Guard under Safety) work as before. A page's switch has **Open** beside it. Switched off, its page leaves the sidebar, its keys say it's off, and a link to it says so with **Turn on** |
+| **Modes** | Streaming, Meetings, Work and Evening to start with, up to eight. See [Make it yours](make-it-yours.html#modes) |
 | **Profile** | Your name (Home greets you by it) and your picture, your own or a ready-made one |
 | **Chat** and **Show plan** | Moved to their own pages under **Streaming** in the sidebar. A line here with **Open** takes you there. See [Live chat](live-chat.html) |
 | **OBS Studio** | **Use OBS** (off for work only), the connection, the panel inside OBS, and OBS's password if needed. See [Use it for work](work.html) |
@@ -15,11 +24,12 @@ Open **Settings** in the sidebar. Each change saves by itself.
 | **Decks in files and backups** | Save decks to a file, add decks from a file, backups with **Restore**. See [Share your decks](share-decks.html) |
 | **Alerts by the clock** | While the window is closed, a silent pop-up by the clock when Mic Guard warns, and, while live, when a phone loses its link. **OBS stops answering** can be turned off. **OBS saves a clip** (on to start with) says the clip's name while live; click the pop-up to see the file in File Explorer. They never make a sound: OBS could broadcast it |
 | **On top of your games** | **Mini deck**: six keys of the deck in use (folders left out) in a small window on top of everything; **Ctrl+Alt+K** shows or hides it from any app; drag its top to move it, and it opens there next time; a click runs a key and your game keeps the focus. **Mic light**: a small light on top of everything, in a corner of your main screen: **Muted** in red while OBS says your mic is muted, **Mic on** otherwise, **No OBS** when OBS is closed. **Always**, **Only while muted** or **Off** (to start with). It never takes the focus from a game and clicks go straight through it. Clicks between the mini deck's keys go to your game too. **See-through** lets your game show through the mini deck a little. **Chat on screen** is now in **Streaming › Chat**: see [Live chat](live-chat.html#on-your-screen-over-your-game). A game in exclusive full screen hides them all: pick borderless or windowed in the game |
-| **Shortcuts** | Every keyboard shortcut: **Ctrl+Alt+P** Panic and **Ctrl+Alt+U** Undo and **Ctrl+Alt+K** the mini deck from any app; **Ctrl+K** finds anything and **Ctrl+F** finds a key, inside the window |
+| **Shortcuts** | Every keyboard shortcut: **Ctrl+Alt+P** Panic and **Ctrl+Alt+U** Undo and **Ctrl+Alt+K** the mini deck from any app; **Ctrl+K** finds anything and **Ctrl+F** finds a key, inside the window; and the usual ones: **F1** help, **Ctrl+,** Settings, **Ctrl+1** to **Ctrl+9** the side menu's pages, **Ctrl+B** folds the side menu, and in Edit deck **F2** rename, **Shift+F10** the key's menu, **Ctrl+D** duplicate, **Delete** remove, **Ctrl+Z** undo |
 | **Starting and updates** | **Start with Windows** (off to start with): the app opens in the tray when you sign in, so your phone and Ctrl+Alt+P work at once. **Check for updates** (off to start with): once a day the app asks the website for its version number, nothing else; when a newer one is out, this section says **Version … is ready** with **Download**. Nothing downloads or installs by itself |
-| **Effects** | **Auto**, **Full** or **Light**. Light turns off the glow, big shadows and movement in this window. Auto picks Light when Windows' animations are off or the PC has 4 GB of memory or less. **Reduce motion**: nothing slides. **Scene pictures on keys** (off to start with): a small still from OBS on each scene key, taken once when that scene goes on air. Hardware acceleration stays off: the window is drawn by the processor, so games keep the graphics card |
-| **Look** | The window's colours, **Contrast**, **Your own** accent, and **Use on phones too**. See [Make it yours](make-it-yours.html) |
-| **Privacy** | What stays on this laptop, where your settings file is, **Suggest my favourites** (on to start with: counts how many times you press each key and the day of the last press, on this PC only; turn it off and nothing is counted), **Forget the counts**, and how long Home's **What happened** list keeps: **Until I quit**, **1 day** or **7 days** (to start with), in a file on this PC only |
+| **Battery and speed** | **Balanced**, **Best look** or **Saver**. Saver turns off shadows and movement in this window; taps, Panic, the mic and warnings are never slowed. Balanced picks Saver when Windows' animations are off or the PC has 4 GB of memory or less. **Saver on battery** (on to start with): while this PC runs on its battery, or Windows' battery saver is on, the window uses Saver whatever is picked, until it's plugged in again; the line under it says when that's happening. On Saver and with Reduce motion, GIF keys show their first frame. **Reduce motion**: nothing slides. **Scene pictures on keys** (off to start with): a small still from OBS on each scene key, taken once when that scene goes on air. Hardware acceleration stays off: the window is drawn by the processor, so games keep the graphics card |
+| **Look and feel** | The window's colours, **Contrast**, **Your own** accent, **From my channel art**, key shape, spacing, a preview, motion, and **Use on phones too**. See [Make it yours](make-it-yours.html#the-pc-windows-look) |
+| **Tips and reminders** | Everything that repeats, with how often it shows and a switch each: **Page tips** (once on each page; **Got it** closes one for good, and **Show tips again** brings them back), **Put your favourites first?** (at most every 14 days; **Not now** three times stops it, and the row says so with **Turn back on**), **A newer version** on Home (once for each version; **Later** puts it away until the next one) and **Clip saved**. **Quiet mode** holds them all until you turn it off. Problems with the stream, Mic Guard and Panic always show |
+| **Privacy** | What stays on this PC, where your settings file is, **Suggest my favourites** (on to start with: counts how many times you press each key and the day of the last press, on this PC only; turn it off and nothing is counted), **Forget the counts**, and how long Home's **What happened** list keeps: **Until I quit**, **1 day** or **7 days** (to start with), in a file on this PC only |
 | **Remove and reset** | Remove every phone, or start over |
 
 **Look** sets the window's colours: see [Make it yours](make-it-yours.html).
@@ -38,4 +48,4 @@ The app makes a copy of your decks once a day by itself, before the first change
 
 ## Start over
 
-**Settings › Remove and reset › Start over…** gives you a fresh deck and forgets every phone on this laptop, after asking. OBS isn't touched. Make a backup first if you might want your decks again.
+**Settings › Remove and reset › Start over…** gives you a fresh deck and forgets every phone on this PC, after asking. OBS isn't touched. Make a backup first if you might want your decks again.

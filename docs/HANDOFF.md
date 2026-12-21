@@ -163,7 +163,7 @@ Later, not now: a free Microsoft developer account (stage 3), a Google Play acco
 | --- | --- | --- |
 | PC app | Rust, with Slint for the window | The Windows laptop |
 | Phone app | Kotlin, with Compose | The Android phone (6.0 and newer) |
-| Website and the owner's Studio | Astro and TypeScript | Netlify |
+| Website | Astro and TypeScript | Netlify |
 | Tests | Rust and Kotlin tests against a stand-in OBS; Node for the docs and what the apps share | Linux and GitHub |
 
 The owner doesn't write code. Claude writes it, the tests check it, and the owner runs it on the real laptop and phone and reports what happened.

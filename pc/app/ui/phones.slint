@@ -220,6 +220,12 @@ component PhoneCard inherits Card {
             text: "Helper";
             clicked => { root.set-job(root.phone.id, "helper", ""); }
         }
+        Button {
+            compact: true;
+            kind: root.phone.job == "talk" ? "primary" : "secondary";
+            text: "Talk timer";
+            clicked => { root.set-job(root.phone.id, "talk", ""); }
+        }
     }
     if root.settings-open && !root.editing && !root.asking: Label {
         text: root.phone.job == "chat" ? "Chat only, with big text. Good for a tablet."
@@ -227,6 +233,7 @@ component PhoneCard inherits Card {
             : root.phone.job == "sign" ? "In a meeting, Focus, Free or Back soon, big enough to read across the room."
             : root.phone.job == "clock" ? "Stream time, show plan timers and breaks, in big numbers."
             : root.phone.job == "helper" ? "Only Mic Guard's warnings and Panic. Nothing else to press by mistake."
+            : root.phone.job == "talk" ? "Time left on a ring, slides a minute, Previous, Next and Black screen for PowerPoint."
             : "Keys, pages and the bar.";
         wrap: word-wrap;
     }
@@ -260,15 +267,16 @@ component PhoneCard inherits Card {
         spacing: Theme.space-2;
         alignment: start;
         LabelStrong {
-            text: "Animations";
+            text: "Battery and speed";
             vertical-alignment: center;
         }
-        for e in ["Auto", "Full", "Light"]: Button {
+        // The phone keeps its ids (Auto, Full, Light); the final design's words show here
+        for e in [{ id: "Full", words: "Best look" }, { id: "Auto", words: "Balanced" }, { id: "Light", words: "Saver" }]: Button {
             compact: true;
-            kind: root.phone.effects == e ? "primary" : "secondary";
-            text: e;
-            description: "Animations on " + root.phone.name + ": " + e + ". Light keeps an old phone quick";
-            clicked => { root.set-effects(root.phone.id, e); }
+            kind: root.phone.effects == e.id ? "primary" : "secondary";
+            text: e.words;
+            description: "Battery and speed on " + root.phone.name + ": " + e.words + ". Saver keeps an old phone quick";
+            clicked => { root.set-effects(root.phone.id, e.id); }
         }
         if root.phone.effects-note != "": Label {
             text: root.phone.effects-note;
@@ -277,7 +285,7 @@ component PhoneCard inherits Card {
     }
     // Folded: one line says what it opens on; ⋯ › Its settings changes it
     if !root.settings-open && !root.editing && !root.asking: Hint {
-        text: "Opens on " + (root.phone.job == "chat" ? "Chat" : root.phone.job == "tally" ? "Tally light" : root.phone.job == "sign" ? "Desk sign" : root.phone.job == "clock" ? "Clock" : root.phone.job == "helper" ? "Helper" : "Deck") + (root.phone.connected && root.phone.effects != "" ? " · Animations: " + root.phone.effects : "");
+        text: "Opens on " + (root.phone.job == "chat" ? "Chat" : root.phone.job == "tally" ? "Tally light" : root.phone.job == "sign" ? "Desk sign" : root.phone.job == "clock" ? "Clock" : root.phone.job == "helper" ? "Helper" : root.phone.job == "talk" ? "Talk timer" : "Deck") + (root.phone.connected && root.phone.effects != "" ? " · " + (root.phone.effects == "Full" ? "Best look" : root.phone.effects == "Light" ? "Saver" : "Balanced") : "");
     }
 
     if root.editing: VerticalLayout {
@@ -350,7 +358,7 @@ component PhoneCard inherits Card {
                 alignment: center;
                 Button {
                     compact: true;
-                    kind: "danger";
+                    kind: "destructive";
                     text: "Remove";
                     clicked => {
                         root.asking = false;

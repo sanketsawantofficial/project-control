@@ -4,6 +4,8 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Festive, FestiveLights, Snowfall } from "festive.slint";
 import { SceneBar, StretchRow, TickRow } from "stretch-bar.slint";
+import { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LiveCard, PanicCard, KeysCard, ChatCard, PlanCard, SongCard, NotesCard, WeekCard, ArrangeBar } from "home-widgets.slint";
+export { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel } from "home-widgets.slint";
 import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, Ring, Label, LabelStrong, Caption, Strong, Subheading, Heading, Hint, PageHeading, Muted } from "parts.slint";
 export { StretchRow, TickRow } from "stretch-bar.slint";
 
@@ -148,279 +150,46 @@ component LastStreamCard inherits Card {
     }
 }
 
-// One arc of the rings, from the top, clockwise; its track runs all the way round
-component Arc {
-    in property <length> size;
-    in property <length> thick;
-    in property <float> part;
-    in property <color> tint;
-    property <float> c: self.size / 1px / 2;
-    property <float> r: (self.size - self.thick) / 1px / 2;
-    property <float> shown: max(0, min(0.9999, root.part));
-    property <angle> turn: 360deg * root.shown;
-    width: root.size;
-    height: root.size;
-    Path {
-        width: root.size;
-        height: root.size;
-        viewbox-width: root.size / 1px;
-        viewbox-height: root.size / 1px;
-        commands: "M" + root.c + " " + (root.c - root.r) + "A" + root.r + " " + root.r + " 0 1 1 " + root.c + " " + (root.c + root.r) + "A" + root.r + " " + root.r + " 0 1 1 " + root.c + " " + (root.c - root.r);
-        fill: transparent;
-        stroke: root.tint.with-alpha(0.16);
-        stroke-width: root.thick;
-    }
-    if root.shown > 0: Path {
-        width: root.size;
-        height: root.size;
-        viewbox-width: root.size / 1px;
-        viewbox-height: root.size / 1px;
-        commands: "M" + root.c + " " + (root.c - root.r) + "A" + root.r + " " + root.r + " 0 " + (root.shown > 0.5 ? "1" : "0") + " 1 " + (root.c + root.r * sin(root.turn)) + " " + (root.c - root.r * cos(root.turn));
-        fill: transparent;
-        stroke: root.tint;
-        stroke-width: root.thick;
-        stroke-line-cap: round;
-    }
-}
 
-// One figure of the health card: its icon in its colour, the number, and its name
+// One figure of the live card (final design, Home while live): its name, the number, and
+// what it means in a word, with a dot that says good or not (never colour alone)
 component Figure {
-    in property <string> icon;
-    in property <color> tint;
-    in property <string> value;
     in property <string> label;
+    in property <string> value;
+    in property <string> meaning;
+    in property <bool> good;
     accessible-role: AccessibleRole.text;
-    accessible-label: root.label + ": " + root.value;
-    HorizontalLayout {
-        spacing: Theme.space-3;
-        Rectangle {
-            y: (parent.height - self.height) / 2;
-            width: 36px;
-            height: 36px;
-            border-radius: Theme.radius-s;
-            background: root.tint.with-alpha(0.14);
-            Icon {
-                path: root.icon;
-                color: root.tint;
-                size: 18px;
-            }
-        }
-        VerticalLayout {
-            alignment: center;
-            spacing: 1px;
-            Heading {
-                text: root.value;
-                overflow: elide;
-            }
-            Caption {
-                text: root.label;
-                overflow: elide;
-            }
-        }
-    }
-}
-
-// The stream's health while live (owner, 12 Dec, with a picture of a health widget): a
-// title with the live time, the figures with their icons, and three rings, each with its
-// number at the end of its arc, round the frames sent in a bright circle
-export component HealthCard inherits Rectangle {
-    in property <[Stat]> stats;
-    in property <[HealthRing]> rings;
-    in property <string> clock;
-    function ring-tint(kind: string) -> color {
-        return kind == "sent" ? Theme.ok : kind == "drawn" ? Theme.safety : Theme.accent;
-    }
-    function ring-icon(kind: string) -> string {
-        return kind == "sent" ? Icons.live : kind == "drawn"
-            ? "M6 4L18 4Q20 4 20 6L20 18Q20 20 18 20L6 20Q4 20 4 18L4 6Q4 4 6 4Z M8 4L8 20 M16 4L16 20 M4 8L8 8 M4 12L8 12 M4 16L8 16 M16 8L20 8 M16 12L20 12 M16 16L20 16"
-            : "M3 17A9 9 0 0 1 21 17 M12 17L16 11 M3 17L21 17";
-    }
-    function ring-short(kind: string) -> string {
-        return kind == "sent" ? "Sent" : kind == "drawn" ? "Drawn" : "CPU";
-    }
-    property <length> rings-size: 196px;
-    border-radius: Theme.radius-l;
-    border-width: 1px;
-    border-color: Theme.live-line;
-    background: Theme.card;
-    clip: true;
-    min-height: 236px;
-    HorizontalLayout {
-        padding-left: Theme.pad-card;
-        padding-right: Theme.pad-card;
-        padding-top: Theme.pad-card;
-        padding-bottom: Theme.pad-card;
-        spacing: Theme.space-6;
-        VerticalLayout {
-            horizontal-stretch: 1;
-            spacing: Theme.space-4;
-            HorizontalLayout {
-                spacing: Theme.space-3;
-                alignment: start;
-                Dot {
-                    y: (parent.height - self.height) / 2;
-                    tint: Theme.live;
-                }
-                Text {
-                    text: "Live · " + (root.clock != "" ? root.clock : (root.stats.length > 0 ? root.stats[0].value : ""));
-                    font-size: Theme.type-title;
-                    font-weight: 700;
-                    color: Theme.text;
-                }
-                VerticalLayout {
-                    alignment: center;
-                    Caption {
-                        text: root.stats.length > 0 ? root.stats[0].sub : "";
-                        overflow: elide;
-                    }
-                }
-            }
-            HorizontalLayout {
-                spacing: Theme.space-6;
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    spacing: Theme.space-4;
-                    for ring in root.rings: Figure {
-                        icon: root.ring-icon(ring.kind);
-                        tint: root.ring-tint(ring.kind);
-                        value: ring.value;
-                        label: ring.label;
-                    }
-                }
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    spacing: Theme.space-4;
-                    alignment: start;
-                    if root.stats.length > 2: Figure {
-                        icon: "M12 16L12 4 M7 9L10.59 5.41Q12 4 13.41 5.41L17 9 M4 20L20 20";
-                        tint: Theme.link;
-                        value: root.stats[2].value;
-                        label: root.stats[2].label + " · " + root.stats[2].sub;
-                    }
-                    if root.stats.length > 3: Figure {
-                        icon: Icons.shield;
-                        tint: root.stats[3].tone == "ok" ? Theme.ok : Theme.warn;
-                        value: root.stats[3].value;
-                        label: root.stats[3].label + " · " + root.stats[3].sub;
-                    }
-                }
-            }
-        }
-        VerticalLayout {
-        alignment: center;
-        spacing: Theme.space-2;
-        width: root.rings-size;
-        Rectangle {
-            width: root.rings-size;
-            height: root.rings-size;
-            for ring[index] in root.rings: Rectangle {
-                property <length> size: root.rings-size - index * 48px;
-                property <length> thick: 18px;
-                property <length> radius: (self.size - self.thick) / 2;
-                property <angle> turn: 360deg * max(0, min(0.9999, ring.part));
-                x: (parent.width - self.size) / 2;
-                y: (parent.height - self.size) / 2;
-                width: self.size;
-                height: self.size;
-                Arc {
-                    size: parent.size;
-                    thick: parent.thick;
-                    part: ring.part;
-                    tint: root.ring-tint(ring.kind);
-                }
-                // Its name and number at the end of the arc, like the picture's bubbles: which
-                // ring is which never rests on colour alone (plan 6.99)
-                Rectangle {
-                    width: bubble.preferred-width + 14px;
-                    height: 22px;
-                    x: parent.size / 2 + parent.radius * sin(parent.turn) - self.width / 2;
-                    y: parent.size / 2 - parent.radius * cos(parent.turn) - self.height / 2;
-                    border-radius: self.height / 2;
-                    background: root.ring-tint(ring.kind);
-                    border-width: 2px;
-                    border-color: Theme.surface-1;
-                    bubble := Text {
-                        text: root.ring-short(ring.kind) + " " + round(ring.part * 100);
-                        font-size: Theme.type-caption;
-                        font-weight: 700;
-                        color: Theme.bg;
-                    }
-                }
-            }
-            if root.rings.length > 0: Rectangle {
-                width: 66px;
-                height: 66px;
-                border-radius: self.width / 2;
-                background: Theme.text;
-                drop-shadow-blur: 12px;
-                drop-shadow-color: #00000080;
-                VerticalLayout {
-                    alignment: center;
-                    Text {
-                        horizontal-alignment: center;
-                        text: round(root.rings[0].part * 100);
-                        font-size: Theme.type-title;
-                        font-weight: 700;
-                        color: Theme.bg;
-                    }
-                    Text {
-                        horizontal-alignment: center;
-                        text: "SENT";
-                        font-size: Theme.type-caption;
-                        font-weight: 700;
-                        color: Theme.bg;
-                    }
-                }
-            }
-        }
-        // What a full ring means, so the rings read without the colours
-        if root.rings.length > 0: Caption {
-            text: "Full ring: every frame sent, every frame drawn, OBS using all the CPU.";
-            wrap: word-wrap;
-            horizontal-alignment: center;
-        }
-        }
-    }
-}
-
-export component StatTile inherits Rectangle {
-    in property <Stat> stat;
-    in property <string> value-override;
-    border-radius: Theme.radius-m;
-    border-width: root.stat.tone == "live" || Theme.card-outline ? 1px : 0px;
-    border-color: root.stat.tone == "live" ? Theme.live-line : Theme.line;
-    background: Theme.card;
-    min-width: 150px;
-    accessible-role: AccessibleRole.text;
-    accessible-label: root.stat.label + ": " + (root.value-override != "" ? root.value-override : root.stat.value) + ". " + root.stat.sub;
+    accessible-label: root.label + ": " + root.value + ", " + root.meaning;
+    // Four equal columns, whatever their numbers
+    preferred-width: 0px;
+    min-width: 0px;
     VerticalLayout {
-        padding-left: Theme.space-4;
-        padding-right: Theme.space-4;
-        padding-top: Theme.space-4;
-        padding-bottom: Theme.space-4;
         spacing: Theme.space-2;
-        HorizontalLayout {
-            spacing: Theme.space-2;
-            alignment: start;
-            Dot {
-                y: (parent.height - self.height) / 2;
-                tint: root.stat.tone == "live" ? Theme.live : root.stat.tone == "ok" ? Theme.ok : root.stat.tone == "warn" ? Theme.warn : Theme.link;
-            }
-            LabelStrong {
-                text: root.stat.label;
-            }
+        Label {
+            text: root.label;
+            overflow: elide;
         }
         Text {
-            text: root.value-override != "" ? root.value-override : root.stat.value;
-            font-family: Theme.mono;
+            text: root.value;
             font-size: Theme.type-title;
-            font-weight: 600;
+            font-weight: 500;
             color: Theme.text;
             overflow: elide;
         }
-        Caption {
-            text: root.stat.sub;
-            overflow: elide;
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            Rectangle {
+                y: (parent.height - self.height) / 2;
+                width: 6px;
+                height: 6px;
+                border-radius: self.height / 2;
+                background: root.good ? Theme.ok : Theme.warn;
+            }
+            Label {
+                text: root.meaning;
+                overflow: elide;
+            }
         }
     }
 }
@@ -755,6 +524,7 @@ component UpdateCard inherits Card {
     in property <string> text;
     callback download();
     callback whats-new();
+    callback later();
     accessible-role: AccessibleRole.groupbox;
     accessible-label: root.text;
     HorizontalLayout {
@@ -784,6 +554,14 @@ component UpdateCard inherits Card {
                     text: "What's new";
                     description: "What changed in each version, on the website";
                     clicked => { root.whats-new(); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: "Later";
+                    description: "Puts this version away; the next one shows again";
+                    clicked => { root.later(); }
                 }
             }
             VerticalLayout {
@@ -849,6 +627,193 @@ component CrashCard inherits Card {
     }
 }
 
+// Stream health: OBS's four figures while live (the time on air is the Live timer widget)
+component HealthFigures inherits Card {
+    in property <[Stat]> stats;
+    in property <[HealthRing]> rings;
+    function meaning(kind: string, part: float) -> string {
+        return kind == "sent" ? (part >= 0.99 ? "All reached the server" : "Some frames didn't arrive")
+            : kind == "drawn" ? (part >= 0.99 ? "OBS keeps up" : "OBS is skipping frames")
+            : (part < 0.8 ? "Plenty of room" : "OBS is busy");
+    }
+    function good(kind: string, part: float) -> bool {
+        return kind == "cpu" ? part < 0.8 : part >= 0.99;
+    }
+    accessible-role: AccessibleRole.groupbox;
+    accessible-label: "Stream health";
+    if root.rings.length == 0 && root.stats.length == 0: Muted {
+        text: "OBS's figures show here while you're live.";
+        wrap: word-wrap;
+    }
+    if root.rings.length > 0: HorizontalLayout {
+        spacing: Theme.space-6;
+        for ring in root.rings: Figure {
+            horizontal-stretch: 1;
+            label: ring.label;
+            value: ring.value;
+            meaning: root.meaning(ring.kind, ring.part);
+            good: root.good(ring.kind, ring.part);
+        }
+        if root.rings.length > 0 && root.stats.length > 2: Figure {
+            horizontal-stretch: 1;
+            label: root.stats[2].label;
+            value: root.stats[2].value;
+            meaning: root.stats[2].tone == "warn" ? "Lower than usual" : "Steady";
+            good: root.stats[2].tone != "warn";
+        }
+    }
+    if root.rings.length == 0: HorizontalLayout {
+        spacing: Theme.space-6;
+        for stat in root.stats: Figure {
+            horizontal-stretch: 1;
+            label: stat.label;
+            value: stat.value;
+            meaning: stat.sub;
+            good: stat.tone != "warn";
+        }
+    }
+}
+
+// The bitrate over the last 30 minutes, from the Stats page
+component ChartCard inherits Card {
+    in property <string> chart;
+    in property <string> dip;
+    callback open-stats();
+    CardTitle {
+        text: "Bitrate, last 30 minutes";
+        link: "Stats";
+        link-clicked => { root.open-stats(); }
+    }
+    if root.chart == "": Muted {
+        text: "The chart starts when you go live.";
+        wrap: word-wrap;
+    }
+    if root.chart != "": Rectangle {
+        height: 120px;
+        accessible-role: AccessibleRole.image;
+        accessible-label: root.dip != "" ? "Bitrate chart. " + root.dip : "Bitrate chart, steady";
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 640;
+            viewbox-height: 180;
+            commands: root.chart;
+            stroke: Theme.text;
+            stroke-width: 2px;
+            stroke-line-join: round;
+        }
+    }
+}
+
+// One widget, by its kind, and its arrange bar while arranging
+component HomeWidget inherits VerticalLayout {
+    in property <HomeCell> cell;
+    in property <HomeModel> model;
+    in property <WidgetsModel> widgets;
+    in property <string> chart;
+    in property <string> chart-dip;
+    in property <string> clock;
+    in property <bool> arranging;
+    callback panic();
+    callback go-live();
+    callback fix(string);
+    callback manage-phones();
+    callback add-phone();
+    callback after();
+    callback leave-out(bool, int, bool);
+    callback run-key(string);
+    callback open-page(string);
+    callback play();
+    callback notes(string);
+    callback move(int);
+    callback size(string);
+    callback remove();
+    spacing: Theme.space-2;
+    // Widths come from the size alone (a third, two thirds, the whole row), never from
+    // what's inside, so the rows line up; widgets in a row share its height
+    preferred-width: 0px;
+    min-width: 0px;
+    if root.arranging: ArrangeBar {
+        vertical-stretch: 0;
+        cell: root.cell;
+        move(by) => { root.move(by); }
+        size(to) => { root.size(to); }
+        remove => { root.remove(); }
+    }
+    if root.cell.kind == "live": LiveCard {
+        live: root.model.live;
+        clock: root.clock;
+        scene: root.model.stats.length > 0 ? root.model.stats[0].sub : root.widgets.scene;
+        go-live => { root.go-live(); }
+    }
+    if root.cell.kind == "panic": PanicCard {
+        panic => { root.panic(); }
+    }
+    if root.cell.kind == "health": HealthFigures {
+        stats: root.model.stats;
+        rings: root.model.rings;
+    }
+    if root.cell.kind == "check": CheckCard {
+        model: root.model;
+        fix(what) => { root.fix(what); }
+    }
+    if root.cell.kind == "keys": KeysCard {
+        model: root.widgets;
+        size: root.cell.size;
+        run(id) => { root.run-key(id); }
+        open-deck => { root.open-page("deck"); }
+    }
+    if root.cell.kind == "chat": ChatCard {
+        model: root.widgets;
+        open-chat => { root.open-page("chat"); }
+    }
+    if root.cell.kind == "plan": PlanCard {
+        model: root.widgets;
+        open-plan => { root.open-page("plan"); }
+    }
+    if root.cell.kind == "song": SongCard {
+        model: root.widgets;
+        play => { root.play(); }
+    }
+    if root.cell.kind == "stats": ChartCard {
+        chart: root.chart;
+        dip: root.chart-dip;
+        open-stats => { root.open-page("stats"); }
+    }
+    if root.cell.kind == "mic": MicCard {
+        model: root.model;
+        fix(what) => { root.fix(what); }
+    }
+    if root.cell.kind == "phones": PhonesCard {
+        model: root.model;
+        manage => { root.manage-phones(); }
+        add-phone => { root.add-phone(); }
+    }
+    if root.cell.kind == "notes": NotesCard {
+        model: root.widgets;
+        changed(text) => { root.notes(text); }
+    }
+    if root.cell.kind == "happened": LogCard {
+        model: root.model;
+        after => { root.after(); }
+    }
+    if root.cell.kind == "last" && root.model.last-stream == "": Card {
+        CardTitle { text: "Last stream"; }
+        Muted {
+            text: "Your last stream shows here once it ends: its scenes, marks and clips.";
+            wrap: word-wrap;
+        }
+    }
+    if root.cell.kind == "last" && root.model.last-stream != "": LastStreamCard {
+        model: root.model;
+        after => { root.after(); }
+        leave-out(vertical, index, out) => { root.leave-out(vertical, index, out); }
+    }
+    if root.cell.kind == "week": WeekCard {
+        model: root.widgets;
+    }
+}
+
 export component HomeScreen inherits Rectangle {
     in property <HomeModel> model;
     // Time on air, ticking while live
@@ -865,9 +830,35 @@ export component HomeScreen inherits Rectangle {
     callback leave-out(bool, int, bool);
     callback download();
     callback whats-new();
+    callback update-later();
     callback copy-error-report();
     callback forget-error-report();
-    property <bool> wide: root.width >= 860px;
+    // Arrange Home (final design): the rows of the Home shown, what the widgets show
+    in property <[HomeRow]> rows;
+    // The same widgets one under another, for a narrow window
+    in property <[HomeCell]> cells;
+    in property <WidgetsModel> widgets;
+    in property <string> chart;
+    in property <string> chart-dip;
+    // Arranging: whose Home, by mode id ("" for no mode), the modes to pick, the gallery
+    in-out property <bool> arranging;
+    in property <string> arrange-mode;
+    in property <[string]> arrange-names;
+    in property <[string]> arrange-ids;
+    in property <[GalleryItem]> gallery;
+    in property <string> arrange-name;
+    callback arrange(bool);
+    callback arrange-for(string);
+    callback widget-move(int, int);
+    callback widget-size(int, string);
+    callback widget-remove(int);
+    callback widget-add(string);
+    callback widget-reset();
+    callback run-key(string);
+    callback open-page(string);
+    callback play();
+    callback notes(string);
+    out property <bool> wide: root.width >= 860px;
 
     accessible-role: main;
     accessible-label: "Home";
@@ -907,6 +898,18 @@ export component HomeScreen inherits Rectangle {
                 HorizontalLayout {
                     spacing: Theme.space-3;
                     alignment: end;
+                    if !root.arranging: VerticalLayout {
+                        alignment: center;
+                        Button {
+                            text: "Arrange";
+                            icon: Icons.view-grid;
+                            description: "Arrange Home: move, size, add and remove widgets";
+                            clicked => {
+                                root.arranging = true;
+                                root.arrange(true);
+                            }
+                        }
+                    }
                     if root.model.can-undo: VerticalLayout {
                         alignment: center;
                         Button {
@@ -930,87 +933,185 @@ export component HomeScreen inherits Rectangle {
                 text: root.model.update;
                 download => { root.download(); }
                 whats-new => { root.whats-new(); }
+                later => { root.update-later(); }
             }
 
-            // Live now, from OBS
-            if root.model.rings.length > 0: HealthCard {
-                stats: root.model.stats;
-                rings: root.model.rings;
-                clock: root.clock;
-            }
-
-            if root.model.stats.length > 0 && root.model.rings.length == 0: HorizontalLayout {
-                spacing: Theme.space-3;
-                for stat[index] in root.model.stats: StatTile {
-                    horizontal-stretch: 1;
-                    stat: stat;
-                    value-override: index == 0 ? root.clock : "";
+            // Arranging (final design): whose Home, the gallery, Reset and Done
+            if root.arranging: Card {
+                accessible-role: AccessibleRole.groupbox;
+                accessible-label: "Arrange Home";
+                HorizontalLayout {
+                    spacing: Theme.space-3;
+                    Heading {
+                        text: "Arrange Home";
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    Button {
+                        text: "Reset";
+                        description: "Put back the starting Home for " + root.arrange-name;
+                        clicked => { root.widget-reset(); }
+                    }
+                    Button {
+                        text: "Done";
+                        kind: "primary";
+                        clicked => {
+                            root.arranging = false;
+                            root.arrange(false);
+                        }
+                    }
+                }
+                Muted {
+                    text: "Each mode keeps its own Home. Earlier and Later move a widget, S, M and L set its size. Panic can be moved, never removed.";
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: start;
+                    Label {
+                        text: "Home for";
+                        vertical-alignment: center;
+                    }
+                    for name[i] in root.arrange-names: Button {
+                        text: name;
+                        compact: true;
+                        kind: root.arrange-ids[i] == root.arrange-mode ? "primary" : "secondary";
+                        description: "Arrange Home for " + name;
+                        clicked => { root.arrange-for(root.arrange-ids[i]); }
+                    }
+                }
+                if root.gallery.length > 0: VerticalLayout {
+                    spacing: Theme.space-2;
+                    Label { text: "Add a widget"; }
+                    for row[r] in Math.ceil(root.gallery.length / 5): HorizontalLayout {
+                        spacing: Theme.space-2;
+                        alignment: start;
+                        for column in 5: HorizontalLayout {
+                            property <int> at: r * 5 + column;
+                            if self.at < root.gallery.length: Button {
+                                text: root.gallery[parent.at].name;
+                                icon: "M12 5V19 M5 12H19";
+                                compact: true;
+                                description: "Add " + root.gallery[parent.at].name + " to Home";
+                                clicked => { root.widget-add(root.gallery[parent.at].kind); }
+                            }
+                        }
+                    }
+                }
+                if root.gallery.length == 0: Hint {
+                    text: "Every widget is on this Home.";
                 }
             }
 
+            // The widgets, row by row: a row is six units, a widget two, four or six
             if root.wide: VerticalLayout {
                 spacing: Theme.space-4;
-                HorizontalLayout {
+                for row in root.rows: HorizontalLayout {
                     spacing: Theme.space-4;
-                    // The check, the last stream and what happened share one column, so the
-                    // space beside Mic and Phones is used (owner, 11 Dec; plan 6.20)
-                    VerticalLayout {
-                        horizontal-stretch: 2;
-                        alignment: start;
-                        spacing: Theme.space-4;
-                        CheckCard {
-                            model: root.model;
-                            fix(what) => { root.fix(what); }
-                        }
-                        if root.model.last-stream != "": LastStreamCard {
-                            model: root.model;
-                            after => { root.after(); }
-                            leave-out(vertical, index, out) => { root.leave-out(vertical, index, out); }
-                        }
-                        LogCard {
-                            model: root.model;
-                            after => { root.after(); }
-                        }
+                    alignment: stretch;
+                    if row.count > 0: HomeWidget {
+                        horizontal-stretch: row.a.size == "s" ? 2 : row.a.size == "l" ? 6 : 4;
+                        cell: row.a;
+                        model: root.model;
+                        widgets: root.widgets;
+                        chart: root.chart;
+                        chart-dip: root.chart-dip;
+                        clock: root.clock;
+                        arranging: root.arranging;
+                        panic => { root.panic(); }
+                        go-live => { root.go-live(); }
+                        fix(what) => { root.fix(what); }
+                        manage-phones => { root.manage-phones(); }
+                        add-phone => { root.add-phone(); }
+                        after => { root.after(); }
+                        leave-out(vertical, index, out) => { root.leave-out(vertical, index, out); }
+                        run-key(id) => { root.run-key(id); }
+                        open-page(page) => { root.open-page(page); }
+                        play => { root.play(); }
+                        notes(text) => { root.notes(text); }
+                        move(by) => { root.widget-move(row.a.index, by); }
+                        size(to) => { root.widget-size(row.a.index, to); }
+                        remove => { root.widget-remove(row.a.index); }
                     }
-                    VerticalLayout {
-                        horizontal-stretch: 1;
-                        alignment: start;
-                        spacing: Theme.space-4;
-                        MicCard {
-                            model: root.model;
-                            fix(what) => { root.fix(what); }
-                        }
-                        PhonesCard {
-                            model: root.model;
-                            manage => { root.manage-phones(); }
-                            add-phone => { root.add-phone(); }
-                        }
+                    if row.count > 1: HomeWidget {
+                        horizontal-stretch: row.b.size == "s" ? 2 : row.b.size == "l" ? 6 : 4;
+                        cell: row.b;
+                        model: root.model;
+                        widgets: root.widgets;
+                        chart: root.chart;
+                        chart-dip: root.chart-dip;
+                        clock: root.clock;
+                        arranging: root.arranging;
+                        panic => { root.panic(); }
+                        go-live => { root.go-live(); }
+                        fix(what) => { root.fix(what); }
+                        manage-phones => { root.manage-phones(); }
+                        add-phone => { root.add-phone(); }
+                        after => { root.after(); }
+                        leave-out(vertical, index, out) => { root.leave-out(vertical, index, out); }
+                        run-key(id) => { root.run-key(id); }
+                        open-page(page) => { root.open-page(page); }
+                        play => { root.play(); }
+                        notes(text) => { root.notes(text); }
+                        move(by) => { root.widget-move(row.b.index, by); }
+                        size(to) => { root.widget-size(row.b.index, to); }
+                        remove => { root.widget-remove(row.b.index); }
+                    }
+                    if row.count > 2: HomeWidget {
+                        horizontal-stretch: row.c.size == "s" ? 2 : row.c.size == "l" ? 6 : 4;
+                        cell: row.c;
+                        model: root.model;
+                        widgets: root.widgets;
+                        chart: root.chart;
+                        chart-dip: root.chart-dip;
+                        clock: root.clock;
+                        arranging: root.arranging;
+                        panic => { root.panic(); }
+                        go-live => { root.go-live(); }
+                        fix(what) => { root.fix(what); }
+                        manage-phones => { root.manage-phones(); }
+                        add-phone => { root.add-phone(); }
+                        after => { root.after(); }
+                        leave-out(vertical, index, out) => { root.leave-out(vertical, index, out); }
+                        run-key(id) => { root.run-key(id); }
+                        open-page(page) => { root.open-page(page); }
+                        play => { root.play(); }
+                        notes(text) => { root.notes(text); }
+                        move(by) => { root.widget-move(row.c.index, by); }
+                        size(to) => { root.widget-size(row.c.index, to); }
+                        remove => { root.widget-remove(row.c.index); }
+                    }
+                    // What's left of the row stays empty, so a third is always a third
+                    if row.spare > 0: Rectangle {
+                        horizontal-stretch: row.spare;
                     }
                 }
             }
+            // A narrow window: the widgets one under another
             if !root.wide: VerticalLayout {
                 spacing: Theme.space-4;
-                CheckCard {
+                for cell in root.cells: HomeWidget {
+                    cell: cell;
                     model: root.model;
+                    widgets: root.widgets;
+                    chart: root.chart;
+                    chart-dip: root.chart-dip;
+                    clock: root.clock;
+                    arranging: root.arranging;
+                    panic => { root.panic(); }
+                    go-live => { root.go-live(); }
                     fix(what) => { root.fix(what); }
-                }
-                MicCard {
-                    model: root.model;
-                    fix(what) => { root.fix(what); }
-                }
-                PhonesCard {
-                    model: root.model;
-                    manage => { root.manage-phones(); }
+                    manage-phones => { root.manage-phones(); }
                     add-phone => { root.add-phone(); }
-                }
-                if root.model.last-stream != "": LastStreamCard {
-                    model: root.model;
                     after => { root.after(); }
                     leave-out(vertical, index, out) => { root.leave-out(vertical, index, out); }
-                }
-                LogCard {
-                    model: root.model;
-                    after => { root.after(); }
+                    run-key(id) => { root.run-key(id); }
+                    open-page(page) => { root.open-page(page); }
+                    play => { root.play(); }
+                    notes(text) => { root.notes(text); }
+                    move(by) => { root.widget-move(cell.index, by); }
+                    size(to) => { root.widget-size(cell.index, to); }
+                    remove => { root.widget-remove(cell.index); }
                 }
             }
         }

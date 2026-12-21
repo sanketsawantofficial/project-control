@@ -1,0 +1,336 @@
+// Home's widgets (final design, "Arrange Home"): each mode has its own Home, built from
+// these. Each one is a card that fits a third, two thirds or the whole row. Panic can be
+// moved, never removed.
+import { TextEdit } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { Icon, Dot, Card, CardTitle, Button, Label, Caption, Strong, Muted, Hint, Heading } from "parts.slint";
+import { KeyTile } from "deck-model.slint";
+import { MiniKey } from "float.slint";
+
+// One widget in a row: what it is, its name, its size and its place in the Home's list.
+export struct HomeCell {
+    kind: string,
+    name: string,
+    size: string,
+    index: int,
+    first: bool,
+    last: bool,
+}
+
+// One row of Home: up to three widgets (a third each at the smallest), and the units
+// left empty at the end, out of six.
+export struct HomeRow {
+    a: HomeCell,
+    b: HomeCell,
+    c: HomeCell,
+    count: int,
+    spare: int,
+}
+
+export struct HomeChatLine {
+    name: string,
+    text: string,
+}
+
+export struct GalleryItem {
+    kind: string,
+    name: string,
+}
+
+// What the widgets show, beside Home's own model
+export struct WidgetsModel {
+    // Quick keys: the mini deck's keys
+    keys: [KeyTile],
+    deck-name: string,
+    chat: [HomeChatLine],
+    chat-note: string,
+    plan-now: string,
+    plan-next: string,
+    plan-note: string,
+    song: string,
+    song-note: string,
+    notes: string,
+    week: string,
+    week-sub: string,
+    // Off air: "Off air" and why the live widgets wait
+    scene: string,
+}
+
+// The time on air, big, and the scene
+export component LiveCard inherits Card {
+    in property <bool> live;
+    in property <string> clock;
+    in property <string> scene;
+    callback go-live();
+    accessible-role: AccessibleRole.groupbox;
+    accessible-label: root.live ? "On air" : "Off air";
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+        Dot {
+            y: (parent.height - self.height) / 2;
+            tint: root.live ? Theme.live : Theme.text-3;
+        }
+        Strong {
+            text: (root.live ? "On air" : "Off air") + (root.scene != "" ? " · " + root.scene : "");
+            overflow: elide;
+        }
+    }
+    if root.live: Text {
+        text: root.clock;
+        font-size: Theme.type-timer;
+        font-weight: 500;
+        color: Theme.text;
+        accessible-label: "On air for " + self.text;
+    }
+    if root.live: Label {
+        text: "OBS confirms every number here.";
+    }
+    if !root.live: Muted {
+        text: "The time on air shows here once OBS says you're live.";
+        wrap: word-wrap;
+    }
+    if !root.live: HorizontalLayout {
+        alignment: start;
+        Button {
+            text: "Go live";
+            icon: Icons.live;
+            clicked => { root.go-live(); }
+        }
+    }
+}
+
+// Panic: hides everything at once
+export component PanicCard inherits Card {
+    callback panic();
+    VerticalLayout {
+        spacing: Theme.space-2;
+        alignment: center;
+        Rectangle {
+            height: 64px;
+            border-radius: Theme.radius-card;
+            background: touch.pressed ? Theme.panic.darker(20%) : touch.has-hover ? Theme.panic.darker(10%) : Theme.panic;
+            accessible-role: button;
+            accessible-label: "Panic";
+            accessible-description: "Hides everything at once. Ctrl+Alt+P works from any app";
+            accessible-action-default => { root.panic(); }
+            HorizontalLayout {
+                alignment: center;
+                spacing: Theme.space-2;
+                Icon { y: (parent.height - self.height) / 2; path: Icons.hide; size: 24px; color: Theme.on-solid; }
+                Text {
+                    text: "Panic";
+                    font-size: Theme.type-body-l;
+                    font-weight: 600;
+                    color: Theme.on-solid;
+                    vertical-alignment: center;
+                }
+            }
+            touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.panic(); }
+            }
+        }
+        Caption {
+            text: "Hides everything at once. Ctrl+Alt+P";
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// Quick keys: the mini deck's keys, a click runs one
+export component KeysCard inherits Card {
+    in property <WidgetsModel> model;
+    in property <string> size;
+    callback run(string);
+    callback open-deck();
+    property <int> across: root.size == "s" ? 2 : 3;
+    CardTitle {
+        text: "Quick keys";
+        link: "Deck";
+        link-clicked => { root.open-deck(); }
+    }
+    if root.model.keys.length == 0: Muted {
+        text: "The first page of " + root.model.deck-name + " has no keys to run from here.";
+        wrap: word-wrap;
+    }
+    // Rows of two or three keys
+    for row[r] in Math.ceil(root.model.keys.length / root.across): HorizontalLayout {
+        spacing: Theme.space-2;
+        for column in root.across: Rectangle {
+            property <int> at: r * root.across + column;
+            horizontal-stretch: 1;
+            height: 64px;
+            if self.at < root.model.keys.length: MiniKey {
+                width: parent.width;
+                height: parent.height;
+                key: root.model.keys[parent.at];
+                clicked => { root.run(root.model.keys[parent.at].id); }
+            }
+        }
+    }
+    Hint {
+        text: "The mini deck's keys, from " + root.model.deck-name + ".";
+        wrap: word-wrap;
+    }
+}
+
+// The last chat messages, newest last
+export component ChatCard inherits Card {
+    in property <WidgetsModel> model;
+    callback open-chat();
+    CardTitle {
+        text: "Chat";
+        link: "Open";
+        link-clicked => { root.open-chat(); }
+    }
+    if root.model.chat.length == 0: Muted {
+        text: root.model.chat-note;
+        wrap: word-wrap;
+    }
+    for line in root.model.chat: HorizontalLayout {
+        spacing: Theme.space-2;
+        Strong {
+            text: line.name;
+            vertical-alignment: top;
+        }
+        Muted {
+            text: line.text;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+// The show plan: the part running and the next one
+export component PlanCard inherits Card {
+    in property <WidgetsModel> model;
+    callback open-plan();
+    CardTitle {
+        text: "Show plan";
+        link: "Open";
+        link-clicked => { root.open-plan(); }
+    }
+    if root.model.plan-now != "": VerticalLayout {
+        spacing: Theme.space-1;
+        Label { text: "Now"; }
+        Strong { text: root.model.plan-now; overflow: elide; }
+    }
+    if root.model.plan-next != "": VerticalLayout {
+        spacing: Theme.space-1;
+        Label { text: "Next"; }
+        Strong { text: root.model.plan-next; overflow: elide; }
+    }
+    if root.model.plan-note != "": Muted {
+        text: root.model.plan-note;
+        wrap: word-wrap;
+    }
+}
+
+// Now playing: what Windows says is playing, with play and pause
+export component SongCard inherits Card {
+    in property <WidgetsModel> model;
+    callback play();
+    CardTitle { text: "Now playing"; }
+    Strong {
+        text: root.model.song;
+        wrap: word-wrap;
+    }
+    if root.model.song-note != "": Muted {
+        text: root.model.song-note;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: "Play or pause";
+            icon: Icons.sound;
+            clicked => { root.play(); }
+        }
+    }
+}
+
+// Notes: a few lines kept on this PC
+export component NotesCard inherits Card {
+    in property <WidgetsModel> model;
+    callback changed(string);
+    CardTitle { text: "Notes"; }
+    TextEdit {
+        height: 112px;
+        text: root.model.notes;
+        wrap: word-wrap;
+        font-size: Theme.type-body;
+        accessible-label: "Notes";
+        edited(text) => { root.changed(text); }
+    }
+    Hint {
+        text: "Kept on this PC only.";
+    }
+}
+
+// This week: a line about the week's streams, on this PC only
+export component WeekCard inherits Card {
+    in property <WidgetsModel> model;
+    CardTitle { text: "This week"; }
+    Heading {
+        text: root.model.week;
+        wrap: word-wrap;
+    }
+    if root.model.week-sub != "": Muted {
+        text: root.model.week-sub;
+        wrap: word-wrap;
+    }
+}
+
+// Over a widget while arranging: its name, Earlier and Later, its size, and Remove
+export component ArrangeBar inherits Rectangle {
+    in property <HomeCell> cell;
+    callback move(int);
+    callback size(string);
+    callback remove();
+    border-radius: Theme.radius-l;
+    background: Theme.surface-2;
+    border-width: 1px;
+    border-color: Theme.accent;
+    accessible-role: AccessibleRole.groupbox;
+    accessible-label: "Arrange " + root.cell.name;
+    HorizontalLayout {
+        padding: Theme.space-2;
+        spacing: Theme.space-2;
+        Strong {
+            text: root.cell.name;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            min-width: 40px;
+        }
+        Button {
+            text: "Earlier";
+            compact: true;
+            enabled: !root.cell.first;
+            description: "Move " + root.cell.name + " earlier";
+            clicked => { root.move(-1); }
+        }
+        Button {
+            text: "Later";
+            compact: true;
+            enabled: !root.cell.last;
+            description: "Move " + root.cell.name + " later";
+            clicked => { root.move(1); }
+        }
+        for sz[i] in ["s", "m", "l"]: Button {
+            text: ["S", "M", "L"][i];
+            compact: true;
+            kind: root.cell.size == sz ? "primary" : "secondary";
+            description: ["Small: a third of the row", "Medium: two thirds of the row", "Large: the whole row"][i] + ", " + root.cell.name;
+            clicked => { root.size(sz); }
+        }
+        if root.cell.kind != "panic": Button {
+            text: "Remove";
+            compact: true;
+            description: "Remove " + root.cell.name + " from Home";
+            clicked => { root.remove(); }
+        }
+    }
+}

@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-776 on the PC, 376 on the phone (each with its Hindi), 0 flagged.
+942 on the PC, 462 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -64,6 +64,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | Got it |  |
 | app | Find anything, Ctrl+K |  |
 | app | Find anything |  |
+| app | Switch mode |  |
+| app | Mode |  |
+| app | No mode |  |
+| app | Settings for modes |  |
 | app | Minimise |  |
 | app | Close |  |
 | app | Not now |  |
@@ -137,7 +141,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Move this key one place later |  |
 | deck-editor | Try this key |  |
 | deck-editor | Runs it now, as a phone would |  |
-| deck-editor | Save first to try this kind of key |  |
+| deck-editor | Try it once this change has saved, a moment from now |  |
 | deck-editor | Duplicate |  |
 | deck-editor | Make it a folder |  |
 | deck-editor | Pin to the phone's bar |  |
@@ -154,6 +158,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-keys | Change what Panic does |  |
 | deck-keys | Your deck as a phone shows it |  |
 | deck-keys | The dock: the mic,  |  |
+| deck-picture | A picture of your deck |  |
+| deck-picture | Close |  |
+| deck-picture | Save picture… |  |
+| deck-picture | Picture of  |  |
+| deck-picture | This page has no keys yet. |  |
 | deck-tabs | New name |  |
 | deck-tabs | Icons |  |
 | deck-tabs | No icon |  |
@@ -170,15 +179,18 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-tabs | Add a line after |  |
 | deck-tabs | Remove line |  |
 | deck-tabs | Remove page |  |
-| deck-tabs | Drag a tab, or right-click it for its options. Phones get the new order when you save. |  |
+| deck-tabs | Drag a tab, or right-click it for its options. Phones get the new order a moment later. |  |
 | deck | Find a key |  |
 | deck | Find a key, Ctrl+F |  |
 | deck | Edit deck |  |
-| deck | Change keys, pages and the phone's bar. Phones get the deck when you save |  |
+| deck | Change keys, pages and the phone's bar. Each change saves itself and goes to your phones |  |
 | deck | Undo |  |
 | deck | Puts back the last change |  |
-| deck | Save deck |  |
-| deck | Saves the deck and sends it to every phone |  |
+| deck | Done |  |
+| deck | You're live, so these changes wait until the stream ends |  |
+| deck | You're live, so these changes wait until the stream ends. |  |
+| deck | Apply now |  |
+| deck | Sends the changes to your phones while you're live |  |
 | deck | Live now. Opens Home |  |
 | deck | Suggestion |  |
 | deck | Put your favourites first? |  |
@@ -199,21 +211,21 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Remove  |  |
 | deck | Keep it |  |
 | deck | Remove |  |
-| deck | Remove this page and its keys? It goes when you save. |  |
-| deck | Remove page |  |
 | deck | Inside the folder  |  |
 | deck | Back to the deck |  |
 | deck | No keys on this page yet. Edit deck to add some. |  |
 | deck | Start this page with: |  |
 | deck | Add six ready-made keys to this empty page |  |
+| deck | Edit for |  |
+| deck | Copy the phone's first keys |  |
+| deck | The watch takes the first 6 keys of the first page. Undo puts back what it had |  |
 | deck | These keys switch to a scene OBS doesn't have any more:  |  |
-| deck | Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Phones get the deck when you save. |  |
+| deck | Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Each change saves itself and goes to your phones. |  |
 | deck | One key for each scene in OBS that isn't on a key yet |  |
 | deck | Paste here |  |
 | deck | Select |  |
 | deck | Pick several keys at once |  |
 | deck | Select all |  |
-| deck | Done |  |
 | deck | Move to |  |
 | deck | Pick a page |  |
 | deck | Colour |  |
@@ -247,6 +259,16 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | End |  |
 | deck | Set times |  |
 | deck | Times like 09:00. Pick no days to turn hours off. |  |
+| deck | Options for this key |  |
+| deck | Edit |  |
+| deck | Rename |  |
+| deck | Change icon or picture |  |
+| deck | Duplicate |  |
+| deck | Show on |  |
+| deck | On the watch |  |
+| deck | Move this key to |  |
+| deck | Show this key on |  |
+| deck | Back |  |
 | deck | New key |  |
 | float | Mic light |  |
 | float | Mini deck |  |
@@ -256,11 +278,33 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | float | Chat |  |
 | float | Clicks on chat go to your game |  |
 | float | Hide chat on screen |  |
+| home-widgets | On air for  |  |
+| home-widgets | OBS confirms every number here. |  |
+| home-widgets | The time on air shows here once OBS says you're live. |  |
+| home-widgets | Go live |  |
+| home-widgets | Panic |  |
+| home-widgets | Hides everything at once. Ctrl+Alt+P works from any app |  |
+| home-widgets | Hides everything at once. Ctrl+Alt+P |  |
+| home-widgets | Quick keys |  |
+| home-widgets | The first page of  |  |
+| home-widgets | The mini deck's keys, from  |  |
+| home-widgets | Chat |  |
+| home-widgets | Show plan |  |
+| home-widgets | Now |  |
+| home-widgets | Next |  |
+| home-widgets | Now playing |  |
+| home-widgets | Play or pause |  |
+| home-widgets | Notes |  |
+| home-widgets | Kept on this PC only. |  |
+| home-widgets | This week |  |
+| home-widgets | Arrange  |  |
+| home-widgets | Earlier |  |
+| home-widgets | Move  |  |
+| home-widgets | Later |  |
+| home-widgets | Remove |  |
+| home-widgets | Remove  |  |
 | home | Last stream |  |
 | home | Vertical |  |
-| home | Live ·  |  |
-| home | SENT |  |
-| home | Full ring: every frame sent, every frame drawn, OBS using all the CPU. |  |
 | home | Mic |  |
 | home | Turn on |  |
 | home | Phones |  |
@@ -272,6 +316,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Download it, then run Setup over this one. Your decks, phones and settings stay. |  |
 | home | What's new |  |
 | home | What changed in each version, on the website |  |
+| home | Later |  |
+| home | Puts this version away; the next one shows again |  |
 | home | Download |  |
 | home | Opens the download page in your browser |  |
 | home | Something went wrong last time |  |
@@ -280,9 +326,26 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Puts this away; no report is kept |  |
 | home | Copy report |  |
 | home | Puts the report on the clipboard, to paste into Report a problem |  |
+| home | Stream health |  |
+| home | OBS's figures show here while you're live. |  |
+| home | Bitrate, last 30 minutes |  |
+| home | The chart starts when you go live. |  |
+| home | Your last stream shows here once it ends: its scenes, marks and clips. |  |
 | home | Home |  |
+| home | Arrange |  |
+| home | Arrange Home: move, size, add and remove widgets |  |
 | home | Undo |  |
 | home | Puts back what Panic hid |  |
+| home | Arrange Home |  |
+| home | Reset |  |
+| home | Put back the starting Home for  |  |
+| home | Done |  |
+| home | Each mode keeps its own Home. Earlier and Later move a widget, S, M and L set its size. Panic can be moved, never removed. |  |
+| home | Home for |  |
+| home | Arrange Home for  |  |
+| home | Add a widget |  |
+| home | Add  |  |
+| home | Every widget is on this Home. |  |
 | parts | Close  |  |
 | parts | Close (Esc) |  |
 | parts | About  |  |
@@ -292,12 +355,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | parts | Done |  |
 | parts | Keep it |  |
 | parts | Remove |  |
-| parts | Not saved yet |  |
 | parts | Removes it now. Undo (Ctrl+Z) puts it back |  |
-| parts | Cancel |  |
-| parts | Puts this back as it was when the panel opened |  |
-| parts | Save deck |  |
-| parts | Saves the whole deck and sends it to every phone |  |
+| parts | Closes the panel. Changes are saved as you make them |  |
 | parts | Step  |  |
 | parts | Help for this page |  |
 | parts | Changing |  |
@@ -315,10 +374,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | phones | Desk sign |  |
 | phones | Clock |  |
 | phones | Helper |  |
+| phones | Talk timer |  |
 | phones | Lights up when this is on air: |  |
 | phones | The scene  |  |
-| phones | Animations |  |
-| phones | Animations on  |  |
+| phones | Battery and speed |  |
+| phones | Battery and speed on  |  |
 | phones | Opens on  |  |
 | phones | New name for  |  |
 | phones | Save |  |
@@ -366,8 +426,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Find a step |  |
 | routines | Add a step |  |
 | routines | Delete  |  |
-| routines | Yes, delete |  |
 | routines | Keep it |  |
+| routines | Delete routine |  |
 | routines | Delete |  |
 | routines | Cancel |  |
 | routines | Save |  |
@@ -383,6 +443,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Always on |  |
 | settings | Open |  |
 | settings | Open  |  |
+| settings | Gameplay |  |
+| settings | Clip |  |
+| settings | Mic |  |
+| settings | Panic stays red |  |
+| settings | Panic |  |
 | settings | Your own colour |  |
 | settings | How to pick |  |
 | settings | Colour, column  |  |
@@ -418,9 +483,43 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Undo, on Home and on phones, puts back the scene, mics and sources Panic changed at once. Panic only sends commands to OBS: if this app stops, your stream carries on as it is. |  |
 | settings | Settings |  |
 | settings | Settings categories |  |
-| settings | Categories |  |
 | settings | Each change saves by itself. |  |
+| settings | Categories |  |
 | settings | The categories of Settings, to open one |  |
+| settings | Modes |  |
+| settings | Switch by themselves |  |
+| settings | A mode changes Home, your phones' deck and alerts when something happens. The first one that fits wins. |  |
+| settings | On now |  |
+| settings | Name |  |
+| settings | Mode name |  |
+| settings | Starts |  |
+| settings | What starts  |  |
+| settings | Programs |  |
+| settings | Their file names, like zoom.exe or ms-teams.exe. Only the name is read, never what's on screen. |  |
+| settings | zoom.exe, ms-teams.exe |  |
+| settings | Programs that start  |  |
+| settings | Days |  |
+| settings | From and to |  |
+| settings | An end before the start runs past midnight. |  |
+| settings | From |  |
+| settings | To |  |
+| settings | Phones' deck |  |
+| settings | Phones' deck in  |  |
+| settings | Quiet alerts |  |
+| settings | Windows pop-ups wait while this mode is on. Mic Guard still warns. |  |
+| settings | Quiet alerts in  |  |
+| settings | Accent |  |
+| settings | Accent in  |  |
+| settings | Earlier |  |
+| settings | Move  |  |
+| settings | Later |  |
+| settings | New mode |  |
+| settings | You can always switch by hand from the status at the top. A hand switch holds until the next thing that starts a mode. |  |
+| settings | Phones and devices |  |
+| settings | Phones, tablets, watches and browsers |  |
+| settings | Pair one, rename it, choose its job or remove it on the Phones page. |  |
+| settings | Open Phones |  |
+| settings | Open the Phones page |  |
 | settings | Profile |  |
 | settings | Your name |  |
 | settings | Home greets you by it. Leave it empty for none. |  |
@@ -533,19 +632,49 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Shortcuts |  |
 | settings | Look |  |
 | settings | The PC window's colours |  |
-| settings | Accent |  |
 | settings | Buttons, links and the key you picked:  |  |
 | settings | Done |  |
+| settings | From my channel art |  |
+| settings | Takes the main colour of your picture in Profile. Put your channel art there first |  |
+| settings | Use its colour |  |
+| settings | Take the accent from your picture in Profile |  |
+| settings | An accent for each mode |  |
+| settings | A mode can lend its own accent while it's on, and Panic stays red |  |
+| settings | Open Modes |  |
 | settings | Text size |  |
 | settings | Contrast |  |
 | settings | High makes words brighter and lines clearer. Every level stays readable |  |
 | settings | Keys |  |
 | settings | Soft: a gentle fall of the key's colour. Solid: one flat tone. Outline: a thin line on the background |  |
+| settings | Key shape |  |
+| settings | How round the keys' corners are, on the PC and phones that follow it |  |
+| settings | Spacing |  |
+| settings | The room between keys. Compact fits more on a small screen |  |
+| settings | Preview |  |
+| settings | Your keys with this look |  |
 | settings | Background glow |  |
 | settings | A soft glow of your accent behind each page, for depth |  |
 | settings | Festive touches |  |
+| settings | Motion |  |
+| settings | Reduce motion: changes happen at once, with nothing sliding. Also in Battery and speed |  |
+| settings | Reduce motion here |  |
 | settings | Use on phones too |  |
-| settings | Phones take the look, accent, contrast and key style. A light look stays on the PC |  |
+| settings | Phones take the look, accent, key style, shape and spacing, unless one is picked on the phone |  |
+| settings | Tips and reminders |  |
+| settings | Quiet mode |  |
+| settings | Holds every tip, suggestion and reminder below until you turn it off. Problems with the stream, Mic Guard and Panic still show |  |
+| settings | Page tips |  |
+| settings | Show tips again |  |
+| settings | Put your favourites first? |  |
+| settings | Turn back on |  |
+| settings | Put your favourites first? may show again |  |
+| settings | Favourites suggestion |  |
+| settings | A newer version |  |
+| settings | Newer version on Home |  |
+| settings | Clip saved |  |
+| settings | Clip saved pop-up |  |
+| settings | Problems with the stream |  |
+| settings | OBS stopping, a phone losing its link, stream health and Mic Guard. Neither these switches nor Quiet mode hide them |  |
 | settings | Privacy |  |
 | settings | Usage tracking |  |
 | settings | Nothing about how you use the app leaves this PC |  |
@@ -579,6 +708,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | To keep, or to give to a friend. Pages, keys and looks go; phones and passwords don't. |  |
 | settings | The deck in use |  |
 | settings | Every deck |  |
+| settings | A picture of your deck |  |
+| settings | For posting: the first page of the deck in use, with a small mark of the app. Saved on this PC |  |
+| settings | Make a picture… |  |
 | settings | Save app logs |  |
 | settings | One file to send when something goes wrong. Locked if a password is above. |  |
 | settings | Save logs… |  |
@@ -587,8 +719,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Choose a file… |  |
 | settings | In this file |  |
 | settings | Look at these keys first. They open programs or websites, or type and press keys on this PC: |  |
+| settings | These decks use  |  |
 | settings | Cancel |  |
-| settings | Add decks |  |
+| settings | Add, keep it off |  |
+| settings | Add the decks and leave  |  |
 | settings | Backups |  |
 | settings | A copy is made once a day by itself (the last 2 are kept), and before every Restore. Yours stay until you delete them. |  |
 | settings | Back up now |  |
@@ -618,7 +752,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Hear about test versions too, before everyone else. They can have problems; your decks are backed up first |  |
 | settings | Download it from the website, then run Setup. Your decks and phones stay |  |
 | settings | Download |  |
-| settings | Effects |  |
+| settings | Battery and speed |  |
+| settings | Saver on battery |  |
 | settings | Reduce motion |  |
 | settings | Changes happen at once, with nothing sliding. Windows' own setting is followed too |  |
 | settings | Scene pictures on keys |  |
@@ -632,8 +767,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Remove all |  |
 | settings | Remove every phone? They stop working at once. |  |
 | settings | Keep them |  |
-| settings | Show tips again |  |
-| settings | The short box the first time each page opens |  |
 | settings | Start over |  |
 | settings | A fresh deck and no phones on this PC. OBS isn't touched. |  |
 | settings | Start over… |  |
@@ -648,6 +781,19 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Play both |  |
 | sounds | Quieter music while a sound plays |  |
 | sounds | OBS's desktop sound goes down while a sound plays, and back after |  |
+| sounds | Where sounds play |  |
+| sounds | Stream |  |
+| sounds | Into my mic |  |
+| sounds | Only here |  |
+| sounds | Open OBS so the app can look for a virtual cable |  |
+| sounds | Looking for a virtual cable… |  |
+| sounds | Your calls hear your mic through a virtual cable, and this PC has none yet. VB-Audio's CABLE is free. |  |
+| sounds | Set it up |  |
+| sounds | Check again |  |
+| sounds | Found  |  |
+| sounds | 1. In OBS, Settings › Audio › Monitoring Device: pick CABLE Input |  |
+| sounds | 2. On your mic in OBS, Advanced Audio Properties: pick Monitor and Output |  |
+| sounds | 3. In Discord or your call app, pick CABLE Output as the mic |  |
 | sounds | Volume |  |
 | sounds | All sounds quieter |  |
 | sounds | Volume of all sounds |  |
@@ -657,7 +803,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Show as pads |  |
 | sounds | Show as a list |  |
 | sounds | Settings |  |
-| sounds | Sound settings: play both, quieter music |  |
+| sounds | Sound settings: play both, quieter music, where they play |  |
 | sounds | No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB). |  |
 | sounds | Play  |  |
 | sounds | New name for  |  |
@@ -699,6 +845,25 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Play it for less time |  |
 | sounds | Longer |  |
 | sounds | Play it for more time |  |
+| stats | Graphics card and processor, last 10 minutes |  |
+| stats | Graphics |  |
+| stats | Processor |  |
+| stats | The chart fills in over the next few seconds. |  |
+| stats | Chart of the graphics card's and processor's use |  |
+| stats | Now |  |
+| stats | What to try |  |
+| stats | Copy a report |  |
+| stats | Stats |  |
+| stats | What the figures are for |  |
+| stats | Opens on what you're doing now |  |
+| stats | Show on phones |  |
+| stats | Show Stats on phones |  |
+| stats | Bitrate, last 30 minutes |  |
+| stats | Dashed line: the usual |  |
+| stats | The chart starts when you go live. |  |
+| stats | OBS on this PC |  |
+| stats | Shows once OBS answers. |  |
+| stats | Tip |  |
 | streaming | Parts |  |
 | streaming | Part  |  |
 | streaming | min |  |
@@ -779,6 +944,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | pages | Chat |  |
 | pages | Giveaway |  |
 | pages | Chapters |  |
+| pages | Stats |  |
 | pages | Routines |  |
 | pages | Set up |  |
 | pages | Phones |  |
@@ -793,7 +959,14 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Works over your home Wi-Fi. No account. | घर के Wi-Fi पर चलता है। कोई अकाउंट नहीं। |  |
 | What you say, show or type never leaves your PC and phone. | आप जो बोलते, दिखाते या लिखते हैं, वह आपके PC और फ़ोन से बाहर नहीं जाता। |  |
 | Panic and Mic Guard are free, always. | Panic और Mic Guard हमेशा मुफ़्त हैं। |  |
-| Step 1 of 2: next, pair with your PC | चरण 1/2: अब अपने PC से जोड़ें |  |
+| Step 1 of 3: next, set it up for your hand | चरण 1/3: अब इसे अपने हाथ के हिसाब से सेट करें |  |
+| Step 2 of 3: next, pair with your PC | चरण 2/3: अब अपने PC से जोड़ें |  |
+| Continue | आगे बढ़ें |  |
+| Set it up for your hand | इसे अपने हाथ के हिसाब से सेट करें |  |
+| Panic and the mic go where your thumb rests. You can change all of this later in Settings. | Panic और माइक वहाँ जाते हैं जहाँ आपका अंगूठा रहता है। यह सब बाद में सेटिंग्स में बदल सकते हैं। |  |
+| Which hand holds the phone? | फ़ोन किस हाथ में रहता है? |  |
+| Buzz when a tap works | टैप काम करे तो कंपन |  |
+| Keep the screen on while live | लाइव के दौरान स्क्रीन चालू रखें |  |
 | Get started | शुरू करें |  |
 | See a sample deck first | पहले एक नमूना डेक देखें |  |
 | On air | ऑन एयर |  |
@@ -820,6 +993,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Deck locked. Press and hold to unlock | डेक लॉक है। खोलने के लिए दबाकर रखें |  |
 | Unlock | खोलें |  |
 | What it does | यह क्या करता है |  |
+| Change it on your PC, in Edit deck | इसे अपने PC पर, Edit deck में बदलें |  |
 | Reconnecting… | फिर से जुड़ रहा है… |  |
 | Trying again every 3 seconds. | हर 3 सेकंड में फिर कोशिश हो रही है। |  |
 | Open OBS on your PC. In OBS, Tools › WebSocket Server Settings: turn on the server. If it asks for a password, type it in the PC app's Settings › OBS Studio. | अपने PC पर OBS खोलें। OBS में Tools › WebSocket Server Settings: सर्वर चालू करें। पासवर्ड माँगे तो PC ऐप की Settings › OBS Studio में लिखें। |  |
@@ -920,6 +1094,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Normal | सामान्य |  |
 | Fast | तेज़ |  |
 | Effects: Auto picks Light on a slow phone | इफ़ेक्ट: धीमे फ़ोन पर ऑटो हल्का चुनता है |  |
+| Battery and speed: Balanced saves on a slow phone. Taps, Panic and the mic are never slowed | बैटरी और रफ़्तार: धीमे फ़ोन पर संतुलित बचत करता है। टैप, पैनिक और माइक कभी धीमे नहीं होते |  |
+| Best look | सबसे अच्छा रूप |  |
+| Balanced | संतुलित |  |
+| Saver | बचत |  |
 | Auto | ऑटो |  |
 | Full | पूरा |  |
 | Light | हल्का |  |
@@ -1052,6 +1230,50 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | OBS hasn't said you're on air yet. Look at OBS: the stream may still be connecting, or it may not have started. | OBS ने अभी तक ऑन एयर नहीं बताया। OBS देखें: स्ट्रीम अभी जुड़ रही हो सकती है, या शुरू नहीं हुई। |  |
 | Open OBS on your PC, then try again. | अपने PC पर OBS खोलें, फिर कोशिश करें। |  |
 | Close | बंद करें |  |
+| No mode | कोई मोड नहीं |  |
+| Feel and sound | स्पर्श और आवाज़ |  |
+| Tick when you touch a key | कुंजी छूने पर हल्का झटका |  |
+| Strong | तेज़ |  |
+| A second tick when it worked | काम होने पर दूसरा झटका |  |
+| Key sounds (never while your mic is on) | कुंजी की आवाज़ (माइक चालू होने पर कभी नहीं) |  |
+| Keys move when pressed | दबाने पर कुंजियाँ हिलें |  |
+| How long to hold | कितनी देर दबाए रखें |  |
+| Short | कम |  |
+| Long | ज़्यादा |  |
+| Try me | आज़माएँ |  |
+| Tried | आज़माया |  |
+| Your hand: Panic and the mic sit where your thumb rests, upright or on its side | आपका हाथ: पैनिक और माइक वहीं रहते हैं जहाँ आपका अंगूठा टिकता है, सीधा हो या तिरछा |  |
+| Left hand | बायाँ हाथ |  |
+| Right hand | दायाँ हाथ |  |
+| Make this phone faster? | इस फ़ोन को तेज़ करें? |  |
+| The deck took a moment to draw. Saver turns off shadows and movement; taps, Panic and the mic are never slowed. | डेक बनने में थोड़ा समय लगा। सेवर परछाइयाँ और हलचल बंद करता है; टैप, पैनिक और माइक कभी धीमे नहीं होते। |  |
+| Use Saver | सेवर चालू करें |  |
+| Version | वर्ज़न |  |
+| is out | आ गया है |  |
+| Get it | पाएँ |  |
+| Start | शुरू करें |  |
+| Talk timer | टॉक टाइमर |  |
+| How long is your talk? | आपकी बात कितनी लंबी है? |  |
+| Start slideshow | स्लाइड शो शुरू करें |  |
+| Start timer | टाइमर शुरू करें |  |
+| left | बाकी |  |
+| over | ज़्यादा |  |
+| slide a minute | स्लाइड प्रति मिनट |  |
+| slides a minute | स्लाइड प्रति मिनट |  |
+| Previous | पिछला |  |
+| Black screen | काली स्क्रीन |  |
+| Stop timer | टाइमर रोकें |  |
+| Talk timer job · the PC can change it | टॉक टाइमर का काम · PC इसे बदल सकता है |  |
+| Battery under 20%: Saver is on until you charge | बैटरी 20% से कम: चार्ज होने तक सेवर चालू है |  |
+| Copy | कॉपी करें |  |
+| Clear | मिटाएँ |  |
+| This call | यह कॉल |  |
+| Mic and camera | माइक और कैमरा |  |
+| Turns both the other way in the call app | कॉल ऐप में दोनों को उलट देता है |  |
+| Call notes | कॉल नोट्स |  |
+| Type here. Mark adds the call's time. | यहाँ लिखें। Mark कॉल का समय जोड़ता है। |  |
+| Turn it off | इसे बंद करें |  |
+| You went live | आप लाइव हुए |  |
 | Updated | अपडेट हुआ |  |
 | Windows pop-ups: turn on Do not disturb so they don't show on stream. | Windows पॉप-अप: Do not disturb चालू करें, ताकि वे स्ट्रीम पर न दिखें। |  |
 | Show words on keys and the bar | कीज़ और बार पर शब्द दिखाएँ |  |
@@ -1147,6 +1369,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Deck | डेक |  |
 | Mic on. Mic Guard is watching. | माइक चालू। माइक गार्ड देख रहा है। |  |
 | This is | यह है |  |
+| The PC is pointing at | PC इस फ़ोन की ओर इशारा कर रहा है: |  |
+| Goes away in 3 seconds | 3 सेकंड में हट जाएगा |  |
+| Live time, from OBS | लाइव समय, OBS से |  |
+| Left in | बाकी: |  |
+| Clock job · the PC can change it | घड़ी का काम · PC इसे बदल सकता है |  |
+| Only warnings and Panic, so nothing else can be pressed by mistake. | सिर्फ़ चेतावनियाँ और पैनिक, ताकि गलती से कुछ और न दबे। |  |
 | Talking… | बोल रहे हैं… |  |
 | Hold to speak | बोलने के लिए दबाए रखें |  |
 | Start talking | बोलना शुरू करें |  |
@@ -1165,3 +1393,27 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Open the app on your phone | अपने फ़ोन पर ऐप खोलें |  |
 | No phone in reach | कोई फ़ोन पास नहीं |  |
 | Hold for Panic | पैनिक के लिए दबाए रखें |  |
+| Stats | आंकड़े |  |
+| Not connected to the PC. | PC से जुड़ा नहीं है। |  |
+| Last seen &#123;n} s ago | आख़िरी बार &#123;n} सेकंड पहले दिखा |  |
+| Last seen &#123;n} min ago | आख़िरी बार &#123;n} मिनट पहले दिखा |  |
+| Waiting for the PC's figures. | PC के आंकड़ों का इंतज़ार है। |  |
+| From OBS, through the PC, every 2 seconds. | OBS से, PC के ज़रिए, हर 2 सेकंड में। |  |
+| Off air: the bitrate and dropped frames show once you go live. | ऑफ़ एयर: बिटरेट और छूटे फ़्रेम लाइव होने पर दिखेंगे। |  |
+| Bitrate since you opened this | इसे खोलने के बाद से बिटरेट |  |
+| The chart fills in over the next few seconds. | चार्ट अगले कुछ सेकंड में भर जाएगा। |  |
+| The chart starts when you go live. | चार्ट लाइव होने पर शुरू होता है। |  |
+| While you edit, the PC's Stats shows editing figures. Open it on the PC for those. | एडिट करते समय PC के आंकड़े एडिटिंग के आंकड़े दिखाते हैं। उनके लिए इसे PC पर खोलें। |  |
+| Frames per second | फ़्रेम प्रति सेकंड |  |
+| Bitrate | बिटरेट |  |
+| Missed by OBS | OBS से छूटे |  |
+| As OBS draws them | जैसे OBS बनाता है |  |
+| OBS hasn't said | OBS ने नहीं बताया |  |
+| Nothing is going out | कुछ नहीं जा रहा |  |
+| Shows after 2 seconds | 2 सेकंड बाद दिखेगा |  |
+| Shows while live | लाइव होने पर दिखेगा |  |
+| Lost on the network | नेटवर्क पर खो गए |  |
+| The network keeps up | नेटवर्क साथ दे रहा है |  |
+| OBS is overloaded | OBS पर ज़्यादा बोझ है |  |
+| Drawing keeps up | फ़्रेम समय पर बन रहे हैं |  |
+| Same as the PC | PC जैसा |  |

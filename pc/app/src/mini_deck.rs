@@ -59,7 +59,9 @@ pub fn keys(view: &View) -> Vec<Key> {
         .map(|page| {
             page.keys
                 .iter()
-                .filter(|key| !key.is_folder() && !key.holds() && !held_to_talk(key))
+                .filter(|key| {
+                    !key.is_folder() && !key.holds() && !held_to_talk(key) && key.shows_on("mini")
+                })
                 .take(KEYS)
                 .cloned()
                 .collect()

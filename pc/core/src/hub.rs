@@ -72,6 +72,9 @@ pub enum Outgoing {
     /// the app asks OBS for its meters only while something reads them. Never sent to a
     /// phone.
     Meters(bool),
+    /// A phone's mode banner said Stay on (final design): that mode by id, or none, picked
+    /// by hand. Never sent to a phone.
+    PickMode(Option<String>),
 }
 
 struct State {
@@ -131,6 +134,13 @@ struct State {
     ticking: bool,
     /// The song Windows says is playing (title, artist), for Now playing keys (plan 6.49).
     song: Option<(String, String)>,
+    /// A newer version the PC's update check found, and its first three changes, for the
+    /// phones' What's new card (final design). None while the check is off.
+    update: Option<(String, Vec<String>)>,
+    /// The mode on now, for the phones' status bar and banner (final design): its name,
+    /// why it came on by itself (empty when picked by hand), the mode before by name and
+    /// id, and a count that grows with each change.
+    mode: (String, String, String, String, u64),
     /// PC slider keys' volumes as Windows read them (plan 9.13), by program ("" is
     /// Windows' own volume): level 0 to 100 and mute. A program that plays nothing is out.
     pc_volumes: BTreeMap<String, (u8, bool)>,
@@ -205,6 +215,8 @@ struct WindowsGuard {
     level: Option<f64>,
     /// A call program open on the PC (Teams, Zoom), so the alert says "in your call".
     call: Option<String>,
+    /// When that call program opened (seconds since 1970), for the tablet's call time.
+    call_since: u64,
 }
 
 /// The call programs Mic Guard names when Windows' mic is muted (file names only).
@@ -272,6 +284,7 @@ impl Hub {
                 alert: false,
                 level: None,
                 call: None,
+                call_since: 0,
             },
             guard_paused_until: None,
             now_playing: None,
@@ -288,6 +301,8 @@ impl Hub {
             show: Default::default(),
             ticking: false,
             song: None,
+            update: None,
+            mode: Default::default(),
             pc_volumes: BTreeMap::new(),
             words: BTreeMap::new(),
             health: crate::health::Health::new(),
@@ -848,6 +863,49 @@ impl Hub {
         self.send_state();
     }
 
+    /// Windows' sound outputs as OBS lists them for its desktop audio (Sounds › Into my
+    /// mic looks for a virtual cable among them). None while OBS is closed or has no
+    /// desktop audio to ask about.
+    pub async fn sound_outputs(&self) -> Option<Vec<String>> {
+        let desktop = {
+            let state = self.state();
+            state
+                .live
+                .as_ref()
+                .and_then(|live| live.state().desktop.clone())
+        }?;
+        let answer = self
+            .inner
+            .runner
+            .call_obs(
+                "GetInputPropertiesListPropertyItems",
+                json!({"inputName": desktop, "propertyName": "device_id"}),
+            )
+            .await
+            .ok()?;
+        Some(
+            answer["propertyItems"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|item| item["itemName"].as_str())
+                .map(str::to_string)
+                .collect(),
+        )
+    }
+
+    /// A newer version and its three changes, or None; phones hear it only when it changed.
+    pub fn set_update(&self, update: Option<(String, Vec<String>)>) {
+        {
+            let mut state = self.state();
+            if state.update == update {
+                return;
+            }
+            state.update = update;
+        }
+        self.send_state();
+    }
+
     /// The song playing now; everyone hears the state only when it changed.
     pub fn set_song(&self, song: Option<(String, String)>) {
         {
@@ -860,8 +918,68 @@ impl Hub {
         self.send_state();
     }
 
+    /// A mode came on or went off (final design, Settings › Modes): every phone hears it
+    /// in its state, and shows a banner when it came on by itself.
+    pub fn set_mode(&self, name: &str, why: &str, before: &str, before_id: &str) {
+        {
+            let mut state = self.state();
+            let serial = state.mode.4 + 1;
+            state.mode = (
+                name.to_string(),
+                why.to_string(),
+                before.to_string(),
+                before_id.to_string(),
+                serial,
+            );
+        }
+        self.send_state();
+    }
+
+    /// The call program open on the PC, looked at every few seconds. A change goes to
+    /// the phones: the tablet's Work panel shows the call, its time and call notes.
     pub fn set_call(&self, call: Option<String>) {
-        self.state().windows.call = call;
+        {
+            let mut state = self.state();
+            if state.windows.call == call {
+                return;
+            }
+            state.windows.call_since = if call.is_some() { unix_now() } else { 0 };
+            state.windows.call = call;
+        }
+        self.send_state();
+    }
+
+    /// The talk timer's slide buttons (final design, "Phone: talk timer"): PowerPoint's
+    /// own Start, Next, Previous and Black screen, as the deck's present keys run them.
+    async fn present(&self, which: &str) -> Outcome {
+        if !matches!(which, "start" | "next" | "previous" | "black") {
+            return Outcome::failed("The talk timer can't do that");
+        }
+        let step = Action::new(&format!("present.{which}"), &[]);
+        self.inner.runner.run(&step, false).await
+    }
+
+    /// The tablet's Mic and camera (final design, "Tablet: Meetings"): the open call
+    /// program's own mute and camera shortcuts, one after the other. The call apps don't
+    /// tell other programs whether either is on, so both turn the other way.
+    async fn call_both(&self) -> Outcome {
+        let call = self.state().windows.call.clone();
+        let Some(app) = call else {
+            return Outcome::failed("No call is open on the PC");
+        };
+        let prefix = match app.as_str() {
+            "Zoom" => "zoom",
+            "Google Meet" | "Meet" => "meet",
+            _ => "teams",
+        };
+        for what in ["mute", "camera"] {
+            let step = Action::new(&format!("{prefix}.{what}"), &[]);
+            let outcome = self.inner.runner.run(&step, false).await;
+            if !outcome.ok {
+                return outcome;
+            }
+        }
+        Outcome::done(format!("Mic and camera switched in {app}"))
     }
 
     /// While Mic Guard's talking alert shows, the phones get "your voice right now": a
@@ -1513,6 +1631,9 @@ impl Hub {
             "mic_guard" => self.mic_guard(message).await,
             "profile" => self.use_profile(message["name"].as_str().unwrap_or_default()),
             "level" => self.level(message).await,
+            // A timer key's list on a phone (final design): start its countdown for one of
+            // the listed lengths
+            "timer" => self.timer_pick(message),
             "mic" => self.mic().await,
             // The phone's Quick Settings tiles and live notification (module 53): a fixed
             // name for one built-in action, never an action id from the phone
@@ -1621,7 +1742,18 @@ impl Hub {
                 return;
             }
             "desk_sign" => self.set_desk_sign(message["sign"].as_str().unwrap_or_default()),
+            // The mode banner's Stay on: the mode before, by hand (final design)
+            "mode" => {
+                let pick = message["pick"].as_str().filter(|id| !id.is_empty());
+                self.send(Outgoing::PickMode(pick.map(String::from)));
+                Outcome::done(String::new())
+            }
             "plan" => self.set_plan(crate::plan::read(message.get("parts"))),
+            "call_both" => self.call_both().await,
+            "present" => {
+                self.present(message["which"].as_str().unwrap_or_default())
+                    .await
+            }
             "mark" => {
                 let steps = [Action::new("chapter.add", &[])];
                 if !self.streaming() {
@@ -2484,6 +2616,40 @@ impl Hub {
         Outcome::done(said)
     }
 
+    /// A countdown key started for a length picked from its list: only a listed length,
+    /// only a countdown key on the deck.
+    fn timer_pick(&self, message: &Value) -> Outcome {
+        let key = message["key"].as_str().unwrap_or_default();
+        let minutes = message["minutes"]
+            .as_u64()
+            .and_then(|m| u32::try_from(m).ok())
+            .filter(|m| crate::plan::TIMER_LENGTHS.contains(m));
+        let Some(minutes) = minutes else {
+            return Outcome::failed("Pick a length from the list");
+        };
+        let is_timer = {
+            let state = self.state();
+            all_keys(state.settings.profile()).iter().any(|each| {
+                each.id == key && matches!(each.steps(), [step] if step.id == "countdown")
+            })
+        };
+        if !is_timer {
+            return Outcome::failed("That key isn't a timer any more");
+        }
+        {
+            let mut state = self.state();
+            let clock = state.show.clocks.entry(key.to_string()).or_default();
+            *clock = crate::plan::KeyClock {
+                since: Some(Instant::now()),
+                picked: Some(minutes),
+                ..crate::plan::KeyClock::default()
+            };
+        }
+        self.send_state();
+        self.keep_ticking();
+        Outcome::done(format!("Timer: {minutes} min"))
+    }
+
     /// While the show counts, everyone hears the state once a second, so keys' words
     /// ("Intro: 4:12 left") stay true. Stops by itself once nothing counts.
     fn keep_ticking(&self) {
@@ -2835,6 +3001,22 @@ fn state_message(state: &State, runner: &Runner) -> Value {
         message["liveAny"] = json!(true);
     }
     message["canUndo"] = json!(runner.can_undo());
+    // A call program open on the PC (final design, "Tablet: Meetings"): its name and
+    // when it opened
+    if let Some(app) = &state.windows.call {
+        message["call"] = json!({"app": app, "since": state.windows.call_since});
+    }
+    // The mode on now (final design): the status bar's words, and a banner on a change
+    if state.mode.4 > 0 {
+        let (name, why, before, before_id, serial) = &state.mode;
+        message["mode"] = json!({
+            "name": name,
+            "why": why,
+            "before": before,
+            "beforeId": before_id,
+            "serial": serial,
+        });
+    }
     // Older phones read "second"; newer ones which way each key's next tap goes
     message["second"] = json!(state.turn.keys().collect::<Vec<_>>());
     message["turns"] = json!(state.turn);
@@ -2856,6 +3038,10 @@ fn state_message(state: &State, runner: &Runner) -> Value {
         .map(|d| d.as_secs())
         .unwrap_or(0);
     message["now"] = json!(now);
+    // A newer version (final design, phone's What's new): its number and three changes
+    if let Some((version, changes)) = &state.update {
+        message["update"] = json!({"version": version, "changes": changes});
+    }
     // The giveaway for phones (plan 7.8): the count and the winner, never the names
     if crate::modules::shows(&state.settings, "giveaway") {
         if let Some(giveaway) = &state.giveaway {
@@ -2958,6 +3144,19 @@ fn show_words(state: &State, message: &mut Value) {
     if !words.is_empty() {
         message["keyWords"] = Value::Object(words);
     }
+}
+
+/// The website's three changes for the newest version: words only, each cut to 140
+/// characters, at most three; anything else is left out.
+pub fn update_changes(data: &Value) -> Vec<String> {
+    data.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|line| line.trim().chars().take(140).collect::<String>())
+        .filter(|line| !line.is_empty())
+        .take(3)
+        .collect()
 }
 
 /// What a Now playing key says: the song and its artist, or that nothing plays.
@@ -3324,6 +3523,13 @@ fn key_info(key: &Key) -> Value {
     if !slots.is_empty() {
         info["slots"] = Value::Object(slots);
     }
+    // Where it doesn't show (the key menu's Show on): the phone leaves its place empty
+    if key.hidden != 0 {
+        info["hideOn"] = json!(key.hidden_on());
+    }
+    if key.on_watch {
+        info["onWatch"] = json!(true);
+    }
     info
 }
 
@@ -3464,19 +3670,31 @@ fn phone_look(settings: &Settings) -> Value {
     }
     let (accent, _) =
         crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light);
+    let chosen = crate::looks::look(&settings.look);
+    // Mono draws every key as a white outline, on the phone too
+    let key_style = if chosen.id == "mono" {
+        "outline"
+    } else {
+        settings.key_style.as_str()
+    };
     let mut look = json!({
+        // Which look (final design): a phone following the PC shows it, light or dark as
+        // that phone's own Light or dark says; a phone that picked its own keeps that
+        "id": chosen.id,
         "accent": format!("#{:06X}", accent.accent),
         "link": format!("#{:06X}", accent.link),
         "contrast": settings.contrast,
-        "keyStyle": settings.key_style,
+        "keyStyle": key_style,
+        // Look and feel (final design): the keys' corners and the room between them
+        "keyShape": settings.key_shape,
+        "spacing": settings.key_spacing,
         "glow": settings.glow,
         // Festive touches (plan 4.34): the PC's switch; each phone checks the dates itself
         "festive": settings.festive,
     });
     // A dark look's surfaces and words go to the phone too, Midnight's included (the phone's
-    // own look is AMOLED Black). A light look stays on the PC: the phone is a deck in a dim
-    // room, and its keys are drawn for dark surfaces.
-    let chosen = crate::looks::look(&settings.look);
+    // own look is Midnight too). A light look's are the phone's own (Daylight, Studio): only
+    // its id goes, so a phone from before the light looks stays dark.
     if !chosen.day {
         let hex = |c: crate::looks::Rgb| format!("#{c:06X}");
         look["surfaces"] = json!({

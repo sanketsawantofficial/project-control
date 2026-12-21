@@ -24,6 +24,8 @@ pub fn export(settings: &Settings, only: Option<usize>) -> Value {
     if let Value::Object(map) = &mut data {
         map.retain(|name, _| matches!(name.as_str(), "version" | "kind" | "profiles" | "active"));
     }
+    // Which app made it, so a PC with an older one can say which update it needs
+    data["madeWith"] = json!(crate::VERSION);
     // Saving every deck takes the routines too (plan 6.75): one file to move to a new PC
     if only.is_none() && !settings.routines.is_empty() {
         let list: Vec<Value> = settings.routines.iter().map(|r| r.to_json()).collect();
@@ -42,6 +44,9 @@ pub struct Incoming {
     pub to_check: Vec<String>,
     /// Routines from a whole-deck file, switched off until the person turns them on.
     pub routines: Vec<crate::routines::Routine>,
+    /// Modules switched off on this PC that the decks' keys need (final design, "Share
+    /// and add decks"): the person is asked whether to turn them on.
+    pub modules_off: Vec<String>,
 }
 
 /// Read a deck file (or a whole deck.json or settings.json from another PC).
@@ -64,8 +69,13 @@ pub fn read_named(bytes: &[u8], file_name: &str, existing: &Settings) -> Result<
     // Fresh ids: never the same as a deck already here; a pin on the phone's bar keeps
     // pointing at its key (plan 6.61)
     renew_ids(&mut data, &mut std::collections::HashMap::new());
-    let parsed = deck::parse(&data)
-        .map_err(|error| format!("That file can't be read: {}", error.problems.join(" ")))?;
+    let parsed = deck::parse(&data).map_err(|error| {
+        if error.too_new {
+            newer_words(data.get("madeWith").and_then(Value::as_str))
+        } else {
+            format!("That file can't be read: {}", error.problems.join(" "))
+        }
+    })?;
     let mut taken: Vec<String> = existing
         .profiles
         .iter()
@@ -76,6 +86,7 @@ pub fn read_named(bytes: &[u8], file_name: &str, existing: &Settings) -> Result<
         summary: Vec::new(),
         to_check: Vec::new(),
         routines: Vec::new(),
+        modules_off: Vec::new(),
     };
     for mut profile in parsed.settings.profiles {
         let was = profile.name.clone();
@@ -105,6 +116,13 @@ pub fn read_named(bytes: &[u8], file_name: &str, existing: &Settings) -> Result<
             keys.len(),
             if keys.len() == 1 { "key" } else { "keys" },
         ));
+        for key in &keys {
+            if let Some(module) = crate::modules::key_module_off(key, existing) {
+                if !incoming.modules_off.iter().any(|id| id == module.id) {
+                    incoming.modules_off.push(module.id.to_string());
+                }
+            }
+        }
         for key in keys {
             if key
                 .steps()
@@ -144,8 +162,43 @@ pub fn read_named(bytes: &[u8], file_name: &str, existing: &Settings) -> Result<
     Ok(incoming)
 }
 
-/// Add the decks. They come after the ones already here.
-pub fn add(settings: &mut Settings, incoming: Incoming) {
+/// What a file from a newer app says: the update it needs, when the file names it.
+pub fn newer_words(made_with: Option<&str>) -> String {
+    match made_with {
+        Some(version) => format!(
+            "That file comes from {} {version}, newer than this one ({}). Update this app from the website, then add it.",
+            crate::APP_NAME,
+            crate::VERSION
+        ),
+        None => format!(
+            "That file comes from a newer {}. Update this app from the website, then add it.",
+            crate::APP_NAME
+        ),
+    }
+}
+
+/// The switched-off modules the file's keys need, by name: "Gaming and Editing".
+pub fn modules_words(incoming: &Incoming) -> String {
+    let names: Vec<&str> = incoming
+        .modules_off
+        .iter()
+        .filter_map(|id| crate::modules::module(id).map(|module| module.name))
+        .collect();
+    match names.as_slice() {
+        [] => String::new(),
+        [one] => one.to_string(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
+/// Add the decks. They come after the ones already here. `turn_on`: the modules their
+/// keys need are switched on too, as the person chose.
+pub fn add(settings: &mut Settings, incoming: Incoming, turn_on: bool) {
+    if turn_on {
+        settings
+            .modules_off
+            .retain(|off| !incoming.modules_off.contains(off));
+    }
     settings.profiles.extend(incoming.decks);
     settings.routines.extend(incoming.routines);
 }

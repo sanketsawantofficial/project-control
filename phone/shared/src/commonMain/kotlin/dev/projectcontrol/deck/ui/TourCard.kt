@@ -56,7 +56,7 @@ fun TourCard(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
 }
 
 @Composable
-private fun TourButton(words: String, main: Boolean, onClick: () -> Unit) {
+internal fun TourButton(words: String, main: Boolean, onClick: () -> Unit) {
     BasicText(
         words,
         style = TextStyle(fontFamily = AppFonts.sans, color = if (main) Midnight.bg else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),

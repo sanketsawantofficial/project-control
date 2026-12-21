@@ -218,6 +218,8 @@ pub fn shows_tab(settings: &Settings, tab: &str) -> bool {
     match tab {
         "sounds" => is_on(settings, "sounds"),
         "chat" => shows(settings, "chat"),
+        // The phone's Stats: the stream's figures from OBS
+        "stats" => is_on(settings, "streaming"),
         _ => true,
     }
 }

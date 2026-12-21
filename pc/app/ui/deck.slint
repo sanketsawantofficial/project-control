@@ -8,7 +8,7 @@ import { Stat, HomeModel } from "home.slint";
 import { SoundRow } from "sounds.slint";
 import { DeckPanels, DeckModel } from "deck-model.slint";
 import { KeyGrid, BarRow, PhonePreview } from "deck-keys.slint";
-import { Arrow, Tabs, TabStrip, ExtraTab } from "deck-tabs.slint";
+import { Arrow, Tabs, TabStrip, ExtraTab, MenuBox, MenuLine } from "deck-tabs.slint";
 import { TemplateGrid, KeyEditor, Library } from "deck-editor.slint";
 export { DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck-model.slint";
 export { FieldRow } from "deck-editor.slint";
@@ -32,6 +32,17 @@ export component DeckScreen inherits Rectangle {
     // "+ Add" on the phone's bar (plan 6.61): picks a key of this deck to link
     in-out property <bool> bar-adding;
     // The working days with day i turned over (-1: as they are), as set-hours reads them
+    // Ctrl and an arrow: the picked key one place along, or a row up or down; nothing at
+    // the ends
+    // The edit grid's columns, and a count that puts a dragged key back on Esc: the grid sits
+    // inside an if, so the page's keys reach it through these
+    property <int> grid-columns: 1;
+    property <int> cancel-drag-serial;
+    function nudge-key(by: int) {
+        if (root.model.selected + by >= 0 && root.model.selected + by < root.model.keys.length && by != 0) {
+            root.move-key-to(root.model.selected, root.model.selected + by, root.grid-columns);
+        }
+    }
     pure function days-with(i: int) -> string {
         return ((i == 0) != root.model.auto-day-on[0] ? "Mon " : "")
             + ((i == 1) != root.model.auto-day-on[1] ? "Tue " : "")
@@ -60,6 +71,8 @@ export component DeckScreen inherits Rectangle {
     // Another page of the app: "sounds" or "settings"
     callback go(string);
     callback key-clicked(int);
+    // A bar key dragged or turned with the wheel (final design): which key, and the level
+    callback key-level(int, int);
     // The phone preview: upright, or on its side
     in-out property <bool> sideways;
     // Normal (the keys as a grid) or the phone's preview, upright or on its side
@@ -90,6 +103,8 @@ export component DeckScreen inherits Rectangle {
     callback library-close();
     callback save-key();
     callback cancel-key();
+    // While live: send the waiting changes to the phones now
+    callback apply-now();
     callback turn-module(string, bool);
     callback set-label(string);
     callback set-shortcut(string);
@@ -101,7 +116,8 @@ export component DeckScreen inherits Rectangle {
     callback clear-slot();
     callback set-field(string, string);
     callback move-key(int);
-    callback move-key-to(int, int);
+    // From, to and the grid's columns, so the Undo bar can say the new row and column
+    callback move-key-to(int, int, int);
     // A key let go on a page's tab (flow review item 8): the key, and the tab
     callback key-to-tab(int, int);
     // Several keys at once (plan 6.59)
@@ -123,6 +139,15 @@ export component DeckScreen inherits Rectangle {
     in property <int> shot-drag-to: -1;
     callback remove-key();
     callback key-duplicate();
+    // The key menu's Show on and On the watch: which key, and which screen of show-places
+    callback key-show-on(int, int);
+    callback key-on-watch(int);
+    // Edit keys for every device (final design): the place of show-places being edited for,
+    // and the watch taking the phone's first keys
+    in-out property <int> edit-device: 0;
+    callback watch-from-phone();
+    // The screens of Show on, in the order of the key's shown list
+    property <[string]> show-places: ["Phone", "Tablet", "Mini deck", "Watch", "PC deck"];
     callback undo-edit();
     callback add-page();
     callback rename-page(string);
@@ -165,8 +190,6 @@ export component DeckScreen inherits Rectangle {
     callback favourites-move();
     callback favourites-not-now();
     property <bool> asking-deck;
-    // Remove page asks first, like Remove deck (plan 4.8)
-    property <bool> asking-page;
     // A page or deck being renamed in place, from its ⋯ menu (plan 6.13)
     property <bool> renaming-page;
     property <bool> renaming-deck;
@@ -184,6 +207,12 @@ export component DeckScreen inherits Rectangle {
     // A key being dragged in Edit deck, and its middle in the window (owner, 16 Dec): a
     // place to drop it on the phone's bar shows at the bottom, wherever the bar is scrolled
     property <bool> key-dragging;
+    // The key whose right-click menu is open, and where (final design, the key's menu)
+    property <int> key-menu-for: -1;
+    // Change icon from a key's menu: that key's panel opens on its icons
+    property <string> icons-for;
+    property <length> key-menu-x;
+    property <length> key-menu-y;
     property <length> drag-px;
     property <length> drag-py;
     property <length> keys-width: root.width - (root.dock-open && root.dock-beside ? root.dock-width : 0px);
@@ -201,8 +230,15 @@ export component DeckScreen inherits Rectangle {
     accessible-role: main;
     accessible-label: root.model.editing ? "Edit deck" : "Deck";
 
+    // The keyboard comes back to the page when the key panel closes, so Ctrl+Z, Ctrl+K and
+    // the other shortcuts keep working without a click (owner, 20 Dec: the usual shortcuts)
+    property <bool> panel-shown: root.model.selected >= 0 || root.model.pin-selected >= 0;
+    changed panel-shown => {
+        if (!root.panel-shown) { keys-scope.focus(); }
+    }
+    init => { keys-scope.focus(); }
     // Ctrl+F: Find a key
-    FocusScope {
+    keys-scope := FocusScope {
         width: parent.width;
         height: parent.height;
         key-pressed(event) => {
@@ -230,6 +266,42 @@ export component DeckScreen inherits Rectangle {
             }
             if (root.model.editing && (root.model.selected >= 0 || root.model.pin-selected >= 0) && event.text == Key.Delete) {
                 root.remove-key();
+                return accept;
+            }
+            // F2: rename the picked key, its panel open on the name (final design, the key menu)
+            if (root.model.editing && root.model.selected >= 0 && event.text == Key.F2) {
+                root.icons-for = "";
+                root.key-clicked(root.model.selected);
+                return accept;
+            }
+            // Ctrl and an arrow moves the picked key one place, or a row up or down
+            // (final design); Ctrl+M opens Move to
+            if (root.model.editing && root.model.selected >= 0 && event.modifiers.control && !event.modifiers.shift && (event.text == Key.LeftArrow || event.text == Key.RightArrow || event.text == Key.UpArrow || event.text == Key.DownArrow)) {
+                if (root.model.selected < root.model.keys.length) {
+                    root.nudge-key(event.text == Key.LeftArrow ? -1 : event.text == Key.RightArrow ? 1 : event.text == Key.UpArrow ? -root.grid-columns : root.grid-columns);
+                }
+                return accept;
+            }
+            if (root.model.editing && root.model.selected >= 0 && root.model.selected < root.model.keys.length && event.modifiers.control && (event.text == "m" || event.text == "M")) {
+                if (root.model.move-choices.length > 0) {
+                    root.key-menu-for = root.model.selected;
+                    root.key-menu-x = Theme.side(root.width) + 24px;
+                    root.key-menu-y = 160px;
+                    move-menu.show();
+                }
+                return accept;
+            }
+            // Esc during a drag puts the key back where it was
+            if (event.text == Key.Escape && root.key-dragging) {
+                root.cancel-drag-serial += 1;
+                return accept;
+            }
+            // Shift+F10 or the Menu key: the picked key's menu, as a right-click opens it
+            if (root.model.editing && root.model.selected >= 0 && ((event.modifiers.shift && event.text == Key.F10) || event.text == Key.Menu)) {
+                root.key-menu-for = root.model.selected;
+                root.key-menu-x = Theme.side(root.width) + 24px;
+                root.key-menu-y = 160px;
+                key-menu.show();
                 return accept;
             }
             if (event.text == Key.Escape && root.selecting) {
@@ -296,7 +368,7 @@ export component DeckScreen inherits Rectangle {
                     alignment: center;
                     Button {
                         text: "Edit deck";
-                        description: "Change keys, pages and the phone's bar. Phones get the deck when you save";
+                        description: "Change keys, pages and the phone's bar. Each change saves itself and goes to your phones";
                         icon: "M6 20L6 20Q8 20 9.41 18.59L16.59 11.41Q18 10 16.59 8.59L15.41 7.41Q14 6 12.59 7.41L5.41 14.59Q4 16 4 18L4 18Q4 20 6 20Z M13 7L17 11";
                         clicked => { root.edit(); }
                     }
@@ -312,26 +384,55 @@ export component DeckScreen inherits Rectangle {
                         clicked => { root.undo-edit(); }
                     }
                 }
-                // While the key panel is open, its own Cancel and Save deck stand in for these
-                // (or its back arrow, while picking what a key does), so the heading fits
-                // beside it and nothing hides under it (flow review 39); closing it brings them back
-                if root.model.editing && !root.dock-open: VerticalLayout {
-                    alignment: center;
-                    Button {
-                        text: root.model.changed ? "Discard changes" : "Close";
-                        description: root.model.changed ? "Not saved yet. Leaves the deck as it was" : "Leaves the deck as it was";
-                        clicked => { root.cancel(); }
-                    }
-                }
+                // Edit deck saves itself (final design): Done closes it. While the key panel
+                // is open, its own Done stands in for this, so the heading fits beside it
                 if root.model.editing && !root.dock-open: VerticalLayout {
                     alignment: center;
                     Button {
                         kind: "primary";
-                        text: "Save deck";
+                        text: "Done";
                         icon: Icons.check;
-                        enabled: root.model.changed;
-                        description: "Saves the deck and sends it to every phone";
+                        description: root.model.waiting ? "Closes Edit deck. Your changes go to the phones when the stream ends" : "Closes Edit deck. Every change is already saved and on your phones";
                         clicked => { root.save(); }
+                    }
+                }
+            }
+
+            // While live, a change to the deck in use waits (final design, "While live,
+            // changes wait"): keys never move under a finger on the phone
+            if root.model.waiting: Rectangle {
+                border-radius: Theme.radius-s;
+                border-width: 1px;
+                border-color: Theme.line-2;
+                background: Theme.surface-1;
+                height: wait-row.preferred-height;
+                accessible-role: AccessibleRole.text;
+                accessible-label: "You're live, so these changes wait until the stream ends";
+                accessible-live-region: polite;
+                wait-row := HorizontalLayout {
+                    padding-left: Theme.space-4;
+                    padding-right: Theme.space-2;
+                    padding-top: Theme.space-2;
+                    padding-bottom: Theme.space-2;
+                    spacing: Theme.space-3;
+                    Rectangle {
+                        width: 8px;
+                        height: 8px;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: self.height / 2;
+                        background: Theme.live;
+                    }
+                    Body {
+                        horizontal-stretch: 1;
+                        text: "You're live, so these changes wait until the stream ends.";
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    Button {
+                        compact: true;
+                        text: "Apply now";
+                        description: "Sends the changes to your phones while you're live";
+                        clicked => { root.apply-now(); }
                     }
                 }
             }
@@ -673,7 +774,7 @@ export component DeckScreen inherits Rectangle {
                     padding: Theme.space-3;
                     spacing: Theme.space-2;
                     Strong {
-                        text: "Remove " + root.model.deck-name + " and all its keys? It goes when you save.";
+                        text: "Remove " + root.model.deck-name + " and all its keys?";
                         vertical-alignment: center;
                         horizontal-stretch: 1;
                         wrap: word-wrap;
@@ -685,42 +786,11 @@ export component DeckScreen inherits Rectangle {
                     }
                     Button {
                         compact: true;
-                        kind: "danger";
+                        kind: "destructive";
                         text: "Remove";
                         clicked => {
                             root.asking-deck = false;
                             root.remove-deck();
-                        }
-                    }
-                }
-            }
-
-            if root.asking-page: Rectangle {
-                border-radius: Theme.radius-s;
-                border-width: 1px;
-                border-color: Theme.line-2;
-                background: Theme.surface-2;
-                HorizontalLayout {
-                    padding: Theme.space-3;
-                    spacing: Theme.space-2;
-                    Strong {
-                        text: "Remove this page and its keys? It goes when you save.";
-                        vertical-alignment: center;
-                        horizontal-stretch: 1;
-                        wrap: word-wrap;
-                    }
-                    Button {
-                        compact: true;
-                        text: "Keep it";
-                        clicked => { root.asking-page = false; }
-                    }
-                    Button {
-                        compact: true;
-                        kind: "danger";
-                        text: "Remove page";
-                        clicked => {
-                            root.asking-page = false;
-                            root.remove-page();
                         }
                     }
                 }
@@ -775,8 +845,11 @@ export component DeckScreen inherits Rectangle {
                         KeyGrid {
                             keys: root.model.keys;
                             editing: false;
+                            // This PC's deck: a key kept off it leaves its place empty
+                            place: 4;
                             tile: clamp((self.width + 12px) / 6 - 12px, 120px, 152px);
                             clicked(index) => { root.key-clicked(index); }
+                            set-level(index, level) => { root.key-level(index, level); }
                         }
                         // The phone's bar in Normal view too (plan 6.80): the mic, the pinned
                         // keys and Panic; Panic opens its side panel like a key (plan 6.89)
@@ -833,7 +906,48 @@ export component DeckScreen inherits Rectangle {
                             clicked => { root.fill-page(i); }
                         }
                     }
-                    KeyGrid {
+                    // Edit for (final design, "Edit keys for every device"): one key list,
+                    // the device picked dims the keys that don't show there
+                    if root.model.editing && !root.selecting: VerticalLayout {
+                        spacing: Theme.space-2;
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            VerticalLayout { alignment: center; Hint { text: "Edit for"; } }
+                            for place[i] in root.show-places: Button {
+                                compact: true;
+                                text: place;
+                                kind: root.edit-device == i ? "primary" : "secondary";
+                                description: root.edit-device == i ? "Picked" : "Keys that don't show on the " + place + " are dimmed";
+                                clicked => { root.edit-device = i; }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            Hint {
+                                horizontal-stretch: 1;
+                                wrap: word-wrap;
+                                property <int> here: root.edit-device < root.model.device-counts.length ? root.model.device-counts[root.edit-device] : 0;
+                                text: root.edit-device == 3
+                                    ? (root.model.watch-picked > 0
+                                        ? root.model.watch-picked + " of 6 keys picked for the watch, from any page. A key's menu has On the watch."
+                                        : "The watch shows the first 6 keys of the first page. Pick your own with a key's menu, On the watch, or start from the phone's.")
+                                    : root.edit-device == 2
+                                    ? "The mini deck shows 6 keys of one page: " + self.here + " show here" + (self.here > 6 ? ", so " + (self.here - 6) + " don't fit." : ".")
+                                    : self.here + " of this page's " + root.model.keys.length + " keys show on the " + root.show-places[root.edit-device] + ". A key's menu has Show on.";
+                            }
+                            if root.edit-device == 3: Button {
+                                compact: true;
+                                text: "Copy the phone's first keys";
+                                description: "The watch takes the first 6 keys of the first page. Undo puts back what it had";
+                                clicked => { root.watch-from-phone(); }
+                            }
+                        }
+                    }
+                    edit-grid := KeyGrid {
+                        init => { root.grid-columns = self.columns; }
+                        changed columns => { root.grid-columns = self.columns; }
+                        cancel-serial: root.cancel-drag-serial;
                         keys: root.model.keys;
                         editing: root.model.editing;
                         selected: root.model.selected;
@@ -841,13 +955,24 @@ export component DeckScreen inherits Rectangle {
                         shot-to: root.shot-drag-to;
                         picked: root.model.picked;
                         selecting: root.selecting;
-                        clicked(index) => { root.key-clicked(index); }
+                        dim-place: root.model.editing && root.edit-device > 0 ? root.edit-device : -1;
+                        watch-picked: root.model.watch-picked > 0;
+                        clicked(index) => {
+                            root.icons-for = "";
+                            root.key-clicked(index);
+                        }
+                        menu(index, x, y) => {
+                            root.key-menu-for = index;
+                            root.key-menu-x = min(x - root.absolute-position.x, root.width - 248px);
+                            root.key-menu-y = max(0px, min(y - root.absolute-position.y, root.height - 440px));
+                            key-menu.show();
+                        }
                         pick(index, range) => {
                             root.selecting = true;
                             root.key-pick(index, range);
                         }
                         add => { root.add-key(); }
-                        dropped(from, to) => { root.move-key-to(from, to); }
+                        dropped(from, to) => { root.move-key-to(from, to, self.columns); }
                         over-bar: root.over-drop;
                         over-tab: page-tabs.drop-at >= 0;
                         dropped-on-tab(index) => { root.key-to-tab(index, page-tabs.drop-at); }
@@ -871,7 +996,7 @@ export component DeckScreen inherits Rectangle {
                     if root.model.editing && !root.selecting: HorizontalLayout {
                         spacing: Theme.space-3;
                         Hint {
-                            text: "Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Phones get the deck when you save.";
+                            text: "Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Each change saves itself and goes to your phones.";
                             wrap: word-wrap;
                             horizontal-stretch: 1;
                         }
@@ -983,7 +1108,7 @@ export component DeckScreen inherits Rectangle {
                                 }
                                 Button {
                                     compact: true;
-                                    kind: "danger";
+                                    kind: "destructive";
                                     text: "Remove";
                                     clicked => {
                                         root.keys-remove();
@@ -1118,7 +1243,7 @@ export component DeckScreen inherits Rectangle {
                                 Rectangle {
                                     width: 2 * 52px + Theme.space-2;
                                     border-radius: Theme.nested(Theme.radius-l, Theme.space-2);
-                                    background: Theme.live;
+                                    background: Theme.panic;
                                     accessible-role: text;
                                     accessible-label: "Panic: hides the stream";
                                     Icon { path: Icons.hide; size: 22px; color: Theme.on-solid; }
@@ -1342,6 +1467,186 @@ export component DeckScreen inherits Rectangle {
         }
     }
 
+    // A key's menu (final design, "Right-click menu and long-press sheet"): the same items
+    // in the same order as the phone's long-press sheet. Every one can be undone
+    key-menu := PopupWindow {
+        x: root.key-menu-x;
+        y: root.key-menu-y;
+        width: 240px;
+        MenuBox {
+            accessible-label: "Options for this key";
+            VerticalLayout {
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
+                MenuLine {
+                    text: "Edit";
+                    icon: Icons.pencil;
+                    clicked => {
+                        key-menu.close();
+                        root.key-clicked(root.key-menu-for);
+                    }
+                }
+                // Rename (F2): the panel opens on the key's name, ready to type
+                MenuLine {
+                    text: "Rename";
+                    icon: Icons.rename;
+                    clicked => {
+                        key-menu.close();
+                        root.icons-for = "";
+                        root.key-clicked(root.key-menu-for);
+                    }
+                }
+                MenuLine {
+                    text: "Change icon or picture";
+                    icon: Icons.image;
+                    enabled: root.key-menu-for >= 0 && root.key-menu-for < root.model.keys.length;
+                    clicked => {
+                        key-menu.close();
+                        root.icons-for = root.model.keys[root.key-menu-for].id;
+                        root.key-clicked(root.key-menu-for);
+                    }
+                }
+                MenuLine {
+                    text: "Duplicate";
+                    icon: Icons.copy;
+                    clicked => {
+                        key-menu.close();
+                        root.key-clicked(root.key-menu-for);
+                        root.key-duplicate();
+                    }
+                }
+                if root.model.move-choices.length > 0: Rectangle {
+                    height: 1px;
+                    background: Theme.line;
+                }
+                if root.model.move-choices.length > 0: HorizontalLayout {
+                    padding-left: Theme.space-3;
+                    Caption { text: "Move to"; }
+                }
+                for choice[at] in root.model.move-choices: MenuLine {
+                    text: choice;
+                    icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
+                    clicked => {
+                        key-menu.close();
+                        root.keys-pick-none();
+                        root.key-pick(root.key-menu-for, false);
+                        root.keys-move(at);
+                        root.keys-pick-none();
+                    }
+                }
+                Rectangle {
+                    height: 1px;
+                    background: Theme.line;
+                }
+                // Show on (final design): a sub-menu of the screens, each ticked where it shows
+                MenuLine {
+                    text: "Show on";
+                    icon: Icons.eye;
+                    more: true;
+                    enabled: root.key-menu-for >= 0 && root.key-menu-for < root.model.keys.length;
+                    clicked => {
+                        key-menu.close();
+                        show-menu.show();
+                    }
+                }
+                // On the watch (final design): a switch; the watch shows the keys picked for it
+                MenuLine {
+                    property <bool> here: root.key-menu-for >= 0 && root.key-menu-for < root.model.keys.length;
+                    text: "On the watch";
+                    icon: Icons.watch;
+                    enabled: self.here && !root.model.keys[root.key-menu-for].folder;
+                    switch: self.here && root.model.keys[root.key-menu-for].on-watch ? "on" : "off";
+                    clicked => {
+                        key-menu.close();
+                        root.key-on-watch(root.key-menu-for);
+                    }
+                }
+                Rectangle {
+                    height: 1px;
+                    background: Theme.line;
+                }
+                MenuLine {
+                    text: "Remove";
+                    icon: Icons.close;
+                    danger: true;
+                    clicked => {
+                        key-menu.close();
+                        root.key-clicked(root.key-menu-for);
+                        root.remove-key();
+                    }
+                }
+            }
+        }
+    }
+
+    // The key menu's Show on: where the key shows. A tick is shown; a click changes it and
+    // the menu stays, so several can be changed in a row. Back returns to the key's menu
+    // Ctrl+M (final design): the pages the picked key can move to
+    move-menu := PopupWindow {
+        x: root.key-menu-x;
+        y: root.key-menu-y;
+        width: 240px;
+        close-policy: close-on-click-outside;
+        MenuBox {
+            accessible-label: "Move this key to";
+            VerticalLayout {
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
+                HorizontalLayout {
+                    padding-left: Theme.space-3;
+                    Caption { text: "Move to"; }
+                }
+                for choice[at] in root.model.move-choices: MenuLine {
+                    text: choice;
+                    icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
+                    clicked => {
+                        move-menu.close();
+                        root.keys-pick-none();
+                        root.key-pick(root.key-menu-for, false);
+                        root.keys-move(at);
+                        root.keys-pick-none();
+                    }
+                }
+            }
+        }
+    }
+
+    show-menu := PopupWindow {
+        x: root.key-menu-x;
+        y: root.key-menu-y;
+        width: 240px;
+        close-policy: close-on-click-outside;
+        MenuBox {
+            accessible-label: "Show this key on";
+            VerticalLayout {
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
+                MenuLine {
+                    text: "Back";
+                    icon: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
+                    clicked => {
+                        show-menu.close();
+                        key-menu.show();
+                    }
+                }
+                HorizontalLayout {
+                    padding-left: Theme.space-3;
+                    Caption { text: "Show on"; }
+                }
+                for place[at] in root.show-places: MenuLine {
+                    property <bool> on: root.key-menu-for >= 0 && root.key-menu-for < root.model.keys.length
+                        && at < root.model.keys[root.key-menu-for].shown.length
+                        && root.model.keys[root.key-menu-for].shown[at];
+                    text: place;
+                    icon: self.on ? "M5 12.5L10 17L19 7" : "";
+                    checkable: true;
+                    checked: self.on;
+                    clicked => { root.key-show-on(root.key-menu-for, at); }
+                }
+            }
+        }
+    }
+
     // The key panel (plan 6.63): the shared side editor, on the right, the full height
     SidePanel {
         x: root.dock-open ? root.width - root.dock-width : root.width;
@@ -1358,6 +1663,10 @@ export component DeckScreen inherits Rectangle {
         unsaved: root.model.changed;
         remove-question: root.model.pin-selected >= 0 ? "Take this key off the phone's bar?" : root.model.key-folder ? "Remove this folder and the keys in it?" : "Remove this key?";
         thing-id: root.model.key-id;
+        // A key on the page: Esc first hands the keyboard back to the keys, so Ctrl and an
+        // arrow moves this key (final design); Esc again closes the panel
+        esc-to-page: !root.model.library-open && root.model.selected >= 0;
+        to-page => { keys-scope.focus(); }
         close => { root.key-clicked(-1); }
         go-back => { root.library-close(); }
         save => { root.save-key(); }
@@ -1374,6 +1683,7 @@ export component DeckScreen inherits Rectangle {
         if !root.model.library-open && (root.model.selected >= 0 || root.model.pin-selected >= 0): KeyEditor {
             flat: true;
             model: root.model;
+            icons-for: root.icons-for;
             turn-module(id, on) => { root.turn-module(id, on); }
             set-label(text) => { root.set-label(text); }
             set-shortcut(text) => { root.set-shortcut(text); }

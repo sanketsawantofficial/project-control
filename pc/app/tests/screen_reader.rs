@@ -164,7 +164,7 @@ fn narrator_can_name_every_control_on_every_page() {
     press(&window, deck_app::editor::PAGE_STARTERS[0]);
     settle(&window, &engine);
     missing.extend(nameless(&window, "Edit deck › a page of keys"));
-    press(&window, "Save deck");
+    press(&window, "Done");
     settle(&window, &engine);
 
     // A ready-made routine, open to change

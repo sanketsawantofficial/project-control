@@ -66,6 +66,16 @@ pub trait Laptop: Send + Sync {
     fn mic_meter(&self) -> Option<(f64, bool)> {
         None
     }
+    /// Running on its battery now, or with Windows' own battery saver on (final design,
+    /// "Saver on battery"). False for a PC with no battery, and everywhere but Windows.
+    fn on_battery(&self) -> bool {
+        false
+    }
+    /// Whether Windows has the default mic muted, for Stats' Meetings tab; `None` when
+    /// there is no mic (and everywhere but Windows).
+    fn mic_muted(&self) -> Option<bool> {
+        None
+    }
     /// Put text on the clipboard, for the person to paste (After the stream's chapters).
     fn copy_text(&self, _text: &str) -> Result<(), String> {
         Err("Copying isn't ready on this computer. Select the text and press Ctrl+C.".into())
@@ -201,6 +211,8 @@ struct FakeState {
     song: Option<(String, String)>,
     /// What the website says, for the update check; `None`: no answer.
     web: Option<String>,
+    /// Unplugged, on its battery.
+    battery: bool,
     apps: Vec<InstalledApp>,
     /// Shortcut path, and the program it starts.
     shortcuts: Vec<(String, String)>,
@@ -276,6 +288,11 @@ impl FakeLaptop {
     /// What the website answers the update check with.
     pub fn set_web(&self, text: Option<&str>) {
         self.state().web = text.map(str::to_string);
+    }
+
+    /// Unplugged, on its battery (or plugged in again).
+    pub fn set_battery(&self, on: bool) {
+        self.state().battery = on;
     }
 
     /// Windows' mic mute; `None` for a PC with no microphone.
@@ -432,6 +449,14 @@ impl Laptop for FakeLaptop {
 
     fn front_app(&self) -> String {
         self.state().front.clone()
+    }
+
+    fn mic_muted(&self) -> Option<bool> {
+        self.state().mic_muted
+    }
+
+    fn on_battery(&self) -> bool {
+        self.state().battery
     }
 
     fn running_apps(&self) -> Vec<String> {

@@ -6,6 +6,7 @@
 - A key lights up **only after OBS confirms** it. If OBS didn't do it, the key doesn't pretend. If OBS takes a moment, the key says what it's doing (**Switching…**, **Muting…**, **Hiding…**, **Showing…**); with no answer after 2 seconds it says **Didn't work**, then goes back to what OBS shows.
 - **Pages**: swipe left and right, or tap a page's name at the top. The dots at the bottom show where you are. The phone remembers the page you were on, for each deck.
 - **Decks**: tap the deck's name at the top right to switch to another one. See [Decks for every job](decks.html).
+- **Press and hold** any other key to see what it does, without running it, and where to change it: keys change only on the PC, in **Edit deck**, so nobody else on your Wi-Fi can add one.
 - **Hold keys**: **End stream** and **Leave** a call need a long press. A bar fills while you hold; let go early and nothing happens.
 - **Number keys** show a live number from OBS: **Number: time live**, **Number: dropped frames** (with the share of all frames), **Number: sending speed** (kbps), **Number: OBS's processor use** (as OBS says it) or **Number: clips saved** (this stream). They show dashes (– –) until OBS says the stream is live and sends the number; the speed needs two looks, about 2 seconds. The phone asks only while such a key is on screen. Add one in the editor like any OBS key.
 - **Keys with several steps** say how many they have ("4 steps") and, while running, which one: "Step 2 of 4". Panic stops them. See [Change your deck](edit-deck.html).
@@ -20,7 +21,9 @@
 
 Tap **Levels** for your mic and desktop sound. Each has **−**, **+**, **Mute** and a dial: drag along it and the phone ticks once a step; let go and the new level goes to OBS. Pick the step: **Fine** (1%), **Normal** (5%) or **Fast** (10%). The number changes only once OBS confirms it.
 
-**A volume slider key** does the same for any sound in OBS (music, a game, a friend on Discord): the key shows its volume, or Muted. Tap it on the phone for its dial, **−**, **+** and **Mute**; a click on the PC mutes or unmutes it. Add one in Edit deck › OBS › **Volume slider**.
+**A volume slider key** does the same for any sound in OBS (music, a game, a friend on Discord): the key is a bar, filled up to its volume, or grey while muted. On the phone, drag up or down on the key: the fill follows your finger in steps of 5, with a light tick a step, and slide your finger 56 dp to the side for steps of 1. Dragging up a muted sound unmutes it at the new level. A tap opens its dial, **−**, **+** and **Mute**. On the PC's deck, drag the bar with the mouse, or turn the wheel over it for steps of 5; a click mutes or unmutes it. The bar never moves under your finger, and once you let go it shows what OBS reads back. Windows' own volume and a program's volume keys work the same way. Add one in Edit deck › OBS › **Volume slider**.
+
+**A countdown key** on the phone lists **5** to **120 minutes** when it isn't running: tap a length, then **Start**. A tap while it runs stops it, and its own minutes come back. On the PC a click starts it for the minutes set in Edit deck.
 
 ## Show plan and timers
 
@@ -49,4 +52,4 @@ Tap **Preview** at the top (while OBS is open) to see what viewers see: a small 
 
 Key size, bigger text, Panic on the left and high contrast are under the round **sliders** button at the top: see [Make it yours](make-it-yours.html).
 
-If the phone shows **OBS is closed**, open OBS; the deck comes back by itself. If it shows **Lost the laptop**, check the app is running and you're on the same Wi-Fi.
+If the phone shows **OBS is closed**, open OBS; the deck comes back by itself. If it shows **Lost the PC**, check the app is running and you're on the same Wi-Fi.

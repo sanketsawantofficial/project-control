@@ -143,6 +143,12 @@ fun tabletColumns(width: Int, size: KeySize): Int? = when {
     else -> null
 }
 
+/** A tablet: its short side is 600 dp or more, whichever way it's held. */
+fun isTablet(width: Int, height: Int): Boolean = minOf(width, height) >= 600
+
+/** Where this screen counts for Show on: "tablet" on a tablet, else "phone". */
+fun screenPlace(width: Int, height: Int): String = if (isTablet(width, height)) "tablet" else "phone"
+
 /** Keys across on its side (owner, 11 Dec): six square keys share the width. */
 const val SIDE_ACROSS = 6
 
@@ -166,7 +172,7 @@ fun onItsSide(width: Int, height: Int): Boolean = width > height && height < 600
 /** Each dock tool's name in Look. */
 val DOCK_TOOL_WORDS = mapOf(
     "sounds" to "Sounds", "chat" to "Chat", "preview" to "Preview",
-    "plan" to "Plan", "focus" to "Focus", "levels" to "Levels", "lock" to "Lock the deck",
+    "plan" to "Plan", "focus" to "Focus", "levels" to "Levels", "stats" to "Stats", "lock" to "Lock the deck",
 )
 
 /** One of the dock's buttons: its share, and how to draw it at a size. */
@@ -244,7 +250,7 @@ internal fun BottomBar(
     val tail = buildList<DockButton> {
         if (canUndo) add(1f to { m -> BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, m, onUndo, t("Undo Panic"), showWords) })
         if (deck.hasPanic) {
-            add(2f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.live, Color.White, m, onPanic, t("Panic: hide the stream"), showWords) })
+            add(2f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.panic, Color.White, m, onPanic, t("Panic: hide the stream"), showWords) })
         }
     }
     if (head.size + pinned.size + toolButtons.size + tail.size == 0) return
@@ -367,10 +373,11 @@ internal fun pinGestures(key: Key, onPress: (Key) -> Unit, onSlot: (Key, String)
     }
 }
 
-/** The tablet's Work panel beside the keys: Focus, the desk sign, call keys and snippets. */
+/** The tablet's Work panel beside the keys: the call and its notes, Focus, the desk sign, call keys and snippets. */
 @Composable
 internal fun androidx.compose.foundation.layout.ColumnScope.WorkPanel(
     deck: Deck,
+    state: JsonObject?,
     focus: FocusRun?,
     clock: Long,
     focusAsk: Boolean,
@@ -382,6 +389,7 @@ internal fun androidx.compose.foundation.layout.ColumnScope.WorkPanel(
     onPutUpSign: (String) -> Unit,
     press: (Key) -> Unit,
 ) {
+    CallCard(state) // the call open on the PC, Mic and camera, call notes
     FocusPage(focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, Modifier.weight(1f).padding(top = Space.x2), signFollows, onSignFollows)
     BasicText(t("Desk sign") + " · " + t("on your desk sign phone"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
     Row(Modifier.padding(top = Space.x1).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {

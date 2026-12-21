@@ -286,14 +286,15 @@ component RoutineEditorCard inherits Card {
                 wrap: word-wrap;
                 horizontal-stretch: 1;
             }
-            Button {
-                text: "Yes, delete";
-                kind: "danger";
-                clicked => { root.asking-delete = false; root.delete(); }
-            }
+            // Safe choice first, the red action second, named for what it does (final design)
             Button {
                 text: "Keep it";
                 clicked => { root.asking-delete = false; }
+            }
+            Button {
+                text: "Delete routine";
+                kind: "destructive";
+                clicked => { root.asking-delete = false; root.delete(); }
             }
         }
         if !root.asking-delete: HorizontalLayout {

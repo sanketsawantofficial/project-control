@@ -320,10 +320,18 @@ export component KeyEditor inherits Card {
     // The name box shows the key's name when another key is picked, and otherwise keeps
     // what the person is typing
     property <string> shown-key;
+    // The key whose icons were asked for from its right-click menu (Change icon): the
+    // panel opens on its icons
+    in property <string> icons-for;
+    init => { root.picking-icon = root.icons-for != "" && root.icons-for == root.model.key-id; }
+    changed icons-for => {
+        if (root.icons-for != "" && root.icons-for == root.model.key-id) { root.picking-icon = true; }
+    }
     changed model => {
         if (root.model.key-id != root.shown-key) {
             root.shown-key = root.model.key-id;
             label-field.text = root.model.key-label;
+            root.picking-icon = root.icons-for != "" && root.icons-for == root.model.key-id;
         }
     }
     // A key of the phone's bar's own (owner, 16 Dec): on the bar a key does one thing
@@ -701,7 +709,7 @@ export component KeyEditor inherits Card {
             clicked => { root.try-key(); }
         }
         if !root.model.can-try: Caption {
-            text: "Save first to try this kind of key";
+            text: "Try it once this change has saved, a moment from now";
             vertical-alignment: center;
             wrap: word-wrap;
             horizontal-stretch: 1;
@@ -822,7 +830,7 @@ export component Library inherits Card {
                 Hint {
                     // Actions of a switched-off module are hidden (plan 6.35): say which, and where
                     text: root.model.library-off != ""
-                        ? "Matching actions are in a module that's off: " + root.model.library-off + ". Turn it on in Settings › Your setup › Modules."
+                        ? "Matching actions are in a module that's off: " + root.model.library-off + ". Turn it on in Settings › Modules."
                         : "No action matches. Try another word, or all groups.";
                     wrap: word-wrap;
                 }

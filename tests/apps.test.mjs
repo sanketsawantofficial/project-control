@@ -148,8 +148,8 @@ test("every package of the apps has a licence row", () => {
   }
 });
 
-test("the phone's own look is the PC's AMOLED Black", () => {
-  const block = read("pc", "core", "src", "looks.rs").split('id: "amoled"')[1].split("Look {")[0];
+test("the phone's own look is the PC's Midnight", () => {
+  const block = read("pc", "core", "src", "looks.rs").split('id: "midnight"')[1].split("Look {")[0];
   const rust = (name) => block.match(new RegExp(`\\b${name}: 0x([0-9A-F]{6}),`))?.[1];
   const kotlin = Object.fromEntries(
     [...read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui/PhoneLook.kt").matchAll(/val (\w+) = Color\(0xFF([0-9A-Fa-f]{6})\)/g)].map(
@@ -198,4 +198,18 @@ test("the PC, the phone and the website use the same festive dates", () => {
   assert.deepEqual(kotlin.match(/val TO = (\d+) to (\d+)/).slice(1).map(Number), to);
   const site = read("site", "public", "theme.js");
   assert.ok(site.includes(`(month === ${from[0]} && day >= ${from[1]}) || (month === ${to[0]} && day <= ${to[1]})`), "theme.js has the same dates");
+});
+
+test("the PC and the phone agree on the watch's keys and the screens of Show on", () => {
+  // The key menu's On the watch stops at the watch's size, and Show on's screens are the
+  // ones the phone reads
+  const rust = read("pc", "core", "src", "deck.rs");
+  const kotlin = read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/watch/Watch.kt");
+  assert.equal(Number(rust.match(/pub const WATCH_KEYS: usize = (\d+);/)[1]), Number(kotlin.match(/const val WATCH_KEYS = (\d+)/)[1]));
+  const places = [...rust.match(/pub const PLACES: \[&str; \d+\] = \[([^\]]*)\]/)[1].matchAll(/"(\w+)"/g)].map((m) => m[1]);
+  const dock = read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui/DeckDock.kt");
+  for (const place of ["phone", "tablet"]) {
+    assert.ok(places.includes(place) && dock.includes(`"${place}"`), place);
+  }
+  assert.ok(places.includes("watch") && kotlin.includes('showsOn("watch")'));
 });

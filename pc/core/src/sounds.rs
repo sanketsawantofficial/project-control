@@ -574,3 +574,29 @@ pub async fn stop_in_obs(obs: &Client) -> Result<(), String> {
     let _ = stop_source(obs, &second_source_name()).await;
     first
 }
+
+/// Where sounds play (final design): "stream" (into OBS, so viewers hear them), "mic" (into
+/// OBS and on through a virtual cable to calls and Discord) or "here" (this PC's speakers).
+pub fn sounds_where(settings: &crate::deck::Settings) -> &'static str {
+    if settings.sounds_on_laptop {
+        "here"
+    } else if settings.sounds_into_mic {
+        "mic"
+    } else {
+        "stream"
+    }
+}
+
+/// A free virtual cable among Windows' sound outputs, as OBS lists them: VB-Audio's CABLE,
+/// or VoiceMeeter's input. Its name as listed, or None.
+pub fn virtual_cable(outputs: &[String]) -> Option<String> {
+    outputs
+        .iter()
+        .find(|name| {
+            let name = name.to_lowercase();
+            name.contains("cable input")
+                || name.contains("vb-audio")
+                || name.contains("voicemeeter input")
+        })
+        .cloned()
+}

@@ -51,6 +51,35 @@ pub struct View {
     pub log: Vec<LogEntry>,
     /// The stream's sending speed and dropped frames, from OBS, while live.
     pub stream: Option<StreamStats>,
+    /// Stats (final design): OBS's own figures, read every 2 seconds while live or while
+    /// the Stats page is open; `None` while OBS is closed or hasn't answered yet.
+    pub obs_stats: Option<ObsStats>,
+    /// The sending speed through this stream, oldest first: (seconds since 1970, kbps),
+    /// the last 30 minutes. Empty off air.
+    pub speeds: Vec<(i64, u64)>,
+    /// Stats' Editing, Meetings and This PC tabs: the whole PC as Windows reports it, read
+    /// every 2 seconds while the page is open; `None` until the first reading.
+    pub pc_load: Option<deck_system::load::Load>,
+    /// The processor's and graphics card's use over the last 10 minutes, oldest first:
+    /// (seconds since 1970, processor %, graphics %), while the page is open.
+    pub loads: Vec<(i64, Option<f64>, Option<f64>)>,
+    /// The program in front ("resolve.exe"), and the programs with a window open, read
+    /// while Stats is open: which tab it opens on, and what the Editing and Meetings tabs
+    /// say. Only program names, never a window's title.
+    pub front_app: String,
+    pub open_apps: Vec<String>,
+    /// Windows' own mute on the default mic, while Stats is open; `None` with no mic.
+    pub windows_mic_muted: Option<bool>,
+    /// The mode on now (final design, Settings › Modes), by id, and why it came on.
+    pub mode: Option<String>,
+    pub mode_why: String,
+    /// The song Windows says is playing (title, artist), for Home's Now playing widget
+    pub song: Option<(String, String)>,
+    /// Sounds › Into my mic: the virtual cable OBS lists, once looked for; Some(None)
+    /// when there is none, None before it was looked for or while OBS was closed
+    pub sound_cable: Option<Option<String>>,
+    /// The PC is on its battery (or Windows' battery saver is on), read every 30 seconds
+    pub on_battery: bool,
     /// OBS's scene and source names, for the deck editor to offer.
     pub names: ObsNames,
     /// The Start menu's apps and games, for an app key (read when the editor opens).
@@ -75,6 +104,8 @@ pub struct View {
     pub starts_with_windows: bool,
     /// A newer version on the website, once the update check (off unless turned on) saw it.
     pub update: Option<String>,
+    /// The newest version's first three changes, from the website, for phones' What's new
+    pub update_changes: Vec<String>,
     /// What went wrong last time the app hit an error (plan 10.3), until the person copies
     /// the report or puts it away. Nothing is sent by itself.
     pub crash: Option<String>,
@@ -133,6 +164,28 @@ pub struct StreamStats {
     pub cpu: f64,
     /// Frames OBS drew in time, of all it drew since it opened: 0 to 100.
     pub drawn_percent: f64,
+    /// Frames OBS couldn't send this stream, and all it sent: the network's share.
+    pub dropped: u64,
+    pub sent: u64,
+}
+
+/// OBS's own figures for the Stats page, as GetStats and GetVideoSettings give them.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ObsStats {
+    /// Frames a second OBS draws now, and what it is set to (0: not known).
+    pub fps: f64,
+    pub fps_set: f64,
+    /// Frames OBS drew too late (rendering lag), of all it drew since it opened.
+    pub missed: u64,
+    pub drawn: u64,
+    /// Frames the encoder skipped (encoding lag), of all it was given since it opened.
+    pub skipped: u64,
+    pub encoded: u64,
+    /// OBS's share of the processor in percent, and its memory in MB.
+    pub cpu: f64,
+    pub memory_mb: f64,
+    /// Free space where OBS records, in MB.
+    pub disk_free_mb: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -170,7 +223,8 @@ pub struct PhoneHealth {
     /// "14" and "0.56.0".
     pub android: String,
     pub app: String,
-    /// Look › Effects on the phone: "Auto", "Full" or "Light"; with Auto, whether it
+    /// Battery and speed on the phone, by id: "Auto" (Balanced), "Full" (Best look) or
+    /// "Light" (Saver); with Auto, whether it
     /// picked Light.
     pub effects: String,
     pub light: bool,

@@ -107,6 +107,24 @@ sealed class ToPc(val type: String) {
 
     data object Numbers : ToPc("numbers")
 
+    /** A timer key's list (final design): start its countdown for one of the listed lengths. */
+    class Timer(val key: String, val minutes: Int) : ToPc("timer") {
+        override fun fields(): Map<String, JsonElement> = mapOf("key" to JsonPrimitive(key), "minutes" to JsonPrimitive(minutes))
+    }
+
+    /** The mode banner's Stay on (final design): the mode before, by id, or "" for none. */
+    class Mode(val pick: String) : ToPc("mode") {
+        override fun fields(): Map<String, JsonElement> = mapOf("pick" to JsonPrimitive(pick))
+    }
+
+    /** The tablet's Mic and camera (final design, "Tablet: Meetings"): the call app's own shortcuts for both. */
+    data object CallBoth : ToPc("call_both")
+
+    /** The talk timer's slide buttons (final design): "start", "next", "previous" or "black". */
+    class Present(val which: String) : ToPc("present") {
+        override fun fields(): Map<String, JsonElement> = mapOf("which" to JsonPrimitive(which))
+    }
+
     class DeskSign(val sign: String) : ToPc("desk_sign") {
         override fun fields(): Map<String, JsonElement> = mapOf("sign" to JsonPrimitive(sign))
     }

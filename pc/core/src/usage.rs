@@ -24,6 +24,8 @@ pub const MIN_FAVOURITES: usize = 2;
 pub const DAYS_IN_USE: i64 = 14;
 /// Not now rests every suggestion this many days.
 pub const REST_DAYS: i64 = 14;
+/// Not now this many times in a row stops the suggestion until Turn back on.
+pub const SKIPS_TO_STOP: u32 = 3;
 /// The most keys moved to the front at once.
 pub const MAX_FAVOURITES: usize = 4;
 
@@ -54,6 +56,9 @@ impl DeckUsage {
 pub struct Usage {
     pub decks: BTreeMap<String, DeckUsage>,
     pub rest_until: i64,
+    /// Not now in a row: three stops the suggestion until Turn back on (final design,
+    /// "Settings: tips and reminders").
+    pub skips: u32,
 }
 
 /// What the Deck page offers: these keys, most pressed first, to the front of page 1.
@@ -92,16 +97,33 @@ impl Usage {
         count.last = day;
     }
 
-    /// Not now: nothing is suggested for [`REST_DAYS`].
+    /// Not now: nothing is suggested for [`REST_DAYS`]; the third in a row stops it.
     pub fn not_now(&mut self, day: i64) {
         self.rest_until = day + REST_DAYS;
+        self.skips = self.skips.saturating_add(1);
+    }
+
+    /// Not now [`SKIPS_TO_STOP`] times: no more suggestions until Turn back on.
+    pub fn stopped(&self) -> bool {
+        self.skips >= SKIPS_TO_STOP
+    }
+
+    /// Tips and reminders › Turn back on: suggestions may come again, from today.
+    pub fn turn_back_on(&mut self) {
+        self.skips = 0;
+        self.rest_until = 0;
+    }
+
+    /// Move them: taken, so the Not nows before it no longer count.
+    pub fn taken(&mut self) {
+        self.skips = 0;
     }
 
     /// The suggestion for this deck, if there is one worth making today. None while
     /// live, while resting, before enough presses and days, or when the favourites
     /// already lead the first page.
     pub fn suggest(&self, profile: &Profile, day: i64, live: bool) -> Option<Favourites> {
-        if live || day < self.rest_until {
+        if live || day < self.rest_until || self.stopped() {
             return None;
         }
         let usage = self.decks.get(&profile.id)?;
@@ -206,6 +228,9 @@ pub fn write(usage: &Usage) -> String {
     if usage.rest_until > 0 {
         data["restUntil"] = json!(usage.rest_until);
     }
+    if usage.skips > 0 {
+        data["skips"] = json!(usage.skips);
+    }
     serde_json::to_string_pretty(&data).unwrap_or_default()
 }
 
@@ -216,6 +241,7 @@ pub fn read(text: &str) -> Usage {
     };
     let mut usage = Usage {
         rest_until: data["restUntil"].as_i64().unwrap_or(0),
+        skips: data["skips"].as_u64().unwrap_or(0).min(99) as u32,
         ..Usage::default()
     };
     if let Some(decks) = data["decks"].as_object() {
@@ -384,5 +410,29 @@ mod tests {
         assert_eq!(read("not json"), Usage::default());
         let text = write(&usage);
         assert!(!text.contains("label"), "only ids, counts and days: {text}");
+    }
+
+    #[test]
+    fn not_now_three_times_stops_it_until_turned_back_on() {
+        let mut usage = ready();
+        usage.not_now(14);
+        usage.not_now(28);
+        assert!(
+            usage.suggest(&deck(), 42, false).is_some(),
+            "two Not nows only rest it"
+        );
+        usage.not_now(42);
+        assert!(usage.stopped());
+        assert!(
+            usage.suggest(&deck(), 400, false).is_none(),
+            "the third stops it"
+        );
+        let kept = read(&write(&usage));
+        assert_eq!(kept.skips, 3, "kept in the file");
+        usage.turn_back_on();
+        assert!(usage.suggest(&deck(), 43, false).is_some());
+        usage.not_now(43);
+        usage.taken();
+        assert_eq!(usage.skips, 0, "moving them resets the count");
     }
 }

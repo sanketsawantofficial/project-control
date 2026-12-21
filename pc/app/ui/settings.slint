@@ -39,6 +39,29 @@ export struct PlanRow {
     scene: string,
 }
 
+// One mode in Settings › Modes (final design): what starts it and what it changes
+export struct ModeRow {
+    id: string,
+    name: string,
+    // "When OBS starts streaming"
+    starts: string,
+    // "Its own Home · Phones: Streaming deck · Quiet alerts"
+    changes: string,
+    // On now
+    on: bool,
+    // "live", "apps" or "hours"
+    kind: string,
+    // The programs, by file name, for "apps"
+    apps: string,
+    // Monday to Sunday, for "hours"
+    days: [bool],
+    from: string,
+    to: string,
+    deck: string,
+    quiet: bool,
+    accent: string,
+}
+
 // One answer to the first run's "What's it for?" (plan 9.2)
 export struct UseChoice {
     id: string,
@@ -105,6 +128,12 @@ export struct ModuleCard {
 }
 
 export struct SettingsModel {
+    // Settings › Modes (final design)
+    modes: [ModeRow],
+    modes-auto: bool,
+    modes-full: bool,
+    mode-decks: [string],
+    mode-accents: [string],
     name: string,
     me-color: string,
     // Settings › Profile: the person's own picture on their phones (plan 5.3)
@@ -140,6 +169,9 @@ export struct SettingsModel {
     // "Soft", "Normal" or "High"
     contrast: string,
     key-style: string,
+    // Look and feel (final design): "Square", "Rounded" or "Round"; "Compact", "Normal" or "Roomy"
+    key-shape: string,
+    key-spacing: string,
     // "Your own" accent's hue, 175 to 335
     accent-hue: float,
     // What the contrast guard did to it
@@ -204,6 +236,16 @@ export struct SettingsModel {
     // Favourites: count presses on this PC to suggest them (on), and how many are counted
     suggestions: bool,
     counted: string,
+    // Tips and reminders (final design): page tips on, Quiet mode, the favourites
+    // suggestion stopped by three Not nows, and Check for updates
+    // Decks from a file need these switched-off modules: "Gaming", or ""
+    incoming-modules: string,
+    tips-on: bool,
+    // Battery and speed › Saver on battery (final design): on, and what it's doing now
+    saver-on-battery: bool,
+    battery-note: string,
+    quiet-mode: bool,
+    favourites-stopped: bool,
     // Test report (plan 8.14): on, and its figures so far
     report-on: bool,
     report-rows: [ReportRow],
@@ -630,6 +672,52 @@ component LookTile inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.pick(); }
+    }
+}
+
+// Look and feel's preview (final design): three keys as the look draws them, one on air,
+// one picked in the accent, one plain, with the keys' own corners and spacing, and Panic
+component PreviewKey inherits Rectangle {
+    in property <string> label;
+    in property <string> state;
+    width: 80px;
+    height: 52px;
+    border-radius: Theme.radius-key * 0.72;
+    border-width: root.state == "picked" ? 2px : Theme.key-style == "outline" ? 1px : 0px;
+    border-color: root.state == "picked" ? Theme.accent : Theme.line-2;
+    background: root.state == "live" ? Theme.text : Theme.key-style == "outline" ? Theme.surface-1 : Theme.surface-2;
+    accessible-role: AccessibleRole.image;
+    accessible-label: root.label + (root.state == "live" ? ", on air" : root.state == "picked" ? ", picked" : "");
+    Text {
+        text: root.label;
+        font-size: Theme.type-caption;
+        font-weight: 600;
+        color: root.state == "live" ? Theme.bg : Theme.text;
+        overflow: elide;
+        width: parent.width - 2 * Theme.space-2;
+        horizontal-alignment: center;
+    }
+}
+
+component LookPreview inherits HorizontalLayout {
+    spacing: Theme.key-gap * 0.72;
+    alignment: end;
+    PreviewKey { label: "Gameplay"; state: "live"; }
+    PreviewKey { label: "Clip"; state: "picked"; }
+    PreviewKey { label: "Mic"; state: ""; }
+    Rectangle {
+        width: 80px;
+        height: 52px;
+        border-radius: Theme.radius-key * 0.72;
+        background: Theme.panic;
+        accessible-role: AccessibleRole.image;
+        accessible-label: "Panic stays red";
+        Text {
+            text: "Panic";
+            font-size: Theme.type-caption;
+            font-weight: 600;
+            color: Theme.on-solid;
+        }
     }
 }
 
@@ -1103,6 +1191,10 @@ export component SettingsScreen inherits Rectangle {
     callback set-mini-see-through(bool);
     callback set-mini-page(string);
     callback set-suggestions(bool);
+    callback set-tips(bool);
+    callback set-quiet-mode(bool);
+    callback set-saver-on-battery(bool);
+    callback suggestions-back-on();
     callback forget-counts();
     callback set-test-report(bool);
     callback copy-report();
@@ -1112,12 +1204,24 @@ export component SettingsScreen inherits Rectangle {
     callback set-effects(string);
     callback set-scene-pictures(bool);
     callback set-tones(bool);
+    // Settings › Modes (final design)
+    callback mode-set(string, string, string);
+    callback mode-move(string, int);
+    callback mode-remove(string);
+    callback mode-add();
+    callback set-modes-auto(bool);
+    callback pick-mode(string);
+    // The mode open in the editor, by id
+    in-out property <string> mode-editing;
     callback set-reduce-motion(bool);
     callback set-on-close(string);
     callback set-look(string);
     callback set-accent(string);
     callback set-contrast(string);
     callback set-key-style(string);
+    callback set-key-shape(string);
+    callback set-key-spacing(string);
+    callback accent-from-art();
     callback set-accent-hue(float);
     callback set-accent-hex(string);
     callback open-panic();
@@ -1149,7 +1253,8 @@ export component SettingsScreen inherits Rectangle {
     // A password that locks saved files and opens locked ones (plans 6.74, 6.75); never kept
     in-out property <string> file-password;
     callback save-logs();
-    callback add-incoming();
+    callback add-incoming(bool);
+    callback make-picture();
     callback drop-incoming();
     callback back-up-now();
     callback restore(int);
@@ -1173,11 +1278,15 @@ export component SettingsScreen inherits Rectangle {
 
     // Settings in categories (plan 6.18), as Windows Settings does: one page each, no
     // endless scroll. Beside the page when there is room, else a menu.
-    property <[string]> cats: ["Your setup", "Streaming", "Safety", "Look and feel", "Games and keys", "Privacy and data", "System"];
-    // A module switched off puts its sections away; a category left empty goes too
-    property <[bool]> cat-shown: [true, root.model.show-streaming || root.model.show-alerts, true, true, root.model.show-games || root.model.show-shortcuts, true, true];
-    // Each section's category, in the order Search knows them (What you use … Remove and reset)
-    property <[int]> cat-of: [0, 0, 1, 1, 1, 2, 2, 2, 1, 1, 4, 4, 3, 5, 6, 5, 5, 3, 6, 3, 6];
+    // The final design's one grouped list (Settings menu: You, What it controls, Devices,
+    // Trust, App), each item its own page
+    property <[string]> cats: ["Profile", "Look and feel", "Tips and reminders", "Modules", "Modes", "Streaming", "Games and keys", "Other apps", "Phones and devices", "Battery and speed", "Safety", "Security", "Privacy and data", "Backups", "Shortcuts", "Starting and updates", "Remove and reset", "Test report", "About"];
+    property <[string]> groups: ["You", "What it controls", "Devices", "Trust", "App"];
+    property <[int]> group-of: [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4];
+    // A module switched off puts its sections away; an item left empty goes too
+    property <[bool]> cat-shown: [true, true, true, true, true, root.model.show-streaming || root.model.show-alerts, root.model.show-games, root.model.show-streaming, true, true, true, true, true, true, root.model.show-shortcuts, true, true, true, true];
+    // Each section's item, in the order the sections are written
+    property <[int]> cat-of: [4, 8, 0, 3, 5, 5, 7, 10, 10, 5, 5, 6, 14, 1, 2, 12, 17, 18, 11, 13, 15, 15, 9, 16];
     in-out property <int> category: 0;
     // Kept for the window's binding; every setting is now one category away
     in-out property <bool> more;
@@ -1202,48 +1311,61 @@ export component SettingsScreen inherits Rectangle {
             jumps := VerticalLayout {
                 padding-left: Theme.margin(root.width) - Theme.space-2;
                 padding-right: Theme.space-2;
-                padding-top: 104px;
+                padding-top: Theme.space-7;
                 padding-bottom: Theme.space-6;
                 spacing: 0px;
                 alignment: start;
                 Text {
-                    text: "Categories";
+                    text: "Settings";
                     font-size: Theme.type-caption;
                     font-weight: 600;
                     color: Theme.text-3;
                     height: 26px;
                     vertical-alignment: center;
                 }
-                for title[index] in root.cats: Rectangle {
-                    property <bool> here: root.category == index;
-                    height: root.cat-shown[index] ? 40px : 0px;
-                    visible: root.cat-shown[index];
-                    border-radius: Theme.radius-s;
-                    background: jump-touch.has-hover ? Theme.hover : transparent;
-                    accessible-role: AccessibleRole.button;
-                    accessible-label: title;
-                    accessible-item-selected: self.here;
-                    accessible-action-default => { root.pick(index); }
+                for title[index] in root.cats: VerticalLayout {
+                    // A group's name above its first item: You, What it controls, Devices,
+                    // Trust, App
+                    property <bool> first: index == 0 || root.group-of[index] != root.group-of[max(0, index - 1)];
+                    spacing: 0px;
+                    if self.first: Caption {
+                        text: root.groups[root.group-of[index]];
+                        height: index == 0 ? 24px : 36px;
+                        vertical-alignment: bottom;
+                        accessible-role: none;
+                    }
                     Rectangle {
-                        x: 0px;
-                        width: 3px;
-                        height: 16px;
-                        border-radius: self.width / 2;
-                        background: parent.here ? Theme.accent : transparent;
-                    }
-                    Text {
-                        x: 12px;
-                        width: parent.width - 16px;
-                        text: title;
-                        font-size: Theme.type-label;
-                        font-weight: parent.here ? 600 : 400;
-                        color: parent.here ? Theme.text : Theme.text-2;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-                    jump-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.pick(index); }
+                        property <bool> here: root.category == index;
+                        // 28 px rows (final design's Settings menu)
+                        height: root.cat-shown[index] ? 28px : 0px;
+                        visible: root.cat-shown[index];
+                        border-radius: Theme.radius-s;
+                        background: jump-touch.has-hover ? Theme.hover : transparent;
+                        accessible-role: AccessibleRole.button;
+                        accessible-label: title;
+                        accessible-item-selected: self.here;
+                        accessible-action-default => { root.pick(index); }
+                        Rectangle {
+                            x: 0px;
+                            width: 3px;
+                            height: 14px;
+                            border-radius: self.width / 2;
+                            background: parent.here ? Theme.accent : transparent;
+                        }
+                        Text {
+                            x: 12px;
+                            width: parent.width - 16px;
+                            text: title;
+                            font-size: Theme.type-label;
+                            font-weight: parent.here ? 600 : 400;
+                            color: parent.here ? Theme.text : Theme.text-2;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        jump-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.pick(index); }
+                        }
                     }
                 }
             }
@@ -1330,6 +1452,241 @@ export component SettingsScreen inherits Rectangle {
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            // What it controls › Modes (final design, "Settings: modes"): the first mode that
+            // fits wins; a hand pick from the status island holds until the next trigger
+            smodes := Section {
+                shown: root.category == 4;
+                title: "Modes";
+                note: "Kept on this PC";
+                icon: "M12 3V5 M12 19V21 M5.6 5.6L7 7 M17 17L18.4 18.4 M3 12H5 M19 12H21 M5.6 18.4L7 17 M17 7L18.4 5.6 M12 8A4 4 0 1 0 12 16A4 4 0 0 0 12 8Z";
+                Row {
+                    label: "Switch by themselves";
+                    hint: "A mode changes Home, your phones' deck and alerts when something happens. The first one that fits wins.";
+                    Switch {
+                        label: "Switch by themselves";
+                        on: root.model.modes-auto;
+                        toggled(on) => { root.set-modes-auto(on); }
+                    }
+                }
+                for mode[at] in root.model.modes: VerticalLayout {
+                    property <bool> open: root.mode-editing == mode.id;
+                    spacing: 0px;
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                    HorizontalLayout {
+                        padding-top: Theme.space-4;
+                        padding-bottom: Theme.space-4;
+                        spacing: Theme.space-3;
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: Theme.space-1;
+                            horizontal-stretch: 1;
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                alignment: start;
+                                Strong {
+                                    text: mode.name;
+                                    vertical-alignment: center;
+                                }
+                                if mode.on: Chip {
+                                    tone: "accent";
+                                    text: "On now";
+                                }
+                            }
+                            Hint {
+                                text: mode.starts;
+                                wrap: word-wrap;
+                            }
+                            Hint {
+                                text: mode.changes;
+                                wrap: word-wrap;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                Button {
+                                    compact: true;
+                                    text: mode.on ? "Turn off" : "Turn on";
+                                    description: (mode.on ? "Turn off " : "Turn on ") + mode.name + " now, until the next thing that starts a mode";
+                                    clicked => { root.pick-mode(mode.on ? "" : mode.id); }
+                                }
+                                Button {
+                                    compact: true;
+                                    text: open ? "Done" : "Edit";
+                                    description: (open ? "Close " : "Edit ") + mode.name;
+                                    clicked => { root.mode-editing = open ? "" : mode.id; }
+                                }
+                            }
+                        }
+                    }
+                    if open: VerticalLayout {
+                        spacing: 0px;
+                        padding-bottom: Theme.space-4;
+                        Row {
+                            label: "Name";
+                            TextField {
+                                width: 220px;
+                                text: mode.name;
+                                label: "Mode name";
+                                edited(text) => { root.mode-set(mode.id, "name", text); }
+                            }
+                        }
+                        Row {
+                            label: "Starts";
+                            Segmented {
+                                label: "What starts " + mode.name;
+                                choices: ["Going live", "A program", "The clock"];
+                                picked: mode.kind == "live" ? 0 : mode.kind == "apps" ? 1 : 2;
+                                pick(index) => { root.mode-set(mode.id, "kind", index == 0 ? "live" : index == 1 ? "apps" : "hours"); }
+                            }
+                        }
+                        if mode.kind == "apps": Row {
+                            label: "Programs";
+                            hint: "Their file names, like zoom.exe or ms-teams.exe. Only the name is read, never what's on screen.";
+                            TextField {
+                                width: 260px;
+                                text: mode.apps;
+                                placeholder-text: "zoom.exe, ms-teams.exe";
+                                label: "Programs that start " + mode.name;
+                                edited(text) => { root.mode-set(mode.id, "apps", text); }
+                            }
+                        }
+                        if mode.kind == "hours": Row {
+                            label: "Days";
+                            HorizontalLayout {
+                                spacing: Theme.space-1;
+                                for day[d] in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]: Button {
+                                    compact: true;
+                                    text: day;
+                                    kind: d < mode.days.length && mode.days[d] ? "primary" : "secondary";
+                                    description: day + (d < mode.days.length && mode.days[d] ? ", on" : ", off");
+                                    clicked => { root.mode-set(mode.id, "day", d); }
+                                }
+                            }
+                        }
+                        if mode.kind == "hours": Row {
+                            label: "From and to";
+                            hint: "An end before the start runs past midnight.";
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                TextField {
+                                    width: 90px;
+                                    text: mode.from;
+                                    label: "From";
+                                    edited(text) => { if text.character-count == 5 { root.mode-set(mode.id, "from", text); } }
+                                }
+                                TextField {
+                                    width: 90px;
+                                    text: mode.to;
+                                    label: "To";
+                                    edited(text) => { if text.character-count == 5 { root.mode-set(mode.id, "to", text); } }
+                                }
+                            }
+                        }
+                        Row {
+                            label: "Phones' deck";
+                            Select {
+                                width: 240px;
+                                label: "Phones' deck in " + mode.name;
+                                model: root.model.mode-decks;
+                                current-value: mode.deck;
+                                selected(value) => { root.mode-set(mode.id, "deck", value); }
+                            }
+                        }
+                        Row {
+                            label: "Quiet alerts";
+                            hint: "Windows pop-ups wait while this mode is on. Mic Guard still warns.";
+                            Switch {
+                                label: "Quiet alerts in " + mode.name;
+                                on: mode.quiet;
+                                toggled(on) => { root.mode-set(mode.id, "quiet", on ? "true" : "false"); }
+                            }
+                        }
+                        Row {
+                            label: "Accent";
+                            Select {
+                                width: 240px;
+                                label: "Accent in " + mode.name;
+                                model: root.model.mode-accents;
+                                current-value: mode.accent;
+                                selected(value) => { root.mode-set(mode.id, "accent", value); }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            Button {
+                                compact: true;
+                                text: "Earlier";
+                                enabled: at > 0;
+                                description: "Move " + mode.name + " up: it wins when two fit";
+                                clicked => { root.mode-move(mode.id, -1); }
+                            }
+                            Button {
+                                compact: true;
+                                text: "Later";
+                                enabled: at < root.model.modes.length - 1;
+                                description: "Move " + mode.name + " down";
+                                clicked => { root.mode-move(mode.id, 1); }
+                            }
+                            Button {
+                                compact: true;
+                                kind: "destructive";
+                                text: "Remove";
+                                description: "Remove " + mode.name;
+                                clicked => {
+                                    root.mode-editing = "";
+                                    root.mode-remove(mode.id);
+                                }
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 1px;
+                    background: Theme.line;
+                }
+                HorizontalLayout {
+                    padding-top: Theme.space-4;
+                    spacing: Theme.space-3;
+                    alignment: start;
+                    Button {
+                        compact: true;
+                        icon: "M12 5V19 M5 12H19";
+                        text: "New mode";
+                        enabled: !root.model.modes-full;
+                        clicked => { root.mode-add(); }
+                    }
+                    Hint {
+                        text: "You can always switch by hand from the status at the top. A hand switch holds until the next thing that starts a mode.";
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Devices › Phones and devices (final design): pairing lives on the Phones page
+            sp := Section {
+                shown: root.category == 8;
+                title: "Phones and devices";
+                icon: Icons.phone;
+                Row {
+                    label: "Phones, tablets, watches and browsers";
+                    hint: "Pair one, rename it, choose its job or remove it on the Phones page.";
+                    Button {
+                        compact: true;
+                        text: "Open Phones";
+                        description: "Open the Phones page";
+                        clicked => { root.open-page("phones"); }
                     }
                 }
             }
@@ -1429,7 +1786,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             sm := Section {
-                shown: root.category == 0;
+                shown: root.category == 3;
                 title: "Modules";
                 note: "Turn off what you don't use. It is hidden, never deleted";
                 icon: Icons.deck;
@@ -1456,7 +1813,7 @@ export component SettingsScreen inherits Rectangle {
 
             // Chat moved to its own page (plan 6.108): one line where it was
             s1 := Section {
-                shown: root.category == 1 && root.model.show-streaming && root.model.show-chat;
+                shown: root.category == 5 && root.model.show-streaming && root.model.show-chat;
                 title: "Chat";
                 icon: Icons.chat;
                 Row {
@@ -1472,7 +1829,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s2 := Section {
-                shown: root.category == 1 && root.model.show-streaming && root.model.show-obs;
+                shown: root.category == 5 && root.model.show-streaming && root.model.show-obs;
                 title: "OBS Studio";
                 icon: "M5 4L19 4A2 2 0 0 1 21 6L21 14A2 2 0 0 1 19 16L5 16A2 2 0 0 1 3 14L3 6A2 2 0 0 1 5 4Z M8 20L16 20 M12 16L12 20";
                 Row {
@@ -1566,7 +1923,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             sx := Section {
-                shown: root.category == 1 && root.model.show-streaming;
+                shown: root.category == 7 && root.model.show-streaming;
                 title: "Other apps";
                 note: "On this PC or your home network, never the internet";
                 icon: "M6 6L18 6Q20 6 20 8L20 14Q20 16 18 16L6 16Q4 16 4 14L4 8Q4 6 6 6Z M8 20L16 20 M12 16L12 20";
@@ -1723,7 +2080,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s4 := Section {
-                shown: root.category == 2 && root.model.show-guard;
+                shown: root.category == 10 && root.model.show-guard;
                 title: "Mic Guard";
                 note: "Free, always";
                 icon: "M12 3A3 3 0 0 1 15 6L15 12A3 3 0 0 1 9 12L9 6A3 3 0 0 1 12 3Z M5 11A7 7 0 0 0 19 11 M12 18L12 21";
@@ -1858,7 +2215,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s5 := Section {
-                shown: root.category == 2 && root.model.show-obs;
+                shown: root.category == 10 && root.model.show-obs;
                 title: "Before you go live";
                 note: "Free, always";
                 icon: "M9 11L10.59 12.59Q12 14 13.41 12.59L20 6 M20 12L20 18A2 2 0 0 1 18 20L6 20A2 2 0 0 1 4 18L4 6A2 2 0 0 1 6 4L15 4";
@@ -1883,7 +2240,7 @@ export component SettingsScreen inherits Rectangle {
 
             // The show plan moved to its own page (plan 6.108)
             s6 := Section {
-                shown: root.category == 1 && root.model.show-streaming && root.model.show-plan;
+                shown: root.category == 5 && root.model.show-streaming && root.model.show-plan;
                 title: "Show plan";
                 icon: Icons.plan;
                 Row {
@@ -1899,7 +2256,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s9 := Section {
-                shown: root.category == 1 && root.model.show-alerts;
+                shown: root.category == 5 && root.model.show-alerts;
                 title: "Alerts by the clock";
                 note: "Silent: OBS could broadcast a sound";
                 icon: "M6 14.59L6 11A6 6 0 0 1 18 11L18 14.59Q18 16 19 17L19 17Q20 18 18.59 18L5.41 18Q4 18 5 17L5 17Q6 16 6 14.59Z M10 20L14 20";
@@ -1936,7 +2293,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s10 := Section {
-                shown: root.category == 4 && root.model.show-games;
+                shown: root.category == 6 && root.model.show-games;
                 title: "On top of your games";
                 note: "Never takes the focus from a game";
                 icon: "M12 3A3 3 0 0 1 15 6L15 11A3 3 0 0 1 9 11L9 6A3 3 0 0 1 12 3Z M5 11A7 7 0 0 0 19 11 M12 18L12 21";
@@ -2010,7 +2367,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s11 := Section {
-                shown: root.category == 4 && root.model.show-shortcuts;
+                shown: root.category == 14 && root.model.show-shortcuts;
                 title: "Shortcuts";
                 note: "Only these keys: the app never watches your keyboard";
                 icon: "M5 6L19 6Q21 6 21 8L21 16Q21 18 19 18L5 18Q3 18 3 16L3 8Q3 6 5 6Z M7 10L7.01 10 M11 10L11.01 10 M15 10L15.01 10 M7 14L17 14";
@@ -2041,7 +2398,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s15 := Section {
-                shown: root.category == 3;
+                shown: root.category == 1;
                 title: "Look";
                 note: "Red, green and yellow keep their meaning in every look";
                 icon: "M12 3A9 9 0 1 0 12 21C13.1 21 14 20.1 14 19C14 18.5 13.8 18 13.5 17.7C13.2 17.3 13 16.9 13 16.4C13 15.3 13.9 14.4 15 14.4L17.4 14.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3Z M7.5 11.5L7.51 11.5 M10 7.5L10.01 7.5 M14.5 7.5L14.51 7.5";
@@ -2132,6 +2489,27 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
+                    label: "From my channel art";
+                    hint: "Takes the main colour of your picture in Profile. Put your channel art there first";
+                    Button {
+                        compact: true;
+                        text: "Use its colour";
+                        description: "Take the accent from your picture in Profile";
+                        clicked => { root.accent-from-art(); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "An accent for each mode";
+                    hint: "A mode can lend its own accent while it's on, and Panic stays red";
+                    Button {
+                        compact: true;
+                        text: "Open Modes";
+                        clicked => { root.category = 4; }
+                    }
+                }
+                Line { }
+                Row {
                     label: "Text size";
                     info: "Makes every word in this window bigger or smaller. Each phone has its own text size in its Look sheet.";
                     hint: ["Small", "Default", "Large", "Larger"][root.size-step] + " · " + root.model.text-size + "%";
@@ -2188,6 +2566,36 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
+                    label: "Key shape";
+                    hint: "How round the keys' corners are, on the PC and phones that follow it";
+                    Select {
+                        label: "Key shape";
+                        width: 160px;
+                        model: ["Square", "Rounded", "Round"];
+                        current-value: root.model.key-shape;
+                        selected(value) => { root.set-key-shape(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Spacing";
+                    hint: "The room between keys. Compact fits more on a small screen";
+                    Select {
+                        label: "Spacing";
+                        width: 160px;
+                        model: ["Compact", "Normal", "Roomy"];
+                        current-value: root.model.key-spacing;
+                        selected(value) => { root.set-key-spacing(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Preview";
+                    hint: "Your keys with this look";
+                    LookPreview { }
+                }
+                Line { }
+                Row {
                     label: "Background glow";
                     hint: "A soft glow of your accent behind each page, for depth";
                     Switch {
@@ -2210,9 +2618,19 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
+                    label: "Motion";
+                    hint: "Reduce motion: changes happen at once, with nothing sliding. Also in Battery and speed";
+                    Switch {
+                        label: "Reduce motion here";
+                        on: root.model.reduce-motion;
+                        toggled(on) => { root.set-reduce-motion(on); }
+                    }
+                }
+                Line { }
+                Row {
                     label: "Use on phones too";
-                    info: "Your phones take the PC's look, accent, contrast and key style. A light look stays on the PC: phones keep a dark one.";
-                    hint: "Phones take the look, accent, contrast and key style. A light look stays on the PC";
+                    info: "Your phones take the PC's look, accent, contrast, key style, key shape and spacing, unless a look is picked on the phone. A phone's own Light or dark still turns a dark look to Daylight, or a light one to Midnight.";
+                    hint: "Phones take the look, accent, key style, shape and spacing, unless one is picked on the phone";
                     Switch {
                         label: "Use on phones too";
                         on: root.model.look-on-phones;
@@ -2221,8 +2639,90 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
+            Section {
+                shown: root.category == 2;
+                title: "Tips and reminders";
+                note: "Nothing repeats until it annoys. Problems with the stream always show";
+                icon: "M18 8A6 6 0 0 0 6 8C6 15 3 17 3 17L21 17S18 15 18 8Z M13.73 21A2 2 0 0 1 10.27 21";
+                Row {
+                    label: "Quiet mode";
+                    hint: "Holds every tip, suggestion and reminder below until you turn it off. Problems with the stream, Mic Guard and Panic still show";
+                    Switch {
+                        label: "Quiet mode";
+                        on: root.model.quiet-mode;
+                        toggled(on) => { root.set-quiet-mode(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Page tips";
+                    hint: root.model.quiet-mode ? "Held by Quiet mode" : "Once, the first time each page opens. Got it closes a tip for good";
+                    HorizontalLayout {
+                        spacing: Theme.space-3;
+                        alignment: end;
+                        Button {
+                            compact: true;
+                            text: "Show tips again";
+                            clicked => { root.show-tips-again(); }
+                        }
+                        Switch {
+                            label: "Page tips";
+                            on: root.model.tips-on;
+                            toggled(on) => { root.set-tips(on); }
+                        }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Put your favourites first?";
+                    hint: root.model.quiet-mode ? "Held by Quiet mode"
+                        : root.model.favourites-stopped ? "You said Not now 3 times, so it stopped"
+                        : "On the Deck page, at most once every 14 days and never while live. Not now 3 times stops it";
+                    HorizontalLayout {
+                        spacing: Theme.space-3;
+                        alignment: end;
+                        if root.model.favourites-stopped && root.model.suggestions: Button {
+                            compact: true;
+                            text: "Turn back on";
+                            description: "Put your favourites first? may show again";
+                            clicked => { root.suggestions-back-on(); }
+                        }
+                        Switch {
+                            label: "Favourites suggestion";
+                            on: root.model.suggestions;
+                            toggled(on) => { root.set-suggestions(on); }
+                        }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "A newer version";
+                    hint: root.model.quiet-mode ? "Held by Quiet mode" : "On Home, once for each version and never while live. Later puts it away until the next one";
+                    Switch {
+                        label: "Newer version on Home";
+                        on: root.model.check-updates;
+                        toggled(on) => { root.set-check-updates(on); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Clip saved";
+                    hint: root.model.quiet-mode ? "Held by Quiet mode" : "A pop-up for each clip OBS saves while you're live, only while this window is closed";
+                    Switch {
+                        label: "Clip saved pop-up";
+                        on: root.model.alert-clips;
+                        toggled(on) => { root.set-alert-clips(on); }
+                    }
+                }
+                Line { }
+                Lock {
+                    label: "Problems with the stream";
+                    hint: "OBS stopping, a phone losing its link, stream health and Mic Guard. Neither these switches nor Quiet mode hide them";
+                }
+            }
+
             s16 := Section {
-                shown: root.category == 5;
+                shown: root.category == 12;
                 title: "Privacy";
                 note: "Nothing leaves your PC and phones";
                 icon: "M2 12S6 5 12 5S22 12 22 12S18 19 12 19S2 12 2 12Z M12 15A3 3 0 1 0 12 9A3 3 0 0 0 12 15Z";
@@ -2278,7 +2778,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             Section {
-                shown: root.category == 5;
+                shown: root.category == 17;
                 title: "Test report";
                 note: "Times taps and Panic on this PC only. Nothing leaves it";
                 icon: "M12 4A9 9 0 1 0 12.01 4Z M12 8L12 11.2Q12 13 13.5 14L15 15";
@@ -2327,7 +2827,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s17 := Section {
-                shown: root.category == 6;
+                shown: root.category == 18;
                 title: "About";
                 note: "Version " + root.version;
                 icon: Icons.info;
@@ -2341,7 +2841,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s7 := Section {
-                shown: root.category == 5;
+                shown: root.category == 11;
                 title: "Security";
                 icon: "M7 11L7 8A5 5 0 0 1 17 8L17 11 M6 11L18 11A1 1 0 0 1 19 12L19 20A1 1 0 0 1 18 21L6 21A1 1 0 0 1 5 20L5 12A1 1 0 0 1 6 11Z";
                 Lock {
@@ -2356,7 +2856,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s8 := Section {
-                shown: root.category == 5;
+                shown: root.category == 13;
                 title: "Decks in files and backups";
                 note: "Files stay on this PC";
                 icon: "M6 4L13 4Q15 4 16.41 5.41L18.59 7.59Q20 9 20 11L20 18Q20 20 18 20L6 20Q4 20 4 18L4 6Q4 4 6 4Z M8 4L8 7Q8 9 10 9L15 9 M8 20L8 16Q8 14 10 14L14 14Q16 14 16 16L16 20";
@@ -2388,6 +2888,16 @@ export component SettingsScreen inherits Rectangle {
                             text: "Every deck";
                             clicked => { root.save-decks(true); }
                         }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "A picture of your deck";
+                    hint: "For posting: the first page of the deck in use, with a small mark of the app. Saved on this PC";
+                    Button {
+                        compact: true;
+                        text: "Make a picture…";
+                        clicked => { root.make-picture(); }
                     }
                 }
                 Line { }
@@ -2437,6 +2947,10 @@ export component SettingsScreen inherits Rectangle {
                             text: "• " + line;
                             wrap: word-wrap;
                         }
+                        if root.model.incoming-modules != "": Label {
+                            text: "These decks use " + root.model.incoming-modules + ", which is off on this PC. Turn it on so their keys work?";
+                            wrap: word-wrap;
+                        }
                         HorizontalLayout {
                             alignment: end;
                             spacing: Theme.space-2;
@@ -2445,11 +2959,18 @@ export component SettingsScreen inherits Rectangle {
                                 text: "Cancel";
                                 clicked => { root.drop-incoming(); }
                             }
+                            if root.model.incoming-modules != "": Button {
+                                compact: true;
+                                text: "Add, keep it off";
+                                description: "Add the decks and leave " + root.model.incoming-modules + " off";
+                                clicked => { root.add-incoming(false); }
+                            }
                             Button {
                                 compact: true;
                                 kind: "primary";
-                                text: "Add decks";
-                                clicked => { root.add-incoming(); }
+                                text: root.model.incoming-modules != "" ? "Add and turn on" : "Add decks";
+                                description: root.model.incoming-modules != "" ? "Add the decks and turn on " + root.model.incoming-modules : "";
+                                clicked => { root.add-incoming(true); }
                             }
                         }
                     }
@@ -2506,7 +3027,7 @@ export component SettingsScreen inherits Rectangle {
                             }
                             Button {
                                 compact: true;
-                                kind: "danger";
+                                kind: "destructive";
                                 text: "Delete";
                                 clicked => {
                                     root.asking-delete = -1;
@@ -2536,7 +3057,7 @@ export component SettingsScreen inherits Rectangle {
                             }
                             Button {
                                 compact: true;
-                                kind: "danger";
+                                kind: "destructive";
                                 text: "Restore";
                                 clicked => {
                                     root.asking-restore = -1;
@@ -2549,7 +3070,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s12 := Section {
-                shown: root.category == 3;
+                shown: root.category == 15;
                 title: "The window";
                 note: "OBS and the stream carry on either way";
                 icon: "M18 6L6 18 M6 6L18 18";
@@ -2579,7 +3100,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s13 := Section {
-                shown: root.category == 6;
+                shown: root.category == 15;
                 title: "Starting and updates";
                 note: "Both off until you turn them on";
                 icon: "M12 3L12 12 M7 7A7 7 0 1 0 17 7";
@@ -2624,20 +3145,30 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s14 := Section {
-                shown: root.category == 3;
-                title: "Effects";
-                note: "Light is kinder to an old PC";
+                shown: root.category == 9;
+                title: "Battery and speed";
+                note: "Saver is kinder to an old PC";
                 icon: "M12 3L12 6 M12 18L12 21 M3 12L6 12 M18 12L21 12 M5.6 5.6L7.7 7.7 M16.3 16.3L18.4 18.4 M5.6 18.4L7.7 16.3 M16.3 7.7L18.4 5.6";
                 Row {
-                    label: "Effects";
-                    info: "Glow, shadows and movement. Light turns them off to save your PC's power for the game and OBS. Auto picks for your PC.";
+                    label: "Battery and speed";
+                    info: "Shadows and movement. Saver turns them off to keep your PC's power for the game and OBS. Balanced picks for your PC. Taps, Panic, the mic and warnings are never slowed.";
                     hint: root.model.effects-note;
                     Select {
-                        label: "Effects";
+                        label: "Battery and speed";
                         width: 160px;
-                        model: ["Auto", "Full", "Light"];
+                        model: ["Balanced", "Best look", "Saver"];
                         current-value: root.model.effects;
                         selected(value) => { root.set-effects(value); }
+                    }
+                }
+                Line { }
+                Row {
+                    label: "Saver on battery";
+                    hint: root.model.battery-note;
+                    Switch {
+                        label: "Saver on battery";
+                        on: root.model.saver-on-battery;
+                        toggled(on) => { root.set-saver-on-battery(on); }
                     }
                 }
                 Line { }
@@ -2679,7 +3210,7 @@ export component SettingsScreen inherits Rectangle {
             }
 
             s18 := Section {
-                shown: root.category == 6;
+                shown: root.category == 16;
                 title: "Remove and reset";
                 note: "Asks before it does anything";
                 icon: "M20 11A8 8 0 1 0 17.7 16.7 M20 4L20 9Q20 11 18 11L13 11";
@@ -2714,23 +3245,13 @@ export component SettingsScreen inherits Rectangle {
                         }
                         Button {
                             compact: true;
-                            kind: "danger";
+                            kind: "destructive";
                             text: "Remove all";
                             clicked => {
                                 root.asking-phones = false;
                                 root.forget-phones();
                             }
                         }
-                    }
-                }
-                Line { }
-                Row {
-                    label: "Show tips again";
-                    hint: "The short box the first time each page opens";
-                    Button {
-                        compact: true;
-                        text: "Show tips again";
-                        clicked => { root.show-tips-again(); }
                     }
                 }
                 Line { }
@@ -2764,7 +3285,7 @@ export component SettingsScreen inherits Rectangle {
                         }
                         Button {
                             compact: true;
-                            kind: "danger";
+                            kind: "destructive";
                             text: "Start over";
                             clicked => {
                                 root.asking-start = false;

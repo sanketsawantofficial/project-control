@@ -831,13 +831,16 @@ fn phone_jobs_are_kept_and_anything_unknown_is_dropped() {
 
 #[test]
 fn the_look_and_accent_are_kept_and_unknown_ones_dropped() {
-    let mut data = json!({"version": 1, "pages": [{"name": "M", "keys": []}], "look": "graphite", "accent": "blue"});
+    let mut data = json!({"version": 1, "pages": [{"name": "M", "keys": []}], "look": "studio", "accent": "blue"});
     let settings = read(&data);
     assert_eq!(
         (settings.look.as_str(), settings.accent.as_str()),
-        ("graphite", "blue")
+        ("studio", "blue")
     );
-    assert_eq!(read(&settings.to_json()).look, "graphite");
+    assert_eq!(read(&settings.to_json()).look, "studio");
+    // A look from before the final design opens as the look that replaced it
+    data["look"] = json!("graphite");
+    assert_eq!(read(&data).look, "midnight");
     data["look"] = json!("hot-pink");
     data["accent"] = json!("red");
     let settings = read(&data);
@@ -1172,7 +1175,8 @@ fn tabs_put_sounds_and_chat_after_the_pages_at_first() {
             Tab::Extra("preview"),
             Tab::Extra("plan"),
             Tab::Extra("focus"),
-            Tab::Extra("levels")
+            Tab::Extra("levels"),
+            Tab::Extra("stats")
         ]
     );
 }
@@ -1192,7 +1196,8 @@ fn tabs_follow_the_order_and_keep_pages_left_out() {
             Tab::Extra("preview"),
             Tab::Extra("plan"),
             Tab::Extra("focus"),
-            Tab::Extra("levels")
+            Tab::Extra("levels"),
+            Tab::Extra("stats")
         ]
     );
 }
@@ -1218,8 +1223,9 @@ fn moving_a_page_past_a_page_swaps_them_in_the_deck() {
 fn a_tab_never_moves_off_the_ends() {
     let mut profile = three_pages();
     assert_eq!(profile.move_tab(0, -1), None);
-    assert_eq!(profile.move_tab(8, 1), None);
-    assert_eq!(profile.move_tab(9, -1), None);
+    // Ten tabs: three pages, Sounds, Chat and the five tools
+    assert_eq!(profile.move_tab(9, 1), None);
+    assert_eq!(profile.move_tab(10, -1), None);
     assert!(profile.tab_order.is_empty());
 }
 
@@ -1508,4 +1514,58 @@ fn closed_tips_are_kept() {
         .settings;
     assert_eq!(back.seen_tips, ["deck", "sounds"]);
     assert!(Settings::default().to_json().get("seenTips").is_none());
+}
+
+// Show on and On the watch (final design, the key menu)
+
+#[test]
+fn where_a_key_shows_is_kept_and_read_back() {
+    let data = json!({"version": 1, "pages": [{"name": "Main", "keys": [
+        {"label": "Clip", "action": {"do": "replay.save"}, "hide_on": ["watch", "phone"], "on_watch": true},
+        {"label": "Mark", "action": {"do": "chapter.add"}},
+    ]}]});
+    let settings = read(&data);
+    let clip = first_key(&settings);
+    assert!(!clip.shows_on("phone") && !clip.shows_on("watch"));
+    assert!(clip.shows_on("pc") && clip.shows_on("mini") && clip.shows_on("tablet"));
+    assert!(clip.on_watch);
+    // Written in the menu's order, and only for a key that has them
+    let written = clip.to_json();
+    assert_eq!(written["hide_on"], json!(["phone", "watch"]));
+    assert_eq!(written["on_watch"], true);
+    let mark = settings.profiles[0].pages[0].keys[1].to_json();
+    assert!(mark.get("hide_on").is_none() && mark.get("on_watch").is_none());
+    // A copy shows where the key it came from shows
+    let copy = clip.with_new_ids();
+    assert_eq!(copy.hidden_on(), clip.hidden_on());
+    assert!(copy.on_watch);
+}
+
+#[test]
+fn a_key_is_shown_again_and_an_unknown_screen_is_left_alone() {
+    let mut key = Key::new("Clip", Action::new("replay.save", &[]));
+    key.set_shown_on("pc", false);
+    key.set_shown_on("phone", false);
+    key.set_shown_on("phone", false);
+    assert_eq!(key.hidden_on(), ["phone", "pc"]);
+    key.set_shown_on("phone", true);
+    assert_eq!(key.hidden_on(), ["pc"]);
+    key.set_shown_on("fridge", false);
+    assert_eq!(key.hidden_on(), ["pc"]);
+    assert!(
+        key.shows_on("fridge"),
+        "a screen it doesn't know shows every key"
+    );
+}
+
+#[test]
+fn a_wrong_show_on_list_is_refused_with_the_screens_it_takes() {
+    let bad = json!({"version": 1, "pages": [{"name": "Main", "keys": [
+        {"label": "Clip", "action": {"do": "replay.save"}, "hide_on": ["fridge"]},
+    ]}]});
+    assert!(problems(&bad)[0].contains("phone, tablet, mini, watch, pc"));
+    let bad = json!({"version": 1, "pages": [{"name": "Main", "keys": [
+        {"label": "Clip", "action": {"do": "replay.save"}, "on_watch": "yes"},
+    ]}]});
+    assert!(problems(&bad)[0].contains("true or false"));
 }

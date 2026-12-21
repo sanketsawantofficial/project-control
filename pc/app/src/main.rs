@@ -320,6 +320,9 @@ fn main() -> Result<(), slint::PlatformError> {
     #[cfg(not(windows))]
     let result = window.run();
     keep_place(&window, engine.folder());
+    // A change made in the last moment before Quit, or one waiting for the stream to end,
+    // is written now: nothing made in Edit deck is lost by quitting
+    ui::save_before_quit(&window);
     engine.stop(); // OBS and the stream carry on
     runtime.shutdown_timeout(std::time::Duration::from_secs(1));
     result

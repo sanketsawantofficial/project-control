@@ -39,13 +39,23 @@ export component MenuLine inherits Rectangle {
     in property <string> icon;
     in property <bool> danger;
     in property <bool> enabled: true;
+    // A sub-menu's line: a small arrow at the end
+    in property <bool> more;
+    // A switch at the end: "on" or "off"; empty for none
+    in property <string> switch;
+    // A tick box's line (Show on): ticked or not, said to screen readers
+    in property <bool> checkable;
+    in property <bool> checked;
     callback clicked;
     height: 36px;
     border-radius: Theme.radius-s;
     background: line-touch.has-hover && root.enabled ? Theme.hover : transparent;
+    // A button; with a switch or a tick it says on or off too (a toggle button to a reader)
     accessible-role: button;
     accessible-label: root.text;
     accessible-enabled: root.enabled;
+    accessible-checkable: root.switch != "" || root.checkable;
+    accessible-checked: root.switch == "on" || (root.checkable && root.checked);
     accessible-action-default => { if root.enabled { root.clicked(); } }
     HorizontalLayout {
         padding-left: Theme.space-3;
@@ -58,10 +68,33 @@ export component MenuLine inherits Rectangle {
             color: !root.enabled ? Theme.text-3 : (root.danger ? Theme.live-text : Theme.text-2);
         }
         Text {
+            horizontal-stretch: 1;
             text: root.text;
             font-size: Theme.type-label;
             color: !root.enabled ? Theme.text-3 : (root.danger ? Theme.live-text : Theme.text);
             vertical-alignment: center;
+        }
+        if root.more: Icon {
+            y: (parent.height - self.height) / 2;
+            path: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
+            size: 14px;
+            color: Theme.text-3;
+        }
+        // The switch: a round-ended track, its knob at the end that's on
+        if root.switch != "": Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 32px;
+            height: 18px;
+            border-radius: self.height / 2;
+            background: root.switch == "on" ? Theme.accent : Theme.line-2;
+            Rectangle {
+                x: root.switch == "on" ? parent.width - self.width - 2px : 2px;
+                y: 2px;
+                width: 14px;
+                height: 14px;
+                border-radius: self.height / 2;
+                background: Theme.surface-1;
+            }
         }
     }
     line-touch := TouchArea {
@@ -560,7 +593,7 @@ export component ExtraTab inherits Rectangle {
                 }
             }
             if root.model.editing: Hint {
-                text: "Drag a tab, or right-click it for its options. Phones get the new order when you save.";
+                text: "Drag a tab, or right-click it for its options. Phones get the new order a moment later.";
                 wrap: word-wrap;
             }
         }

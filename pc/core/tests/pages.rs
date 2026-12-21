@@ -62,6 +62,7 @@ fn every_page_shows_with_every_module_on_in_the_sidebars_order() {
             "chat",
             "giveaway",
             "after",
+            "stats",
             "routines",
             "phones",
             "settings",
@@ -82,7 +83,7 @@ fn a_module_switched_off_hides_its_page_and_the_palette_cannot_go_there() {
     };
     assert_eq!(
         ids(&settings),
-        ["home", "deck", "routines", "phones", "settings", "about"]
+        ["home", "deck", "stats", "routines", "phones", "settings", "about"]
     );
     assert_eq!(picked(&settings, "page:after"), None);
     assert_eq!(picked(&settings, "page:streaming"), None);
@@ -125,7 +126,7 @@ fn each_streaming_switch_hides_its_own_page_and_the_last_one_the_group() {
     let none = hiding(&["plan", "chat", "chapters"]);
     assert_eq!(
         ids(&none),
-        ["home", "deck", "sounds", "routines", "phones", "settings", "about"]
+        ["home", "deck", "sounds", "stats", "routines", "phones", "settings", "about"]
     );
     assert_eq!(picked(&none, "page:streaming"), None);
     // The Show plan works through OBS, so a deck without OBS has no Show plan page

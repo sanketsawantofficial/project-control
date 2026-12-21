@@ -200,6 +200,8 @@ pub struct World {
     /// Requests OBS refuses whatever they ask, with this code and comment: a test's way
     /// to make OBS say no (an OBS without a replay buffer set up, say).
     pub refusals: HashMap<String, (u64, String)>,
+    /// Windows' sound outputs, as an audio output capture's device list shows them.
+    pub sound_outputs: Vec<String>,
 }
 
 impl World {
@@ -282,6 +284,7 @@ impl World {
             vertical_backtrack: true,
             vertical_clips: 0,
             refusals: HashMap::new(),
+            sound_outputs: vec!["Default".into(), "Speakers (Realtek Audio)".into()],
         }
     }
 
@@ -622,6 +625,15 @@ impl World {
                 "outputSkippedFrames": self.dropped_frames,
                 "outputTotalFrames": self.dropped_frames.max(1000),
             })),
+            // OBS's Video settings: 1080p at 30 frames a second, for Stats
+            "GetVideoSettings" => Reply::data(json!({
+                "fpsNumerator": 30,
+                "fpsDenominator": 1,
+                "baseWidth": 1920,
+                "baseHeight": 1080,
+                "outputWidth": 1920,
+                "outputHeight": 1080,
+            })),
             "GetSceneList" => self.get_scene_list(),
             "GetCurrentProgramScene" => Reply::data(json!({
                 "sceneName": self.current_scene,
@@ -632,6 +644,7 @@ impl World {
             "SetCurrentProgramScene" => self.set_current_program_scene(data),
             "GetSpecialInputs" => self.get_special_inputs(),
             "GetInputList" => self.get_input_list(data),
+            "GetInputPropertiesListPropertyItems" => self.list_items(data),
             "GetInputVolume" => self.get_input_volume(data),
             "SetInputVolume" => self.set_input_volume(data),
             "GetInputMute" => match self.input(data) {
@@ -955,6 +968,22 @@ impl World {
             special["mic1"] = json!(self.mic);
         }
         Reply::data(special)
+    }
+
+    /// An input's list property: only a sound capture's device list is faked.
+    fn list_items(&self, data: &Value) -> Reply {
+        if self.input(data).is_none() {
+            return Reply::not_found("source");
+        }
+        if data["propertyName"] != "device_id" {
+            return Reply::data(json!({"propertyItems": []}));
+        }
+        let items: Vec<Value> = self
+            .sound_outputs
+            .iter()
+            .map(|name| json!({"itemName": name, "itemValue": id(name), "itemEnabled": true}))
+            .collect();
+        Reply::data(json!({"propertyItems": items}))
     }
 
     fn get_input_list(&self, data: &Value) -> Reply {

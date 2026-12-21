@@ -19,6 +19,10 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 19 December 2026: bugs found while working
+
+- **A bug found while working is noted, and the item in hand is finished first.** Then a small bug (one place, a few lines, no change to anything the owner chose) is fixed in the same batch; a large bug, or many, waits for the owner to say what to do (CLAUDE.md, How we work).
+
 ## 17 December 2026: vertical streams and kept history (plan 6.107)
 
 - **Each stream of a show keeps its own start and end.** A show runs from the first stream live to the last ended (6.68). Inside it, OBS's own (horizontal) stream and the vertical canvas each have their own start, end and scenes, so a vertical stream alone has no horizontal chapters, and with both each list is timed from its own start.

@@ -136,7 +136,7 @@ internal fun KeyTile(
     var about by remember { mutableStateOf(false) }
     LaunchedEffect(about) {
         if (about) {
-            kotlinx.coroutines.delay(2500)
+            kotlinx.coroutines.delay(3500)
             about = false
         }
     }
@@ -153,7 +153,24 @@ internal fun KeyTile(
     val useIt = t("Use it")
     val slotSaid = slotWords(key)
     val pressed by touch.collectIsPressedAsState()
-    val dip by androidx.compose.animation.core.animateFloatAsState(if ((pressed || touching) && LocalEffects.current) 0.96f else 1f)
+    // Feel and sound (final design): the tick and sound as a finger lands, and keys that
+    // move only if the person wants them to
+    val feel = LocalFeel.current
+    LaunchedEffect(pressed || touching) { if (pressed || touching) feel.touched() }
+    // A timer key that isn't running (final design): a tap lists 5 to 120 minutes first
+    var picking by remember { mutableStateOf(false) }
+    val pickTimer = LocalTimerPick.current
+    val run: (Key) -> Unit = if (timerToPick(key, state)) ({ picking = true }) else onPress
+    if (picking) {
+        TimerPicker(key.label, timerStart(timerMinutes(key, state)), { minutes -> pickTimer(key.id, minutes); picking = false }) { picking = false }
+    }
+    // A bar key (final design): its level as a fill, set by a drag up or down
+    val bar = rememberBarDrag(key, state, ::barNow)
+    // The final design's press: the key travels 4 dp down in 80 ms (none with Light effects)
+    val travel by androidx.compose.animation.core.animateFloatAsState(
+        if ((pressed || touching) && LocalEffects.current && feel.move) 1f else 0f,
+        androidx.compose.animation.core.tween(Final.PRESS),
+    )
     // Only keys with another job wait to see a second tap; every other key answers at once
     val slotted = key.longPress != null || key.doubleTap != null
     val talkStart = t("Start talking")
@@ -183,7 +200,7 @@ internal fun KeyTile(
             .pointerInput(key.id, key.longPress, key.doubleTap) {
                 detectTapGestures(
                     onPress = { touching = true; tryAwaitRelease(); touching = false },
-                    onTap = if (key.hold) ({ holdTip = true }) else ({ onPress(key) }),
+                    onTap = if (key.hold) ({ holdTip = true }) else ({ run(key) }),
                     onLongPress = when {
                         key.hold -> ({ onPress(key) })
                         key.longPress != null -> ({ onSlot(key, LONG_PRESS) })
@@ -201,7 +218,7 @@ internal fun KeyTile(
                     onClick(label = holdTipWords) { holdTip = true; true }
                     onLongClick(label = useIt) { onPress(key); true }
                 } else {
-                    onClick { onPress(key); true }
+                    onClick { run(key); true }
                     if (key.longPress != null) onLongClick(label = key.longPress) { onSlot(key, LONG_PRESS); true }
                 }
                 if (key.doubleTap != null) {
@@ -215,7 +232,7 @@ internal fun KeyTile(
         Modifier.combinedClickable(
             interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button,
             onLongClickLabel = t("What it does"), onLongClick = { about = true },
-        ) { onPress(key) }
+        ) { run(key) }
     }
     // The minimal key (plan 4.3 and 4.4): no outline; icon over name, centred; a state is an
     // indicator, not words: on air a red dot and a red frame, on a filled green dot, off a
@@ -229,10 +246,14 @@ internal fun KeyTile(
     // The key style the PC picked (plan 4.5): soft, a gentle fall of the key's colour (or a
     // faint light from the top); solid, one flat tone; outline, a thin edge on the background
     val style = Midnight.keyStyle
-    val shape = Shapes.l
-    val fill = keyFill(style, keyColour(key.color))
+    val shape = RoundedCornerShape(Final.radiusKey * Midnight.keyRound)
+    // The final design's key (guide board 5): flat; the scene on air is a white key; a tally
+    // line along the foot lights red on air and green when the PC confirms it's on
+    val white = tone == Tone.Live && scene
+    val ink = if (white) Midnight.bg else Midnight.text
+    val fill = if (white) SolidColor(Midnight.text) else keyFill(style, keyColour(key.color))
     val frame = when {
-        tone == Tone.Live -> Midnight.live
+        white -> Color.Transparent
         // Light look (plan 5.21): a key's edge reads 3 to 1 on the page, in every style
         Midnight.day -> Midnight.keyEdge
         style == "outline" -> Midnight.line2
@@ -248,9 +269,11 @@ internal fun KeyTile(
             .heightIn(min = height.dp)
             .fillMaxWidth()
             .onGloballyPositioned { middle = it.positionInRoot().y + it.size.height / 2f }
-            .graphicsLayer { scaleX = dip; scaleY = dip }
+            .graphicsLayer { translationY = travel * 4.dp.toPx() }
             .background(fill, shape)
-            .border(if (tone == Tone.Live) 2.dp else 1.dp, frame, shape)
+            .clip(shape)
+            .then(bar.modifier)
+            .border(1.dp, frame, shape)
             .then(
                 if (hidden) Modifier.clearAndSetSemantics {}
                 else Modifier.semantics { contentDescription = listOf(key.label, said, slotSaid).filter { it.isNotEmpty() }.joinToString(", ") },
@@ -258,20 +281,15 @@ internal fun KeyTile(
             .then(press)
             .padding(if (height < 96) 6.dp else 10.dp),
     ) {
-        // The state, top right, only when it means something (plan 5.14), and never colour
-        // alone: live a filled red dot inside the red frame; on a green disc with a tick; a
-        // scene OBS doesn't have, a warning sign. Plain and off keys show nothing (screen
-        // readers still hear it)
-        val corner = Modifier.align(Alignment.TopEnd)
-        when {
-            tone == Tone.Live -> Box(corner.size(10.dp).background(Midnight.live, CircleShape))
-            tone == Tone.Ok -> Box(corner.size(16.dp).background(Midnight.ok, CircleShape), contentAlignment = Alignment.Center) {
-                Icon("check", Color(0xFF0A0912), 12.dp)
-            }
-            words == dev.projectcontrol.deck.model.SCENE_MISSING -> Icon("alert", Midnight.warnText, 16.dp, corner)
-            else -> {}
-        }
-        if (key.hold) Icon("hand", Midnight.text3, 14.dp, Modifier.align(Alignment.TopStart))
+        // The state, only when it means something (plan 5.14): the tally line along the foot,
+        // red on air and green when on (TalkBack hears the state, and Show words says it);
+        // a scene OBS doesn't have, a warning sign top right
+        if (tone == Tone.Live || tone == Tone.Ok) Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.4f).height(if (height < 96) 3.dp else 4.dp)
+                .background(if (tone == Tone.Live) Midnight.live else Midnight.ok, CircleShape),
+        )
+        if (words == dev.projectcontrol.deck.model.SCENE_MISSING) Icon("alert", Midnight.warnText, 16.dp, Modifier.align(Alignment.TopEnd))
+        if (key.hold) Icon("hand", if (white) Midnight.bg else Midnight.text3, 14.dp, Modifier.align(Alignment.TopStart))
         Column(
             Modifier.align(Alignment.Center).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -287,18 +305,23 @@ internal fun KeyTile(
                     alone -> if (height >= 96) 36.dp else 26.dp
                     else -> if (height >= 96) 28.dp else 20.dp
                 }
-                Icon(key.icon.ifEmpty { "app" }, keyColour(key.color) ?: Midnight.text, size)
+                Icon(key.icon.ifEmpty { "app" }, if (white) ink else keyColour(key.color) ?: Midnight.text, size)
             }
-            if (!alone) KeyLabel(key.label, centred = true, strong = scene, small = height < 96)
+            if (!alone) KeyLabel(key.label, centred = true, strong = scene, small = height < 96, ink = ink)
             if (wordsHere) BasicText(
                 said, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = if (big) TextRole.headingS else TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.caption, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )
         }
-        if (about) TipPopup(keyAbout(key))
+        // Keys change only on the PC (owner, 20 Dec): holding one says what it does and where
+        // to change it, and never edits it here
+        if (about) TipPopup(keyAbout(key) + "\n" + t(CHANGE_ON_PC))
         if (holdTip) TipPopup(holdTipWords)
     }
 }
+
+/** Under what a held key does: decks change on the PC only (owner, 20 Dec). */
+const val CHANGE_ON_PC = "Change it on your PC, in Edit deck"
 
 /** What a plain tap on a hold key says (plan 5.21). */
 const val HOLD_TIP = "Press and hold this key to use it"
@@ -323,15 +346,13 @@ fun keyAbout(key: Key): String = when {
     else -> key.label + (if (key.needsObs) " (in OBS)" else "")
 }
 
-/** A key's face in the style the PC picked; sound keys wear it too (plan 6.43). */
+/** A key's face in the style the PC picked; sound keys wear it too (plan 6.43). Flat, as
+ *  the final design draws every key: a key's own colour shows on its icon; solid keys keep
+ *  a calm wash of it. */
 internal fun keyFill(style: String, own: Color?): Brush = when (style) {
     "outline" -> SolidColor(Color.Transparent)
-    "solid" -> SolidColor(Midnight.surface2)
-    else -> if (own != null) {
-        Brush.linearGradient(listOf(lerp(Midnight.surface2, own, 0.26f), lerp(Midnight.surface2, own, 0.06f)))
-    } else {
-        Brush.verticalGradient(listOf(lerp(Midnight.surface2, Color.White, 0.07f), Midnight.surface2))
-    }
+    "solid" -> SolidColor(if (own != null) lerp(Midnight.surface2, own, 0.22f) else Midnight.surface2)
+    else -> SolidColor(Midnight.surface2)
 }
 
 
@@ -342,7 +363,7 @@ internal fun SoundTile(name: String, status: String?, height: Int, onPlay: () ->
     // the words under the name say it)
     val said = listOfNotNull("Play $name", status?.let { t(it) }).joinToString(", ")
     val style = Midnight.keyStyle
-    val shape = Shapes.l
+    val shape = RoundedCornerShape(Final.radiusKey * Midnight.keyRound)
     Box(
         Modifier
             .heightIn(min = height.dp)
@@ -396,7 +417,7 @@ internal fun slotWords(key: Key): String = listOfNotNull(
  * narrow phone) makes the label smaller, down to 11 sp, rather than break inside the word.
  */
 @Composable
-internal fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = false, small: Boolean = false) {
+internal fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = false, small: Boolean = false, ink: Color = Midnight.text) {
     // Small keys (the phone's default, owner 10 December 2026) start at 13 sp and may go to
     // 12, never smaller (plan 6.48): Material 3's smallest reading size is 11 sp, and a key
     // is read at arm's length while live. A longer name ends in "…" and TalkBack says it whole
@@ -410,7 +431,7 @@ internal fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean =
     androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = if (centred) Alignment.Center else Alignment.TopStart) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val style = TextStyle(fontFamily = AppFonts.sans,
-            color = Midnight.text,
+            color = ink,
             fontSize = base.sp,
             fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Medium,
             textAlign = if (centred) androidx.compose.ui.text.style.TextAlign.Center else androidx.compose.ui.text.style.TextAlign.Start,

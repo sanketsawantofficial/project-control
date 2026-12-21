@@ -41,9 +41,11 @@ pub const DAY_NAMES: [&str; 7] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun
 /// The phone pages the app adds to every deck.
 pub const EXTRA_TABS: [&str; 2] = ["sounds", "chat"];
 /// The phone's tools on the same row (plan 6.25): moved and hidden like Sounds and Chat.
-pub const TOOL_TABS: [&str; 4] = ["preview", "plan", "focus", "levels"];
+pub const TOOL_TABS: [&str; 5] = ["preview", "plan", "focus", "levels", "stats"];
 /// Everything on the row besides pages, in the order a new deck shows them.
-pub const ROW_EXTRAS: [&str; 6] = ["sounds", "chat", "preview", "plan", "focus", "levels"];
+pub const ROW_EXTRAS: [&str; 7] = [
+    "sounds", "chat", "preview", "plan", "focus", "levels", "stats",
+];
 /// Short lines that split the row (plan 6.25), at most this many in one deck.
 pub const MAX_ROW_LINES: usize = 8;
 pub const DEFAULT_PROFILE: &str = "Streaming";
@@ -152,9 +154,54 @@ pub struct Key {
     /// A keyboard shortcut on the PC that runs this key from any app (plan 9.15), like
     /// "Ctrl+Alt+1", or empty for none. Only the deck in use listens for its keys'.
     pub shortcut: String,
+    /// Where the key doesn't show (final design, "Show on"): one bit for each of [`PLACES`],
+    /// in order. Its place stays, empty, so keys never move between screens. 0: everywhere.
+    pub hidden: u8,
+    /// Picked for the watch (final design, "On the watch"): when any key of a deck is, the
+    /// watch shows those keys instead of the first page's first few.
+    pub on_watch: bool,
 }
 
+/// The screens a key can be kept off (final design, the key menu's Show on), in the menu's
+/// order: the phone, a tablet, the PC's mini deck, the watch and the PC's own Deck page.
+/// The design's Widgets is left out: the phone's home screen widget shows Save clip and
+/// Mute everywhere, never the deck's keys, so there is nothing to keep off it yet.
+pub const PLACES: [&str; 5] = ["phone", "tablet", "mini", "watch", "pc"];
+
+/// Keys a watch shows (the phone's WATCH_KEYS): a few, big enough for a finger.
+pub const WATCH_KEYS: usize = 6;
+
 impl Key {
+    /// It shows on this screen, one of [`PLACES`].
+    pub fn shows_on(&self, place: &str) -> bool {
+        PLACES
+            .iter()
+            .position(|p| *p == place)
+            .is_none_or(|at| self.hidden & (1 << at) == 0)
+    }
+
+    /// The screens it's kept off, in [`PLACES`]' order.
+    pub fn hidden_on(&self) -> Vec<&'static str> {
+        PLACES
+            .iter()
+            .enumerate()
+            .filter(|(at, _)| self.hidden & (1 << at) != 0)
+            .map(|(_, place)| *place)
+            .collect()
+    }
+
+    /// Show it on that screen, or keep it off; anything not in [`PLACES`] is left alone.
+    pub fn set_shown_on(&mut self, place: &str, shown: bool) {
+        let Some(at) = PLACES.iter().position(|p| *p == place) else {
+            return;
+        };
+        if shown {
+            self.hidden &= !(1 << at);
+        } else {
+            self.hidden |= 1 << at;
+        }
+    }
+
     /// A copy with fresh ids all through (plan 6.71: paste): its other jobs, and a
     /// folder's pages and keys, so nothing points at the key it came from.
     pub fn with_new_ids(&self) -> Key {
@@ -180,6 +227,9 @@ impl Key {
             turns: self.turns.iter().map(Key::with_new_ids).collect(),
             // A copy never takes the shortcut: one shortcut runs one key
             shortcut: String::new(),
+            // It shows where the key it came from shows
+            hidden: self.hidden,
+            on_watch: self.on_watch,
             long_press: renew(&self.long_press),
             double_tap: renew(&self.double_tap),
             shift: renew(&self.shift),
@@ -199,6 +249,8 @@ impl Key {
             double_tap: None,
             shift: None,
             shortcut: String::new(),
+            hidden: 0,
+            on_watch: false,
         }
     }
 
@@ -282,6 +334,12 @@ impl Key {
         if !self.shortcut.is_empty() {
             data.insert("shortcut".into(), json!(self.shortcut));
         }
+        if self.hidden != 0 {
+            data.insert("hide_on".into(), json!(self.hidden_on()));
+        }
+        if self.on_watch {
+            data.insert("on_watch".into(), json!(true));
+        }
         if let Some(second) = self.turns.first() {
             data.insert("second".into(), second.to_json());
         }
@@ -319,8 +377,8 @@ pub fn turn_index(name: &str) -> Option<usize> {
 }
 
 /// What a later tap's job may not hold: it runs an action or steps, nothing more.
-const TURN_FIELDS: [&str; 7] = [
-    "folder", "second", "more", "shortcut", LONG_PRESS, DOUBLE_TAP, SHIFT,
+const TURN_FIELDS: [&str; 9] = [
+    "folder", "second", "more", "shortcut", "hide_on", "on_watch", LONG_PRESS, DOUBLE_TAP, SHIFT,
 ];
 /// The slot for two quick taps.
 pub const DOUBLE_TAP: &str = "double_tap";
@@ -908,6 +966,9 @@ pub struct Settings {
     pub me_picture: String,
     /// The sound board plays on the speakers, not into OBS.
     pub sounds_on_laptop: bool,
+    /// Sounds › Where sounds play › Into my mic (final design): sounds also reach calls and
+    /// Discord, through OBS's monitoring and a virtual cable. Off: Stream.
+    pub sounds_into_mic: bool,
     /// Settings › Effects: our own short tones on this PC's speakers when Panic or a
     /// press is confirmed (plan 4.29). Off unless turned on.
     pub tones: bool,
@@ -931,7 +992,7 @@ pub struct Settings {
     pub log_days: u32,
     /// The PC window's effects: "auto" (Light on a PC that asks for it), "full" or "light".
     pub effects: String,
-    /// The PC window's look and accent (Settings › Look): "amoled" and "orange" unless
+    /// The PC window's look and accent (Settings › Look): "system" and "orange" unless
     /// picked. Only ids the app knows are kept; the app falls back to the default otherwise.
     pub look: String,
     pub accent: String,
@@ -945,6 +1006,11 @@ pub struct Settings {
     /// How keys are drawn (plan 4.5): "soft" (a gentle fall of their colour, the default),
     /// "solid" (one flat tone) or "outline" (a thin line on the background).
     pub key_style: String,
+    /// The keys' corners (final design, Look and feel): "square", "rounded" (the default)
+    /// or "round"; and the room between keys: "compact", "normal" (the default) or "roomy".
+    /// Phones that follow the PC's look take both.
+    pub key_shape: String,
+    pub key_spacing: String,
     /// The PC's sidebar folded to icons (plan 6.3), kept after a restart.
     pub sidebar_folded: bool,
     /// The sidebar's groups folded shut (plan 6.108: Streaming), kept after a restart; a
@@ -969,7 +1035,8 @@ pub struct Settings {
     pub modules_off: Vec<String>,
     /// Settings › Look: phones take the accent and contrast too.
     pub look_on_phones: bool,
-    /// Settings › Look: a soft accent glow behind each page (plan 6.28), on unless turned off.
+    /// Settings › Look: a soft accent glow behind each page (plan 6.28). Off unless turned
+    /// on: the final design draws flat pages with no glow (19 December 2026).
     pub glow: bool,
     /// Settings › Look › Festive touches (plan 4.34): the Christmas look from 1 December
     /// to 6 January (`season`), on the PC and phones; on unless turned off.
@@ -1022,11 +1089,29 @@ pub struct Settings {
     pub giveaway_ticks: bool,
     /// Settings › Privacy › Suggest my favourites turned off: no presses are counted.
     pub suggestions_off: bool,
+    /// Settings › Tips and reminders (final design): page tips turned off, Quiet mode
+    /// (holds every tip, suggestion and reminder; never a problem with the stream), and
+    /// the newer version put away with Later until the next one.
+    pub tips_off: bool,
+    pub quiet_mode: bool,
+    /// Settings › Battery and speed › Saver on battery (final design): on unless turned off.
+    pub saver_on_battery: bool,
+    pub update_later: String,
     /// Settings › Test report (plan 8.14): the apps time taps and Panic and this app's
     /// CPU and memory, kept on this PC only. Off unless turned on.
     pub test_report: bool,
     /// When this happens, run these steps (module 76). Made on this PC only.
     pub routines: Vec<crate::routines::Routine>,
+    /// Modes (final design): what starts each and what it changes, in order; the first
+    /// that fits wins. A file that names none starts with Streaming, Meetings, Work and
+    /// Evening.
+    pub modes: Vec<crate::modes::Mode>,
+    /// Settings › Modes › Switch by themselves. Off unless turned on.
+    pub modes_auto: bool,
+    /// Home with no mode on, as Arrange Home left it.
+    pub home: Vec<crate::modes::Widget>,
+    /// The Notes widget's words, on this PC only.
+    pub notes: String,
     /// The show plan (module 52): made on the PC or a phone, the same for every phone.
     pub plan: Vec<crate::plan::Part>,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
@@ -1049,6 +1134,9 @@ pub enum PhoneJob {
     Clock,
     /// Only Mic Guard's alerts and Panic: nothing else to press by mistake.
     Helper,
+    /// A presenter's talk timer (final design, "Phone: talk timer"): time left, slides
+    /// a minute, Previous, Next and Black screen.
+    Talk,
 }
 
 /// The desk signs a phone can show; the phone has the same four.
@@ -1063,6 +1151,7 @@ impl PhoneJob {
             PhoneJob::Sign(words) => json!({"job": "sign", "sign": words}),
             PhoneJob::Clock => json!({"job": "clock"}),
             PhoneJob::Helper => json!({"job": "helper"}),
+            PhoneJob::Talk => json!({"job": "talk"}),
         }
     }
 
@@ -1080,6 +1169,7 @@ impl PhoneJob {
             "chat" => Some(PhoneJob::Chat),
             "clock" => Some(PhoneJob::Clock),
             "helper" => Some(PhoneJob::Helper),
+            "talk" => Some(PhoneJob::Talk),
             "tally" => part("scene").map(PhoneJob::Tally),
             "sign" => part("sign")
                 .filter(|sign| DESK_SIGNS.contains(&sign.as_str()))
@@ -1114,6 +1204,7 @@ impl Default for Settings {
             me_color: String::new(),
             me_picture: String::new(),
             sounds_on_laptop: false,
+            sounds_into_mic: false,
             tones: false,
             scene_pictures: false,
             reduce_motion: false,
@@ -1131,6 +1222,8 @@ impl Default for Settings {
             accent_hue: 260,
             accent_light: 0,
             key_style: "soft".into(),
+            key_shape: "rounded".into(),
+            key_spacing: "normal".into(),
             sidebar_folded: false,
             closed_groups: Vec::new(),
             deck_panels: DEFAULT_DECK_PANELS
@@ -1144,7 +1237,7 @@ impl Default for Settings {
             seen_tips: Vec::new(),
             modules_off: Vec::new(),
             look_on_phones: true,
-            glow: true,
+            glow: false,
             festive: true,
             alert_obs: true,
             alert_clips: true,
@@ -1168,8 +1261,16 @@ impl Default for Settings {
             giveaway_spin: 6,
             giveaway_ticks: true,
             suggestions_off: false,
+            tips_off: false,
+            quiet_mode: false,
+            saver_on_battery: true,
+            update_later: String::new(),
             test_report: false,
             routines: Vec::new(),
+            modes: crate::modes::starting_modes(),
+            modes_auto: false,
+            home: crate::modes::plain_home(),
+            notes: String::new(),
             plan: Vec::new(),
             phone_jobs: BTreeMap::new(),
             connections: BTreeMap::new(),
@@ -1214,6 +1315,9 @@ impl Settings {
                 me["picture"] = json!(self.me_picture);
             }
             data.insert("me".into(), me);
+        }
+        if self.sounds_into_mic {
+            data.insert("soundsIntoMic".into(), json!(true));
         }
         if self.sounds_on_laptop {
             data.insert("soundsOnLaptop".into(), json!(true));
@@ -1314,8 +1418,33 @@ impl Settings {
         if self.suggestions_off {
             data.insert("suggestionsOff".into(), json!(true));
         }
+        if self.tips_off {
+            data.insert("tipsOff".into(), json!(true));
+        }
+        if self.quiet_mode {
+            data.insert("quietMode".into(), json!(true));
+        }
+        if !self.saver_on_battery {
+            data.insert("saverOnBattery".into(), json!(false));
+        }
+        if !self.update_later.is_empty() {
+            data.insert("updateLater".into(), json!(self.update_later));
+        }
         if self.test_report {
             data.insert("testReport".into(), json!(true));
+        }
+        if self.modes != crate::modes::starting_modes() {
+            let list: Vec<Value> = self.modes.iter().map(|m| m.to_json()).collect();
+            data.insert("modes".into(), Value::Array(list));
+        }
+        if self.modes_auto {
+            data.insert("modesAuto".into(), json!(true));
+        }
+        if self.home != crate::modes::plain_home() {
+            data.insert("home".into(), crate::modes::widgets_json(&self.home));
+        }
+        if !self.notes.is_empty() {
+            data.insert("notes".into(), json!(self.notes));
         }
         if let Some((x, y)) = self.mini_deck_at {
             data.insert("miniDeckAt".into(), json!([x, y]));
@@ -1349,14 +1478,20 @@ impl Settings {
         if !self.look_on_phones {
             data.insert("lookOnPhones".into(), json!(false));
         }
-        if !self.glow {
-            data.insert("glow".into(), json!(false));
+        if self.glow {
+            data.insert("glow".into(), json!(true));
         }
         if !self.festive {
             data.insert("festive".into(), json!(false));
         }
         if self.key_style != "soft" {
             data.insert("keyStyle".into(), json!(self.key_style));
+        }
+        if self.key_shape != "rounded" {
+            data.insert("keyShape".into(), json!(self.key_shape));
+        }
+        if self.key_spacing != "normal" {
+            data.insert("keySpacing".into(), json!(self.key_spacing));
         }
         if self.windows_bar {
             data.insert("windowsBar".into(), json!(true));
@@ -1686,6 +1821,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .filter(|icon| crate::pictures::id_of(icon).is_some())
             .unwrap_or_default(),
         sounds_on_laptop: data.get("soundsOnLaptop") == Some(&json!(true)),
+        sounds_into_mic: data.get("soundsIntoMic") == Some(&json!(true)),
         tones: data.get("tones") == Some(&json!(true)),
         scene_pictures: data.get("scenePictures") == Some(&json!(true)),
         reduce_motion: data.get("reduceMotion") == Some(&json!(true)),
@@ -1710,10 +1846,11 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .and_then(Value::as_u64)
             .filter(|days| LOG_DAYS.contains(&(*days as u32)))
             .unwrap_or(7) as u32,
-        // Any look the app knows is kept (Daylight and Neon Coast were dropped before)
+        // Any look the app knows is kept; an older look opens as the one that replaced it
         look: data
             .get("look")
             .and_then(Value::as_str)
+            .map(crate::looks::current_id)
             .filter(|id| *id == "system" || crate::looks::LOOKS.iter().any(|look| look.id == *id))
             .unwrap_or(crate::looks::DEFAULT_LOOK)
             .to_string(),
@@ -1729,7 +1866,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "normal".to_string(),
         },
         look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
-        glow: data.get("glow") != Some(&json!(false)),
+        glow: data.get("glow") == Some(&json!(true)),
         festive: data.get("festive") != Some(&json!(false)),
         sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
         // Only groups the sidebar has, once each
@@ -1801,6 +1938,14 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         key_style: match data.get("keyStyle").and_then(Value::as_str) {
             Some(style @ ("solid" | "outline")) => style.to_string(),
             _ => "soft".to_string(),
+        },
+        key_shape: match data.get("keyShape").and_then(Value::as_str) {
+            Some(shape @ ("square" | "round")) => shape.to_string(),
+            _ => "rounded".to_string(),
+        },
+        key_spacing: match data.get("keySpacing").and_then(Value::as_str) {
+            Some(spacing @ ("compact" | "roomy")) => spacing.to_string(),
+            _ => "normal".to_string(),
         },
         accent_hue: data
             .get("accentHue")
@@ -1900,7 +2045,26 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             _ => "medium".to_string(),
         },
         suggestions_off: data.get("suggestionsOff") == Some(&json!(true)),
+        tips_off: data.get("tipsOff") == Some(&json!(true)),
+        quiet_mode: data.get("quietMode") == Some(&json!(true)),
+        saver_on_battery: data.get("saverOnBattery") != Some(&json!(false)),
+        update_later: data
+            .get("updateLater")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string(),
         test_report: data.get("testReport") == Some(&json!(true)),
+        modes: crate::modes::modes_from(data.get("modes")),
+        modes_auto: data.get("modesAuto") == Some(&json!(true)),
+        home: data
+            .get("home")
+            .map(crate::modes::widgets_from)
+            .unwrap_or_else(crate::modes::plain_home),
+        notes: data
+            .get("notes")
+            .and_then(Value::as_str)
+            .map(|notes| notes.chars().take(2000).collect())
+            .unwrap_or_default(),
         mini_deck_at: data
             .get("miniDeckAt")
             .and_then(Value::as_array)
@@ -2369,7 +2533,27 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
         double_tap: None,
         shift: None,
         shortcut: String::new(),
+        hidden: 0,
+        on_watch: false,
     };
+    match raw.get("hide_on") {
+        None => {}
+        Some(Value::Array(places))
+            if places
+                .iter()
+                .all(|p| p.as_str().is_some_and(|p| PLACES.contains(&p))) =>
+        {
+            for place in places.iter().filter_map(Value::as_str) {
+                key.set_shown_on(place, false);
+            }
+        }
+        Some(_) => reader.problem(format!("{at}.hide_on: a list of {}.", PLACES.join(", "))),
+    }
+    match raw.get("on_watch") {
+        None => {}
+        Some(Value::Bool(on)) => key.on_watch = *on,
+        Some(_) => reader.problem(format!("{at}.on_watch: true or false.")),
+    }
     match raw.get("shortcut") {
         None => {}
         Some(Value::String(keys)) if keys.chars().count() <= MAX_LABEL => {
@@ -2429,7 +2613,8 @@ fn read_key(raw: &Value, at: &str, in_folder: bool, reader: &mut Reader) -> Opti
         }
         if raw_job.as_object().is_some_and(|job| {
             [
-                "folder", "second", "more", "shortcut", LONG_PRESS, DOUBLE_TAP, SHIFT,
+                "folder", "second", "more", "shortcut", "hide_on", "on_watch", LONG_PRESS,
+                DOUBLE_TAP, SHIFT,
             ]
             .iter()
             .any(|inner| job.contains_key(*inner))

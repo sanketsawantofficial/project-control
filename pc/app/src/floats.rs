@@ -132,7 +132,7 @@ impl Floats {
             return;
         }
         let theme = chat.global::<crate::ui::Theme>();
-        crate::ui::paint(&theme, &view.settings);
+        crate::ui::paint(&theme, &crate::ui::painted(view));
         let settings = &view.settings;
         let (waiting, trouble) = chat_overlay::notes(view, std::time::Instant::now());
         // Redraw the lines only when they changed: chat can be busy, the laptop old
@@ -357,7 +357,10 @@ impl Floats {
             }
             return;
         }
-        crate::ui::paint(&mini.global::<crate::ui::Theme>(), &view.settings);
+        crate::ui::paint(
+            &mini.global::<crate::ui::Theme>(),
+            &crate::ui::painted(view),
+        );
         let keys = mini_deck::keys(view);
         let tiles: Vec<KeyTile> = crate::words::tiles(&keys, view)
             .into_iter()
@@ -396,6 +399,12 @@ impl Floats {
                     .own_picture
                     .as_deref()
                     .map_or(0, |id| crate::ui::own_motion(id).1),
+                shown: std::rc::Rc::new(slint::VecModel::from(tile.shown.to_vec())).into(),
+                on_watch: tile.on_watch,
+                kept_off: tile.kept_off.as_str().into(),
+                bar: tile.level.is_some(),
+                level: tile.level.map_or(-1, i32::from),
+                muted: tile.muted,
             })
             .collect();
         mini.set_keys(std::rc::Rc::new(slint::VecModel::from(tiles)).into());

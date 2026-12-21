@@ -190,6 +190,7 @@ fn live_shows_obs_figures_or_says_it_waits_for_them() {
         dropped_percent: 1.5,
         cpu: 12.4,
         drawn_percent: 100.0,
+        ..Default::default()
     });
     let home = words::home(&view, evening());
     assert_eq!(home.stats[1].value, "1.5%");
@@ -564,8 +565,8 @@ fn effects_follow_the_choice_and_on_auto_the_pc() {
     for choice in ["auto", "full", "light"] {
         assert_eq!(words::effects_choice(words::effects_words(choice)), choice);
     }
-    assert!(words::effects_note("auto", true).contains("Auto picked Light"));
-    assert!(words::effects_note("auto", false).contains("Auto picked Full"));
+    assert!(words::effects_note("auto", true).contains("Balanced picked Saver"));
+    assert!(words::effects_note("auto", false).contains("Balanced picked Best look"));
 }
 
 #[test]
@@ -611,7 +612,11 @@ fn a_phone_job_is_checked_against_obs_and_the_desk_signs() {
         words::phone_job(&view, "helper", ""),
         Ok(Some(PhoneJob::Helper))
     );
-    for job in [PhoneJob::Clock, PhoneJob::Helper] {
+    assert_eq!(
+        words::phone_job(&view, "talk", ""),
+        Ok(Some(PhoneJob::Talk))
+    );
+    for job in [PhoneJob::Clock, PhoneJob::Helper, PhoneJob::Talk] {
         assert_eq!(PhoneJob::from_json(&job.to_json()), Some(job));
     }
 
@@ -840,7 +845,7 @@ fn a_phones_own_news_shows_as_chips_and_a_low_battery_warns() {
     assert_eq!(phone.answers, "Answers in 28 ms right now");
     assert_eq!(phone.meta, "Android 14 · app 0.57.0");
     assert!(phone.warn.starts_with("Battery is low"));
-    assert_eq!(phone.effects_note, "Auto picked Light for this phone.");
+    assert_eq!(phone.effects_note, "Balanced is saving on this slow phone.");
     view.phones[0].health.as_mut().unwrap().charging = true;
     let phone = words::phones(&view, evening())[0].clone();
     assert_eq!(
@@ -984,6 +989,7 @@ fn the_rings_say_what_obs_counted() {
         dropped_percent: 1.5,
         cpu: 12.4,
         drawn_percent: 99.96,
+        ..Default::default()
     });
     let said: Vec<_> = rings
         .iter()
@@ -1012,6 +1018,7 @@ fn both_streams_live_show_each_streams_own_line() {
         dropped_percent: 0.2,
         cpu: 10.0,
         drawn_percent: 100.0,
+        ..Default::default()
     });
     let home = words::home(&view, evening());
     let labels: Vec<&str> = home.stats.iter().map(|s| s.label.as_str()).collect();

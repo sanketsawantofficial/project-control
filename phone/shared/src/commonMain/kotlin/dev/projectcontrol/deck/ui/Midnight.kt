@@ -29,18 +29,34 @@ object Midnight {
     val onAccent: Color get() = if (accent.luminance() > 0.18f) Color(0xFF17110A) else Color.White
     /** How keys are drawn (the PC's Settings › Look › Keys): "soft", "solid" or "outline". */
     var keyStyle by mutableStateOf("soft")
+    /** The PC's Look and feel (final design): how round the keys' corners are, as a share
+     *  of the design's corner, and the gap between keys in dp. */
+    var keyRound by mutableStateOf(1f)
+    var keyGap by mutableStateOf(KEY_GAP)
     /** The PC's Settings › Look › Background glow: a soft accent light behind the deck. */
-    var glow by mutableStateOf(true)
+    var glow by mutableStateOf(false)
     /** Light (plan 4.20): the phone's System, Light or Dark choice in Settings › Screen.
      *  Light keeps the PC's accent and key style but always uses the Light surfaces. */
     var day by mutableStateOf(false)
         private set
+    /** The look shown (final design): "midnight", "daylight", "studio" or "mono". */
+    var look by mutableStateOf("midnight")
+        private set
     private var lastLook: JsonObject? = null
+    /** Settings › Look's choice: [FOLLOW_PC], or a look picked on this phone. */
+    private var choice = FOLLOW_PC
+    private var wantsDay = false
 
-    /** Light or dark now, keeping the PC's look as last sent. */
-    fun useDay(on: Boolean) {
-        if (day == on) return
-        day = on
+    /** Light or dark now, following the PC's look as last sent. */
+    fun useDay(on: Boolean) = useLook(FOLLOW_PC, on)
+
+    /**
+     * The look picked on this phone, or [FOLLOW_PC]; and whether the phone wants light now
+     * (Light or dark), which decides only while following the PC.
+     */
+    fun useLook(chosen: String, light: Boolean) {
+        choice = if (chosen in LOOK_IDS) chosen else FOLLOW_PC
+        wantsDay = light
         follow(lastLook)
     }
 
@@ -50,22 +66,48 @@ object Midnight {
      */
     fun follow(look: JsonObject?) {
         lastLook = look
+        val pcLook = (look?.get("id") as? JsonPrimitive)?.contentOrNull
+        val shown = lookNow(choice, pcLook, wantsDay)
+        val own = choice != FOLLOW_PC
+        this.look = shown
+        day = shown in LIGHT_LOOKS
         val accentSent = look?.let { colour(it["accent"]) }
         val linkSent = look?.let { colour(it["link"]) }
         val contrast = (look?.get("contrast") as? JsonPrimitive)?.contentOrNull ?: "normal"
-        keyStyle = when (val style = (look?.get("keyStyle") as? JsonPrimitive)?.contentOrNull) {
-            "solid", "outline" -> style
+        val styleSent = (look?.get("keyStyle") as? JsonPrimitive)?.contentOrNull
+        // Mono draws every key as a white outline, whoever picked it
+        keyStyle = if (shown == "mono") "outline" else when (styleSent) {
+            "solid" -> "solid"
+            "outline" -> "outline"
             else -> "soft"
         }
         glow = (look?.get("glow") as? JsonPrimitive)?.contentOrNull != "false"
+        keyRound = keyRoundFor((look?.get("keyShape") as? JsonPrimitive)?.contentOrNull)
+        keyGap = keyGapFor((look?.get("spacing") as? JsonPrimitive)?.contentOrNull)
         Season.switchedOn = (look?.get("festive") as? JsonPrimitive)?.contentOrNull != "false"
-        accent = accentSent ?: MidnightBase.accent
-        link = if (day) readableOn(accent, PhoneDay.bg) else linkSent ?: MidnightBase.link
-        // A dark look's surfaces, all or none: a half-sent set falls back to the phone's own
+        // A look picked on the phone brings its own accent: Studio's Ember, Mono's white
+        accent = when {
+            own && shown == "studio" -> PhoneStudio.accent
+            own && shown == "mono" -> PhoneMono.accent
+            else -> accentSent ?: MidnightBase.accent
+        }
+        // A dark look's surfaces from the PC, all or none: a half-sent set falls back to the
+        // phone's own. Only while following the PC's own dark look
         val sent = look?.get("surfaces") as? JsonObject
         val names = listOf("bg", "surface1", "surface2", "surface3", "line2", "text", "text2", "text3")
         val got = names.map { colour(sent?.get(it)) }
-        val set = if (day) PhoneDay.all else if (got.all { it != null }) got.map { it!! } else null
+        val fromPc = if (!own && shown == (pcLook ?: shown) && got.all { it != null }) got.map { it!! } else null
+        val set = when (shown) {
+            "daylight" -> PhoneDay.all
+            "studio" -> PhoneStudio.all
+            "mono" -> fromPc ?: PhoneMono.all
+            else -> fromPc
+        }
+        link = when {
+            day -> readableOn(accent, set?.get(0) ?: PhoneDay.bg)
+            own && shown == "mono" -> PhoneMono.accent
+            else -> linkSent ?: MidnightBase.link
+        }
         bg = set?.get(0) ?: PhoneLook.bg
         surface1 = set?.get(1) ?: PhoneLook.surface1
         surface2 = set?.get(2) ?: PhoneLook.surface2
@@ -102,16 +144,18 @@ object Midnight {
     /** Dims the screen under a sheet */
     val scrim = Color(0x99000000)
     val live = Color(0xFFE5484D)
-    val liveText: Color get() = if (day) PhoneDay.liveText else MidnightBase.liveText
-    val liveLine: Color get() = if (day) PhoneDay.liveLine else MidnightBase.liveLine
+    /** Panic's fill (final design): never changes with the look */
+    val panic: Color get() = MidnightBase.panic
+    val liveText: Color get() = if (look == "studio") PhoneStudio.liveText else if (day) PhoneDay.liveText else MidnightBase.liveText
+    val liveLine: Color get() = if (look == "studio") PhoneStudio.liveLine else if (day) PhoneDay.liveLine else MidnightBase.liveLine
     val ok = Color(0xFF33C08A)
-    val okText: Color get() = if (day) PhoneDay.okText else MidnightBase.okText
-    val okLine: Color get() = if (day) PhoneDay.okLine else MidnightBase.okLine
+    val okText: Color get() = if (look == "studio") PhoneStudio.okText else if (day) PhoneDay.okText else MidnightBase.okText
+    val okLine: Color get() = if (look == "studio") PhoneStudio.okLine else if (day) PhoneDay.okLine else MidnightBase.okLine
     /** Amber: a problem to fix or a stream warning. Solid red stays for live, muted and
      *  Panic alone, so a problem never looks like being on air (flow review 33). */
     val warn = Color(0xFFF5B83D)
-    val warnText: Color get() = if (day) PhoneDay.warnText else MidnightBase.warnText
-    val warnLine: Color get() = if (day) PhoneDay.warnLine else MidnightBase.warnLine
+    val warnText: Color get() = if (look == "studio") PhoneStudio.warnText else if (day) PhoneDay.warnText else MidnightBase.warnText
+    val warnLine: Color get() = if (look == "studio") PhoneStudio.warnLine else if (day) PhoneDay.warnLine else MidnightBase.warnLine
 
     /** The colour darkened until it reads 7 to 1 on this background, as the PC does for
      *  links on its Light look (looks.rs, link_for). */
@@ -156,22 +200,38 @@ object Midnight {
     }
 }
 
-/** Midnight's values (design.css): the accent and link the phone starts with. */
+/** Midnight's values (docs/design/tokens.json, written by scripts/tokens.mjs). */
 object MidnightBase {
-    val bg = Color(0xFF0A0912)
-    val surface1 = Color(0xFF15131F)
-    val surface2 = Color(0xFF1D1A2A)
-    val surface3 = Color(0xFF28243A)
-    val line2 = Color(0xFF332F45)
-    val text = Color(0xFFF0EEF8)
-    val text2 = Color(0xFFACA7C0)
-    val text3 = Color(0xFF918BA8)
+    val bg = Color(0xFF000000)
+    val surface1 = Color(0xFF0F0F11)
+    val surface2 = Color(0xFF17171A)
+    val surface3 = Color(0xFF1D1D21)
+    val line2 = Color(0xFF222226)
+    val text = Color(0xFFF4F4F5)
+    val text2 = Color(0xFFA9A9B1)
+    val text3 = Color(0xFF8A8A92)
     val accent = Color(0xFFF7931E)
     val link = Color(0xFFFFB870)
+    /** Panic and destructive buttons: white words read 5.3 to 1. Live red is for dots only. */
+    val panic = Color(0xFFC8333A)
     val liveText = Color(0xFFFF9B96)
     val liveLine = Color(0xFF64233A)
     val okText = Color(0xFF74E3B2)
     val okLine = Color(0xFF1D5840)
     val warnText = Color(0xFFFFD27A)
     val warnLine = Color(0xFF6B521C)
+}
+
+/** The keys' corners the PC sends: Square, Rounded (the design's) or Round. */
+fun keyRoundFor(shape: String?): Float = when (shape) {
+    "square" -> 0.35f
+    "round" -> 1.8f
+    else -> 1f
+}
+
+/** The gap between keys the PC sends, in dp: Compact, Normal (the design's) or Roomy. */
+fun keyGapFor(spacing: String?): Int = when (spacing) {
+    "compact" -> 6
+    "roomy" -> 14
+    else -> KEY_GAP
 }

@@ -140,7 +140,7 @@ fun PanicSheet(
                 }
             }
         }
-        if (failed > 0) Button("Try again", Midnight.live, Color.White, onTryAgain)
+        if (failed > 0) Button("Try again", Midnight.panic, Color.White, onTryAgain)
         // Done keeps everything hidden, so it's the main button. Undo all puts it all back on
         // stream at once, so it asks first, in place: a second tap brings it back.
         Button("Done", Midnight.accent, Midnight.onAccent, onDone)
@@ -204,7 +204,7 @@ fun HoldToEnd(onEnd: () -> Unit) {
                 },
             contentAlignment = Alignment.CenterStart,
         ) {
-            Box(Modifier.fillMaxWidth(fill).heightIn(min = 56.dp).background(Midnight.live, Shapes.m))
+            Box(Modifier.fillMaxWidth(fill).heightIn(min = 56.dp).background(Midnight.panic, Shapes.m))
             BasicText(words, Modifier.padding(Space.x4), style = TextRole.heading.copy(color = if (fill > 0.5f) Color.White else Midnight.liveText))
         }
         BasicText(
@@ -234,7 +234,7 @@ fun PanicAsk(onHide: () -> Unit, onCancel: () -> Unit, onPart: (String) -> Unit 
     ) {
         BasicText(t("Hide the stream now?"), style = TextRole.pageTitle)
         BasicText(t("Pick what to hide. One tap does it."), style = TextRole.mutedL)
-        Button("Hide everything", Midnight.live, Color.White, onHide)
+        Button("Hide everything", Midnight.panic, Color.White, onHide)
         PANIC_PARTS.forEach { (part, label, hint) ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp)

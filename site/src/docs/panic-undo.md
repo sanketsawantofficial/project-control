@@ -7,7 +7,7 @@
 Panic is everywhere:
 
 - the red **Panic** key on the phone;
-- **Ctrl+Alt+P** on the laptop keyboard (Undo: **Ctrl+Alt+U**), from any window;
+- **Ctrl+Alt+P** on the PC keyboard (Undo: **Ctrl+Alt+U**), from any window;
 - the tray icon's menu;
 - the [panel inside OBS](obs-panel.html).
 

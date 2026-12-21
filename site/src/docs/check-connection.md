@@ -1,6 +1,6 @@
 # When something doesn't work
 
-In the laptop app, open **Check connection**. It tests each link from your phone to OBS, in order. The first red line is what to fix.
+In the PC app, open **Check connection**. It tests each link from your phone to OBS, in order. The first red line is what to fix.
 
 | Line | If it's red |
 | --- | --- |
@@ -8,7 +8,7 @@ In the laptop app, open **Check connection**. It tests each link from your phone
 | Remote control in OBS | In OBS: **Tools › WebSocket Server Settings**, tick **Enable WebSocket server** |
 | Password | Close and reopen OBS |
 | OBS answers | Open OBS; it's found within a few seconds |
-| Home network | Connect the laptop to your Wi-Fi |
+| Home network | Connect the PC to your Wi-Fi |
 | Wi-Fi type | Windows: **Settings › Network & internet › Wi-Fi**, your network, choose **Private** |
 
 **Copy details** copies a short report, without any password, to paste when asking for help.

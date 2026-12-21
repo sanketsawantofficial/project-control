@@ -117,7 +117,10 @@ mkdirSync(new URL("src/data/", root), { recursive: true });
 writeFileSync(new URL("src/data/build.json", root), JSON.stringify(build, null, 1) + "\n");
 writeFileSync(new URL("src/data/changelog.json", root), JSON.stringify(everyVersion, null, 1) + "\n");
 // What the PC app's update check reads (Settings › Check for updates): the newest version,
-// and the newest stable one for whoever doesn't want betas (plan 10.1). Nothing else.
+// the newest stable one for whoever doesn't want betas (plan 10.1), and the newest
+// version's first three changes, which the PC passes to its phones' What's new card
+// (final design). Nothing else.
+const newestThree = (everyVersion[0]?.groups ?? []).flatMap((group) => group.points).slice(0, 3);
 mkdirSync(new URL("public/", root), { recursive: true });
-writeFileSync(new URL("public/version.json", root), JSON.stringify({ version, stable }) + "\n");
+writeFileSync(new URL("public/version.json", root), JSON.stringify({ version, stable, changes: newestThree }) + "\n");
 console.log(`Website data for ${name} ${version} written`);

@@ -71,7 +71,7 @@ function findIn(list, sel) {
 }
 const ids = {};
 const body = new El("body"); body.root = true;
-for (const id of ["back", "dot", "grid", "main", "message", "pages", "panic", "profiles", "title", "toast"]) { ids[id] = new El(id === "profiles" ? "select" : "div"); ids[id].id = id; body.append(ids[id]); }
+for (const id of ["back", "dot", "grid", "homescreen", "main", "message", "pages", "panic", "profiles", "tipDone", "title", "toast"]) { ids[id] = new El(id === "profiles" ? "select" : "div"); ids[id].id = id; body.append(ids[id]); }
 const docEl = new El("html");
 const document = { getElementById: (id) => ids[id] || null, createElement: (t) => new El(t), createElementNS: (_, t) => new El(t),
   querySelector: (sel) => findIn([body], sel), documentElement: docEl, title: "", body, addEventListener() {}, hidden: false };
@@ -93,6 +93,9 @@ for (let i = 0; i < 50 && !findIn([body], '[data-key="k1"]'); i++) await wait(10
 check(location.hash === "", "ticket taken out of the address bar");
 check(sent.some((m) => m.type === "pair" && m.name === "Browser on iPad"), "pairs with the ticket as Browser on iPad");
 check(!!JSON.parse(store.get("deck-browser") || "null")?.secret, "keeps the secret for next time");
+check(!ids.homescreen.classList.contains("hidden"), "an iPad in Safari is shown how to keep it on the home screen");
+ids.tipDone.onclick();
+check(ids.homescreen.classList.contains("hidden") && store.get("deck-browser-home") === "seen", "Got it puts the tip away for good");
 check(ids.dot.classList.contains("on"), "dot shows connected");
 const key = findIn([body], '[data-key="k1"]');
 check(!!key && key.text().includes("Gameplay"), "draws the Gameplay key");

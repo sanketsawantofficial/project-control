@@ -96,7 +96,7 @@ internal fun Button(words: String, back: Color, front: Color, onClick: () -> Uni
     Box(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = Final.buttonMain)
             .background(back, Shapes.m)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,

@@ -35,7 +35,15 @@ fn settings() -> Settings {
         vec![
             key("Gameplay", Action::new("scene", &[("name", "Gameplay")])),
             key("Mic", Action::new("mute.toggle", &[("source", MIC)])),
-            key("Hello", Action::new("hotkey", &[("keys", "ctrl+h")])),
+            // Kept off the phone and the watch's own list, yet picked for the watch: the
+            // phone is told both, and its watch and deck decide
+            {
+                let mut hello = key("Hello", Action::new("hotkey", &[("keys", "ctrl+h")]));
+                hello.set_shown_on("phone", false);
+                hello.set_shown_on("watch", false);
+                hello.on_watch = true;
+                hello
+            },
             Key {
                 turns: vec![key("Cam", Action::new("show", &[("source", "Webcam")]))],
                 ..key("Cam", Action::new("hide", &[("source", "Webcam")]))
@@ -222,6 +230,12 @@ async fn the_phone_sees_labels_and_kinds_never_what_a_key_runs() {
         "a scene key's light follows its scene"
     );
     assert_eq!(keys[1]["source"], MIC);
+    assert_eq!(keys[2]["hideOn"], json!(["phone", "watch"]));
+    assert_eq!(keys[2]["onWatch"], true);
+    assert!(
+        keys[0].get("hideOn").is_none() && keys[0].get("onWatch").is_none(),
+        "a key shown everywhere says nothing about it"
+    );
     assert_eq!(keys[3]["second"]["label"], "Cam");
     assert_eq!(keys[4]["kind"], "steps");
     assert_eq!(keys[4]["steps"], 3);
@@ -249,7 +263,8 @@ async fn a_new_phone_gets_the_deck_and_the_state() {
             | Outgoing::PanicTook(_)
             | Outgoing::Chat(..)
             | Outgoing::Giveaway(_)
-            | Outgoing::Meters(_) => {
+            | Outgoing::Meters(_)
+            | Outgoing::PickMode(_) => {
                 panic!("a welcome is for one phone")
             }
         })
@@ -1194,7 +1209,8 @@ fn messages(out: &mut mpsc::UnboundedReceiver<Outgoing>) -> Vec<Value> {
             | Outgoing::PanicTook(_)
             | Outgoing::Chat(..)
             | Outgoing::Giveaway(_)
-            | Outgoing::Meters(_) => {}
+            | Outgoing::Meters(_)
+            | Outgoing::PickMode(_) => {}
         }
     }
     all
@@ -1643,6 +1659,10 @@ async fn obs_processor_use_and_clips_saved_are_numbers_too() {
     r.drain();
     let (ack, _) = r.ask(json!({"type": "numbers"})).await;
     assert_eq!(ack["numbers"]["cpu"], 3, "OBS's own 3.2%, rounded");
+    // The phone's Stats: OBS's frames a second, and frames drawn late of all drawn
+    assert_eq!(ack["numbers"]["fps"], 30);
+    assert_eq!(ack["numbers"]["missed"], 0);
+    assert_eq!(ack["numbers"]["drawn"], 1000);
     assert_eq!(ack["numbers"]["clips"], 0);
     assert_eq!(
         r.press("CPU").await.0["toast"],
@@ -1859,21 +1879,20 @@ async fn phones_take_the_pcs_accent_and_contrast_unless_turned_off() {
     assert_eq!(look["keyStyle"], "soft", "phones draw keys the PC's way");
     assert_eq!(
         look["surfaces"]["bg"], "#000000",
-        "the default, AMOLED Black, turns the phone black"
+        "the default, Midnight, turns the phone black"
     );
-    settings.look = "midnight".into();
+    // A dark look takes its surfaces to the phone; Mono takes its outlined keys too
+    settings.look = "mono".into();
     r.hub.change_settings(settings.clone());
-    assert_eq!(
-        r.hub.deck_message()["look"]["surfaces"]["bg"],
-        "#0A0912",
-        "Midnight goes to the phone too: the phone's own look is AMOLED Black"
-    );
-    // A dark look takes its surfaces to the phone; a light one stays on the PC
-    settings.look = "neon-coast".into();
+    let look = &r.hub.deck_message()["look"];
+    assert_eq!(look["surfaces"]["text2"], "#E4E4E7");
+    assert_eq!(look["keyStyle"], "outline", "Mono's keys are outlines");
+    assert_eq!(look["id"], "mono");
+    // A light one goes by its id: the phone has its own Daylight and Studio
+    settings.look = "studio".into();
     r.hub.change_settings(settings.clone());
-    let surfaces = &r.hub.deck_message()["look"]["surfaces"];
-    assert_eq!(surfaces["bg"], "#071A22");
-    assert_eq!(surfaces["text2"], "#A9DDE6");
+    assert!(r.hub.deck_message()["look"].get("surfaces").is_none());
+    assert_eq!(r.hub.deck_message()["look"]["id"], "studio");
     settings.look = "daylight".into();
     r.hub.change_settings(settings.clone());
     assert!(r.hub.deck_message()["look"].get("surfaces").is_none());
@@ -3080,4 +3099,225 @@ async fn the_wheel_spins_one_at_a_time_and_last_one_left_knocks_out() {
     let again = r.hub.draw_winner();
     assert_eq!(again.text, "The wheel is still spinning");
     assert!(!r.hub.can_spin());
+}
+
+#[tokio::test]
+async fn phones_hear_the_mode_and_stay_on_picks_the_one_before() {
+    // Modes (final design): the state names the mode and why it came on; the banner's
+    // Stay on sends the mode before back for the app to pick by hand
+    let mut r = rig().await;
+    assert!(
+        r.hub.state_message().get("mode").is_none(),
+        "no mode said before the first change"
+    );
+    r.hub.set_mode(
+        "Meetings",
+        "Teams came to the front",
+        "Streaming",
+        "streaming",
+    );
+    let state = r.hub.state_message();
+    assert_eq!(state["mode"]["name"], "Meetings");
+    assert_eq!(state["mode"]["why"], "Teams came to the front");
+    assert_eq!(state["mode"]["before"], "Streaming");
+    assert_eq!(state["mode"]["beforeId"], "streaming");
+    assert_eq!(state["mode"]["serial"], 1);
+    r.drain();
+    let (ack, sent) = r.ask(json!({"type": "mode", "pick": "streaming"})).await;
+    assert_eq!(ack["ok"], true);
+    assert!(
+        sent.iter()
+            .any(|m| matches!(m, Outgoing::PickMode(Some(id)) if id == "streaming")),
+        "Stay on went to the app"
+    );
+    let (_, sent) = r.ask(json!({"type": "mode", "pick": ""})).await;
+    assert!(sent.iter().any(|m| matches!(m, Outgoing::PickMode(None))));
+}
+
+#[tokio::test]
+async fn phones_hear_a_newer_version_and_its_three_changes() {
+    // The phone's What's new (final design): the PC's update check found a newer version;
+    // phones get its number and three changes, words only, and nothing once it's gone
+    let r = rig().await;
+    assert!(r.hub.state_message().get("update").is_none());
+    let changes = deck_core::hub::update_changes(&json!([
+        "Modes change your phones' deck.",
+        42,
+        "  ",
+        "Arrange Home.",
+        "Look and feel.",
+        "A fourth one."
+    ]));
+    assert_eq!(
+        changes,
+        [
+            "Modes change your phones' deck.",
+            "Arrange Home.",
+            "Look and feel."
+        ]
+    );
+    r.hub
+        .set_update(Some(("1.0.0-beta.8".into(), changes.clone())));
+    let state = r.hub.state_message();
+    assert_eq!(state["update"]["version"], "1.0.0-beta.8");
+    assert_eq!(state["update"]["changes"][2], "Look and feel.");
+    r.hub.set_update(None);
+    assert!(r.hub.state_message().get("update").is_none());
+}
+
+#[tokio::test]
+async fn a_timer_key_starts_for_a_length_picked_from_its_list() {
+    // The timer key (final design): a phone lists 5 to 120 minutes, and Start runs the
+    // countdown for the one picked; stopping it puts the key's own minutes back
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Tea", Action::new("countdown", &[("minutes", "3")])));
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Deaths", Action::new("counter", &[])));
+    r.hub.change_settings(settings);
+    r.drain();
+    let tea = r.key_id("Tea");
+    let text = |r: &Rig| {
+        r.hub.state_message()["keyWords"][&tea]["text"]
+            .as_str()
+            .unwrap_or("")
+            .to_string()
+    };
+    let (ack, _) = r
+        .ask(json!({"type": "timer", "key": tea, "minutes": 30}))
+        .await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(text(&r), "30:00");
+    assert_eq!(r.hub.state_message()["keyWords"][&tea]["tone"], "on");
+    // Only listed lengths, only a timer key
+    let (ack, _) = r
+        .ask(json!({"type": "timer", "key": tea, "minutes": 7}))
+        .await;
+    assert_eq!(ack["ok"], false);
+    let deaths = r.key_id("Deaths");
+    let (ack, _) = r
+        .ask(json!({"type": "timer", "key": deaths, "minutes": 5}))
+        .await;
+    assert_eq!(ack["ok"], false);
+    // A tap stops it, and the key's own 3 minutes come back
+    r.press("Tea").await;
+    assert_eq!(text(&r), "3:00");
+}
+
+#[tokio::test]
+async fn into_my_mic_finds_a_virtual_cable_among_obs_sound_outputs() {
+    // Sounds › Into my mic (final design): the PC asks OBS which sound outputs Windows has
+    // and looks for a free virtual cable among them; no cable, nothing found
+    let r = rig().await;
+    let outputs = r.hub.sound_outputs().await.expect("OBS lists its outputs");
+    assert_eq!(deck_core::sounds::virtual_cable(&outputs), None);
+    r.fake
+        .world()
+        .sound_outputs
+        .push("CABLE Input (VB-Audio Virtual Cable)".into());
+    let outputs = r.hub.sound_outputs().await.unwrap();
+    assert_eq!(
+        deck_core::sounds::virtual_cable(&outputs).as_deref(),
+        Some("CABLE Input (VB-Audio Virtual Cable)")
+    );
+    let mut settings = r.hub.settings();
+    assert_eq!(deck_core::sounds::sounds_where(&settings), "stream");
+    settings.sounds_into_mic = true;
+    assert_eq!(deck_core::sounds::sounds_where(&settings), "mic");
+    settings.sounds_on_laptop = true;
+    assert_eq!(deck_core::sounds::sounds_where(&settings), "here");
+}
+
+#[tokio::test]
+async fn the_tablet_sees_the_call_and_switches_its_mic_and_camera() {
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let (hub, mut out) = Hub::new(settings(), runner);
+    // No call: Mic and camera says so, and nothing is pressed
+    hub.handle(PHONE, &json!({"type": "call_both", "id": 1}))
+        .await;
+    let ack = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "ack")
+        .unwrap();
+    assert_eq!(ack["ok"], false);
+    assert!(laptop.calls().iter().all(|(call, _)| call != "hotkey"));
+
+    // Zoom opens: the phones hear it, with when it opened
+    hub.set_call(Some("Zoom".into()));
+    let state = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "state")
+        .expect("the state goes out on a change");
+    assert_eq!(state["call"]["app"], "Zoom");
+    assert!(state["call"]["since"].as_u64().unwrap() > 0);
+    hub.set_call(Some("Zoom".into()));
+    assert!(messages(&mut out).is_empty(), "no change, nothing sent");
+
+    // Mic and camera: Zoom's own mute, then its camera
+    hub.handle(PHONE, &json!({"type": "call_both", "id": 2}))
+        .await;
+    let ack = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "ack")
+        .unwrap();
+    assert_eq!(ack["ok"], true, "{ack}");
+    let keys: Vec<String> = laptop
+        .calls()
+        .into_iter()
+        .filter(|(call, _)| call == "hotkey")
+        .map(|(_, keys)| keys)
+        .collect();
+    assert_eq!(keys, ["alt+a", "alt+v"]);
+
+    // The call ends: the state says so
+    hub.set_call(None);
+    let state = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "state")
+        .unwrap();
+    assert!(state.get("call").is_none());
+}
+
+#[tokio::test]
+async fn the_talk_timer_moves_the_slides_and_nothing_else() {
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let (hub, mut out) = Hub::new(settings(), runner);
+    for (id, which) in [(1, "next"), (2, "previous"), (3, "black")] {
+        hub.handle(PHONE, &json!({"type": "present", "which": which, "id": id}))
+            .await;
+        let ack = messages(&mut out)
+            .into_iter()
+            .find(|m| m["type"] == "ack")
+            .unwrap();
+        assert_eq!(ack["ok"], true, "{which}: {ack}");
+    }
+    let keys: Vec<String> = laptop
+        .calls()
+        .into_iter()
+        .filter(|(call, _)| call == "hotkey")
+        .map(|(_, keys)| keys)
+        .collect();
+    assert_eq!(keys.len(), 3);
+    assert_eq!(keys[0], "right");
+    // Anything else is refused, and nothing is pressed
+    hub.handle(PHONE, &json!({"type": "present", "which": "end", "id": 4}))
+        .await;
+    let ack = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "ack")
+        .unwrap();
+    assert_eq!(ack["ok"], false);
+    assert_eq!(
+        laptop
+            .calls()
+            .iter()
+            .filter(|(call, _)| call == "hotkey")
+            .count(),
+        3
+    );
 }

@@ -26,6 +26,8 @@ pub struct SideWords {
     pub phones_ok: bool,
     /// How many phones are online now: the sidebar's count beside Phones
     pub phones_online: usize,
+    /// The mode on now by name (final design, Settings › Modes), or empty
+    pub mode: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -201,6 +203,14 @@ pub fn side(view: &View) -> SideWords {
     } else {
         short_obs_words(&view.obs.words)
     };
+    let mode = mode_name(view);
+    // Off air, the island names the mode on (final design: "Evening mode")
+    let mode_chip = format!("{mode} mode");
+    let chip = if !live && !mode.is_empty() {
+        mode_chip.as_str()
+    } else {
+        chip
+    };
     let online = view.phones.iter().filter(|phone| phone.connected).count();
     let phones = match (view.phones.len(), online) {
         (0, _) => "No phone paired".to_string(),
@@ -216,7 +226,17 @@ pub fn side(view: &View) -> SideWords {
         phones,
         phones_ok: online > 0,
         phones_online: online,
+        mode,
     }
+}
+
+/// The mode on now by name, or empty for none.
+pub fn mode_name(view: &View) -> String {
+    view.mode
+        .as_deref()
+        .and_then(|id| view.settings.modes.iter().find(|mode| mode.id == id))
+        .map(|mode| mode.name.clone())
+        .unwrap_or_default()
 }
 
 /// OBS's long words, cut to fit the sidebar.
@@ -801,7 +821,7 @@ fn health_words(
     .collect::<Vec<_>>()
     .join(" · ");
     let note = if h.effects == "Auto" && h.light {
-        "Auto picked Light for this phone.".to_string()
+        "Balanced is saving on this slow phone.".to_string()
     } else {
         String::new()
     };
@@ -856,6 +876,7 @@ pub fn phones(view: &View, now: DateTime<Local>) -> Vec<PhoneItemWords> {
                     Some(PhoneJob::Sign(_)) => "sign",
                     Some(PhoneJob::Clock) => "clock",
                     Some(PhoneJob::Helper) => "helper",
+                    Some(PhoneJob::Talk) => "talk",
                 }
                 .into(),
                 job_part: match view.settings.phone_jobs.get(&phone.id) {
@@ -888,6 +909,7 @@ pub fn phone_job(view: &View, job: &str, part: &str) -> Result<Option<PhoneJob>,
         "chat" => Ok(Some(PhoneJob::Chat)),
         "clock" => Ok(Some(PhoneJob::Clock)),
         "helper" => Ok(Some(PhoneJob::Helper)),
+        "talk" => Ok(Some(PhoneJob::Talk)),
         "tally" => {
             let scenes = &view.names.scenes;
             let scene = if part.is_empty() {
@@ -970,6 +992,66 @@ pub struct KeyTileWords {
     /// Its state in words under the name: only a number or a clock (the minimal key shows
     /// every other state as a dot).
     pub words: bool,
+    /// Where it shows, in [`deck_core::deck::PLACES`]' order (the key menu's Show on).
+    pub shown: [bool; 5],
+    /// Picked for the watch (the key menu's On the watch).
+    pub on_watch: bool,
+    /// "Kept off the phone and the watch": said on the key in Edit deck; empty when it
+    /// shows everywhere.
+    pub kept_off: String,
+    /// A bar key (final design): a sound's level the PC can read, 0 to 100, drawn as a
+    /// fill and dragged; None for any other key, or while the level can't be read.
+    pub level: Option<u8>,
+    pub muted: bool,
+}
+
+/// A slider key's level and mute, as the PC last read them; None for any other key.
+pub fn bar_level(key: &Key, view: &View) -> Option<(u8, bool)> {
+    let [step] = key.steps() else { return None };
+    if ![
+        deck_core::hub::SLIDER,
+        deck_core::hub::PC_SLIDER,
+        deck_core::hub::APP_SLIDER,
+    ]
+    .contains(&step.id.as_str())
+    {
+        return None;
+    }
+    let words = &view.state["keyWords"][&key.id];
+    let level = words["level"].as_u64().filter(|level| *level <= 100)?;
+    Some((level as u8, words["muted"].as_bool().unwrap_or(false)))
+}
+
+/// A screen of [`deck_core::deck::PLACES`] as the key menu names it.
+pub fn place_name(place: &str) -> &'static str {
+    match place {
+        "phone" => "Phone",
+        "tablet" => "Tablet",
+        "mini" => "Mini deck",
+        "watch" => "Watch",
+        "pc" => "PC deck",
+        _ => "",
+    }
+}
+
+/// "Kept off the phone and the watch", for a key with screens it doesn't show on.
+pub fn kept_off(key: &Key) -> String {
+    let names: Vec<&str> = deck_core::deck::PLACES
+        .iter()
+        .filter(|place| !key.shows_on(place))
+        .map(|place| match *place {
+            "phone" => "the phone",
+            "tablet" => "tablets",
+            "mini" => "the mini deck",
+            "watch" => "the watch",
+            _ => "this PC's deck",
+        })
+        .collect();
+    match names.as_slice() {
+        [] => String::new(),
+        [one] => format!("Kept off {one}"),
+        [rest @ .., last] => format!("Kept off {} and {last}", rest.join(", ")),
+    }
 }
 
 /// A key colour's look (brand.md: lilac, sky, mint, tangerine, bubblegum, sand). Never
@@ -1132,6 +1214,11 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                 scene,
                 hold: key.holds(),
                 words,
+                shown: deck_core::deck::PLACES.map(|place| key.shows_on(place)),
+                on_watch: key.on_watch,
+                kept_off: kept_off(key),
+                level: bar_level(key, view).map(|(level, _)| level),
+                muted: bar_level(key, view).is_some_and(|(_, muted)| muted),
             }
         })
         .collect()
@@ -1368,19 +1455,20 @@ pub fn effects_light(choice: &str, pc_asks: bool) -> bool {
     }
 }
 
-/// The Effects list's words ("Auto", "Full", "Light"), and back.
+/// Battery and speed (final design): "Best look", "Balanced" (picks for this PC) or
+/// "Saver", and back. Taps, Panic, the mic and warnings are never slowed by any of them.
 pub fn effects_words(choice: &str) -> &'static str {
     match choice {
-        "light" => "Light",
-        "full" => "Full",
-        _ => "Auto",
+        "light" => "Saver",
+        "full" => "Best look",
+        _ => "Balanced",
     }
 }
 
 pub fn effects_choice(words: &str) -> &'static str {
     match words {
-        "Light" => "light",
-        "Full" => "full",
+        "Saver" => "light",
+        "Best look" => "full",
         _ => "auto",
     }
 }
@@ -1402,16 +1490,31 @@ pub fn close_choice(words: &str) -> &'static str {
     }
 }
 
-/// Under Effects: what each choice does, and on Auto what this PC got.
+/// Under Battery and speed: what each choice does, and on Balanced what this PC got.
 pub fn effects_note(choice: &str, pc_asks: bool) -> String {
-    let light = "Light turns off the glow, big shadows and movement.";
+    let saver = "Saver turns off shadows and movement. Taps, Panic and the mic stay as fast.";
     match choice {
-        "light" => light.to_string(),
-        "full" => "Full: every glow and shadow, whatever the PC.".to_string(),
+        "light" => saver.to_string(),
+        "full" => "Best look: every shadow and movement, whatever the PC.".to_string(),
         _ if pc_asks => format!(
-            "{light} Auto picked Light: Windows' animations are off, or this PC has 4 GB of memory or less."
+            "{saver} Balanced picked Saver: Windows' animations are off, or this PC has 4 GB of memory or less."
         ),
-        _ => format!("{light} Auto picked Full on this PC."),
+        _ => format!("{saver} Balanced picked Best look on this PC."),
+    }
+}
+
+/// Saver on battery (final design): on its battery, with the switch on, the window draws
+/// Saver whatever is picked, until the PC is plugged in again.
+pub fn battery_saver(view: &View) -> bool {
+    view.on_battery && view.settings.saver_on_battery
+}
+
+/// Under Saver on battery: what it does, and whether it's doing it now.
+pub fn battery_note(view: &View) -> &'static str {
+    if battery_saver(view) {
+        "On battery now: Saver is on until this PC is plugged in again"
+    } else {
+        "On its battery, this PC uses Saver until it's plugged in again"
     }
 }
 

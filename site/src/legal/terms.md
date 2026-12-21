@@ -6,7 +6,7 @@ These terms apply when you download or use {{APP_NAME}} (the Windows app and the
 
 ## A free, early test build
 
-{{APP_NAME}} is free to use, at home and for your work or channel. It is an early test build: it is still being tested on real laptops and phones, and some things may not work as described yet. Safety features (Panic, Mic Guard and the check before you go live) stay free forever. If paid features come later, they will have their own terms, shown before you pay.
+{{APP_NAME}} is free to use, at home and for your work or channel. It is an early test build: it is still being tested on real PCs and phones, and some things may not work as described yet. Safety features (Panic, Mic Guard and the check before you go live) stay free forever. If paid features come later, they will have their own terms, shown before you pay.
 
 ## What you may do
 

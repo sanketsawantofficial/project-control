@@ -51,7 +51,7 @@ pub static TOPICS: &[Topic] = &[
     Topic {
         page: "edit",
         title: "Edit deck",
-        line: "Change keys, pages and the phone's bar. Nothing changes until you save.",
+        line: "Change keys, pages and the phone's bar. Each change saves itself and goes to your phones.",
         steps: [
             "Click a key: the panel on the right changes its name, colour and what it does.",
             "Add a key with the last tile; drag a key to move it.",
@@ -140,6 +140,22 @@ pub static TOPICS: &[Topic] = &[
             ("Recap", "A short summary of the last stream."),
         ],
         guide: "after-the-stream",
+    },
+    Topic {
+        page: "stats",
+        title: "Stats",
+        line: "Is the stream healthy, and if not, why: the figures OBS gives, every 2 seconds.",
+        steps: [
+            "Open Stats while you're live to see how the stream is sent.",
+            "An amber dot marks a figure that needs a look; the tip says what to change.",
+            "Copy a report to paste wherever you ask for help.",
+        ],
+        words: &[
+            ("Dropped frames", "Lost on the way out, usually a busy network."),
+            ("Missed by OBS", "Frames OBS couldn't draw in time."),
+            ("Skipped by encoder", "Frames the encoder couldn't keep up with."),
+        ],
+        guide: "stats",
     },
     Topic {
         page: "routines",

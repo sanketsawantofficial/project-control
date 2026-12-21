@@ -44,13 +44,26 @@ data class PhoneOptions(
     val dockTools: List<String> = emptyList(),
     /** Light, dark or as the phone is (plan 4.20); System from the start, like the PC. */
     val theme: Theme = Theme.System,
+    /** The look (final design): [FOLLOW_PC], or Midnight, Daylight, Studio or Mono picked
+     *  on this phone. Following the PC, [theme] still picks light or dark. */
+    val look: String = FOLLOW_PC,
     /** Panic from both volume buttons pressed together, while the app is open (flow
      *  review item 43). Off from the start, so the buttons do only what they always did. */
     val volumePanic: Boolean = false,
+    /** Feel and sound (final design): the tick when a key is touched, key sounds (never
+     *  while the mic is on), keys that move when pressed, and how long to hold. */
+    val tick: Tick = Tick.Light,
+    val keySounds: Boolean = false,
+    val keysMove: Boolean = true,
+    val hold: HoldTime = HoldTime.Normal,
+    /** "Make this phone faster?" was answered (final design): it never asks again. */
+    val saverAsked: Boolean = false,
+    /** The version What's new was put off for with Later: hidden until the next one. */
+    val laterVersion: String = "",
 )
 
 /** The tools the dock can hold, in the order it shows them. */
-val DOCK_TOOLS = listOf("sounds", "chat", "preview", "plan", "focus", "levels", "lock")
+val DOCK_TOOLS = listOf("sounds", "chat", "preview", "plan", "focus", "levels", "stats", "lock")
 
 const val DOCK_TOOLS_MAX = 2
 
@@ -110,6 +123,13 @@ fun encodeOptions(options: PhoneOptions): String = buildList {
     if (options.volumePanic) add("volumePanic")
     if (options.dockTools.isNotEmpty()) add("dock=" + options.dockTools.joinToString("+"))
     if (options.theme != Theme.System) add("theme=${options.theme.name}")
+    if (options.look != FOLLOW_PC) add("look=${options.look}")
+    if (options.tick != Tick.Light) add("tick=${options.tick.name}")
+    if (options.keySounds) add("keySounds")
+    if (!options.keysMove) add("still")
+    if (options.hold != HoldTime.Normal) add("hold=${options.hold.name}")
+    if (options.saverAsked) add("saverAsked")
+    if (options.laterVersion.isNotEmpty()) add("later=${options.laterVersion.filter { it.isLetterOrDigit() || it in ".-" }}")
     add("screen=${options.screenOn.name}")
 }.joinToString(",")
 
@@ -117,7 +137,11 @@ fun decodeOptions(text: String?): PhoneOptions {
     val parts = text.orEmpty().split(',').map { it.trim() }.toSet()
     val screen = parts.firstOrNull { it.startsWith("screen=") }?.removePrefix("screen=")
     val theme = parts.firstOrNull { it.startsWith("theme=") }?.removePrefix("theme=")
+    val look = parts.firstOrNull { it.startsWith("look=") }?.removePrefix("look=")
     val dock = parts.firstOrNull { it.startsWith("dock=") }?.removePrefix("dock=").orEmpty().split('+')
+    val tick = parts.firstOrNull { it.startsWith("tick=") }?.removePrefix("tick=")
+    val hold = parts.firstOrNull { it.startsWith("hold=") }?.removePrefix("hold=")
+    val later = parts.firstOrNull { it.startsWith("later=") }?.removePrefix("later=")
     return PhoneOptions(
         buzz = "buzz" in parts,
         upright = "upright" in parts,
@@ -131,6 +155,13 @@ fun decodeOptions(text: String?): PhoneOptions {
         dockTools = DOCK_TOOLS.filter { it in dock }.take(DOCK_TOOLS_MAX),
         screenOn = ScreenOn.entries.firstOrNull { it.name == screen } ?: ScreenOn.Connected,
         theme = Theme.entries.firstOrNull { it.name == theme } ?: Theme.System,
+        look = look?.takeIf { it in LOOK_IDS } ?: FOLLOW_PC,
+        tick = Tick.entries.firstOrNull { it.name == tick } ?: Tick.Light,
+        keySounds = "keySounds" in parts,
+        keysMove = "still" !in parts,
+        hold = HoldTime.entries.firstOrNull { it.name == hold } ?: HoldTime.Normal,
+        saverAsked = "saverAsked" in parts,
+        laterVersion = later.orEmpty(),
     )
 }
 

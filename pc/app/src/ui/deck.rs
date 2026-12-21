@@ -136,6 +136,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         keys: model(tiles),
         editing: desk.editor.is_some(),
         changed: desk.editor.as_ref().is_some_and(Editor::changed),
+        waiting: desk.waiting || desk.held.is_some(),
         can_undo: desk.editor.as_ref().is_some_and(Editor::can_undo),
         selected: selected.map(|index| index as i32).unwrap_or(-1),
         pin_selected: pin.map(|at| at as i32).unwrap_or(-1),
@@ -178,6 +179,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     fill_icons(&mut m, key, desk, shown_group);
     fill_deck_lists(&mut m, &settings);
     fill_editor_counts(&mut m, desk, view, keys.len());
+    fill_devices(&mut m, profile);
     fill_bar(&mut m, profile, &bar_keys, deck_page, desk);
     m
 }
@@ -310,6 +312,37 @@ fn fill_icons(m: &mut DeckModel, key: Option<&Key>, desk: &Desk, shown_group: &s
 }
 
 /// What the editor holds: keys picked and copied, and scenes OBS lacks.
+/// Edit keys for every device (final design): how many of this page's keys show on each
+/// place of Show on, and how many of the deck's keys are picked for the watch.
+fn fill_devices(m: &mut DeckModel, profile: &Profile) {
+    let tiles: Vec<KeyTile> = m.keys.iter().collect();
+    m.device_counts = model(
+        (0..5)
+            .map(|place| {
+                tiles
+                    .iter()
+                    .filter(|tile| tile.shown.row_data(place).unwrap_or(true))
+                    .count() as i32
+            })
+            .collect(),
+    );
+    m.watch_picked = profile
+        .pages
+        .iter()
+        .flat_map(|page| &page.keys)
+        .flat_map(|key| {
+            let inside: Vec<&deck_core::deck::Key> = match &key.body {
+                deck_core::deck::Body::Folder(pages) => {
+                    pages.iter().flat_map(|page| &page.keys).collect()
+                }
+                deck_core::deck::Body::Steps(_) => Vec::new(),
+            };
+            std::iter::once(key).chain(inside)
+        })
+        .filter(|key| key.on_watch)
+        .count() as i32;
+}
+
 fn fill_editor_counts(m: &mut DeckModel, desk: &mut Desk, view: &View, key_count: usize) {
     m.picked = model({
         let picked = desk
@@ -382,7 +415,7 @@ fn tab_items(
 }
 
 /// The page's keys as the window draws them.
-fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
+pub(super) fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
     words::tiles(keys, view)
         .into_iter()
         .map(|tile| KeyTile {
@@ -413,6 +446,12 @@ fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
                 .unwrap_or_default(),
             own_frames: tile.own_picture.as_deref().map_or(1, |id| own_motion(id).0),
             own_ms: tile.own_picture.as_deref().map_or(0, |id| own_motion(id).1),
+            shown: std::rc::Rc::new(slint::VecModel::from(tile.shown.to_vec())).into(),
+            on_watch: tile.on_watch,
+            kept_off: tile.kept_off.as_str().into(),
+            bar: tile.level.is_some(),
+            level: tile.level.map_or(-1, i32::from),
+            muted: tile.muted,
         })
         .collect()
 }
@@ -703,6 +742,9 @@ pub(super) fn redraw_deck(window: &AppWindow, whole: bool) {
         now.keys = next.keys;
         now.changed = next.changed;
         now.problems = next.problems;
+        // Edit for: the counts follow each change (Show on, On the watch)
+        now.device_counts = next.device_counts;
+        now.watch_picked = next.watch_picked;
         // The programs list is no box being typed in: a program added or taken off shows
         // at once (it stayed as it was until the panel closed), and the open programs come
         // a moment after "Comes up by itself" opens
@@ -714,6 +756,8 @@ pub(super) fn redraw_deck(window: &AppWindow, whole: bool) {
         }
         window.set_deck(now);
     }
+    // Edit deck saves itself (final design): a moment after the last change
+    super::deck_files::save_soon(window);
 }
 
 /// Do something to the editor's working copy; a problem is shown above the keys.
@@ -722,6 +766,7 @@ pub(super) fn edit(
     whole: bool,
     change: impl FnOnce(&mut Editor) -> Result<(), String>,
 ) {
+    hide_undo_bar(window);
     DESK.with(|desk| {
         let mut desk = desk.borrow_mut();
         let desk = &mut *desk;
@@ -739,9 +784,57 @@ pub(super) fn edit(
     redraw_deck(window, whole);
 }
 
+/// A change that can be undone, then the Undo bar with what happened (final design): "Key
+/// removed" and Undo for 10 seconds. Nothing shows when the change didn't happen.
+fn edit_with_undo(
+    window: &AppWindow,
+    note: impl FnOnce(&Editor) -> String,
+    change: impl FnOnce(&mut Editor) -> Result<(), String>,
+) {
+    let mut said = None;
+    edit(window, true, |editor| {
+        let words = note(editor);
+        change(editor)?;
+        said = Some(words);
+        Ok(())
+    });
+    if let Some(words) = said {
+        window.set_undo_note(words.into());
+        window.set_undo_serial(window.get_undo_serial().wrapping_add(1));
+    }
+}
+
+/// Another change after a removal: the bar's Undo would now undo that change instead, so
+/// the bar goes (Ctrl+Z and the Undo button still step back through every change).
+fn hide_undo_bar(window: &AppWindow) {
+    if !window.get_undo_note().is_empty() {
+        window.set_undo_note("".into());
+        window.set_undo_serial(window.get_undo_serial().wrapping_add(1));
+    }
+}
+
+/// "Gameplay moved to row 2, column 2": where a moved key landed, counted from 1.
+pub fn moved_words(label: &str, to: usize, columns: i32) -> String {
+    let columns = usize::try_from(columns).unwrap_or(1).max(1);
+    format!(
+        "{label} moved to row {}, column {}",
+        to / columns + 1,
+        to % columns + 1
+    )
+}
+
+/// "Key removed", "3 keys removed": what Remove takes off, said before it goes.
+fn removed_words(count: usize) -> String {
+    match count {
+        1 => "Key removed".into(),
+        n => format!("{n} keys removed"),
+    }
+}
+
 /// A key's box changed (plan 6.65): what is wrong goes under that box, not to the top of
 /// the page, and goes as soon as it's put right.
 pub(super) fn edit_field(window: &AppWindow, whole: bool, name: &str, value: &str) {
+    hide_undo_bar(window);
     DESK.with(|desk| {
         let mut desk = desk.borrow_mut();
         let Some(editor) = desk.editor.as_mut() else {
@@ -778,7 +871,11 @@ pub(super) fn found(view: &View) -> crate::templates::Found {
 /// The Settings screen's model, from the settings in use and OBS's own names.
 /// The Deck page's suggestion, for the deck in use only (the one the counts are for).
 pub(super) fn favourites_words(view: &View, in_use: bool) -> String {
-    if !in_use || view.settings.suggestions_off || view.settings.profiles.is_empty() {
+    if !in_use
+        || view.settings.suggestions_off
+        || view.settings.quiet_mode
+        || view.settings.profiles.is_empty()
+    {
         return String::new();
     }
     let today = std::time::SystemTime::now()
@@ -853,6 +950,7 @@ pub(super) fn tab_name(name: &str) -> &'static str {
         "plan" => "Plan",
         "focus" => "Focus",
         "levels" => "Levels",
+        "stats" => "Stats",
         _ => "",
     }
 }
@@ -864,6 +962,7 @@ pub(super) fn tool_icon(name: &str) -> &'static str {
         "plan" => crate::icons::icon("list"),
         "focus" => crate::icons::icon("hourglass"),
         "levels" => crate::icons::icon("gauge"),
+        "stats" => crate::icons::icon("chart"),
         _ => "",
     }
 }
@@ -937,6 +1036,21 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
         });
         redraw_deck(&window, true);
     });
+    // A bar key (final design): the level dragged or turned to, for the sound that key names
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_key_level(move |index, level| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let model = window.get_deck();
+        if !model.in_use {
+            return;
+        }
+        if let Some(key) = model.keys.row_data(index.max(0) as usize) {
+            doing.set_level(&key.id, level.clamp(0, 100) as u8);
+        }
+    });
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_use_shown_deck(move || {
@@ -957,12 +1071,18 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
     connect_find(window, engine);
     connect_key_fields(window, engine);
     connect_key_moves(window);
+    connect_devices(window);
     connect_pages_and_decks(window);
     connect_comes_up(window, engine);
 }
 
 /// Edit deck: opening it, saving and cancelling, the deck or one key.
 fn connect_editing(window: &AppWindow, engine: &Engine) {
+    super::deck_files::save_with(engine);
+    // While live, Apply now sends the waiting change to the phones at once
+    window.on_apply_now(on(window, |window| {
+        super::deck_files::save_now(window, true)
+    }));
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_edit_deck(move || {
@@ -1459,7 +1579,14 @@ fn connect_key_moves(window: &AppWindow) {
     let weak = window.as_weak();
     window.on_keys_move(move |to| {
         if let (Some(window), Ok(to)) = (weak.upgrade(), usize::try_from(to)) {
-            edit(&window, true, |editor| editor.move_picked_choice(to));
+            edit_with_undo(
+                &window,
+                |editor| match editor.move_choices().get(to) {
+                    Some(place) => format!("Moved to {place}"),
+                    None => "Moved".into(),
+                },
+                |editor| editor.move_picked_choice(to),
+            );
         }
     });
     let weak = window.as_weak();
@@ -1469,7 +1596,11 @@ fn connect_key_moves(window: &AppWindow) {
         }
     });
     window.on_keys_remove(on(window, |window| {
-        edit(window, true, Editor::remove_picked)
+        edit_with_undo(
+            window,
+            |editor| removed_words(editor.picked().len()),
+            Editor::remove_picked,
+        )
     }));
     window.on_keys_copy(on(window, |window| edit(window, true, Editor::copy_keys)));
     window.on_keys_from_obs(on(window, |window| {
@@ -1478,14 +1609,26 @@ fn connect_key_moves(window: &AppWindow) {
     }));
     window.on_keys_paste(on(window, |window| edit(window, true, Editor::paste_keys)));
     let weak = window.as_weak();
-    window.on_move_key_to(move |from, to| {
+    window.on_move_key_to(move |from, to, columns| {
         if let (Some(window), Ok(from), Ok(to)) =
             (weak.upgrade(), usize::try_from(from), usize::try_from(to))
         {
-            edit(&window, true, |editor| {
-                editor.move_key_to(from, to);
-                Ok(())
-            });
+            // By drag or by Ctrl and an arrow (final design): the Undo bar says where the key
+            // went, which Narrator reads, as "Gameplay moved to row 2, column 2"
+            edit_with_undo(
+                &window,
+                |editor| {
+                    let label = editor.page().keys.get(from).map(|key| key.label.clone());
+                    moved_words(label.as_deref().unwrap_or("Key"), to, columns)
+                },
+                |editor| {
+                    if editor.move_key_to(from, to) {
+                        Ok(())
+                    } else {
+                        Err("That key can't move there".into())
+                    }
+                },
+            );
         }
     });
     let weak = window.as_weak();
@@ -1509,12 +1652,36 @@ fn connect_key_moves(window: &AppWindow) {
                     None => Err("Only a page takes keys".into()),
                 }
             });
+            if DESK.with(|desk| desk.borrow().problems.is_empty()) {
+                window.set_undo_note("Key moved".into());
+                window.set_undo_serial(window.get_undo_serial().wrapping_add(1));
+            }
         }
     });
-    window.on_remove_key(on(window, |window| edit(window, true, Editor::remove_key)));
+    window.on_remove_key(on(window, |window| {
+        edit_with_undo(window, |_| removed_words(1), Editor::remove_key)
+    }));
     window.on_key_duplicate(on(window, |window| {
         edit(window, true, Editor::duplicate_key)
     }));
+    // The key menu's Show on and On the watch: they save like any change, and Ctrl+Z puts
+    // them back
+    let weak = window.as_weak();
+    window.on_key_show_on(move |key, place| {
+        let place = usize::try_from(place)
+            .ok()
+            .and_then(|at| deck_core::deck::PLACES.get(at));
+        if let (Some(window), Ok(key), Some(place)) = (weak.upgrade(), usize::try_from(key), place)
+        {
+            edit(&window, true, |editor| editor.toggle_shown_on(key, place));
+        }
+    });
+    let weak = window.as_weak();
+    window.on_key_on_watch(move |key| {
+        if let (Some(window), Ok(key)) = (weak.upgrade(), usize::try_from(key)) {
+            edit(&window, true, |editor| editor.toggle_on_watch(key));
+        }
+    });
     window.on_undo_edit(on(window, |window| {
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
@@ -1528,6 +1695,16 @@ fn connect_key_moves(window: &AppWindow) {
 }
 
 /// Pages, the phone's tabs and decks: adding, naming, moving and removing.
+/// Edit for › Watch (final design): the watch takes the phone's first keys.
+fn connect_devices(window: &AppWindow) {
+    let weak = window.as_weak();
+    window.on_watch_from_phone(move || {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| editor.watch_from_phone());
+        }
+    });
+}
+
 fn connect_pages_and_decks(window: &AppWindow) {
     window.on_add_page(on(window, |window| edit(window, true, Editor::add_page)));
     let weak = window.as_weak();
@@ -1536,7 +1713,9 @@ fn connect_pages_and_decks(window: &AppWindow) {
             edit(&window, true, |editor| editor.rename_page(&name));
         }
     });
-    window.on_remove_page(on(window, |window| edit(window, true, Editor::remove_page)));
+    window.on_remove_page(on(window, |window| {
+        edit_with_undo(window, |_| "Page removed".into(), Editor::remove_page)
+    }));
     let weak = window.as_weak();
     window.on_set_page_icon(move |name| {
         if let Some(window) = weak.upgrade() {

@@ -24,7 +24,10 @@ slint::include_modules!();
 mod after;
 mod deck;
 mod deck_files;
+pub use deck_files::deck_picture_png;
 mod giveaway;
+mod home_widgets;
+mod modes;
 mod routines;
 mod settings;
 mod sounds;
@@ -90,6 +93,7 @@ fn side_model(side: &SideWords) -> Side {
         phones: side.phones.as_str().into(),
         phones_ok: side.phones_ok,
         phones_online: side.phones_online as i32,
+        mode: side.mode.as_str().into(),
     }
 }
 
@@ -217,6 +221,9 @@ pub fn qr_image(link: &str) -> Image {
 }
 
 thread_local! {
+    /// Stats: the tab picked by hand since the page opened; `None` follows what you're
+    /// doing now (the design: "Opens on what you're doing now").
+    static STATS_TAB: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
     /// The QR code shown now, made again only when its link changes.
     static QR: RefCell<(String, Image)> = RefCell::new((String::new(), Image::default()));
 }
@@ -260,6 +267,14 @@ struct Desk {
     names: crate::view::ObsNames,
     /// Sounds or Chat shown in the keys' place: "", "sounds" or "chat".
     extra: &'static str,
+    /// While live, a change to the deck in use waits until the stream ends (final design),
+    /// unless the person picks Apply now.
+    waiting: bool,
+    /// The deck as Edit deck left it while live, saved when the stream ends.
+    held: Option<deck_core::deck::Settings>,
+    /// The working copy that last failed its check, so it isn't tried again until it
+    /// changes.
+    failed: Option<serde_json::Value>,
 }
 
 thread_local! {
@@ -391,11 +406,20 @@ fn show_home(window: &AppWindow, view: &View) {
     home_shown.update = view
         .update
         .as_deref()
+        .filter(|version| {
+            !view.settings.quiet_mode && view.settings.update_later.as_str() != *version
+        })
         .map(|version| format!("Version {version} is ready"))
         .unwrap_or_default()
         .into();
     home_shown.crashed = view.crash.is_some();
     window.set_home(home_shown);
+    let now = home_widgets::Now {
+        live: home.live,
+        figures: !home.stats.is_empty(),
+        last: !home.last_stream.is_empty(),
+    };
+    home_widgets::fill(window, view, &now);
 }
 
 /// Draw the next view whole, whatever its revision: for a view changed by hand.
@@ -436,6 +460,51 @@ fn show_figures(window: &AppWindow, view: &View) {
     home.level_shown = level.is_some() && view.settings.mic_guard.on;
     home.hears = level.is_some_and(|db| db >= view.settings.mic_guard.threshold_db);
     window.set_home(home);
+    show_stats(window, view);
+}
+
+/// The Stats page (final design): OBS's figures, the chart, this PC and one tip.
+fn show_stats(window: &AppWindow, view: &View) {
+    let words = crate::stats::stats(view, Local::now());
+    let stat = |stat: &words::StatWords| Stat {
+        label: stat.label.as_str().into(),
+        value: stat.value.as_str().into(),
+        sub: stat.sub.as_str().into(),
+        tone: stat.tone.into(),
+    };
+    let old = window.get_stats();
+    let tab = STATS_TAB
+        .with(|tab| tab.get())
+        .unwrap_or_else(|| crate::stats::opens_on(view));
+    let pc = crate::stats::pc_tab(view, tab.max(1), Local::now());
+    window.set_stats(StatsModel {
+        tab: tab as i32,
+        pc_line: pc.line.as_str().into(),
+        pc_line_tone: pc.line_tone.into(),
+        pc_cards: rows(old.pc_cards, pc.cards.iter().map(stat).collect()),
+        cpu_chart: pc.cpu_chart.as_str().into(),
+        gpu_chart: pc.gpu_chart.as_str().into(),
+        pc_chart_from: pc.chart_from.as_str().into(),
+        side_title: pc.side_title.as_str().into(),
+        side: rows(old.side, pc.side.iter().map(stat).collect()),
+        pc_tip: pc.tip.as_str().into(),
+        pc_tip_tone: pc.tip_tone.into(),
+        on_phones: !view
+            .settings
+            .profile()
+            .hide_tabs
+            .iter()
+            .any(|tab| tab == "stats"),
+        note: words.note.as_str().into(),
+        cards: rows(old.cards, words.cards.iter().map(stat).collect()),
+        chart: words.chart.as_str().into(),
+        usual: words.usual.as_str().into(),
+        chart_from: words.chart_from.as_str().into(),
+        dip: words.dip.as_str().into(),
+        pc: rows(old.pc, words.pc.iter().map(stat).collect()),
+        tip: words.tip.as_str().into(),
+        tip_tone: words.tip_tone.into(),
+    });
 }
 
 /// Draw the view. Called on the window's own thread, each time the view changes.
@@ -459,6 +528,8 @@ pub fn show(window: &AppWindow, view: &View) {
             let mut latest = latest.borrow_mut();
             latest.mic_level = view.mic_level;
             latest.stream = view.stream.clone();
+            latest.obs_stats = view.obs_stats.clone();
+            latest.speeds = view.speeds.clone();
         });
         return;
     }
@@ -473,15 +544,20 @@ pub fn show(window: &AppWindow, view: &View) {
     });
     window.set_own_bar(!view.settings.windows_bar);
     show_home(window, view);
+    show_stats(window, view);
     window.set_mode(words::mode(view).into());
     show_phones(window, view);
     window.set_problem(view.problem.clone().unwrap_or_default().into());
     window.set_first_run(!view.settings.welcomed);
+    // Share and add decks' picture (final design): the deck in use's first page
+    if window.get_picture_open() {
+        deck_files::fill_picture(window, view);
+    }
     // First-time tips (plan 6.73): none in first run or while live
     window.set_page_tips(model(
         crate::tips::unseen(
             &view.settings.seen_tips,
-            view.settings.welcomed,
+            view.settings.welcomed && !view.settings.tips_off && !view.settings.quiet_mode,
             words::live_any(&view.state),
         )
         .into_iter()
@@ -498,14 +574,14 @@ pub fn show(window: &AppWindow, view: &View) {
     show_nav(window, view);
     window.set_settings(settings_model(view));
     window.set_countdown(view.settings.countdown as i32);
-    window.global::<Theme>().set_light(words::effects_light(
-        &view.settings.effects,
-        pc_asks_light(),
-    ));
+    window.global::<Theme>().set_light(
+        words::effects_light(&view.settings.effects, pc_asks_light()) || words::battery_saver(view),
+    );
     window
         .global::<Theme>()
         .set_still(view.settings.reduce_motion);
-    paint(&window.global::<Theme>(), &view.settings);
+    paint(&window.global::<Theme>(), &painted(view));
+    modes::menu(window, view);
     let mut sounds = sounds_model(view);
     window.set_panel_sounds(model(sounds.rows.iter().take(8).collect()));
     // The rows change in place: a new list remade the name box being typed in, and the
@@ -701,6 +777,11 @@ pub(super) fn stretch_rows(stretches: &[words::StretchWords]) -> Vec<StretchRow>
         .collect()
 }
 
+/// Quitting: Edit deck's last change, or a deck waiting for the stream to end, is saved now.
+pub fn save_before_quit(window: &AppWindow) {
+    deck_files::save_now(window, true);
+}
+
 /// Time on air ticks once a second while live, from OBS's own start time.
 pub fn tick(window: &AppWindow, view: &View) {
     if !words::live_any(&view.state) {
@@ -714,16 +795,46 @@ pub fn tick(window: &AppWindow, view: &View) {
     }
 }
 
+/// Stats: Copy a report from the tab shown, and a tab picked by hand.
+fn connect_stats(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    let weak = window.as_weak();
+    window.on_copy_stats(move || {
+        let tab = weak
+            .upgrade()
+            .map_or(0, |window| window.get_stats().tab.max(0) as usize);
+        doing.copy_stats(tab);
+    });
+    let showing = engine.clone();
+    let weak = window.as_weak();
+    let changing = engine.clone();
+    window.on_stats_on_phones(move |on| changing.show_stats_on_phones(on));
+    window.on_stats_tab_picked(move |tab| {
+        STATS_TAB.with(|picked| picked.set(usize::try_from(tab).ok()));
+        if let Some(window) = weak.upgrade() {
+            show_stats(&window, &showing.snapshot());
+        }
+    });
+}
+
 /// The window's buttons, each sent to the engine.
 pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_page_name(|id| deck_core::pages::title(&id).into());
+    connect_stats(window, engine);
     window.on_parent_of(|id| {
         deck_core::pages::find(&id)
             .map_or("", |page| page.parent)
             .into()
     });
     // The page last open in each group, so a group opens where you left it (plan 6.108)
-    window.on_page_shown(|id| {
+    let watching = engine.clone();
+    window.on_page_shown(move |id| {
+        // Stats reads OBS's figures every 2 seconds only while it is open
+        watching.watch_stats(id == "stats");
+        if id == "stats" {
+            // It opens on what you're doing now, until a tab is picked by hand
+            STATS_TAB.with(|picked| picked.set(None));
+        }
         if let Some(page) = deck_core::pages::find(&id).filter(|page| !page.parent.is_empty()) {
             GROUP_LAST.with(|last| {
                 let mut last = last.borrow_mut();
@@ -783,6 +894,7 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_show_tips_again(move || {
         change_setting(&doing_again, |settings| {
             settings.seen_tips.clear();
+            settings.tips_off = false;
             Ok(())
         });
     });
@@ -852,6 +964,8 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     connect_giveaway(window, engine);
     connect_routines(window, engine);
     connect_settings(window, engine);
+    modes::connect(window, engine);
+    home_widgets::connect(window, engine);
 }
 
 thread_local! {
@@ -892,6 +1006,8 @@ fn connect_help(window: &AppWindow, engine: &Engine) {
         window.set_help_open(true);
     });
     let doing = engine.clone();
+    window.on_home_update_later(move || doing.update_later());
+    let doing = engine.clone();
     window.on_copy_error_report(move || doing.copy_crash_report());
     let doing = engine.clone();
     window.on_forget_error_report(move || doing.forget_crash());
@@ -930,7 +1046,7 @@ fn follow_system_theme(window: &AppWindow) {
         LATEST.with(|latest| {
             let view = latest.borrow();
             if view.settings.look == "system" {
-                paint(&window.global::<Theme>(), &view.settings);
+                paint(&window.global::<Theme>(), &painted(&view));
             }
         });
     }
@@ -938,6 +1054,26 @@ fn follow_system_theme(window: &AppWindow) {
 
 /// Windows is set to light (for the System look, plan 6.27); found when the window opens.
 pub static SYSTEM_LIGHT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The settings to paint with: a mode with its own accent (final design, Settings › Modes)
+/// lends it while it's on.
+pub fn painted(view: &View) -> std::borrow::Cow<'_, deck_core::deck::Settings> {
+    let accent = view.mode.as_deref().and_then(|id| {
+        view.settings
+            .modes
+            .iter()
+            .find(|mode| mode.id == id && !mode.accent.is_empty())
+            .map(|mode| mode.accent.clone())
+    });
+    match accent {
+        Some(accent) if crate::looks::ACCENTS.iter().any(|a| a.id == accent) => {
+            let mut settings = (*view.settings).clone();
+            settings.accent = accent;
+            std::borrow::Cow::Owned(settings)
+        }
+        _ => std::borrow::Cow::Borrowed(&view.settings),
+    }
+}
 
 /// Settings › Look: the window's surfaces, text and accent. Red, green and yellow stay.
 /// The mini deck's window takes the same look (it has a Theme of its own).
@@ -956,7 +1092,15 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
     let (accent, _) =
         crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light);
     let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);
-    theme.set_key_style(settings.key_style.as_str().into());
+    // Mono draws every key as a white outline (final design, looks)
+    let key_style = if look.id == "mono" {
+        "outline"
+    } else {
+        settings.key_style.as_str()
+    };
+    theme.set_key_style(key_style.into());
+    theme.set_key_round(deck_core::looks::key_round(&settings.key_shape));
+    theme.set_key_space(deck_core::looks::key_space(&settings.key_spacing));
     theme.set_text_scale(f32::from(settings.text_size) / 100.0);
     theme.set_bg(rgb(look.bg));
     theme.set_surface_1(rgb(look.surface_1));

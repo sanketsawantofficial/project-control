@@ -17,4 +17,13 @@ class EffectsTest {
     fun reducedMotionAlwaysWins() {
         for (choice in Effects.entries) assertFalse(effectsOn(choice, weakPhone = false, reducedMotion = true))
     }
+
+    @Test
+    fun aLowBatteryNotChargingMeansSaverUntilItCharges() {
+        assertTrue(lowBattery(19, charging = false))
+        assertFalse(lowBattery(19, charging = true), "charging")
+        assertFalse(lowBattery(20, charging = false))
+        assertFalse(lowBattery(null, charging = false), "Android won't say")
+        for (choice in Effects.entries) assertFalse(effectsOn(choice, weakPhone = false, reducedMotion = false, lowBattery = true))
+    }
 }

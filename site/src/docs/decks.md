@@ -6,16 +6,16 @@ A **deck** is a set of pages of keys for one job: streaming, meetings, work, pre
 
 ## Your first deck
 
-The first time the laptop app opens, it offers to bring your decks over from the first {{APP_NAME}} app, if that was on this laptop. Otherwise you start with one deck to fill. Moving from another laptop? Bring your decks with a file: [Share your decks](share-decks.html).
+The first time the PC app opens, it offers to bring your decks over from the first {{APP_NAME}} app, if that was on this PC. Otherwise you start with one deck to fill. Moving from another PC? Bring your decks with a file: [Share your decks](share-decks.html).
 
-**Edit deck › New deck** offers ready-made decks: **Streaming** (your OBS scenes, mic, clip, record, going live), **Meetings** (Zoom, Teams and Meet), **Work**, **Presenting**, **Editing** (DaVinci Resolve) and **Blank**. They show as cards in a grid, by group: each card has an icon, what the deck is for and its first keys (with **+N more**); click anywhere on a card to pick it. The name box and **Only decks that work without OBS** sit in one row above. Each shows the names on its keys before you pick it. Type a name in **Name your deck** first, or it takes the template's name. **Only decks that work without OBS** hides the ones that need OBS; **Start empty** makes a deck with one empty page. A scene key is made only for a scene OBS has, and a mic key only for the mic OBS names. Change anything after, and press **Save deck**.
+**Edit deck › New deck** offers ready-made decks: **Streaming** (your OBS scenes, mic, clip, record, going live), **Meetings** (Zoom, Teams and Meet), **Work**, **Presenting**, **Editing** (DaVinci Resolve) and **Blank**. They show as cards in a grid, by group: each card has an icon, what the deck is for and its first keys (with **+N more**); click anywhere on a card to pick it. The name box and **Only decks that work without OBS** sit in one row above. Each shows the names on its keys before you pick it. Type a name in **Name your deck** first, or it takes the template's name. **Only decks that work without OBS** hides the ones that need OBS; **Start empty** makes a deck with one empty page. A scene key is made only for a scene OBS has, and a mic key only for the mic OBS names. Change anything after: each change saves itself.
 
 ## Switch decks
 
 - **On the phone:** tap the deck's name in the row under the status line.
-- **On the laptop:** **Deck**, click the deck's name at the top, then **Use this deck**.
+- **On the PC:** **Deck**, click the deck's name at the top, then **Use this deck**.
 
-Every phone switches together, because the laptop keeps which deck is in use. **Panic** is the same on every deck: safety doesn't change with the job.
+Every phone switches together, because the PC keeps which deck is in use. **Panic** is the same on every deck: safety doesn't change with the job.
 
 ## Your favourites first
 
@@ -25,18 +25,18 @@ The counts are how many times each key was pressed and the day of the last press
 
 ## Decks that come up by themselves
 
-A deck can come onto your phone by itself: Meetings when Teams or Zoom comes to the front of the laptop, Work during your working hours, Streaming while you're live.
+A deck can come onto your phone by itself: Meetings when Teams or Zoom comes to the front of the PC, Work during your working hours, Streaming while you're live.
 
-1. In the laptop app, **Deck › Edit deck**, then the deck tab's **⋯** › **Comes up by itself…**. A panel opens on the right.
+1. In the PC app, **Deck › Edit deck**, then the deck tab's **⋯** › **Comes up by itself…**. A panel opens on the right.
 2. In it:
    - tick **When you go live** for your streaming deck: it comes up when the stream starts, and the deck you had comes back when it ends. One deck can be the live deck;
    - type a program that brings it up (`zoom.exe`) and press **Add** or Enter; **Remove** takes one off;
    - pick the days under **Working hours** (a tick shows the days that are on), type the start and end (`09:00`, `17:30`) and press **Set times**. The deck comes up when they start and the deck you had comes back when they end. Times past midnight work too (22:00 to 02:00).
-3. Press **Save deck**.
+3. It saves itself; press **Done** to close Edit deck.
 
-Being live wins: working hours never take the phone away while you stream. The app reacts when the program in front *changes*, so a deck you pick yourself stays until something new happens. Each time, the laptop app says why ("Meetings deck: Zoom is in front").
+Being live wins: working hours never take the phone away while you stream. The app reacts when the program in front *changes*, so a deck you pick yourself stays until something new happens. Each time, the PC app says why ("Meetings deck: Zoom is in front").
 
-Only the file name of the program in front is read (like `zoom.exe`): never a window's title or anything on your screen, and it never leaves your laptop. Works on Windows. Browser tabs (Google Meet, Slides) can't bring a deck up by themselves, since that would mean reading the tab's title.
+Only the file name of the program in front is read (like `zoom.exe`): never a window's title or anything on your screen, and it never leaves your PC. Works on Windows. Browser tabs (Google Meet, Slides) can't bring a deck up by themselves, since that would mean reading the tab's title.
 
 ## How app keys work
 
@@ -48,7 +48,7 @@ A key for Teams, Zoom, Meet, PowerPoint or Slack brings that app to the front, t
 - **Work** and **Everyday** keys press into whatever window you're using, like the keyboard does.
 - The keys are each app's standard shortcuts. If you changed a shortcut inside the app, change the key too, or use **Press a shortcut** to set your own.
 
-The app presses keys only when you tap one. It never watches your keyboard, and nothing you type or see leaves your laptop.
+The app presses keys only when you tap one. It never watches your keyboard, and nothing you type or see leaves your PC.
 
 ## Keys that open an app or game
 
@@ -58,7 +58,7 @@ An app key does one of three things. Pick it under **What should the key do?**
 - **Open it, then switch scene**: the same, then it waits for the app's window (up to a minute) and puts the scene you picked on air. If the window doesn't come, or you press Panic, the scene stays as it is.
 - **Bring it to the front**: only if it's open. It never starts the app.
 
-The app finds the window by the program's file name (like `spotify.exe`), which Windows reads from the Start menu's shortcut when you pick the app. Some games start through a launcher that names no program: those keys can only **Open it**. Only this laptop can make keys that open apps; a phone never can. We never close apps for you.
+The app finds the window by the program's file name (like `spotify.exe`), which Windows reads from the Start menu's shortcut when you pick the app. Some games start through a launcher that names no program: those keys can only **Open it**. Only this PC can make keys that open apps; a phone never can. We never close apps for you.
 
 ## Without OBS
 

@@ -11,4 +11,4 @@ How to keep it:
 ## Now
 
 - Version 0.76.0 can't tell you a newer version is out, because it can't read the new version numbers. Download the new one from the website once.
-- The phone app doesn't check for updates. Download the newest one from the website, or turn on updates in the store you got it from.
+- The phone app doesn't check for updates by itself: it tells you of a newer version only once your PC has found one. Download it from the website.

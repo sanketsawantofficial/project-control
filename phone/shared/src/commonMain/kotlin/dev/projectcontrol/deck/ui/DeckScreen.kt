@@ -91,6 +91,7 @@ import dev.projectcontrol.deck.model.Deck
 import dev.projectcontrol.deck.model.LONG_PRESS
 import dev.projectcontrol.deck.model.SHIFT
 import dev.projectcontrol.deck.model.shifted
+import dev.projectcontrol.deck.model.showsOn
 import dev.projectcontrol.deck.model.Key
 import dev.projectcontrol.deck.model.Tone
 import dev.projectcontrol.deck.model.keyState
@@ -254,10 +255,8 @@ fun DeckScreen(
         DeskSign(deskSign, onDeskSign)
         return
     }
-    if (tallyScene != null) {
-        TallyScreen(tallyScene, tallyState(tallyScene, state, linked = true)) { onTallyScene(null) }
-        return
-    }
+    if (tallyScene != null) { TallyScreen(tallyScene, tallyState(tallyScene, state, linked = true)) { onTallyScene(null) }; return }
+    if (jobScreen == "talk") { TalkScreen { onJobScreen(null) }; return }
     if (jobScreen == "clock") {
         val part = planRun?.let { run -> plan.getOrNull(run.index)?.name }
         val left = planRun?.let { leftWords(partLeft(plan, it, clock)) }
@@ -278,6 +277,12 @@ fun DeckScreen(
     var findPage by remember { mutableStateOf<String?>(null) }
     var settingsTab by remember { mutableStateOf("Look") }
     var showLevels by remember { mutableStateOf(opensOn == "levels") }
+    // Stats (final design, "Phone: Stats screen"): the stream's figures from OBS
+    var showStats by remember { mutableStateOf(opensOn == "stats") }
+    val toggleStats = {
+        showStats = !showStats
+        if (showStats) { showChat = false; showPlan = false; showFocus = false; onPreview(false) }
+    }
     // A slider key's sheet (plan 6.50): its sound's volume, as OBS confirmed it
     var sliderKey by remember { mutableStateOf<Key?>(null) }
     // Back closes what you opened, the top one first; a page this phone opens on stays
@@ -286,6 +291,7 @@ fun DeckScreen(
         showFind to { showFind = false },
         (sliderKey != null) to { sliderKey = null },
         (showLevels && opensOn != "levels") to { showLevels = false },
+        (showStats && opensOn != "stats") to { showStats = false },
         (showPlan && opensOn != "plan") to { showPlan = false },
         (showFocus && opensOn != "focus") to { showFocus = false },
         (showSounds && opensOn != "sounds") to { showSounds = false },
@@ -350,6 +356,8 @@ fun DeckScreen(
     }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().windowMargin()) {
     val side = onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())
+    // Phone or tablet, for the keys kept off one of them on the PC (Show on)
+    val place = screenPlace(maxWidth.value.toInt(), maxHeight.value.toInt())
     // A tablet 900 wide or more keeps chat, or the work panel, beside the keys
     val wide = maxWidth.value.toInt()
     val beside = !side && hasSidePanel(wide)
@@ -376,25 +384,27 @@ fun DeckScreen(
         when (tool) {
             "sounds" -> if (sounds.isEmpty() || SOUNDS_TAB !in tabsShown) null else DockTool("sound", t("Sounds"), showSounds) {
                 showSounds = !showSounds
-                if (showSounds) { showChat = false; showPlan = false; showFocus = false; onPreview(false) }
+                if (showSounds) { showStats = false; showChat = false; showPlan = false; showFocus = false; onPreview(false) }
             }
             "chat" -> if (!hasChat || beside || CHAT_TAB !in tabsShown) null else DockTool("chat", t("Chat"), showChat) {
                 showChat = !showChat
-                if (showChat) { showSounds = false; showPlan = false; showFocus = false; onPreview(false) }
+                if (showChat) { showStats = false; showSounds = false; showPlan = false; showFocus = false; onPreview(false) }
             }
             "preview" -> if (!streamingOn || (!obsOpenNow && !previewOpen)) null else DockTool("eye", t("Preview"), previewOpen) {
                 onPreview(!previewOpen)
                 showChat = false
+                showStats = false
             }
             "plan" -> if (!planOn) null else DockTool("list", t("Plan"), showPlan) {
                 showPlan = !showPlan
-                if (showPlan) { showChat = false; showFocus = false; onPreview(false) }
+                if (showPlan) { showStats = false; showChat = false; showFocus = false; onPreview(false) }
             }
             "focus" -> if (workBeside || !workOn) null else DockTool("hourglass", t("Focus"), showFocus) {
                 showFocus = !showFocus
-                if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
+                if (showFocus) { showStats = false; showPlan = false; showChat = false; onPreview(false) }
             }
             "levels" -> if (!streamingOn || levelsOf(state).isEmpty()) null else DockTool("gauge", t("Levels"), showLevels) { showLevels = !showLevels }
+            "stats" -> if (!streamingOn) null else DockTool("chart", t("Stats"), showStats, toggleStats)
             // Lock the deck (plan 5.18): keys ignore taps; Panic, the mic and Undo still work
             "lock" -> DockTool("lock", t("Lock the deck"), locked) { locked = true }
             else -> null
@@ -426,15 +436,16 @@ fun DeckScreen(
         val manyDecks = deck.decks.size > 1 && open == null
         // The tools on the row (plan 6.25): where the PC put them, and only when they can open
         val toolChips: Map<String, @Composable () -> Unit> = if (open != null) emptyMap() else buildMap {
-            if (streamingOn && (obsOpen || previewOpen)) put("preview") { ToolChip("eye", "Preview", previewOpen) { onPreview(!previewOpen); showChat = false } }
-            if (planOn && planWords == null) put("plan") { ToolChip("list", "Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } } }
+            if (streamingOn && (obsOpen || previewOpen)) put("preview") { ToolChip("eye", "Preview", previewOpen) { onPreview(!previewOpen); showChat = false; showStats = false } }
+            if (planOn && planWords == null) put("plan") { ToolChip("list", "Plan", showPlan) { showPlan = !showPlan; if (showPlan) { showStats = false; showChat = false; showFocus = false; onPreview(false) } } }
             if (workOn && focusWords == null && !workBeside) put("focus") {
                 ToolChip("hourglass", "Focus", showFocus) {
                     showFocus = !showFocus
-                    if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
+                    if (showFocus) { showStats = false; showPlan = false; showChat = false; onPreview(false) }
                 }
             }
             if (streamingOn && levelsOf(state).isNotEmpty()) put("levels") { ToolChip("gauge", "Levels", showLevels) { showLevels = !showLevels } }
+            if (streamingOn) put("stats") { ToolChip("chart", "Stats", showStats, toggleStats) }
         }
         val row = if (open != null) tabs.map { RowItem.OfTab(it) } else pcRow(deck, tabs) { it in toolChips }
         val tools = row.filterIsInstance<RowItem.Tool>()
@@ -500,15 +511,15 @@ fun DeckScreen(
             }
             if (side && hasRow) tabStrip(Modifier.weight(1f))
             // A running plan or focus timer stays in sight: it's live
-            if (planWords != null) Chip(planWords, showPlan, own = true) { showPlan = !showPlan; if (showPlan) { showChat = false; showFocus = false; onPreview(false) } }
+            if (planWords != null) Chip(planWords, showPlan, own = true) { showPlan = !showPlan; if (showPlan) { showStats = false; showChat = false; showFocus = false; onPreview(false) } }
             if (focusWords != null && !workBeside) Chip(focusWords, showFocus, own = true) {
                 showFocus = !showFocus
-                if (showFocus) { showPlan = false; showChat = false; onPreview(false) }
+                if (showFocus) { showStats = false; showPlan = false; showChat = false; onPreview(false) }
             }
         }
         // Numbers are asked for only while a key showing one is on screen
         val focusHere = (showFocus || focusAsk) && !workBeside
-        val wantNumbers = (beside && panel == SidePanel.Live && liveAny(state)) ||
+        val wantNumbers = (showStats && !focusHere) || (beside && panel == SidePanel.Live && liveAny(state)) ||
             (!(showChat && !beside) && !previewOpen && !showPlan && !focusHere && wantsNumbers(page?.keys.orEmpty()))
         androidx.compose.runtime.DisposableEffect(wantNumbers) {
             onWantNumbers(wantNumbers)
@@ -589,6 +600,8 @@ fun DeckScreen(
                 { onFocusStop(); showFocus = false },
                 Modifier.weight(1f).padding(vertical = Space.x2), signFollows, onSignFollows,
             )
+        } else if (showStats) {
+            StatsPage(numbers, Modifier.weight(1f).padding(vertical = Space.x2))
         } else if (showPlan) {
             PlanPage(
                 plan, planRun, clock, obsScenes(state), reminder, onPlan, onStartPlan, onNextPart, onStopPlan, onReminder,
@@ -618,7 +631,7 @@ fun DeckScreen(
         val keyHeight = when {
             list -> keySize.height
             sideSize != null -> sideSize
-            else -> (inner - KEY_GAP * (across - 1)) / across
+            else -> (inner - Midnight.keyGap * (across - 1)) / across
         }
         LazyVerticalGrid(
             columns = when {
@@ -627,8 +640,8 @@ fun DeckScreen(
                 else -> GridCells.Adaptive(minSize = keySize.columnWidth.dp)
             },
             modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
-            verticalArrangement = Arrangement.spacedBy(KEY_GAP.dp),
+            horizontalArrangement = Arrangement.spacedBy(Midnight.keyGap.dp),
+            verticalArrangement = Arrangement.spacedBy(Midnight.keyGap.dp),
         ) {
             if (showSounds) {
                 val groups = soundGroups(sounds)
@@ -648,7 +661,11 @@ fun DeckScreen(
                 }
             } else {
                 items(page?.keys.orEmpty(), key = { it.id }) { key ->
-                    if (shiftOn && key.shift != null) {
+                    if (!key.showsOn(place)) {
+                        // Kept off this screen on the PC: its place stays, empty, so the keys
+                        // after it don't move from where they are on the other screens
+                        Spacer(Modifier.height(keyHeight.dp).testTag("kept-off"))
+                    } else if (shiftOn && key.shift != null) {
                         KeyTile(shifted(key), null, { shiftOn = false; onSlot(key, SHIFT) }, keyHeight, null, keyWords[key.id], list = list)
                     } else {
                         KeyTile(key, state, { shiftOn = false; press(it) }, keyHeight, numbers, keyWords[key.id], { k, slot -> shiftOn = false; onSlot(k, slot) }, list)
@@ -657,25 +674,11 @@ fun DeckScreen(
             }
         }
         // Locked (plan 5.18): a cover over the keys takes every tap; holding it unlocks
-        if (locked) {
-            val unlockWords = t("Deck locked. Press and hold to unlock")
-            val unlockLabel = t("Unlock")
-            Box(
-                Modifier.matchParentSize()
-                    .background(Midnight.bg.copy(alpha = 0.72f), Shapes.l)
-                    .pointerInput(Unit) { detectTapGestures(onLongPress = { locked = false }) }
-                    .semantics { contentDescription = unlockWords; onLongClick(label = unlockLabel) { locked = false; true } },
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.x2)) {
-                    Icon("lock", Midnight.text, 32.dp)
-                    BasicText(unlockWords, style = TextRole.bodyL)
-                }
-            }
+        if (locked) LockedCover { locked = false }
         }
         }
         }
-        }
+        TopNotes(state, options, onOptions, effects, onEffects, Modifier.align(Alignment.TopCenter)) // mode, Saver, What's new
         // Over the keys: what it covers takes no tap, TalkBack skips the keys under it, and
         // they stay where they are
         if (covered) Column(
@@ -743,7 +746,7 @@ fun DeckScreen(
                 giveaway, onGiveawayDraw,
             )
         } else {
-            WorkPanel(deck, focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, signFollows, onSignFollows, onPutUpSign, press)
+            WorkPanel(deck, state, focus, clock, focusAsk, onFocus, onFocusBreak, onFocusStop, signFollows, onSignFollows, onPutUpSign, press)
         }
     }
     }

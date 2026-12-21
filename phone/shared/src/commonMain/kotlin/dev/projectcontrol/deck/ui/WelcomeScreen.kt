@@ -50,10 +50,56 @@ fun WelcomeScreen(name: String, onStart: () -> Unit, onSample: () -> Unit) {
             }
         }
         Spacer(Modifier.weight(1f))
-        BasicText(t("Step 1 of 2: next, pair with your PC"), modifier = Modifier.padding(bottom = Space.x3), style = TextRole.caption)
+        BasicText(t("Step 1 of 3: next, set it up for your hand"), modifier = Modifier.padding(bottom = Space.x3), style = TextRole.caption)
         Column(verticalArrangement = Arrangement.spacedBy(Space.x3)) {
             Button("Get started", Midnight.accent, Midnight.onAccent, onStart)
             Button("See a sample deck first", Color.Transparent, Midnight.text2, onSample)
         }
     } }
+}
+
+/** Your hand (final design, "Phone onboarding 2"): what Skip leaves, right hand and medium keys. */
+val HAND_SKIPPED = false to KeySize.Medium
+
+/**
+ * Set the phone up for the hand that holds it, before pairing (final design): Left or
+ * Right hand puts Panic and the mic where the thumb rests; key size, buzz when a tap
+ * works, and keep the screen on while live. Each changes at once; Settings keeps them.
+ */
+@Composable
+fun HandScreen(
+    panicLeft: Boolean,
+    onPanicLeft: (Boolean) -> Unit,
+    keySize: KeySize,
+    onKeySize: (KeySize) -> Unit,
+    buzz: Boolean,
+    onBuzz: (Boolean) -> Unit,
+    screenLive: Boolean,
+    onScreenLive: (Boolean) -> Unit,
+    onContinue: () -> Unit,
+    onSkip: () -> Unit,
+) {
+    Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6)) {
+        BasicText(t("Set it up for your hand"), style = TextRole.pageTitle.copy(lineHeight = 34.sp))
+        BasicText(t("Panic and the mic go where your thumb rests. You can change all of this later in Settings."), modifier = Modifier.padding(top = Space.x3), style = TextRole.mutedL)
+        BasicText(t("Which hand holds the phone?"), modifier = Modifier.padding(top = Space.x6, bottom = Space.x2), style = TextRole.label)
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+            Chip("Left hand", panicLeft) { onPanicLeft(true) }
+            Chip("Right hand", !panicLeft) { onPanicLeft(false) }
+        }
+        BasicText(t("Key size"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x2), style = TextRole.label)
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+            listOf(KeySize.Large, KeySize.Medium, KeySize.Small).forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
+        }
+        Column(Modifier.padding(top = Space.x5)) {
+            SwitchRow("Buzz when a tap works", buzz, onChange = onBuzz)
+            SwitchRow("Keep the screen on while live", screenLive, onChange = onScreenLive)
+        }
+        Spacer(Modifier.weight(1f))
+        BasicText(t("Step 2 of 3: next, pair with your PC"), modifier = Modifier.padding(bottom = Space.x3), style = TextRole.caption)
+        Column(verticalArrangement = Arrangement.spacedBy(Space.x3)) {
+            Button("Continue", Midnight.accent, Midnight.onAccent, onContinue)
+            Button("Skip", Color.Transparent, Midnight.text2, onSkip)
+        }
+    }
 }

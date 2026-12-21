@@ -114,6 +114,19 @@ fn move_to(window: &ui::AppWindow, from: LogicalPosition, to: LogicalPosition) {
     }
 }
 
+/// The middle of a key that the page shows whole, below its header: where a person points.
+fn on_screen_key(window: &ui::AppWindow) -> LogicalPosition {
+    (1..=18)
+        .flat_map(|n| shown(window, &format!("Scene {n}")))
+        .find(|e| {
+            e.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
+                && e.absolute_position().y > 120.0
+                && e.absolute_position().y + e.size().height < 700.0
+        })
+        .map(|e| middle(&e))
+        .expect("no key shown whole on the page")
+}
+
 fn click(window: &ui::AppWindow, at: LogicalPosition) {
     let button = PointerEventButton::Left;
     mouse(window, WindowEvent::PointerMoved { position: at });
@@ -418,6 +431,167 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
     settle(&window, &engine);
     assert_eq!(bar(&window), ["Scene 2"]);
 
+    // 8. Right-click on a key opens its menu: Duplicate adds a copy, Remove takes it off
+    let at = on_screen_key(&window);
+    let button = PointerEventButton::Right;
+    mouse(&window, WindowEvent::PointerMoved { position: at });
+    mouse(
+        &window,
+        WindowEvent::PointerPressed {
+            position: at,
+            button,
+        },
+    );
+    mouse(
+        &window,
+        WindowEvent::PointerReleased {
+            position: at,
+            button,
+        },
+    );
+    settle(&window, &engine);
+    assert!(
+        !shown(&window, "Options for this key").is_empty(),
+        "right-click on a key showed no menu"
+    );
+    press(&window, "Duplicate");
+    settle(&window, &engine);
+    assert_eq!(window.get_deck().keys.row_count(), 19);
+    let at = on_screen_key(&window);
+    mouse(
+        &window,
+        WindowEvent::PointerPressed {
+            position: at,
+            button,
+        },
+    );
+    mouse(
+        &window,
+        WindowEvent::PointerReleased {
+            position: at,
+            button,
+        },
+    );
+    settle(&window, &engine);
+    press(&window, "Remove");
+    settle(&window, &engine);
+    assert_eq!(window.get_deck().keys.row_count(), 18);
+    assert!(
+        shown(&window, "Options for this key").is_empty(),
+        "the key's menu stayed open"
+    );
+    // The Undo bar says what went, and stays for 10 seconds
+    assert!(
+        !shown(&window, "Key removed").is_empty(),
+        "no Undo bar after a key was removed"
+    );
+    // (settling above took 1.6 seconds of the ten)
+    tick(&window, Duration::from_secs(7));
+    assert!(!shown(&window, "Key removed").is_empty());
+    tick(&window, Duration::from_secs(2));
+    assert!(shown(&window, "Key removed").is_empty());
+    // A change after a removal takes the bar away: its Undo would undo that change instead
+    let right_click = |at: LogicalPosition| {
+        mouse(&window, WindowEvent::PointerMoved { position: at });
+        mouse(
+            &window,
+            WindowEvent::PointerPressed {
+                position: at,
+                button,
+            },
+        );
+        mouse(
+            &window,
+            WindowEvent::PointerReleased {
+                position: at,
+                button,
+            },
+        );
+        settle(&window, &engine);
+    };
+    right_click(on_screen_key(&window));
+    press(&window, "Remove");
+    settle(&window, &engine);
+    assert_eq!(window.get_deck().keys.row_count(), 17);
+    assert!(!shown(&window, "Key removed").is_empty());
+    right_click(on_screen_key(&window));
+    press(&window, "Duplicate");
+    settle(&window, &engine);
+    assert_eq!(window.get_deck().keys.row_count(), 18);
+    assert!(
+        shown(&window, "Key removed").is_empty(),
+        "the Undo bar stayed after another change"
+    );
+
+    // Change icon or picture from the menu: the key's panel opens on its icons
+    right_click(on_screen_key(&window));
+    press(&window, "Change icon or picture");
+    settle(&window, &engine);
+    // A tall window, so the panel shows down to its icons without scrolling
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1366.0, 2600.0));
+    settle(&window, &engine);
+    assert!(
+        !shown(&window, "Your own picture…").is_empty(),
+        "the key's panel didn't open on its icons"
+    );
+    window.invoke_key_clicked(-1);
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1366.0, 768.0));
+    settle(&window, &engine);
+
+    // Show on, from the menu: untick Phone, and the menu stays for the next; Back returns
+    // to the key's menu, where On the watch picks it for the watch
+    let kept_off_phone = |window: &ui::AppWindow| -> Vec<usize> {
+        let keys = window.get_deck().keys;
+        (0..keys.row_count())
+            .filter(|at| {
+                keys.row_data(*at)
+                    .is_some_and(|key| key.shown.row_data(0) == Some(false))
+            })
+            .collect()
+    };
+    assert!(kept_off_phone(&window).is_empty());
+    right_click(on_screen_key(&window));
+    press(&window, "Show on");
+    settle(&window, &engine);
+    assert!(
+        !shown(&window, "Show this key on").is_empty(),
+        "Show on opened no list of screens"
+    );
+    press(&window, "Phone");
+    settle(&window, &engine);
+    let picked = kept_off_phone(&window);
+    assert_eq!(
+        picked.len(),
+        1,
+        "unticking Phone didn't keep the key off the phone"
+    );
+    assert!(
+        !shown(&window, "Show this key on").is_empty(),
+        "Show on closed after one change"
+    );
+    press(&window, "Watch");
+    settle(&window, &engine);
+    let key = window.get_deck().keys.row_data(picked[0]).unwrap();
+    assert_eq!(key.shown.row_data(3), Some(false));
+    assert_eq!(key.kept_off.as_str(), "Kept off the phone and the watch");
+    press(&window, "Back");
+    settle(&window, &engine);
+    assert!(!shown(&window, "Options for this key").is_empty());
+    press(&window, "On the watch");
+    settle(&window, &engine);
+    let key = window.get_deck().keys.row_data(picked[0]).unwrap();
+    assert!(key.on_watch, "On the watch didn't pick the key");
+    assert_eq!(
+        key.shown.row_data(3),
+        Some(true),
+        "a key picked for the watch stayed kept off it"
+    );
+    assert!(shown(&window, "Options for this key").is_empty());
+
     // The saved deck keeps the link and the page's keys
     window.invoke_save_deck();
     settle(&window, &engine);
@@ -432,10 +606,121 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
         settle(&window, &engine);
     };
     assert_eq!(saved.profiles[0].pages[0].keys.len(), 18);
+    // Where the key shows went into the file with it
+    let kept = &saved.profiles[0].pages[0].keys[picked[0]];
+    assert_eq!(kept.hidden_on(), ["phone"]);
+    assert!(kept.on_watch);
     assert!(
         matches!(saved.profiles[0].bar.as_slice(), [Pin::Link(_)]),
         "the saved bar isn't the one link: {:?}",
         saved.profiles[0].bar
     );
+    // The usual shortcuts (owner, 20 Dec): Ctrl+comma opens Settings, Ctrl+1 the first page
+    let ctrl = |text: &str| {
+        let control: slint::SharedString = slint::platform::Key::Control.into();
+        mouse(
+            &window,
+            WindowEvent::KeyPressed {
+                text: control.clone(),
+            },
+        );
+        mouse(&window, WindowEvent::KeyPressed { text: text.into() });
+        mouse(&window, WindowEvent::KeyReleased { text: text.into() });
+        mouse(&window, WindowEvent::KeyReleased { text: control });
+        settle(&window, &engine);
+    };
+    // Moving a key from the keyboard (final design): Ctrl and an arrow moves the picked
+    // key, and the Undo bar says where it went; Ctrl+M opens Move to
+    window.invoke_key_clicked(-1);
+    settle(&window, &engine);
+    press(&window, "Edit deck");
+    settle(&window, &engine);
+    assert!(window.get_deck().editing, "Edit deck didn't open again");
+    window.invoke_key_clicked(0);
+    settle(&window, &engine);
+    // The panel opens on the key's name; Esc hands the keyboard back to the keys
+    let escape: slint::SharedString = slint::platform::Key::Escape.into();
+    mouse(
+        &window,
+        WindowEvent::KeyPressed {
+            text: escape.clone(),
+        },
+    );
+    mouse(
+        &window,
+        WindowEvent::KeyReleased {
+            text: escape.clone(),
+        },
+    );
+    settle(&window, &engine);
+    assert_eq!(
+        window.get_deck().selected,
+        0,
+        "the first Esc closed the key panel"
+    );
+    let first = window.get_deck().keys.row_data(0).unwrap().label;
+    let right: slint::SharedString = slint::platform::Key::RightArrow.into();
+    ctrl(&right);
+    assert_eq!(
+        window.get_deck().keys.row_data(1).unwrap().label,
+        first,
+        "Ctrl and the right arrow didn't move the picked key"
+    );
+    assert!(
+        window.get_undo_note().ends_with("moved to row 1, column 2"),
+        "the Undo bar said {:?}",
+        window.get_undo_note()
+    );
+    let left: slint::SharedString = slint::platform::Key::LeftArrow.into();
+    ctrl(&left);
+    assert_eq!(window.get_deck().keys.row_data(0).unwrap().label, first);
+    ctrl(&left);
+    assert_eq!(
+        window.get_deck().keys.row_data(0).unwrap().label,
+        first,
+        "a key at the start moved off the end"
+    );
+    if window.get_deck().move_choices.row_count() > 0 {
+        ctrl("m");
+        assert!(
+            !shown(&window, "Move this key to").is_empty(),
+            "Ctrl+M opened no Move to list"
+        );
+        mouse(
+            &window,
+            WindowEvent::KeyPressed {
+                text: escape.clone(),
+            },
+        );
+        mouse(
+            &window,
+            WindowEvent::KeyReleased {
+                text: escape.clone(),
+            },
+        );
+        settle(&window, &engine);
+    }
+    // A second Esc, on the keys, closes the panel
+    mouse(
+        &window,
+        WindowEvent::KeyPressed {
+            text: escape.clone(),
+        },
+    );
+    mouse(&window, WindowEvent::KeyReleased { text: escape });
+    settle(&window, &engine);
+    assert_eq!(
+        window.get_deck().selected,
+        -1,
+        "Esc on the keys left the panel open"
+    );
+    window.invoke_key_clicked(-1);
+    settle(&window, &engine);
+    ctrl(",");
+    assert_eq!(window.get_page(), "settings");
+    ctrl("1");
+    assert_eq!(window.get_page(), "home");
+    ctrl("2");
+    assert_eq!(window.get_page(), "deck");
     let _ = std::fs::remove_dir_all(&folder);
 }
