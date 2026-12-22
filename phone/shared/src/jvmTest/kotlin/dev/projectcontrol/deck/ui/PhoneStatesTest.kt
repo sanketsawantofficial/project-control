@@ -1,7 +1,10 @@
 package dev.projectcontrol.deck.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import dev.projectcontrol.deck.model.SCENE_MISSING
 import dev.projectcontrol.deck.model.Tone
@@ -114,6 +117,22 @@ class PhoneStatesTest {
                 assertTrue(onAllNodesWithText(words).fetchSemanticsNodes().isNotEmpty(), "Not connected doesn't show: $words")
             }
         }
+    }
+
+    @Test
+    fun lookingForThePcCanBeCancelledAndItsLineStaysStillWithLightEffects() {
+        var cancelled = false
+        runDesktopComposeUiTest(390, 844) {
+            setContent {
+                // Still, so the screen settles: a moving line would keep this test waiting
+                CompositionLocalProvider(LocalEffects provides false) {
+                    PairScreen("The app", "Looking for your PC…", "On the same Wi-Fi.", null, {}, "Cancel", { cancelled = true }, busy = true)
+                }
+            }
+            waitForIdle()
+            onNodeWithText("Cancel").performClick()
+        }
+        assertTrue(cancelled, "Cancel did nothing while looking for the PC")
     }
 
     @Test

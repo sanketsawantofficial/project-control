@@ -296,10 +296,12 @@ class MainActivity : ComponentActivity() {
         val chosenLook = phone.choices.options.look
         androidx.compose.runtime.SideEffect { dev.projectcontrol.deck.ui.Midnight.useLook(chosenLook, wantsDay) }
         val day = dev.projectcontrol.deck.ui.Midnight.day
-        androidx.compose.runtime.LaunchedEffect(day) {
-            val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-            bars.isAppearanceLightStatusBars = day
-            bars.isAppearanceLightNavigationBars = day
+        // The bars' style itself follows the look: Android puts that style back each time the
+        // phone turns, so setting only the icons left them white on Light after a turn
+        val turned = androidx.compose.ui.platform.LocalConfiguration.current.orientation
+        androidx.compose.runtime.LaunchedEffect(day, turned) {
+            val style = if (day) SystemBarStyle.light(Color.TRANSPARENT, BARS_ON_OLD_ANDROID) else SystemBarStyle.dark(Color.TRANSPARENT)
+            enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             window.decorView.setBackgroundColor(if (day) 0xFFF2F2F7.toInt() else 0xFF0A0912.toInt())
         }
         val low = dev.projectcontrol.deck.ui.lowBattery(battery.first, battery.second)
@@ -404,7 +406,10 @@ class MainActivity : ComponentActivity() {
                 link = "No Wi-Fi? Use a USB cable: turn on USB tethering", onLink = ::openTethering,
             )
             Screen.Sample -> SampleScreen(name, phone::backToPairing)
-            Screen.Looking -> PairScreen(name, "Looking for your PC…", app("On the same Wi-Fi, with {app} open."), null, {})
+            Screen.Looking -> PairScreen(
+                name, "Looking for your PC…", app("On the same Wi-Fi, with {app} open."),
+                null, {}, "Cancel", phone::backToPairing, busy = true,
+            )
             is Screen.Choosing -> if (screen.pcs.isEmpty()) {
                 PairScreen(
                     name, "No PC found",
@@ -499,6 +504,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/** Behind the bars on Light where Android can't draw their icons dark (Android 7 and older). */
+private const val BARS_ON_OLD_ANDROID = 0x801B1B1B.toInt()
 
 /** "21:40" on this phone's clock for the PC's seconds since 1970, or null once passed. */
 private fun clockAt(seconds: Long): String? {
