@@ -1109,20 +1109,22 @@ pub(super) fn template_card(
     keys: Vec<String>,
     obs: bool,
 ) -> TemplateCard {
+    let short = |count: usize| -> Vec<SharedString> {
+        keys.iter()
+            .take(count)
+            .map(|key| {
+                SharedString::from(key.split_once(": ").map_or(key.as_str(), |(_, rest)| rest))
+            })
+            .collect()
+    };
     TemplateCard {
         id: id.into(),
         name: name.into(),
         line: line.into(),
         icon: icon.into(),
         more: keys.len().saturating_sub(3) as i32,
-        chips: model(
-            keys.iter()
-                .take(3)
-                .map(|key| {
-                    SharedString::from(key.split_once(": ").map_or(key.as_str(), |(_, rest)| rest))
-                })
-                .collect(),
-        ),
+        chips: model(short(3)),
+        names: model(short(12)),
         obs,
         at: 0,
         at_no_obs: 0,

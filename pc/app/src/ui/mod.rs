@@ -749,22 +749,25 @@ fn show_phones(window: &AppWindow, view: &View) {
 /// First run: the starting decks and the first tap to try.
 fn show_first_run(window: &AppWindow, view: &View) {
     let found = found(view);
-    window.set_starting_decks(model(
-        crate::templates::for_uses(&view.settings.uses)
-            .into_iter()
-            .filter(|template| template.id != "blank")
-            .map(|template| {
-                template_card(
-                    template.id,
-                    template.name,
-                    template.line,
-                    template_icon(template.id),
-                    template.preview(&found),
-                    template.obs,
-                )
-            })
-            .collect(),
-    ));
+    let decks: Vec<TemplateCard> = crate::templates::for_uses(&view.settings.uses)
+        .into_iter()
+        .filter(|template| template.id != "blank")
+        .map(|template| {
+            template_card(
+                template.id,
+                template.name,
+                template.line,
+                template_icon(template.id),
+                template.preview(&found),
+                template.obs,
+            )
+        })
+        .collect();
+    // The phone's picture: the deck picked, or the first one for your picks
+    let name = view.settings.profile().name.as_str();
+    let shown = decks.iter().find(|deck| deck.name == name);
+    window.set_starting_shown(shown.or(decks.first()).cloned().unwrap_or_default());
+    window.set_starting_decks(model(decks));
     // Your apps: those found in the Start menu, each with its use picked or not
     window.set_apps_found(model(
         crate::setup::apps_found(&view.apps)

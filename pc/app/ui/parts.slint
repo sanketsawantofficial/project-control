@@ -269,6 +269,8 @@ export component LinkButton {
     in property <string> text;
     // For screen readers, when the word alone doesn't say what ("Hide")
     in property <string> label;
+    // Grey, for a way that's there but isn't the one to take ("Skip setup")
+    in property <bool> quiet;
     // Off: quiet grey and no click (plan 4.10)
     in property <bool> enabled: true;
     callback clicked;
@@ -285,7 +287,7 @@ export component LinkButton {
         text: root.text;
         font-size: Theme.type-body;
         font-weight: 600;
-        color: !root.enabled ? Theme.text-3 : touch.pressed ? Theme.text-2 : touch.has-hover ? Theme.link-hover : Theme.link;
+        color: !root.enabled ? Theme.text-3 : touch.pressed ? Theme.text-2 : root.quiet ? (touch.has-hover ? Theme.text : Theme.text-2) : touch.has-hover ? Theme.link-hover : Theme.link;
         vertical-alignment: center;
     }
     touch := TouchArea {

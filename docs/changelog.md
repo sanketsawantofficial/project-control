@@ -29,6 +29,7 @@ How to write an entry:
 - PC: the bar at the top says on air and for how long, whether your mic is on, and how much of your stream arrives, on every page. Off air it says how OBS is.
 - PC: the Deck page shows a line about your stream only when something needs a look.
 - PC: on the Deck page your decks sit beside the title, the phone's other tabs are under More, and the keys grow with the window.
+- PC: the first start is a full page: your choices on the left, and beside them your phone, which changes with each pick.
 - PC: adding a key starts with the last actions you picked.
 - PC: Tap, Hold, Tap twice and Shift are one row in a key's panel. Its ⋯ has Duplicate, Make it a folder, Pin and moving it.
 - PC on a wide screen: Home's deck has the same keys as the Deck page, volume bars included, and Hide sits in each column's title.

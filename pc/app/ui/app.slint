@@ -12,7 +12,7 @@ import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette, ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { PageHelp, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
+import { PageHelp, PageTitle, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
 import { MenuBox, MenuLine } from "deck-tabs.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LightRow, DayRow } from "home.slint";
 import { AboutScreen } from "about.slint";
@@ -445,6 +445,8 @@ component TopBar inherits Rectangle {
     callback open-modes();
     in property <string> app-name;
     in property <bool> narrow;
+    // First run: only the name and the window's own buttons, since nothing else is set up
+    in property <bool> quiet;
     in property <bool> own-bar;
     in property <bool> maximized;
     in property <bool> max-hover;
@@ -487,6 +489,7 @@ component TopBar inherits Rectangle {
     }
     // The sidebar's fold button: folds it to icons, or opens it
     Rectangle {
+        visible: !root.quiet;
         x: root.fold-x;
         y: (parent.height - self.height) / 2;
         width: Bar.fold;
@@ -525,7 +528,7 @@ component TopBar inherits Rectangle {
         }
     }
     // The page's name, after search
-    if root.page-title != "": HorizontalLayout {
+    if root.page-title != "" && !root.quiet: HorizontalLayout {
         x: root.search-x + root.search-w + 16px;
         width: max(0px, root.buttons-x - 24px - root.island-width - self.x);
         height: parent.height;
@@ -539,6 +542,7 @@ component TopBar inherits Rectangle {
     }
     // Find anything: the command palette, for those who don't know Ctrl+K
     Rectangle {
+        visible: !root.quiet;
         x: root.search-x;
         y: (parent.height - self.height) / 2;
         width: root.search-w;
@@ -575,6 +579,7 @@ component TopBar inherits Rectangle {
     }
     // On air or not, the mic, and how the stream goes out (or OBS, off air)
     status := StatusCard {
+        visible: !root.quiet;
         x: root.buttons-x - 12px - self.width;
         y: (parent.height - self.height) / 2;
         width: root.island-width;
@@ -779,6 +784,81 @@ export struct AppFound {
     use-on: bool,
 }
 
+// First run's live picture: a phone with the deck you have so far, in your own look. It is
+// drawn from the deck's real keys and changes with each pick
+component SetupPhone inherits Rectangle {
+    in property <TemplateCard> deck;
+    width: 268px;
+    height: 536px;
+    border-radius: Theme.radius-l + 16px;
+    border-width: 1px;
+    border-color: Theme.line-2;
+    background: Theme.sunken;
+    accessible-role: image;
+    accessible-label: "Your phone, with the " + root.deck.name + " deck";
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: parent.height - 16px;
+        border-radius: Theme.radius-l + 8px;
+        background: Theme.bg;
+        clip: true;
+        VerticalLayout {
+            padding: Theme.space-4;
+            spacing: Theme.space-3;
+            Strong {
+                text: root.deck.name;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            for row in 4: HorizontalLayout {
+                spacing: Theme.key-gap;
+                for column in 3: Rectangle {
+                    property <int> at: row * 3 + column;
+                    property <bool> has: self.at < root.deck.names.length;
+                    horizontal-stretch: 1;
+                    height: 72px;
+                    border-radius: min(Theme.radius-key, 24px);
+                    background: !self.has ? transparent : Theme.key-style == "outline" ? transparent : Theme.key;
+                    border-width: self.has && Theme.key-style == "outline" ? 1px : 0px;
+                    border-color: Theme.line-2;
+                    if parent.has: Text {
+                        x: 6px;
+                        width: parent.width - 12px;
+                        text: root.deck.names[parent.at];
+                        font-size: Theme.type-caption;
+                        font-weight: 500;
+                        color: Theme.text;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                        overflow: elide;
+                        max-height: 48px;
+                    }
+                }
+            }
+            Rectangle { vertical-stretch: 1; }
+            // Its bar, the same on every deck: the mic, and Panic
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                Rectangle {
+                    width: 52px;
+                    height: 52px;
+                    border-radius: Theme.radius-m;
+                    background: Theme.surface-2;
+                    Icon { path: Icons.mic; size: 20px; color: Theme.text; }
+                }
+                Rectangle {
+                    height: 52px;
+                    border-radius: Theme.radius-m;
+                    background: Theme.panic;
+                    Icon { path: Icons.hide; size: 22px; color: Theme.on-solid; }
+                }
+            }
+        }
+    }
+}
+
 component FirstRun inherits Rectangle {
     in property <SettingsModel> settings;
     in property <bool> pairing;
@@ -825,33 +905,35 @@ component FirstRun inherits Rectangle {
     callback set-key-spacing(string);
     callback set-text-size(int);
     callback set-reduce-motion(bool);
-    background: Theme.scrim;
+    // A full page (final design), not a pop-up over an app you haven't met yet: the
+    // choices on the left, and beside them a phone drawn from what you've picked so far
+    background: Theme.bg;
     TouchArea { }
+    property <bool> has-room: root.width >= 1040px;
+    // The deck picked, or the first one for your picks
+    in property <TemplateCard> shown-deck;
     Timer {
         interval: 8s;
         running: root.finding;
         triggered => { root.finding = false; }
     }
+    if root.has-room: SetupPhone {
+        x: root.width / 2 + 200px + (min(root.width, 1240px) / 2 - 200px - self.width) / 2;
+        y: max(Theme.space-7, (root.height - self.height) / 2);
+        deck: root.shown-deck;
+    }
     Rectangle {
-        width: min(680px, root.width - 48px);
-        height: min(box.preferred-height, root.height - 48px);
-        border-radius: Theme.radius-l;
-        border-width: 1px;
-        border-color: Theme.line-2;
-        background: Theme.dialog;
-        drop-shadow-offset-y: Theme.light ? 0px : 24px;
-        drop-shadow-blur: Theme.light ? 0px : 48px;
-        drop-shadow-color: Theme.shadow;
+        // With the phone beside it, the page is 1,120 px across; without, the choices alone
+        x: root.has-room ? (root.width - min(root.width - 2 * Theme.space-7, 1120px)) / 2 : (root.width - self.width) / 2;
+        width: root.has-room ? min(680px, root.width / 2 + 160px - self.x) : min(680px, root.width - 48px);
+        height: root.height;
         accessible-role: groupbox;
         accessible-label: "Step " + (root.step + 1) + " of 6";
-        // The same frame as every pop-up (plan 4.8): a header with where you are and a ×,
-        // content that scrolls, a footer with the ways on
+        // A header with where you are, content that scrolls, a footer with the ways on
         box := VerticalLayout {
             spacing: 0px;
             HorizontalLayout {
-                padding-left: Theme.pad-panel;
-                padding-right: Theme.space-3;
-                padding-top: Theme.space-4;
+                padding-top: Theme.space-6;
                 padding-bottom: Theme.space-4;
                 spacing: Theme.gap-inline;
                 VerticalLayout {
@@ -864,14 +946,9 @@ component FirstRun inherits Rectangle {
                     }
                     VerticalLayout {
                         spacing: Theme.gap-words;
-                        Caption {
-                            text: "Step " + (root.step + 1) + " of 6";
-                        }
-                        Text {
+                        PageTitle {
                             text: ["Welcome to " + root.app-name, "What will you use it for?", "Apps found on this PC", "Add your phone", "Your look", "Your decks are ready"][root.step];
-                            font-size: Theme.type-title-s;
-                            font-weight: 600;
-                            color: Theme.text;
+                            wrap: word-wrap;
                         }
                         Muted {
                             text: [
@@ -886,20 +963,6 @@ component FirstRun inherits Rectangle {
                         }
                     }
                 }
-                VerticalLayout {
-                    alignment: start;
-                    CloseButton {
-                        what: "setup";
-                        clicked => {
-                            root.hide-pairing();
-                            root.done();
-                        }
-                    }
-                }
-            }
-            Rectangle {
-                height: 1px;
-                background: Theme.line;
             }
             steps-view := ScrollView {
                 vertical-stretch: 1;
@@ -909,9 +972,8 @@ component FirstRun inherits Rectangle {
                 content-height: inside.preferred-height;
                 inside := VerticalLayout {
                     width: steps-view.visible-width;
-                    padding-left: Theme.pad-panel;
-                    padding-right: Theme.pad-panel;
-                    padding-top: Theme.pad-panel;
+                    padding-right: Theme.space-3;
+                    padding-top: Theme.space-3;
                     padding-bottom: Theme.pad-panel;
                     spacing: Theme.gap-group;
                     alignment: start;
@@ -1353,10 +1415,8 @@ component FirstRun inherits Rectangle {
             }
                 // Two buttons at most: Back, and the one way on
                 HorizontalLayout {
-                    padding-left: Theme.pad-panel;
-                    padding-right: Theme.pad-panel;
                     padding-top: Theme.space-4;
-                    padding-bottom: Theme.space-4;
+                    padding-bottom: Theme.space-6;
                     spacing: Theme.gap-inline;
                     if root.step > 0: Button {
                         text: "Back";
@@ -1371,7 +1431,9 @@ component FirstRun inherits Rectangle {
                     }
                     if root.step < 5: VerticalLayout {
                         alignment: center;
+                        // Quiet: it's there for those who know the way, not the way on
                         LinkButton {
+                            quiet: true;
                             text: "Skip setup";
                             clicked => {
                                 root.hide-pairing();
@@ -1549,6 +1611,7 @@ export component AppWindow inherits Window {
     // the deck now in use, and how the first tap went
     in-out property <int> first-run-step;
     in property <[TemplateCard]> starting-decks;
+    in property <TemplateCard> starting-shown;
     // First run's "Your apps": the apps found in the Start menu
     in property <[AppFound]> apps-found;
     in property <string> starting-deck;
@@ -2195,6 +2258,7 @@ export component AppWindow inherits Window {
         y: 0;
         width: root.width;
         side: root.side;
+        quiet: root.first-run && root.asking-code == "";
         clock: root.clock;
         app-name: root.app-name;
         narrow: root.narrow;
@@ -3038,14 +3102,17 @@ export component AppWindow inherits Window {
     }
 
     if root.first-run && root.asking-code == "": FirstRun {
+        // Under the title bar, so the window still moves and closes as any other
+        y: root.own-bar ? Bar.height : 0px;
         width: root.width;
-        height: root.height;
+        height: root.height - self.y;
         step <=> root.first-run-step;
         settings: root.settings;
         pairing: root.pairing;
         qr: root.pair-qr;
         browser-qr: root.pair-browser-qr;
         starting-decks: root.starting-decks;
+        shown-deck: root.starting-shown;
         deck-now: root.starting-deck;
         try-title: root.try-title;
         try-text: root.try-text;

@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1063 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
+1064 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -79,6 +79,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | Going live |  |
 | app | Cancel |  |
 | app | Going live in  |  |
+| app | Your phone, with the  |  |
 | app | Step  |  |
 | app | No account |  |
 | app | It works over your own Wi-Fi, between your phone and this PC. |  |
