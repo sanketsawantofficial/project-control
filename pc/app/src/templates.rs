@@ -366,8 +366,8 @@ pub fn for_uses(uses: &[String]) -> Vec<&'static Template> {
     let picked = |of: &&str| uses.iter().any(|one| one.as_str() == *of);
     let place = |template: &Template| match template.uses {
         [] => 2,
-        own if own.iter().all(|u| picked(&u)) => 0,
-        own if own.iter().any(|u| picked(&u)) => 1,
+        own if own.iter().all(|u| picked(u)) => 0,
+        own if own.iter().any(|u| picked(u)) => 1,
         _ => 2,
     };
     let mut list: Vec<&'static Template> = TEMPLATES.iter().collect();
