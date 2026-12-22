@@ -638,6 +638,22 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .try-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: center; margin-top: 36px; text-align: left; }
 .try-note { margin: 20px 0 0; color: var(--text-2); font-size: 14px; }
+/* Try it here's bar (final design): the fill follows the finger; a look picks the deck's colours */
+.try-bar { overflow: hidden; touch-action: none; cursor: ns-resize; }
+.try-fill { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fill); background: rgba(247, 147, 30, .32); border-top: 2px solid var(--accent); pointer-events: none; }
+.try-bar svg, .try-bar span { position: relative; }
+.try-bar b { display: block; font-weight: 700; }
+.try-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 28px; margin: 24px 0 0; }
+.try-looks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; color: var(--text-2); font-size: 14px; }
+.try-looks button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-1); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.try-looks button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.try-looks button:focus-visible, .try-bar:focus-visible { outline: 3px solid var(--accent-hi); outline-offset: 2px; }
+.try-phone.look-daylight, .try-phone.look-studio, .try-phone.look-mono { background: var(--k-bg); }
+.try-phone[class*="look-"] .try-key:not(.panic):not(.mic) { background: var(--k-key); color: var(--k-text); box-shadow: var(--k-edge); }
+.try-phone[class*="look-"] .try-key[aria-pressed="true"]:not(.panic):not(.mic) { background: var(--k-lit); color: var(--k-lit-text); }
+.try-phone[class*="look-"] .try-deck, .try-phone[class*="look-"] .try-line { color: var(--k-text); }
+.try-phone[class*="look-"] .try-dock { background: transparent; }
+@media (max-width: 760px) { .try-qr { display: none; } }
 .try-stream { position: relative; margin: 0; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #0B0B0D; border: 1px solid var(--surface-3); box-shadow: 0 30px 80px -30px rgba(247, 147, 30, .25); }
 .try-view { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; opacity: 0; transition: opacity .25s ease; color: #fff; text-align: center; }
 .try-view b { font-size: clamp(20px, 3vw, 32px); letter-spacing: -.01em; }
@@ -1023,3 +1039,13 @@ button:disabled, button[aria-disabled="true"], a[aria-disabled="true"] { opacity
 .start-get { margin-top: var(--space-6); }
 .start-for { margin-bottom: var(--space-3); }
 .start-iphone, .build-line { color: var(--text-2); margin-top: var(--space-3); }
+
+/* On a phone: send the Windows link to the PC */
+.send-link { margin: 14px 0 0; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.send-link:focus-visible { outline: 3px solid var(--accent-hi); outline-offset: 2px; }
+.send-link[hidden] { display: none; }
+/* Not found */
+.lost { padding: 96px 0 120px; text-align: center; }
+.lost h1 { margin: 0 0 12px; }
+.lost p { color: var(--text-2); margin: 0 0 28px; }
+.lost-links { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }

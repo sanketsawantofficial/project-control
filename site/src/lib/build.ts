@@ -33,6 +33,8 @@ export const build = data as {
   /** Known issues (docs/known-issues.md), in plain words */
   known: string[];
   apkQr: string;
+  /** The home page's Try it here, as a code to open it on a phone; empty without a site address. */
+  tryQr: string;
 };
 
 /** "14.2 MB", or "download" when the size isn't known (the buttons link to GitHub). */

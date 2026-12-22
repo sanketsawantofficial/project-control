@@ -197,6 +197,21 @@
     }
   }
 
+  // On a phone: send the Windows download to the PC (the share sheet, or a mail to yourself)
+  var sendLink = document.getElementById('send-windows');
+  if (sendLink && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
+    sendLink.hidden = false;
+    sendLink.addEventListener('click', function () {
+      var url = new URL(sendLink.getAttribute('data-url'), location.href).href;
+      var words = 'The Windows app for my phone deck: ' + url;
+      if (navigator.share) {
+        navigator.share({ title: document.title, text: words, url: url }).catch(function () {});
+      } else {
+        location.href = 'mailto:?subject=' + encodeURIComponent('Windows app link') + '&body=' + encodeURIComponent(words);
+      }
+    });
+  }
+
   // Docs: mark the page you're on, and filter the list as you type.
   var docsNav = document.getElementById('docsNav');
   if (docsNav) {
@@ -231,6 +246,30 @@
         var shown = 0;
         for (var s = 0; s < links.length; s++) { if (!links[s].hidden) shown++; }
         found.textContent = !words ? '' : shown === 0 ? 'Nothing matches' : shown === 1 ? '1 page' : shown + ' pages';
+        // Nothing matched: offer the closest pages, by how many of the words each one holds
+        if (words && shown === 0) {
+          var parts = words.split(/\s+/).filter(function (w) { return w.length > 2; });
+          var scored = [];
+          for (var c = 0; c < links.length; c++) {
+            var hay = links[c].textContent.toLowerCase() + ' ' + links[c].getAttribute('data-text');
+            var score = 0;
+            for (var p = 0; p < parts.length; p++) {
+              if (hay.indexOf(parts[p]) >= 0) { score += 2; } else if (hay.indexOf(parts[p].slice(0, 4)) >= 0) { score += 1; }
+            }
+            if (score > 0) { scored.push({ link: links[c], score: score }); }
+          }
+          scored.sort(function (a, b) { return b.score - a.score; });
+          if (scored.length) {
+            found.appendChild(document.createTextNode('. Closest: '));
+            for (var q = 0; q < Math.min(3, scored.length); q++) {
+              if (q) { found.appendChild(document.createTextNode(', ')); }
+              var near = document.createElement('a');
+              near.href = scored[q].link.getAttribute('href');
+              near.textContent = scored[q].link.textContent.trim();
+              found.appendChild(near);
+            }
+          }
+        }
       }
     });
     // Esc clears the box first
@@ -287,6 +326,39 @@
       key.classList.add('busy');
       setTimeout(function () { key.classList.remove('busy'); change(); draw(); }, 120);
     };
+    // The Music bar: drag up or down (or the arrow keys); the fill follows, the number snaps to 5
+    var bar = tryBox.querySelector('[data-try="bar"]');
+    var setLevel = function (level) {
+      level = Math.max(0, Math.min(100, Math.round(level / 5) * 5));
+      bar.style.setProperty('--fill', level + '%');
+      bar.setAttribute('aria-valuenow', String(level));
+      bar.setAttribute('aria-valuetext', level + '%');
+      bit('try-level').textContent = level + '%';
+      if (navigator.vibrate && bar.getAttribute('data-last') !== String(level)) { try { navigator.vibrate(4); } catch (e) {} }
+      bar.setAttribute('data-last', String(level));
+    };
+    var fromPointer = function (event) {
+      var box = bar.getBoundingClientRect();
+      setLevel(100 * (box.bottom - event.clientY) / box.height);
+    };
+    bar.addEventListener('pointerdown', function (event) { bar.setPointerCapture(event.pointerId); fromPointer(event); });
+    bar.addEventListener('pointermove', function (event) { if (bar.hasPointerCapture(event.pointerId)) { fromPointer(event); } });
+    bar.addEventListener('keydown', function (event) {
+      var now = Number(bar.getAttribute('aria-valuenow'));
+      if (event.key === 'ArrowUp' || event.key === 'ArrowRight') { setLevel(now + 5); event.preventDefault(); }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') { setLevel(now - 5); event.preventDefault(); }
+    });
+    // A look: the deck in Midnight, Daylight, Studio or Mono; Panic stays red in every one
+    var looks = tryBox.querySelectorAll('[data-look]');
+    for (var l = 0; l < looks.length; l++) {
+      looks[l].addEventListener('click', function (event) {
+        var pick = event.currentTarget.getAttribute('data-look');
+        var phone = tryBox.querySelector('.try-phone');
+        phone.classList.remove('look-daylight', 'look-studio', 'look-mono');
+        if (pick !== 'midnight') { phone.classList.add('look-' + pick); }
+        for (var m = 0; m < looks.length; m++) { looks[m].setAttribute('aria-pressed', looks[m] === event.currentTarget ? 'true' : 'false'); }
+      });
+    }
     var talkTimer = 0;
     tryBox.addEventListener('click', function (event) {
       var key = event.target.closest('[data-try]');
@@ -303,7 +375,7 @@
         });
       }
       if (what === 'clip') { confirm(key, function () { toast('Clip saved'); }); }
-      if (what === 'mark') { confirm(key, function () { toast('Marker added at ' + bit('try-time').textContent); }); }
+      if (what === 'bar') { return; }
       if (what === 'sound') { confirm(key, function () { toast('Playing: Applause'); }); }
       if (what === 'talk') {
         pretend.talking = true;

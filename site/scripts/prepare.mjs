@@ -112,7 +112,12 @@ const apkQr = siteUrl && files.apk.url.startsWith("downloads/")
   ? await QRCode.toString(`${siteUrl}/${files.apk.url}`, { type: "svg", errorCorrectionLevel: "M", margin: 2 })
   : "";
 
-const build = { name, version, beta, stable, stableUrl, siteUrl, published, files, changes, known, apkQr };
+// Try it here on a phone (final design, "Website: try the deck"): the same demo, opened by a code
+const tryQr = siteUrl
+  ? await QRCode.toString(`${siteUrl}/index.html#try`, { type: "svg", errorCorrectionLevel: "M", margin: 2 })
+  : "";
+
+const build = { name, version, beta, stable, stableUrl, siteUrl, published, files, changes, known, apkQr, tryQr };
 mkdirSync(new URL("src/data/", root), { recursive: true });
 writeFileSync(new URL("src/data/build.json", root), JSON.stringify(build, null, 1) + "\n");
 writeFileSync(new URL("src/data/changelog.json", root), JSON.stringify(everyVersion, null, 1) + "\n");
