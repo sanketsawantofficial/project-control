@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1067 on the PC, 508 on the phone (each with its Hindi), 0 flagged.
+1067 on the PC, 509 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -1447,6 +1447,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | No Wi-Fi? Use a USB cable: turn on USB tethering | Wi-Fi नहीं? USB केबल लगाएँ: USB टेदरिंग चालू करें |  |
 | Share this phone's log | इस फ़ोन का लॉग भेजें |  |
 | Report a problem | समस्या बताएँ |  |
+| Nothing is sent by itself: you pick where the report goes. Leave out passwords and stream keys. | अपने आप कुछ नहीं भेजा जाता: रिपोर्ट कहाँ जाए, आप चुनते हैं। पासवर्ड और स्ट्रीम की न लिखें। |  |
 | What did you do? | आपने क्या किया? |  |
 | What happened? | क्या हुआ? |  |
 | Add this phone's log | इस फ़ोन का लॉग जोड़ें |  |

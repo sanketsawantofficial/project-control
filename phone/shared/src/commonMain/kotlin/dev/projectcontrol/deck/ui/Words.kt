@@ -448,8 +448,7 @@ private val HINDI = mapOf(
     "No Wi-Fi? Use a USB cable: turn on USB tethering" to "Wi-Fi नहीं? USB केबल लगाएँ: USB टेदरिंग चालू करें",
     "Share this phone's log" to "इस फ़ोन का लॉग भेजें",
     "Report a problem" to "समस्या बताएँ",
-    "Nothing is sent by itself: you pick where the report goes. Leave out passwords and stream keys." to
-        "अपने आप कुछ नहीं भेजा जाता: रिपोर्ट कहाँ जाए, आप चुनते हैं। पासवर्ड और स्ट्रीम की न लिखें।",
+    "Nothing is sent by itself: you pick where the report goes. Leave out passwords and stream keys." to "अपने आप कुछ नहीं भेजा जाता: रिपोर्ट कहाँ जाए, आप चुनते हैं। पासवर्ड और स्ट्रीम की न लिखें।",
     "What did you do?" to "आपने क्या किया?",
     "What happened?" to "क्या हुआ?",
     "Add this phone's log" to "इस फ़ोन का लॉग जोड़ें",
