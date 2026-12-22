@@ -9,7 +9,7 @@ The one list of what's being worked on (owner, 14 Dec: "All possible things do i
 **Now** (in this order; done 14 Dec: 10.1 beta channel, 10.2 updates in the app, 10.3 error reports on the PC, 10.4 backup before an update, 10.6 release checklist; and from Next, 10.9 labels, 10.12 known issues, 10.13 performance limits and 10.15 design rules)
 
 1. Finish the production plan below: 8.23 and 8.24 (first key press and the phone's first run, in the walk), 8.25 when the owner sends the friend's-PC list.
-2. Testers on 1.0.0-beta.8 (released 21 Dec, with the final design, 4.36 to 4.41, and the designed parts left out of it, 4.42: modes, Home per mode, settings in five groups, stats, Edit deck that saves itself, Edit for each device, sounds into the mic, tips and reminders, the talk timer and more; 1.0.0-beta.7 had the giveaway wheel and the new logo); fixes come out as 1.0.0-beta.9. The phone screens still need a look on a real phone.
+2. Testers on 1.0.0-beta.9 (released 22 Dec, with every screen of the final design board built, 4.42: 163 of 167 built, 3 the owner decided, 1 for later (iPhone and Mac apps, 9.21); new since beta.8 among them: ready decks as designed, the six-step first run, This call, bar key options and tall bars, the watch's crown, quick edit, suggestions, focus held by a call, reminders by the clock, orders for every device, Vegas Pro and Filmora, and Home on a wide screen; what was left out of each is said in 4.42). Fixes come out as 1.0.0-beta.10. No screen of these has been seen on a real phone or PC yet: the owner's walk after installing.
 
 **Next**
 
