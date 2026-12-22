@@ -352,6 +352,8 @@ export component Button {
     in property <string> icon;
     in property <string> kind: "secondary";
     in property <bool> enabled: true;
+    // An icon alone: its name for screen readers; `description` shows it on hover
+    in property <string> label;
     // For screen readers: more than the label says ("Ctrl+Alt+P works without the window")
     in property <string> description;
     // Its shortcut, shown as key caps in the tooltip (plan 4.22)
@@ -374,7 +376,7 @@ export component Button {
     property <brush> ink: root.kind == "primary" ? Theme.on-primary : root.kind == "chosen" ? Theme.on-chosen : root.kind == "destructive" ? Theme.on-solid : root.kind == "danger" ? Theme.live-text : root.kind == "warn" ? Theme.warn-text : Theme.text;
     min-height: root.compact ? 36px : 40px;
     accessible-role: button;
-    accessible-label: root.text;
+    accessible-label: root.label != "" ? root.label : root.text;
     accessible-description: root.description;
     accessible-item-selected: root.kind == "chosen";
     accessible-enabled: root.enabled;
@@ -415,7 +417,7 @@ export component Button {
                 size: root.icon != "" ? 18px : 14px;
                 stroke: root.icon != "" ? 1.8px : 2.4px;
             }
-            Text {
+            if root.text != "": Text {
                 text: root.text;
                 color: root.ink;
                 font-size: Theme.type-body;

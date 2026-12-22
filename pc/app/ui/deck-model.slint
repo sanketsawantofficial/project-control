@@ -133,6 +133,8 @@ export struct TabItem {
     hidden: bool,
     // A page's own icon (plan 6.30), or empty
     icon: string,
+    // Outside Edit deck it sits under More: a phone tool, or a line before one
+    under-more: bool,
 }
 
 // Edit for (final design, "Edit keys for every device"): what one device shows, in its
@@ -170,7 +172,7 @@ export struct DeckModel {
     tab: int,
     // About how wide the decks and the pages are on one row: past the room there, they
     // take a row each (plan 6.97)
-    tab-row: length,
+    has-tools: bool,
     // Sounds or Chat shown in the keys' place: "", "sounds" or "chat"
     extra: string,
     // How many sounds the phones get, and whether any chat channel is set

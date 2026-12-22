@@ -13,17 +13,6 @@ pub(crate) fn colour(rgb: Option<(u8, u8, u8)>) -> slint::Color {
 pub(super) const ALL_GROUPS: &str = "All groups";
 
 /// The Deck screen's model: the live deck, or the editor's working copy.
-/// About how wide the deck tabs, a thin line and the page tabs are on one row, in logical
-/// pixels: each tab's icon and padding, and its name (plan 6.97). Generous, so a row that
-/// is said to fit does.
-pub fn tab_row_width<'a>(
-    decks: impl Iterator<Item = &'a str>,
-    pages: impl Iterator<Item = &'a str>,
-) -> f32 {
-    let tab = |name: &str| 46.0 + 8.0 * name.chars().count() as f32;
-    decks.map(tab).sum::<f32>() + 25.0 + pages.map(tab).sum::<f32>()
-}
-
 /// Where picked keys can go, as the Move to list shows them.
 fn move_choices(desk: &Desk) -> ModelRc<SharedString> {
     let choices = desk
@@ -118,10 +107,9 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         pages: model(pages.iter().map(|p| p.name.as_str().into()).collect()),
         move_choices: move_choices(desk),
         page: page as i32,
-        tab_row: tab_row_width(
-            settings.profiles.iter().map(|p| p.name.as_str()),
-            tab_items.iter().map(|t| t.name.as_str()),
-        ),
+        has_tools: tab_items
+            .iter()
+            .any(|tab| tab.under_more && tab.kind != "line"),
         tabs: model(tab_items),
         tab: tab as i32,
         extra: desk.extra.into(),
@@ -483,14 +471,26 @@ fn tab_items(
     profile: &Profile,
     settings: &Settings,
 ) -> Vec<TabItem> {
+    // Sounds and Chat stay in sight; the phone's tools, and a line with nothing but tools
+    // after it, sit under More outside Edit deck
+    let tool = |tab: &Tab| matches!(tab, Tab::Extra(name) if !matches!(*name, "sounds" | "chat"));
+    let under_more = |at: usize| match &strip[at] {
+        Tab::Line => strip[at + 1..]
+            .iter()
+            .find(|tab| !matches!(tab, Tab::Line))
+            .is_none_or(tool),
+        tab => tool(tab),
+    };
     strip
         .iter()
-        .map(|t| match t {
+        .enumerate()
+        .map(|(at, t)| match t {
             Tab::Page(index) => TabItem {
                 name: pages[*index].name.as_str().into(),
                 kind: "page".into(),
                 hidden: false,
                 icon: crate::icons::tab_icon(&pages[*index].icon).into(),
+                under_more: false,
             },
             Tab::Extra(name) => TabItem {
                 name: tab_name(name).into(),
@@ -498,12 +498,14 @@ fn tab_items(
                 hidden: profile.hide_tabs.iter().any(|h| h == name)
                     || !deck_core::modules::shows_tab(settings, name),
                 icon: tool_icon(name).into(),
+                under_more: under_more(at),
             },
             Tab::Line => TabItem {
                 name: SharedString::new(),
                 kind: "line".into(),
                 hidden: false,
                 icon: SharedString::new(),
+                under_more: under_more(at),
             },
         })
         .collect()

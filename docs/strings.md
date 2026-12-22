@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1024 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
+1027 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -186,11 +186,15 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-tabs | Comes up by itself… |  |
 | deck-tabs | Remove deck |  |
 | deck-tabs | Pages on the phone |  |
+| deck-tabs | More |  |
+| deck-tabs | The phone's other tabs: what each one shows |  |
+| deck-tabs | The phone's other tabs |  |
 | deck-tabs | Options for  |  |
 | deck-tabs | Add a line after |  |
 | deck-tabs | Remove line |  |
 | deck-tabs | Remove page |  |
 | deck-tabs | Drag a tab, or right-click it for its options. Phones get the new order a moment later. |  |
+| deck | Decks |  |
 | deck | Find a key |  |
 | deck | Find a key, Ctrl+F |  |
 | deck | Edit deck |  |
@@ -208,8 +212,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Move them |  |
 | deck | Not now |  |
 | deck | No suggestions for 14 days |  |
-| deck | Decks |  |
-| deck | How the phone is held |  |
+| deck | Show the keys, or your phone as you hold it |  |
 | deck | New page |  |
 | deck | Adds a page to  |  |
 | deck | Start from a template. You can change every key later. |  |

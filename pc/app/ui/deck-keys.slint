@@ -15,6 +15,8 @@ export component KeyTileView {
     // A phone-sized key (the phone preview): smaller words and icon, as the phone shrinks
     // names before they wrap
     in property <bool> compact;
+    // A big key (a large window): its icon and name grow with it
+    property <bool> large: !root.compact && root.height >= 172px;
     // While editing, a key can be dragged (plan 7.1): the grid draws the drag
     in property <bool> draggable;
     // Several keys at once (plan 6.59): a round tick box shows in select mode
@@ -197,7 +199,7 @@ export component KeyTileView {
                 alignment: center;
                 Icon {
                     path: root.key.icon;
-                    size: root.compact ? 22px : 28px;
+                    size: root.compact ? 22px : root.large ? 34px : 28px;
                     color: root.white ? Theme.bg : root.off ? Theme.text-2 : root.key.has-color ? root.key.color : Theme.text;
                 }
             }
@@ -223,13 +225,13 @@ export component KeyTileView {
             }
             if !root.key.divider: Text {
                 text: root.key.label;
-                font-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : root.key.scene ? 14.5px * Theme.text-scale : 13px * Theme.text-scale);
+                font-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : (root.large ? 1.15 : 1) * (root.key.scene ? 14.5px : 13px) * Theme.text-scale);
                 font-weight: root.key.scene ? 600 : 500;
                 color: root.white ? Theme.bg : root.off ? Theme.text-2 : Theme.text;
                 horizontal-alignment: center;
                 wrap: word-wrap;
                 overflow: elide;
-                max-height: root.compact ? 30px : root.key.scene ? 44px : 36px;
+                max-height: root.compact ? 30px : (root.large ? 1.15 : 1) * (root.key.scene ? 44px : 36px);
             }
             if root.key.words: Text {
                 text: root.key.state;
