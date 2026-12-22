@@ -10,6 +10,7 @@ pub mod keys;
 pub mod load;
 pub mod media;
 pub mod mic;
+pub mod rest;
 pub mod tray;
 pub mod usage;
 pub mod voicemeeter;

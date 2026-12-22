@@ -19,6 +19,7 @@ How to write an entry:
 - PC: All your decks, in a deck's ⋯ in Edit deck, lists every deck to move, or to remove several at once.
 - PC: drag a sound file from its folder onto the window to add it.
 - PC: Panic has three ready-made starts: Hide everything, Only mute and Only the scene.
+- PC: while its window is hidden, OBS is closed and no phone is connected, the app rests, with the green leaf in Task Manager. It wakes at once.
 - PC: a removed sound or routine comes back with Undo, for 10 seconds.
 - PC: drag a key onto the middle of a folder to put it inside.
 

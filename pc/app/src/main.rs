@@ -172,6 +172,8 @@ fn main() -> Result<(), slint::PlatformError> {
     REDRAW.with(|redraw| {
         *redraw.borrow_mut() = Some(Box::new(move |view: View| {
             if let Some(window) = shown.upgrade() {
+                // A phone or OBS just came: full speed before anything else
+                rest_or_wake(&view, on_screen(&window));
                 ui::show(&window, &view);
                 floating.show(&view);
                 *drawing.borrow_mut() = view;
@@ -205,6 +207,7 @@ fn main() -> Result<(), slint::PlatformError> {
         move || {
             if let Some(window) = clock_window.upgrade() {
                 ui::tick(&window, &ticking.borrow());
+                rest_or_wake(&ticking.borrow(), on_screen(&window));
             }
         },
     );
@@ -235,6 +238,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 let shown = opening.lock().map(|w| w.clone());
                 let _ = shown.map(|w| {
                     w.upgrade_in_event_loop(|window| {
+                        wake();
                         let _ = window.show();
                     })
                 });
@@ -424,9 +428,40 @@ fn place_when_shown(
     });
 }
 
+thread_local! {
+    /// Efficiency mode while nothing waits on the app (`deck_app::rest`)
+    static REST: RefCell<deck_app::rest::Rest> = RefCell::default();
+}
+
+/// Go to rest after a quiet while, or wake now: on every change and once a second.
+fn rest_or_wake(view: &View, window_open: bool) {
+    let may = deck_app::rest::may_rest(view, window_open);
+    let change = REST.with(|rest| rest.borrow_mut().look(may, std::time::Instant::now()));
+    if let Some(resting) = change {
+        deck_system::rest::set(resting);
+    }
+}
+
+/// Full speed now: the window is about to open.
+fn wake() {
+    let now = std::time::Instant::now();
+    if REST
+        .with(|rest| rest.borrow_mut().look(false, now))
+        .is_some()
+    {
+        deck_system::rest::set(false);
+    }
+}
+
+/// The window is on the screen: open, and not minimised.
+fn on_screen(window: &ui::AppWindow) -> bool {
+    window.window().is_visible() && !window.window().is_minimized()
+}
+
 /// Show the window in front, from the tray or from behind other windows
 fn bring_forward(window: &ui::AppWindow) {
     use slint::winit_030::WinitWindowAccessor;
+    wake();
     let _ = window.show();
     window.window().with_winit_window(|winit| {
         winit.set_minimized(false);

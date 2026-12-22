@@ -461,7 +461,7 @@ fn connect_routine_editor(window: &AppWindow, engine: &Engine) {
                     open.editor
                         .draft
                         .steps
-                        .get(editor.step)
+                        .get(open.editor.step)
                         .map(|step| step.id.clone())
                 })
             });
