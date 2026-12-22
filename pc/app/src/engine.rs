@@ -879,7 +879,10 @@ impl Engine {
             if !wanted {
                 if asked.take().is_some() {
                     self.inner.hub.set_update(None);
-                    self.change_view(|view| view.update = None);
+                    self.change_view(|view| {
+                        view.update = None;
+                        view.update_unreached = false;
+                    });
                 }
             } else if due {
                 asked = Some(std::time::Instant::now());
@@ -907,12 +910,20 @@ impl Engine {
                     })
                     .map(|data| deck_core::hub::update_changes(&data["changes"]))
                     .unwrap_or_default();
-                self.inner
-                    .hub
-                    .set_update(latest.clone().map(|version| (version, changes.clone())));
+                if data.is_some() {
+                    self.inner
+                        .hub
+                        .set_update(latest.clone().map(|version| (version, changes.clone())));
+                }
+                let heard = data.is_some();
                 self.change_view(|view| {
-                    view.update = latest;
-                    view.update_changes = changes;
+                    // No answer (no internet, or the site down): keep what it last knew
+                    if heard {
+                        view.update = latest;
+                        view.update_changes = changes;
+                        view.update_checked = Some(chrono::Local::now().timestamp());
+                    }
+                    view.update_unreached = !heard;
                 });
             }
             tokio::select! {
@@ -1091,6 +1102,11 @@ impl Engine {
     /// does. The key then shows what OBS or Windows reads back.
     pub fn set_level(&self, key: &str, level: u8) {
         self.send(json!({"type": "level", "key": key, "volume": level}));
+    }
+
+    /// One step down (-1) or up (1) of an up and down bar, as a phone's − and + send.
+    pub fn step(&self, key: &str, by: i8) {
+        self.send(json!({"type": "level", "key": key, "step": by}));
     }
 
     pub fn press(&self, key: &str) {
@@ -2909,7 +2925,12 @@ impl Engine {
                     .flatten();
                 hub.set_song(song.clone());
                 if self.snapshot().song != song {
-                    self.change_view(|view| view.song = song);
+                    self.change_view(|view| {
+                        if song.is_some() {
+                            view.last_song = song.clone();
+                        }
+                        view.song = song;
+                    });
                 }
             }
             // PC slider keys (plan 9.13): Windows' and programs' volumes, read every 2 s,

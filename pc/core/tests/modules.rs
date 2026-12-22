@@ -208,3 +208,22 @@ fn a_key_says_which_page_switch_it_needs_and_turn_on_brings_what_it_sits_inside(
         "the Show plan stays as it was"
     );
 }
+
+#[test]
+fn a_module_counts_the_keys_that_hide_while_it_is_off() {
+    // Final design, Settings › Modules: "how many keys hide when a module goes off"
+    use deck_core::deck::{Action, Body, Key, Page};
+    let mut settings = read(&old_file());
+    let before = modules::keys_needing(&settings, "editing");
+    let page = &mut settings.profiles[0].pages[0];
+    page.keys
+        .push(Key::new("Fit", Action::new("resolve.fit", &[])));
+    let mut folder = Key::new("More", Action::new("lock", &[]));
+    folder.body = Body::Folder(vec![Page::new(
+        "Inside",
+        vec![Key::new("Blade", Action::new("resolve.blade", &[]))],
+    )]);
+    page.keys.push(folder);
+    // The key on the page and the one inside the folder
+    assert_eq!(modules::keys_needing(&settings, "editing"), before + 2);
+}

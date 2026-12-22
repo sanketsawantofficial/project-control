@@ -205,6 +205,8 @@ pub static TEMPLATES: &[Template] = &[
                     "Marker|resolve.marker",
                     "Snap|resolve.snap",
                     "Zoom to fit|resolve.fit",
+                    "Zoom|keys.steps|down=ctrl+minus|up=ctrl+plus",
+                    "Speed|keys.steps|down=j|up=l",
                     "Undo|resolve.undo",
                     "Redo|resolve.redo",
                     "Save|resolve.save",

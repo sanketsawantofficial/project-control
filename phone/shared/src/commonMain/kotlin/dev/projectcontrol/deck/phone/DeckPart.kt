@@ -116,6 +116,9 @@ class DeckPart(
 
     fun mute(which: String, mute: Boolean) = outbox.send(ToPc.Level(which, mute = mute))
 
+    /** One step down (−1) or up (1) of an up and down bar. */
+    fun step(which: String, by: Int) = outbox.send(ToPc.Level(which, step = by))
+
     /** The bar's Mic: OBS mutes or unmutes it; the bar shows what OBS confirms. */
     fun mic() = outbox.send(ToPc.Mic)
 

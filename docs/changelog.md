@@ -30,6 +30,16 @@ How to write an entry:
 - Website: Try it here has a Music bar to drag, the four looks and, on a computer, a code to open the demo on your phone.
 - Website: a page for addresses it doesn't have, the light version by itself on a slow connection, and Send the Windows link to my PC on a phone.
 - Docs search: when nothing matches, the closest pages are offered.
+- Settings › Modules says how many keys each module's switch hides. About says when it last checked for updates, or that there's no internet.
+- A greyed item in a key's or tab's menu says why while the pointer is on it.
+- Phone: if Panic can't reach the PC, its sheet says so in red with Try again. A lost PC keeps your deck in view, dimmed, with a banner.
+- Phone: Mark and Next song Quick Settings tiles.
+- Phone: during a Teams or Zoom call, the deck's status line shows the call's time.
+- Phone: bar keys for a sound have a speaker button to mute, and step marks up the side.
+- Browser deck on an iPhone: Settings for look, key size, flash, motion, keeping the screen on, and Forget this PC.
+- Phone: the first tour card rings a key to try and moves on once you tap one. The tablet's Snippets says how to make one when there are none.
+- Phone Chat says No new messages for 5 minutes when the chat has gone quiet.
+- Up and down bar key: for what no app reports, like timeline zoom. It shows a dash and presses a shortcut each step. Editing has Zoom and Speed.
 
 ## 1.0.0-beta.8 · 21 December 2026
 

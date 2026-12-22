@@ -273,7 +273,7 @@ internal fun KeyTile(
             .background(fill, shape)
             .clip(shape)
             .then(bar.modifier)
-            .border(1.dp, frame, shape)
+            .border(if (LocalTourRing.current == key.id) 3.dp else 1.dp, if (LocalTourRing.current == key.id) Midnight.accent else frame, shape)
             .then(
                 if (hidden) Modifier.clearAndSetSemantics {}
                 else Modifier.semantics { contentDescription = listOf(key.label, said, slotSaid).filter { it.isNotEmpty() }.joinToString(", ") },
@@ -289,6 +289,25 @@ internal fun KeyTile(
                 .background(if (tone == Tone.Live) Midnight.live else Midnight.ok, CircleShape),
         )
         if (words == dev.projectcontrol.deck.model.SCENE_MISSING) Icon("alert", Midnight.warnText, 16.dp, Modifier.align(Alignment.TopEnd))
+        // A bar (final design): step marks every tenth up its side, and a sound's speaker
+        // button at its foot, a tap that mutes or unmutes without opening the dial
+        if (bar.level != null && bar.marks) Box(
+            Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(6.dp).clearAndSetSemantics {}.drawBehind {
+                for (step in 1..9) {
+                    val y = size.height * step / 10f
+                    drawLine(Midnight.text3.copy(alpha = 0.6f), androidx.compose.ui.geometry.Offset(if (step == 5) 0f else size.width / 2, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                }
+            },
+        )
+        bar.onSpeaker?.let { speaker ->
+            val speakerWords = t(if (bar.muted) "Unmute" else "Mute")
+            Box(
+                Modifier.align(Alignment.BottomStart).size(32.dp).clip(CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = speakerWords, onClick = speaker)
+                    .semantics { contentDescription = speakerWords },
+                contentAlignment = Alignment.Center,
+            ) { Icon(if (bar.muted) "soundOff" else "sound", if (bar.muted) Midnight.liveText else Midnight.text2, 18.dp) }
+        }
         if (key.hold) Icon("hand", if (white) Midnight.bg else Midnight.text3, 14.dp, Modifier.align(Alignment.TopStart))
         Column(
             Modifier.align(Alignment.Center).fillMaxWidth(),
@@ -463,7 +482,10 @@ internal fun SoundsFooter(
     playing: Pair<String, String>?,
     onSoundTest: (Boolean) -> Unit,
     onStopSound: () -> Unit,
+    onVolume: (String, Int) -> Unit = { _, _ -> },
 ) {
+    // The board's level: every sound at once, as the PC's Sounds page sets it
+    if (sounds.isNotEmpty()) soundsLevel(state)?.let { LevelRow(it.copy(name = t(it.name)), onVolume, { _, _ -> }, step = 5) }
     val soundTest = soundTestOn(state)
     if (soundTest) {
         Row(

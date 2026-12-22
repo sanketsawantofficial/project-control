@@ -21,9 +21,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** The key the tour's first card rings, waiting for a real press; null after it. */
+val LocalTourRing = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
 /** The three cards, in order: a title and one line each. */
 val TOUR = listOf(
-    "Your keys" to "Tap a key to use it. It lights up only once OBS says it worked.",
+    "Try a key" to "Tap the ringed key, or any key. It lights up only once the PC says it worked.",
     "The bar" to "Mic, the keys you pin, and Undo stay at the bottom on every page.",
     "Panic" to "Panic hides your stream at once. Undo brings everything back.",
 )
@@ -50,7 +53,8 @@ fun TourCard(step: Int, onNext: () -> Unit, onSkip: () -> Unit) {
         BasicText(t(words), style = TextRole.muted)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.x2, Alignment.End)) {
             TourButton(t("Skip"), false, onSkip)
-            TourButton(t(if (nextTourStep(step) == null) "Done" else "Next"), true, onNext)
+            // The first card moves on with a real press; Next stays for anyone who can't
+            TourButton(t(if (nextTourStep(step) == null) "Done" else "Next"), step != 0, onNext)
         }
     }
 }

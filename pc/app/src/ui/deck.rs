@@ -523,6 +523,7 @@ pub(super) fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
             level: tile.level.map_or(-1, i32::from),
             muted: tile.muted,
             warmth: tile.warmth,
+            steps: tile.steps,
         })
         .collect()
 }
@@ -1135,7 +1136,12 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             return;
         }
         if let Some(key) = model.keys.row_data(index.max(0) as usize) {
-            doing.set_level(&key.id, level.clamp(0, 100) as u8);
+            // An up and down bar's wheel notch comes as -1 or 101: one step
+            match level {
+                ..0 => doing.step(&key.id, -1),
+                101.. => doing.step(&key.id, 1),
+                _ => doing.set_level(&key.id, level as u8),
+            }
         }
     });
     let weak = window.as_weak();

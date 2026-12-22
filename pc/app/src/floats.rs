@@ -406,6 +406,7 @@ impl Floats {
                 level: tile.level.map_or(-1, i32::from),
                 muted: tile.muted,
                 warmth: tile.warmth,
+                steps: tile.steps,
             })
             .collect();
         mini.set_keys(std::rc::Rc::new(slint::VecModel::from(tiles)).into());

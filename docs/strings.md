@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-998 on the PC, 474 on the phone (each with its Hindi), 0 flagged.
+998 on the PC, 490 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -324,7 +324,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home-widgets | Now |  |
 | home-widgets | Next |  |
 | home-widgets | Now playing |  |
-| home-widgets | Play or pause |  |
 | home-widgets | Notes |  |
 | home-widgets | Kept on this PC only. |  |
 | home-widgets | This week |  |
@@ -807,6 +806,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Once a day, asks our website for its version number. Nothing about you is sent, and nothing downloads by itself |  |
 | settings | Beta versions |  |
 | settings | Hear about test versions too, before everyone else. They can have problems; your decks are backed up first |  |
+| settings | It tries again every 24 hours while the app runs |  |
 | settings | Download it from the website, then run Setup. Your decks and phones stay |  |
 | settings | Download |  |
 | settings | Battery and speed |  |
@@ -1337,6 +1337,22 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Brighter | ज़्यादा रोशन |  |
 | Shorter | छोटा |  |
 | Longer | लंबा |  |
+| Panic didn't reach the PC | पैनिक PC तक नहीं पहुँचा |  |
+| Nothing was hidden. Check the PC is on and on the same Wi-Fi. | कुछ छिपाया नहीं गया। देखें कि PC चालू है और उसी वाई-फ़ाई पर है। |  |
+| On the PC, Ctrl+Alt+P runs Panic too. | PC पर Ctrl+Alt+P से भी पैनिक चलता है। |  |
+| No new messages for over an hour | एक घंटे से ज़्यादा से कोई नया संदेश नहीं |  |
+| No new messages for &#123;n} minutes | &#123;n} मिनट से कोई नया संदेश नहीं |  |
+| Can't reach the PC | PC तक नहीं पहुँच पा रहे |  |
+| Your PC may be asleep, or off this Wi-Fi. | आपका PC शायद सो रहा है, या इस वाई-फ़ाई पर नहीं है। |  |
+| Panic can't reach the PC | पैनिक PC तक नहीं पहुँच सकता |  |
+| Next song | अगला गाना |  |
+| To change at sunset by itself, set Android's Dark theme to turn on from sunset to sunrise. | सूर्यास्त पर अपने आप बदलने के लिए, Android की डार्क थीम को सूर्यास्त से सूर्योदय तक चालू रहने पर सेट करें। |  |
+| No snippets yet. Make one on your PC: Edit deck, then This PC, then Type a text snippet. | अभी कोई स्निपेट नहीं। अपने PC पर बनाएँ: Edit deck, फिर This PC, फिर Type a text snippet। |  |
+| Try a key | एक की आज़माएँ |  |
+| Tap the ringed key, or any key. It lights up only once the PC says it worked. | घेरे वाली की, या कोई भी की दबाएँ। PC के बताने पर ही वह जलती है कि काम हुआ। |  |
+| All sounds | सभी आवाज़ें |  |
+| Down | नीचे |  |
+| Up | ऊपर |  |
 | No keys show on Widgets. On the PC, a key's menu has Show on. | Widgets पर कोई key नहीं है। PC पर key के मेनू में Show on है। |  |
 | Starting now | अभी शुरू हो रही है |  |
 | Type here. Mark adds the call's time. | यहाँ लिखें। Mark कॉल का समय जोड़ता है। |  |

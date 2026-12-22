@@ -86,6 +86,26 @@ class LivePartTest {
     }
 
     @Test
+    fun panicThatCantBeSentSaysSoAndTriesAgain() {
+        // Final design, After Panic: "Panic didn't reach the PC" in red, with a retry
+        var up = false
+        val outbox = Outbox().also { it.link = { up } }
+        val live = LivePart(outbox, pace, keep)
+        live.panic()
+        assertTrue(live.panicOpen)
+        assertTrue(live.panicUnreached)
+        up = true
+        live.panicResend()
+        assertFalse(live.panicUnreached)
+        // Sent, then the link went before any answer: not reached either
+        live.linkGone()
+        assertTrue(live.panicOpen)
+        assertTrue(live.panicUnreached)
+        live.closePanic()
+        assertFalse(live.panicOpen)
+    }
+
+    @Test
     fun whatPanicStillHidesStaysOnTheDeckUntilItIsBack() {
         val items = JsonArray(
             listOf(

@@ -101,7 +101,21 @@ fun PanicSheet(
     onDone: () -> Unit,
     live: Boolean = false,
     onEndStream: () -> Unit = {},
+    unreached: Boolean = false,
+    onResend: () -> Unit = {},
 ) {
+    // No answer in 5 seconds counts as not reached too: never a sheet that says Hiding… for ever
+    var waitedOut by remember(items) { mutableStateOf(false) }
+    LaunchedEffect(items) {
+        if (items == null) {
+            kotlinx.coroutines.delay(PANIC_WAIT_MS)
+            waitedOut = true
+        }
+    }
+    if (items == null && (unreached || waitedOut)) {
+        PanicUnreached(onResend, onDone)
+        return
+    }
     Column(
         Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6),
         verticalArrangement = Arrangement.spacedBy(Space.x3),
@@ -155,6 +169,34 @@ fun PanicSheet(
             }
         }
         if (live) HoldToEnd(onEndStream)
+    }
+}
+
+/** How long Panic's sheet waits for the PC before it says Panic didn't reach it. */
+const val PANIC_WAIT_MS = 5_000L
+
+/**
+ * Panic didn't reach the PC (final design, "After Panic"): said in red, never a tick; Try
+ * again sends it once more, and the PC's own Ctrl+Alt+P works without the phone.
+ */
+@Composable
+fun PanicUnreached(onResend: () -> Unit, onClose: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6),
+        verticalArrangement = Arrangement.spacedBy(Space.x3),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
+            Icon("close", Midnight.liveText, 28.dp)
+            BasicText(
+                t("Panic didn't reach the PC"),
+                style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.title, fontWeight = FontWeight.Bold),
+                modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Assertive },
+            )
+        }
+        BasicText(t("Nothing was hidden. Check the PC is on and on the same Wi-Fi."), style = TextRole.bodyL)
+        BasicText(t("On the PC, Ctrl+Alt+P runs Panic too."), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.body))
+        Button("Try again", Midnight.panic, Color.White, onResend)
+        Button("Close", Midnight.surface2, Midnight.text, onClose)
     }
 }
 

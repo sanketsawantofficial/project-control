@@ -14,6 +14,8 @@ enum class Tile(val words: String) {
     MuteEverywhere("Mute everywhere"),
     Focus("Focus"),
     DeskSign("Desk sign"),
+    Mark("Mark"),
+    NextSong("Next song"),
 }
 
 /** How a tile looks: its label, the small line under it, whether it can be used now, and
@@ -28,7 +30,7 @@ const val TILE_FOCUS = 25
 
 fun tileLook(tile: Tile, connected: Boolean, focusRunning: Boolean, deskSign: String?): TileLook = when (tile) {
     // These need the PC: with no link they say so, never the last thing they knew
-    Tile.Panic, Tile.Clip, Tile.MuteEverywhere ->
+    Tile.Panic, Tile.Clip, Tile.MuteEverywhere, Tile.Mark, Tile.NextSong ->
         if (connected) TileLook(tile.words, if (tile == Tile.Panic) "Asks first" else "", usable = true, on = false)
         else TileLook(tile.words, "Not connected", usable = false, on = false)
     // These are the phone's own: they work without the PC

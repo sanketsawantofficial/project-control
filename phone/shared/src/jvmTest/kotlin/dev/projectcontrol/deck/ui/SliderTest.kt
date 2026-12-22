@@ -60,4 +60,20 @@ class SliderTest {
         assertNull(sliderLevel(bar, state("""{"keyWords":{"k6":{"text":"OBS is closed"}}}""")))
         assertEquals("OBS is closed", sliderWaiting(bar))
     }
+
+    @Test
+    fun anUpAndDownBarShowsADashAndStepsWithItsButtons() {
+        // Final design: "a value the app can't report shows a dash and works as − and +"
+        val bar = Key("k7", "Zoom", "", STEPS_KIND, needsObs = false, hold = false)
+        assert(bar.kind in SLIDER_KINDS)
+        assertEquals(
+            LevelView("key:k7", "Zoom", false, 50, "—", LevelSwitch.Steps),
+            sliderLevel(bar, state("""{"keyWords":{"k7":{"text":"—","level":50,"muted":false}}}""")),
+        )
+        // − and + send one step each, never a level
+        assertEquals(
+            mapOf("key" to "k7", "step" to "1"),
+            dev.projectcontrol.deck.link.ToPc.Level("key:k7", step = 1).fields().mapValues { it.value.toString().trim('"') },
+        )
+    }
 }

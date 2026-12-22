@@ -51,11 +51,13 @@ sealed class ToPc(val type: String) {
     }
 
     /** "mic" or "desktop", or "key:<id>" for a slider key's own sound: a volume or a mute. */
-    class Level(val which: String, val volume: Int? = null, val mute: Boolean? = null) : ToPc("level") {
+    /** `step` is −1 or 1: one step of an up and down bar, which has no level to send. */
+    class Level(val which: String, val volume: Int? = null, val mute: Boolean? = null, val step: Int? = null) : ToPc("level") {
         override fun fields(): Map<String, JsonElement> = buildMap {
             if (which.startsWith("key:")) put("key", JsonPrimitive(which.removePrefix("key:"))) else put("which", JsonPrimitive(which))
             if (volume != null) put("volume", JsonPrimitive(volume))
             if (mute != null) put("mute", JsonPrimitive(mute))
+            if (step != null) put("step", JsonPrimitive(step))
         }
     }
 
