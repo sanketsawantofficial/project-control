@@ -7,7 +7,7 @@ import { Icon, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, H
 import { Stat, HomeModel } from "home.slint";
 import { SoundRow } from "sounds.slint";
 import { DeckPanels, DeckModel } from "deck-model.slint";
-import { KeyGrid, BarRow, PhonePreview } from "deck-keys.slint";
+import { KeyGrid, BarRow, PhonePreview, PanicFace } from "deck-keys.slint";
 import { Arrow, Tabs, TabStrip, ExtraTab, MenuBox, MenuLine } from "deck-tabs.slint";
 import { TemplateGrid, KeyEditor, Library } from "deck-editor.slint";
 import { DevicePicture } from "device-picture.slint";
@@ -1276,7 +1276,7 @@ export component DeckScreen inherits Rectangle {
                                     background: Theme.panic;
                                     accessible-role: text;
                                     accessible-label: "Panic: hides the stream";
-                                    Icon { path: Icons.hide; size: 22px; color: Theme.on-solid; }
+                                    PanicFace { }
                                 }
                             }
                         }

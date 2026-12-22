@@ -529,6 +529,23 @@ export component KeyGrid {
 // you see how it looks there. Upright: three keys across; on its side: three rows (owner,
 // 10 December 2026). The page's keys that don't fit wait below, as on the phone, where
 // they scroll. The dock under the keys: the mic, your pins, Panic.
+// What Panic shows on the phone from the start (owner, 22 Dec): its icon and its word. Each
+// phone can pick one of the two in Settings › Dock
+export component PanicFace inherits HorizontalLayout {
+    in property <length> size: 20px;
+    in property <length> font-size: Theme.type-body;
+    alignment: center;
+    spacing: Theme.space-2;
+    Icon { y: (parent.height - self.height) / 2; path: Icons.hide; size: root.size; color: Theme.on-solid; }
+    Text {
+        text: "Panic";
+        color: Theme.on-solid;
+        font-size: root.font-size;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+}
+
 // The phone's bar as a row of squares (plan 6.80): the mic, the pinned keys, then Panic,
 // two squares long and red with its icon and name (never colour alone). Panic opens its
 // side panel, where what it does is set (plan 6.89).
@@ -582,17 +599,7 @@ export component BarRow inherits HorizontalLayout {
         accessible-role: button;
         accessible-label: "Panic: hides the stream. Open to change what it does";
         accessible-action-default => { root.panic(); }
-        HorizontalLayout {
-            alignment: center;
-            spacing: Theme.space-2;
-            Icon { y: (parent.height - self.height) / 2; path: Icons.hide; size: 20px; color: Theme.on-solid; }
-            Text {
-                text: "Panic";
-                color: Theme.on-solid;
-                font-weight: 600;
-                vertical-alignment: center;
-            }
-        }
+        PanicFace { }
         panic-touch := TouchArea {
             mouse-cursor: pointer;
             clicked => { root.panic(); }
@@ -759,7 +766,13 @@ export component PhonePreview {
                 border-radius: Theme.nested(Theme.radius-m, 6px);
                 background: self.panic ? Theme.panic : Theme.surface-3;
                 if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }
-                if index == root.bar.length + 1: Icon { path: Icons.hide; size: 18px; color: Theme.on-solid; }
+                if self.panic && !root.sideways: PanicFace {
+                    width: parent.width;
+                    height: parent.height;
+                    size: 16px;
+                    font-size: Theme.type-caption;
+                }
+                if self.panic && root.sideways: Icon { path: Icons.hide; size: 18px; color: Theme.on-solid; }
                 if self.panic: TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.panic(); }

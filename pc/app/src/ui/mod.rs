@@ -757,8 +757,16 @@ fn show_first_run(window: &AppWindow, view: &View) {
     let decks: Vec<TemplateCard> = crate::templates::for_uses(&view.settings.uses)
         .into_iter()
         .filter(|template| template.id != "blank")
-        .map(|template| {
-            template_card(
+        .map(|template| TemplateCard {
+            icons: model(
+                template
+                    .icons(&found)
+                    .into_iter()
+                    .take(12)
+                    .map(|name| crate::icons::icon(name).into())
+                    .collect(),
+            ),
+            ..template_card(
                 template.id,
                 template.name,
                 template.line,

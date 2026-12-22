@@ -400,6 +400,21 @@ impl Template {
             .flat_map(|page| page.keys.iter().map(|key| key.label.clone()))
             .collect()
     }
+
+    /// The icons on its keys, in the same order: the first action's drawing.
+    pub fn icons(&self, found: &Found) -> Vec<&'static str> {
+        self.pages(found)
+            .iter()
+            .flat_map(|page| {
+                page.keys.iter().map(|key| match &key.body {
+                    Body::Folder(_) => "folder",
+                    Body::Steps(steps) => {
+                        steps.first().map_or("app", deck_core::actions::icon_of)
+                    }
+                })
+            })
+            .collect()
+    }
 }
 
 /// The light keys' own actions for the light set up: an Elgato light, or a Hue room.

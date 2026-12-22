@@ -1125,6 +1125,7 @@ pub(super) fn template_card(
         more: keys.len().saturating_sub(3) as i32,
         chips: model(short(3)),
         names: model(short(12)),
+        icons: Default::default(),
         obs,
         at: 0,
         at_no_obs: 0,

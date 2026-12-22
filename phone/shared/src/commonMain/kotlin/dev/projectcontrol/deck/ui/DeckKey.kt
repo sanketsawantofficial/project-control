@@ -494,7 +494,8 @@ internal fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean =
     // under the size it has at the usual text size: "Starting soon" whole at 14 dp reads
     // better than "Start…" at 26
     val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
-    val least = if (small) minOf(12f, 12f / scale) else minOf(13f, 14f / scale)
+    // (At a larger text a small key may go to 11 dp, Material 3's smallest, before a cut)
+    val least = if (small) (if (scale > 1f) 11f / scale else 12f) else minOf(13f, 14f / scale)
     androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = if (centred) Alignment.Center else Alignment.TopStart) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val style = TextStyle(fontFamily = AppFonts.sans,
@@ -508,7 +509,7 @@ internal fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean =
         val (size, fits) = remember(label, room, tall, scale) {
             val longest = label.split(' ').maxByOrNull { it.length }.orEmpty()
             val wide = measurer.measure(longest, style, maxLines = 1, softWrap = false).size.width
-            var needed = if (wide <= room || wide == 0) base else base * room / wide
+            var needed = if (wide <= room || wide == 0) base else base * room / wide * 0.98f // a hair under: widths are rounded
             // Two lines have to fit the key's height too: smaller, a step at a time
             if (tall != null) while (needed > least) {
                 val name = measurer.measure(

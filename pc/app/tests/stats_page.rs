@@ -16,7 +16,7 @@ use deck_obs::FakeObs;
 use i_slint_backend_testing::ElementHandle;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, WindowAdapter};
-use slint::{ComponentHandle, PlatformError};
+use slint::{ComponentHandle, Model, PlatformError};
 
 struct Headless {
     window: Rc<MinimalSoftwareWindow>,
@@ -154,9 +154,18 @@ fn stats_opens_on_what_you_are_doing_and_each_tab_shows_its_figures() {
         "Stats didn't open on Editing with Resolve open"
     );
     assert!(!shown(&window, "DaVinci Resolve is open").is_empty());
+    // An editor's own figures (its playback) are never shared, so never guessed and never shown
+    let stats = window.get_stats();
+    let names: Vec<String> = stats
+        .pc_cards
+        .iter()
+        .chain(stats.side.iter())
+        .map(|card| card.label.to_string())
+        .collect();
+    assert!(!names.is_empty(), "Editing shows no figures");
     assert!(
-        shown(&window, "Playback: –, Not shared").len() == 1,
-        "the editor's own figures were guessed"
+        !names.iter().any(|name| name.contains("Playback")),
+        "the editor's own figures were guessed: {names:?}"
     );
     assert!(!shown(&window, "Copy a report").is_empty());
 
