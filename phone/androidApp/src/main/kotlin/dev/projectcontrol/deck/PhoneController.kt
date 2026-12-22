@@ -49,7 +49,10 @@ class PhoneController(
         outbox, pace, { deckPart.state }, ::decodePicture, { windowShown }, { connection != null }, { choices.options.scenePictures },
     )
     val showPart: ShowPart = ShowPart(outbox, pace, store, { deckPart.state }, { deckPart.note(it) }, buzz) {
-        java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+        // The phone's own clock and time zone (java.time needs Android 8; this app starts at 6)
+        java.util.Calendar.getInstance().let {
+            it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE)
+        }
     }
     val choices: Choices = Choices(store, outbox, phoneName(), ::sendHealth)
 
