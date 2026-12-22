@@ -59,6 +59,11 @@ export struct GalleryItem {
 export struct WidgetsModel {
     // Quick keys: the mini deck's keys
     keys: [KeyTile],
+    // A wide screen (final design): the deck's first page, and which columns are hidden
+    deck-keys: [KeyTile],
+    wide-hide-figures: bool,
+    wide-hide-deck: bool,
+    wide-hide-chat: bool,
     deck-name: string,
     chat: [HomeChatLine],
     chat-note: string,
@@ -80,6 +85,11 @@ export struct WidgetsModel {
     // Tomorrow: the events, a line when there are none or the calendar couldn't be read,
     // and whether a calendar link is set
     tomorrow: [DayRow],
+    // This call (final design, Home in a meeting): the call program open, since when,
+    // and today's calls from the calendar
+    call-app: string,
+    call-line: string,
+    today-calls: [DayRow],
     tomorrow-note: string,
     calendar-set: bool,
 }
@@ -201,6 +211,38 @@ export component KeysCard inherits Card {
     Hint {
         text: "The mini deck's keys, from " + root.model.deck-name + ".";
         wrap: word-wrap;
+    }
+}
+
+// A wide screen's deck column (final design, PC app on a wide screen): the deck's first
+// page, every key, with Panic under it
+export component DeckColumn inherits Card {
+    in property <WidgetsModel> model;
+    callback run(string);
+    callback panic();
+    callback hide();
+    property <int> across: 4;
+    CardTitle {
+        text: root.model.deck-name;
+        link: "Hide";
+        link-clicked => { root.hide(); }
+    }
+    for row[r] in Math.ceil(root.model.deck-keys.length / root.across): HorizontalLayout {
+        spacing: Theme.space-2;
+        for column in root.across: Rectangle {
+            property <int> at: r * root.across + column;
+            horizontal-stretch: 1;
+            height: 80px;
+            if self.at < root.model.deck-keys.length: MiniKey {
+                width: parent.width;
+                height: parent.height;
+                key: root.model.deck-keys[parent.at];
+                clicked => { root.run(root.model.deck-keys[parent.at].id); }
+            }
+        }
+    }
+    PanicCard {
+        panic => { root.panic(); }
     }
 }
 
@@ -345,6 +387,71 @@ export component TomorrowCard inherits Card {
             text: "Add your calendar";
             description: "Opens Settings › Other apps, where your calendar's link goes";
             clicked => { root.set-up(); }
+        }
+    }
+}
+
+// This call (final design, "Home in a meeting"): the call program open and since when,
+// its mic and camera, raise hand, leave (asked twice), and today's calls
+export component CallCard inherits Card {
+    in property <WidgetsModel> model;
+    callback call(string);
+    property <bool> leaving;
+    CardTitle { text: "This call"; }
+    if root.model.call-app == "": Muted {
+        text: "No call open. When Teams, Zoom or Meet opens on this PC, its buttons show here.";
+        wrap: word-wrap;
+    }
+    if root.model.call-app != "": Strong {
+        text: root.model.call-line;
+        overflow: elide;
+    }
+    if root.model.call-app != "": HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+        Button {
+            text: "Mic and camera";
+            compact: true;
+            description: "Turns both the other way in " + root.model.call-app;
+            clicked => { root.call("both"); }
+        }
+        Button {
+            text: "Raise hand";
+            compact: true;
+            description: "Raises or lowers your hand in " + root.model.call-app;
+            clicked => { root.call("hand"); }
+        }
+        Button {
+            text: root.leaving ? "Leave now" : "Leave";
+            compact: true;
+            kind: root.leaving ? "danger" : "secondary";
+            description: root.leaving ? "Leaves the call" : "Asks before leaving the call";
+            clicked => {
+                if root.leaving {
+                    root.leaving = false;
+                    root.call("leave");
+                } else {
+                    root.leaving = true;
+                }
+            }
+        }
+    }
+    if root.leaving: Muted {
+        text: "Press Leave now to leave the call.";
+        wrap: word-wrap;
+    }
+    if root.model.today-calls.length > 0: Label { text: "Today's calls"; }
+    for row in root.model.today-calls: HorizontalLayout {
+        spacing: Theme.space-3;
+        Caption {
+            text: row.time;
+            width: 52px;
+            vertical-alignment: center;
+        }
+        Strong {
+            text: row.title;
+            overflow: elide;
+            vertical-alignment: center;
         }
     }
 }

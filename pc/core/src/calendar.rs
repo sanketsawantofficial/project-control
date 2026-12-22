@@ -764,6 +764,20 @@ pub fn tomorrow(events: &[Event], now: DateTime<Local>) -> Vec<&Event> {
     list
 }
 
+/// Today's calls (final design, Home in a meeting): today's timed events with a call
+/// link, in order.
+pub fn today_calls(events: &[Event], now: DateTime<Local>) -> Vec<&Event> {
+    let day = now.date_naive();
+    let start = here(day.and_time(NaiveTime::MIN));
+    let end = here((day + Duration::days(1)).and_time(NaiveTime::MIN));
+    let mut list: Vec<&Event> = events
+        .iter()
+        .filter(|event| event.call && !event.all_day && event.start >= start && event.start < end)
+        .collect();
+    list.sort_by_key(|event| event.start);
+    list
+}
+
 /// The next call: an event with a call link starting in the next 12 hours, or one that
 /// started in the last 10 minutes.
 pub fn next_call(events: &[Event], now: i64) -> Option<&Event> {

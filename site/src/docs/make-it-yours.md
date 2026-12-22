@@ -21,7 +21,7 @@ To switch by hand, click the status at the top of the window and pick a mode, or
 
 While a quiet mode is on, only Mic Guard's warnings pop up by the clock. Panic, Mic Guard and your keys work the same in every mode.
 
-When a mode comes on by itself, your phone shows a banner at the top with the mode and why, like "Meetings mode. Zoom came to the front". **Stay on Streaming** keeps the mode before. After five seconds the banner shrinks to a small chip; tap it to see the banner again.
+When a mode comes on by itself, your phone shows a banner at the top with the mode and why, like "Meetings mode. Zoom came to the front". **Stay on Streaming** keeps the mode before. After five seconds the banner shrinks to a small chip; tap it to see the banner again. While you're live in a mode that starts with going live, a call program coming to the front never switches the mode by itself: the banner says **You're live, so Streaming stays on** with **Switch to Meetings**, and the PC says the same once.
 
 Only a program's file name is read, never what's on your screen.
 
@@ -33,7 +33,8 @@ Each mode has its own Home, and so does **No mode**. Press **Arrange** at the to
 - **Before you go live**, **Mic level**, **Phones**, **What happened** and **Last stream**
 - **Quick keys:** the mini deck's keys; a click runs one
 - **Chat** and **Next show part:** the last messages, and the part running with the next one
-- **Now playing:** the song Windows says is playing, with Play or pause
+- **Now playing:** the song Windows says is playing, with Play or pause. With nothing playing it shows the last song, with **Play**
+- **This call:** while Teams, Zoom or Meet is open on this PC, since when, with **Mic and camera**, **Raise hand** and **Leave** (pressed twice; Meet has no shortcut to leave), and today's calls from your calendar
 - **Lights:** your Philips Hue rooms and your Elgato light, each on or off as it says, with **Turn on** or **Turn off**, **Dimmer** and **Brighter**. Set them up in Settings › Other apps first; **Set up lights** takes you there
 - **Tomorrow:** tomorrow's events from your calendar, all-day ones first. It shows once your calendar's link is in Settings › Other apps
 - **Stats chart:** the bitrate over the last 30 minutes
@@ -44,7 +45,9 @@ Press one to add it at the end, or drag it onto a widget to put it in that place
 
 **Home for** picks whose Home you're arranging: No mode or one of your modes. **Reset** puts back the starting Home for that mode only. Panic can be moved, never removed. **Done** closes the bars. In a narrow window the widgets show one under another.
 
-Evening's Home starts with Now playing, your phones, Quick keys and This week.
+On a screen 2200 pixels wide or more, Home shows three columns: your live figures and what happened, the deck with Panic, and chat. **Hide** puts a column away and **Show** at the top right brings it back.
+
+Evening's Home starts with Now playing, your lights, Quick keys, Tomorrow and This week, and its line under the greeting names tomorrow's first event. Meetings' Home starts with This call, the mic level, Notes and Quick keys.
 
 ## Look on this phone
 
@@ -119,5 +122,6 @@ More of **Settings › Look and feel**:
 - **Spacing:** **Compact**, **Normal** or **Roomy** room between keys.
 - **Preview:** three keys and Panic as your look draws them: one on air, one picked, one plain.
 - **Motion:** **Reduce motion here** turns off sliding, the same switch as in Battery and speed.
+- **Festive touches:** from 1 December to 6 January, **Off**, **Calm** (Christmas lights and a Santa hat) or **Full** (a little snow on Home too), with the lights shown under it as a preview. Never on keys, states or Panic; phones following the PC take Off too.
 
 Phones that follow the PC's look take its key shape and spacing too.

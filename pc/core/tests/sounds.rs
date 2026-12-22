@@ -101,6 +101,11 @@ fn a_sound_moves_to_a_new_place_and_stays_there() {
 fn only_sound_files_of_a_sane_size() {
     let mut library = Library::open(&folder());
     assert!(library.add("x", "virus.exe", b"MZ").is_err());
+    // Said by name (final design, Sounds: nothing added yet)
+    assert_eq!(
+        library.add("", "Intro.aac", b"x").unwrap_err(),
+        "Can't play Intro.aac: sounds can be MP3, WAV, OGG, M4A or FLAC files"
+    );
     assert!(library.add("x", "empty.wav", b"").is_err());
     assert!(library.add("", "Drum roll.wav", b"RIFF").unwrap().name == "Drum roll");
     assert_eq!(clean_volume(f64::NAN), None);

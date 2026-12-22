@@ -13,6 +13,7 @@ How to write an entry:
 
 ### New
 
+- On a screen 2200 pixels wide or more, Home shows three columns: your figures, the deck with Panic, and chat. Each can be hidden.
 - Arrange Home: drag a widget by Drag onto another to put it there, or drag one from Add a widget into the place you want.
 - Home's Lights widget: your Philips Hue rooms and Elgato light, on or off as each says, with Turn on, Dimmer and Brighter. Evening's Home has it.
 - Your calendar: paste its private iCal link in Settings › Other apps. Home's Tomorrow lists tomorrow's events, and a tablet shows your next call.
@@ -39,6 +40,19 @@ How to write an entry:
 - Browser deck on an iPhone: Settings for look, key size, flash, motion, keeping the screen on, and Forget this PC.
 - Phone: the first tour card rings a key to try and moves on once you tap one. The tablet's Snippets says how to make one when there are none.
 - Phone Chat says No new messages for 5 minutes when the chat has gone quiet.
+- A call that starts while you're live keeps Streaming on and offers Meetings, on the phone and the PC.
+- Home's This call widget: Mic and camera, Raise hand, Leave and today's calls. Meetings' Home starts with it.
+- Phone's Sounds page has a bar for all sounds at once. A sound file that can't play is named.
+- Settings › OBS Studio says what the connection found: scenes, your mic and the replay buffer. A password OBS refuses is said beside its box.
+- Settings › Before you go live has a Windows pop-ups line with Open Windows settings, for Do not disturb.
+- Settings › Other apps › Check lists Teams, Zoom, Discord and Slack, open or not.
+- Gaming deck: a Game volume bar for the program in front, so it follows whatever game you play.
+- Mute all sounds key: OBS's mic and desktop sounds at once, each keeping its level. A bar for a sound OBS hasn't got shows a dash.
+- A running timer key empties like a bar as the time goes, and turns red once it's over.
+- Mark in my notes key: the time on a new line in Home's Notes. The Meetings deck's Desk page has it.
+- Work deck: a Snippets page. A snippet can be Private, so phones show only Private snippet. Typing keys say Unlock your PC first at the lock screen.
+- A key for a program or file that's gone says Not found, and Edit deck says to replace it with Browse.
+- Festive touches are Off, Calm or Full, with a preview of the lights. Calm leaves out the snow.
 - Up and down bar key: for what no app reports, like timeline zoom. It shows a dash and presses a shortcut each step. Editing has Zoom and Speed.
 
 ## 1.0.0-beta.8 · 21 December 2026

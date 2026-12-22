@@ -1028,6 +1028,9 @@ pub struct Settings {
     pub key_spacing: String,
     /// The PC's sidebar folded to icons (plan 6.3), kept after a restart.
     pub sidebar_folded: bool,
+    /// Home's columns hidden on a wide screen (final design, PC app on a wide screen):
+    /// "figures", "deck" or "chat".
+    pub wide_hidden: Vec<String>,
     /// The sidebar's groups folded shut (plan 6.108: Streaming), kept after a restart; a
     /// group starts open, so its pages show where they did before.
     pub closed_groups: Vec<String>,
@@ -1056,6 +1059,9 @@ pub struct Settings {
     /// Settings › Look › Festive touches (plan 4.34): the Christmas look from 1 December
     /// to 6 January (`season`), on the PC and phones; on unless turned off.
     pub festive: bool,
+    /// Festive touches set to Calm (final design, seasonal touches: Off, Calm, Full): the
+    /// lights and the hat, never the snow.
+    pub festive_calm: bool,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
     pub alert_obs: bool,
     /// While live and the window is closed, a tray pop-up when OBS saves a clip; clicking
@@ -1243,6 +1249,7 @@ impl Default for Settings {
             key_shape: "rounded".into(),
             key_spacing: "normal".into(),
             sidebar_folded: false,
+            wide_hidden: Vec::new(),
             closed_groups: Vec::new(),
             deck_panels: DEFAULT_DECK_PANELS
                 .iter()
@@ -1257,6 +1264,7 @@ impl Default for Settings {
             look_on_phones: true,
             glow: false,
             festive: true,
+            festive_calm: false,
             alert_obs: true,
             alert_clips: true,
             on_close: "ask".into(),
@@ -1506,6 +1514,9 @@ impl Settings {
         if !self.festive {
             data.insert("festive".into(), json!(false));
         }
+        if self.festive_calm {
+            data.insert("festiveCalm".into(), json!(true));
+        }
         if self.key_style != "soft" {
             data.insert("keyStyle".into(), json!(self.key_style));
         }
@@ -1529,6 +1540,9 @@ impl Settings {
         }
         if !self.seen_tips.is_empty() {
             data.insert("seenTips".into(), json!(self.seen_tips));
+        }
+        if !self.wide_hidden.is_empty() {
+            data.insert("wideHidden".into(), json!(self.wide_hidden));
         }
         if self.sidebar_folded {
             data.insert("sidebarFolded".into(), json!(true));
@@ -1890,7 +1904,19 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
         glow: data.get("glow") == Some(&json!(true)),
         festive: data.get("festive") != Some(&json!(false)),
+        festive_calm: data.get("festiveCalm") == Some(&json!(true)),
         sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
+        wide_hidden: data
+            .get("wideHidden")
+            .and_then(Value::as_array)
+            .map(|list| {
+                list.iter()
+                    .filter_map(Value::as_str)
+                    .filter(|name| ["figures", "deck", "chat"].contains(name))
+                    .map(String::from)
+                    .collect()
+            })
+            .unwrap_or_default(),
         // Only groups the sidebar has, once each
         closed_groups: crate::pages::PAGES
             .iter()
@@ -3081,6 +3107,7 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
     }
     match kind {
         FieldKind::Cut if text != "cut" => Some("the only transition here is \"cut\".".into()),
+        FieldKind::Private if text != "on" => Some("is on, or left out.".into()),
         FieldKind::Sign if !DESK_SIGNS.contains(&text) => {
             Some(format!("must be one of {}.", DESK_SIGNS.join(", ")))
         }
@@ -3128,10 +3155,12 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
         FieldKind::Amount if !text.trim().parse::<f64>().is_ok_and(f64::is_finite) => {
             Some("must be a number, like 1 or -1.".into())
         }
+        // "front" is the program in front (final design, Game volume)
         FieldKind::Program
-            if text.contains(['/', '\\', ':']) || !text.to_lowercase().ends_with(".exe") =>
+            if text != crate::runner::FRONT_PROGRAM
+                && (text.contains(['/', '\\', ':']) || !text.to_lowercase().ends_with(".exe")) =>
         {
-            Some("must be a program's file name, like zoom.exe.".into())
+            Some("must be a program's file name, like zoom.exe, or front.".into())
         }
         FieldKind::Seconds => {
             let seconds = text.trim().parse::<f64>().unwrap_or(f64::NAN);

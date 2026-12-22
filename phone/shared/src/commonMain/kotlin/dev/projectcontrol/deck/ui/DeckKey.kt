@@ -273,6 +273,7 @@ internal fun KeyTile(
             .background(fill, shape)
             .clip(shape)
             .then(bar.modifier)
+            .then(timerBar(key, state))
             .border(if (LocalTourRing.current == key.id) 3.dp else 1.dp, if (LocalTourRing.current == key.id) Midnight.accent else frame, shape)
             .then(
                 if (hidden) Modifier.clearAndSetSemantics {}
@@ -336,6 +337,29 @@ internal fun KeyTile(
         // to change it, and never edits it here
         if (about) TipPopup(keyAbout(key) + "\n" + t(CHANGE_ON_PC))
         if (holdTip) TipPopup(holdTipWords)
+    }
+}
+
+/** A running countdown's time left from the PC, 0 to 100; null for any other key. */
+fun timeLeft(key: Key, state: JsonObject?): Int? =
+    ((((state?.get("keyWords") as? JsonObject)?.get(key.id) as? JsonObject)?.get("timeLeft")) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+
+/**
+ * A running countdown (final design, "Bar keys: every state"): the time left as a bar
+ * that empties, all red once it's over, as the PC's deck draws it.
+ */
+@Composable
+private fun timerBar(key: Key, state: JsonObject?): Modifier {
+    val left = timeLeft(key, state) ?: return Modifier
+    val accent = Midnight.accent
+    val live = Midnight.live
+    return Modifier.drawBehind {
+        val share = if (left == 0) 1f else left / 100f
+        drawRect(
+            color = if (left == 0) live.copy(alpha = 0.3f) else accent.copy(alpha = 0.22f),
+            topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (1 - share)),
+            size = androidx.compose.ui.geometry.Size(size.width, size.height * share),
+        )
     }
 }
 

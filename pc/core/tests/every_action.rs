@@ -37,6 +37,7 @@ fn sample(kind: FieldKind) -> &'static str {
         FieldKind::Channel => "Input 1",
         FieldKind::Compare => "is more than",
         FieldKind::Amount => "-1",
+        FieldKind::Private => "on",
     }
 }
 

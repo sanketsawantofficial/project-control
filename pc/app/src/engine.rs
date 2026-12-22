@@ -796,6 +796,22 @@ impl Engine {
     }
 
     /// Settings › Download and Home's update card: the website's download page.
+    /// Windows' own notification settings, where Do not disturb is (final design, Before
+    /// you go live): Windows doesn't tell other apps whether it's on, so this is a reminder.
+    pub fn open_windows_notifications(&self) {
+        let engine = self.clone();
+        tokio::spawn(async move {
+            let laptop = engine.inner.laptop.clone();
+            let done =
+                tokio::task::spawn_blocking(move || laptop.open_app("ms-settings:notifications"))
+                    .await
+                    .unwrap_or_else(|_| Err("Windows didn't answer".into()));
+            if done.is_err() {
+                engine.tell(false, "Windows didn't open its notification settings");
+            }
+        });
+    }
+
     pub fn open_download(&self) {
         let engine = self.clone();
         tokio::spawn(async move {
@@ -1109,6 +1125,15 @@ impl Engine {
         self.send(json!({"type": "level", "key": key, "step": by}));
     }
 
+    /// Home's This call: "both" (mic and camera), "hand" or "leave", in the call app open.
+    pub fn call(&self, what: &str) {
+        if what == "both" {
+            self.send(json!({"type": "call_both"}));
+        } else {
+            self.send(json!({"type": "call_step", "what": what}));
+        }
+    }
+
     pub fn press(&self, key: &str) {
         let deck = self.inner.hub.deck_message()["id"].clone();
         self.send(json!({"type": "press", "deck": deck, "key": key}));
@@ -1301,6 +1326,15 @@ impl Engine {
                 checks.push(runner.check_obs(safe.as_deref()).await);
             }
             checks.extend(runner.check_other_apps().await);
+            // Call and chat apps (final design, Settings: other apps): open now or not, from
+            // the programs Windows lists, and only those on this PC or open
+            let laptop = engine.inner.laptop.clone();
+            let (running, installed) = tokio::task::spawn_blocking(move || {
+                (laptop.running_apps(), laptop.installed_apps())
+            })
+            .await
+            .unwrap_or_default();
+            checks.extend(crate::setup::call_app_checks(&running, &installed));
             if checks.is_empty() {
                 checks.push(deck_core::runner::AppCheck {
                     name: "Nothing to check yet".into(),
@@ -2955,6 +2989,15 @@ impl Engine {
             if let Some(change) = change {
                 self.mode_changed(&settings, change);
             }
+            // A call while live: the mode stays, and the other one is offered once
+            if settings.modes_auto {
+                let offer = lock(&self.inner.modes)
+                    .offer_while_live(&settings.modes, &moment)
+                    .cloned();
+                if let Some(other) = offer {
+                    self.offer_mode(&settings, &other);
+                }
+            }
         }
     }
 
@@ -2974,6 +3017,22 @@ impl Engine {
         if let Some(change) = change {
             self.mode_changed(&settings, change);
         }
+    }
+
+    /// A call program came to the front while live: the mode on stays, the phones' banner
+    /// offers the other one, and the window says so.
+    fn offer_mode(&self, settings: &Settings, other: &deck_core::modes::Mode) {
+        let on = lock(&self.inner.modes)
+            .current()
+            .and_then(|id| settings.modes.iter().find(|mode| mode.id == id))
+            .map(|mode| mode.name.clone())
+            .unwrap_or_default();
+        let why = format!("You're live, so {on} stays on");
+        self.inner.hub.offer_mode(&on, &why, &other.name, &other.id);
+        self.tell(
+            true,
+            format!("You're live, so {on} stays on. Switch to {} from the mode at the top if you want it.", other.name),
+        );
     }
 
     /// A mode came on or went off: the phones' deck, the window's Home and accent, the

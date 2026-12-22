@@ -170,6 +170,9 @@ impl AppCheck {
     }
 }
 
+/// An app volume bar's program meaning whichever program is in front of the PC.
+pub const FRONT_PROGRAM: &str = "front";
+
 impl Runner {
     pub fn new(obs: Option<Arc<Client>>, laptop: Arc<dyn Laptop>) -> Runner {
         Runner::with_timeout(obs, laptop, TIMEOUT)
@@ -975,6 +978,39 @@ impl Runner {
                     None => Outcome::done("This transition has no length to set"),
                 })
             }
+            // Mute all (final design, the Mix page): OBS's own mic and desktop sounds, all
+            // muted or, when all are, all unmuted; muting keeps each one's level
+            "mix.mute_all" => {
+                let special = self.call("GetSpecialInputs", json!({})).await?;
+                let names: Vec<String> = ["desktop1", "desktop2", "mic1", "mic2", "mic3", "mic4"]
+                    .iter()
+                    .filter_map(|slot| special[*slot].as_str())
+                    .filter(|name| !name.is_empty())
+                    .map(String::from)
+                    .collect();
+                if names.is_empty() {
+                    return Ok(Outcome::failed("OBS has no mic or desktop sound set up"));
+                }
+                let mut any_on = false;
+                for name in &names {
+                    let answer = self
+                        .call("GetInputMute", json!({"inputName": name}))
+                        .await?;
+                    any_on |= answer["inputMuted"].as_bool() == Some(false);
+                }
+                for name in &names {
+                    self.call(
+                        "SetInputMute",
+                        json!({"inputName": name, "inputMuted": any_on}),
+                    )
+                    .await?;
+                }
+                Ok(Outcome::done(if any_on {
+                    format!("Muted {} sounds; each keeps its level", names.len())
+                } else {
+                    format!("Unmuted {} sounds", names.len())
+                }))
+            }
             "mute.toggle" | "volume.slider" => {
                 let answer = self.call("ToggleInputMute", input(action)).await?;
                 let muted = answer["inputMuted"].as_bool() == Some(true);
@@ -1300,6 +1336,14 @@ impl Runner {
                 laptop.keys_up(&field("keys")),
                 format!("Let go of {}", field("keys")),
             ),
+            // Windows' lock screen is in front: nothing would go where it's meant to
+            "text" | "hotkey" if laptop.front_app().eq_ignore_ascii_case("LockApp.exe") => {
+                Ok(Outcome::failed("Unlock your PC first"))
+            }
+            // The Notes key writes to Home's Notes from the deck; tried alone it says so
+            "notes.mark" => Ok(Outcome::done(
+                "On the deck, this adds the time to Home's Notes",
+            )),
             // A press on an up and down bar: it has no level, so it only says how it works
             "keys.steps" => Ok(Outcome::done("Turn the wheel or drag to step")),
             "hotkey" => done(
@@ -1910,6 +1954,17 @@ impl Runner {
         let laptop = self.laptop.clone();
         let (program, change) = (program.to_string(), change.to_string());
         tokio::task::spawn_blocking(move || {
+            // "front": the program in front of the PC, usually the game (final design's
+            // Gaming deck: a game's own volume bar without naming the game)
+            let program = if program == FRONT_PROGRAM {
+                let front = laptop.front_app().to_lowercase();
+                if front.is_empty() {
+                    return Ok(None);
+                }
+                front
+            } else {
+                program
+            };
             if program.is_empty() {
                 laptop.windows_volume(&change)
             } else {

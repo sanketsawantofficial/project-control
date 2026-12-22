@@ -37,20 +37,28 @@ import kotlinx.serialization.json.longOrNull
 
 /** The mode the PC says is on: its name, why it came on (empty when picked by hand), the
  *  mode before by name and id, and the change's count. */
-data class ModeNote(val name: String, val why: String, val before: String, val beforeId: String, val serial: Long)
+data class ModeNote(val name: String, val why: String, val before: String, val beforeId: String, val serial: Long, val offer: Boolean = false)
 
 /** The mode in the PC's state, or null before the first change. */
 fun modeNow(state: JsonObject?): ModeNote? {
     val mode = state?.get("mode") as? JsonObject ?: return null
     fun text(field: String) = (mode[field] as? JsonPrimitive)?.contentOrNull.orEmpty()
-    return ModeNote(text("name"), text("why"), text("before"), text("beforeId"), (mode["serial"] as? JsonPrimitive)?.longOrNull ?: 0)
+    return ModeNote(
+        text("name"), text("why"), text("before"), text("beforeId"), (mode["serial"] as? JsonPrimitive)?.longOrNull ?: 0,
+        // A call while live: the button switches to the mode offered, never back
+        offer = (mode["offer"] as? JsonPrimitive)?.contentOrNull == "true",
+    )
 }
 
 /** "Meetings mode", or "No mode" when a mode went off. */
 fun modeTitle(note: ModeNote): String = if (note.name.isEmpty()) "No mode" else "${note.name} mode"
 
 /** Stay on's words: "Stay on Streaming", or "Turn it off" when there was no mode before. */
-fun stayWords(note: ModeNote): String = if (note.before.isEmpty()) "Turn it off" else "Stay on ${note.before}"
+fun stayWords(note: ModeNote): String = when {
+    note.offer -> "Switch to ${note.before}"
+    note.before.isEmpty() -> "Turn it off"
+    else -> "Stay on ${note.before}"
+}
 
 /** Sends Stay on's pick (a mode's id, or "" for none) to the PC; the app provides it. */
 val LocalModeStay = staticCompositionLocalOf<(String) -> Unit> { {} }

@@ -41,6 +41,8 @@ fun translate(english: String, language: Language): String {
     IN_MINUTES.matchEntire(english)?.let { return "${it.groupValues[1]} मिनट में" }
     IN_HOURS.matchEntire(english)?.let { return "${it.groupValues[1]} घंटे ${it.groupValues[2]} मिनट में" }
     STAY.matchEntire(english)?.let { return "${it.groupValues[1]} पर रहें" }
+    SWITCH_TO.matchEntire(english)?.let { return "${it.groupValues[1]} पर जाएँ" }
+    LIVE_STAYS.matchEntire(english)?.let { return "आप लाइव हैं, इसलिए ${it.groupValues[1]} चालू रहेगा" }
     FRONT.matchEntire(english)?.let { return "${it.groupValues[1]} सामने आया" }
     CLOCK.matchEntire(english)?.let { return "${it.groupValues[1]} बज गए" }
     // A key whose app isn't open on the PC: the app's name stays as it is
@@ -58,6 +60,8 @@ fun t(english: String): String = translate(english, LocalLanguage.current)
 private val STEPS = Regex("(\\d+) steps")
 private val MODE = Regex("(.+) mode")
 private val STAY = Regex("Stay on (.+)")
+private val SWITCH_TO = Regex("Switch to (.+)")
+private val LIVE_STAYS = Regex("You're live, so (.+) stays on")
 private val OPEN_APP = Regex("Open (Teams|Zoom|Discord|DaVinci Resolve|Premiere Pro|Photoshop|CapCut|Audacity|Slack)")
 private val FRONT = Regex("(.+) came to the front")
 private val CLOCK = Regex("It's (\\d{1,2}(?::\\d\\d)? ?(?:[AaPp][Mm]))")
@@ -417,6 +421,7 @@ private val HINDI = mapOf(
     "Try a key" to "एक की आज़माएँ",
     "Tap the ringed key, or any key. It lights up only once the PC says it worked." to "घेरे वाली की, या कोई भी की दबाएँ। PC के बताने पर ही वह जलती है कि काम हुआ।",
     "All sounds" to "सभी आवाज़ें",
+    "Private snippet" to "निजी स्निपेट",
     "Down" to "नीचे",
     "Up" to "ऊपर",
     "No keys show on Widgets. On the PC, a key's menu has Show on." to "Widgets पर कोई key नहीं है। PC पर key के मेनू में Show on है।",

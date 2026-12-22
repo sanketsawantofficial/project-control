@@ -65,6 +65,7 @@ pub static TEMPLATES: &[Template] = &[
                     "Desktop|volume.slider|source=$desktop",
                     "PC sound|pc.volume.slider",
                     "Fade|transition.slider",
+                    "Mute all|mix.mute_all",
                     "Countdown|countdown|minutes=10",
                     "mute.toggle",
                     "Mute everywhere|mic.all.toggle",
@@ -109,6 +110,7 @@ pub static TEMPLATES: &[Template] = &[
                 "Desk",
                 &[
                     "Mute everywhere|mic.all.toggle",
+                    "Notes|notes.mark",
                     "Focus 25 min|countdown|minutes=25",
                     "Light|light.toggle",
                     "PC sound|pc.volume.slider",
@@ -163,6 +165,11 @@ pub static TEMPLATES: &[Template] = &[
                     "Focus 25 min|countdown|minutes=25",
                     "lock",
                 ],
+            ),
+            // Snippets are your own words: two to start, and Edit deck adds the rest
+            (
+                "Snippets",
+                &["Today's date|text|text={date}", "The time|text|text={time}"],
             ),
         ],
         scenes: false,
@@ -246,6 +253,7 @@ pub static TEMPLATES: &[Template] = &[
                 &[
                     "Mute everywhere|mic.all.toggle",
                     "PC sound|pc.volume.slider",
+                    "Game volume|app.volume.slider|program=front",
                     "work.screenshot",
                     "Stopwatch|stopwatch",
                     "Chat over the game|float.chat",

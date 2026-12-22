@@ -189,7 +189,7 @@ export component FieldRow {
         if root.field.kind == "switch": Check {
             text: root.field.hint;
             checked: root.shown != "";
-            toggled => { root.changed(root.field.name, self.checked ? "cut" : ""); }
+            toggled => { root.changed(root.field.name, self.checked ? (root.field.name == "transition" ? "cut" : "on") : ""); }
         }
         // One line under the box: the hint, or what is wrong in its place (WCAG 3.3.1).
         // The hint isn't in the box too: it said the same thing twice (plan 6.100)
