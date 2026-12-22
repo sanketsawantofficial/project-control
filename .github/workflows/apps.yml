@@ -27,8 +27,10 @@ concurrency:
 jobs:
   # The PC app's Linux checks (fmt, clippy, tests) run before every merge into develop
   # (npm run ship), so GitHub doesn't repeat them (owner, 11 December 2026).
-  pc-windows:
-    name: PC app (Windows build)
+  # Its Windows tests and its Windows build run side by side: one after the other they
+  # passed the hour's limit (22 December 2026).
+  pc-windows-tests:
+    name: PC app (Windows tests)
     runs-on: windows-latest
     timeout-minutes: 60
     defaults:
@@ -39,6 +41,16 @@ jobs:
       # Every part's tests, the real Windows calls among them (plan 8.16)
       # Every test runs, so one run names every failure (a build is half an hour)
       - run: cargo test --locked --workspace --no-fail-fast
+
+  pc-windows:
+    name: PC app (Windows build)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: pc
+    steps:
+      - uses: actions/checkout@v5
       - run: cargo build --release --locked -p deck-app
       - name: The app starts and says its name and version
         shell: pwsh
