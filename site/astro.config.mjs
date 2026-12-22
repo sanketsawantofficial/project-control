@@ -1,6 +1,7 @@
 // The new website: plain pages built ahead of time, no server to break into.
 import { readFileSync } from "node:fs";
 import { defineConfig } from "astro/config";
+import offline from "./scripts/offline.mjs";
 
 // The name and version live in one place: product.toml
 const home = readFileSync(new URL("../product.toml", import.meta.url), "utf8");
@@ -15,6 +16,7 @@ export default defineConfig({
   output: "static",
   // Pages as files (guide.html), so every address of the current site still works
   build: { format: "file" },
+  integrations: [offline()],
   vite: {
     define: {
       __APP_NAME__: JSON.stringify(value("APP_NAME")),

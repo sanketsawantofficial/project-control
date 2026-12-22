@@ -37,6 +37,7 @@ A Rust workspace. Each crate has one job, and only `system` touches Windows.
 
 - `src/pages/`: the pages, built ahead of time, sharing `src/components/` (`PageHead`, `Brand`); `src/docs/` the help pages and `src/legal/` the privacy policy, terms and licences, all in Markdown.
 - `public/`: `design.css` (the tokens), `site.css`, pictures and the Slint badge.
+- `public/sw.js` and `public/offline.js`: the website as an app (install, offline, moving on to a new version). `scripts/offline.mjs` writes the list of files to keep into `sw.js` after each build; `npm run walk` tries it all in a real Chrome.
 - `scripts/prepare.mjs` fetches the latest downloads' details and writes What's new from `docs/changelog.md`.
 
 ## Builds: `.github/workflows/`
