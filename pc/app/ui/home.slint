@@ -963,7 +963,8 @@ export component HomeScreen inherits Rectangle {
     // A wide screen (plan 4.42): from 2200 pixels, three columns side by side: live figures
     // and what happened, the full deck with Panic, chat. Each can be hidden, and no column
     // grows past about 70 characters of text
-    property <bool> three: root.width >= 2200px && !root.arranging;
+    // The page beside the sidebar: about 1960 px of it is a 2200 px window
+    property <bool> three: root.width >= 1960px && !root.arranging;
     property <bool> show-figures: !root.three || !root.widgets.wide-hide-figures;
     property <bool> show-deck: root.three && !root.widgets.wide-hide-deck;
     property <bool> show-chat: root.three && !root.widgets.wide-hide-chat;
@@ -1295,6 +1296,7 @@ export component HomeScreen inherits Rectangle {
         DeckColumn {
             width: parent.visible-width;
             model: root.widgets;
+            with-panic: !root.show-figures;
             run(id) => { root.run-key(id); }
             panic => { root.panic(); }
             hide => { root.run-key("wide:deck"); }

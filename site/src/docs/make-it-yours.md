@@ -45,7 +45,7 @@ Press one to add it at the end, or drag it onto a widget to put it in that place
 
 **Home for** picks whose Home you're arranging: No mode or one of your modes. **Reset** puts back the starting Home for that mode only. Panic can be moved, never removed. **Done** closes the bars. In a narrow window the widgets show one under another.
 
-On a screen 2200 pixels wide or more, Home shows three columns: your live figures and what happened, the deck with Panic, and chat. **Hide** puts a column away and **Show** at the top right brings it back.
+On a screen 2200 pixels wide or more, Home shows three columns: your live figures and what happened, the deck, and chat. Panic stays with your figures, and moves to the deck when you hide them. **Hide** puts a column away and **Show** at the top right brings it back.
 
 Evening's Home starts with Now playing, your lights, Quick keys, Tomorrow and This week, and its line under the greeting names tomorrow's first event. Meetings' Home starts with This call, the mic level, Notes and Quick keys.
 
