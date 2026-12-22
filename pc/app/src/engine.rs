@@ -171,6 +171,8 @@ struct Inner {
     deck_path: PathBuf,
     /// False when the deck file came from a newer app: it is never written over.
     writable: AtomicBool,
+    /// Start with Windows was switched by hand: the look at the start says no more about it.
+    start_switched: AtomicBool,
     /// Spin to the end's run: a new number stops the one before (plan 7.8).
     spin_run: AtomicU64,
     runtime: Handle,
@@ -420,6 +422,7 @@ impl Engine {
                 folder: options.folder,
                 deck_path,
                 writable: AtomicBool::new(writable),
+                start_switched: AtomicBool::new(false),
                 spin_run: AtomicU64::new(0),
                 runtime: Handle::current(),
                 choice: options.obs,
@@ -478,7 +481,12 @@ impl Engine {
                 let on = tokio::task::spawn_blocking(move || laptop.starts_with_windows())
                     .await
                     .unwrap_or(false);
-                starting.change_view(|view| view.starts_with_windows = on);
+                starting.change_view(|view| {
+                    // A switch pressed meanwhile knows better than this older answer
+                    if !starting.inner.start_switched.load(Ordering::SeqCst) {
+                        view.starts_with_windows = on;
+                    }
+                });
             });
         }
         lock(&engine.inner.tasks).extend(tasks);
@@ -769,6 +777,7 @@ impl Engine {
 
     /// Settings › Start with Windows: Windows' own Run list, then what Windows says now.
     pub fn set_start_with_windows(&self, on: bool) {
+        self.inner.start_switched.store(true, Ordering::SeqCst);
         let engine = self.clone();
         tokio::spawn(async move {
             let laptop = engine.inner.laptop.clone();
