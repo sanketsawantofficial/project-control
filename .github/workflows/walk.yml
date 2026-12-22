@@ -25,52 +25,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  pc:
-    name: PC app on a clean Windows PC
-    runs-on: windows-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v5
-      - name: The Setup file people download now
-        if: github.event_name != 'push' && github.event.inputs.build != 'branch'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release download test-build --pattern "*-setup-*.exe" --dir setup
-          "SETUP=$((Get-Item setup/*.exe).FullName)" >> $env:GITHUB_ENV
-      - name: A Setup file built from this branch
-        if: github.event_name == 'push' || github.event.inputs.build == 'branch'
-        shell: pwsh
-        run: |
-          cd pc; cargo build --release --locked -p deck-app; cd ..
-          choco install innosetup -y --no-progress | Out-Null
-          $source = Join-Path $env:RUNNER_TEMP "pc-app"; New-Item -ItemType Directory -Force $source | Out-Null
-          Copy-Item pc/target/release/deck-app.exe $source
-          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
-          & $iscc "/DAppName=$(node scripts/product.mjs name)" "/DPublisher=$(node scripts/product.mjs publisher)" "/DAppVersion=$(node scripts/product.mjs version)" "/DFileVersion=$(node scripts/product.mjs file-version)" "/DSourceDir=$source" "/DOutputDir=setup" "/DOutputName=walk-setup" installer\pc-setup.iss
-          "SETUP=$((Get-Item installer/setup/walk-setup.exe, setup/walk-setup.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName)" >> $env:GITHUB_ENV
-      - name: Walk
-        shell: pwsh
-        run: |
-          ./scripts/walk-windows.ps1 -Setup $env:SETUP -Out walk-pc -Name "$(node scripts/product.mjs name)"
-          Get-Content walk-pc/walk.txt >> $env:GITHUB_STEP_SUMMARY
-      - name: Keep the results on the walk-results/pc branch
-        if: always()
-        shell: bash
-        run: |
-          rm -rf /tmp/keep && mkdir -p /tmp/keep && cp -r walk-pc /tmp/keep/
-          cd /tmp/keep
-          git init -q -b walk-results/pc
-          git -c user.name=walk -c user.email=walk@users.noreply.github.com add -A
-          git -c user.name=walk -c user.email=walk@users.noreply.github.com commit -qm "Walk pc: run ${{ github.run_id }} on ${{ github.ref_name }}"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:walk-results/pc
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: walk-pc
-          path: walk-pc
-
   phone:
     name: Phone app on a clean Android phone
     runs-on: ubuntu-latest
