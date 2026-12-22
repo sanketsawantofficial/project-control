@@ -182,7 +182,7 @@ fun soundsLevel(state: JsonObject?): LevelView? {
 }
 
 /** Settings' tabs on the phone (plan 5.13), the common ones first. */
-internal val SETTINGS_TABS = listOf("Look", "Dock", "Screen", "While live", "This phone")
+internal val SETTINGS_TABS = listOf("Look", "While live", "Dock", "Screen", "This phone")
 
 
 /**

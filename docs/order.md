@@ -2,7 +2,7 @@
 
 The rule (docs/design/system.md): most used and most important first; safety (Panic, Mic Guard) always one step away; the order things happen in (connect, set up, use, after); related things together; the same order wherever a list repeats; anything that deletes last and apart; a footer's buttons with the quiet one first and the main one on the right.
 
-Nothing here moves until the owner says yes to a row. "Keep" means today's order already follows the rule.
+"Keep" means today's order already follows the rule.
 
 | List | Today | Proposed | Why |
 | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ Nothing here moves until the owner says yes to a row. "Keep" means today's order
 | PC Settings › Decks in files and backups | Save, Add from a file, Lock with a password, Backups (Automatic, Yours, Delete… last), Save app logs | Keep | Use, then keep safe; deleting last and asks first |
 | PC Sounds toolbar | Volume, −, slider, +, %, Stop all · view switch, Settings | Keep (changed in 0.73.0) | Most used left; view and settings on the right |
 | PC About | Version (to copy), What's new, Guide, Report a problem, licences, sign-off | Keep | What you came for first |
-| Phone settings tabs | Look, Dock, Screen, While live, This phone | Look, **While live**, Dock, Screen, This phone | While live holds what matters on air (buzz when a tap works, Mic Guard's live levels, the tally light); it moves next to the first tab |
+| Phone settings tabs | Look, While live, Dock, Screen, This phone | Keep (changed 22 December 2026) | While live holds what matters on air (buzz when a tap works, Mic Guard's live levels, the tally light); it moves next to the first tab |
 | Phone bar | Mic, your pinned keys, Undo, Panic (Panic on the right, or left by choice) | Keep | Safety at the thumb's edge; the same on every page |
 | Phone dock tools (pick two) | Sounds, Chat, Preview, Plan, Focus, Levels, Lock | Keep | Most picked first; Lock last, as it stops the deck |
 | Phone pair screen | Scan the QR code, Pair without the camera, Skip for now · No Wi-Fi? USB cable | Keep | The usual way first, the way out last |
@@ -21,4 +21,4 @@ Nothing here moves until the owner says yes to a row. "Keep" means today's order
 | Website home sections | Hero, What, Modules, How it works, Try it here, Look, Features, What's new, Download | Keep | Shows before it tells; the try-it deck right after how it works |
 | Pop-up footers (both apps) | Quiet button first, main on the right | Keep | Windows' and Material's own order |
 
-Two rows would move: **Safety second in PC Settings** and **While live second on the phone's settings**. The rest already follow the rule.
+Settled on 22 December 2026: **While live is second in the phone's settings** (owner: "Move it up"). PC Settings keeps the final design's grouped list, with Safety first under Trust; the owner left the remaining choices to Claude. The rest already follow the rule.

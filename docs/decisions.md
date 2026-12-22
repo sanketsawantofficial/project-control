@@ -23,6 +23,7 @@ Decisions up to 22 November 2026, from the first app, are in [decisions-archive.
 
 - **Go live is back on Home, under the checks** (owner). One press runs the checks again; if something is left, it asks "Go live anyway?" first. The 12 December choice had taken it off Home.
 - **The dock's buttons show what each person picks** (owner): icon and text, text only or icon only, once for Panic and once for the rest. Panic starts with both, so it's found in a hurry; the rest start with icons, as since 10 December.
+- **While live is the second tab in the phone's Settings** (owner: "Move it up"). The owner then left the remaining small choices to Claude and tests both apps on the weekend: keys tick at a touch and the second tick on the PC's answer stays off until picked; PC Settings keeps the final design's grouped list.
 - **Task Manager's green leaf shows while the app rests** (owner asked for it). It rests 30 seconds after its window is hidden, with no phone connected, OBS closed and nothing live or counting down, and wakes at once for any of them. While you use it there is no leaf, because Windows runs a program with the leaf slowly.
 - **A step counter only where there are steps.** A form on one screen has none; pairing on the phone says "Step 3 of 3".
 - **Keys are changed on the PC only.** The phone shows and presses them.

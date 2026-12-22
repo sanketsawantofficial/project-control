@@ -43,6 +43,7 @@ How to write an entry:
 - PC: Tap, Hold, Tap twice and Shift are one row in a key's panel. Its ⋯ has Duplicate, Make it a folder, Pin and moving it.
 - PC on a wide screen: Home's deck has the same keys as the Deck page, volume bars included, and Hide sits in each column's title.
 - PC: Daylight and Studio have a soft edge round the page instead of a dark one.
+- Phone: While live is the second tab in Settings, right after Look.
 - Phone: times follow your phone's own clock, and a reminder's time can be typed as 3:30 PM or 15:30.
 - Website: with no connection it says so, and a page that isn't saved opens by itself once you're back online.
 - PC: every side panel (Help, Panic, Add a phone, + Add and Comes up by itself) opens beside the page, which makes room for it.
