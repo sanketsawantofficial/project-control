@@ -1623,6 +1623,7 @@ export component DeckScreen inherits Rectangle {
                     text: "On the watch";
                     icon: Icons.watch;
                     enabled: self.here && !root.model.keys[root.key-menu-for].folder;
+                    why: "Folders don't go on the watch";
                     switch: self.here && root.model.keys[root.key-menu-for].on-watch ? "on" : "off";
                     clicked => {
                         key-menu.close();

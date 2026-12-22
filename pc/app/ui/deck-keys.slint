@@ -46,9 +46,9 @@ export component KeyTileView {
     accessible-role: button;
     accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "") + (root.editing && root.key.on-watch ? ", on the watch" : "") + (root.editing && root.key.kept-off != "" ? ", " + root.key.kept-off : "") + (root.selecting ? (root.picked ? ", picked" : ", not picked") : "");
     accessible-action-default => { root.clicked(); }
-    accessible-value: root.barring ? root.shown-level + "%" : "";
-    accessible-action-increment => { if root.barring { root.set-level(min(100, root.key.level + 5)); } }
-    accessible-action-decrement => { if root.barring { root.set-level(max(0, root.key.level - 5)); } }
+    accessible-value: root.barring ? (root.key.steps ? "" : root.shown-level + "%") : "";
+    accessible-action-increment => { if root.barring { root.set-level(root.key.steps ? 101 : min(100, root.key.level + 5)); } }
+    accessible-action-decrement => { if root.barring { root.set-level(root.key.steps ? -1 : max(0, root.key.level - 5)); } }
     // The final design's key (guide board 5): flat, the icon and name centred, a tally line
     // along the foot that lights red on air and green when the app confirms it's on; the
     // scene on air is a white key. Picked in Edit deck: an orange ring. Off: a darker key
@@ -245,7 +245,8 @@ export component KeyTileView {
         // The wheel over a bar: one step of 5 a notch
         scroll-event(e) => {
             if !root.barring || e.delta-y == 0 { return reject; }
-            root.set-level(clamp(root.key.level + (e.delta-y > 0 ? 5 : -5), 0, 100));
+            // An up and down bar has no level: a notch is one step, sent as -1 or 101
+            root.set-level(root.key.steps ? (e.delta-y > 0 ? 101 : -1) : clamp(root.key.level + (e.delta-y > 0 ? 5 : -5), 0, 100));
             accept
         }
         pointer-event(e) => {

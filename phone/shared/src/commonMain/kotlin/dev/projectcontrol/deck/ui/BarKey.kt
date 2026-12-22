@@ -57,7 +57,15 @@ class BarLevels(
 val LocalBarLevels = staticCompositionLocalOf { BarLevels() }
 
 /** A bar key's level as drawn, and the drag that sets it; level null for any other key. */
-class BarDrag(val level: Int?, val muted: Boolean, val modifier: Modifier)
+class BarDrag(
+    val level: Int?,
+    val muted: Boolean,
+    val modifier: Modifier,
+    /** A sound's bar (final design): the speaker button at its foot mutes or unmutes it. */
+    val onSpeaker: (() -> Unit)? = null,
+    /** A level read as a value: step marks on its side; none for an up and down bar. */
+    val marks: Boolean = false,
+)
 
 @Composable
 fun rememberBarDrag(key: Key, state: JsonObject?, now: () -> Long): BarDrag {
@@ -120,7 +128,11 @@ fun rememberBarDrag(key: Key, state: JsonObject?, now: () -> Long): BarDrag {
                 size = Size(size.width, size.height * share),
             )
         }
-    return BarDrag(dragging ?: level.volume, level.muted, modifier)
+    return BarDrag(
+        dragging ?: level.volume, level.muted, modifier,
+        onSpeaker = if (level.switch == LevelSwitch.Mute) ({ levels.mute(level.which, !level.muted) }) else null,
+        marks = level.switch != LevelSwitch.Steps,
+    )
 }
 
 /** The lengths a timer key lists, in minutes (the PC takes only these). */

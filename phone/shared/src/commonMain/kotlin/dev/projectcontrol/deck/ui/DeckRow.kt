@@ -48,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -372,6 +373,10 @@ fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> U
 }
 
 
+/** The status line during a call: "In a call · Teams · 12:34". */
+@Composable
+fun callStatusWords(app: String, seconds: Long): String = t("In a call") + " · " + app + " · " + streamTimeWords(seconds)
+
 /**
  * The deck's name and one line under it (plan 4.2 and 5.1): what's on air in words, or a
  * note from the PC for a moment. "OBS is closed" opens what to do (plan 6.95).
@@ -385,7 +390,24 @@ internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Bool
         BasicText(deck.name, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.subtitle else Type.titleS, fontWeight = FontWeight.SemiBold))
         // A note takes the status line for a moment (plan 5.5): never over the keys, and
         // nothing moves; screen readers hear it as it comes
-        if (note.isNullOrBlank()) {
+        val call = callNow(state)
+        if (note.isNullOrBlank() && call != null && !liveAny(state)) {
+            // In a call and not live (final design, Meetings deck): the call's time in the
+            // status line, a tick a second on this phone's own clock from the PC's last word
+            var since by remember(call) { mutableLongStateOf(0L) }
+            LaunchedEffect(call) {
+                val arrived = kotlin.time.TimeSource.Monotonic.markNow()
+                while (true) {
+                    kotlinx.coroutines.delay(1000)
+                    since = arrived.elapsedNow().inWholeSeconds
+                }
+            }
+            BasicText(
+                callStatusWords(call.app, callSeconds(call, since)),
+                maxLines = 1,
+                style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.okText, fontSize = if (side) Type.caption else Type.body),
+            )
+        } else if (note.isNullOrBlank()) {
             val status = statusWords(state)
             // Tap the status to fix it (plan 6.95): OBS closed says why and what to do
             var why by remember { mutableStateOf(false) }

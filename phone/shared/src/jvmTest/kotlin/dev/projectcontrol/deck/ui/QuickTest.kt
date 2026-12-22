@@ -13,7 +13,7 @@ class QuickTest {
 
     @Test
     fun tilesThatNeedThePcSayNotConnectedWithoutIt() {
-        for (tile in listOf(Tile.Panic, Tile.Clip, Tile.MuteEverywhere)) {
+        for (tile in listOf(Tile.Panic, Tile.Clip, Tile.MuteEverywhere, Tile.Mark, Tile.NextSong)) {
             val look = tileLook(tile, connected = false, focusRunning = false, deskSign = null)
             assertEquals("Not connected", look.subtitle)
             assertFalse(look.usable)

@@ -135,6 +135,7 @@ fun DeckScreen(
     onUseDeck: (String) -> Unit = {},
     /** "mic" or "desktop": a new volume (0 to 100), or mute true/false. */
     onVolume: (String, Int) -> Unit = { _, _ -> },
+    onStep: (String, Int) -> Unit = { _, _ -> },
     onMute: (String, Boolean) -> Unit = { _, _ -> },
     keySize: KeySize = KeySize.Medium,
     onKeySize: (KeySize) -> Unit = {},
@@ -319,6 +320,8 @@ fun DeckScreen(
             key.kind in SLIDER_KINDS && sliderLevel(key, state) != null -> sliderKey = key
             else -> onPress(key)
         }
+        // The tour's first card waits for a real press (final design, onboarding 3)
+        if (tourStep == 0) onTourNext()
     }
     val canUndo = (state?.get("canUndo") as? JsonPrimitive)?.booleanOrNull == true
     var pageIndex by remember(deck.id) { mutableIntStateOf(0) }
@@ -592,7 +595,9 @@ fun DeckScreen(
         val covered = guardShown.isNotEmpty() || healthShown.isNotEmpty() || showLevels || panicHidden.isNotEmpty()
         var coverBottom by remember { mutableStateOf(0f) }
         Box(Modifier.weight(1f).testTag("deck-area")) {
-        CompositionLocalProvider(LocalCoverBottom provides if (covered) coverBottom else 0f) {
+        // The tour's first card rings the first key on the page, the one to try
+        val ringed = if (tourStep == 0) deck.pages.getOrNull(pageIndex)?.keys?.firstOrNull { it.kind != "none" }?.id else null
+        CompositionLocalProvider(LocalCoverBottom provides if (covered) coverBottom else 0f, LocalTourRing provides ringed) {
         Column(Modifier.fillMaxSize()) {
         if (focusHere) {
             FocusPage(
@@ -709,11 +714,11 @@ fun DeckScreen(
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
                     DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
                 }
-                for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
+                for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick, onStep)
             }
         }
         }
-        if (showSounds) SoundsFooter(state, sounds, playing, onSoundTest, onStopSound)
+        if (showSounds) SoundsFooter(state, sounds, playing, onSoundTest, onStopSound, onVolume)
         if (battery != null) {
             BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.warnText, fontSize = Type.body))
         }
@@ -757,7 +762,7 @@ fun DeckScreen(
             if (level == null) {
                 BasicText(t(sliderWaiting(key)), modifier = Modifier.padding(vertical = Space.x4), style = TextRole.label)
             } else {
-                LevelRow(level, onVolume, onMute, dialStep.step, onTick)
+                LevelRow(level, onVolume, onMute, dialStep.step, onTick, onStep)
             }
         }
     }

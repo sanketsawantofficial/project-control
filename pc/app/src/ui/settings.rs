@@ -118,9 +118,26 @@ pub(super) fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCa
                 on: is_on(settings, module.id),
                 locked: module.always_on,
                 finer: model(switches),
+                hides: module_hides(settings, module.id, module.always_on).into(),
             }
         })
         .collect()
+}
+
+/// What switching a module off does to the decks (final design): "Off hides 12 keys" while
+/// it is on, "12 keys hidden" while it is off; nothing when no key needs it.
+pub(super) fn module_hides(settings: &deck_core::deck::Settings, id: &str, locked: bool) -> String {
+    let count = deck_core::modules::keys_needing(settings, id);
+    let keys = if count == 1 {
+        "1 key".to_string()
+    } else {
+        format!("{count} keys")
+    };
+    match (locked, count, deck_core::modules::is_on(settings, id)) {
+        (true, ..) | (_, 0, _) => String::new(),
+        (_, _, true) => format!("Off hides {keys}"),
+        (_, _, false) => format!("{keys} hidden"),
+    }
 }
 
 /// Each module's outline icon.
@@ -309,6 +326,13 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
         .map(|version| format!("Version {version} is ready"))
         .unwrap_or_default()
         .into();
+    m.update_checked = words::update_checked_words(
+        settings.check_updates,
+        view.update_checked,
+        view.update_unreached,
+        chrono::Local::now(),
+    )
+    .into();
     m.alert_clips = settings.alert_clips;
     m.mini_deck = settings.mini_deck;
     m.chat_overlay = crate::chat_overlay::show_words(&settings.chat_overlay).into();

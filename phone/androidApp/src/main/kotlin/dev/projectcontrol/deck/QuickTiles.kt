@@ -1,5 +1,5 @@
 // Quick Settings tiles (module 53), Android 7 and newer: Panic, Save clip, Mute everywhere,
-// Focus and Desk sign. Each shows only what's true now: with no link to the PC, the tiles
+// Focus, Desk sign, Mark and Next song; Android's own edit view picks which show. Each shows only what's true now: with no link to the PC, the tiles
 // that need it say Not connected and can't be tapped. Panic only opens the app's question.
 package dev.projectcontrol.deck
 
@@ -35,6 +35,8 @@ abstract class QuickTile(private val tile: Tile, private val icon: Int) : TileSe
             }
             Tile.Clip -> phone.quick("clip", ::said)
             Tile.MuteEverywhere -> phone.quick("mute_everywhere", ::said)
+            Tile.Mark -> phone.quick("mark", ::said)
+            Tile.NextSong -> phone.quick("next_song", ::said)
             Tile.Focus -> {
                 if (phone.showPart.focus == null) phone.showPart.startFocus(TILE_FOCUS)
                 openApp()
@@ -97,3 +99,9 @@ class FocusTile : QuickTile(Tile.Focus, R.drawable.ic_tile_focus)
 
 @RequiresApi(24)
 class SignTile : QuickTile(Tile.DeskSign, R.drawable.ic_tile_sign)
+
+@RequiresApi(24)
+class MarkTile : QuickTile(Tile.Mark, R.drawable.ic_tile_mark)
+
+@RequiresApi(24)
+class NextSongTile : QuickTile(Tile.NextSong, R.drawable.ic_tile_next)

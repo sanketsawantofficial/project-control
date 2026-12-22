@@ -82,7 +82,7 @@ While you're live, if the phone's battery is at 20% or less and it isn't chargin
 
 These are saved on that phone only, so a second phone can look different. Unpairing keeps them, except the name.
 
-**Look** on the phone picks its colours: **Same as the PC** (the start), or this phone's own **Midnight**, **Daylight**, **Studio** (warm grey, with its own deeper orange) or **Mono** (black and white, keys drawn as outlines). With Same as the PC, **Light or dark** still decides: **System** follows the phone's own setting, so a dark look turns to Daylight when the phone is light, and Daylight or Studio turn to Midnight when it's dark.
+**Look** on the phone picks its colours: **Same as the PC** (the start), or this phone's own **Midnight**, **Daylight**, **Studio** (warm grey, with its own deeper orange) or **Mono** (black and white, keys drawn as outlines). With Same as the PC, **Light or dark** still decides: **System** follows the phone's own setting, so a dark look turns to Daylight when the phone is light, and Daylight or Studio turn to Midnight when it's dark. To have it change at sunset by itself, set Android's own **Dark theme** to turn on from sunset to sunrise (in the phone's Display settings).
 
 When the PC's **Settings › Look › Use on phones too** is on (it is to start with), phones that show Same as the PC take the PC's look, accent colour and contrast.
 

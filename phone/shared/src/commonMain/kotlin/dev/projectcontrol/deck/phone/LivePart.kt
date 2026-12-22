@@ -146,6 +146,9 @@ class LivePart(
      *  strip over the keys can say so (flow review item 45). Empty once all is back. */
     var stillHidden: List<PanicItem> by mutableStateOf(emptyList())
         private set
+    /** Panic couldn't be sent: the sheet says so in red, with Try again (final design). */
+    var panicUnreached by mutableStateOf(false)
+        private set
     /** The PC's Settings say to ask "Hide the stream now?" first. */
     var panicAskFirst by mutableStateOf(false)
     var askingPanic by mutableStateOf(false)
@@ -164,13 +167,21 @@ class LivePart(
         askingPanic = false
         panicOpen = true
         panicItems = null
+        panicUnreached = false
         stillHidden = emptyList()
+        lastPanic = only
         val sent = outbox.send(ToPc.Panic(only)) { ack ->
             val items = readPanicItems(ack)
             if (items == null || items.isEmpty()) panicOpen = false else panicItems = items // an older PC: the toast says it
         }
-        if (!sent) closePanic() // nothing was hidden: the toast says the PC isn't there
+        // Nothing was hidden: the sheet stays, says so in red, and offers it again
+        if (!sent) panicUnreached = true
     }
+
+    private var lastPanic: String? = null
+
+    /** The unreached sheet's Try again: the same Panic as before. */
+    fun panicResend() = panic(lastPanic)
 
     fun bringBack(item: Int) {
         outbox.send(ToPc.BringBack(item)) { ack ->
@@ -206,6 +217,7 @@ class LivePart(
         panicItems?.let { stillHidden = hiddenStill(it) }
         panicOpen = false
         panicItems = null
+        panicUnreached = false
     }
 
     /** The strip's Show: Panic's sheet again, with what's still hidden and its Bring back. */
@@ -219,7 +231,8 @@ class LivePart(
      *  guess; Panic's answer can't come on a new link, so its sheet closes. */
     fun linkGone() {
         if (goLive != GoLive.Checking) goLive = GoLive.Checking
-        closePanic()
+        // Panic sent but not answered: it may not have reached the PC, so the sheet says so
+        if (panicOpen && panicItems == null) panicUnreached = true else closePanic()
         // A new link can't bring back what the old one hid, so the strip can't offer it
         stillHidden = emptyList()
     }

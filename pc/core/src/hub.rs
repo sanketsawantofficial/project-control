@@ -214,7 +214,28 @@ pub const TRANSITION_BAR: &str = "transition.slider";
 /// Every bar key's kind: a sound's, Windows' and a program's volume, the lights', and the
 /// transition's. The watch shows none of them, as the phone works it out.
 pub fn is_bar(kind: &str) -> bool {
-    [SLIDER, PC_SLIDER, APP_SLIDER, TRANSITION_BAR].contains(&kind) || LIGHT_BARS.contains(&kind)
+    [SLIDER, PC_SLIDER, APP_SLIDER, TRANSITION_BAR, STEPS_BAR].contains(&kind)
+        || LIGHT_BARS.contains(&kind)
+}
+
+/// The up and down bar (final design: "a value the app can't report shows a dash and
+/// works as − and +"), like an editor's timeline zoom: it always sits in the middle, and
+/// each 5 dragged or turned from there presses its down or up shortcut once.
+pub const STEPS_BAR: &str = "keys.steps";
+/// Where an up and down bar rests, and how far one step is.
+pub const STEPS_REST: u8 = 50;
+const STEP_SIZE: i32 = 5;
+/// After this long without a step, the next drag starts again from the middle.
+const STEPS_SETTLE: std::time::Duration = std::time::Duration::from_millis(1500);
+/// The most shortcut presses one message makes, so a wild drag can't run away.
+const MOST_STEPS: i32 = 10;
+
+/// How many steps a bar's new place is from where it was, and where that leaves it: the
+/// steps keep the part of a step not yet reached, so a slow drag still steps.
+pub fn steps_between(was: u8, now: u8) -> (i32, u8) {
+    let steps = (now as i32 - was as i32) / STEP_SIZE;
+    let steps = steps.clamp(-MOST_STEPS, MOST_STEPS);
+    (steps, (was as i32 + steps * STEP_SIZE).clamp(0, 100) as u8)
 }
 
 /// Where a transition length sits on its bar, 0 to 100.
@@ -389,6 +410,8 @@ struct Inner {
     pictures: Mutex<(Option<std::path::PathBuf>, BTreeSet<String>)>,
     runner: Arc<Runner>,
     out: mpsc::UnboundedSender<Outgoing>,
+    /// Each up and down bar's place since its last step, and when that was.
+    steps: Mutex<BTreeMap<String, (u8, std::time::Instant)>>,
 }
 
 /// The hub. Cheap to clone: every clone is the same hub.
@@ -453,6 +476,7 @@ impl Hub {
             pictures: Mutex::new((None, BTreeSet::new())),
             runner,
             out,
+            steps: Mutex::new(BTreeMap::new()),
         });
         // A key that starts the stream asks the check first (a weak link: the runner
         // lives inside the hub)
@@ -1813,6 +1837,13 @@ impl Hub {
             "mic" => self.mic().await,
             // The phone's Quick Settings tiles and live notification (module 53): a fixed
             // name for one built-in action, never an action id from the phone
+            // The Next song tile: Windows' own next-track key, as a media key does
+            "quick" if message["what"] == "next_song" => {
+                self.inner
+                    .runner
+                    .run(&Action::new("media", &[("key", "next")]), true)
+                    .await
+            }
             "quick" => match quick_action(message["what"].as_str().unwrap_or_default()) {
                 Some(id) => {
                     let outcome = self.inner.runner.run(&Action::new(id, &[]), true).await;
@@ -3131,6 +3162,49 @@ impl Hub {
         }
     }
 
+    /// An up and down bar moved: press its down or up shortcut once a step.
+    async fn step_bar(&self, id: &str, step: &Action, message: &Value) -> Outcome {
+        // − and + on a phone: one step, with no place to track
+        let one = message["step"]
+            .as_i64()
+            .filter(|step| *step == 1 || *step == -1);
+        let now = message["volume"].as_u64().filter(|v| *v <= 100);
+        let steps = if let Some(one) = one {
+            one as i32
+        } else if let Some(now) = now {
+            let mut places = self
+                .inner
+                .steps
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let was = match places.get(id) {
+                Some((place, when)) if when.elapsed() < STEPS_SETTLE => *place,
+                _ => STEPS_REST,
+            };
+            let (steps, place) = steps_between(was, now as u8);
+            places.insert(id.to_string(), (place, std::time::Instant::now()));
+            steps
+        } else {
+            return Outcome::done("");
+        };
+        if steps == 0 {
+            return Outcome::done("");
+        }
+        let field = if steps > 0 { "up" } else { "down" };
+        let keys = step.field(field).unwrap_or_default().to_string();
+        if keys.is_empty() {
+            return Outcome::failed("This bar has no shortcut for that way yet");
+        }
+        let press = Action::new("hotkey", &[("keys", keys.as_str())]);
+        for _ in 0..steps.abs() {
+            let outcome = self.inner.runner.run(&press, false).await;
+            if !outcome.ok {
+                return outcome;
+            }
+        }
+        Outcome::done("")
+    }
+
     async fn level(&self, message: &Value) -> Outcome {
         let light = message["key"].as_str().and_then(|id| {
             let state = self.state();
@@ -3141,6 +3215,20 @@ impl Hub {
         });
         if let Some(key) = light {
             return self.light_level(&key, message).await;
+        }
+        let stepper = message["key"].as_str().and_then(|id| {
+            let state = self.state();
+            all_keys(state.settings.profile())
+                .into_iter()
+                .find_map(|key| match key.steps() {
+                    [step] if key.id == id && step.id == STEPS_BAR => {
+                        Some((key.id.clone(), step.clone()))
+                    }
+                    _ => None,
+                })
+        });
+        if let Some((id, step)) = stepper {
+            return self.step_bar(&id, &step, message).await;
         }
         let transition = message["key"].as_str().is_some_and(|id| {
             let state = self.state();
@@ -3428,6 +3516,14 @@ fn show_words(state: &State, message: &mut Value) {
                     None => Some(("No answer".to_string(), "")),
                 }
             }
+            // Nothing to read: a dash in the middle of the bar
+            STEPS_BAR => {
+                words.insert(
+                    key.id.clone(),
+                    json!({"text": "—", "tone": "", "level": STEPS_REST, "muted": false}),
+                );
+                None
+            }
             TRANSITION_BAR => {
                 match state.live.as_ref().map(|live| live.state().transition_ms) {
                     Some(Some(ms)) => {
@@ -3550,6 +3646,8 @@ pub fn quick_action(what: &str) -> Option<&'static str> {
     match what {
         "clip" => Some("replay.save"),
         "mute_everywhere" => Some("mic.all.toggle"),
+        // The Mark tile and the notification's Mark: this moment, for After the stream
+        "mark" => Some("chapter.add"),
         // Panic's sheet: held until its bar fills, never a tap
         "end_stream" => Some("stream.stop"),
         _ => None,

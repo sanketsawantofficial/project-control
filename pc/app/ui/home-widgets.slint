@@ -67,6 +67,8 @@ export struct WidgetsModel {
     plan-note: string,
     song: string,
     song-note: string,
+    // Something plays now; false shows Play for the last thing played
+    song-playing: bool,
     notes: string,
     week: string,
     week-sub: string,
@@ -270,7 +272,7 @@ export component SongCard inherits Card {
     HorizontalLayout {
         alignment: start;
         Button {
-            text: "Play or pause";
+            text: root.model.song-playing ? "Play or pause" : "Play";
             icon: Icons.sound;
             clicked => { root.play(); }
         }

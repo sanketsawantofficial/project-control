@@ -125,6 +125,8 @@ export struct ModuleCard {
     on: bool,
     locked: bool,
     finer: [FinerSwitch],
+    // "Off hides 12 keys", or "12 keys hidden" while off; empty when no key needs it
+    hides: string,
 }
 
 export struct SettingsModel {
@@ -218,6 +220,8 @@ export struct SettingsModel {
     // Starting and updates
     start-windows: bool,
     check-updates: bool,
+    // When the update check last heard from the website, or that it couldn't (no internet)
+    update-checked: string,
     beta-updates: bool,
     // Other apps › Check (plan 9.8): each app's answer, and a check running now
     app-checks: [CheckRow],
@@ -491,6 +495,12 @@ component ModuleTile inherits Rectangle {
                     text: root.card.line;
                     font-size: Theme.type-caption;
                     color: Theme.text-2;
+                    overflow: elide;
+                }
+                if root.card.hides != "": Text {
+                    text: root.card.hides;
+                    font-size: Theme.type-caption;
+                    color: root.card.on ? Theme.text-2 : Theme.warn-text;
                     overflow: elide;
                 }
             }
@@ -3257,6 +3267,11 @@ export component SettingsScreen inherits Rectangle {
                         on: root.model.beta-updates;
                         toggled(on) => { root.set-beta-updates(on); }
                     }
+                }
+                if root.model.update-checked != "": Line { }
+                if root.model.update-checked != "": Row {
+                    label: root.model.update-checked;
+                    hint: "It tries again every 24 hours while the app runs";
                 }
                 if root.model.update != "": Line { }
                 if root.model.update != "": Row {

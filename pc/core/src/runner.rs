@@ -1300,6 +1300,8 @@ impl Runner {
                 laptop.keys_up(&field("keys")),
                 format!("Let go of {}", field("keys")),
             ),
+            // A press on an up and down bar: it has no level, so it only says how it works
+            "keys.steps" => Ok(Outcome::done("Turn the wheel or drag to step")),
             "hotkey" => done(
                 laptop.hotkey(&field("keys")),
                 format!("Pressed {}", field("keys")),

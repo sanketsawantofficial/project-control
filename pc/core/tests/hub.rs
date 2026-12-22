@@ -1846,6 +1846,7 @@ fn panic_asked_first_does_only_the_part_picked_and_never_a_new_step() {
         deck_core::hub::quick_action("end_stream"),
         Some("stream.stop")
     );
+    assert_eq!(deck_core::hub::quick_action("mark"), Some("chapter.add"));
 }
 
 #[tokio::test]
@@ -3516,4 +3517,81 @@ async fn an_apps_keys_say_open_it_while_it_is_closed() {
         "chrome.exe".into(),
     ]);
     assert_eq!(states(&mut out), 0);
+}
+
+#[tokio::test]
+async fn an_up_and_down_bar_shows_a_dash_and_steps_with_its_shortcuts() {
+    // Final design: "a value the app can't report shows a dash and works as − and +"
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let mut plain = settings();
+    let zoom = Key::new(
+        "Zoom",
+        Action::new("keys.steps", &[("down", "ctrl+minus"), ("up", "ctrl+plus")]),
+    );
+    let zoom_id = zoom.id.clone();
+    plain.profiles[0].pages[0].keys.push(zoom);
+    let (hub, mut out) = Hub::new(plain, runner);
+    let said = hub.state_message()["keyWords"][&zoom_id].clone();
+    assert_eq!(said["text"], "—");
+    assert_eq!(said["level"], 50, "it rests in the middle");
+    let pressed = || -> Vec<String> {
+        laptop
+            .calls()
+            .into_iter()
+            .filter(|(call, _)| call == "hotkey")
+            .map(|(_, keys)| keys)
+            .collect()
+    };
+    // A drag up past two steps presses up twice; a bit more that isn't a step presses nothing
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "id": 1, "key": zoom_id, "volume": 61}),
+    )
+    .await;
+    assert_eq!(pressed(), ["ctrl+plus", "ctrl+plus"]);
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "id": 2, "key": zoom_id, "volume": 63}),
+    )
+    .await;
+    assert_eq!(pressed().len(), 2);
+    // Back down below the middle: three steps down from where it got to (60)
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "id": 3, "key": zoom_id, "volume": 45}),
+    )
+    .await;
+    assert_eq!(
+        pressed(),
+        [
+            "ctrl+plus",
+            "ctrl+plus",
+            "ctrl+minus",
+            "ctrl+minus",
+            "ctrl+minus"
+        ]
+    );
+    // The phone's + : one step up, whatever the place
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "id": 4, "key": zoom_id, "step": 1}),
+    )
+    .await;
+    assert_eq!(pressed().last().map(String::as_str), Some("ctrl+plus"));
+    assert_eq!(pressed().len(), 6);
+    let acks: Vec<_> = messages(&mut out)
+        .into_iter()
+        .filter(|m| m["type"] == "ack")
+        .collect();
+    assert!(acks.iter().all(|ack| ack["ok"] == true), "{acks:?}");
+}
+
+#[test]
+fn steps_keep_the_part_of_a_step_not_reached() {
+    use deck_core::hub::steps_between;
+    assert_eq!(steps_between(50, 54), (0, 50));
+    assert_eq!(steps_between(50, 55), (1, 55));
+    assert_eq!(steps_between(50, 100), (10, 100));
+    assert_eq!(steps_between(50, 0), (-10, 0));
 }

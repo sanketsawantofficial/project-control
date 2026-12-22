@@ -45,6 +45,8 @@ The deck shows these steps once, after it pairs, with **Got it**. From the home 
 
 The address works once, for 5 minutes. The browser shows under **Phones** as **Browser on iPad** (or iPhone, Windows PC and so on), and **Remove** takes it away like a phone. Keys, pages, folders, pictures, hold and push to talk, long press, double tap, profiles and **Panic** all work; Chat, Tally light and the other phone jobs need the Android app.
 
+**Settings** at the top of the browser deck keeps its choices in that browser only: **Look** (Same as the PC, Light or Dark), **Feel** (key size, and whether a key flashes on tap, as Safari can't buzz), **Battery and speed** (Reduce motion, and Keep the screen on where the browser allows it) and **This iPhone** (its name on the PC, and **Forget this PC**, which signs the browser out until you scan the QR code again).
+
 ## Phone can't find the PC?
 
 The PC's pairing panel helps: if Windows calls your Wi-Fi a public network, which hides the PC from phones, a yellow note says so. Press **Phone can't find this PC?** for the four causes, in order:

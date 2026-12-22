@@ -114,8 +114,11 @@ fun isWarmth(kind: String): Boolean = kind.endsWith(".warmth") && kind in LIGHT_
 /** The transition bar (final design): how long OBS's scene transition lasts. */
 const val TRANSITION_KIND = "transition.slider"
 
-/** Every slider key: OBS's sound, Windows' own volume and one program's (plan 9.13), lights and the transition. */
-val SLIDER_KINDS = setOf(SLIDER_KIND, "pc.volume.slider", "app.volume.slider", TRANSITION_KIND) + LIGHT_KINDS
+/** The up and down bar (final design): no level to read, a dash, and − and + press its shortcuts. */
+const val STEPS_KIND = "keys.steps"
+
+/** Every slider key: OBS's sound, Windows' own volume and one program's (plan 9.13), lights, the transition and steps. */
+val SLIDER_KINDS = setOf(SLIDER_KIND, "pc.volume.slider", "app.volume.slider", TRANSITION_KIND, STEPS_KIND) + LIGHT_KINDS
 
 /** What a slider key's sheet says while the PC hasn't given its volume. */
 fun sliderWaiting(key: Key): String = when {
@@ -136,12 +139,16 @@ fun sliderLevel(key: Key, state: JsonObject?): LevelView? {
     return when (key.kind) {
         in LIGHT_KINDS -> LevelView("key:${key.id}", key.label, muted, volume, text, LevelSwitch.Light)
         TRANSITION_KIND -> LevelView("key:${key.id}", key.label, false, volume, text, LevelSwitch.None)
+        STEPS_KIND -> LevelView("key:${key.id}", key.label, false, volume, text, LevelSwitch.Steps)
         else -> LevelView("key:${key.id}", key.source ?: key.label, muted, volume)
     }
 }
 
-/** What a level's button below the dial does: mute a sound, turn a light on or off, or nothing. */
-enum class LevelSwitch { Mute, Light, None }
+/**
+ * What a level's button below the dial does: mute a sound, turn a light on or off, or
+ * nothing; Volume is a level with no mute (the sound board's); Steps is an up and down bar, whose − and + each press its shortcut once.
+ */
+enum class LevelSwitch { Mute, Light, None, Steps, Volume }
 
 /**
  * One level the phone can set. [said] is what the PC says the key reads, like "Warm" or
@@ -167,6 +174,12 @@ fun levelsOf(state: JsonObject?): List<LevelView> =
             (level["volume"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0,
         )
     }
+
+/** The sound board's own level (final design, Sounds sideways), from the PC's state; null from an older PC. */
+fun soundsLevel(state: JsonObject?): LevelView? {
+    val level = (state?.get("soundsLevel") as? JsonPrimitive)?.intOrNull ?: return null
+    return LevelView("sounds", "All sounds", false, level, switch = LevelSwitch.Volume)
+}
 
 /** Settings' tabs on the phone (plan 5.13), the common ones first. */
 internal val SETTINGS_TABS = listOf("Look", "Dock", "Screen", "While live", "This phone")
@@ -337,7 +350,14 @@ internal fun Chip(words: String, chosen: Boolean, own: Boolean = false, ticked: 
 
 /** A sound's volume in steps of 10, and its mute, in words: OBS's confirmed values only. */
 @Composable
-internal fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute: (String, Boolean) -> Unit, step: Int = 10, onTick: () -> Unit = {}) {
+internal fun LevelRow(
+    level: LevelView,
+    onVolume: (String, Int) -> Unit,
+    onMute: (String, Boolean) -> Unit,
+    step: Int = 10,
+    onTick: () -> Unit = {},
+    onStep: (String, Int) -> Unit = { _, _ -> },
+) {
     // One card per sound (plan 5.7): its name and level on one line, then the dial between
     // − and +, and Mute; every button a raised 44 dp square or pill
     Column(Modifier.fillMaxWidth().padding(top = Space.x3).background(Midnight.surface1, Shapes.m).padding(Space.x4)) {
@@ -363,12 +383,15 @@ internal fun LevelRow(level: LevelView, onVolume: (String, Int) -> Unit, onMute:
                 LevelSwitch.Mute -> "Quieter" to "Louder"
                 LevelSwitch.Light -> "Dimmer" to "Brighter"
                 LevelSwitch.None -> "Shorter" to "Longer"
+                LevelSwitch.Steps -> "Down" to "Up"
+                LevelSwitch.Volume -> "Quieter" to "Louder"
             }
-            SquareButton("−", less, { onVolume(level.which, (level.volume - step).coerceAtLeast(0)) })
+            val steps = level.switch == LevelSwitch.Steps
+            SquareButton("−", less, { if (steps) onStep(level.which, -1) else onVolume(level.which, (level.volume - step).coerceAtLeast(0)) })
             Dial(level.volume, step, level.name, onTick, { onVolume(level.which, it) }, Modifier.weight(1f))
-            SquareButton("+", more, { onVolume(level.which, (level.volume + step).coerceAtMost(100)) })
+            SquareButton("+", more, { if (steps) onStep(level.which, 1) else onVolume(level.which, (level.volume + step).coerceAtMost(100)) })
         }
-        if (level.switch == LevelSwitch.None) return@Column
+        if (level.switch == LevelSwitch.None || level.switch == LevelSwitch.Steps || level.switch == LevelSwitch.Volume) return@Column
         val switchWords = when (level.switch) {
             LevelSwitch.Light -> if (level.muted) "Turn on" else "Turn off"
             else -> if (level.muted) "Unmute" else "Mute"
@@ -431,6 +454,8 @@ internal fun SettingsBody(
     if (options.look == FOLLOW_PC) {
         Label("Light or dark: System follows the phone")
         Chips { Theme.entries.forEach { each -> Chip(each.words, each == options.theme) { onOptions(options.copy(theme = each)) } } }
+        // At sunset (final design): Android's own dark theme can follow the sun, and System follows it
+        if (options.theme == Theme.System) BasicText(t("To change at sunset by itself, set Android's Dark theme to turn on from sunset to sunrise."), style = TextRole.muted)
     }
 
     LookSection("Keys")

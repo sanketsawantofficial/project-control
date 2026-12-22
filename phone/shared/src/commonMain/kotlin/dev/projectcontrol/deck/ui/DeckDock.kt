@@ -437,5 +437,9 @@ internal fun androidx.compose.foundation.layout.ColumnScope.WorkPanel(
                 )
             }
         }
+    } else {
+        // None yet (final design, Tablet: Work): how to make one, on the PC, where decks change
+        BasicText(t("Snippets"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x1), style = TextRole.label)
+        BasicText(t("No snippets yet. Make one on your PC: Edit deck, then This PC, then Type a text snippet."), style = TextRole.muted)
     }
 }

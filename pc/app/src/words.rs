@@ -255,6 +255,28 @@ fn short_obs_words(words: &str) -> String {
     short.into()
 }
 
+/// Home's line in Evening mode (final design, Home in Evening): tomorrow's first event
+/// when a calendar is set up, otherwise a quiet line; never OBS's check while not live.
+pub fn evening_line(view: &View, now: DateTime<Local>) -> String {
+    use chrono::TimeZone;
+    if view.settings.calendar_link.is_empty() {
+        return "Your evening. The deck, lights and music are below.".to_string();
+    }
+    let tomorrow = deck_core::calendar::tomorrow(&view.calendar, now);
+    match tomorrow.iter().find(|event| !event.all_day) {
+        Some(first) => {
+            let at = Local
+                .timestamp_opt(first.start, 0)
+                .single()
+                .map(|at| at.format("%H:%M").to_string())
+                .unwrap_or_default();
+            format!("Tomorrow starts with {} at {at}.", first.title)
+        }
+        None if !tomorrow.is_empty() => "Tomorrow has only all-day events.".to_string(),
+        None => "Nothing on your calendar tomorrow.".to_string(),
+    }
+}
+
 /// "Good evening, Riya", by the hour on this PC.
 pub fn greeting(name: &str, hour: u32) -> String {
     let part = match hour {
@@ -370,7 +392,9 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
     let done = view.check.iter().filter(|check| check.ok).count();
     let total = view.check.len();
 
-    let headline = if !uses_obs {
+    let headline = if view.mode.as_deref() == Some("evening") && !live {
+        evening_line(view, now)
+    } else if !uses_obs {
         "Your deck is ready. It doesn't need OBS.".to_string()
     } else if !connected {
         view.obs.words.clone()
@@ -1005,6 +1029,8 @@ pub struct KeyTileWords {
     pub muted: bool,
     /// A light's warmth bar, drawn in its own colour.
     pub warmth: bool,
+    /// An up and down bar: a dash, stepped a notch at a time.
+    pub steps: bool,
 }
 
 /// A slider key's level and mute, as the PC last read them; None for any other key.
@@ -1220,6 +1246,7 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                 level: bar_level(key, view).map(|(level, _)| level),
                 muted: bar_level(key, view).is_some_and(|(_, muted)| muted),
                 warmth: matches!(key.steps(), [step] if step.id.ends_with(".warmth")),
+                steps: matches!(key.steps(), [step] if step.id == deck_core::hub::STEPS_BAR),
             }
         })
         .collect()
@@ -2137,4 +2164,34 @@ pub fn giveaway(view: &View, search: &str, now: DateTime<Local>) -> GiveawayWord
         })
         .collect();
     words
+}
+
+/// Settings › About's line on the update check (final design): when it last heard from the
+/// website, and "No internet" when the newest try got no answer; nothing while it's off or
+/// before its first try.
+pub fn update_checked_words(
+    on: bool,
+    checked: Option<i64>,
+    unreached: bool,
+    now: chrono::DateTime<chrono::Local>,
+) -> String {
+    use chrono::TimeZone;
+    if !on {
+        return String::new();
+    }
+    let when = checked
+        .and_then(|secs| chrono::Local.timestamp_opt(secs, 0).single())
+        .map(|at| {
+            if at.date_naive() == now.date_naive() {
+                format!("today at {}", at.format("%H:%M"))
+            } else {
+                at.format("%-d %b at %H:%M").to_string()
+            }
+        });
+    match (unreached, when) {
+        (false, Some(when)) => format!("Last checked {when}"),
+        (true, Some(when)) => format!("Couldn't check: no internet. Last checked {when}"),
+        (true, None) => "Couldn't check: no internet. Not checked yet".to_string(),
+        (false, None) => String::new(),
+    }
 }

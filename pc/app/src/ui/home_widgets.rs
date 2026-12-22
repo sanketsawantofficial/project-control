@@ -164,9 +164,14 @@ pub fn widgets(view: &View) -> WidgetsModel {
         })
         .collect();
     let (plan_now, plan_next, plan_note) = plan_words(view);
-    let (song, song_note) = match &view.song {
-        Some(_) => (deck_core::hub::song_words(view.song.as_ref()).0, ""),
-        None => (
+    // Nothing playing (final design): the last thing played, with Play
+    let (song, song_note) = match (&view.song, &view.last_song) {
+        (Some(_), _) => (deck_core::hub::song_words(view.song.as_ref()).0, ""),
+        (None, Some(last)) => (
+            format!("Last played: {}", deck_core::hub::song_words(Some(last)).0),
+            "Nothing is playing now. Play picks it up in its app, if it's still open.",
+        ),
+        (None, None) => (
             "Nothing playing".to_string(),
             "Play something in any music app Windows can see, then it shows here.",
         ),
@@ -183,6 +188,7 @@ pub fn widgets(view: &View) -> WidgetsModel {
         plan_note: plan_note.into(),
         song: song.into(),
         song_note: song_note.into(),
+        song_playing: view.song.is_some(),
         notes: view.settings.notes.as_str().into(),
         week: week.into(),
         week_sub: week_sub.into(),

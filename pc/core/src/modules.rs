@@ -234,6 +234,34 @@ pub fn key_module_off(key: &crate::deck::Key, settings: &Settings) -> Option<&'s
     })
 }
 
+/// How many keys, in every deck and its folders, need this module: the keys that hide
+/// while it is off (final design, Settings › Modules).
+pub fn keys_needing(settings: &Settings, id: &str) -> usize {
+    let needs = |key: &crate::deck::Key| {
+        key.steps().iter().any(|action| {
+            let pack = crate::actions::action_type(&action.id).map_or("", |kind| kind.pack);
+            module_of_action(&action.id, pack) == id
+        })
+    };
+    settings
+        .profiles
+        .iter()
+        .flat_map(|profile| &profile.pages)
+        .flat_map(|page| &page.keys)
+        .map(|key| match &key.body {
+            crate::deck::Body::Folder(pages) => {
+                usize::from(needs(key))
+                    + pages
+                        .iter()
+                        .flat_map(|page| &page.keys)
+                        .filter(|key| needs(key))
+                        .count()
+            }
+            _ => usize::from(needs(key)),
+        })
+        .sum()
+}
+
 /// The page switch an action needs (plan 6.108): the chat overlay key needs Chat on your
 /// screen, Next part needs Show plan. Other actions need only their module.
 pub fn switch_of_action(id: &str) -> Option<&'static str> {
