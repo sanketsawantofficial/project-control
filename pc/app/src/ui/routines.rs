@@ -80,6 +80,7 @@ pub(super) fn routines_model(view: &View) -> RoutinesModel {
                             required: field.required,
                             hint: field.hint.as_str().into(),
                             error: Default::default(),
+                            ask: crate::editor::ask_for(&action.id, &field.name).into(),
                         })
                         .collect()
                 })

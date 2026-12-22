@@ -2022,6 +2022,9 @@ export component AppWindow inherits Window {
         if (root.page != "phones" && root.pairing) {
             root.close-pairing();
         }
+        // Panic's panel belongs to the page it was opened from; beside a new page it would
+        // only take its room
+        if (root.panel == "panic") { root.panel = ""; }
         // The mic's level is read only while Settings shows it
         root.settings-shown(root.page == "settings");
         root.home-shown(root.page == "home");

@@ -429,16 +429,10 @@ fn an_empty_box_is_asked_for_by_the_name_the_editor_shows() {
         readable(&format!("{at}: 'scene' needs 'name'."), &settings),
         "Streaming › Main › Mic: fill in Scene for Switch scene."
     );
-    // Under the box itself, only while it's empty and has to be filled in
-    let empty = Action::new("wait", &[]);
-    assert_eq!(
-        ask_for(&empty, "seconds").as_deref(),
-        Some("Type how many seconds to wait.")
-    );
-    assert_eq!(
-        ask_for(&Action::new("wait", &[("seconds", "2")]), "seconds"),
-        None
-    );
+    // Under the box itself, when it has to be filled in
+    assert_eq!(ask_for("wait", "seconds"), "Type how many seconds to wait.");
+    assert_eq!(ask_for("scene", "name"), "Fill in Scene.");
+    assert_eq!(ask_for("scene", "transition"), "");
 }
 
 #[test]

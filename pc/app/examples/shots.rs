@@ -704,18 +704,19 @@ fn main() {
     camera.window.set_page("phones".into());
     camera.shoot("phones", &engine.snapshot(), 1280, 800);
     engine.show_pairing();
-    camera.shoot("phones-pair", &engine.snapshot(), 1280, 800);
+    // A PC on a home Wi-Fi, as a person's would be (the address is made up)
+    let mut pairing = engine.snapshot();
+    pairing.link.addresses = vec!["192.168.1.20".into()];
+    camera.shoot("phones-pair", &pairing, 1280, 800);
     // Windows hiding this PC on a public Wi-Fi, and the four causes open (plan 6.47)
-    let mut public = engine.snapshot();
+    let mut public = pairing.clone();
     public.link.public_network = true;
     camera.window.set_pair_help_open(true);
     camera.shoot("phones-pair-public", &public, 1280, 900);
     camera.window.set_pair_help_open(false);
     // The deck in a web browser: its own code and address (plan 9.19)
     camera.window.set_pair_browser_open(true);
-    // A PC on a home Wi-Fi, as a person's would be (the address is made up)
-    let mut browser = engine.snapshot();
-    browser.link.addresses = vec!["192.168.1.20".into()];
+    let mut browser = pairing.clone();
     browser.browser_pairing = Some(format!(
         "https://192.168.1.20:{}/#t=shot&f={}&n=Riya%27s%20PC",
         browser.link.port, browser.link.fingerprint

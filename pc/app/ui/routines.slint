@@ -241,6 +241,7 @@ component RoutineEditorCard inherits Card {
         }
         for field in root.draft.fields: FieldRow {
             field: field;
+            unsaved: root.draft.problems.length > 0;
             changed(name, value) => { root.field(name, value); }
             browse(name) => { root.browse(name); }
         }
@@ -267,7 +268,7 @@ component RoutineEditorCard inherits Card {
         for problem in root.draft.problems: HorizontalLayout {
             spacing: Theme.space-2;
             Icon {
-                path: Icons.alert;
+                path: Icons.warning;
                 color: Theme.warn;
                 size: 16px;
             }

@@ -698,7 +698,7 @@ export component Toast inherits Rectangle {
         spacing: Theme.space-3;
         Icon {
             y: (parent.height - self.height) / 2;
-            path: root.ok ? Icons.check : Icons.alert;
+            path: root.ok ? Icons.check : Icons.warning;
             color: root.ok ? root.ink : Theme.warn-text;
             size: 18px;
             stroke: 2px;
@@ -755,7 +755,7 @@ export component ModeStrip inherits Rectangle {
         spacing: Theme.space-3;
         Icon {
             y: (parent.height - self.height) / 2;
-            path: root.tone == "warn" ? Icons.alert : Icons.practice;
+            path: root.tone == "warn" ? Icons.warning : Icons.practice;
             color: root.tone == "warn" ? Theme.warn-text : Theme.safety;
             size: 18px;
         }

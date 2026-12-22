@@ -2414,18 +2414,17 @@ fn box_name(field: &Field) -> &'static str {
     field.label.split(", like").next().unwrap_or(field.label)
 }
 
-/// What a box that has to be filled in says under it while it's empty; None when it's
-/// filled in, or may stay empty.
-pub fn ask_for(action: &Action, name: &str) -> Option<String> {
-    let field = action_type(&action.id)?
-        .fields
-        .iter()
-        .find(|field| field.name == name)?;
-    let empty = action.field(name).unwrap_or_default().trim().is_empty();
-    (field.required && empty).then(|| match field.kind {
-        FieldKind::Seconds => "Type how many seconds to wait.".into(),
-        _ => format!("Fill in {}.", box_name(field)),
-    })
+/// What a box says under it when it was left empty and a save needs it: "Type how many
+/// seconds to wait." Empty when the box may stay empty.
+pub fn ask_for(action: &str, name: &str) -> String {
+    let field = action_type(action)
+        .and_then(|kind| kind.fields.iter().find(|field| field.name == name))
+        .filter(|field| field.required);
+    match field {
+        Some(field) if field.kind == FieldKind::Seconds => "Type how many seconds to wait.".into(),
+        Some(field) => format!("Fill in {}.", box_name(field)),
+        None => String::new(),
+    }
 }
 
 /// A key's rules for its other jobs, checked before a change is kept: nothing held
