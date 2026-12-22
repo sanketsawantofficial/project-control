@@ -1808,7 +1808,10 @@ async fn the_qr_code_says_when_windows_hides_this_pc_on_a_public_network() {
         view.link.public_network
     })
     .await;
-    let words = deck_app::words::pair_warning(&engine.snapshot());
+    // On a home network whatever computer runs this: with none, that is the warning
+    let mut view = engine.snapshot();
+    view.link.addresses = vec!["192.168.1.20".into()];
+    let words = deck_app::words::pair_warning(&view);
     assert!(words.contains("Private network"), "{words}");
     // Made private: the next QR code no longer warns
     laptop.set_public_network(Some(false));
@@ -1818,7 +1821,10 @@ async fn the_qr_code_says_when_windows_hides_this_pc_on_a_public_network() {
         !view.link.public_network
     })
     .await;
-    assert_eq!(deck_app::words::pair_warning(&engine.snapshot()), "");
+    let mut view = engine.snapshot();
+    view.link.addresses = vec!["192.168.1.20".into()];
+    let words = deck_app::words::pair_warning(&view);
+    assert_eq!(words, "");
     engine.stop();
 }
 

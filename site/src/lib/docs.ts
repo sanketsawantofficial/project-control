@@ -109,7 +109,7 @@ export const LEGAL: [string, string][] = [
   ["licenses", "Open-source licences"],
 ];
 /** Change with the words, never with each build. */
-export const UPDATED = "22 November 2026";
+export const UPDATED = "22 December 2026";
 /** A page whose words changed after that date. */
 const UPDATED_PAGE: Record<string, string> = { licenses: "5 December 2026" };
 

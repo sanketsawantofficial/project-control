@@ -137,7 +137,7 @@ export component TipBox inherits Rectangle {
     border-width: 1px;
     border-color: Theme.line-2;
     background: Theme.surface-3;
-    drop-shadow-offset-y: 4px;
+    drop-shadow-offset-y: Theme.light ? 0px : 4px;
     drop-shadow-blur: Theme.light ? 0px : 12px;
     drop-shadow-color: Theme.shadow-soft;
     measure := Text {
@@ -228,6 +228,24 @@ export component Card inherits Rectangle {
         spacing: Theme.gap-row;
         alignment: start;
         @children
+    }
+}
+
+// An icon beside a title and lines of words: level with the first line, inside the box's
+// own padding. (A `y` on the icon itself would leave the padding out and sit it in the corner)
+export component LeadIcon inherits VerticalLayout {
+    in property <string> path;
+    in property <brush> color: Theme.text-2;
+    in property <length> size: 18px;
+    in property <length> stroke: 1.8px;
+    padding-top: 1px;
+    alignment: start;
+    horizontal-stretch: 0;
+    Icon {
+        path: root.path;
+        color: root.color;
+        size: root.size;
+        stroke: root.stroke;
     }
 }
 
@@ -668,7 +686,7 @@ export component Toast inherits Rectangle {
     border-width: root.ok ? 0px : 1px;
     border-color: Theme.warn-line;
     background: root.ok ? Theme.text : Theme.dialog;
-    drop-shadow-offset-y: 8px;
+    drop-shadow-offset-y: Theme.light ? 0px : 8px;
     drop-shadow-blur: Theme.light ? 0px : 24px;
     drop-shadow-color: Theme.shadow;
     accessible-role: AccessibleRole.text;
@@ -680,7 +698,7 @@ export component Toast inherits Rectangle {
         spacing: Theme.space-3;
         Icon {
             y: (parent.height - self.height) / 2;
-            path: root.ok ? Icons.check : Icons.alert;
+            path: root.ok ? Icons.check : Icons.warning;
             color: root.ok ? root.ink : Theme.warn-text;
             size: 18px;
             stroke: 2px;
@@ -737,7 +755,7 @@ export component ModeStrip inherits Rectangle {
         spacing: Theme.space-3;
         Icon {
             y: (parent.height - self.height) / 2;
-            path: root.tone == "warn" ? Icons.alert : Icons.practice;
+            path: root.tone == "warn" ? Icons.warning : Icons.practice;
             color: root.tone == "warn" ? Theme.warn-text : Theme.safety;
             size: 18px;
         }
@@ -845,7 +863,7 @@ export component Dialog inherits Rectangle {
         border-color: root.accent-edge ? Theme.accent-line : Theme.line-2;
         background: Theme.dialog;
         clip: true;
-        drop-shadow-offset-y: 24px;
+        drop-shadow-offset-y: Theme.light ? 0px : 24px;
         drop-shadow-blur: Theme.light ? 0px : 48px;
         drop-shadow-color: Theme.shadow;
         accessible-role: groupbox;
@@ -1222,7 +1240,7 @@ export component SidePanel inherits Rectangle {
     property <bool> asking;
     changed thing-id => { root.asking = false; }
     background: Theme.surface-1;
-    drop-shadow-offset-x: -8px;
+    drop-shadow-offset-x: Theme.light ? 0px : -8px;
     drop-shadow-blur: Theme.light ? 0px : 24px;
     drop-shadow-color: Theme.shadow-soft;
     accessible-role: groupbox;

@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select } from "controls.slint";
-import { Icon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Strong, Label, Subheading, Muted, Hint, PageHeading, SidePanel } from "parts.slint";
+import { Icon, LeadIcon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Strong, Label, Subheading, Muted, Hint, PageHeading, SidePanel } from "parts.slint";
 
 export struct PhoneItem {
     id: string,
@@ -397,6 +397,32 @@ component PairPanel inherits Rectangle {
                 : "Open the " + root.app-name + " app on your phone, tap Pair, and point it at this code.";
             wrap: word-wrap;
         }
+        // What stops a phone from getting in comes before the code it would scan
+        if root.warning != "": Rectangle {
+            border-radius: Theme.radius-s;
+            border-width: 1px;
+            border-color: Theme.warn-line;
+            background: Theme.warn-soft;
+            accessible-role: AccessibleRole.text;
+            accessible-label: root.warning;
+            HorizontalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
+                LeadIcon {
+                    path: Icons.warning;
+                    color: Theme.warn-text;
+                    size: 18px;
+                    stroke: 2.2px;
+                }
+                Text {
+                    text: root.warning;
+                    font-size: Theme.type-label;
+                    color: Theme.warn-text;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
         HorizontalLayout {
             alignment: center;
             Rectangle {
@@ -431,9 +457,8 @@ component PairPanel inherits Rectangle {
             HorizontalLayout {
                 padding: Theme.space-3;
                 spacing: Theme.space-3;
-                Icon {
-                    y: 1px;
-                    path: Icons.alert;
+                LeadIcon {
+                    path: Icons.warning;
                     color: Theme.warn-text;
                     size: 18px;
                     stroke: 2.2px;
@@ -463,32 +488,6 @@ component PairPanel inherits Rectangle {
                 font-weight: 600;
                 color: Theme.link;
                 accessible-role: AccessibleRole.text;
-            }
-        }
-        if root.warning != "": Rectangle {
-            border-radius: Theme.radius-s;
-            border-width: 1px;
-            border-color: Theme.warn-line;
-            background: Theme.warn-soft;
-            accessible-role: AccessibleRole.text;
-            accessible-label: root.warning;
-            HorizontalLayout {
-                padding: Theme.space-3;
-                spacing: Theme.space-3;
-                Icon {
-                    y: 1px;
-                    path: Icons.alert;
-                    color: Theme.warn-text;
-                    size: 18px;
-                    stroke: 2.2px;
-                }
-                Text {
-                    text: root.warning;
-                    font-size: Theme.type-label;
-                    color: Theme.warn-text;
-                    wrap: word-wrap;
-                    horizontal-stretch: 1;
-                }
             }
         }
         // The usual reasons a phone can't find the PC, in the order to try them (plan 6.47)
@@ -551,7 +550,7 @@ component PairPanel inherits Rectangle {
             text: root.browser-open ? "Back to the phone app" : "Use a web browser instead";
             clicked => { root.browser-open = !root.browser-open; }
         }
-        Caption {
+        if root.where != "": Caption {
             text: root.where;
             wrap: word-wrap;
         }
@@ -561,7 +560,11 @@ component PairPanel inherits Rectangle {
 export component PhonesScreen inherits Rectangle {
     in property <[PhoneItem]> phones;
     // Two columns of phone cards on a wide window with more than one phone
-    property <bool> two-columns: root.width >= 1100px && root.phones.length > 1;
+    property <bool> two-columns: root.page-width >= 1100px && root.phones.length > 1;
+    // Add a phone opens beside the page: the page gives up its room, and only in a very
+    // small space does the panel lie over it
+    property <length> pair-width: min(420px, root.width * 0.42 < 360px ? root.width : root.width * 0.42);
+    property <length> page-width: root.width - (root.pairing && root.width - root.pair-width >= 440px ? root.pair-width : 0px);
     in property <bool> pairing;
     in property <image> qr;
     in property <string> app-name;
@@ -587,6 +590,10 @@ export component PhonesScreen inherits Rectangle {
     accessible-label: "Phones";
 
     sv := ScrollView {
+        // Held at the left edge: without an x, a narrower area sits centred
+        x: 0;
+        width: root.page-width;
+        height: parent.height;
         content-width: self.visible-width;
         content-height: page.preferred-height;
         page := VerticalLayout {
@@ -695,7 +702,7 @@ export component PhonesScreen inherits Rectangle {
     }
     // Add a phone (plan 4.8): the side editor beside the page, like every other panel
     if root.pairing: SidePanel {
-        width: min(420px, root.width * 0.42 < 360px ? root.width : root.width * 0.42);
+        width: root.pair-width;
         x: root.width - self.width;
         y: 0;
         height: root.height;

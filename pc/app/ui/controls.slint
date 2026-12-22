@@ -272,7 +272,7 @@ export component Select inherits Rectangle {
             border-width: 1px;
             border-color: Theme.line-2;
             background: Theme.dialog;
-            drop-shadow-offset-y: 8px;
+            drop-shadow-offset-y: Theme.light ? 0px : 8px;
             drop-shadow-blur: Theme.light ? 0px : 24px;
             drop-shadow-color: Theme.shadow;
             clip: true;

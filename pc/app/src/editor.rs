@@ -3,7 +3,7 @@
 //! before then. The PC's editor may make every kind of key, laptop keys included: a
 //! phone never can (CLAUDE.md).
 
-use deck_core::actions::{action_type, ActionType, FieldKind, ACTIONS, PACKS};
+use deck_core::actions::{action_type, ActionType, Field, FieldKind, ACTIONS, PACKS};
 use deck_core::deck::{
     self, Action, Body, Key, Page, Profile, Settings, DOUBLE_TAP, KEY_COLORS, LONG_PRESS,
     MAX_BAR_KEYS, MAX_FOLDER_PAGES, MAX_KEYS_PER_PAGE, MAX_LABEL, MAX_PAGES, MAX_PROFILES,
@@ -2388,10 +2388,42 @@ pub fn readable(problem: &str, settings: &Settings) -> String {
         "" => "",
         _ => "",
     };
+    let words = empty_box(words).unwrap_or_else(|| words.to_string());
     if place.is_empty() {
         format!("{field}{words}")
     } else {
         format!("{}: {field}{words}", place.join(" › "))
+    }
+}
+
+/// "'wait' needs 'seconds'." in words anyone can act on: which box to fill in, by the
+/// names the editor shows. None for any other problem.
+fn empty_box(words: &str) -> Option<String> {
+    let (id, field) = words.split_once(" needs ")?;
+    let bare = |text: &str| text.trim_end_matches('.').trim_matches('\'').to_string();
+    let kind = action_type(&bare(id))?;
+    let field = kind.fields.iter().find(|f| f.name == bare(field))?;
+    Some(match field.kind {
+        FieldKind::Seconds => "type how many seconds to wait.".into(),
+        _ => format!("fill in {} for {}.", box_name(field), kind.label),
+    })
+}
+
+/// A box's own name, without the example after it: "Program, like zoom.exe" is "Program".
+fn box_name(field: &Field) -> &'static str {
+    field.label.split(", like").next().unwrap_or(field.label)
+}
+
+/// What a box says under it when it was left empty and a save needs it: "Type how many
+/// seconds to wait." Empty when the box may stay empty.
+pub fn ask_for(action: &str, name: &str) -> String {
+    let field = action_type(action)
+        .and_then(|kind| kind.fields.iter().find(|field| field.name == name))
+        .filter(|field| field.required);
+    match field {
+        Some(field) if field.kind == FieldKind::Seconds => "Type how many seconds to wait.".into(),
+        Some(field) => format!("Fill in {}.", box_name(field)),
+        None => String::new(),
     }
 }
 

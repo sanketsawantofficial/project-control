@@ -110,12 +110,12 @@ fun HandScreen(
         BasicText(t("Panic and the mic go where your thumb rests. You can change all of this later in Settings."), modifier = Modifier.padding(top = Space.x3), style = TextRole.mutedL)
         BasicText(t("Which hand holds the phone?"), modifier = Modifier.padding(top = if (side) Space.x4 else Space.x6, bottom = Space.x2), style = TextRole.label)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.x2), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
-            Chip("Left hand", panicLeft) { onPanicLeft(true) }
-            Chip("Right hand", !panicLeft) { onPanicLeft(false) }
+            Chip("Left hand", panicLeft, ticked = true) { onPanicLeft(true) }
+            Chip("Right hand", !panicLeft, ticked = true) { onPanicLeft(false) }
         }
         BasicText(t("Key size"), modifier = Modifier.padding(top = if (side) Space.x4 else Space.x5, bottom = Space.x2), style = TextRole.label)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.x2), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
-            listOf(KeySize.Large, KeySize.Medium, KeySize.Small).forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
+            listOf(KeySize.Large, KeySize.Medium, KeySize.Small).forEach { size -> Chip(size.words, size == keySize, ticked = true) { onKeySize(size) } }
         }
         if (!side) Box(Modifier.padding(top = Space.x5)) { switches() }
     }

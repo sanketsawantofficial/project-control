@@ -18,6 +18,15 @@ How to write an entry:
 ### Improved
 
 - Website: with no connection it says so, and a page that isn't saved opens by itself once you're back online.
+- PC: every side panel (Help, Panic, Add a phone, + Add and Comes up by itself) opens beside the page, which makes room for it.
+- PC: a box left empty says what to type, under the box and above the keys. A Wait step asks how many seconds to wait.
+- PC: with no home network, or a Wi-Fi Windows calls public, Add a phone says so above the QR code, with what to do.
+- PC: Help for the Deck page and Edit deck says that a click runs a key, and that each change saves itself.
+- Phone: while it looks for your PC, a line moves and Cancel takes you back.
+- Phone: the hand and key size you pick when setting up are filled in and ticked.
+- Phone: in list view the icon stands beside the name, and the red or green line no longer runs through the words.
+- Website and docs: the phone pictures show the app as it looks today.
+- Website: Try it here looks like the app today, with white for the scene on air and a red or green line on a key.
 
 ### Fixed
 
@@ -27,6 +36,16 @@ How to write an entry:
 - Phone: every talk length shows on the Talk timer, and Pair again shows on a small phone held upright.
 - Phone: the QR scanner turns with the phone, and on Light the clock and battery stay dark after you turn it.
 - Website: a page left open or opened offline could keep an old version's download links. It now moves to the newest version as soon as there's a connection.
+- Website: the light version has its design back, and Full site on it works.
+- Website: bar keys show how full they are. They were drawn empty.
+- Website: Download for Windows is easy to read in the light look.
+- Website: on a phone, Docs no longer lies over the name at the top; it's in Menu.
+- Website: the docs list shows every page before you search. Three were missing.
+- Website: a slow connection gets the light version by itself, as meant.
+- PC: Sunday is no longer cut off in a deck's Working hours.
+- PC: icons in warnings sit beside their words, not in the corner.
+- PC: with Light effects on, pop-ups no longer have a grey block under them.
+- PC: the version on About and the words under Stream health are no longer cut.
 
 ## 1.0.0-beta.9 · 22 December 2026
 

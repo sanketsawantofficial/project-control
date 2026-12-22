@@ -593,6 +593,7 @@ fn field_items(
                     })
                     .map(|(_, _, words)| words.as_str().into())
                     .unwrap_or_default(),
+                ask: editor::ask_for(&action.id, &field.name).into(),
             })
             .collect(),
         _ => Vec::new(),

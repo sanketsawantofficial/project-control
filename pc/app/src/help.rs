@@ -35,11 +35,11 @@ pub static TOPICS: &[Topic] = &[
     Topic {
         page: "deck",
         title: "Deck",
-        line: "Your keys, as your phones show them. A click opens a key to change it.",
+        line: "Your keys, as your phones show them. A click runs a key, as a tap on the phone does.",
         steps: [
             "Pick a deck, then a page, from the tabs.",
-            "Click a key to change what it does, or press Edit deck.",
-            "Save, and every phone gets the deck at once.",
+            "Click a key to run it. Press Edit deck to change it, or right-click it to rename it.",
+            "Each change in Edit deck saves itself, and every phone gets it.",
         ],
         words: &[
             ("Deck", "A set of keys for one job, like Streaming or Meetings."),
@@ -55,7 +55,7 @@ pub static TOPICS: &[Topic] = &[
         steps: [
             "Click a key: the panel on the right changes its name, colour and what it does.",
             "Add a key with the last tile; drag a key to move it.",
-            "Press Save (Ctrl+S). Cancel puts a key back as it was.",
+            "Each change saves itself. Undo (Ctrl+Z) puts the last one back; Done closes Edit deck.",
         ],
         words: &[
             ("Step", "One thing a key does; a key can do several in order."),

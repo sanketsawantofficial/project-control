@@ -447,8 +447,8 @@ export component KeyGrid {
         opacity: 0.85;
         border-radius: Theme.radius-m;
         background: Theme.key;
-        drop-shadow-blur: 28px;
-        drop-shadow-offset-y: 12px;
+        drop-shadow-blur: Theme.light ? 0px : 28px;
+        drop-shadow-offset-y: Theme.light ? 0px : 12px;
         drop-shadow-color: #00000080;
         KeyTileView {
             width: 100%;
@@ -622,7 +622,7 @@ export component PhonePreview {
         background: Theme.surface-2;
         border-width: 1px;
         border-color: Theme.line-2;
-        drop-shadow-offset-y: 16px;
+        drop-shadow-offset-y: Theme.light ? 0px : 16px;
         drop-shadow-blur: Theme.light ? 0px : 32px;
         drop-shadow-color: Theme.shadow-soft;
     }

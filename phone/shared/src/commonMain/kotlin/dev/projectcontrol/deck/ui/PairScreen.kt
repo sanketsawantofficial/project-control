@@ -1,6 +1,7 @@
 // Before the phone is paired, or while it reaches its PC: one clear step at a time.
 package dev.projectcontrol.deck.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,21 +9,33 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +64,8 @@ fun PairScreen(
     onLink: () -> Unit = {},
     /** Numbered things to check (plan 5.22), "{app}" standing for `name`. */
     checks: List<String> = emptyList(),
+    /** Something is under way (looking for the PC): a line moves under the words. */
+    busy: Boolean = false,
 ) {
     val picture: @Composable (Dp) -> Unit = { size ->
         if (icon == "mark") {
@@ -97,6 +112,7 @@ fun PairScreen(
                 modifier = Modifier.padding(top = Space.x3),
                 style = TextRole.mutedL.copy(lineHeight = 24.sp),
             )
+            if (busy) BusyLine(Modifier.padding(top = Space.x5))
             if (checks.isNotEmpty()) {
                 BasicText(t("Check these:"), modifier = Modifier.padding(top = if (side) Space.x3 else Space.x5), style = TextRole.label)
                 checks.forEachIndexed { at, check ->
@@ -110,6 +126,27 @@ fun PairScreen(
         }
     }
 }
+
+/** A line with a lit part running along it while the phone is at work. With Light effects or
+ *  reduced motion it's a still line; the title says what is under way either way. */
+@Composable
+internal fun BusyLine(modifier: Modifier = Modifier) {
+    val moving = LocalEffects.current
+    var now by remember { mutableLongStateOf(0L) }
+    if (moving) {
+        LaunchedEffect(Unit) {
+            val start = withFrameMillis { it }
+            while (true) withFrameMillis { now = it - start }
+        }
+    }
+    Canvas(modifier.fillMaxWidth().height(4.dp).clip(Shapes.s).background(Midnight.surface3).clearAndSetSemantics { }) {
+        val part = size.width / 3
+        val at = if (moving) (now % BUSY_MS) / BUSY_MS.toFloat() * (size.width + part) - part else 0f
+        drawRoundRect(Midnight.accent, topLeft = Offset(at, 0f), size = Size(part, size.height), cornerRadius = CornerRadius(size.height / 2))
+    }
+}
+
+private const val BUSY_MS = 1_400L
 
 @Composable
 internal fun Button(words: String, back: Color, front: Color, onClick: () -> Unit) {

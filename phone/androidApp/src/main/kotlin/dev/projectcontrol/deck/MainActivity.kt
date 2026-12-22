@@ -406,7 +406,10 @@ class MainActivity : ComponentActivity() {
                 link = "No Wi-Fi? Use a USB cable: turn on USB tethering", onLink = ::openTethering,
             )
             Screen.Sample -> SampleScreen(name, phone::backToPairing)
-            Screen.Looking -> PairScreen(name, "Looking for your PC…", app("On the same Wi-Fi, with {app} open."), null, {})
+            Screen.Looking -> PairScreen(
+                name, "Looking for your PC…", app("On the same Wi-Fi, with {app} open."),
+                null, {}, "Cancel", phone::backToPairing, busy = true,
+            )
             is Screen.Choosing -> if (screen.pcs.isEmpty()) {
                 PairScreen(
                     name, "No PC found",

@@ -537,8 +537,8 @@ export component SoundsScreen inherits Rectangle {
                     background: Theme.surface-2;
                     border-width: 2px;
                     border-color: Theme.link;
-                    drop-shadow-blur: 18px;
-                    drop-shadow-offset-y: 6px;
+                    drop-shadow-blur: Theme.light ? 0px : 18px;
+                    drop-shadow-offset-y: Theme.light ? 0px : 6px;
                     drop-shadow-color: #00000066;
                     Heading {
                         x: 12px;
