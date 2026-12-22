@@ -961,20 +961,21 @@ pub fn phone_job(view: &View, job: &str, part: &str) -> Result<Option<PhoneJob>,
 }
 
 /// Where phones reach this PC, for when the camera can't: "This PC: 192.168.1.23, port
-/// 8780".
+/// 8780". Empty with no network: [`pair_warning`] says so above the code.
 pub fn pair_where(view: &View) -> String {
     match view.link.addresses.as_slice() {
-        [] => {
-            "This PC isn't on a home network right now. Connect it to your Wi-Fi or router.".into()
-        }
+        [] => String::new(),
         [one] => format!("This PC: {one}, port {}", view.link.port),
         many => format!("This PC: {}, port {}", many.join(" or "), view.link.port),
     }
 }
 
-/// What to do when Windows hides this PC from phones (plan 6.47); empty when it doesn't.
+/// Why no phone can scan its way in yet, and what to do: the PC is on no network, or
+/// Windows hides it from phones (plan 6.47). Empty when neither. Shown above the code.
 pub fn pair_warning(view: &View) -> String {
-    if view.link.public_network {
+    if view.link.addresses.is_empty() {
+        "This PC isn't on a home network, so no phone can reach it. Connect it to your Wi-Fi or router, then close this and choose Add a phone again.".into()
+    } else if view.link.public_network {
         "Windows calls this Wi-Fi a public network, so it hides this PC from your phone. Make it private: Windows Settings › Network & internet › Wi-Fi › your Wi-Fi's name › Private network. Then scan again.".into()
     } else {
         String::new()

@@ -63,7 +63,7 @@ component CommandPalette inherits Rectangle {
         border-width: 1px;
         border-color: Theme.line-2;
         background: Theme.dialog;
-        drop-shadow-offset-y: 24px;
+        drop-shadow-offset-y: Theme.light ? 0px : 24px;
         drop-shadow-blur: Theme.light ? 0px : 48px;
         drop-shadow-color: Theme.shadow;
         accessible-role: groupbox;
@@ -273,7 +273,7 @@ component FirstTip inherits Rectangle {
     border-width: 1px;
     border-color: Theme.accent-line;
     background: Theme.dialog;
-    drop-shadow-offset-y: 12px;
+    drop-shadow-offset-y: Theme.light ? 0px : 12px;
     drop-shadow-blur: Theme.light ? 0px : 32px;
     drop-shadow-color: Theme.shadow;
     accessible-role: groupbox;
@@ -689,17 +689,20 @@ component SetupCard inherits Rectangle {
     HorizontalLayout {
         padding: Theme.space-3;
         spacing: Theme.space-3;
-        Rectangle {
-            width: 28px;
-            height: 28px;
-            y: 2px;
-            border-radius: Theme.radius-m;
-            background: root.ok ? Theme.ok : Theme.accent-soft;
-            Icon {
-                path: root.ok ? Icons.check : root.waiting ? Icons.info : Icons.alert;
-                color: root.ok ? #0A0912 : Theme.link;
-                size: 16px;
-                stroke: 2.4px;
+        VerticalLayout {
+            padding-top: 1px;
+            alignment: start;
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: Theme.radius-m;
+                background: root.ok ? Theme.ok : Theme.accent-soft;
+                Icon {
+                    path: root.ok ? Icons.check : root.waiting ? Icons.info : Icons.alert;
+                    color: root.ok ? #0A0912 : Theme.link;
+                    size: 16px;
+                    stroke: 2.4px;
+                }
             }
         }
         VerticalLayout {
@@ -789,7 +792,7 @@ component FirstRun inherits Rectangle {
         border-width: 1px;
         border-color: Theme.line-2;
         background: Theme.dialog;
-        drop-shadow-offset-y: 24px;
+        drop-shadow-offset-y: Theme.light ? 0px : 24px;
         drop-shadow-blur: Theme.light ? 0px : 48px;
         drop-shadow-color: Theme.shadow;
         accessible-role: groupbox;
@@ -1752,6 +1755,10 @@ export component AppWindow inherits Window {
     // Help (plan 6.66)
     in property <HelpTopic> help;
     in-out property <bool> help-open;
+    // Help and Panic's panel open beside the page, which makes room for them. On a small
+    // window the panel gives up width first, down to 320 px, so the page keeps about 560
+    property <length> side-panel: min(min(420px, root.width * 0.42), max(320px, root.width - root.side-width - 560px));
+    property <length> side-taken: root.help-open || root.panel == "panic" ? root.side-panel : 0px;
     // First-time tips still to show (plan 6.73), and Got it on one
     in property <[PageTip]> page-tips;
     callback tip-seen(string);
@@ -2141,7 +2148,7 @@ export component AppWindow inherits Window {
         // Placed, so the window's size never comes from what it holds
         x: 0;
         y: Bar.height;
-        width: root.width;
+        width: root.width - root.side-taken;
         height: root.height - Bar.height;
         padding-right: Theme.space-2;
         padding-bottom: Theme.space-2;
@@ -2825,7 +2832,7 @@ export component AppWindow inherits Window {
 
     // Help for the page in front (plan 6.66)
     if root.help-open: SidePanel {
-        width: min(420px, root.width * 0.42);
+        width: root.side-panel;
         x: root.width - self.width;
         y: Bar.height;
         height: root.height - Bar.height;
@@ -2869,7 +2876,7 @@ export component AppWindow inherits Window {
     }
 
     if root.panel == "panic": SidePanel {
-        width: min(420px, root.width * 0.42);
+        width: root.side-panel;
         x: root.width - self.width;
         y: Bar.height;
         height: root.height - Bar.height;

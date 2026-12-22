@@ -178,17 +178,21 @@ component Figure {
         }
         HorizontalLayout {
             spacing: Theme.space-2;
-            alignment: start;
+            // Beside the first line, when the words need two
             Rectangle {
-                y: (parent.height - self.height) / 2;
                 width: 6px;
-                height: 6px;
-                border-radius: self.height / 2;
-                background: root.good ? Theme.ok : Theme.warn;
+                Rectangle {
+                    y: (Theme.type-label * 1.3 - self.height) / 2;
+                    width: 6px;
+                    height: 6px;
+                    border-radius: self.height / 2;
+                    background: root.good ? Theme.ok : Theme.warn;
+                }
             }
             Label {
+                horizontal-stretch: 1;
                 text: root.meaning;
-                overflow: elide;
+                wrap: word-wrap;
             }
         }
     }

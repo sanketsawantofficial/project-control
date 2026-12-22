@@ -1818,7 +1818,8 @@ async fn the_qr_code_says_when_windows_hides_this_pc_on_a_public_network() {
         !view.link.public_network
     })
     .await;
-    assert_eq!(deck_app::words::pair_warning(&engine.snapshot()), "");
+    let words = deck_app::words::pair_warning(&engine.snapshot());
+    assert!(!words.contains("Private network"), "{words}");
     engine.stop();
 }
 

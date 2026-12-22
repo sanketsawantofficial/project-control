@@ -386,7 +386,9 @@ fn the_pairing_panel_says_where_the_pc_is() {
         "This PC: 192.168.1.23 or 10.0.0.5, port 8780"
     );
     view.link.addresses.clear();
-    assert!(words::pair_where(&view).starts_with("This PC isn't on a home network"));
+    // On no network: a warning above the code says so, not a quiet line under it
+    assert_eq!(words::pair_where(&view), "");
+    assert!(words::pair_warning(&view).starts_with("This PC isn't on a home network"));
 }
 
 #[test]

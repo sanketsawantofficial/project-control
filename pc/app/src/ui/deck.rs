@@ -591,8 +591,15 @@ fn field_items(
                     .filter(|(id, name, _)| {
                         key.is_some_and(|key| &key.id == id) && name == &field.name
                     })
-                    .map(|(_, _, words)| words.as_str().into())
-                    .unwrap_or_default(),
+                    .map(|(_, _, words)| words.clone())
+                    // The deck couldn't save: a box left empty says so where it is
+                    .or_else(|| {
+                        (!desk.problems.is_empty())
+                            .then(|| editor::ask_for(action, &field.name))
+                            .flatten()
+                    })
+                    .unwrap_or_default()
+                    .into(),
             })
             .collect(),
         _ => Vec::new(),

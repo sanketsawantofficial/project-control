@@ -1,7 +1,7 @@
 //! The deck editor's working copy: every change, and the check before saving, without
 //! a window.
 
-use deck_app::editor::{library, readable, Editor};
+use deck_app::editor::{ask_for, library, readable, Editor};
 use deck_core::deck::{Action, Body, Key, Page, Pin, Profile, Settings};
 
 fn deck() -> Settings {
@@ -414,6 +414,30 @@ fn problems_read_as_places_not_paths() {
     assert_eq!(
         readable("profiles: there must be at least one profile.", &settings),
         "there must be at least one profile."
+    );
+}
+
+#[test]
+fn an_empty_box_is_asked_for_by_the_name_the_editor_shows() {
+    let settings = deck();
+    let at = "profiles[0].pages[0].keys[1].action";
+    assert_eq!(
+        readable(&format!("{at}: 'wait' needs 'seconds'."), &settings),
+        "Streaming › Main › Mic: type how many seconds to wait."
+    );
+    assert_eq!(
+        readable(&format!("{at}: 'scene' needs 'name'."), &settings),
+        "Streaming › Main › Mic: fill in Scene for Switch scene."
+    );
+    // Under the box itself, only while it's empty and has to be filled in
+    let empty = Action::new("wait", &[]);
+    assert_eq!(
+        ask_for(&empty, "seconds").as_deref(),
+        Some("Type how many seconds to wait.")
+    );
+    assert_eq!(
+        ask_for(&Action::new("wait", &[("seconds", "2")]), "seconds"),
+        None
     );
 }
 

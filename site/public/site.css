@@ -726,7 +726,10 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .try-key[data-try="cam"][aria-pressed="true"]::after { background: #33C08A; }
 .try-dock { display: grid; grid-template-rows: 64px minmax(0, 1fr); gap: 8px; padding: 6px; margin: -6px -6px -6px 0; border-radius: 18px; background: #111113; }
 .try-dock .try-key { aspect-ratio: auto; height: 100%; }
+/* Room under its word for the line */
+.try-key.mic { gap: 3px; padding-bottom: 12px; }
 .try-key.mic::after { content: ""; position: absolute; bottom: 5px; left: 50%; width: 22px; height: 4px; margin-left: -11px; border-radius: 2px; background: #33C08A; }
+.try-key.mic[aria-pressed="true"]::after { background: var(--live); }
 .try-key.panic { background: #C8333A; color: #fff; }
 .try-key.panic[aria-pressed="true"] { background: #F4F4F5; color: #0A0A0B; }
 .try-key.panic[aria-pressed="true"]::after { display: none; }
