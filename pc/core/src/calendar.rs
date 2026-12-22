@@ -787,11 +787,7 @@ pub fn next_call(events: &[Event], now: i64) -> Option<&Event> {
         .find(|event| event.start >= now - 600 && event.start <= now + 12 * 3600)
 }
 
-/// "9:30 AM" on this PC's clock.
+/// "9:30 AM" or "09:30", as this PC's clock shows it.
 pub fn clock(seconds: i64) -> String {
-    Local
-        .timestamp_opt(seconds, 0)
-        .single()
-        .map(|at| at.format("%-I:%M %p").to_string())
-        .unwrap_or_default()
+    crate::times::at(seconds)
 }

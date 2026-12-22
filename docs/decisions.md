@@ -19,6 +19,25 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 22 December 2026: the website's new look (plan 3.12)
+
+- **The moving page** (owner, after three rounds: "Good did best work"). A landing page, not a dashboard: no side menus anywhere, the docs included, no list of times down the side, no slide show, and calm colours: white, warm grey, black and one orange.
+- **Numbers that say what you get**: 221 actions, 84% of them with no OBS Studio, 26 ready decks, 24 apps by name, zero accounts. Small shares like 5% or 6% are left out (owner). Each number is counted from the apps' own code, and a test fails when one is out of date.
+- **Host Grotesk for headings**, on the website only; the apps keep IBM Plex.
+- **The try-it deck and the clip are gone**: the home page's own deck and its Mic Guard and Panic tiles do the same, live.
+- **Written for Chrome 95 and newer**, with no library: one script for the home page, one for every page. With Reduce motion nothing moves by itself, and a slow phone gets the light version.
+
+## 22 December 2026: both apps finished to one look (plan 4.45)
+
+- **Go live is back on Home, under the checks** (owner). One press runs the checks again; if something is left, it asks "Go live anyway?" first. The 12 December choice had taken it off Home.
+- **The dock's buttons show what each person picks** (owner): icon and text, text only or icon only, once for Panic and once for the rest. Panic starts with both, so it's found in a hurry; the rest start with icons, as since 10 December.
+- **While live is the second tab in the phone's Settings** (owner: "Move it up"). The owner then left the remaining small choices to Claude and tests both apps on the weekend: keys tick at a touch and the second tick on the PC's answer stays off until picked; PC Settings keeps the final design's grouped list.
+- **Task Manager's green leaf shows while the app rests** (owner asked for it). It rests 30 seconds after its window is hidden, with no phone connected, OBS closed and nothing live or counting down, and wakes at once for any of them. While you use it there is no leaf, because Windows runs a program with the leaf slowly.
+- **A step counter only where there are steps.** A form on one screen has none; pairing on the phone says "Step 3 of 3".
+- **Keys are changed on the PC only.** The phone shows and presses them.
+- **Things that save themselves have Undo, not Save** (a routine, a key, a sound).
+- **A figure an app never shares is not shown**, instead of a card that says "not shared".
+
 ## 19 December 2026: bugs found while working
 
 - **A bug found while working is noted, and the item in hand is finished first.** Then a small bug (one place, a few lines, no change to anything the owner chose) is fixed in the same batch; a large bug, or many, waits for the owner to say what to do (CLAUDE.md, How we work).

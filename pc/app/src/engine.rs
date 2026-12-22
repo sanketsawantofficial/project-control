@@ -171,6 +171,8 @@ struct Inner {
     deck_path: PathBuf,
     /// False when the deck file came from a newer app: it is never written over.
     writable: AtomicBool,
+    /// Start with Windows was switched by hand: the look at the start says no more about it.
+    start_switched: AtomicBool,
     /// Spin to the end's run: a new number stops the one before (plan 7.8).
     spin_run: AtomicU64,
     runtime: Handle,
@@ -420,6 +422,7 @@ impl Engine {
                 folder: options.folder,
                 deck_path,
                 writable: AtomicBool::new(writable),
+                start_switched: AtomicBool::new(false),
                 spin_run: AtomicU64::new(0),
                 runtime: Handle::current(),
                 choice: options.obs,
@@ -478,7 +481,12 @@ impl Engine {
                 let on = tokio::task::spawn_blocking(move || laptop.starts_with_windows())
                     .await
                     .unwrap_or(false);
-                starting.change_view(|view| view.starts_with_windows = on);
+                starting.change_view(|view| {
+                    // A switch pressed meanwhile knows better than this older answer
+                    if !starting.inner.start_switched.load(Ordering::SeqCst) {
+                        view.starts_with_windows = on;
+                    }
+                });
             });
         }
         lock(&engine.inner.tasks).extend(tasks);
@@ -529,7 +537,8 @@ impl Engine {
     }
 
     /// Add the person's own sound file.
-    pub fn add_sound(&self, file: &std::path::Path) -> Result<String, String> {
+    /// Add a sound file under `named`, or under the file's own name when that is empty.
+    pub fn add_sound(&self, file: &std::path::Path, named: &str) -> Result<String, String> {
         let data = std::fs::read(file).map_err(|_| "Couldn't read that file".to_string())?;
         let original = file
             .file_name()
@@ -538,7 +547,7 @@ impl Engine {
         let added = self
             .inner
             .hub
-            .change_sounds(|library| library.add("", &original, &data))
+            .change_sounds(|library| library.add(named, &original, &data))
             .ok_or("The sound board isn't open")??;
         self.refresh_sounds();
         Ok(added.name)
@@ -670,6 +679,37 @@ impl Engine {
         self.refresh_sounds();
     }
 
+    /// Take sounds off the board so it can be undone: what to hand back to
+    /// [`Engine::put_sounds_back`].
+    pub fn take_sounds(
+        &self,
+        ids: &[String],
+    ) -> Result<Vec<(usize, deck_core::sounds::Sound)>, String> {
+        let taken = self
+            .inner
+            .hub
+            .change_sounds(|library| library.take(ids))
+            .unwrap_or_else(|| Err("There is no sound board".into()));
+        self.refresh_sounds();
+        taken
+    }
+
+    pub fn put_sounds_back(&self, taken: Vec<(usize, deck_core::sounds::Sound)>) {
+        let back = self
+            .inner
+            .hub
+            .change_sounds(|library| library.put_back(taken));
+        self.refresh_sounds();
+        if let Some(Err(problem)) = back {
+            self.tell(false, problem);
+        }
+    }
+
+    /// The moment to undo has passed: the removed sounds' files go.
+    pub fn clear_taken_sounds(&self) {
+        let _ = self.inner.hub.with_sounds(|library| library.clear_taken());
+    }
+
     pub fn play_sound(&self, id: &str) {
         let engine = self.clone();
         let id = id.to_string();
@@ -737,6 +777,7 @@ impl Engine {
 
     /// Settings › Start with Windows: Windows' own Run list, then what Windows says now.
     pub fn set_start_with_windows(&self, on: bool) {
+        self.inner.start_switched.store(true, Ordering::SeqCst);
         let engine = self.clone();
         tokio::spawn(async move {
             let laptop = engine.inner.laptop.clone();
@@ -2195,6 +2236,16 @@ impl Engine {
         ))
     }
 
+    /// Report a problem (plan 10.5): the person's words, the versions and, if they want it,
+    /// what the app noted, on the clipboard for the person to send themselves.
+    pub fn copy_problem_report(&self, did: &str, happened: &str, with_log: bool) {
+        let report = crate::report::text(did, happened, with_log, &self.inner.view.borrow());
+        match self.inner.laptop.copy_text(&report) {
+            Ok(()) => self.toast(true, "Report copied. Paste it where you ask for help."),
+            Err(problem) => self.toast(false, problem),
+        }
+    }
+
     /// Home › Copy report (plan 10.3): what went wrong last time and "What happened", phone
     /// names hidden, on the clipboard for the person to send us themselves.
     pub fn copy_crash_report(&self) {
@@ -2559,10 +2610,7 @@ impl Engine {
     /// Settings › Test report › Copy report: the table on the clipboard.
     pub fn copy_report(&self) {
         match self.inner.laptop.copy_text(&self.report_text()) {
-            Ok(()) => self.toast(
-                true,
-                "Report copied. Paste it into RESULTS.md or send it to Claude.",
-            ),
+            Ok(()) => self.toast(true, "Report copied. Paste it where you ask for help."),
             Err(problem) => self.toast(false, problem),
         }
     }
@@ -2761,7 +2809,8 @@ impl Engine {
         self.inner.hub.state_message()
     }
 
-    /// Saver on battery (final design): how the PC is powered, every 30 seconds, and the
+    /// Saver on battery (final design): how the PC is powered and how it writes the time,
+    /// every 30 seconds, and the
     /// call program open (Teams, Zoom) every 5, for Mic Guard's words and the tablet.
     async fn follow_power(self) {
         let mut stop = self.inner.stop.subscribe();
@@ -2769,11 +2818,21 @@ impl Engine {
         loop {
             if looks.is_multiple_of(6) {
                 let laptop = self.inner.laptop.clone();
-                let battery = tokio::task::spawn_blocking(move || laptop.on_battery())
-                    .await
-                    .unwrap_or(false);
-                if self.snapshot().on_battery != battery {
-                    self.change_view(|view| view.on_battery = battery);
+                let (battery, clock) = tokio::task::spawn_blocking(move || {
+                    (laptop.on_battery(), laptop.twenty_four_hours())
+                })
+                .await
+                .unwrap_or_default();
+                // Every time in the window follows this PC's clock (21:30 or 9:30 PM)
+                if let Some(clock) = clock {
+                    deck_core::times::follow(clock);
+                }
+                let seen = self.snapshot();
+                if seen.on_battery != battery || clock.is_some_and(|clock| clock != seen.long_day) {
+                    self.change_view(|view| {
+                        view.on_battery = battery;
+                        view.long_day = clock.unwrap_or(view.long_day);
+                    });
                 }
             }
             let laptop = self.inner.laptop.clone();

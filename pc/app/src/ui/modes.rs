@@ -4,6 +4,7 @@
 
 use deck_core::deck::{Hours, Settings};
 use deck_core::modes::{self, Mode, Starts};
+use deck_core::times;
 use slint::{ComponentHandle, Model, SharedString};
 
 use super::settings::change_setting;
@@ -33,14 +34,26 @@ pub fn changes_words(mode: &Mode) -> String {
 
 fn row(mode: &Mode, on: bool) -> ModeRow {
     let (kind, apps, days, from, to) = match &mode.starts {
-        Starts::Live => ("live", String::new(), Vec::new(), "", ""),
-        Starts::Apps(apps) => ("apps", apps.join(", "), Vec::new(), "", ""),
+        Starts::Live => (
+            "live",
+            String::new(),
+            Vec::new(),
+            String::new(),
+            String::new(),
+        ),
+        Starts::Apps(apps) => (
+            "apps",
+            apps.join(", "),
+            Vec::new(),
+            String::new(),
+            String::new(),
+        ),
         Starts::Hours(hours) => (
             "hours",
             String::new(),
             hours.days.clone(),
-            hours.start.as_str(),
-            hours.end.as_str(),
+            times::shown(&hours.start),
+            times::shown(&hours.end),
         ),
     };
     let accent = crate::looks::ACCENTS
@@ -133,21 +146,11 @@ fn with_mode(settings: &mut Settings, id: &str) -> Result<usize, String> {
         .ok_or_else(|| "That mode was removed".to_string())
 }
 
+/// A time as it is kept, from what was typed.
 fn clock(text: &str) -> Result<String, String> {
-    let text = text.trim();
-    let (h, m) = text
-        .split_once(':')
-        .ok_or_else(|| "Type a time like 09:00".to_string())?;
-    let (h, m): (u32, u32) = (
-        h.parse()
-            .map_err(|_| "Type a time like 09:00".to_string())?,
-        m.parse()
-            .map_err(|_| "Type a time like 09:00".to_string())?,
-    );
-    if h > 23 || m > 59 {
-        return Err("Type a time like 09:00".into());
-    }
-    Ok(format!("{h:02}:{m:02}"))
+    times::parse(text)
+        .map(times::stored)
+        .ok_or_else(|| format!("Type a time like {}", times::example()))
 }
 
 /// One field of a mode, as Settings › Modes' editor sends it.

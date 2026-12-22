@@ -1,0 +1,30 @@
+---
+// No connection, and the page asked for isn't in the saved copy (sw.js shows this one in
+// its place, at any depth, so every link and file starts at "/"). It loads the real page by
+// itself once the connection is back (offline.js).
+import { build } from "../lib/build";
+import PageHead from "../components/PageHead.astro";
+import Top from "../components/Top.astro";
+import Foot from "../components/Foot.astro";
+---
+<!doctype html>
+<html lang="en">
+<head>
+<PageHead title={`You're offline · ${build.name}`} description="This page isn't saved on this device." root="/" />
+</head>
+<body data-offline-page>
+
+<Top root="/" />
+
+<main class="wrap lost">
+  <h1>This page isn't saved yet.</h1>
+  <p>It opens by itself once you're back online. The pages you've opened before still work.</p>
+  <div class="btns">
+    <a class="btn" href="">Try again</a>
+    <a class="btn quiet" href="/index.html">Go to the home page</a>
+  </div>
+</main>
+
+<Foot root="/" />
+</body>
+</html>

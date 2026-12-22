@@ -37,6 +37,7 @@ test("the website has no password, hidden page or owner area", () => {
   walk(join(ROOT, "site"));
   for (const path of files) {
     const text = readFileSync(path, "utf8");
-    assert.doesNotMatch(text, /type=["']password["']|prompt\(|crypto\.subtle|noindex/i, `${path} looks like a hidden area`);
+    // offer.prompt() is the browser's own Install box (site/public/offline.js); a prompt() that asks for words stays out
+    assert.doesNotMatch(text, /type=["']password["']|(?<!\boffer\.)prompt\(|crypto\.subtle|noindex/i, `${path} looks like a hidden area`);
   }
 });

@@ -82,6 +82,8 @@ pub struct View {
     pub sound_cable: Option<Option<String>>,
     /// The PC is on its battery (or Windows' battery saver is on), read every 30 seconds
     pub on_battery: bool,
+    /// This PC writes 21:30, not 9:30 PM. The words follow `times`; this redraws them.
+    pub long_day: bool,
     /// Home's Lights card: the lights set up, as each said it was at the last look
     /// (every 20 seconds while a Home has the card, and right after a press there)
     pub lights: Vec<deck_core::runner::Light>,

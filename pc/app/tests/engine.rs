@@ -1138,7 +1138,7 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
         .unwrap();
     let file = shared.join("Air horn.mp3");
     std::fs::write(&file, b"ID3").unwrap();
-    assert_eq!(engine.add_sound(&file).unwrap(), "Air horn");
+    assert_eq!(engine.add_sound(&file, "").unwrap(), "Air horn");
     let view = engine.snapshot();
     let sound = view.sounds[0].clone();
     let id = sound.id;
@@ -1181,7 +1181,7 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
     );
     engine.remove_sound(&id);
     assert!(engine.snapshot().sounds.is_empty());
-    assert!(engine.add_sound(&shared.join("missing.mp3")).is_err());
+    assert!(engine.add_sound(&shared.join("missing.mp3"), "").is_err());
     engine.stop();
 }
 
@@ -1808,7 +1808,10 @@ async fn the_qr_code_says_when_windows_hides_this_pc_on_a_public_network() {
         view.link.public_network
     })
     .await;
-    let words = deck_app::words::pair_warning(&engine.snapshot());
+    // On a home network whatever computer runs this: with none, that is the warning
+    let mut view = engine.snapshot();
+    view.link.addresses = vec!["192.168.1.20".into()];
+    let words = deck_app::words::pair_warning(&view);
     assert!(words.contains("Private network"), "{words}");
     // Made private: the next QR code no longer warns
     laptop.set_public_network(Some(false));
@@ -1818,7 +1821,10 @@ async fn the_qr_code_says_when_windows_hides_this_pc_on_a_public_network() {
         !view.link.public_network
     })
     .await;
-    assert_eq!(deck_app::words::pair_warning(&engine.snapshot()), "");
+    let mut view = engine.snapshot();
+    view.link.addresses = vec!["192.168.1.20".into()];
+    let words = deck_app::words::pair_warning(&view);
+    assert_eq!(words, "");
     engine.stop();
 }
 
@@ -1852,12 +1858,12 @@ fn app_logs_hide_phone_names() {
 /// live starts recording; ending the stream stops it and saves the replay
 #[tokio::test]
 async fn the_starter_routines_record_the_stream_and_save_the_replay() {
-    use deck_app::routine_editor::{starter, STARTERS};
+    use deck_app::routine_editor::starter;
     let fake = FakeObs::start().await.unwrap();
     let (folder, shared) = folders();
     std::fs::create_dir_all(&folder).unwrap();
     let mut deck = streaming_deck();
-    deck.routines = (0..STARTERS.len()).filter_map(starter).collect();
+    deck.routines = (0..3).filter_map(starter).collect(); // the three about the stream itself
     store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
     let engine = Engine::start(options(&folder, &shared, at(&fake)))
         .await

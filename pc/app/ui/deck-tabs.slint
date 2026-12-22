@@ -98,7 +98,7 @@ export component MenuLine inherits Rectangle {
             width: 32px;
             height: 18px;
             border-radius: self.height / 2;
-            background: root.switch == "on" ? Theme.accent : Theme.line-2;
+            background: root.switch == "on" ? Theme.chosen : Theme.line-2;
             Rectangle {
                 x: root.switch == "on" ? parent.width - self.width - 2px : 2px;
                 y: 2px;
@@ -151,10 +151,10 @@ export component EditTab inherits Rectangle {
     opacity: root.dragging ? 0.5 : 1;
     height: 36px;
     border-radius: Theme.radius-s;
-    background: root.key-over ? Theme.accent-soft : root.chosen ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
+    background: root.key-over ? Theme.accent-soft : root.chosen ? Theme.chosen-soft : (tab-touch.has-hover ? Theme.hover : transparent);
     animate background { duration: Theme.quick; }
     border-width: root.key-over ? 2px : root.chosen ? 1px : 0px;
-    border-color: root.key-over ? Theme.link : Theme.line-2;
+    border-color: root.key-over ? Theme.link : Theme.chosen-line;
     tab-touch := TouchArea {
         mouse-cursor: root.dragging ? MouseCursor.grabbing : MouseCursor.pointer;
         clicked => {
@@ -307,6 +307,8 @@ export component Tabs {
     callback moved(int, int);
     // "Comes up by itself…" (plan 6.64)
     callback auto-asked();
+    // "All your decks…" (plan 6.59): the list, to move or remove several
+    callback list-asked();
     accessible-role: tab-list;
     accessible-label: root.label;
     property <int> menu-for: -1;
@@ -393,6 +395,11 @@ export component Tabs {
                     }
                 }
                 MenuLine {
+                    text: "All your decks…";
+                    icon: Icons.view-list;
+                    clicked => { root.list-asked(); }
+                }
+                MenuLine {
                     text: "Remove deck";
                     icon: Icons.close;
                     danger: true;
@@ -414,6 +421,10 @@ export component TabStrip {
     in property <[TabItem]> items;
     in property <int> current;
     in property <bool> editing;
+    // The phone's tools under one More button, so pages, Sounds and Chat stay in sight;
+    // the tool that is open keeps its tab
+    in property <bool> fold-tools;
+    in property <bool> has-tools;
     // How many pages: the last one can't be removed
     in property <int> pages;
     in-out property <bool> renaming;
@@ -444,6 +455,9 @@ export component TabStrip {
         spacing: Theme.space-1;
         alignment: start;
         for item[index] in root.items: EditTab {
+            property <bool> folded: root.fold-tools && item.under-more && index != root.current;
+            visible: !self.folded;
+            width: self.folded ? 0px : self.preferred-width;
             name: item.name;
             icon: item.kind == "page" || item.kind == "line" ? item.icon : item.hidden ? Icons.hide : item.kind == "chat" ? Icons.chat : item.kind == "sounds" ? Icons.sound : item.icon;
             line: item.kind == "line";
@@ -473,6 +487,37 @@ export component TabStrip {
                 root.menu-x = x - root.absolute-position.x;
                 root.menu-y = y - root.absolute-position.y + 4px;
                 tab-menu.show();
+            }
+        }
+        if root.fold-tools && root.has-tools: Button {
+            compact: true;
+            text: "More";
+            icon: Icons.more;
+            description: "The phone's other tabs: what each one shows";
+            clicked => {
+                root.menu-x = self.absolute-position.x - root.absolute-position.x;
+                root.menu-y = self.height + 6px;
+                tools-menu.show();
+            }
+        }
+    }
+    tools-menu := PopupWindow {
+        x: root.menu-x;
+        y: root.menu-y;
+        width: 220px;
+        MenuBox {
+            accessible-label: "The phone's other tabs";
+            VerticalLayout {
+                padding: Theme.space-2;
+                for item[index] in root.items: VerticalLayout {
+                    if item.under-more && item.kind != "line": MenuLine {
+                        text: item.name;
+                        icon: item.hidden ? Icons.hide : item.icon;
+                        checkable: true;
+                        checked: index == root.current;
+                        clicked => { root.picked(index); }
+                    }
+                }
             }
         }
     }
@@ -523,6 +568,7 @@ export component TabStrip {
                 if root.menu-item.kind == "line": MenuLine {
                     text: "Remove line";
                     icon: Icons.close;
+                    danger: true;
                     clicked => { root.line-removed(root.menu-for); }
                 }
                 if root.menu-item.kind != "page" && root.menu-item.kind != "line": MenuLine {

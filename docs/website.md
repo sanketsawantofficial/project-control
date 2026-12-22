@@ -47,9 +47,13 @@ The privacy policy and terms show a contact address only when you set one; it is
 
 The pages then show it, and the site gets `/.well-known/security.txt` so people who find a security problem know where to report it.
 
+## Installing it, and offline
+
+Each page's footer has **Install this website** in Chrome and Edge; on an iPhone it says which two taps to use. An installed website keeps every page and picture (about 3 MB) for offline. Pages always come from the network first, and each release replaces the saved copy, so nobody needs to clear anything.
+
 ## Check it
 
-- Open the site on the laptop: the blue button says **Download for Windows** with a size in MB.
+- Open the site on the laptop: the orange button says **Download for Windows**, and pressing a key on the drawn phone changes the drawn PC.
 - Open it on the phone: **Get the Android app** comes first.
 - Press a button: the file downloads.
 

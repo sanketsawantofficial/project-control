@@ -1,0 +1,38 @@
+---
+// The bar at the top of every page: the brand, five links, light or dark, and Download.
+// On a phone the links and the look fold into Menu, which needs no script.
+import Brand from "./Brand.astro";
+
+interface Props {
+  root?: string;
+  /** The page these links are on, so its own link is marked */
+  here?: string;
+}
+const { root = "", here } = Astro.props;
+const links = [
+  ["index.html#all", "What it does"],
+  ["decks.html", "Decks"],
+  ["guide.html", "Set up"],
+  ["docs/index.html", "Docs"],
+  ["whats-new.html", "What's new"],
+].map(([href, name]) => ({ href: root + href, name, current: href === here ? ("page" as const) : undefined }));
+---
+<header class="top" id="top">
+  <div class="wrap">
+    <Brand href={`${root}index.html`} root={root} />
+    <nav aria-label="Main">{links.map((link) => <a href={link.href} aria-current={link.current}>{link.name}</a>)}</nav>
+    <button type="button" class="look" hidden>
+      <svg class="to-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4A8.5 8.5 0 1 0 20 14.5Z"/></svg>
+      <svg class="to-light" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12A4 4 0 1 0 16 12A4 4 0 1 0 8 12 M12 2.5L12 4.5 M12 19.5L12 21.5 M2.5 12L4.5 12 M19.5 12L21.5 12 M5.3 5.3L6.7 6.7 M17.3 17.3L18.7 18.7 M5.3 18.7L6.7 17.3 M17.3 6.7L18.7 5.3"/></svg>
+      <span class="look-word"></span>
+    </button>
+    <details class="menu">
+      <summary>Menu</summary>
+      <div class="menu-list">
+        {links.map((link) => <a href={link.href} aria-current={link.current}>{link.name}</a>)}
+        <button type="button" class="look" hidden><span class="look-word"></span></button>
+      </div>
+    </details>
+    <a class="mini" href={`${root}index.html#download`}>Download</a>
+  </div>
+</header>

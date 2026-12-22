@@ -3,10 +3,12 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select } from "controls.slint";
-import { Icon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Strong, Label, Subheading, Muted, Hint, PageHeading, SidePanel } from "parts.slint";
+import { Icon, LeadIcon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Strong, Label, Subheading, Muted, Hint, PageHeading, SidePanel, PickTick, PickBar } from "parts.slint";
 
 export struct PhoneItem {
     id: string,
+    // Ticked, while several are picked at once (plan 6.59)
+    picked: bool,
     name: string,
     connected: bool,
     // "Online", or "Seen 5 minutes ago"
@@ -52,6 +54,8 @@ component MenuLine inherits Rectangle {
 
 component PhoneCard inherits Card {
     in property <PhoneItem> phone;
+    in property <bool> picking;
+    callback pick(string);
     in property <[string]> scenes;
     in property <[string]> signs;
     callback set-job(string, string, string);
@@ -67,6 +71,14 @@ component PhoneCard inherits Card {
 
     HorizontalLayout {
         spacing: Theme.space-4;
+        if root.picking: VerticalLayout {
+            alignment: center;
+            PickTick {
+                picked: root.phone.picked;
+                name: root.phone.name;
+                clicked => { root.pick(root.phone.id); }
+            }
+        }
         Rectangle {
             width: 44px;
             height: 44px;
@@ -186,43 +198,43 @@ component PhoneCard inherits Card {
         }
         Button {
             compact: true;
-            kind: root.phone.job == "deck" ? "primary" : "secondary";
+            kind: root.phone.job == "deck" ? "chosen" : "secondary";
             text: "Deck";
             clicked => { root.set-job(root.phone.id, "deck", ""); }
         }
         Button {
             compact: true;
-            kind: root.phone.job == "chat" ? "primary" : "secondary";
+            kind: root.phone.job == "chat" ? "chosen" : "secondary";
             text: "Chat";
             clicked => { root.set-job(root.phone.id, "chat", ""); }
         }
         Button {
             compact: true;
-            kind: root.phone.job == "tally" ? "primary" : "secondary";
+            kind: root.phone.job == "tally" ? "chosen" : "secondary";
             text: "Tally light";
             clicked => { root.set-job(root.phone.id, "tally", root.phone.job == "tally" ? root.phone.job-part : ""); }
         }
         Button {
             compact: true;
-            kind: root.phone.job == "sign" ? "primary" : "secondary";
+            kind: root.phone.job == "sign" ? "chosen" : "secondary";
             text: "Desk sign";
             clicked => { root.set-job(root.phone.id, "sign", root.phone.job == "sign" ? root.phone.job-part : ""); }
         }
         Button {
             compact: true;
-            kind: root.phone.job == "clock" ? "primary" : "secondary";
+            kind: root.phone.job == "clock" ? "chosen" : "secondary";
             text: "Clock";
             clicked => { root.set-job(root.phone.id, "clock", ""); }
         }
         Button {
             compact: true;
-            kind: root.phone.job == "helper" ? "primary" : "secondary";
+            kind: root.phone.job == "helper" ? "chosen" : "secondary";
             text: "Helper";
             clicked => { root.set-job(root.phone.id, "helper", ""); }
         }
         Button {
             compact: true;
-            kind: root.phone.job == "talk" ? "primary" : "secondary";
+            kind: root.phone.job == "talk" ? "chosen" : "secondary";
             text: "Talk timer";
             clicked => { root.set-job(root.phone.id, "talk", ""); }
         }
@@ -257,7 +269,7 @@ component PhoneCard inherits Card {
         alignment: start;
         for sign in root.signs: Button {
             compact: true;
-            kind: root.phone.job-part == sign ? "primary" : "secondary";
+            kind: root.phone.job-part == sign ? "chosen" : "secondary";
             text: sign;
             clicked => { root.set-job(root.phone.id, "sign", sign); }
         }
@@ -273,7 +285,7 @@ component PhoneCard inherits Card {
         // The phone keeps its ids (Auto, Full, Light); the final design's words show here
         for e in [{ id: "Full", words: "Best look" }, { id: "Auto", words: "Balanced" }, { id: "Light", words: "Saver" }]: Button {
             compact: true;
-            kind: root.phone.effects == e.id ? "primary" : "secondary";
+            kind: root.phone.effects == e.id ? "chosen" : "secondary";
             text: e.words;
             description: "Battery and speed on " + root.phone.name + ": " + e.words + ". Saver keeps an old phone quick";
             clicked => { root.set-effects(root.phone.id, e.id); }
@@ -397,6 +409,32 @@ component PairPanel inherits Rectangle {
                 : "Open the " + root.app-name + " app on your phone, tap Pair, and point it at this code.";
             wrap: word-wrap;
         }
+        // What stops a phone from getting in comes before the code it would scan
+        if root.warning != "": Rectangle {
+            border-radius: Theme.radius-s;
+            border-width: 1px;
+            border-color: Theme.warn-line;
+            background: Theme.warn-soft;
+            accessible-role: AccessibleRole.text;
+            accessible-label: root.warning;
+            HorizontalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-3;
+                LeadIcon {
+                    path: Icons.warning;
+                    color: Theme.warn-text;
+                    size: 18px;
+                    stroke: 2.2px;
+                }
+                Text {
+                    text: root.warning;
+                    font-size: Theme.type-label;
+                    color: Theme.warn-text;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
         HorizontalLayout {
             alignment: center;
             Rectangle {
@@ -431,9 +469,8 @@ component PairPanel inherits Rectangle {
             HorizontalLayout {
                 padding: Theme.space-3;
                 spacing: Theme.space-3;
-                Icon {
-                    y: 1px;
-                    path: Icons.alert;
+                LeadIcon {
+                    path: Icons.warning;
                     color: Theme.warn-text;
                     size: 18px;
                     stroke: 2.2px;
@@ -463,32 +500,6 @@ component PairPanel inherits Rectangle {
                 font-weight: 600;
                 color: Theme.link;
                 accessible-role: AccessibleRole.text;
-            }
-        }
-        if root.warning != "": Rectangle {
-            border-radius: Theme.radius-s;
-            border-width: 1px;
-            border-color: Theme.warn-line;
-            background: Theme.warn-soft;
-            accessible-role: AccessibleRole.text;
-            accessible-label: root.warning;
-            HorizontalLayout {
-                padding: Theme.space-3;
-                spacing: Theme.space-3;
-                Icon {
-                    y: 1px;
-                    path: Icons.alert;
-                    color: Theme.warn-text;
-                    size: 18px;
-                    stroke: 2.2px;
-                }
-                Text {
-                    text: root.warning;
-                    font-size: Theme.type-label;
-                    color: Theme.warn-text;
-                    wrap: word-wrap;
-                    horizontal-stretch: 1;
-                }
             }
         }
         // The usual reasons a phone can't find the PC, in the order to try them (plan 6.47)
@@ -551,7 +562,7 @@ component PairPanel inherits Rectangle {
             text: root.browser-open ? "Back to the phone app" : "Use a web browser instead";
             clicked => { root.browser-open = !root.browser-open; }
         }
-        Caption {
+        if root.where != "": Caption {
             text: root.where;
             wrap: word-wrap;
         }
@@ -559,9 +570,20 @@ component PairPanel inherits Rectangle {
 }
 
 export component PhonesScreen inherits Rectangle {
+    // Several at once (plan 6.59)
+    in-out property <bool> picking;
+    in property <int> picked-count;
+    callback pick-one(string);
+    callback picked-do(string);
+    // Removing phones asks first: each has to be paired again, so there is no Undo
+    property <bool> asking-many;
     in property <[PhoneItem]> phones;
     // Two columns of phone cards on a wide window with more than one phone
-    property <bool> two-columns: root.width >= 1100px && root.phones.length > 1;
+    property <bool> two-columns: root.page-width >= 1100px && root.phones.length > 1;
+    // Add a phone opens beside the page: the page gives up its room, and only in a very
+    // small space does the panel lie over it
+    property <length> pair-width: min(420px, root.width * 0.42 < 360px ? root.width : root.width * 0.42);
+    property <length> page-width: root.width - (root.pairing && root.width - root.pair-width >= 440px ? root.pair-width : 0px);
     in property <bool> pairing;
     in property <image> qr;
     in property <string> app-name;
@@ -587,6 +609,10 @@ export component PhonesScreen inherits Rectangle {
     accessible-label: "Phones";
 
     sv := ScrollView {
+        // Held at the left edge: without an x, a narrower area sits centred
+        x: 0;
+        width: root.page-width;
+        height: parent.height;
         content-width: self.visible-width;
         content-height: page.preferred-height;
         page := VerticalLayout {
@@ -610,6 +636,17 @@ export component PhonesScreen inherits Rectangle {
                     Muted {
                         text: "Each phone you pair can press your keys. Remove one and it stops at once.";
                         wrap: word-wrap;
+                    }
+                }
+                if root.phones.length > 1 && !root.pairing && !root.picking: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "Select";
+                        description: "Pick several phones to remove together";
+                        clicked => {
+                            root.asking-many = false;
+                            root.picking = true;
+                        }
                     }
                 }
                 if !root.pairing: VerticalLayout {
@@ -660,6 +697,8 @@ export component PhonesScreen inherits Rectangle {
                                 property <bool> show: root.two-columns ? Math.mod(i, 2) == 0 : true;
                                 if show: PhoneCard {
                                     phone: phone;
+                                    picking: root.picking;
+                                    pick(id) => { root.pick-one(id); }
                                     scenes: root.scenes;
                                     signs: root.signs;
                                     set-job(id, job, part) => { root.set-job(id, job, part); }
@@ -678,6 +717,8 @@ export component PhonesScreen inherits Rectangle {
                                 property <bool> show: root.two-columns ? Math.mod(i, 2) == 1 : false;
                                 if show: PhoneCard {
                                     phone: phone;
+                                    picking: root.picking;
+                                    pick(id) => { root.pick-one(id); }
                                     scenes: root.scenes;
                                     signs: root.signs;
                                     set-job(id, job, part) => { root.set-job(id, job, part); }
@@ -695,7 +736,7 @@ export component PhonesScreen inherits Rectangle {
     }
     // Add a phone (plan 4.8): the side editor beside the page, like every other panel
     if root.pairing: SidePanel {
-        width: min(420px, root.width * 0.42 < 360px ? root.width : root.width * 0.42);
+        width: root.pair-width;
         x: root.width - self.width;
         y: 0;
         height: root.height;
@@ -715,6 +756,39 @@ export component PhonesScreen inherits Rectangle {
             browser-open <=> root.browser-open;
             copy-browser-link => { root.copy-browser-link(); }
             close => { root.close-pairing(); }
+        }
+    }
+    if root.picking: PickBar {
+        x: (root.page-width - self.width) / 2;
+        y: root.height - self.height - Theme.space-6;
+        count: root.picked-count;
+        things: "phones";
+        all => { root.picked-do("all"); }
+        done => { root.picked-do("none"); }
+        if root.picked-count > 0 && !root.asking-many: Button {
+            compact: true;
+            text: "Remove";
+            kind: "danger";
+            description: "Asks first: a removed phone has to be paired again";
+            clicked => { root.asking-many = true; }
+        }
+        if root.picked-count > 0 && root.asking-many: Label {
+            text: "They stop at once, and need pairing again.";
+            vertical-alignment: center;
+        }
+        if root.picked-count > 0 && root.asking-many: Button {
+            compact: true;
+            text: "Keep them";
+            clicked => { root.asking-many = false; }
+        }
+        if root.picked-count > 0 && root.asking-many: Button {
+            compact: true;
+            text: root.picked-count == 1 ? "Remove it" : "Remove " + root.picked-count;
+            kind: "destructive";
+            clicked => {
+                root.asking-many = false;
+                root.picked-do("remove");
+            }
         }
     }
 }

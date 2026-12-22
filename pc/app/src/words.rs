@@ -22,6 +22,13 @@ pub struct SideWords {
     pub tone: &'static str,
     pub obs: String,
     pub obs_ok: bool,
+    /// The mic as OBS last said it ("Mic on"), or empty when it hasn't, and its dot
+    pub mic: &'static str,
+    pub mic_tone: &'static str,
+    /// The island's last part: how much of the stream arrived on air, OBS's state off air,
+    /// or empty; and its dot ("" for none)
+    pub last: String,
+    pub last_tone: &'static str,
     pub phones: String,
     pub phones_ok: bool,
     /// How many phones are online now: the sidebar's count beside Phones
@@ -187,12 +194,11 @@ pub fn side(view: &View) -> SideWords {
     let uses_obs = deck_core::modules::shows(&view.settings, "obs");
     let (chip, tone) = if live {
         ("On air", "live")
-    } else if view.obs.connected {
-        ("Off air", "neutral")
-    } else if !uses_obs {
-        ("Work", "neutral")
+    } else if !uses_obs && !view.obs.connected {
+        // Without OBS nothing is on or off air: the deck, whichever it is, is ready
+        ("Ready", "neutral")
     } else {
-        ("No OBS", "neutral")
+        ("Off air", "neutral")
     };
     let obs = if view.obs.connected && view.obs.practice {
         "Practice OBS".to_string()
@@ -211,6 +217,35 @@ pub fn side(view: &View) -> SideWords {
     } else {
         chip
     };
+    let (mic, mic_tone) = match mic_state(&view.state) {
+        _ if !uses_obs && !live => ("", ""),
+        "on" => ("Mic on", "ok"),
+        // Muted on air is worth a look; muted while nobody watches is not
+        "muted" => ("Mic muted", if live { "warn" } else { "neutral" }),
+        _ => ("", ""),
+    };
+    let (last, last_tone) = if live {
+        // Only OBS's own stream shares this; the vertical one alone says nothing
+        match &view.stream {
+            Some(stream) if view.state["live"] == true => (
+                format!("Sent {}", sent_words(stream)),
+                if stream.dropped_percent < 1.0 {
+                    ""
+                } else {
+                    "warn"
+                },
+            ),
+            _ => (String::new(), ""),
+        }
+    } else if !uses_obs {
+        (String::new(), "")
+    } else if view.obs.connected && view.obs.practice {
+        ("Practice OBS".to_string(), "ok")
+    } else if view.obs.connected {
+        ("OBS connected".to_string(), "ok")
+    } else {
+        (island_obs_words(&obs).to_string(), "neutral")
+    };
     let online = view.phones.iter().filter(|phone| phone.connected).count();
     let phones = match (view.phones.len(), online) {
         (0, _) => "No phone paired".to_string(),
@@ -223,10 +258,44 @@ pub fn side(view: &View) -> SideWords {
         tone,
         obs,
         obs_ok: view.obs.connected,
+        mic,
+        mic_tone,
+        last,
+        last_tone,
         phones,
         phones_ok: online > 0,
         phones_online: online,
         mode,
+    }
+}
+
+/// How much of the stream arrived, from OBS's dropped frames: "100%", or "99.4%" once any
+/// loss shows.
+fn sent_words(stream: &crate::view::StreamStats) -> String {
+    let sent = (100.0 - stream.dropped_percent).clamp(0.0, 100.0);
+    if sent >= 99.95 {
+        "100%".into()
+    } else {
+        format!("{sent:.1}%")
+    }
+}
+
+/// The figures that need a look now, for the Deck page's one line: the bar at the top
+/// already says on air, the mic and what is sent, so a healthy stream shows nothing. Mic
+/// Guard turned off is a choice, not a fault: Home says it.
+pub fn needs_look(stats: &[StatWords]) -> Vec<&StatWords> {
+    stats
+        .iter()
+        .filter(|stat| stat.tone == "warn" && stat.label != "Mic Guard")
+        .collect()
+}
+
+/// OBS's state in the few words the island has room for.
+fn island_obs_words(short: &str) -> &str {
+    match short {
+        "OBS remote control is off" => "OBS is locked",
+        "Looking for OBS" => "OBS not found",
+        other => other,
     }
 }
 
@@ -268,7 +337,7 @@ pub fn evening_line(view: &View, now: DateTime<Local>) -> String {
             let at = Local
                 .timestamp_opt(first.start, 0)
                 .single()
-                .map(|at| at.format("%H:%M").to_string())
+                .map(|at| deck_core::times::of(&at))
                 .unwrap_or_default();
             format!("Tomorrow starts with {} at {at}.", first.title)
         }
@@ -324,7 +393,7 @@ pub fn when(at: i64, now: DateTime<Local>) -> String {
         .signed_duration_since(then.date_naive())
         .num_days();
     match days {
-        0 => then.format("%-I:%M %p").to_string(),
+        0 => deck_core::times::of(&then),
         1 => "Yesterday".into(),
         _ => then.format("%-d %b").to_string(),
     }
@@ -961,20 +1030,21 @@ pub fn phone_job(view: &View, job: &str, part: &str) -> Result<Option<PhoneJob>,
 }
 
 /// Where phones reach this PC, for when the camera can't: "This PC: 192.168.1.23, port
-/// 8780".
+/// 8780". Empty with no network: [`pair_warning`] says so above the code.
 pub fn pair_where(view: &View) -> String {
     match view.link.addresses.as_slice() {
-        [] => {
-            "This PC isn't on a home network right now. Connect it to your Wi-Fi or router.".into()
-        }
+        [] => String::new(),
         [one] => format!("This PC: {one}, port {}", view.link.port),
         many => format!("This PC: {}, port {}", many.join(" or "), view.link.port),
     }
 }
 
-/// What to do when Windows hides this PC from phones (plan 6.47); empty when it doesn't.
+/// Why no phone can scan its way in yet, and what to do: the PC is on no network, or
+/// Windows hides it from phones (plan 6.47). Empty when neither. Shown above the code.
 pub fn pair_warning(view: &View) -> String {
-    if view.link.public_network {
+    if view.link.addresses.is_empty() {
+        "This PC isn't on a home network, so no phone can reach it. Connect it to your Wi-Fi or router, then close this and choose Add a phone again.".into()
+    } else if view.link.public_network {
         "Windows calls this Wi-Fi a public network, so it hides this PC from your phone. Make it private: Windows Settings › Network & internet › Wi-Fi › your Wi-Fi's name › Private network. Then scan again.".into()
     } else {
         String::new()
@@ -1231,8 +1301,8 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
             } else {
                 key.steps()
                     .first()
-                    .and_then(|action| action_type(&action.id))
-                    .map(|kind| kind.icon)
+                    .map(deck_core::actions::icon_of)
+                    .filter(|icon| !icon.is_empty())
                     .unwrap_or("app")
             };
             let (mut state, mut tone) = key_state(key, view);
@@ -1517,14 +1587,14 @@ fn text(value: &Value) -> String {
     value.as_str().unwrap_or_default().to_string()
 }
 
-/// "21:40", while Mic Guard is paused (the hub's `guardPausedUntil`, on this PC's clock).
+/// "9:40 PM", while Mic Guard is paused (the hub's `guardPausedUntil`, on this PC's clock).
 pub fn paused_until(view: &View) -> Option<String> {
     let until = view.state["guardPausedUntil"].as_i64()?;
     let at = chrono::DateTime::from_timestamp(until, 0)?;
     if at <= chrono::Utc::now() {
         return None;
     }
-    Some(at.with_timezone(&chrono::Local).format("%H:%M").to_string())
+    Some(deck_core::times::of(&at.with_timezone(&chrono::Local)))
 }
 
 /// The countdown before going live, as the Settings list says it.
@@ -1711,7 +1781,7 @@ fn day_and_time(at: i64, now: DateTime<Local>) -> String {
     let Some(then) = Local.timestamp_opt(at, 0).single() else {
         return String::new();
     };
-    let time = then.format("%-I:%M %p");
+    let time = deck_core::times::of(&then);
     match now
         .date_naive()
         .signed_duration_since(then.date_naive())
@@ -1737,7 +1807,7 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
         .ended
         .and_then(|at| Local.timestamp_opt(at, 0).single())
     {
-        Some(ended) => format!(" to {}", ended.format("%-I:%M %p")),
+        Some(ended) => format!(" to {}", deck_core::times::of(&ended)),
         None => ", live now".into(),
     };
     // No running clock here: the page is drawn again only when the stream's record changes
@@ -2256,9 +2326,9 @@ pub fn update_checked_words(
         .and_then(|secs| chrono::Local.timestamp_opt(secs, 0).single())
         .map(|at| {
             if at.date_naive() == now.date_naive() {
-                format!("today at {}", at.format("%H:%M"))
+                format!("today at {}", deck_core::times::of(&at))
             } else {
-                at.format("%-d %b at %H:%M").to_string()
+                format!("{} at {}", at.format("%-d %b"), deck_core::times::of(&at))
             }
         });
     match (unreached, when) {

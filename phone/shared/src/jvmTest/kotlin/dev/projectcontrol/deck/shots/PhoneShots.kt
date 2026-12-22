@@ -156,6 +156,15 @@ class PhoneShots {
             )
         }
         // The first screen, once, before pairing (plan 6.73)
+        // The scanner's frame, with the page's colour where the camera's picture is
+        shoot("small-scan") { dev.projectcontrol.deck.ui.ScanScreen({}) }
+        shoot("small-sample") { dev.projectcontrol.deck.ui.SampleScreen(app) {} }
+        shoot("small-hand") {
+            dev.projectcontrol.deck.ui.HandScreen(
+                false, {}, dev.projectcontrol.deck.ui.KeySize.Medium, {}, false, {},
+                dev.projectcontrol.deck.ui.ScreenOn.Connected, {}, {}, {},
+            )
+        }
         shoot("small-welcome") { dev.projectcontrol.deck.ui.WelcomeScreen(app, {}, {}) }
         shoot("phone-deck") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
         // The person's own picture from the PC (plan 5.3), round beside the deck's name
@@ -169,6 +178,17 @@ class PhoneShots {
         // The journey (plan 3.6): the link lost mid-stream; the phone tries again every 3 s
         shoot("small-lost", high = 640) {
             dev.projectcontrol.deck.ui.PairScreen(app, "Not connected", "Lost the PC. Your stream carries on; this phone tries again by itself.", "Try again", {}, "Pair again", {}, icon = "studio")
+        }
+        // On its side (plan 4.43): the buttons beside the words, never under the bottom edge
+        shoot("small-reconnecting-side", high = 336, wide = 804) {
+            dev.projectcontrol.deck.ui.PairScreen(
+                app, "Reconnecting…", "Can't reach the PC. Check it's on and on the same Wi-Fi.\n\nTrying again every 3 seconds.", "Try again", {}, "Pair again", {}, icon = "studio",
+                link = dev.projectcontrol.deck.ui.CABLE_LINK, checks = dev.projectcontrol.deck.ui.NOT_CONNECTED_CHECKS,
+            )
+        }
+        shoot("small-lost-side", high = 336, wide = 804) { dev.projectcontrol.deck.ui.LostPc(deck, "", {}, {}) }
+        shoot("small-helper-side", high = 336, wide = 804) {
+            dev.projectcontrol.deck.ui.HelperScreen(live, mapOf("mic_guard" to "You're talking, but your mic is muted"), true, {}, {}, {}, {}, {}, {}) {}
         }
         shoot("phone-guard") {
             DeckScreen(

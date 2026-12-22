@@ -3,11 +3,11 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
-import { Icon, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Hint, Heading, Muted, PageHeading, Label, Body, SidePanel, LandingBox } from "parts.slint";
+import { Icon, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Hint, Heading, Muted, PageHeading, Label, Body, SidePanel, LandingBox, PickTick } from "parts.slint";
 import { Stat, HomeModel } from "home.slint";
 import { SoundRow } from "sounds.slint";
 import { DeckPanels, DeckModel } from "deck-model.slint";
-import { KeyGrid, BarRow, PhonePreview } from "deck-keys.slint";
+import { KeyGrid, BarRow, PhonePreview, PanicFace } from "deck-keys.slint";
 import { Arrow, Tabs, TabStrip, ExtraTab, MenuBox, MenuLine } from "deck-tabs.slint";
 import { TemplateGrid, KeyEditor, Library } from "deck-editor.slint";
 import { DevicePicture } from "device-picture.slint";
@@ -15,21 +15,22 @@ export { DeckPanels, DeckModel, DevicePreview, KeyTile, IconChoice, TemplateCard
 export { FieldRow } from "deck-editor.slint";
 
 export component DeckScreen inherits Rectangle {
-    // The decks and the pages on one row outside Edit deck, when they fit beside the view
-    // switch (plan 6.97); otherwise a row each, so no tab hides off the edge. From the
-    // window's width: the key panel is shut outside Edit deck
-    property <bool> tabs-one-row: !root.model.in-folder && !root.model.editing
-        && root.model.tab-row + 264px <= root.width - 2 * Theme.side(root.width);
     in property <DeckModel> model;
-    // Live now: OBS's numbers while live (Work now left on 11 December 2026)
+    // OBS's numbers that need a look, while live (Work now left on 11 December 2026)
     in property <[Stat]> now;
     in property <bool> live;
-    // Time on air, ticking while live
-    in property <string> clock;
+    // Find a key is open: a box in place of its button
+    property <bool> finding;
+    function open-find() {
+        root.finding = true;
+        find-field.focus();
+    }
     // New deck: the templates are shown
     property <bool> picking-template;
     // Edit deck: "Comes up by itself" opened
     property <bool> auto-open;
+    // Edit deck: the list of every deck opened
+    property <bool> decks-open;
     // "+ Add" on the phone's bar (plan 6.61): picks a key of this deck to link
     in-out property <bool> bar-adding;
     // The working days with day i turned over (-1: as they are), as set-hours reads them
@@ -121,6 +122,8 @@ export component DeckScreen inherits Rectangle {
     callback move-key-to(int, int, int);
     // A key let go on a page's tab (flow review item 8): the key, and the tab
     callback key-to-tab(int, int);
+    // A key let go on a folder's key: the key, and the folder
+    callback key-to-folder(int, int);
     // Several keys at once (plan 6.59)
     callback key-pick(int, bool);
     callback keys-pick-all();
@@ -171,6 +174,8 @@ export component DeckScreen inherits Rectangle {
     callback add-deck();
     callback rename-deck(string);
     callback remove-deck();
+    callback deck-tick(int);
+    callback decks-remove();
     callback set-auto-live(bool);
     callback set-auto-apps(string);
     callback set-auto-hours(string, string, string);
@@ -207,6 +212,9 @@ export component DeckScreen inherits Rectangle {
     property <bool> renaming-deck;
     // The key panel: on the right, the full height, while a key or the actions are open
     property <bool> dock-open: root.model.editing && (root.model.library-open || root.model.selected >= 0 || root.model.pin-selected >= 0);
+    // Any panel at the right: the key panel, "+ Add" on the phone's bar, or when the deck
+    // comes up by itself. The page makes room for each of them
+    property <bool> side-open: root.dock-open || (root.model.editing && (root.bar-adding || root.auto-open || root.decks-open || root.shot-auto));
     // On a smaller window the panel gives up width (down to 320 px) before it covers the
     // keys and the page tabs (flow review item 39)
     property <length> dock-wide: min(420px, root.width * 0.42);
@@ -227,7 +235,7 @@ export component DeckScreen inherits Rectangle {
     property <length> key-menu-y;
     property <length> drag-px;
     property <length> drag-py;
-    property <length> keys-width: root.width - (root.dock-open && root.dock-beside ? root.dock-width : 0px);
+    property <length> keys-width: root.width - (root.side-open && root.dock-beside ? root.dock-width : 0px);
     property <length> drop-w: min(400px, root.keys-width - 48px);
     property <length> drop-h: 64px;
     property <length> drop-x: (root.keys-width - root.drop-w) / 2;
@@ -255,7 +263,7 @@ export component DeckScreen inherits Rectangle {
         height: parent.height;
         key-pressed(event) => {
             if (event.modifiers.control && (event.text == "f" || event.text == "F")) {
-                find-field.focus();
+                root.open-find();
                 return accept;
             }
             // Copy and paste keys (plan 6.71); a box being typed in keeps its own
@@ -331,7 +339,7 @@ export component DeckScreen inherits Rectangle {
         // The keys make room for the panel, so none hides behind it. Held at the left edge:
         // without an x, a narrower area sits centred and slides under the panel (owner, 18 Dec)
         x: 0;
-        width: parent.width - (root.dock-open && root.dock-beside ? root.dock-width : 0px);
+        width: parent.width - (root.side-open && root.dock-beside ? root.dock-width : 0px);
         animate width { duration: Theme.calm; easing: ease-out; }
         height: parent.height;
         content-width: self.visible-width;
@@ -339,10 +347,10 @@ export component DeckScreen inherits Rectangle {
         page := VerticalLayout {
             width: sv.visible-width;
             // From the window, not the scroll area: the key panel changes that one
-            padding-left: root.dock-open ? Theme.margin(root.width) : Theme.side(root.width);
+            padding-left: root.side-open ? Theme.margin(root.width) : Theme.side(root.width);
             // Over the page, the panel takes its width from the right: everything stays left of
             // it, where it was, instead of sliding under it (owner, 18 Dec)
-            padding-right: !root.dock-open ? Theme.side(root.width) : root.dock-beside ? Theme.margin(root.width) : root.dock-width + Theme.margin(root.width);
+            padding-right: !root.side-open ? Theme.side(root.width) : root.dock-beside ? Theme.margin(root.width) : root.dock-width + Theme.margin(root.width);
             padding-top: Theme.space-7;
             padding-bottom: Theme.space-7;
             spacing: Theme.space-6;
@@ -359,21 +367,82 @@ export component DeckScreen inherits Rectangle {
                     vertical-alignment: center;
                     min-width: self.preferred-width;
                 }
-                Rectangle { }
+                // The decks beside the title (final design): one row less above the keys. It
+                // scrolls sideways when there are more than fit
+                if root.model.in-folder: Rectangle { }
+                if !root.model.in-folder: Flickable {
+                    height: 40px;
+                    horizontal-stretch: 1;
+                    min-width: 80px;
+                    content-width: max(self.width, deck-row.preferred-width);
+                    deck-row := HorizontalLayout {
+                        alignment: start;
+                        Tabs {
+                            label: "Decks";
+                            items: root.model.decks;
+                            current: root.model.deck;
+                            editing: root.model.editing;
+                            picked(index) => { root.deck-picked(index); }
+                            renaming <=> root.renaming-deck;
+                            renamed(text) => { root.rename-deck(text); }
+                            icons: root.model.deck-icons;
+                            icon-choices: root.model.tab-icons;
+                            icon-set(name) => { root.set-deck-icon(name); }
+                            remove-asked => { root.remove-deck(); }
+                            moved(index, by) => { root.move-deck(index, by); }
+                            list-asked => {
+                                root.key-clicked(-1);
+                                root.auto-open = false;
+                                root.decks-open = true;
+                            }
+                            auto-asked => {
+                                root.decks-open = false;
+                                root.key-clicked(-1);
+                                root.look-running();
+                                root.auto-open = true;
+                            }
+                        }
+                    }
+                }
+                if root.model.editing && !root.model.in-folder: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        // Beside the key panel there is room for the + alone
+                        text: root.side-open ? "" : root.picking-template ? "Close" : "New deck";
+                        label: root.picking-template ? "Close new deck" : "New deck";
+                        description: root.picking-template ? "Closes the templates" : "Starts a deck from a template, or empty";
+                        icon: root.picking-template ? Icons.close : "M12 5v14 M5 12h14";
+                        clicked => { root.picking-template = !root.picking-template; }
+                    }
+                }
+                // Find a key: a button until it's used, by a click or Ctrl+F; it folds away
+                // once it is empty and left
                 VerticalLayout {
                     alignment: center;
-                    min-width: 120px;
-                    find-field := TextField {
-                        min-width: 120px;
-                        preferred-width: root.dock-open ? 200px : 240px;
-                        max-width: root.dock-open ? 200px : 240px;
-                        placeholder-text: "Find a key";
-                        label: "Find a key, Ctrl+F";
-                        search: true;
-                        // Beside the key panel the box is narrow: its words matter more than the hint
-                        shortcut: root.dock-open ? [] : ["Ctrl", "F"];
-                        matched: root.model.found.length == 0 ? "Nothing matches" : root.model.found.length == 1 ? "1 key" : root.model.found.length + " keys";
-                        edited(text) => { root.find(text); }
+                    Rectangle {
+                        width: root.finding ? (root.side-open ? 180px : 240px) : 40px;
+                        height: 40px;
+                        find-field := TextField {
+                            visible: root.finding;
+                            width: parent.width;
+                            placeholder-text: "Find a key";
+                            label: "Find a key, Ctrl+F";
+                            search: true;
+                            matched: root.model.found.length == 0 ? "Nothing matches" : root.model.found.length == 1 ? "1 key" : root.model.found.length + " keys";
+                            edited(text) => { root.find(text); }
+                            changed has-focus => {
+                                if !self.has-focus && self.text == "" { root.finding = false; }
+                            }
+                        }
+                        if !root.finding: Button {
+                            width: parent.width;
+                            text: "";
+                            label: "Find a key";
+                            description: "Find a key";
+                            shortcut: ["Ctrl", "F"];
+                            icon: Icons.search;
+                            clicked => { root.open-find(); }
+                        }
                     }
                 }
                 if !root.model.editing: VerticalLayout {
@@ -398,7 +467,7 @@ export component DeckScreen inherits Rectangle {
                 }
                 // Edit deck saves itself (final design): Done closes it. While the key panel
                 // is open, its own Done stands in for this, so the heading fits beside it
-                if root.model.editing && !root.dock-open: VerticalLayout {
+                if root.model.editing && !root.side-open: VerticalLayout {
                     alignment: center;
                     Button {
                         kind: "primary";
@@ -459,6 +528,7 @@ export component DeckScreen inherits Rectangle {
                         text: spot;
                         clicked => {
                             find-field.text = "";
+                            root.finding = false;
                             root.find-pick(index);
                         }
                     }
@@ -484,8 +554,9 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
-            // Live now in one slim line (plan 6.67): the Deck page is for keys. A figure that
-            // needs a look turns amber with ⚠; a click opens Home, where the full figures are
+            // A figure from OBS that needs a look, in one slim line (plan 6.67): with nothing
+            // wrong there is no line, since the bar at the top already says on air, the mic
+            // and what is sent. A click opens Home, where the full figures are
             if !root.model.editing && root.now.length > 0: Rectangle {
                 height: 36px;
                 border-radius: Theme.radius-s;
@@ -493,7 +564,7 @@ export component DeckScreen inherits Rectangle {
                 border-width: 1px;
                 border-color: Theme.line;
                 accessible-role: button;
-                accessible-label: "Live now. Opens Home";
+                accessible-label: "The stream needs a look. Opens Home";
                 accessible-action-default => { root.go("home"); }
                 live-touch := TouchArea {
                     mouse-cursor: pointer;
@@ -504,10 +575,10 @@ export component DeckScreen inherits Rectangle {
                     padding-right: Theme.space-4;
                     spacing: Theme.space-4;
                     alignment: start;
-                    for stat[index] in root.now: HorizontalLayout {
+                    for stat in root.now: HorizontalLayout {
                         spacing: Theme.space-2;
                         accessible-role: AccessibleRole.text;
-                        accessible-label: stat.label + ": " + (root.live && index == 0 ? root.clock : stat.value);
+                        accessible-label: stat.label + ": " + stat.value;
                         VerticalLayout {
                             alignment: center;
                             Rectangle {
@@ -518,7 +589,7 @@ export component DeckScreen inherits Rectangle {
                             }
                         }
                         Text {
-                            text: (stat.tone == "warn" ? "⚠ " : "") + stat.label + " " + (root.live && index == 0 ? root.clock : stat.value);
+                            text: (stat.tone == "warn" ? "⚠ " : "") + stat.label + " " + stat.value;
                             font-size: Theme.type-label;
                             font-weight: 600;
                             color: stat.tone == "warn" ? Theme.warn-text : Theme.text-2;
@@ -556,91 +627,25 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
-            // Two levels (plan 6.30): the decks on top, then the chosen deck's pages (with
-            // Sounds and Chat) underneath; each row scrolls sideways when it's wider than the page.
-            // Outside Edit deck both sit on one calm row, decks first (plan 6.97)
-            if !root.model.in-folder && (root.model.editing || !root.tabs-one-row): HorizontalLayout {
-                spacing: Theme.space-3;
-                Flickable {
-                    height: 40px;
-                    horizontal-stretch: 1;
-                    viewport-width: max(self.width, deck-row.preferred-width);
-                    deck-row := HorizontalLayout {
-                        alignment: start;
-                        Tabs {
-                            label: "Decks";
-                            items: root.model.decks;
-                            current: root.model.deck;
-                            editing: root.model.editing;
-                            picked(index) => { root.deck-picked(index); }
-                            renaming <=> root.renaming-deck;
-                            renamed(text) => { root.rename-deck(text); }
-                            icons: root.model.deck-icons;
-                            icon-choices: root.model.tab-icons;
-                            icon-set(name) => { root.set-deck-icon(name); }
-                            remove-asked => { root.remove-deck(); }
-                            moved(index, by) => { root.move-deck(index, by); }
-                            auto-asked => {
-                                root.key-clicked(-1);
-                                root.look-running();
-                                root.auto-open = true;
-                            }
-                        }
-                    }
-                }
-                if root.model.editing: VerticalLayout {
-                    alignment: center;
-                    Button {
-                        compact: true;
-                        text: root.picking-template ? "Close" : "New deck";
-                        icon: root.picking-template ? "" : "M12 5v14 M5 12h14";
-                        clicked => { root.picking-template = !root.picking-template; }
-                    }
-                }
-            }
+            // The chosen deck's pages, with Sounds and Chat; the decks are beside the title.
+            // Wider than the page, the row scrolls sideways
             HorizontalLayout {
                 spacing: Theme.space-3;
                 Flickable {
                     height: 40px;
                     horizontal-stretch: 1;
-                    viewport-width: max(self.width, page-row.preferred-width);
+                    content-width: max(self.width, page-row.preferred-width);
                     page-row := HorizontalLayout {
                         alignment: start;
                         spacing: Theme.space-3;
-                        if root.tabs-one-row: Tabs {
-                            label: "Decks";
-                            items: root.model.decks;
-                            current: root.model.deck;
-                            editing: false;
-                            picked(index) => { root.deck-picked(index); }
-                            renaming <=> root.renaming-deck;
-                            renamed(text) => { root.rename-deck(text); }
-                            icons: root.model.deck-icons;
-                            icon-choices: root.model.tab-icons;
-                            icon-set(name) => { root.set-deck-icon(name); }
-                            remove-asked => { root.remove-deck(); }
-                            moved(index, by) => { root.move-deck(index, by); }
-                            auto-asked => {
-                                root.key-clicked(-1);
-                                root.look-running();
-                                root.auto-open = true;
-                            }
-                        }
-                        // A thin line between the decks and the pages
-                        if root.tabs-one-row: VerticalLayout {
-                            alignment: center;
-                            Rectangle {
-                                width: 1px;
-                                height: 24px;
-                                background: Theme.line-2;
-                            }
-                        }
                         page-tabs := TabStrip {
                             key-dragging: root.key-dragging && root.model.editing;
                             drag-px: root.drag-px;
                             drag-py: root.drag-py;
                             items: root.model.tabs;
                             current: root.model.tab;
+                            fold-tools: !root.model.editing;
+                            has-tools: root.model.has-tools;
                             // A folder's pages keep their order: no arrows there
                             editing: root.model.editing && !root.model.in-folder;
                             picked(index) => { root.tab-picked(index); }
@@ -657,12 +662,12 @@ export component DeckScreen inherits Rectangle {
                         }
                     }
                 }
-                // How the phone is held, on the tabs' row (plan 6.97): one row less above the keys
+                // The keys, or the phone as it's held, on the tabs' row (plan 6.97)
                 if !root.model.editing && root.model.extra == "": VerticalLayout {
                     alignment: center;
                     Segmented {
-                        label: "How the phone is held";
-                        choices: ["Normal", "Upright", "Sideways"];
+                        label: "Show the keys, or your phone as you hold it";
+                        choices: ["Keys", "Phone upright", "On its side"];
                         picked: !root.phone-view ? 0 : root.sideways ? 2 : 1;
                         pick(index) => {
                             root.phone-view = index > 0;
@@ -859,7 +864,9 @@ export component DeckScreen inherits Rectangle {
                             editing: false;
                             // This PC's deck: a key kept off it leaves its place empty
                             place: 4;
-                            tile: clamp((self.width + 12px) / 6 - 12px, 120px, 152px);
+                            // Six across, growing with the window while every row still
+                            // fits its height; never smaller than Edit deck's keys
+                            tile: clamp(min((self.width + 12px) / 6 - 12px, (root.height - 280px) / max(1, ceil(root.model.keys.length / 6)) - 12px), 120px, 216px);
                             clicked(index) => { root.key-clicked(index); }
                             set-level(index, level) => { root.key-level(index, level); }
                         }
@@ -929,7 +936,7 @@ export component DeckScreen inherits Rectangle {
                             for place[i] in root.show-places: Button {
                                 compact: true;
                                 text: place;
-                                kind: root.edit-device == i ? "primary" : "secondary";
+                                kind: root.edit-device == i ? "chosen" : "secondary";
                                 description: root.edit-device == i ? "Picked" : "Keys that don't show on the " + place + " are dimmed";
                                 clicked => { root.edit-device = i; }
                             }
@@ -996,6 +1003,7 @@ export component DeckScreen inherits Rectangle {
                         dropped(from, to) => { root.move-key-to(from, to, self.columns); }
                         over-bar: root.over-drop;
                         over-tab: page-tabs.drop-at >= 0;
+                        dropped-in-folder(index, folder) => { root.key-to-folder(index, folder); }
                         dropped-on-tab(index) => { root.key-to-tab(index, page-tabs.drop-at); }
                         dragging(on, x, y) => {
                             root.key-dragging = on;
@@ -1110,6 +1118,7 @@ export component DeckScreen inherits Rectangle {
                                 Button {
                                     compact: true;
                                     text: "Remove";
+                                    kind: "danger";
                                     description: "Removes them now; Undo (Ctrl+Z) puts them back";
                                     clicked => { root.keys-remove(); }
                                 }
@@ -1267,7 +1276,7 @@ export component DeckScreen inherits Rectangle {
                                     background: Theme.panic;
                                     accessible-role: text;
                                     accessible-label: "Panic: hides the stream";
-                                    Icon { path: Icons.hide; size: 22px; color: Theme.on-solid; }
+                                    PanicFace { }
                                 }
                             }
                         }
@@ -1311,8 +1320,8 @@ export component DeckScreen inherits Rectangle {
         border-width: 2px;
         border-color: root.model.bar-full ? Theme.line-2 : root.over-drop ? Theme.link : Theme.accent-line;
         background: root.over-drop && !root.model.bar-full ? Theme.accent-soft : Theme.surface-2;
-        drop-shadow-blur: 24px;
-        drop-shadow-offset-y: 8px;
+        drop-shadow-blur: Theme.light ? 0px : 24px;
+        drop-shadow-offset-y: Theme.light ? 0px : 8px;
         drop-shadow-color: Theme.shadow-soft;
         accessible-role: text;
         accessible-label: self.said;
@@ -1384,6 +1393,80 @@ export component DeckScreen inherits Rectangle {
         }
     }
 
+    // Every deck in one list (plan 6.59): move them, or tick several and remove them. Undo
+    // on the page puts them back
+    if root.decks-open && root.model.editing: SidePanel {
+        x: root.width - root.dock-width;
+        y: 0;
+        width: root.dock-width;
+        height: root.height;
+        kind: "Edit deck";
+        title: "All your decks";
+        footer: "done";
+        close => { root.decks-open = false; }
+        for name[i] in root.model.decks: Rectangle {
+            height: 56px;
+            border-radius: Theme.radius-s;
+            background: Theme.surface-2;
+            HorizontalLayout {
+                padding-left: Theme.space-3;
+                padding-right: Theme.space-2;
+                spacing: Theme.space-2;
+                VerticalLayout {
+                    alignment: center;
+                    PickTick {
+                        picked: i < root.model.deck-ticks.length && root.model.deck-ticks[i];
+                        name: name;
+                        clicked => { root.deck-tick(i); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Strong { text: name; overflow: elide; }
+                    Caption { text: i < root.model.deck-lines.length ? root.model.deck-lines[i] : ""; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        compact: true;
+                        icon: "M12 19L12 5 M6 11L10.59 6.41Q12 5 13.41 6.41L18 11";
+                        label: "Move " + name + " earlier";
+                        description: "One place earlier";
+                        enabled: i > 0;
+                        clicked => { root.move-deck(i, -1); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        compact: true;
+                        icon: "M12 5L12 19 M6 13L10.59 17.59Q12 19 13.41 17.59L18 13";
+                        label: "Move " + name + " later";
+                        description: "One place later";
+                        enabled: i < root.model.decks.length - 1;
+                        clicked => { root.move-deck(i, 1); }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                compact: true;
+                kind: "danger";
+                text: root.model.ticked == 0 ? "Remove" : root.model.ticked == 1 ? "Remove 1 deck" : "Remove " + root.model.ticked + " decks";
+                description: "Removes the ticked decks and their keys now; Undo puts them back";
+                enabled: root.model.ticked > 0 && root.model.ticked < root.model.decks.length;
+                clicked => { root.decks-remove(); }
+            }
+        }
+        if root.model.ticked >= root.model.decks.length: Hint {
+            text: "You need at least one deck: untick the one to keep.";
+            wrap: word-wrap;
+        }
+    }
+
     if (root.auto-open || root.shot-auto) && root.model.editing: SidePanel {
         x: root.width - root.dock-width;
         y: 0;
@@ -1414,6 +1497,7 @@ export component DeckScreen inherits Rectangle {
             Button {
                 compact: true;
                 text: "Remove";
+                kind: "danger";
                 description: "Take " + app + " off";
                 clicked => { root.remove-auto-app(index); }
             }
@@ -1452,14 +1536,17 @@ export component DeckScreen inherits Rectangle {
             wrap: word-wrap;
         }
         LabelStrong { text: "Working hours"; }
-        HorizontalLayout {
+        // Four and three, so Sunday fits beside the page
+        for row in [0, 1]: HorizontalLayout {
             spacing: Theme.space-1;
-            for day[i] in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]: Button {
+            for day[at] in (row == 0 ? ["Mon", "Tue", "Wed", "Thu"] : ["Fri", "Sat", "Sun"]): Button {
+                property <int> i: row * 4 + at;
+                horizontal-stretch: 1;
                 compact: true;
-                kind: root.model.auto-day-on[i] ? "primary" : "secondary";
-                text: (root.model.auto-day-on[i] ? "✓" : "") + day;
-                description: root.model.auto-day-on[i] ? day + ", on" : day + ", off";
-                clicked => { root.set-auto-hours(root.days-with(i), start-box.text, end-box.text); }
+                kind: root.model.auto-day-on[self.i] ? "chosen" : "secondary";
+                text: day;
+                description: root.model.auto-day-on[self.i] ? day + ", on" : day + ", off";
+                clicked => { root.set-auto-hours(root.days-with(self.i), start-box.text, end-box.text); }
             }
         }
         HorizontalLayout {
@@ -1513,7 +1600,7 @@ export component DeckScreen inherits Rectangle {
                     for column in 3: Button {
                         property <int> minutes: [5, 10, 15, 20, 30, 45, 60, 90, 120][row * 3 + column];
                         text: self.minutes + " min";
-                        kind: root.timer-picked == self.minutes ? "primary" : "secondary";
+                        kind: root.timer-picked == self.minutes ? "chosen" : "secondary";
                         description: self.minutes + " minutes";
                         clicked => { root.timer-picked = self.minutes; }
                     }
@@ -1728,6 +1815,62 @@ export component DeckScreen inherits Rectangle {
         }
     }
 
+    // The key panel's ⋯ (plan 6.70): the key's own actions, out of the way of its boxes
+    panel-menu := PopupWindow {
+        x: root.key-menu-x;
+        y: root.key-menu-y;
+        width: 240px;
+        MenuBox {
+            accessible-label: "More for this key";
+            VerticalLayout {
+                padding: Theme.space-2;
+                spacing: Theme.space-1;
+                if !root.model.key-folder: MenuLine {
+                    text: "Duplicate";
+                    icon: Icons.copy;
+                    clicked => { root.key-duplicate(); }
+                }
+                if !root.model.key-folder: MenuLine {
+                    text: "Make it a folder";
+                    icon: "M5 6L7.59 6Q9 6 10 7L10 7Q11 8 12.41 8L19 8Q21 8 21 10L21 17Q21 19 19 19L5 19Q3 19 3 17L3 8Q3 6 5 6Z";
+                    enabled: !root.model.in-folder;
+                    why: "Already in a folder";
+                    clicked => { root.make-folder(); }
+                }
+                if !root.model.key-folder: MenuLine {
+                    text: "Pin to the phone's bar";
+                    icon: "M9 3L15 3 M10 3L10 7Q10 9 8.8 10.6L8.2 11.4Q7 13 9 13L15 13Q17 13 15.8 11.4L15.2 10.6Q14 9 14 7L14 3 M12 13L12 21";
+                    enabled: !root.model.bar-full;
+                    why: "The bar is full";
+                    clicked => { root.pin(); }
+                }
+                MenuLine {
+                    text: "Move one place earlier";
+                    icon: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
+                    enabled: root.model.selected > 0;
+                    why: "Already first";
+                    clicked => { root.move-key(-1); }
+                }
+                MenuLine {
+                    text: "Move one place later";
+                    icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
+                    enabled: root.model.selected < root.model.keys.length - 1;
+                    why: "Already last";
+                    clicked => { root.move-key(1); }
+                }
+                if root.model.move-choices.length > 0: MenuLine {
+                    text: "Move to…";
+                    icon: "M4 12L18 12 M13 7L18 12L13 17";
+                    more: true;
+                    clicked => {
+                        root.key-menu-for = root.model.selected;
+                        move-menu.show();
+                    }
+                }
+            }
+        }
+    }
+
     // The key panel (plan 6.63): the shared side editor, on the right, the full height
     SidePanel {
         x: root.dock-open ? root.width - root.dock-width : root.width;
@@ -1750,6 +1893,12 @@ export component DeckScreen inherits Rectangle {
         to-page => { keys-scope.focus(); }
         close => { root.key-clicked(-1); }
         go-back => { root.library-close(); }
+        more: !root.model.library-open && root.model.selected >= 0;
+        more-asked(x, y) => {
+            root.key-menu-x = x - root.absolute-position.x - 240px;
+            root.key-menu-y = y - root.absolute-position.y + 4px;
+            panel-menu.show();
+        }
         save => { root.save-key(); }
         cancel => { root.cancel-key(); }
         remove => { root.remove-key(); }
@@ -1776,14 +1925,10 @@ export component DeckScreen inherits Rectangle {
             clear-slot => { root.clear-slot(); }
             set-field(name, value) => { root.set-field(name, value); }
             change-action => { root.change-action(); }
-            move-key(by) => { root.move-key(by); }
             pick-step(index) => { root.pick-step(index); }
             add-step => { root.add-step(); }
             drop-step => { root.drop-step(); }
             shift-step(by) => { root.shift-step(by); }
-            make-folder => { root.make-folder(); }
-            duplicate => { root.key-duplicate(); }
-            pin => { root.pin(); }
             open-folder => { root.open-folder(); }
             try-key => { root.try-key(); }
         }

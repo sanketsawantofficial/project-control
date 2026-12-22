@@ -35,11 +35,11 @@ pub static TOPICS: &[Topic] = &[
     Topic {
         page: "deck",
         title: "Deck",
-        line: "Your keys, as your phones show them. A click opens a key to change it.",
+        line: "Your keys, as your phones show them. A click runs a key, as a tap on the phone does.",
         steps: [
             "Pick a deck, then a page, from the tabs.",
-            "Click a key to change what it does, or press Edit deck.",
-            "Save, and every phone gets the deck at once.",
+            "Click a key to run it. Press Edit deck to change it, or right-click it to rename it.",
+            "Each change in Edit deck saves itself, and every phone gets it.",
         ],
         words: &[
             ("Deck", "A set of keys for one job, like Streaming or Meetings."),
@@ -55,7 +55,7 @@ pub static TOPICS: &[Topic] = &[
         steps: [
             "Click a key: the panel on the right changes its name, colour and what it does.",
             "Add a key with the last tile; drag a key to move it.",
-            "Press Save (Ctrl+S). Cancel puts a key back as it was.",
+            "Each change saves itself. Undo (Ctrl+Z) puts the last one back; Done closes Edit deck.",
         ],
         words: &[
             ("Step", "One thing a key does; a key can do several in order."),
@@ -202,13 +202,252 @@ pub static TOPICS: &[Topic] = &[
         ],
         guide: "settings",
     },
+    // One for each item of Settings' own list, in its order (SETTINGS below)
+    Topic {
+        page: "settings-profile",
+        title: "Profile",
+        line: "Your name and picture, shown at the foot of the side menu.",
+        steps: [
+            "Type your name.",
+            "Pick a picture from this PC, or a ready-made one.",
+            "Both show at once, and stay on this PC.",
+        ],
+        words: &[("Profile", "Only your name and picture. There's no account.")],
+        guide: "settings",
+    },
+    Topic {
+        page: "settings-look",
+        title: "Look and feel",
+        line: "How the app and your keys look, on this PC and on your phones.",
+        steps: [
+            "Pick a look, or System to follow Windows.",
+            "Pick an accent and a text size; Preview shows a key with them.",
+            "Turn on Use on phones too to give every phone the same look.",
+        ],
+        words: &[
+            ("Accent", "The one colour for the main button and for links."),
+            ("Contrast", "How much text stands out from its background."),
+        ],
+        guide: "make-it-yours",
+    },
+    Topic {
+        page: "settings-tips",
+        title: "Tips and reminders",
+        line: "What the app may tell you by itself, and what it never repeats.",
+        steps: [
+            "Turn on Quiet mode to stop every tip at once.",
+            "Or switch each kind off on its own.",
+            "Problems with your stream always show: they're not tips.",
+        ],
+        words: &[("Quiet mode", "No tips and no pop-ups, except when your stream has a problem.")],
+        guide: "settings",
+    },
+    Topic {
+        page: "settings-modules",
+        title: "Modules",
+        line: "Switch off the parts you don't use. They hide on this PC and your phones.",
+        steps: [
+            "Find a part you never use.",
+            "Switch it off: its pages and keys hide.",
+            "Switch it on again any time: everything in it comes back.",
+        ],
+        words: &[("Module", "One part of the app, like Sounds or Gaming.")],
+        guide: "settings",
+    },
+    Topic {
+        page: "settings-modes",
+        title: "Modes",
+        line: "The app can change its look and deck by itself, for what you're doing.",
+        steps: [
+            "Add a mode, or open one in the list.",
+            "Say when it starts: a program in front, going live or a time.",
+            "Pick what it changes. The first mode that fits wins.",
+        ],
+        words: &[
+            ("Mode", "A set of changes that comes on together, like Gaming."),
+            ("Picked by hand", "Stays until the next thing that starts a mode."),
+        ],
+        guide: "settings",
+    },
+    Topic {
+        page: "settings-streaming",
+        title: "Streaming",
+        line: "How the app talks to OBS, and what it warns you about.",
+        steps: [
+            "Open OBS. The app finds it by itself.",
+            "If it doesn't, press Look again now, or type OBS's password.",
+            "Pick which warnings you want while live.",
+        ],
+        words: &[
+            ("OBS's password", "OBS keeps one for apps that control it. It stays on this PC."),
+            ("Panel inside OBS", "Panic and your keys in OBS's own window."),
+        ],
+        guide: "check-connection",
+    },
+    Topic {
+        page: "settings-games",
+        title: "Games and keys",
+        line: "Your keys and a mic light on top of a game.",
+        steps: [
+            "Turn on Show the mini deck and pick its page of keys.",
+            "Use See-through so the game shows behind it.",
+            "Pick a corner for the mic light. Clicks go through it.",
+        ],
+        words: &[("Mini deck", "A small window of keys that stays on top.")],
+        guide: "settings",
+    },
+    Topic {
+        page: "settings-apps",
+        title: "Other apps",
+        line: "Connect vMix, Streamlabs, your lights, Home Assistant and your calendar.",
+        steps: [
+            "Type where the app is. ⓘ says where to find that.",
+            "Press Test: it says what the app answered.",
+            "Its keys are ready in Edit deck.",
+        ],
+        words: &[
+            ("Address", "Where the app is on your home network, like 192.168.1.20."),
+            ("Token", "A long password the app makes for you. It stays on this PC."),
+        ],
+        guide: "settings",
+    },
+    Topic {
+        page: "settings-phones",
+        title: "Phones and devices",
+        line: "The phones, tablets, watches and browsers paired with this PC.",
+        steps: [
+            "Press Open to see the Phones page.",
+            "Add a phone there with its QR code.",
+            "Remove one you no longer use.",
+        ],
+        words: &[("Paired", "The phone and this PC trust each other. The link is encrypted.")],
+        guide: "connect-phone",
+    },
+    Topic {
+        page: "settings-speed",
+        title: "Battery and speed",
+        line: "Less movement and fewer effects, for an older PC or a laptop on battery.",
+        steps: [
+            "Pick Best look, Balanced or Saver.",
+            "Turn on Saver on battery to switch by itself when unplugged.",
+            "Turn off scene pictures if OBS is busy.",
+        ],
+        words: &[
+            ("Saver", "No glow, no movement, and pictures less often."),
+            ("Hardware acceleration", "Lets the graphics card help draw the window."),
+        ],
+        guide: "settings",
+    },
+    Topic {
+        page: "settings-safety",
+        title: "Safety",
+        line: "What Panic does, when Mic Guard warns you, and the check before you go live.",
+        steps: [
+            "Pick Panic's safe scene and what it mutes.",
+            "Pick the mic to watch and how soon to warn you.",
+            "Press Check before you go live on Home to try it all.",
+        ],
+        words: &[
+            ("Panic", "Hides the stream at once: the safe scene, and the mic muted."),
+            ("Mic Guard", "Warns you when you talk while muted, or when the mic goes silent."),
+            ("Safe scene", "A scene with nothing private in it, like Be right back."),
+        ],
+        guide: "panic-undo",
+    },
+    Topic {
+        page: "settings-security",
+        title: "Security",
+        line: "What keeps your PC safe from anyone else. These are always on.",
+        steps: [
+            "Pair a phone only from this PC, with its QR code.",
+            "Remove a phone you lost on the Phones page.",
+            "Keys that could do harm are only added on this PC.",
+        ],
+        words: &[("Encrypted", "No one else on your network can read it.")],
+        guide: "privacy",
+    },
+    Topic {
+        page: "settings-privacy",
+        title: "Privacy and data",
+        line: "What the app keeps on this PC, and how to clear it.",
+        steps: [
+            "See what's kept: each line says what and for how long.",
+            "Switch off what you don't want kept.",
+            "Forget the counts to clear what it learned.",
+        ],
+        words: &[("Usage tracking", "None. Nothing about how you use the app is sent.")],
+        guide: "privacy",
+    },
+    Topic {
+        page: "settings-backups",
+        title: "Backups",
+        line: "Save your decks to a file, bring one in, or go back to an earlier copy.",
+        steps: [
+            "Press Save to put your decks in a file.",
+            "Add decks from a file: it shows what's inside before it adds them.",
+            "Pick a backup and press Restore to go back.",
+        ],
+        words: &[
+            ("Backup", "A copy the app makes by itself, on this PC."),
+            ("Password", "Locks a deck file. No one can open it without the password, you included."),
+        ],
+        guide: "share-decks",
+    },
+    Topic {
+        page: "settings-shortcuts",
+        title: "Shortcuts",
+        line: "Keys on your keyboard that work in any app, like Panic from a game.",
+        steps: [
+            "Find what you want to do in the list.",
+            "Press its keys together, like Ctrl and K.",
+            "The line under each says where it works: in any app, or in this window.",
+        ],
+        words: &[("Shortcut", "Two or more keys pressed together.")],
+        guide: "settings",
+    },
+    Topic {
+        page: "settings-start",
+        title: "Starting and updates",
+        line: "How the app starts, closes and gets new versions.",
+        steps: [
+            "Turn on Start with Windows to have it ready each day.",
+            "Pick what the window's × does: hide it, or quit.",
+            "Leave Check for updates on. It asks before it installs one.",
+        ],
+        words: &[("Beta", "A newer version that's still being tested.")],
+        guide: "getting-started",
+    },
+    Topic {
+        page: "settings-reset",
+        title: "Remove and reset",
+        line: "Take every phone off, or start again from the first screen.",
+        steps: [
+            "Save your decks to a file first, in Backups.",
+            "Press Remove every phone, or Start over.",
+            "It asks once more before it does it.",
+        ],
+        words: &[("Start over", "The app goes back to how it was when you installed it.")],
+        guide: "settings",
+    },
+    Topic {
+        page: "settings-report",
+        title: "Test report",
+        line: "Times your taps and Panic on this PC, so you can see how fast they are.",
+        steps: [
+            "Turn on Time taps and Panic.",
+            "Tap keys on your phone as usual.",
+            "Press Copy report to paste the times where you ask for help.",
+        ],
+        words: &[("Tap time", "From your finger on the phone to OBS's answer.")],
+        guide: "settings",
+    },
     Topic {
         page: "about",
         title: "About",
         line: "The version you have, and what we promise about your privacy.",
         steps: [
             "See your version here.",
-            "Settings › Download gets the newest one.",
+            "What's new says what changed. Settings › Starting and updates gets the newest one.",
             "The privacy page says what stays on your PC and phone: everything.",
         ],
         words: &[("Telemetry", "None: nothing is sent about how you use the app.")],
@@ -216,12 +455,34 @@ pub static TOPICS: &[Topic] = &[
     },
 ];
 
-/// The help for a page; Edit deck has its own.
-pub fn topic(page: &str, editing: bool) -> &'static Topic {
-    let id = if page == "deck" && editing {
-        "edit"
-    } else {
-        page
+/// Settings' own list, in its order (settings.slint, `cats`); About, the last, is a page.
+pub const SETTINGS: [&str; 18] = [
+    "settings-profile",
+    "settings-look",
+    "settings-tips",
+    "settings-modules",
+    "settings-modes",
+    "settings-streaming",
+    "settings-games",
+    "settings-apps",
+    "settings-phones",
+    "settings-speed",
+    "settings-safety",
+    "settings-security",
+    "settings-privacy",
+    "settings-backups",
+    "settings-shortcuts",
+    "settings-start",
+    "settings-reset",
+    "settings-report",
+];
+
+/// The help for a page; Edit deck has its own, and so does each item of Settings.
+pub fn topic(page: &str, editing: bool, setting: usize) -> &'static Topic {
+    let id = match page {
+        "deck" if editing => "edit",
+        "settings" => SETTINGS.get(setting).copied().unwrap_or(page),
+        page => page,
     };
     TOPICS
         .iter()

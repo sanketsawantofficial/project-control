@@ -223,7 +223,8 @@ fun MeAvatar(deck: dev.projectcontrol.deck.model.Deck, size: Dp) {
             initial,
             style = androidx.compose.ui.text.TextStyle(
                 color = if (colour != null) Color(0xFF0A0912) else Midnight.text,
-                fontSize = if (size < 36.dp) Type.body else Type.subtitle,
+                // A part of the circle, so the largest text size never pushes the letter out of it
+                fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { (size * 0.45f).toSp() },
                 fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             ),
         )

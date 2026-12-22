@@ -164,8 +164,13 @@ class PhoneController(
         val search = finder ?: return
         stop()
         screen = Screen.Looking
-        search.list { pcs -> screen = Screen.Choosing(pcs) }
+        val turn = ++looking
+        // Cancelled, or another search started since: this answer is no longer wanted
+        search.list { pcs -> if (turn == looking && screen == Screen.Looking) screen = Screen.Choosing(pcs) }
     }
+
+    /** Counts searches for the PC, so only the last one's answer shows. */
+    private var looking = 0
 
     /** The person picked their PC: both screens will show the same six digits. */
     fun pairWith(pc: FoundPc) {
@@ -195,13 +200,14 @@ class PhoneController(
         if (sample) skipPairing()
     }
 
-    /** Skip for now: look at an example deck; Pair with your PC comes back here. */
+    /** Skip for now: look at an example deck; Pair with your PC comes back here, and so does
+     *  Cancel while looking for the PC. */
     fun skipPairing() {
         if (screen == Screen.Unpaired) screen = Screen.Sample
     }
 
     fun backToPairing() {
-        if (screen == Screen.Sample) screen = Screen.Unpaired
+        if (screen == Screen.Sample || screen == Screen.Looking) screen = Screen.Unpaired
     }
 
     fun pairAgain() {

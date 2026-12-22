@@ -387,7 +387,7 @@ internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Bool
         modifier.heightIn(min = 44.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        BasicText(deck.name, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.subtitle else Type.titleS, fontWeight = FontWeight.SemiBold))
+        BasicText(deck.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.subtitle else Type.titleS, fontWeight = FontWeight.SemiBold))
         // A note takes the status line for a moment (plan 5.5): never over the keys, and
         // nothing moves; screen readers hear it as it comes
         val call = callNow(state)
@@ -405,6 +405,7 @@ internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Bool
             BasicText(
                 callStatusWords(call.app, callSeconds(call, since)),
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.okText, fontSize = if (side) Type.caption else Type.body),
             )
         } else if (note.isNullOrBlank()) {
@@ -415,6 +416,7 @@ internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Bool
             BasicText(
                 t(status) + if (fixable) "  ›" else "",
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = if (fixable) Modifier.heightIn(min = 24.dp).clickable(role = Role.Button, onClickLabel = t("What to do")) { why = !why } else Modifier,
                 style = TextStyle(fontFamily = AppFonts.sans, color = if (fixable) Midnight.link else Midnight.text2, fontSize = if (side) Type.caption else Type.body),
             )

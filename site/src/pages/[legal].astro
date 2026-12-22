@@ -2,7 +2,8 @@
 // The privacy policy, the terms of use and the open-source licences.
 import { build } from "../lib/build";
 import PageHead from "../components/PageHead.astro";
-import Brand from "../components/Brand.astro";
+import Top from "../components/Top.astro";
+import Foot from "../components/Foot.astro";
 import { contactLine } from "../lib/contact";
 import { LEGAL, legalHtml } from "../lib/docs";
 
@@ -18,28 +19,17 @@ const body = legalHtml(stem, contactLine);
 <head>
 <PageHead title={`${title} · ${build.name}`} />
 </head>
-<body class="legal-page">
-<nav class="top">
-  <div class="wrap top-row">
-    <Brand href="index.html" />
-    <div class="top-links">
-      <a class="keep" href="docs/index.html">Docs</a>
-      <a class="top-cta" href="index.html#download">Download</a>
-    </div>
-  </div>
-</nav>
-<main class="wrap legal">
-  <nav class="legal-nav" aria-label="Legal pages">
+<body>
+<Top />
+<main class="wrap">
+  <nav class="pills" aria-label="Legal pages">
     {LEGAL.map(([other, label]) => <a href={`${other}.html`} aria-current={other === stem ? "page" : undefined}>{label}</a>)}
   </nav>
-  <article class="docs-body legal-body" data-current={stem}>
+  <article class="prose" data-current={stem}>
     <Fragment set:html={body} />
   </article>
 </main>
-<footer class="wrap foot">
-  <Brand />
-  <nav class="foot-links"><a href="index.html">Home</a>{LEGAL.map(([s, t]) => <a href={`${s}.html`}>{t}</a>)}</nav>
-</footer>
+<Foot />
 <script is:inline src="site.js"></script>
 </body>
 </html>

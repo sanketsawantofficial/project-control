@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1024 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
+1069 on the PC, 514 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -16,7 +16,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | about | Guide |  |
 | about | How to set up and use every part |  |
 | about | Report a problem |  |
-| about | Opens the help page; nothing is sent by itself |  |
+| about | Write what happened, and copy it as a report. Nothing is sent by itself |  |
 | about | What it promises |  |
 | about | Private |  |
 | about | Never in the stream's path |  |
@@ -36,7 +36,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | after | Copy |  |
 | after | Copy  |  |
 | after | Chapters |  |
-| after | Back to Home |  |
 | after | Your streams |  |
 | after | Ready to paste into the video's description: each scene change and each mark, timed from when that stream went live. |  |
 | after | Press a scene's name under its bar to leave it out of the chapters; the chapter before it runs on. Press again to put it back. |  |
@@ -59,7 +58,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | Type a key, scene, routine, sound or page |  |
 | app | Find a command |  |
 | app | Nothing matches. Try fewer letters. |  |
-| app | Enter runs the highlighted line. Esc closes. |  |
 | app | Tip:  |  |
 | app | Got it |  |
 | app | Find anything, Ctrl+K |  |
@@ -80,6 +78,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | Going live |  |
 | app | Cancel |  |
 | app | Going live in  |  |
+| app | Your phone, with the  |  |
 | app | Step  |  |
 | app | No account |  |
 | app | It works over your own Wi-Fi, between your phone and this PC. |  |
@@ -118,6 +117,18 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | How to |  |
 | app | Words on this page |  |
 | app | More on the website |  |
+| app | Report a problem |  |
+| app | What did you do? |  |
+| app | The steps, one per line |  |
+| app | What happened? |  |
+| app | And what you expected instead |  |
+| app | Add what the app noted |  |
+| app | The newest lines of What happened. Phone names and your Windows user name are hidden. |  |
+| app | The versions of this app and OBS always go in. Leave out passwords and stream keys. |  |
+| app | Copy the report |  |
+| app | Puts the report on the clipboard |  |
+| app | Where to ask |  |
+| app | Opens Help on the website |  |
 | app | Panic |  |
 | app | Updated to version  |  |
 | app | Your decks, phones and settings are as they were. See what changed on the website. |  |
@@ -131,11 +142,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Turn it on to use this key. Nothing was deleted. |  |
 | deck-editor | Turn on |  |
 | deck-editor | Name on the key |  |
-| deck-editor | When it's |  |
-| deck-editor | Tapped |  |
-| deck-editor | Long pressed |  |
-| deck-editor | Tapped twice |  |
-| deck-editor | On Shift |  |
+| deck-editor | When you |  |
+| deck-editor | Tap |  |
+| deck-editor | Hold |  |
+| deck-editor | Tap twice |  |
+| deck-editor | Shift |  |
 | deck-editor | Each tap |  |
 | deck-editor | Tap  |  |
 | deck-editor | Add a step |  |
@@ -147,26 +158,22 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Icon |  |
 | deck-editor | Icon group |  |
 | deck-editor | Your own picture… |  |
-| deck-editor | Earlier |  |
-| deck-editor | Move this key one place earlier |  |
-| deck-editor | Later |  |
-| deck-editor | Move this key one place later |  |
 | deck-editor | Try this key |  |
 | deck-editor | Runs it now, as a phone would |  |
 | deck-editor | Try it once this change has saved, a moment from now |  |
-| deck-editor | Duplicate |  |
-| deck-editor | Make it a folder |  |
-| deck-editor | Pin to the phone's bar |  |
 | deck-editor | Find an action |  |
 | deck-editor | All types |  |
 | deck-editor | Back to the kinds of action |  |
+| deck-editor | Recent |  |
+| deck-editor | All kinds |  |
+| deck-editor | Ready-made keys |  |
 | deck-editor | Look in all groups |  |
 | deck-editor | PC only |  |
 | deck-keys | Add a key |  |
+| deck-keys | Panic |  |
 | deck-keys | Phone's bar |  |
 | deck-keys | Mic, on the phone's bar |  |
 | deck-keys | Panic: hides the stream. Open to change what it does |  |
-| deck-keys | Panic |  |
 | deck-keys | Change what Panic does |  |
 | deck-keys | Your deck as a phone shows it |  |
 | deck-keys | The dock: the mic,  |  |
@@ -185,13 +192,18 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-tabs | Move left |  |
 | deck-tabs | Move right |  |
 | deck-tabs | Comes up by itself… |  |
+| deck-tabs | All your decks… |  |
 | deck-tabs | Remove deck |  |
 | deck-tabs | Pages on the phone |  |
+| deck-tabs | More |  |
+| deck-tabs | The phone's other tabs: what each one shows |  |
+| deck-tabs | The phone's other tabs |  |
 | deck-tabs | Options for  |  |
 | deck-tabs | Add a line after |  |
 | deck-tabs | Remove line |  |
 | deck-tabs | Remove page |  |
 | deck-tabs | Drag a tab, or right-click it for its options. Phones get the new order a moment later. |  |
+| deck | Decks |  |
 | deck | Find a key |  |
 | deck | Find a key, Ctrl+F |  |
 | deck | Edit deck |  |
@@ -203,14 +215,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | You're live, so these changes wait until the stream ends. |  |
 | deck | Apply now |  |
 | deck | Sends the changes to your phones while you're live |  |
-| deck | Live now. Opens Home |  |
+| deck | The stream needs a look. Opens Home |  |
 | deck | Suggestion |  |
 | deck | Put your favourites first? |  |
 | deck | Move them |  |
 | deck | Not now |  |
 | deck | No suggestions for 14 days |  |
-| deck | Decks |  |
-| deck | How the phone is held |  |
+| deck | Show the keys, or your phone as you hold it |  |
 | deck | New page |  |
 | deck | Adds a page to  |  |
 | deck | Start from a template. You can change every key later. |  |
@@ -257,6 +268,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Pick a key of this deck (the pin follows it: change the key and the pin changes too), or a new key just for the bar, further down. Folders and keys you hold to use stay on the deck. |  |
 | deck | No key can go on the bar yet. Add a key to a page first. |  |
 | deck | Pin  |  |
+| deck | All your decks |  |
+| deck | Move  |  |
+| deck | One place earlier |  |
+| deck | One place later |  |
+| deck | Removes the ticked decks and their keys now; Undo puts them back |  |
+| deck | You need at least one deck: untick the one to keep. |  |
 | deck | When this deck comes up on the phones by itself. Only a program's file name is read, never what's on screen. A deck you pick by hand stays until something new happens. |  |
 | deck | When you go live (the deck from before comes back after) |  |
 | deck | When these programs are in front |  |
@@ -284,6 +301,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Move this key to |  |
 | deck | Show this key on |  |
 | deck | Back |  |
+| deck | More for this key |  |
+| deck | Make it a folder |  |
+| deck | Pin to the phone's bar |  |
+| deck | Move one place earlier |  |
+| deck | Move one place later |  |
+| deck | Move to… |  |
 | deck | New key |  |
 | device-picture | What the  |  |
 | device-picture | The phone |  |
@@ -311,7 +334,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | float | Clicks on chat go to your game |  |
 | float | Hide chat on screen |  |
 | home-widgets | On air for  |  |
-| home-widgets | OBS confirms every number here. |  |
 | home-widgets | The time on air shows here once OBS says you're live. |  |
 | home-widgets | Go live |  |
 | home-widgets | Panic |  |
@@ -320,7 +342,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home-widgets | Quick keys |  |
 | home-widgets | The first page of  |  |
 | home-widgets | The mini deck's keys, from  |  |
+| home-widgets | Hide the deck column |  |
 | home-widgets | Chat |  |
+| home-widgets | Hide the chat column |  |
 | home-widgets | Show plan |  |
 | home-widgets | Now |  |
 | home-widgets | Next |  |
@@ -359,6 +383,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home-widgets | Drag  |  |
 | home | Last stream |  |
 | home | Vertical |  |
+| home | Go live |  |
+| home | Starts your stream in OBS |  |
 | home | Mic |  |
 | home | Turn on |  |
 | home | Phones |  |
@@ -390,6 +416,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Home |  |
 | home | Arrange |  |
 | home | Arrange Home: move, size, add and remove widgets |  |
+| home | Hide |  |
+| home | Hide the figures column |  |
 | home | Undo |  |
 | home | Puts back what Panic hid |  |
 | home | Arrange Home |  |
@@ -402,8 +430,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Add a widget |  |
 | home | Add  |  |
 | home | Every widget is on this Home. |  |
-| home | Hide chat |  |
-| home | Hide figures |  |
 | home | Show figures |  |
 | home | Show deck |  |
 | home | Show chat |  |
@@ -411,9 +437,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | parts | Close (Esc) |  |
 | parts | About  |  |
 | parts | Logo |  |
-| parts | Back to  |  |
-| parts | All settings |  |
+| parts | Pick  |  |
+| parts | Select all |  |
 | parts | Done |  |
+| parts | Back to  |  |
+| parts | More for  |  |
+| parts | Duplicate, move and more |  |
+| parts | All settings |  |
 | parts | Keep it |  |
 | parts | Remove |  |
 | parts | Removes it now. Undo (Ctrl+Z) puts it back |  |
@@ -463,15 +493,22 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | phones | Phones |  |
 | phones | Phones and tablets |  |
 | phones | Each phone you pair can press your keys. Remove one and it stops at once. |  |
+| phones | Select |  |
+| phones | Pick several phones to remove together |  |
 | phones | Add a phone |  |
 | phones | Shows a QR code to scan with the phone app |  |
 | phones | No phones yet |  |
 | phones | Add a phone to press your keys from it. |  |
+| phones | Asks first: a removed phone has to be paired again |  |
+| phones | They stop at once, and need pairing again. |  |
+| phones | Keep them |  |
 | routines | Waiting for the stream to end |  |
 | routines | Runs things on this PC |  |
 | routines | Try it now |  |
 | routines | Run  |  |
 | routines | Turn  |  |
+| routines | Start with a ready-made one, or make your own below: |  |
+| routines | Adds this routine, switched on; change it any time |  |
 | routines | Name |  |
 | routines | Routine name |  |
 | routines | When |  |
@@ -486,21 +523,28 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Find a step, like scene or mute |  |
 | routines | Find a step |  |
 | routines | Add a step |  |
-| routines | Delete  |  |
-| routines | Keep it |  |
-| routines | Delete routine |  |
-| routines | Delete |  |
-| routines | Cancel |  |
-| routines | Save |  |
+| routines | Saves itself once it's whole.  |  |
+| routines | Remove |  |
+| routines | Removes it now; Undo puts it back |  |
+| routines | Undo |  |
+| routines | Puts back the last change to this routine |  |
+| routines | Done |  |
+| routines | Closes it. Every change is already saved |  |
 | routines | Routines |  |
 | routines | When this happens, do these steps. Each step waits for OBS; Panic stops a routine. |  |
+| routines | Select |  |
+| routines | Pick several routines, then turn them on, off or remove them together |  |
 | routines | New routine |  |
 | routines | Your routines |  |
 | routines | None yet. Start with one of these, or New routine makes your own: say When, then add its steps. |  |
-| routines | Adds this routine, switched on; change it any time |  |
 | routines | Recent runs |  |
 | routines | Nothing ran yet. Each run shows here: what started it and how it went. |  |
 | routines | Kept until the app quits. |  |
+| routines | Turn on |  |
+| routines | Turn off |  |
+| routines | Removes them now; Undo puts them back |  |
+| settings | Test  |  |
+| settings | Asks it something that changes nothing, and says what it answered |  |
 | settings | Always on |  |
 | settings | Open |  |
 | settings | Open  |  |
@@ -534,6 +578,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Keys and pages stop moving; colours still change |  |
 | settings | Preview |  |
 | settings | Panic stays red whatever you pick |  |
+| settings | Start from |  |
+| settings | Hide everything |  |
+| settings | The safe scene, the mic and desktop sound |  |
+| settings | Only mute |  |
+| settings | The mic and desktop sound; the scene stays |  |
+| settings | Only the scene |  |
+| settings | Cuts to the safe scene; sound stays on |  |
 | settings | At once |  |
 | settings | Panic does these together, in one go. Undo puts them back. |  |
 | settings | Safe scene |  |
@@ -597,10 +648,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Pixel pictures in your accent colour, like the logo |  |
 | settings | Use the  |  |
 | settings | Modules |  |
-| settings | Chat |  |
-| settings | Chat is now in Streaming › Chat |  |
-| settings | Your Twitch, YouTube and Kick channels, and chat on your screen |  |
-| settings | Open Streaming › Chat |  |
 | settings | OBS Studio |  |
 | settings | Use OBS |  |
 | settings | Off for a deck for work only: the app never looks for OBS. |  |
@@ -651,7 +698,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Where the Hue Bridge is |  |
 | settings | Asks the Hue Bridge to let this PC switch its lights. Press the bridge's round button first. |  |
 | settings | Check your apps |  |
-| settings | Asks each app something that changes nothing, and says what it answered. |  |
+| settings | Asks OBS and every app above something that changes nothing, and says what each answered. |  |
 | settings | Asks OBS and each app set up here whether it answers. Nothing in them changes. |  |
 | settings | Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio isn't here yet. |  |
 | settings | Mic Guard |  |
@@ -678,10 +725,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Turn on Do not disturb so pop-ups don't show on stream. Windows doesn't tell other apps whether it's on |  |
 | settings | Open Windows settings |  |
 | settings | Opens Windows' notification settings, where Do not disturb is |  |
-| settings | Show plan |  |
-| settings | Show plan is now in Streaming › Show plan |  |
-| settings | The parts of your show, in order |  |
-| settings | Open Streaming › Show plan |  |
 | settings | Alerts by the clock |  |
 | settings | Talking while muted, or a silent mic, pops up while the window is closed |  |
 | settings | A phone loses its link |  |
@@ -701,8 +744,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | See-through |  |
 | settings | The mini deck lets your game show through it a little. Clicks between its keys always go to the game |  |
 | settings | Make the mini deck see-through |  |
-| settings | Chat on screen is now in Streaming › Chat |  |
-| settings | Your stream's chat over your game |  |
 | settings | Show the mic light |  |
 | settings | A small light on top of everything: Muted in red when OBS says so. Clicks go through it |  |
 | settings | Corner |  |
@@ -770,13 +811,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Your settings |  |
 | settings | Test report |  |
 | settings | Time taps and Panic |  |
-| settings | For the speed tests in try-the-app. Off unless you turn it on |  |
-| settings | Paste it into RESULTS.md, or send it to Claude |  |
+| settings | To see how fast your own taps are. Off unless you turn it on |  |
+| settings | Paste it where you ask for help. Nothing is sent by itself |  |
 | settings | Start again |  |
 | settings | Copy report |  |
-| settings | About |  |
-| settings | What this app promises, and what it's made with |  |
-| settings | Open About |  |
 | settings | Security |  |
 | settings | Encrypted link |  |
 | settings | Only your paired phones can read or send. Each one checks it's this PC. |  |
@@ -856,9 +894,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Keep everything |  |
 | sounds | Sounds |  |
 | sounds | Your own sounds, played from your phone.  |  |
-| sounds | Remove  |  |
-| sounds | Keep it |  |
-| sounds | Remove |  |
+| sounds | Select |  |
+| sounds | Pick several sounds, then change them together |  |
 | sounds | Sound settings |  |
 | sounds | Play both |  |
 | sounds | Quieter music while a sound plays |  |
@@ -886,8 +923,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Show as a list |  |
 | sounds | Settings |  |
 | sounds | Sound settings: play both, quieter music, where they play |  |
-| sounds | No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB). |  |
-| sounds | Play  |  |
+| sounds | No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB), or drag it here from its folder. |  |
+| sounds | Start with: |  |
+| sounds | Pick your own file for  |  |
 | sounds | New name for  |  |
 | sounds | Options for  |  |
 | sounds | Listen (only you hear it) |  |
@@ -897,7 +935,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Move earlier |  |
 | sounds | Move later |  |
 | sounds | More settings |  |
+| sounds | Remove |  |
 | sounds | Play |  |
+| sounds | Play  |  |
 | sounds | Volume of  |  |
 | sounds | Play only to you (viewers don't hear it) |  |
 | sounds | Listen |  |
@@ -927,11 +967,16 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Play it for less time |  |
 | sounds | Longer |  |
 | sounds | Play it for more time |  |
+| sounds | Removes  |  |
+| sounds | Each one 10% quieter |  |
+| sounds | Each one 10% louder |  |
+| sounds | Group, then Enter |  |
+| sounds | Put the picked sounds in this group |  |
+| sounds | Removes them now; Undo puts them back |  |
 | stats | Graphics card and processor, last 10 minutes |  |
 | stats | Graphics |  |
 | stats | Processor |  |
 | stats | The chart fills in over the next few seconds. |  |
-| stats | Chart of the graphics card's and processor's use |  |
 | stats | Now |  |
 | stats | What to try |  |
 | stats | Copy a report |  |
@@ -1043,12 +1088,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Panic and Mic Guard are free, always. | Panic और Mic Guard हमेशा मुफ़्त हैं। |  |
 | Step 1 of 3: next, set it up for your hand | चरण 1/3: अब इसे अपने हाथ के हिसाब से सेट करें |  |
 | Step 2 of 3: next, pair with your PC | चरण 2/3: अब अपने PC से जोड़ें |  |
+| Step 3 of 3: pair with your PC | चरण 3/3: अपने PC से जोड़ें |  |
 | Continue | आगे बढ़ें |  |
 | Set it up for your hand | इसे अपने हाथ के हिसाब से सेट करें |  |
 | Panic and the mic go where your thumb rests. You can change all of this later in Settings. | Panic और माइक वहाँ जाते हैं जहाँ आपका अंगूठा रहता है। यह सब बाद में सेटिंग्स में बदल सकते हैं। |  |
 | Which hand holds the phone? | फ़ोन किस हाथ में रहता है? |  |
 | Buzz when a tap works | टैप काम करे तो कंपन |  |
-| Keep the screen on while live | लाइव के दौरान स्क्रीन चालू रखें |  |
 | Get started | शुरू करें |  |
 | See a sample deck first | पहले एक नमूना डेक देखें |  |
 | On air | ऑन एयर |  |
@@ -1398,11 +1443,23 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | You went live | आप लाइव हुए |  |
 | Updated | अपडेट हुआ |  |
 | Windows pop-ups: turn on Do not disturb so they don't show on stream. | Windows पॉप-अप: Do not disturb चालू करें, ताकि वे स्ट्रीम पर न दिखें। |  |
-| Show words on keys and the bar | कीज़ और बार पर शब्द दिखाएँ |  |
+| Show state words on keys | कीज़ पर स्थिति के शब्द दिखाएँ |  |
+| The Panic button shows | पैनिक बटन पर दिखे |  |
+| The other buttons show | बाकी बटनों पर दिखे |  |
+| Icon and text | आइकन और शब्द |  |
+| Text only | सिर्फ़ शब्द |  |
+| Icon only | सिर्फ़ आइकन |  |
 | Page | पेज |  |
 | Your keys show here once the phone is paired. These are an example: they do nothing. | फ़ोन पेयर होने के बाद आपकी कीज़ यहाँ दिखेंगी। ये बस उदाहरण हैं: इनसे कुछ नहीं होता। |  |
 | No Wi-Fi? Use a USB cable: turn on USB tethering | Wi-Fi नहीं? USB केबल लगाएँ: USB टेदरिंग चालू करें |  |
 | Share this phone's log | इस फ़ोन का लॉग भेजें |  |
+| Report a problem | समस्या बताएँ |  |
+| Nothing is sent by itself: you pick where the report goes. Leave out passwords and stream keys. | अपने आप कुछ नहीं भेजा जाता: रिपोर्ट कहाँ जाए, आप चुनते हैं। पासवर्ड और स्ट्रीम की न लिखें। |  |
+| What did you do? | आपने क्या किया? |  |
+| What happened? | क्या हुआ? |  |
+| Add this phone's log | इस फ़ोन का लॉग जोड़ें |  |
+| What the app noted: when it joined and dropped. Never chat or keys. | ऐप ने जो नोट किया: कब जुड़ा और कब छूटा। चैट या कीज़ कभी नहीं। |  |
+| Share the report | रिपोर्ट भेजें |  |
 | Chat comes from Twitch, YouTube or Kick: connect them in the PC app's Settings. | चैट Twitch, YouTube या Kick से आती है: इन्हें PC ऐप की Settings में जोड़ें। |  |
 | Hold a message to pin it at the top or hide it on this phone. | किसी मैसेज को दबाकर रखें, ताकि वह ऊपर पिन हो या इस फ़ोन पर छिप जाए। |  |
 | What's new | नया क्या है |  |

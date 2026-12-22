@@ -9,8 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -71,6 +73,7 @@ class TalkTools(val onPresent: (String) -> Unit, val onBuzz: () -> Unit)
 
 val LocalTalkTools = staticCompositionLocalOf { TalkTools({}, {}) }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TalkScreen(onDeck: () -> Unit) {
     val tools = LocalTalkTools.current
@@ -95,52 +98,65 @@ fun TalkScreen(onDeck: () -> Unit) {
         started = TimeSource.Monotonic.markNow()
     }
     val big = { size: Int -> TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = size.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
-    Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x5),
-        verticalArrangement = Arrangement.spacedBy(Space.x3, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    val left = talkLeft(total, elapsed)
+    val leftWords = t(if (left >= 0) "left" else "over")
+    val ring: @Composable (Dp) -> Unit = { size ->
+        val share = (left.coerceAtLeast(0).toFloat() / total).coerceIn(0f, 1f)
+        val colour = when {
+            left < 0 -> Midnight.live
+            left <= TALK_WARN_SECONDS -> Midnight.warn
+            else -> Midnight.accent
+        }
+        Box(Modifier.size(size).semantics { contentDescription = talkWords(left) + " " + leftWords }, contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val stroke = Stroke(width = 14.dp.toPx(), cap = StrokeCap.Round)
+                drawArc(Midnight.surface2, 0f, 360f, false, style = stroke)
+                drawArc(colour, -90f, 360f * share, false, style = stroke)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                BasicText(talkWords(left), style = big(0).copy(fontSize = numberSize(if (size < 220.dp) 48 else 56)))
+                BasicText(leftWords, style = TextRole.muted)
+            }
+        }
+    }
+    WordsAndButtons(
+        Modifier.background(Midnight.bg).safeDrawingPadding().padding(Space.x5),
+        buttons = { side ->
+            if (started == null) {
+                JobButton(t("Start slideshow"), Midnight.accent, Midnight.onAccent, { start(true) }, big = true)
+                JobButton(t("Start timer"), Midnight.surface2, Midnight.text, { start(false) })
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+                    Box(Modifier.weight(1f)) { JobButton(t("Previous"), Midnight.surface2, Midnight.text, { tools.onPresent("previous") }, big = true) }
+                    // Beside the ring the two share the width evenly, so Previous stays whole
+                    Box(Modifier.weight(if (side) 1f else 2f)) { JobButton(t("Next"), Midnight.accent, Midnight.onAccent, { nexts++; tools.onPresent("next") }, big = true) }
+                }
+                JobButton(t("Black screen"), Midnight.surface2, Midnight.text, { tools.onPresent("black") })
+                if (!side) JobButton(t("Stop timer"), Midnight.surface1, Midnight.text2, { started = null })
+            }
+            if (!side) BasicText(t("Talk timer job · the PC can change it"), Modifier.fillMaxWidth(), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text3, fontSize = Type.label, textAlign = TextAlign.Center))
+            if (side && started != null) {
+                // Stop and Deck share a line on its side, so all four rows fit the height
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+                    Box(Modifier.weight(1f)) { JobButton(t("Stop timer"), Midnight.surface1, Midnight.text2, { started = null }) }
+                    Box(Modifier.weight(1f)) { JobButton(t("Deck"), Midnight.surface2, Midnight.text, onDeck) }
+                }
+            } else JobButton(t("Deck"), Midnight.surface2, Midnight.text, onDeck)
+        },
+        centred = true,
+    ) { side ->
         if (started == null) {
             BasicText(t("Talk timer"), style = big(24))
-            BasicText(t("How long is your talk?"), style = TextRole.muted)
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-                TALK_LENGTHS.forEach { each -> Chip("$each min", each == minutes, own = true) { minutes = each } }
+            BasicText(t("How long is your talk?"), Modifier.padding(top = Space.x2, bottom = Space.x4), style = TextRole.muted)
+            // Every length shows: a narrow screen puts them on more lines
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.x2, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+                TALK_LENGTHS.forEach { each -> Chip("$each min", each == minutes, own = true, ticked = true) { minutes = each } }
             }
-            Spacer(Modifier.size(Space.x4))
-            JobButton(t("Start slideshow"), Midnight.accent, Midnight.onAccent, { start(true) }, big = true)
-            JobButton(t("Start timer"), Midnight.surface2, Midnight.text, { start(false) })
         } else {
-            val left = talkLeft(total, elapsed)
-            val share = (left.coerceAtLeast(0).toFloat() / total).coerceIn(0f, 1f)
-            val ring = when {
-                left < 0 -> Midnight.live
-                left <= TALK_WARN_SECONDS -> Midnight.warn
-                else -> Midnight.accent
-            }
-            val leftWords = t(if (left >= 0) "left" else "over")
-            Box(Modifier.size(240.dp).semantics { contentDescription = talkWords(left) + " " + leftWords }, contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val stroke = Stroke(width = 14.dp.toPx(), cap = StrokeCap.Round)
-                    drawArc(Midnight.surface2, 0f, 360f, false, style = stroke)
-                    drawArc(ring, -90f, 360f * share, false, style = stroke)
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    BasicText(talkWords(left), style = big(56))
-                    BasicText(leftWords, style = TextRole.muted)
-                }
-            }
+            ring(if (side) 200.dp else 240.dp)
             slidesRate(nexts, elapsed)?.let { rate ->
-                BasicText(rate + " " + t(if (rate == "1") "slide a minute" else "slides a minute"), style = TextRole.muted)
+                BasicText(rate + " " + t(if (rate == "1") "slide a minute" else "slides a minute"), Modifier.padding(top = Space.x3), style = TextRole.muted)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-                Box(Modifier.weight(1f)) { JobButton(t("Previous"), Midnight.surface2, Midnight.text, { tools.onPresent("previous") }, big = true) }
-                Box(Modifier.weight(2f)) { JobButton(t("Next"), Midnight.accent, Midnight.onAccent, { nexts++; tools.onPresent("next") }, big = true) }
-            }
-            JobButton(t("Black screen"), Midnight.surface2, Midnight.text, { tools.onPresent("black") })
-            JobButton(t("Stop timer"), Midnight.surface1, Midnight.text2, { started = null })
         }
-        Spacer(Modifier.size(Space.x4))
-        BasicText(t("Talk timer job · the PC can change it"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text3, fontSize = Type.label))
-        JobButton(t("Deck"), Midnight.surface2, Midnight.text, onDeck)
     }
 }

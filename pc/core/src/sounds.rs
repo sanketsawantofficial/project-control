@@ -121,6 +121,9 @@ pub fn clean_volume(value: f64) -> Option<i64> {
     Some(stepped.clamp(0, 100))
 }
 
+/// Where removed sounds' files wait while Undo can still put them back.
+const TAKEN: &str = "removed";
+
 pub struct Library {
     folder: PathBuf,
     pub sounds: Vec<Sound>,
@@ -147,6 +150,7 @@ impl Library {
             pads: false,
             duck: false,
         };
+        library.clear_taken();
         let Ok(text) = std::fs::read_to_string(folder.join("sounds.json")) else {
             return library;
         };
@@ -422,6 +426,55 @@ impl Library {
         let sound = self.sounds.remove(at);
         let _ = std::fs::remove_file(self.path(&sound));
         self.save().map_err(|e| e.to_string())
+    }
+
+    /// Take these sounds off the board, for a moment that can be undone: each with its
+    /// place, its file kept aside until [`Library::clear_taken`].
+    pub fn take(&mut self, ids: &[String]) -> Result<Vec<(usize, Sound)>, String> {
+        self.clear_taken();
+        let mut taken = Vec::new();
+        for (at, sound) in self.sounds.iter().enumerate() {
+            if ids.contains(&sound.id) {
+                taken.push((at, sound.clone()));
+            }
+        }
+        if taken.is_empty() {
+            return Err("That sound is gone".into());
+        }
+        let aside = self.folder.join(TAKEN);
+        std::fs::create_dir_all(&aside).map_err(|e| e.to_string())?;
+        for (_, sound) in &taken {
+            // OBS may still hold the file: then a copy goes aside
+            let (from, to) = (self.path(sound), aside.join(&sound.file));
+            std::fs::rename(&from, &to)
+                .or_else(|_| std::fs::copy(&from, &to).map(|_| ()))
+                .map_err(|e| e.to_string())?;
+        }
+        self.sounds.retain(|sound| !ids.contains(&sound.id));
+        self.save().map_err(|e| e.to_string())?;
+        Ok(taken)
+    }
+
+    /// Undo of [`Library::take`]: the sounds back in their places, with their files, so
+    /// the keys that play them work again.
+    pub fn put_back(&mut self, taken: Vec<(usize, Sound)>) -> Result<(), String> {
+        let aside = self.folder.join(TAKEN);
+        for (at, sound) in taken {
+            if std::fs::rename(aside.join(&sound.file), self.path(&sound)).is_err() {
+                return Err(format!(
+                    "{} can't be put back: its file is gone",
+                    sound.name
+                ));
+            }
+            let at = at.min(self.sounds.len());
+            self.sounds.insert(at, sound);
+        }
+        self.save().map_err(|e| e.to_string())
+    }
+
+    /// Nothing left to undo: the files taken off the board go for good.
+    pub fn clear_taken(&self) {
+        let _ = std::fs::remove_dir_all(self.folder.join(TAKEN));
     }
 
     /// How loud OBS plays it: its volume times the master, 0 to 1.

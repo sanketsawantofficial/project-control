@@ -3,7 +3,7 @@
 //! for the mic OBS names. Nothing here runs a program or opens a website.
 
 use deck_core::actions::action_type;
-use deck_core::deck::{Action, Key, Page, MAX_LABEL};
+use deck_core::deck::{Action, Body, Key, Page, MAX_LABEL};
 
 /// One template: its id, name, one line on what it's for, and its pages.
 pub struct Template {
@@ -35,7 +35,7 @@ pub struct Found {
 
 // A key in a template, as text (final design's decks): an action id; "media:next" for a
 // music key; or "Label|id|field=value" to name it and fill its fields. "$mic" and
-// "$desktop" are OBS's own names, and "$light" the light set up. Steps run in order
+// "$desktop" are OBS's own names, "$break" its break scene, and "$light" the light set up. Steps run in order
 // when joined by "+", as in "Good night|light.off+work.minimize_all+lock".
 
 pub static TEMPLATES: &[Template] = &[
@@ -320,11 +320,58 @@ pub static TEMPLATES: &[Template] = &[
     },
 ];
 
-/// The templates for the uses picked first, then the rest, each in its own order.
+/// Ready-made keys of several steps (plan 6.71), offered while adding a key: an id, one
+/// line on what it does, the key as text (as in a template) and whether it needs OBS.
+pub const READY_KEYS: &[(&str, &str, &str, bool)] = &[
+    (
+        "brb",
+        "Puts your break scene on air and mutes every mic",
+        "Be right back|scene+mic.all.mute|name=$break",
+        true,
+    ),
+    (
+        "clip-mark",
+        "Saves the last moments and marks the place in your stream",
+        "Clip and mark|replay.save+chapter.add",
+        true,
+    ),
+    (
+        "focus",
+        "Mutes every mic and hides all windows",
+        "Clear my desk|mic.all.mute+work.minimize_all",
+        false,
+    ),
+    (
+        "good-night",
+        "Hides all windows, turns a Hue light off and locks this PC",
+        "Good night|light.off+work.minimize_all+lock",
+        false,
+    ),
+];
+
+/// The ready-made key with this id, and its line; None when it isn't one, or none of it
+/// can be made here. Be right back needs a break scene in OBS: muting alone isn't it.
+pub fn ready_key(id: &str, found: &Found) -> Option<Key> {
+    let (_, _, spec, _) = READY_KEYS.iter().find(|(ready, ..)| *ready == id)?;
+    if spec.contains("$break") {
+        crate::setup::suggest_safe_scene(&found.scenes)?;
+    }
+    key(spec, found)
+}
+
+/// The templates for the uses picked: those made for nothing else first (Everyday picked
+/// means the Everyday deck, not Work, which suits it too), then those that also fit, then
+/// the rest, each in its own order.
 pub fn for_uses(uses: &[String]) -> Vec<&'static Template> {
-    let fits = |template: &Template| template.uses.iter().any(|u| uses.iter().any(|p| p == u));
-    let mut list: Vec<&'static Template> = TEMPLATES.iter().filter(|t| fits(t)).collect();
-    list.extend(TEMPLATES.iter().filter(|t| !fits(t)));
+    let picked = |of: &&str| uses.iter().any(|one| one.as_str() == *of);
+    let place = |template: &Template| match template.uses {
+        [] => 2,
+        own if own.iter().all(&picked) => 0,
+        own if own.iter().any(&picked) => 1,
+        _ => 2,
+    };
+    let mut list: Vec<&'static Template> = TEMPLATES.iter().collect();
+    list.sort_by_key(|template| place(template)); // a stable sort: their own order stays
     list
 }
 
@@ -359,6 +406,19 @@ impl Template {
         self.pages(found)
             .iter()
             .flat_map(|page| page.keys.iter().map(|key| key.label.clone()))
+            .collect()
+    }
+
+    /// The icons on its keys, in the same order: the first action's drawing.
+    pub fn icons(&self, found: &Found) -> Vec<&'static str> {
+        self.pages(found)
+            .iter()
+            .flat_map(|page| {
+                page.keys.iter().map(|key| match &key.body {
+                    Body::Folder(_) => "folder",
+                    Body::Steps(steps) => steps.first().map_or("app", deck_core::actions::icon_of),
+                })
+            })
             .collect()
     }
 }
@@ -409,6 +469,7 @@ fn step(spec: &str, extra: &[(&str, &str)], found: &Found) -> Option<Action> {
         let value = match *value {
             "$mic" => found.mic.clone()?,
             "$desktop" => found.desktop.clone()?,
+            "$break" => crate::setup::suggest_safe_scene(&found.scenes)?,
             other => other.to_string(),
         };
         fields.push((name.to_string(), value));
@@ -419,6 +480,8 @@ fn step(spec: &str, extra: &[(&str, &str)], found: &Found) -> Option<Action> {
             continue;
         }
         match (field.name, &found.mic, media) {
+            // A break of ten minutes, to change on the key
+            ("minutes", _, _) => fields.push(("minutes".into(), "10".into())),
             ("source", Some(mic), _) => fields.push(("source".into(), mic.clone())),
             ("key", _, Some(value)) => fields.push(("key".into(), value.to_string())),
             _ => return None,
@@ -456,12 +519,7 @@ fn key(spec: &str, found: &Found) -> Option<Key> {
     let label = match (label, first.id.as_str(), media) {
         (Some(label), _, _) => label,
         (None, "mute.toggle", _) => "Mic",
-        (None, _, Some("play_pause")) => "Play/pause",
-        (None, _, Some("next")) => "Next track",
-        (None, _, Some("previous")) => "Previous track",
-        (None, _, Some("volume_up")) => "Volume up",
-        (None, _, Some("volume_down")) => "Volume down",
-        (None, _, Some("volume_mute")) => "Sound on/off",
+        (None, "media", Some(key)) => deck_core::actions::media_name(key)?,
         (None, id, _) => action_type(id)?.label,
     };
     let mut key = Key::new(label, first);

@@ -7,9 +7,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -30,32 +30,40 @@ val WELCOME = listOf(
 
 @Composable
 fun WelcomeScreen(name: String, onStart: () -> Unit, onSample: () -> Unit) {
-    FestiveBackdrop { Column(Modifier.fillMaxSize().safeDrawingPadding().padding(Space.x6)) {
-        BasicText(name, style = TextRole.muted)
-        Box(Modifier.padding(top = Space.x7)) { FestiveMark(64.dp) }
-        if (Season.on) BasicText(t(GREETING), modifier = Modifier.padding(top = Space.x4), style = TextRole.label)
-        BasicText(
-            t("Your phone, a control deck for your PC"),
-            modifier = Modifier.padding(top = Space.x6),
-            style = TextRole.pageTitle.copy(lineHeight = 34.sp),
-        )
-        Column(Modifier.padding(top = Space.x6), verticalArrangement = Arrangement.spacedBy(Space.x4)) {
-            WELCOME.forEach { (icon, words) ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
-                    Box(Modifier.size(40.dp).background(Midnight.surface2, Shapes.s), contentAlignment = Alignment.Center) {
-                        Icon(icon, Midnight.link, size = 20.dp)
+    FestiveBackdrop {
+        WordsAndButtons(
+            Modifier.safeDrawingPadding().padding(Space.x6),
+            buttons = {
+                BasicText(t("Step 1 of 3: next, set it up for your hand"), style = TextRole.caption)
+                Button("Get started", Midnight.accent, Midnight.onAccent, onStart)
+                Button("See a sample deck first", Color.Transparent, Midnight.text2, onSample)
+            },
+        ) { side ->
+            val title = TextRole.pageTitle.copy(lineHeight = 34.sp)
+            BasicText(name, style = TextRole.muted)
+            if (side) {
+                if (Season.on) BasicText(t(GREETING), modifier = Modifier.padding(top = Space.x1), style = TextRole.label)
+                Row(Modifier.padding(top = Space.x3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x4)) {
+                    FestiveMark(48.dp)
+                    BasicText(t("Your phone, a control deck for your PC"), style = title)
+                }
+            } else {
+                Box(Modifier.padding(top = Space.x7)) { FestiveMark(64.dp) }
+                if (Season.on) BasicText(t(GREETING), modifier = Modifier.padding(top = Space.x4), style = TextRole.label)
+                BasicText(t("Your phone, a control deck for your PC"), modifier = Modifier.padding(top = Space.x6), style = title)
+            }
+            Column(Modifier.padding(top = if (side) Space.x4 else Space.x6), verticalArrangement = Arrangement.spacedBy(if (side) Space.x2 else Space.x4)) {
+                WELCOME.forEach { (icon, words) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
+                        Box(Modifier.size(40.dp).background(Midnight.surface2, Shapes.s), contentAlignment = Alignment.Center) {
+                            Icon(icon, Midnight.link, size = 20.dp)
+                        }
+                        BasicText(t(words), modifier = Modifier.weight(1f), style = TextRole.mutedL)
                     }
-                    BasicText(t(words), modifier = Modifier.weight(1f), style = TextRole.mutedL)
                 }
             }
         }
-        Spacer(Modifier.weight(1f))
-        BasicText(t("Step 1 of 3: next, set it up for your hand"), modifier = Modifier.padding(bottom = Space.x3), style = TextRole.caption)
-        Column(verticalArrangement = Arrangement.spacedBy(Space.x3)) {
-            Button("Get started", Midnight.accent, Midnight.onAccent, onStart)
-            Button("See a sample deck first", Color.Transparent, Midnight.text2, onSample)
-        }
-    } }
+    }
 }
 
 /** Your hand (final design, "Phone onboarding 2"): what Skip leaves, right hand and medium keys. */
@@ -64,8 +72,9 @@ val HAND_SKIPPED = false to KeySize.Medium
 /**
  * Set the phone up for the hand that holds it, before pairing (final design): Left or
  * Right hand puts Panic and the mic where the thumb rests; key size, buzz when a tap
- * works, and keep the screen on while live. Each changes at once; Settings keeps them.
+ * works, and when the screen stays on. Each changes at once; Settings keeps them.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HandScreen(
     panicLeft: Boolean,
@@ -74,32 +83,40 @@ fun HandScreen(
     onKeySize: (KeySize) -> Unit,
     buzz: Boolean,
     onBuzz: (Boolean) -> Unit,
-    screenLive: Boolean,
-    onScreenLive: (Boolean) -> Unit,
+    screenOn: ScreenOn,
+    onScreenOn: (ScreenOn) -> Unit,
     onContinue: () -> Unit,
     onSkip: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6)) {
-        BasicText(t("Set it up for your hand"), style = TextRole.pageTitle.copy(lineHeight = 34.sp))
-        BasicText(t("Panic and the mic go where your thumb rests. You can change all of this later in Settings."), modifier = Modifier.padding(top = Space.x3), style = TextRole.mutedL)
-        BasicText(t("Which hand holds the phone?"), modifier = Modifier.padding(top = Space.x6, bottom = Space.x2), style = TextRole.label)
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-            Chip("Left hand", panicLeft) { onPanicLeft(true) }
-            Chip("Right hand", !panicLeft) { onPanicLeft(false) }
-        }
-        BasicText(t("Key size"), modifier = Modifier.padding(top = Space.x5, bottom = Space.x2), style = TextRole.label)
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-            listOf(KeySize.Large, KeySize.Medium, KeySize.Small).forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } }
-        }
-        Column(Modifier.padding(top = Space.x5)) {
-            SwitchRow("Buzz when a tap works", buzz, onChange = onBuzz)
-            SwitchRow("Keep the screen on while live", screenLive, onChange = onScreenLive)
-        }
-        Spacer(Modifier.weight(1f))
-        BasicText(t("Step 2 of 3: next, pair with your PC"), modifier = Modifier.padding(bottom = Space.x3), style = TextRole.caption)
-        Column(verticalArrangement = Arrangement.spacedBy(Space.x3)) {
+    val buzzing: @Composable () -> Unit = { SwitchRow("Buzz when a tap works", buzz, onChange = onBuzz) }
+    WordsAndButtons(
+        Modifier.background(Midnight.bg).safeDrawingPadding().padding(Space.x6),
+        buttons = { side ->
+            // On its side the switch joins the buttons, where there's room
+            Column {
+                if (side) buzzing()
+                BasicText(t("Step 2 of 3: next, pair with your PC"), style = TextRole.caption)
+            }
             Button("Continue", Midnight.accent, Midnight.onAccent, onContinue)
             Button("Skip", Color.Transparent, Midnight.text2, onSkip)
+        },
+    ) { side ->
+        BasicText(t("Set it up for your hand"), style = TextRole.pageTitle.copy(lineHeight = 34.sp))
+        BasicText(t("Panic and the mic go where your thumb rests. You can change all of this later in Settings."), modifier = Modifier.padding(top = Space.x3), style = TextRole.mutedL)
+        BasicText(t("Which hand holds the phone?"), modifier = Modifier.padding(top = if (side) Space.x4 else Space.x6, bottom = Space.x2), style = TextRole.label)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.x2), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+            Chip("Left hand", panicLeft, ticked = true) { onPanicLeft(true) }
+            Chip("Right hand", !panicLeft, ticked = true) { onPanicLeft(false) }
         }
+        BasicText(t("Key size"), modifier = Modifier.padding(top = if (side) Space.x4 else Space.x5, bottom = Space.x2), style = TextRole.label)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.x2), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+            listOf(KeySize.Large, KeySize.Medium, KeySize.Small).forEach { size -> Chip(size.words, size == keySize, ticked = true) { onKeySize(size) } }
+        }
+        // What is really set, not a switch that looks off while the screen stays on
+        BasicText(t("Keep the screen on"), modifier = Modifier.padding(top = if (side) Space.x4 else Space.x5, bottom = Space.x2), style = TextRole.label)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.x2), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+            ScreenOn.entries.forEach { each -> Chip(each.words, each == screenOn, ticked = true) { onScreenOn(each) } }
+        }
+        if (!side) Box(Modifier.padding(top = Space.x4)) { buzzing() }
     }
 }

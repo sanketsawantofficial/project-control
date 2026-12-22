@@ -46,6 +46,16 @@
         "End stream (hold)",
         "Mark this moment",
         "Pause recording on/off"
+      ],
+      "icons": [
+        "scene",
+        "mic",
+        "scissors",
+        "record",
+        "stream",
+        "streamOff",
+        "flag",
+        "record"
       ]
     },
     {
@@ -64,6 +74,16 @@
         "Zoom: end or leave (hold)",
         "Teams: mute on/off",
         "Teams: camera on/off"
+      ],
+      "icons": [
+        "mic",
+        "camera",
+        "hand",
+        "share",
+        "chat",
+        "leave",
+        "mic",
+        "camera"
       ]
     },
     {
@@ -83,6 +103,16 @@
         "Find",
         "Select all",
         "Save"
+      ],
+      "icons": [
+        "copy",
+        "paste",
+        "scissors",
+        "undo",
+        "redo",
+        "search",
+        "text",
+        "save"
       ]
     },
     {
@@ -100,6 +130,14 @@
         "Next slide",
         "Black screen on/off",
         "End the slideshow"
+      ],
+      "icons": [
+        "present",
+        "present",
+        "previous",
+        "next",
+        "blank",
+        "leave"
       ]
     },
     {
@@ -118,6 +156,16 @@
         "Mark out",
         "Marker",
         "Snap"
+      ],
+      "icons": [
+        "play",
+        "scissors",
+        "scissors",
+        "pointer",
+        "previous",
+        "next",
+        "flag",
+        "magnet"
       ]
     },
     {
@@ -136,6 +184,16 @@
         "Chat over the game",
         "Mini deck",
         "Play/pause"
+      ],
+      "icons": [
+        "micOff",
+        "volumeUp",
+        "volumeUp",
+        "screenshot",
+        "clock",
+        "chat",
+        "grid",
+        "play"
       ]
     },
     {
@@ -154,6 +212,16 @@
         "Play/pause",
         "Previous track",
         "Next track"
+      ],
+      "icons": [
+        "sun",
+        "sun",
+        "lightbulb",
+        "hourglass",
+        "desktop",
+        "play",
+        "skipBack",
+        "skipNext"
       ]
     }
   ]

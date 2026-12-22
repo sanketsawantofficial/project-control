@@ -193,3 +193,35 @@ fn settings_checks_the_call_and_chat_apps_on_this_pc() {
         "Not open now: its keys work once it's open"
     );
 }
+
+#[test]
+fn a_ready_made_panic_sets_its_switches_and_keeps_your_own_steps() {
+    use deck_app::setup::{panic_mutes, start_panic};
+    let mut settings = Settings {
+        panic: vec![Action::new("record.stop", &[])],
+        ..Settings::default()
+    };
+    start_panic(&mut settings, "all", "Mic", "Desktop", Some("BRB"));
+    let scene = |s: &Settings| {
+        s.panic
+            .iter()
+            .find(|step| step.id == "scene")
+            .and_then(|step| step.field("name").map(String::from))
+    };
+    assert_eq!(scene(&settings).as_deref(), Some("BRB"));
+    assert!(panic_mutes(&settings, "Mic") && panic_mutes(&settings, "Desktop"));
+    // The scene set stays, even when another one is suggested
+    start_panic(
+        &mut settings,
+        "scene",
+        "Mic",
+        "Desktop",
+        Some("Starting soon"),
+    );
+    assert_eq!(scene(&settings).as_deref(), Some("BRB"));
+    assert!(!panic_mutes(&settings, "Mic") && !panic_mutes(&settings, "Desktop"));
+    start_panic(&mut settings, "mute", "Mic", "", None);
+    assert_eq!(scene(&settings), None);
+    assert!(panic_mutes(&settings, "Mic"));
+    assert!(settings.panic.iter().any(|step| step.id == "record.stop"));
+}

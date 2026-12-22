@@ -1,0 +1,23 @@
+---
+// The foot of every page. theme.js adds System, Light and Dark; offline.js adds Install this
+// website. The slot is for what one page needs, like the home page's Slint badge.
+import { build } from "../lib/build";
+import { PUBLISHER } from "../lib/product";
+import Brand from "./Brand.astro";
+
+interface Props { root?: string }
+const { root = "" } = Astro.props;
+const links = [
+  ["index.html", "Home"], ["decks.html", "Decks"], ["guide.html", "Set up"], ["docs/index.html", "Docs"], ["whats-new.html", "What's new"],
+  ["index.html#help", "Questions"], ["privacy.html", "Privacy"], ["terms.html", "Terms"], ["licenses.html", "Licences"], ["lite.html", "Light version"],
+];
+---
+<footer class="foot-band">
+  <div class="wrap foot">
+    <Brand root={root} />
+    <nav class="foot-links" aria-label="Foot of the page">{links.map(([href, name]) => <a href={root + href}>{name}</a>)}</nav>
+    <p>Made with the love of the universe, by {PUBLISHER}. Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
+    <p class="festive festive-greeting">Merry Christmas from {build.name}</p>
+    <slot />
+  </div>
+</footer>

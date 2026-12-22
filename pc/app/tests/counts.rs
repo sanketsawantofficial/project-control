@@ -53,6 +53,39 @@ fn the_websites_modules_grid_matches_the_code() {
     assert_eq!(said, counted, "see tests/vectors/modules.json.new");
 }
 
+/// The home page's wall: one small key for each action, with the app's own icon, and the
+/// share that works without OBS (site/src/lib/actions.ts).
+#[test]
+fn the_websites_wall_of_keys_matches_the_code() {
+    let actions: Vec<Value> = deck_core::actions::ACTIONS
+        .iter()
+        .map(|action| {
+            serde_json::json!({
+                "name": action.label,
+                "pack": action.pack,
+                "icon": action.icon,
+                "needsObs": action.needs_obs,
+            })
+        })
+        .collect();
+    let icons: serde_json::Map<String, Value> = deck_app::icons::ICONS
+        .iter()
+        .map(|(name, path)| (name.to_string(), Value::from(*path)))
+        .collect();
+    for (file, counted) in [
+        ("actions.json", Value::from(actions)),
+        ("icons.json", Value::Object(icons)),
+    ] {
+        let path = format!("{ROOT}/tests/vectors/{file}");
+        let said: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        if said != counted {
+            let lines = serde_json::to_string_pretty(&counted).unwrap() + "\n";
+            std::fs::write(format!("{path}.new"), lines).unwrap();
+        }
+        assert_eq!(said, counted, "see tests/vectors/{file}.new");
+    }
+}
+
 #[test]
 fn the_websites_ready_decks_match_the_code() {
     let path = format!("{ROOT}/tests/vectors/templates.json");
@@ -68,20 +101,18 @@ fn the_websites_ready_decks_match_the_code() {
         .iter()
         .filter(|template| !template.uses.is_empty())
         .map(|template| {
+            let found = deck_app::templates::Found {
+                scenes: vec!["Your scenes".into()],
+                mic: Some("Mic".into()),
+                ..Default::default()
+            };
             serde_json::json!({
                 "id": template.id,
                 "name": template.name,
                 "line": template.line,
                 "uses": template.uses,
-                "keys": template
-                    .preview(&deck_app::templates::Found {
-                        scenes: vec!["Your scenes".into()],
-                        mic: Some("Mic".into()),
-                        ..Default::default()
-                    })
-                    .into_iter()
-                    .take(8)
-                    .collect::<Vec<_>>(),
+                "keys": template.preview(&found).into_iter().take(8).collect::<Vec<_>>(),
+                "icons": template.icons(&found).into_iter().take(8).collect::<Vec<_>>(),
             })
         })
         .collect();

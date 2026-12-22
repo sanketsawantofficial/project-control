@@ -21,7 +21,7 @@ The first app's Python packages left with it on 3 December 2026 (Git history kee
 
 The repo's own checks and scripts (`npm test` at the top, `scripts/*.mjs`) use Node's built-in test runner and modules only: no packages, nothing shipped.
 
-Fonts and icons: IBM Plex (SIL Open Font License), Lucide (ISC). Keep their notices.
+Fonts and icons: IBM Plex and Host Grotesk (SIL Open Font License), Lucide (ISC). Keep their notices.
 
 The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has no row here:
 
@@ -55,6 +55,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | flate2 | PC app | MIT OR Apache-2.0 | Unpacks an Elgato profile file (a zip) when you add one as a deck (flow review 41). Already in the app through png; brings miniz_oxide, crc32fast, adler2, simd-adler32 (each MIT, Apache-2.0 or Zlib, at our choice): no new package in Cargo.lock |
 | png | PC, pictures only | MIT OR Apache-2.0 | Saves the window's pictures (`examples/shots.rs`); never in the app |
 | IBM Plex Sans and Mono (fonts) | PC, phone, website | SIL Open Font License 1.1 | The one typeface (plan 4.19): 5 weights cut down to Latin, with `OFL.txt` beside them in `pc/app/ui/fonts/`; the same files in `phone/androidApp/src/main/res/font/` (licence in `assets/fonts/OFL.txt`) and `site/public/fonts/` (with `OFL.txt`) |
+| Host Grotesk (font) | Website | SIL Open Font License 1.1 | The website's headings and big numbers (plan 3.12): one file with every weight, cut down to Latin, in `site/public/fonts/`, its copyright line in the same `OFL.txt`; no reserved font name |
 | org.jetbrains.compose.runtime:runtime | Phone | Apache-2.0 | Compose |
 | org.jetbrains.compose.foundation:foundation | Phone | Apache-2.0 | Layout and text |
 | org.jetbrains.compose.ui:ui | Phone | Apache-2.0 | Drawing and touch |

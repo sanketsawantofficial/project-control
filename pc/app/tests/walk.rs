@@ -128,6 +128,9 @@ fn a_person_walks_through_the_window() {
         .window()
         .set_size(slint::LogicalSize::new(1280.0, 800.0));
     settle(&window, &engine);
+    // The first start is the whole page: past it first, as a person goes
+    press(&window, "Skip setup");
+    settle(&window, &engine);
 
     // The sidebar takes you to each page
     for (words, page) in [
@@ -193,20 +196,6 @@ fn a_person_walks_through_the_window() {
     press(&window, "Streaming");
     settle(&window, &engine);
     assert_eq!(window.get_page(), "chat", "the Streaming page used last");
-    // Settings keeps one line where Chat was, and Open goes there
-    press(&window, "Settings");
-    ElementHandle::find_by_accessible_label(&window, "Settings categories")
-        .find(|list| list.size().width > 0.0)
-        .expect("Settings shows its categories")
-        .query_descendants()
-        .match_accessible_label("Streaming")
-        .find_first()
-        .expect("Streaming among Settings' categories")
-        .invoke_accessible_default_action();
-    settle(&window, &engine);
-    press_described(&window, "Open", "Open Streaming › Chat");
-    settle(&window, &engine);
-    assert_eq!(window.get_page(), "chat", "Settings' Open goes to Chat");
     // Settings › Modules: each Streaming page has its switch, with Open beside it
     press(&window, "Settings");
     ElementHandle::find_by_accessible_label(&window, "Settings categories")
@@ -335,7 +324,9 @@ fn a_person_walks_through_the_window() {
     settle(&window, &engine);
     press(&window, "Home");
 
-    // About › Guide opens the guide on the website
+    // Settings › About › Guide opens the guide on the website
+    press(&window, "Settings");
+    settle(&window, &engine);
     press(&window, "About");
     press(&window, "Guide");
     until("Guide to open the guide", || {
@@ -498,7 +489,7 @@ fn a_person_walks_through_the_window() {
     for name in ["Air horn.wav", "Drum roll.wav"] {
         let file = folder.join(name);
         std::fs::write(&file, b"RIFF").unwrap();
-        engine.add_sound(&file).unwrap();
+        engine.add_sound(&file, "").unwrap();
     }
     engine.set_sounds_pads(false);
     until("the sounds to be added", || {

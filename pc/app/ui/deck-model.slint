@@ -77,6 +77,10 @@ export struct TemplateCard {
     // The first four keys' names, and how many more it has
     chips: [string],
     more: int,
+    // Up to twelve keys' names, for first run's picture of the phone
+    names: [string],
+    // The same keys' icons, drawn (first run only)
+    icons: [string],
     // Needs OBS Studio to be any use
     obs: bool,
     // Its place in its group's grid; with "Only decks that work without OBS", -1 when hidden
@@ -119,6 +123,8 @@ export struct FieldItem {
     hint: string,
     // What is wrong with it, said under the box (plan 6.65); empty when nothing
     error: string,
+    // What to do about it if it's left empty; empty when it may be
+    ask: string,
 }
 
 // One tab of the phone's strip: a page, Sounds or Chat
@@ -131,6 +137,8 @@ export struct TabItem {
     hidden: bool,
     // A page's own icon (plan 6.30), or empty
     icon: string,
+    // Outside Edit deck it sits under More: a phone tool, or a line before one
+    under-more: bool,
 }
 
 // Edit for (final design, "Edit keys for every device"): what one device shows, in its
@@ -151,6 +159,10 @@ export struct DeckModel {
     // Phone, tablet, mini deck, watch and PC deck, in that order
     device-previews: [DevicePreview],
     decks: [string],
+    // Your decks: how many keys each has, and which are ticked (plan 6.59)
+    deck-lines: [string],
+    deck-ticks: [bool],
+    ticked: int,
     // Each deck's own icon (plan 6.30), or empty for the deck icon
     deck-icons: [string],
     // The icons a tab can wear
@@ -168,7 +180,7 @@ export struct DeckModel {
     tab: int,
     // About how wide the decks and the pages are on one row: past the room there, they
     // take a row each (plan 6.97)
-    tab-row: length,
+    has-tools: bool,
     // Sounds or Chat shown in the keys' place: "", "sounds" or "chat"
     extra: string,
     // How many sounds the phones get, and whether any chat channel is set
@@ -213,6 +225,10 @@ export struct DeckModel {
     shortcut-said: string,
     shortcut-wrong: bool,
     slot-empty: bool,
+    // Hold, Tap twice and Shift do something on this key
+    long-set: bool,
+    twice-set: bool,
+    shift-set: bool,
     // Not held to use, and not a folder
     can-long-press: bool,
     // New deck from a template: the choices, while editing
@@ -239,6 +255,10 @@ export struct DeckModel {
     adding: bool,
     adding-step: bool,
     library: [LibraryItem],
+    // Over the types: the last actions picked, and ready-made keys of several steps (their
+    // group is the line that says what each does)
+    recent: [LibraryItem],
+    ready: [LibraryItem],
     // Nothing matches, but actions in switched-off modules would: their names ("Gaming")
     library-off: string,
     groups: [string],

@@ -311,16 +311,23 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
     m.start_windows = view.starts_with_windows;
     m.check_updates = settings.check_updates;
     m.beta_updates = settings.beta_updates;
-    m.app_checks = model(
-        view.app_checks
-            .iter()
-            .map(|check| CheckRow {
-                label: check.name.as_str().into(),
-                words: check.words.as_str().into(),
-                ok: check.ok,
-            })
-            .collect(),
-    );
+    // An app with boxes above says its answer under them; OBS and the call apps in the list
+    let has_boxes = |name: &str| deck_apps::APPS.iter().any(|app| app.name == name);
+    let answers = |boxes: bool| {
+        model(
+            view.app_checks
+                .iter()
+                .filter(|check| has_boxes(&check.name) == boxes)
+                .map(|check| CheckRow {
+                    label: check.name.as_str().into(),
+                    words: check.words.as_str().into(),
+                    ok: check.ok,
+                })
+                .collect(),
+        )
+    };
+    m.app_checks = answers(false);
+    m.app_answers = answers(true);
     m.checking_apps = view.checking_apps;
     m.log_keep = words::log_keep_words(settings.log_days).into();
     m.update = view
@@ -1345,6 +1352,21 @@ fn connect_panic(window: &AppWindow, engine: &Engine) {
         };
         change_setting(&doing, |s| {
             setup::set_panic_mute(s, &mic, on);
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_panic_start(move |kind| {
+        let ((mic, desktop), suggested) = LATEST.with(|latest| {
+            let view = latest.borrow();
+            (
+                sound_sources(&view),
+                setup::suggest_safe_scene(&view.names.scenes),
+            )
+        });
+        let mic = if mic.is_empty() { "Mic/Aux" } else { &mic };
+        change_setting(&doing, |s| {
+            setup::start_panic(s, &kind, mic, &desktop, suggested.as_deref());
             Ok(())
         })
     });

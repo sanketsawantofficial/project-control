@@ -16,7 +16,7 @@ use deck_obs::FakeObs;
 use i_slint_backend_testing::ElementHandle;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, WindowAdapter};
-use slint::{ComponentHandle, PlatformError};
+use slint::{ComponentHandle, Model, PlatformError};
 
 struct Headless {
     window: Rc<MinimalSoftwareWindow>,
@@ -154,11 +154,35 @@ fn stats_opens_on_what_you_are_doing_and_each_tab_shows_its_figures() {
         "Stats didn't open on Editing with Resolve open"
     );
     assert!(!shown(&window, "DaVinci Resolve is open").is_empty());
+    // An editor's own figures (its playback) are never shared, so never guessed and never shown
+    let stats = window.get_stats();
+    let names: Vec<String> = stats
+        .pc_cards
+        .iter()
+        .chain(stats.side.iter())
+        .map(|card| card.label.to_string())
+        .collect();
+    assert!(!names.is_empty(), "Editing shows no figures");
     assert!(
-        shown(&window, "Playback: –, Not shared").len() == 1,
-        "the editor's own figures were guessed"
+        !names.iter().any(|name| name.contains("Playback")),
+        "the editor's own figures were guessed: {names:?}"
     );
     assert!(!shown(&window, "Copy a report").is_empty());
+
+    // The lines run from edge to edge: worked out for the chart's own width, not a set one
+    let chart = ElementHandle::find_by_accessible_label(
+        &window,
+        "Chart of the graphics card's and processor's use, from 0 to 100 percent",
+    )
+    .next();
+    if let Some(chart) = chart {
+        let room = window.get_stats().chart_room;
+        assert!(
+            (chart.size().width - room).abs() < 1.0,
+            "the chart is {} wide, its line {room}",
+            chart.size().width
+        );
+    }
 
     // Meetings, picked by hand: Windows' mic, and it stays on Meetings
     press_tab(&window, "Meetings");

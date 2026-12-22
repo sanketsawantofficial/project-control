@@ -1,7 +1,7 @@
 //! Routines (module 76): the file format and the watcher that says when one is due.
 
 use deck_core::deck::{parse, Action, Settings};
-use deck_core::routines::{clock, parse_clock, remember, Due, Routine, Run, Seen, Watcher, When};
+use deck_core::routines::{remember, Due, Routine, Run, Seen, Watcher, When};
 use serde_json::{json, Value};
 
 fn read(data: &Value) -> (Settings, bool) {
@@ -122,14 +122,14 @@ fn the_when_line_reads_plainly() {
         minute: 540,
         days: vec![0, 1, 2, 3, 4],
     };
-    assert_eq!(weekdays.words(), "At 09:00 on weekdays");
+    assert_eq!(weekdays.words(), "At 9:00 AM on weekdays");
     assert_eq!(
         When::Time {
             minute: 1290,
             days: vec![5, 6]
         }
         .words(),
-        "At 21:30 at weekends"
+        "At 9:30 PM at weekends"
     );
     assert_eq!(
         When::Time {
@@ -137,7 +137,7 @@ fn the_when_line_reads_plainly() {
             days: vec![0, 2]
         }
         .words(),
-        "At 00:00 on Mon, Wed"
+        "At 12:00 AM on Mon, Wed"
     );
     assert_eq!(When::AppOpens("zoom.exe".into()).words(), "When Zoom opens");
     assert_eq!(
@@ -145,10 +145,6 @@ fn the_when_line_reads_plainly() {
         "When OBS comes to the front"
     );
     assert_eq!(When::KeyOnly.words(), "Only when you run it");
-    assert_eq!(clock(65), "01:05");
-    assert_eq!(parse_clock("9:05"), Some(545));
-    assert_eq!(parse_clock("09:60"), None);
-    assert_eq!(parse_clock("nine"), None);
 }
 
 #[test]
@@ -246,7 +242,7 @@ fn a_time_fires_once_in_its_minute_on_its_days() {
     now.minute = 540;
     let due = watcher.tick(&routines, &now);
     assert_eq!(ids(&due), ["nine"]);
-    assert_eq!(due[0].why, "At 09:00");
+    assert_eq!(due[0].why, "At 9:00 AM");
     assert!(
         watcher.tick(&routines, &now).is_empty(),
         "once a minute, not every second"
@@ -388,7 +384,7 @@ fn a_routine_key_stands_alone_and_a_routine_never_starts_another() {
 fn recent_runs_are_kept_and_read_back() {
     let run = deck_core::routines::Run {
         name: "Start the day".into(),
-        why: "At 09:00".into(),
+        why: "At 9:00 AM".into(),
         at: 1_800_000_000,
         ok: false,
         text: "Step 2 of 4: OBS didn't answer in time".into(),

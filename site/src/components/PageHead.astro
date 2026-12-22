@@ -1,6 +1,7 @@
 ---
 // The <head> every page shares (plan 2.6): the charset, viewport, icons and styles.
 // `root` is the way back to the site's top ("" or "../"); extra tags go in the slot.
+import { build } from "../lib/build";
 
 interface Props {
   title: string;
@@ -9,19 +10,22 @@ interface Props {
   /** Let the page reach under a phone's notch (the page pads itself for it) */
   cover?: boolean;
 }
-const { title, description, root = "", cover = true } = Astro.props;
+const { title, description, root = "", cover = false } = Astro.props;
 ---
 <meta charset="utf-8">
 <meta name="viewport" content={`width=device-width, initial-scale=1${cover ? ", viewport-fit=cover" : ""}`}>
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D0D0F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <script is:inline src={`${root}theme.js`}></script>
 <title>{title}</title>
 {description && <meta name="description" content={description}>}
+<meta name="site-version" content={build.version}>
 <link rel="icon" href={`${root}logo.svg`} type="image/svg+xml">
 <link rel="manifest" href={`${root}manifest.webmanifest`}>
 <link rel="apple-touch-icon" href={`${root}icon-192.png`}>
-<slot />
-<link rel="preload" href={`${root}fonts/IBMPlexSans-Regular.ttf`} as="font" type="font/ttf" crossorigin>
+<script is:inline defer src={`${root}offline.js`}></script>
+<link rel="preload" href={`${root}fonts/HostGrotesk.woff2`} as="font" type="font/woff2" crossorigin>
+<link rel="preload" href={`${root}fonts/IBMPlexSans-Regular.woff2`} as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href={`${root}design.css`}>
 <link rel="stylesheet" href={`${root}site.css`}>
+<slot />

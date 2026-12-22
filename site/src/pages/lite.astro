@@ -1,53 +1,28 @@
 ---
 // The light version (final design, "Website: light version on a slow phone"): one small
-// page with no script, no pictures and no web fonts. The deck is drawn with the page's
+// page with no script, no pictures and no web fonts; its look is lite.css. The deck is drawn with the page's
 // own colours. The name, version and downloads come from the build data.
 import { build, size } from "../lib/build";
+import { numbers } from "../lib/actions";
+import { counts } from "../lib/modules";
 ---
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0D0D0F">
 <title>{build.name}: light version</title>
 <meta name="description" content={`${build.name} turns a spare Android phone into a control deck for your PC. The light version of the website, for slow phones and connections.`}>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<style>
-  :root { color-scheme: dark; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: #000000; color: #F4F4F5; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  a { color: #FFB870; }
-  .note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; background: #17171A; color: #A9A9B1; font-size: 13px; }
-  .note a { font-weight: 600; text-decoration: none; }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #1C1C20; }
-  header b { font-size: 17px; }
-  header a { color: #A9A9B1; text-decoration: none; }
-  main { max-width: 560px; margin: 0 auto; padding: 0 16px; }
-  h1 { margin: 28px 0 10px; font-size: 32px; line-height: 1.12; }
-  .lead { margin: 0 0 20px; color: #A9A9B1; }
-  .get { display: flex; align-items: center; justify-content: center; min-height: 56px; border-radius: 16px; background: #F7931E; color: #140C02; font-weight: 600; font-size: 17px; text-decoration: none; }
-  .also { margin: 12px 0 24px; font-size: 14px; color: #A9A9B1; }
-  .deck { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px; border-radius: 22px; background: #0F0F11; }
-  .key { aspect-ratio: 1; border-radius: 18px; background: #17171A; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 14px; font-weight: 500; position: relative; }
-  .key.lit { background: #F4F4F5; color: #0A0A0B; }
-  .key i { position: absolute; bottom: 10px; left: 50%; width: 22px; height: 4px; margin-left: -11px; border-radius: 2px; }
-  .red { background: #E5484D; } .green { background: #33C08A; }
-  .drawn { margin: 10px 0 0; font-size: 12px; color: #8A8A92; }
-  section { padding: 18px 0; border-top: 1px solid #1C1C20; }
-  section:first-of-type { margin-top: 24px; }
-  h2 { margin: 0 0 6px; font-size: 18px; }
-  section p { margin: 0; color: #A9A9B1; }
-  footer { max-width: 560px; margin: 0 auto; padding: 20px 16px 32px; font-size: 14px; color: #8A8A92; }
-  footer a { margin-right: 16px; }
-</style>
+<link rel="stylesheet" href="lite.css">
 </head>
 <body>
-<p class="note"><span>Light version: no pictures, no video</span><a href="index.html#full" onclick="try{localStorage.setItem('kc-full','1')}catch(e){}">Full site</a></p>
+<aside class="note"><span>Light version: no pictures, no video</span><a href="index.html#full">Full site</a></aside>
 <header><b>{build.name}</b><a href="docs/index.html">Docs</a></header>
 <main>
-  <h1>Your phone becomes a control deck</h1>
-  <p class="lead">For streams, calls, work and play. Free, no account.</p>
+  <h1>Your phone is now the control deck for your PC</h1>
+  <p class="lead">Mute the call, snap the window, go live, turn off the lamp. {numbers.actions} actions, {counts.templates} ready decks, no account.</p>
   <a class="get" href={build.files.setup.url} download>Download for Windows</a>
   <p class="also"><a href={build.files.apk.url} download>Get the Android app</a> · {size(build.files.apk)} · Version {build.version}</p>
   <div class="deck" role="img" aria-label="A deck: Gameplay on air, Mic (on), Clip, Mark, Live and Sounds">

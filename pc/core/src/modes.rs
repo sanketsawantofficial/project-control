@@ -352,8 +352,11 @@ fn days_words(days: &[u8]) -> String {
     }
 }
 
-/// "20:00" as "8 PM", "09:30" as "9:30 AM".
+/// "20:00" as "8 PM", "09:30" as "9:30 AM"; as they are on a PC with a 24-hour clock.
 pub fn clock_words(clock: &str) -> String {
+    if crate::times::twenty_four() {
+        return crate::times::shown(clock);
+    }
     let (hours, minutes) = clock.split_once(':').unwrap_or(("0", "0"));
     let hours: u32 = hours.parse().unwrap_or(0);
     let minutes: u32 = minutes.parse().unwrap_or(0);

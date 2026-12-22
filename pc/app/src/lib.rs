@@ -21,6 +21,8 @@ pub mod one_copy;
 pub mod palette;
 pub mod panel;
 pub mod place;
+pub mod report;
+pub mod rest;
 pub mod routine_editor;
 pub mod setup;
 pub mod shortcuts;

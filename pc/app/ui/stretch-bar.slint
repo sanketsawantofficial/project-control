@@ -35,7 +35,7 @@ component SegmentTip inherits Rectangle {
     border-width: 1px;
     border-color: Theme.line-2;
     background: Theme.surface-3;
-    drop-shadow-offset-y: 4px;
+    drop-shadow-offset-y: Theme.light ? 0px : 4px;
     drop-shadow-blur: Theme.light ? 0px : 12px;
     drop-shadow-color: Theme.shadow-soft;
     tip-layout := VerticalLayout {

@@ -182,7 +182,7 @@ fun soundsLevel(state: JsonObject?): LevelView? {
 }
 
 /** Settings' tabs on the phone (plan 5.13), the common ones first. */
-internal val SETTINGS_TABS = listOf("Look", "Dock", "Screen", "While live", "This phone")
+internal val SETTINGS_TABS = listOf("Look", "While live", "Dock", "Screen", "This phone")
 
 
 /**
@@ -272,18 +272,18 @@ internal fun ThisPhone(
     var asking by remember { mutableStateOf(false) }
     Row(Modifier.padding(top = Space.x2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
         if (!asking) {
-            Chip("Unpair this phone", false) { asking = true }
+            Chip("Unpair this phone", false, removes = true) { asking = true }
         } else {
             BasicText(t("Unpair? You'll scan the QR code again to use it."), modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.label))
-            Chip("Unpair", true) { asking = false; onUnpair() }
             Chip("Cancel", false) { asking = false }
+            Chip("Unpair", true, removes = true) { asking = false; onUnpair() }
         }
     }
 }
 
 /**
- * Choices in one dark pill track (owner's tab samples, 11 Dec): the chosen one filled with
- * the accent and ticked (plan 5.21: a fill that reads 3 to 1 on the track, and a tick, so
+ * Choices in one dark pill track (owner's tab samples, 11 Dec): the chosen one filled
+ * white and ticked (plan 5.21: a fill that reads 3 to 1 on the track, and a tick, so
  * never colour alone), the rest dim words with no box of their own. Each is a 44 dp
  * target; the track scrolls.
  */
@@ -326,15 +326,34 @@ internal fun PillTabs(
     }
 }
 
-/** A button chip; `ticked` makes it one of a set to pick from, the chosen one filled and ticked (plan 5.21). */
+/**
+ * A button chip; `ticked` makes it one of a set to pick from, the chosen one filled and ticked (plan 5.21).
+ * `several`: more than one of them can be on.
+ * `removes` is for taking something away: a red outline, and solid red only in the question
+ * that follows (`chosen`), as on the PC.
+ */
 @Composable
-internal fun Chip(words: String, chosen: Boolean, own: Boolean = false, ticked: Boolean = false, onClick: () -> Unit) {
+internal fun Chip(words: String, chosen: Boolean, own: Boolean = false, ticked: Boolean = false, removes: Boolean = false, several: Boolean = false, onClick: () -> Unit) {
     val picked = ticked && chosen
+    val fill = when {
+        removes && chosen -> Midnight.panic
+        picked -> Midnight.chosenFill
+        chosen -> Midnight.surface3
+        else -> Midnight.surface1
+    }
+    val ink = when {
+        removes && chosen -> Color.White
+        removes -> Midnight.liveText
+        picked -> Midnight.onChosen
+        chosen -> Midnight.text
+        else -> Midnight.text2
+    }
     Row(
         Modifier
             .heightIn(min = 44.dp)
-            .background(if (picked) Midnight.chosenFill else if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
-            .clickable(role = if (ticked) Role.RadioButton else Role.Button, onClick = onClick)
+            .background(fill, Shapes.s)
+            .then(if (removes && !chosen) Modifier.border(1.dp, Midnight.liveLine, Shapes.s) else Modifier)
+            .clickable(role = if (several) Role.Checkbox else if (ticked) Role.RadioButton else Role.Button, onClick = onClick)
             .then(if (ticked) Modifier.semantics { selected = chosen } else Modifier)
             .padding(horizontal = Space.x4, vertical = Space.x3),
         verticalAlignment = Alignment.CenterVertically,
@@ -343,7 +362,7 @@ internal fun Chip(words: String, chosen: Boolean, own: Boolean = false, ticked: 
         if (picked) Icon("check", Midnight.onChosen, 16.dp)
         BasicText(
             if (own) words else t(words),
-            style = TextStyle(fontFamily = AppFonts.sans, color = if (picked) Midnight.onChosen else if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Normal),
+            style = TextStyle(fontFamily = AppFonts.sans, color = ink, fontSize = Type.body, fontWeight = if (picked || removes) FontWeight.SemiBold else FontWeight.Normal),
         )
     }
 }
@@ -450,18 +469,18 @@ internal fun SettingsBody(
     // The four looks (final design): the PC's, or one of this phone's own
     Label("Look")
     // The looks keep their names in every language, as on the PC
-    Chips { LOOK_WORDS.forEach { (id, words) -> Chip(words, id == options.look, own = id != FOLLOW_PC) { onOptions(options.copy(look = id)) } } }
+    Chips { LOOK_WORDS.forEach { (id, words) -> Chip(words, id == options.look, own = id != FOLLOW_PC, ticked = true) { onOptions(options.copy(look = id)) } } }
     if (options.look == FOLLOW_PC) {
         Label("Light or dark: System follows the phone")
-        Chips { Theme.entries.forEach { each -> Chip(each.words, each == options.theme) { onOptions(options.copy(theme = each)) } } }
+        Chips { Theme.entries.forEach { each -> Chip(each.words, each == options.theme, ticked = true) { onOptions(options.copy(theme = each)) } } }
         // At sunset (final design): Android's own dark theme can follow the sun, and System follows it
         if (options.theme == Theme.System) BasicText(t("To change at sunset by itself, set Android's Dark theme to turn on from sunset to sunrise."), style = TextRole.muted)
     }
 
     LookSection("Keys")
     Label("Key size")
-    Chips { KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } } }
-    Switch("Show words on keys and the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
+    Chips { KeySize.entries.forEach { size -> Chip(size.words, size == keySize, ticked = true) { onKeySize(size) } } }
+    Switch("Show state words on keys", options.keyWords) { onOptions(options.copy(keyWords = it)) }
 
     // Feel and sound (final design): changes apply at once to the Try me key
     LookSection("Feel and sound")
@@ -479,21 +498,25 @@ internal fun SettingsBody(
     StepSlider(TEXT_SIZES, textSize, "Text size", { size -> textSizeWords(size) }, onTextSize)
     BasicText(textSizeWords(textSize), style = TextRole.caption)
     Label("Language")
-    Chips { Language.entries.forEach { each -> Chip(each.words, each == language, own = true) { onLanguage(each) } } }
+    Chips { Language.entries.forEach { each -> Chip(each.words, each == language, own = true, ticked = true) { onLanguage(each) } } }
     }
     if (settingsTab == "Dock") {
     LookSection("Dock", first = true)
     Label("Your hand: Panic and the mic sit where your thumb rests, upright or on its side")
     Chips {
-        Chip("Left hand", panicLeft) { onPanicLeft(true) }
-        Chip("Right hand", !panicLeft) { onPanicLeft(false) }
+        Chip("Left hand", panicLeft, ticked = true) { onPanicLeft(true) }
+        Chip("Right hand", !panicLeft, ticked = true) { onPanicLeft(false) }
     }
+    Label("The Panic button shows")
+    Chips { Face.entries.forEach { each -> Chip(each.words, each == options.panicFace, ticked = true) { onOptions(options.copy(panicFace = each)) } } }
+    Label("The other buttons show")
+    Chips { Face.entries.forEach { each -> Chip(each.words, each == options.barFace, ticked = true) { onOptions(options.copy(barFace = each)) } } }
     Label("Bar keys on this phone (up to 2)")
     BarEditor(deck, pageLayout, onPageLayout)
     Label("Tools in the dock (up to 2)")
     Chips {
         DOCK_TOOLS.forEach { tool ->
-            Chip(DOCK_TOOL_WORDS.getValue(tool), tool in options.dockTools) { onOptions(toggleDockTool(options, tool)) }
+            Chip(DOCK_TOOL_WORDS.getValue(tool), tool in options.dockTools, ticked = true, several = true) { onOptions(toggleDockTool(options, tool)) }
         }
     }
 
@@ -503,10 +526,10 @@ internal fun SettingsBody(
     Switch("Full screen (swipe from the edge to see the phone's bars)", options.hideBars) { onOptions(options.copy(hideBars = it)) }
     Switch("Lock to upright", options.upright) { onOptions(options.copy(upright = it)) }
     Label("Keep the screen on")
-    Chips { ScreenOn.entries.forEach { each -> Chip(each.words, each == options.screenOn) { onOptions(options.copy(screenOn = each)) } } }
+    Chips { ScreenOn.entries.forEach { each -> Chip(each.words, each == options.screenOn, ticked = true) { onOptions(options.copy(screenOn = each)) } } }
     Switch("Dim after a minute without a tap", options.dim) { onOptions(options.copy(dim = it)) }
     Label("Battery and speed: Balanced saves on a slow phone. Taps, Panic and the mic are never slowed")
-    Chips { Effects.entries.forEach { each -> Chip(each.words, each == effects) { onEffects(each) } } }
+    Chips { Effects.entries.forEach { each -> Chip(each.words, each == effects, ticked = true) { onEffects(each) } } }
     if (LocalLowBattery.current) Label("Battery under 20%: Saver is on until you charge")
 
     }
@@ -540,6 +563,7 @@ internal fun SettingsBody(
         BasicText(signOff(about.publisher), modifier = Modifier.padding(top = Space.x1), style = TextRole.mutedL)
         // This phone's own log, for a report (plan 6.74): shared only when you choose
         Row(Modifier.padding(top = Space.x3)) { Chip("Share this phone's log", false) { about.onShareLog() } }
+        ReportProblem(about.onReport)
     }
     }
 }

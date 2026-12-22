@@ -74,7 +74,15 @@ function fill(text: string, extra: Record<string, string> = {}): string {
 export function docHtml(stem: string): string {
   const text = docs[`../docs/${stem}.md`];
   if (text === undefined) throw new Error(`No docs page ${stem}.md`);
-  return marked.parse(fill(text), { async: false });
+  return headed(marked.parse(fill(text), { async: false }));
+}
+
+/** Gives each heading an id made of its words, so a page can link to a part of another. */
+function headed(html: string): string {
+  return html.replace(/<(h[23])>(.*?)<\/\1>/g, (_, tag, words) => {
+    const id = unescape(words.replace(/<[^>]+>/g, "")).toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return `<${tag} id="${id}">${words}</${tag}>`;
+  });
 }
 
 /** HTML's character codes back into characters (the page escapes them again). */
@@ -109,7 +117,7 @@ export const LEGAL: [string, string][] = [
   ["licenses", "Open-source licences"],
 ];
 /** Change with the words, never with each build. */
-export const UPDATED = "22 November 2026";
+export const UPDATED = "22 December 2026";
 /** A page whose words changed after that date. */
 const UPDATED_PAGE: Record<string, string> = { licenses: "5 December 2026" };
 

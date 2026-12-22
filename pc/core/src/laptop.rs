@@ -71,6 +71,11 @@ pub trait Laptop: Send + Sync {
     fn on_battery(&self) -> bool {
         false
     }
+    /// Whether this PC's clock shows 21:30 instead of 9:30 PM, so every time in the window
+    /// follows it; `None` when it can't be read (and everywhere but Windows).
+    fn twenty_four_hours(&self) -> Option<bool> {
+        None
+    }
     /// Whether Windows has the default mic muted, for Stats' Meetings tab; `None` when
     /// there is no mic (and everywhere but Windows).
     fn mic_muted(&self) -> Option<bool> {

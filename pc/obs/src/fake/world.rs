@@ -159,6 +159,15 @@ pub struct World {
     pub transition: String,
     /// The transition's length in milliseconds, as OBS's Duration box has it.
     pub transition_ms: u64,
+    /// How far the running transition is: 1.0 between transitions, as OBS says it.
+    pub transition_cursor: f64,
+    /// What viewers see. Real OBS (30) can say another scene is on: a switch in the middle
+    /// of a fade is ignored in Studio Mode, and after another transition is picked in the
+    /// middle of a fade no switch shows any more ([`World::stuck`]).
+    pub shown: Option<String>,
+    /// The transition's length at the last switch viewers saw, in milliseconds.
+    pub shown_ms: u64,
+    pub stuck: bool,
     pub streaming: bool,
     pub stream_started: Option<Instant>,
     /// How long "starting" lasts before the stream is live.
@@ -251,6 +260,10 @@ impl World {
                 .collect(),
             transition: DEFAULT_TRANSITIONS[0].0.to_string(),
             transition_ms: 300,
+            transition_cursor: 1.0,
+            shown: None,
+            shown_ms: 0,
+            stuck: false,
             streaming: false,
             stream_started: None,
             go_live: Duration::ZERO,
@@ -315,6 +328,13 @@ impl World {
 
     pub fn set_scene(&mut self, name: &str) -> Vec<Emit> {
         self.current_scene = name.to_string();
+        let ignored = self.studio_mode && self.transition_cursor < 1.0;
+        if self.stuck || ignored {
+            return Vec::new();
+        }
+        self.transition_cursor = 1.0;
+        self.shown = Some(name.to_string());
+        self.shown_ms = self.transition_ms;
         self.scene_changes
             .push((name.to_string(), self.transition.clone()));
         vec![emit(
@@ -352,6 +372,9 @@ impl World {
     }
 
     pub fn set_transition(&mut self, name: &str) -> Vec<Emit> {
+        if self.transition_cursor < 1.0 && self.transition != name {
+            self.stuck = true;
+        }
         self.transition = name.to_string();
         vec![emit(
             "CurrentSceneTransitionChanged",
@@ -709,13 +732,23 @@ impl World {
                 Reply::ok(None).with(events)
             }
             "GetSceneTransitionList" => self.get_scene_transition_list(),
-            "GetCurrentSceneTransition" => Reply::data(json!({
-                "transitionName": self.transition,
-                "transitionUuid": id(&self.transition),
-                "transitionDuration": self.transition_ms,
-                "transitionFixed": false,
-                "transitionConfigurable": false,
-            })),
+            "GetCurrentSceneTransition" => {
+                // As real OBS: the Cut, and a stinger, have a length of their own
+                let fixed = self.transitions.iter().any(|(name, kind)| {
+                    *name == self.transition
+                        && matches!(kind.as_str(), "cut_transition" | "obs_stinger_transition")
+                });
+                Reply::data(json!({
+                    "transitionName": self.transition,
+                    "transitionUuid": id(&self.transition),
+                    "transitionDuration": (!fixed).then_some(self.transition_ms),
+                    "transitionFixed": fixed,
+                    "transitionConfigurable": false,
+                }))
+            }
+            "GetCurrentSceneTransitionCursor" => {
+                Reply::data(json!({"transitionCursor": self.transition_cursor}))
+            }
             "SetCurrentSceneTransitionDuration" => match data["transitionDuration"].as_u64() {
                 Some(ms) if (50..=20000).contains(&ms) => {
                     self.transition_ms = ms;

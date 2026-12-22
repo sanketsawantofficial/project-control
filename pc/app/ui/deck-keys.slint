@@ -15,6 +15,8 @@ export component KeyTileView {
     // A phone-sized key (the phone preview): smaller words and icon, as the phone shrinks
     // names before they wrap
     in property <bool> compact;
+    // A big key (a large window): its icon and name grow with it
+    property <bool> large: !root.compact && root.height >= 172px;
     // While editing, a key can be dragged (plan 7.1): the grid draws the drag
     in property <bool> draggable;
     // Several keys at once (plan 6.59): a round tick box shows in select mode
@@ -51,17 +53,27 @@ export component KeyTileView {
     accessible-action-decrement => { if root.barring { root.set-level(root.key.steps ? -1 : max(0, root.key.level - max(1, root.key.bar-step))); } }
     // The final design's key (guide board 5): flat, the icon and name centred, a tally line
     // along the foot that lights red on air and green when the app confirms it's on; the
-    // scene on air is a white key. Picked in Edit deck: an orange ring. Off: a darker key
+    // scene on air is a white key. Picked in Edit deck: a white ring standing clear of the
+    // key, so it shows round a white key too. Off: a darker key
     // whose words stay readable (no see-through text). Pressed: it travels down 4 px.
     property <bool> white: root.live && root.key.scene && !root.key.has-picture;
     property <bool> off: root.key.tone == "off";
+    if root.selected || root.picked: Rectangle {
+        x: -4px;
+        y: -4px;
+        width: parent.width + 8px;
+        height: parent.height + 8px;
+        border-radius: Theme.radius-key + 4px;
+        border-width: 2px;
+        border-color: Theme.chosen;
+    }
     Rectangle {
         property <bool> outline: Theme.key-style == "outline";
         y: touch.pressed ? 4px : 0px;
         animate y { duration: Theme.press; }
         border-radius: Theme.radius-key;
-        border-width: root.selected || root.picked ? 2px : self.outline ? (Theme.key-style == "outline" && root.white ? 0px : 1px) : 0px;
-        border-color: root.picked || root.selected ? Theme.accent : Theme.line-2;
+        border-width: self.outline ? (Theme.key-style == "outline" && root.white ? 0px : 1px) : 0px;
+        border-color: Theme.line-2;
         background: root.white ? Theme.text : root.off ? Theme.sunken : self.outline ? (touch.has-hover ? Theme.hover : transparent) : touch.has-hover ? Theme.key-hover : Theme.key;
         animate background { duration: Theme.quick; }
         clip: true;
@@ -156,11 +168,11 @@ export component KeyTileView {
             border-radius: self.height / 2;
             border-width: root.picked ? 0px : 1.5px;
             border-color: Theme.text-2;
-            background: root.picked ? Theme.accent : Theme.surface-1;
+            background: root.picked ? (root.white ? Theme.bg : Theme.chosen) : Theme.surface-1;
             if root.picked: Icon {
                 path: "M5 12.5L10 17L19 7";
                 size: 14px;
-                color: Theme.on-accent;
+                color: root.white ? Theme.text : Theme.on-chosen;
             }
         }
         // A folder: a small arrow, top right
@@ -187,7 +199,7 @@ export component KeyTileView {
                 alignment: center;
                 Icon {
                     path: root.key.icon;
-                    size: root.compact ? 22px : 28px;
+                    size: root.compact ? 22px : root.large ? 34px : 28px;
                     color: root.white ? Theme.bg : root.off ? Theme.text-2 : root.key.has-color ? root.key.color : Theme.text;
                 }
             }
@@ -213,13 +225,13 @@ export component KeyTileView {
             }
             if !root.key.divider: Text {
                 text: root.key.label;
-                font-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : root.key.scene ? 14.5px * Theme.text-scale : 13px * Theme.text-scale);
+                font-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : (root.large ? 1.15 : 1) * (root.key.scene ? 14.5px : 13px) * Theme.text-scale);
                 font-weight: root.key.scene ? 600 : 500;
                 color: root.white ? Theme.bg : root.off ? Theme.text-2 : Theme.text;
                 horizontal-alignment: center;
                 wrap: word-wrap;
                 overflow: elide;
-                max-height: root.compact ? 30px : root.key.scene ? 44px : 36px;
+                max-height: root.compact ? 30px : (root.large ? 1.15 : 1) * (root.key.scene ? 44px : 36px);
             }
             if root.key.words: Text {
                 text: root.key.state;
@@ -315,6 +327,13 @@ export component KeyGrid {
     // Over a page's tab (flow review item 8): let go, and the key moves to that page
     in property <bool> over-tab;
     callback dropped-on-tab(int);
+    // Over the middle of a folder: let go, and the key goes into it (plan 6.60). Its edge
+    // still means "move the folder aside"
+    callback dropped-in-folder(int, int);
+    property <int> over-folder: root.drag-from >= 0 && !root.off-grid && root.drag-to >= 0 && root.drag-to != root.drag-from
+        && root.keys[root.drag-to].folder && !root.keys[root.drag-from].folder
+        && abs(root.drag-x - root.col-x(root.drag-to)) < root.tile-width / 4
+        && abs(root.drag-y - root.row-y(root.drag-to)) < root.tile-height / 4 ? root.drag-to : -1;
     // Square keys, like an icon pack (owner, 10 December 2026); outside Edit deck they
     // grow with the window, up to six across (plan 6.97)
     in property <length> tile: 120px;
@@ -347,7 +366,7 @@ export component KeyGrid {
     property <int> from: root.drag-from >= 0 ? root.drag-from : root.shot-from;
     // Over the bar, or below the keys, it lands on no place among them
     property <bool> off-grid: root.drag-from >= 0 && (root.over-bar || root.over-tab || root.drag-y > root.grid-height + 24px);
-    property <int> to: root.drag-from >= 0 ? (root.off-grid ? -1 : root.drag-to) : root.shot-to;
+    property <int> to: root.drag-from >= 0 ? (root.off-grid || root.over-folder >= 0 ? -1 : root.drag-to) : root.shot-to;
     pure function col-x(i: int) -> length { return mod(i, root.columns) * (root.tile-width + root.gap); }
     pure function row-y(i: int) -> length { return floor(i / root.columns) * (root.tile-height + root.gap); }
     // The place under a point, never past the last key (so never the Add tile)
@@ -370,6 +389,12 @@ export component KeyGrid {
     if root.from >= 0 && root.to >= 0: LandingBox {
         x: root.col-x(root.to);
         y: root.row-y(root.to);
+        width: root.tile-width;
+        height: root.tile-height;
+    }
+    if root.over-folder >= 0: LandingBox {
+        x: root.col-x(root.over-folder);
+        y: root.row-y(root.over-folder);
         width: root.tile-width;
         height: root.tile-height;
     }
@@ -416,6 +441,8 @@ export component KeyGrid {
             if root.drag-from == index {
                 if root.over-tab {
                     root.dropped-on-tab(index);
+                } else if root.over-folder >= 0 {
+                    root.dropped-in-folder(index, root.over-folder);
                 } else if root.off-grid {
                     root.dropped-below(index);
                 } else if root.drag-to >= 0 && root.drag-to != index { root.dropped(index, root.drag-to); }
@@ -447,8 +474,8 @@ export component KeyGrid {
         opacity: 0.85;
         border-radius: Theme.radius-m;
         background: Theme.key;
-        drop-shadow-blur: 28px;
-        drop-shadow-offset-y: 12px;
+        drop-shadow-blur: Theme.light ? 0px : 28px;
+        drop-shadow-offset-y: Theme.light ? 0px : 12px;
         drop-shadow-color: #00000080;
         KeyTileView {
             width: 100%;
@@ -502,6 +529,23 @@ export component KeyGrid {
 // you see how it looks there. Upright: three keys across; on its side: three rows (owner,
 // 10 December 2026). The page's keys that don't fit wait below, as on the phone, where
 // they scroll. The dock under the keys: the mic, your pins, Panic.
+// What Panic shows on the phone from the start (owner, 22 Dec): its icon and its word. Each
+// phone can pick one of the two in Settings › Dock
+export component PanicFace inherits HorizontalLayout {
+    in property <length> size: 20px;
+    in property <length> font-size: Theme.type-body;
+    alignment: center;
+    spacing: Theme.space-2;
+    Icon { y: (parent.height - self.height) / 2; path: Icons.hide; size: root.size; color: Theme.on-solid; }
+    Text {
+        text: "Panic";
+        color: Theme.on-solid;
+        font-size: root.font-size;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+}
+
 // The phone's bar as a row of squares (plan 6.80): the mic, the pinned keys, then Panic,
 // two squares long and red with its icon and name (never colour alone). Panic opens its
 // side panel, where what it does is set (plan 6.89).
@@ -555,17 +599,7 @@ export component BarRow inherits HorizontalLayout {
         accessible-role: button;
         accessible-label: "Panic: hides the stream. Open to change what it does";
         accessible-action-default => { root.panic(); }
-        HorizontalLayout {
-            alignment: center;
-            spacing: Theme.space-2;
-            Icon { y: (parent.height - self.height) / 2; path: Icons.hide; size: 20px; color: Theme.on-solid; }
-            Text {
-                text: "Panic";
-                color: Theme.on-solid;
-                font-weight: 600;
-                vertical-alignment: center;
-            }
-        }
+        PanicFace { }
         panic-touch := TouchArea {
             mouse-cursor: pointer;
             clicked => { root.panic(); }
@@ -622,7 +656,7 @@ export component PhonePreview {
         background: Theme.surface-2;
         border-width: 1px;
         border-color: Theme.line-2;
-        drop-shadow-offset-y: 16px;
+        drop-shadow-offset-y: Theme.light ? 0px : 16px;
         drop-shadow-blur: Theme.light ? 0px : 32px;
         drop-shadow-color: Theme.shadow-soft;
     }
@@ -653,12 +687,12 @@ export component PhonePreview {
                 height: 24px;
                 width: side-chip.preferred-width + 18px;
                 border-radius: self.height / 2;
-                background: index == root.page ? Theme.accent-soft : Theme.surface-1;
+                background: index == root.page ? Theme.chosen-soft : Theme.surface-1;
                 side-chip := Text {
                     text: name;
                     font-size: Theme.type-caption;
                     font-weight: index == root.page ? 600 : 500;
-                    color: index == root.page ? Theme.link : Theme.text-2;
+                    color: index == root.page ? Theme.text : Theme.text-2;
                 }
             }
         }
@@ -668,6 +702,7 @@ export component PhonePreview {
             width: parent.width - 2 * root.pad;
             height: root.head - 10px;
             spacing: Theme.space-2;
+            alignment: start;
             Strong {
                 text: root.deck-name;
                 overflow: elide;
@@ -679,12 +714,12 @@ export component PhonePreview {
                     height: 24px;
                     width: chip.preferred-width + 18px;
                     border-radius: self.height / 2;
-                    background: index == root.page ? Theme.accent-soft : Theme.surface-1;
+                    background: index == root.page ? Theme.chosen-soft : Theme.surface-1;
                     chip := Text {
                         text: name;
                         font-size: Theme.type-caption;
                         font-weight: index == root.page ? 600 : 500;
-                        color: index == root.page ? Theme.link : Theme.text-2;
+                        color: index == root.page ? Theme.text : Theme.text-2;
                     }
                 }
             }
@@ -695,7 +730,7 @@ export component PhonePreview {
             y: root.head;
             width: root.grid-w;
             height: root.grid-h;
-            viewport-height: max(self.height, root.rows * (root.key + root.gap) - root.gap);
+            content-height: max(self.height, root.rows * (root.key + root.gap) - root.gap);
             for key[index] in root.keys: KeyTileView {
                 x: mod(index, root.across) * (root.key + root.gap);
                 y: floor(index / root.across) * (root.key + root.gap);
@@ -732,7 +767,13 @@ export component PhonePreview {
                 border-radius: Theme.nested(Theme.radius-m, 6px);
                 background: self.panic ? Theme.panic : Theme.surface-3;
                 if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }
-                if index == root.bar.length + 1: Icon { path: Icons.hide; size: 18px; color: Theme.on-solid; }
+                if self.panic && !root.sideways: PanicFace {
+                    width: parent.width;
+                    height: parent.height;
+                    size: 16px;
+                    font-size: Theme.type-caption;
+                }
+                if self.panic && root.sideways: Icon { path: Icons.hide; size: 18px; color: Theme.on-solid; }
                 if self.panic: TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.panic(); }

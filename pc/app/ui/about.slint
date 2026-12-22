@@ -53,7 +53,8 @@ export component AboutScreen inherits Rectangle {
     in property <string> version;
     in property <string> publisher;
     in property <string> website;
-    // Opens a page of the website: "guide", "new", "help" or "licenses" (plan 6.82)
+    // Opens a page of the website: "guide", "new" or "licenses" (plan 6.82), or the app's own
+    // Report a problem ("report")
     callback open(string);
     accessible-role: main;
     accessible-label: "About";
@@ -95,7 +96,7 @@ export component AboutScreen inherits Rectangle {
                 spacing: Theme.space-2;
                 alignment: start;
                 TextField {
-                    width: 260px;
+                    width: 340px;
                     read-only: true;
                     label: "Version, to copy into a report";
                     text: root.app-name + " " + root.version + " for Windows";
@@ -108,7 +109,7 @@ export component AboutScreen inherits Rectangle {
                 alignment: start;
                 Button { text: "What's new"; icon: Icons.info; description: "What changed in this version, on the website"; clicked => { root.open("new"); } }
                 Button { text: "Guide"; description: "How to set up and use every part"; clicked => { root.open("guide"); } }
-                Button { text: "Report a problem"; description: "Opens the help page; nothing is sent by itself"; clicked => { root.open("help"); } }
+                Button { text: "Report a problem"; description: "Write what happened, and copy it as a report. Nothing is sent by itself"; clicked => { root.open("report"); } }
             }
 
             Card {

@@ -178,17 +178,21 @@ component Figure {
         }
         HorizontalLayout {
             spacing: Theme.space-2;
-            alignment: start;
+            // Beside the first line, when the words need two
             Rectangle {
-                y: (parent.height - self.height) / 2;
                 width: 6px;
-                height: 6px;
-                border-radius: self.height / 2;
-                background: root.good ? Theme.ok : Theme.warn;
+                Rectangle {
+                    y: (Theme.type-label * 1.3 - self.height) / 2;
+                    width: 6px;
+                    height: 6px;
+                    border-radius: self.height / 2;
+                    background: root.good ? Theme.ok : Theme.warn;
+                }
             }
             Label {
+                horizontal-stretch: 1;
                 text: root.meaning;
-                overflow: elide;
+                wrap: word-wrap;
             }
         }
     }
@@ -235,6 +239,9 @@ export component CheckLine {
 
 export component CheckCard inherits Card {
     in property <HomeModel> model;
+    // On Home, Go live sits right under the checks (owner, 22 December 2026)
+    in property <bool> goes-live;
+    callback go-live();
     callback fix(string);
     // A fix waits for OBS: the button says so until the check changes (plan 6.4)
     property <bool> fixing;
@@ -305,6 +312,25 @@ export component CheckCard inherits Card {
             }
         }
     }
+    if root.goes-live && !root.model.live && root.model.obs-connected: HorizontalLayout {
+        spacing: Theme.space-4;
+        Hint {
+            horizontal-stretch: 1;
+            text: root.model.check-done < root.model.check-total ? "Go live asks first while something is left." : "Everything is ready. Viewers see the scene on air first.";
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: "Go live";
+                kind: "primary";
+                icon: Icons.live;
+                description: "Starts your stream in OBS";
+                clicked => { root.go-live(); }
+            }
+        }
+    }
 }
 
 export component MicCard inherits Card {
@@ -368,6 +394,7 @@ export component MicCard inherits Card {
             horizontal-stretch: 1;
             Strong {
                 text: !root.model.mic-guard ? "Mic Guard is off" : root.model.obs-connected ? "Mic Guard is watching" : "Mic Guard is watching Windows' mic";
+                wrap: word-wrap;
             }
             Caption {
                 text: !root.model.mic-guard ? "It tells you when you talk while muted" : root.model.obs-connected ? "Reads a sound level only" : "Works while another app has the mic open";
@@ -589,7 +616,7 @@ component CrashCard inherits Card {
         spacing: Theme.space-4;
         Icon {
             y: (parent.height - self.height) / 2;
-            path: Icons.alert;
+            path: Icons.warning;
             size: 22px;
             color: Theme.warn-text;
         }
@@ -787,6 +814,8 @@ component HomeWidget inherits VerticalLayout {
     }
     if root.cell.kind == "check": CheckCard {
         model: root.model;
+        goes-live: true;
+        go-live => { root.go-live(); }
         fix(what) => { root.fix(what); }
     }
     if root.cell.kind == "keys": KeysCard {
@@ -990,7 +1019,7 @@ export component HomeScreen inherits Rectangle {
             // Festive touches (plan 4.34): a string of lights over the heading
             if root.model.season != "": FestiveLights { }
 
-            // The heading; Panic and Go live live on the phone, the tray and the Deck page (plan 6.24)
+            // The heading; Panic has its own widget, and Go live sits under the checks
             HorizontalLayout {
                 spacing: Theme.space-4;
                 VerticalLayout {
@@ -1021,6 +1050,14 @@ export component HomeScreen inherits Rectangle {
                                 root.arranging = true;
                                 root.arrange(true);
                             }
+                        }
+                    }
+                    if root.three: VerticalLayout {
+                        alignment: center;
+                        LinkButton {
+                            text: "Hide";
+                            label: "Hide the figures column";
+                            clicked => { root.run-key("wide:figures"); }
                         }
                     }
                     if root.model.can-undo: VerticalLayout {
@@ -1088,7 +1125,7 @@ export component HomeScreen inherits Rectangle {
                     for name[i] in root.arrange-names: Button {
                         text: name;
                         compact: true;
-                        kind: root.arrange-ids[i] == root.arrange-mode ? "primary" : "secondary";
+                        kind: root.arrange-ids[i] == root.arrange-mode ? "chosen" : "secondary";
                         description: "Arrange Home for " + name;
                         clicked => { root.arrange-for(root.arrange-ids[i]); }
                     }
@@ -1298,6 +1335,7 @@ export component HomeScreen inherits Rectangle {
             model: root.widgets;
             with-panic: !root.show-figures;
             run(id) => { root.run-key(id); }
+            set-level(id, level) => { root.run-key("level:" + level + ":" + id); }
             panic => { root.panic(); }
             hide => { root.run-key("wide:deck"); }
         }
@@ -1311,31 +1349,21 @@ export component HomeScreen inherits Rectangle {
         VerticalLayout {
             width: parent.visible-width;
             alignment: start;
-            spacing: Theme.space-2;
             ChatCard {
                 model: root.widgets;
+                can-hide: true;
                 open-chat => { root.open-page("chat"); }
-            }
-            HorizontalLayout {
-                alignment: end;
-                LinkButton {
-                    text: "Hide chat";
-                    clicked => { root.run-key("wide:chat"); }
-                }
+                hide => { root.run-key("wide:chat"); }
             }
         }
     }
-    // Hidden columns come back from here
-    if root.three: HorizontalLayout {
+    // Hidden columns come back from here; each column's title hides it
+    if root.three && root.shown < 3: HorizontalLayout {
         x: root.width - self.preferred-width - Theme.space-4;
         y: Theme.space-2;
         width: self.preferred-width;
         height: 24px;
         spacing: Theme.space-4;
-        if root.show-figures: LinkButton {
-            text: "Hide figures";
-            clicked => { root.run-key("wide:figures"); }
-        }
         if !root.show-figures: LinkButton {
             text: "Show figures";
             clicked => { root.run-key("wide:figures"); }

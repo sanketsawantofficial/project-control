@@ -13,6 +13,7 @@ use serde_json::{json, Value};
 
 use crate::autoswitch::app_name;
 use crate::deck::Action;
+use crate::times;
 
 /// At most this many steps in one routine, and routines on one PC.
 pub const MAX_STEPS: usize = 20;
@@ -44,7 +45,7 @@ impl When {
     pub fn to_json(&self) -> Value {
         match self {
             When::Time { minute, days } => {
-                let mut data = json!({"on": "time", "at": clock(*minute)});
+                let mut data = json!({"on": "time", "at": times::stored(*minute)});
                 if !days.is_empty() {
                     data["days"] = json!(days);
                 }
@@ -68,7 +69,7 @@ impl When {
         };
         Some(match data.get("on")?.as_str()? {
             "time" => {
-                let minute = parse_clock(data.get("at")?.as_str()?)?;
+                let minute = times::parse(data.get("at")?.as_str()?)?;
                 let days = match data.get("days") {
                     None => Vec::new(),
                     Some(days) => {
@@ -97,11 +98,11 @@ impl When {
         })
     }
 
-    /// The When line, for people: "At 09:00 on weekdays", "When Zoom opens".
+    /// The When line, for people: "At 9:00 AM on weekdays", "When Zoom opens".
     pub fn words(&self) -> String {
         match self {
             When::Time { minute, days } => {
-                format!("At {}{}", clock(*minute), days_words(days))
+                format!("At {}{}", times::minute(*minute), days_words(days))
             }
             When::AppOpens(app) => format!("When {} opens", app_name(app)),
             When::AppFront(app) => format!("When {} comes to the front", app_name(app)),
@@ -128,18 +129,6 @@ fn days_words(days: &[u8]) -> String {
             format!(" on {}", names.join(", "))
         }
     }
-}
-
-/// "09:05" from minutes after midnight.
-pub fn clock(minute: u32) -> String {
-    format!("{:02}:{:02}", minute / 60 % 24, minute % 60)
-}
-
-/// Minutes after midnight from "9:05" or "09:05"; None for anything else.
-pub fn parse_clock(text: &str) -> Option<u32> {
-    let (hours, minutes) = text.trim().split_once(':')?;
-    let (hours, minutes): (u32, u32) = (hours.parse().ok()?, minutes.parse().ok()?);
-    (hours < 24 && minutes < 60 && text.trim().len() <= 5).then_some(hours * 60 + minutes)
 }
 
 /// One routine: When, Then, and whether it waits while live.
@@ -177,7 +166,7 @@ impl Routine {
     }
 }
 
-/// Why a routine is due, for Recent runs: "At 09:00", "Zoom opened".
+/// Why a routine is due, for Recent runs: "At 9:00 AM", "Zoom opened".
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Due {
     pub id: String,
@@ -264,7 +253,7 @@ impl Watcher {
                 When::Time { minute, days } => (new_minute
                     && seen.minute == *minute
                     && (days.is_empty() || days.contains(&seen.weekday)))
-                .then(|| format!("At {}", clock(*minute))),
+                .then(|| format!("At {}", times::minute(*minute))),
                 When::AppOpens(app) => match (&self.running, &running) {
                     (Some(before), Some(now)) => (now.contains(app) && !before.contains(app))
                         .then(|| format!("{} opened", app_name(app))),

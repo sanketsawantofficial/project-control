@@ -22,9 +22,11 @@ use crate::words::{self, CheckWords, HomeWords, SideWords};
 slint::include_modules!();
 
 mod after;
+mod bulk;
 mod deck;
 mod deck_files;
 pub use deck_files::deck_picture_png;
+pub use sounds::take_dropped_files;
 mod giveaway;
 mod home_widgets;
 mod modes;
@@ -33,6 +35,7 @@ mod settings;
 mod sounds;
 
 use after::*;
+use bulk::*;
 pub(crate) use deck::colour;
 use deck::*;
 use deck_files::*;
@@ -90,11 +93,30 @@ fn side_model(side: &SideWords) -> Side {
         tone: side.tone.into(),
         obs: side.obs.as_str().into(),
         obs_ok: side.obs_ok,
+        mic: side.mic.into(),
+        mic_tone: side.mic_tone.into(),
+        last: side.last.as_str().into(),
+        last_tone: side.last_tone.into(),
         phones: side.phones.as_str().into(),
         phones_ok: side.phones_ok,
         phones_online: side.phones_online as i32,
         mode: side.mode.as_str().into(),
     }
+}
+
+fn stat_model(stat: &words::StatWords) -> Stat {
+    Stat {
+        label: stat.label.as_str().into(),
+        value: stat.value.as_str().into(),
+        sub: stat.sub.as_str().into(),
+        tone: stat.tone.into(),
+    }
+}
+
+/// The figures that need a look, as they are now.
+fn show_needs_look(window: &AppWindow, stats: &[words::StatWords]) {
+    let shown = words::needs_look(stats).into_iter().map(stat_model);
+    window.set_needs_look(rows(window.get_needs_look(), shown.collect()));
 }
 
 fn home_model(home: &HomeWords) -> HomeModel {
@@ -112,17 +134,7 @@ fn home_model(home: &HomeWords) -> HomeModel {
         obs_connected: home.obs_connected,
         uses_obs: home.uses_obs,
         can_undo: home.can_undo,
-        stats: model(
-            home.stats
-                .iter()
-                .map(|stat| Stat {
-                    label: stat.label.as_str().into(),
-                    value: stat.value.as_str().into(),
-                    sub: stat.sub.as_str().into(),
-                    tone: stat.tone.into(),
-                })
-                .collect(),
-        ),
+        stats: model(home.stats.iter().map(stat_model).collect()),
         rings: model(
             home.rings
                 .iter()
@@ -414,6 +426,7 @@ fn show_home(window: &AppWindow, view: &View) {
         .into();
     home_shown.crashed = view.crash.is_some();
     window.set_home(home_shown);
+    show_needs_look(window, &home.stats);
     let now = home_widgets::Now {
         live: home.live,
         figures: !home.stats.is_empty(),
@@ -455,6 +468,9 @@ fn show_figures(window: &AppWindow, view: &View) {
     let mut home = window.get_home();
     home.stats = rows(home.stats, fresh.stats.iter().collect());
     home.rings = rows(home.rings, fresh.rings.iter().collect());
+    show_needs_look(window, &words.stats);
+    // The island's "Sent 100%" moves with the figures
+    window.set_side(side_model(&words::side(view)));
     let level = view.mic_level;
     home.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
     home.level_shown = level.is_some() && view.settings.mic_guard.on;
@@ -473,6 +489,8 @@ fn show_stats(window: &AppWindow, view: &View) {
         tone: stat.tone.into(),
     };
     let old = window.get_stats();
+    let room = f64::from(window.global::<ChartRoom>().get_width()).max(1.0);
+    let line = |path: &str| SharedString::from(crate::stats::widened(path, room));
     let tab = STATS_TAB
         .with(|tab| tab.get())
         .unwrap_or_else(|| crate::stats::opens_on(view));
@@ -482,8 +500,8 @@ fn show_stats(window: &AppWindow, view: &View) {
         pc_line: pc.line.as_str().into(),
         pc_line_tone: pc.line_tone.into(),
         pc_cards: rows(old.pc_cards, pc.cards.iter().map(stat).collect()),
-        cpu_chart: pc.cpu_chart.as_str().into(),
-        gpu_chart: pc.gpu_chart.as_str().into(),
+        cpu_chart: line(&pc.cpu_chart),
+        gpu_chart: line(&pc.gpu_chart),
         pc_chart_from: pc.chart_from.as_str().into(),
         side_title: pc.side_title.as_str().into(),
         side: rows(old.side, pc.side.iter().map(stat).collect()),
@@ -497,8 +515,10 @@ fn show_stats(window: &AppWindow, view: &View) {
             .any(|tab| tab == "stats"),
         note: words.note.as_str().into(),
         cards: rows(old.cards, words.cards.iter().map(stat).collect()),
-        chart: words.chart.as_str().into(),
-        usual: words.usual.as_str().into(),
+        chart: line(&words.chart),
+        chart_room: room as f32,
+        chart_top: words.chart_top.as_str().into(),
+        usual: line(&words.usual),
         chart_from: words.chart_from.as_str().into(),
         dip: words.dip.as_str().into(),
         pc: rows(old.pc, words.pc.iter().map(stat).collect()),
@@ -646,7 +666,11 @@ fn show_nav(window: &AppWindow, view: &View) {
         .filter(|page| !page.parent.is_empty())
         .map(|page| row(page))
         .collect();
-    let end = shown.iter().filter(|page| page.end).map(|page| row(page));
+    // About is an item of Settings' own list, so it isn't a row here too
+    let end = shown
+        .iter()
+        .filter(|page| page.end && page.id != "about")
+        .map(|page| row(page));
     window.set_nav_main(rows(window.get_nav_main(), wide));
     window.set_nav_top(rows(window.get_nav_top(), top));
     window.set_nav_under(rows(window.get_nav_under(), under));
@@ -668,6 +692,7 @@ fn show_phones(window: &AppWindow, view: &View) {
             .iter()
             .map(|phone| PhoneItem {
                 id: phone.id.as_str().into(),
+                picked: is_picked(&phone.id),
                 name: phone.name.as_str().into(),
                 connected: phone.connected,
                 status: phone.status.as_str().into(),
@@ -732,22 +757,33 @@ fn show_phones(window: &AppWindow, view: &View) {
 /// First run: the starting decks and the first tap to try.
 fn show_first_run(window: &AppWindow, view: &View) {
     let found = found(view);
-    window.set_starting_decks(model(
-        crate::templates::for_uses(&view.settings.uses)
-            .into_iter()
-            .filter(|template| template.id != "blank")
-            .map(|template| {
-                template_card(
-                    template.id,
-                    template.name,
-                    template.line,
-                    template_icon(template.id),
-                    template.preview(&found),
-                    template.obs,
-                )
-            })
-            .collect(),
-    ));
+    let decks: Vec<TemplateCard> = crate::templates::for_uses(&view.settings.uses)
+        .into_iter()
+        .filter(|template| template.id != "blank")
+        .map(|template| TemplateCard {
+            icons: model(
+                template
+                    .icons(&found)
+                    .into_iter()
+                    .take(12)
+                    .map(|name| crate::icons::icon(name).into())
+                    .collect(),
+            ),
+            ..template_card(
+                template.id,
+                template.name,
+                template.line,
+                template_icon(template.id),
+                template.preview(&found),
+                template.obs,
+            )
+        })
+        .collect();
+    // The phone's picture: the deck picked, or the first one for your picks
+    let name = view.settings.profile().name.as_str();
+    let shown = decks.iter().find(|deck| deck.name == name);
+    window.set_starting_shown(shown.or(decks.first()).cloned().unwrap_or_default());
+    window.set_starting_decks(model(decks));
     // Your apps: those found in the Start menu, each with its use picked or not
     window.set_apps_found(model(
         crate::setup::apps_found(&view.apps)
@@ -826,6 +862,22 @@ fn connect_stats(window: &AppWindow, engine: &Engine) {
         if let Some(window) = weak.upgrade() {
             show_stats(&window, &showing.snapshot());
         }
+    });
+    // A chart's own width, once it's laid out: its line is worked out again for it, after the
+    // layout is done
+    let drawing = engine.clone();
+    let weak = window.as_weak();
+    window.global::<ChartRoom>().on_moved(move || {
+        let (engine, weak) = (drawing.clone(), weak.clone());
+        slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+            let Some(window) = weak.upgrade() else {
+                return;
+            };
+            let room = window.global::<ChartRoom>().get_width();
+            if (window.get_stats().chart_room - room).abs() > 0.5 {
+                show_stats(&window, &engine.snapshot());
+            }
+        });
     });
 }
 
@@ -1007,7 +1059,11 @@ fn connect_help(window: &AppWindow, engine: &Engine) {
             return;
         };
         let editing = DESK.with(|desk| desk.borrow().editor.is_some());
-        let topic = crate::help::topic(window.get_page().as_str(), editing);
+        let topic = crate::help::topic(
+            window.get_page().as_str(),
+            editing,
+            window.get_settings_category().max(0) as usize,
+        );
         window.set_help(HelpTopic {
             title: topic.title.into(),
             line: topic.line.into(),
@@ -1030,6 +1086,10 @@ fn connect_help(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_copy_error_report(move || doing.copy_crash_report());
     let doing = engine.clone();
+    window.on_copy_problem_report(move |did, happened, with_log| {
+        doing.copy_problem_report(&did, &happened, with_log);
+    });
+    let doing = engine.clone();
     window.on_forget_error_report(move || doing.forget_crash());
     let doing = engine.clone();
     window.on_open_site(move |what| {
@@ -1046,7 +1106,11 @@ fn connect_help(window: &AppWindow, engine: &Engine) {
     window.on_open_guide(move || {
         if let Some(window) = weak.upgrade() {
             let editing = DESK.with(|desk| desk.borrow().editor.is_some());
-            let topic = crate::help::topic(window.get_page().as_str(), editing);
+            let topic = crate::help::topic(
+                window.get_page().as_str(),
+                editing,
+                window.get_settings_category().max(0) as usize,
+            );
             doing.open_guide(crate::help::guide_url(topic));
         }
     });
@@ -1146,6 +1210,8 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
     theme.set_button_hover_bottom(rgb(look.button_hover.1));
     theme.set_sidebar_top(rgb(look.sidebar.0));
     theme.set_sidebar_bottom(rgb(look.sidebar.1));
+    // The page's edge: a soft line in every look, never Midnight's dark one on a light page
+    theme.set_sidebar_edge(rgb(if look.day { look.line } else { look.line_2 }));
     theme.set_nav_on_top(rgb(look.nav_on.0));
     theme.set_nav_on_bottom(rgb(look.nav_on.1));
     theme.set_accent(rgb(accent.accent));
