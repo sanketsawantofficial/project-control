@@ -813,7 +813,7 @@ component SetupPhone inherits Rectangle {
             }
             for row in 4: HorizontalLayout {
                 spacing: Theme.key-gap;
-                for column in 3: Rectangle {
+                for column in 3: cell := Rectangle {
                     property <int> at: row * 3 + column;
                     property <bool> has: self.at < root.deck.names.length;
                     horizontal-stretch: 1;
@@ -822,10 +822,10 @@ component SetupPhone inherits Rectangle {
                     background: !self.has ? transparent : Theme.key-style == "outline" ? transparent : Theme.key;
                     border-width: self.has && Theme.key-style == "outline" ? 1px : 0px;
                     border-color: Theme.line-2;
-                    if parent.has: Text {
+                    if cell.has: Text {
                         x: 6px;
                         width: parent.width - 12px;
-                        text: root.deck.names[parent.at];
+                        text: root.deck.names[cell.at];
                         font-size: Theme.type-caption;
                         font-weight: 500;
                         color: Theme.text;
@@ -909,6 +909,7 @@ component FirstRun inherits Rectangle {
     background: Theme.bg;
     TouchArea { }
     property <bool> has-room: root.width >= 1040px;
+    property <length> page-edge: (root.width - min(root.width - 2 * Theme.space-7, 1120px)) / 2;
     // The deck picked, or the first one for your picks
     in property <TemplateCard> shown-deck;
     Timer {
@@ -923,8 +924,8 @@ component FirstRun inherits Rectangle {
     }
     Rectangle {
         // With the phone beside it, the page is 1,120 px across; without, the choices alone
-        x: root.has-room ? (root.width - min(root.width - 2 * Theme.space-7, 1120px)) / 2 : (root.width - self.width) / 2;
-        width: root.has-room ? min(680px, root.width / 2 + 160px - self.x) : min(680px, root.width - 48px);
+        x: root.has-room ? root.page-edge : (root.width - min(680px, root.width - 48px)) / 2;
+        width: root.has-room ? min(680px, root.width / 2 + 160px - root.page-edge) : min(680px, root.width - 48px);
         height: root.height;
         accessible-role: groupbox;
         accessible-label: "Step " + (root.step + 1) + " of 6";
