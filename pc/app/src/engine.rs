@@ -670,6 +670,37 @@ impl Engine {
         self.refresh_sounds();
     }
 
+    /// Take sounds off the board so it can be undone: what to hand back to
+    /// [`Engine::put_sounds_back`].
+    pub fn take_sounds(
+        &self,
+        ids: &[String],
+    ) -> Result<Vec<(usize, deck_core::sounds::Sound)>, String> {
+        let taken = self
+            .inner
+            .hub
+            .change_sounds(|library| library.take(ids))
+            .unwrap_or_else(|| Err("There is no sound board".into()));
+        self.refresh_sounds();
+        taken
+    }
+
+    pub fn put_sounds_back(&self, taken: Vec<(usize, deck_core::sounds::Sound)>) {
+        let back = self
+            .inner
+            .hub
+            .change_sounds(|library| library.put_back(taken));
+        self.refresh_sounds();
+        if let Some(Err(problem)) = back {
+            self.tell(false, problem);
+        }
+    }
+
+    /// The moment to undo has passed: the removed sounds' files go.
+    pub fn clear_taken_sounds(&self) {
+        let _ = self.inner.hub.with_sounds(|library| library.clear_taken());
+    }
+
     pub fn play_sound(&self, id: &str) {
         let engine = self.clone();
         let id = id.to_string();

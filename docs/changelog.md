@@ -15,6 +15,8 @@ How to write an entry:
 
 - Website: Install this website, at the foot of each page, puts it on your PC or phone like an app. The guide, the docs and their pictures then all open offline.
 - PC: ready-made keys that do several things: Be right back, Clip and mark, Clear my desk and Good night.
+- PC: pick several sounds, routines or phones with Select (or Ctrl+click), then change or remove them together.
+- PC: a removed sound or routine comes back with Undo, for 10 seconds.
 - PC: drag a key onto the middle of a folder to put it inside.
 
 ### Improved
@@ -24,7 +26,8 @@ How to write an entry:
 - PC: the bar at the top says on air and for how long, whether your mic is on, and how much of your stream arrives, on every page. Off air it says how OBS is.
 - PC: the Deck page shows a line about your stream only when something needs a look.
 - PC: on the Deck page your decks sit beside the title, the phone's other tabs are under More, and the keys grow with the window.
-- PC: adding a key starts with the last actions you picked. A key's ways to press it (Tap, Hold, Tap twice, Shift) are one row of tabs, and Duplicate, Make it a folder and moving it are in the panel's ⋯.
+- PC: adding a key starts with the last actions you picked.
+- PC: Tap, Hold, Tap twice and Shift are one row in a key's panel. Its ⋯ has Duplicate, Make it a folder, Pin and moving it.
 - PC on a wide screen: Home's deck has the same keys as the Deck page, volume bars included, and Hide sits in each column's title.
 - PC: Daylight and Studio have a soft edge round the page instead of a dark one.
 - Phone: times follow your phone's own clock, and a reminder's time can be typed as 3:30 PM or 15:30.

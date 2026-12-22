@@ -3,12 +3,14 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { Button, Card, CardTitle, Chip, Icon, Strong, Label, Body, Caption, LabelStrong, Hint, Muted, PageHeading, StepList } from "parts.slint";
+import { Button, Card, CardTitle, Chip, Icon, Strong, Label, Body, Caption, LabelStrong, Hint, Muted, PageHeading, StepList, PickTick, PickBar } from "parts.slint";
 import { FieldItem, FieldRow } from "deck.slint";
 
 
 export struct RoutineRow {
     id: string,
+    // Ticked, while several are picked at once (plan 6.59)
+    picked: bool,
     name: string,
     when: string,
     steps: string,
@@ -50,6 +52,8 @@ export struct RoutinesModel {
 
 component RoutineLine inherits Rectangle {
     in property <RoutineRow> item;
+    in property <bool> picking;
+    callback pick();
     callback edit();
     callback try-it();
     callback turn(bool);
@@ -57,11 +61,26 @@ component RoutineLine inherits Rectangle {
     border-radius: Theme.radius-s;
     background: touch.has-hover ? Theme.surface-2 : transparent;
     touch := TouchArea {
-        clicked => { root.edit(); }
+        // Ctrl+click starts picking, as in Edit deck
+        property <bool> with-ctrl;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down { self.with-ctrl = e.modifiers.control; }
+        }
+        clicked => {
+            if root.picking || self.with-ctrl { root.pick(); } else { root.edit(); }
+        }
     }
     HorizontalLayout {
         padding: Theme.space-3;
         spacing: Theme.space-3;
+        if root.picking: VerticalLayout {
+            alignment: center;
+            PickTick {
+                picked: root.item.picked;
+                name: root.item.name;
+                clicked => { root.pick(); }
+            }
+        }
         VerticalLayout {
             horizontal-stretch: 1;
             spacing: Theme.space-1;
@@ -159,8 +178,6 @@ component RoutineEditorCard inherits Card {
     callback cancel();
     callback delete();
     property <string> adding: "Add a step…";
-    // Delete asks first: a routine can't be got back
-    property <bool> asking-delete;
     VerticalLayout {
         spacing: Theme.space-3;
         CardTitle {
@@ -278,33 +295,14 @@ component RoutineEditorCard inherits Card {
                 horizontal-stretch: 1;
             }
         }
-        if root.asking-delete: HorizontalLayout {
-            spacing: Theme.space-3;
-            alignment: end;
-            Label {
-                text: "Delete " + (root.draft.name == "" ? "this routine" : root.draft.name) + "? It can't be undone.";
-                vertical-alignment: center;
-                wrap: word-wrap;
-                horizontal-stretch: 1;
-            }
-            // Safe choice first, the red action second, named for what it does (final design)
-            Button {
-                text: "Keep it";
-                clicked => { root.asking-delete = false; }
-            }
-            Button {
-                text: "Delete routine";
-                kind: "destructive";
-                clicked => { root.asking-delete = false; root.delete(); }
-            }
-        }
-        if !root.asking-delete: HorizontalLayout {
+        HorizontalLayout {
             spacing: Theme.space-3;
             alignment: end;
             if !root.draft.new: Button {
-                text: "Delete";
+                text: "Remove";
                 kind: "danger";
-                clicked => { root.asking-delete = true; }
+                description: "Removes it now; Undo puts it back";
+                clicked => { root.delete(); }
             }
             Button {
                 text: "Cancel";
@@ -322,6 +320,11 @@ component RoutineEditorCard inherits Card {
 export component RoutinesScreen inherits Rectangle {
     in property <RoutinesModel> model;
     in property <[string]> library-words;
+    // Several at once (plan 6.59)
+    in-out property <bool> picking;
+    in property <int> picked-count;
+    callback pick-one(string);
+    callback picked-do(string);
     // Narrow the list of about 190 steps by words (plan 6.105)
     callback find-steps(string);
     callback new-routine();
@@ -359,7 +362,7 @@ export component RoutinesScreen inherits Rectangle {
             padding-left: Theme.side(sv.visible-width);
             padding-right: Theme.side(sv.visible-width);
             padding-top: Theme.space-7;
-            padding-bottom: Theme.space-7;
+            padding-bottom: root.picking ? Theme.space-7 * 3 : Theme.space-7;
             spacing: Theme.space-6;
             alignment: start;
 
@@ -375,6 +378,11 @@ export component RoutinesScreen inherits Rectangle {
                         text: "When this happens, do these steps. Each step waits for OBS; Panic stops a routine.";
                         wrap: word-wrap;
                     }
+                }
+                if root.model.routines.length > 1 && !root.picking: Button {
+                    text: "Select";
+                    description: "Pick several routines, then turn them on, off or remove them together";
+                    clicked => { root.picking = true; }
                 }
                 Button {
                     text: "New routine";
@@ -418,6 +426,8 @@ export component RoutinesScreen inherits Rectangle {
                             }
                             for row in root.model.routines: RoutineLine {
                                 item: row;
+                                picking: root.picking;
+                                pick => { root.pick-one(row.id); }
                                 edit => { root.edit(row.id); }
                                 try-it => { root.try-it(row.id); }
                                 turn(on) => { root.turn(row.id, on); }
@@ -491,6 +501,31 @@ export component RoutinesScreen inherits Rectangle {
                     }
                 }
             }
+        }
+    }
+    if root.picking: PickBar {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - Theme.space-6;
+        count: root.picked-count;
+        things: "routines";
+        all => { root.picked-do("all"); }
+        done => { root.picked-do("none"); }
+        if root.picked-count > 0: Button {
+            compact: true;
+            text: "Turn on";
+            clicked => { root.picked-do("on"); }
+        }
+        if root.picked-count > 0: Button {
+            compact: true;
+            text: "Turn off";
+            clicked => { root.picked-do("off"); }
+        }
+        if root.picked-count > 0: Button {
+            compact: true;
+            text: "Remove";
+            kind: "danger";
+            description: "Removes them now; Undo puts them back";
+            clicked => { root.picked-do("remove"); }
         }
     }
 }

@@ -1187,6 +1187,84 @@ export component Mark {
     }
 }
 
+// Several things at once (plan 6.59): the round tick on each thing while picking
+export component PickTick inherits Rectangle {
+    in property <bool> picked;
+    in property <string> name;
+    callback clicked();
+    width: 28px;
+    height: 28px;
+    accessible-role: checkbox;
+    accessible-label: "Pick " + root.name;
+    accessible-checkable: true;
+    accessible-checked: root.picked;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        width: 22px;
+        height: 22px;
+        border-radius: self.height / 2;
+        border-width: root.picked ? 0px : 1.5px;
+        border-color: Theme.text-2;
+        background: root.picked ? Theme.chosen : Theme.surface-1;
+        if root.picked: Icon {
+            path: Icons.check;
+            size: 14px;
+            color: Theme.on-chosen;
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// The bar for everything picked: how many, what the page can do with them, All and Done.
+// It stays at the bottom of the window, over the page
+export component PickBar inherits Rectangle {
+    in property <int> count;
+    // "sounds", "routines", "phones"
+    in property <string> things;
+    callback all();
+    callback done();
+    height: 60px;
+    width: bar-row.preferred-width;
+    border-radius: Theme.radius-m;
+    background: Theme.surface-2;
+    border-width: 1px;
+    border-color: Theme.line-strong;
+    drop-shadow-blur: Theme.light ? 0px : 24px;
+    drop-shadow-color: Theme.shadow;
+    accessible-role: groupbox;
+    accessible-label: root.count == 0 ? "Pick " + root.things : root.count + " " + root.things + " picked";
+    // A click on the bar never reaches the page under it
+    TouchArea { }
+    bar-row := HorizontalLayout {
+        padding: Theme.space-3;
+        padding-left: Theme.space-4;
+        spacing: Theme.space-2;
+        Strong {
+            text: root.count == 0 ? "Pick " + root.things : root.count + " picked";
+            vertical-alignment: center;
+            min-width: 88px;
+            accessible-role: text;
+            accessible-live-region: polite;
+        }
+        @children
+        Rectangle { width: Theme.space-2; }
+        Button {
+            compact: true;
+            text: "Select all";
+            clicked => { root.all(); }
+        }
+        Button {
+            compact: true;
+            kind: "primary";
+            text: "Done";
+            clicked => { root.done(); }
+        }
+    }
+}
+
 // ← in a side editor's header: back to the step before, inside the same panel
 component BackButton inherits Rectangle {
     in property <string> what;

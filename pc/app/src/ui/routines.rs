@@ -35,6 +35,7 @@ pub(super) fn routines_model(view: &View) -> RoutinesModel {
         .iter()
         .map(|routine| RoutineRow {
             id: routine.id.as_str().into(),
+            picked: is_picked(&routine.id),
             name: routine.name.as_str().into(),
             when: routine.when.words().into(),
             steps: match routine.steps.len() {
@@ -445,13 +446,10 @@ fn connect_routine_editor(window: &AppWindow, engine: &Engine) {
                 .filter(|(editor, _)| !editor.new)
                 .map(|(editor, _)| editor.draft.id)
         });
-        if let Some(id) = id {
-            change_setting(&doing, |s| {
-                s.routines.retain(|r| r.id != id);
-                Ok(())
-            });
-        }
         if let Some(window) = weak.upgrade() {
+            if let Some(id) = id {
+                remove_routines(&window, &doing, &[id]);
+            }
             redraw_routines(&window);
         }
     });

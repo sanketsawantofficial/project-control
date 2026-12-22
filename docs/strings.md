@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1031 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
+1047 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -416,11 +416,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | parts | Close (Esc) |  |
 | parts | About  |  |
 | parts | Logo |  |
+| parts | Pick  |  |
+| parts | Select all |  |
+| parts | Done |  |
 | parts | Back to  |  |
 | parts | More for  |  |
 | parts | Duplicate, move and more |  |
 | parts | All settings |  |
-| parts | Done |  |
 | parts | Keep it |  |
 | parts | Remove |  |
 | parts | Removes it now. Undo (Ctrl+Z) puts it back |  |
@@ -470,10 +472,15 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | phones | Phones |  |
 | phones | Phones and tablets |  |
 | phones | Each phone you pair can press your keys. Remove one and it stops at once. |  |
+| phones | Select |  |
+| phones | Pick several phones to remove together |  |
 | phones | Add a phone |  |
 | phones | Shows a QR code to scan with the phone app |  |
 | phones | No phones yet |  |
 | phones | Add a phone to press your keys from it. |  |
+| phones | Asks first: a removed phone has to be paired again |  |
+| phones | They stop at once, and need pairing again. |  |
+| phones | Keep them |  |
 | routines | Waiting for the stream to end |  |
 | routines | Runs things on this PC |  |
 | routines | Try it now |  |
@@ -493,14 +500,14 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Find a step, like scene or mute |  |
 | routines | Find a step |  |
 | routines | Add a step |  |
-| routines | Delete  |  |
-| routines | Keep it |  |
-| routines | Delete routine |  |
-| routines | Delete |  |
+| routines | Remove |  |
+| routines | Removes it now; Undo puts it back |  |
 | routines | Cancel |  |
 | routines | Save |  |
 | routines | Routines |  |
 | routines | When this happens, do these steps. Each step waits for OBS; Panic stops a routine. |  |
+| routines | Select |  |
+| routines | Pick several routines, then turn them on, off or remove them together |  |
 | routines | New routine |  |
 | routines | Your routines |  |
 | routines | None yet. Start with one of these, or New routine makes your own: say When, then add its steps. |  |
@@ -508,6 +515,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Recent runs |  |
 | routines | Nothing ran yet. Each run shows here: what started it and how it went. |  |
 | routines | Kept until the app quits. |  |
+| routines | Turn on |  |
+| routines | Turn off |  |
+| routines | Removes them now; Undo puts them back |  |
 | settings | Always on |  |
 | settings | Open |  |
 | settings | Open  |  |
@@ -863,9 +873,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Keep everything |  |
 | sounds | Sounds |  |
 | sounds | Your own sounds, played from your phone.  |  |
-| sounds | Remove  |  |
-| sounds | Keep it |  |
-| sounds | Remove |  |
+| sounds | Select |  |
+| sounds | Pick several sounds, then change them together |  |
 | sounds | Sound settings |  |
 | sounds | Play both |  |
 | sounds | Quieter music while a sound plays |  |
@@ -894,7 +903,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Settings |  |
 | sounds | Sound settings: play both, quieter music, where they play |  |
 | sounds | No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB). |  |
-| sounds | Play  |  |
 | sounds | New name for  |  |
 | sounds | Options for  |  |
 | sounds | Listen (only you hear it) |  |
@@ -904,7 +912,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Move earlier |  |
 | sounds | Move later |  |
 | sounds | More settings |  |
+| sounds | Remove |  |
 | sounds | Play |  |
+| sounds | Play  |  |
 | sounds | Volume of  |  |
 | sounds | Play only to you (viewers don't hear it) |  |
 | sounds | Listen |  |
@@ -934,6 +944,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Play it for less time |  |
 | sounds | Longer |  |
 | sounds | Play it for more time |  |
+| sounds | Removes  |  |
+| sounds | Each one 10% quieter |  |
+| sounds | Each one 10% louder |  |
+| sounds | Group, then Enter |  |
+| sounds | Put the picked sounds in this group |  |
+| sounds | Removes them now; Undo puts them back |  |
 | stats | Graphics card and processor, last 10 minutes |  |
 | stats | Graphics |  |
 | stats | Processor |  |

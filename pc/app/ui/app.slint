@@ -1528,6 +1528,16 @@ export component AppWindow inherits Window {
     callback stats-on-phones(bool);
     in-out property <string> undo-note;
     in-out property <int> undo-serial;
+    // The Undo bar is for something removed on Sounds or Routines, not a change to a deck
+    in-out property <bool> undo-bulk;
+    callback undo-bulk-now();
+    callback undo-gone();
+    // Several things at once (plan 6.59) on Sounds, Routines and Phones
+    in-out property <bool> picking;
+    in property <int> picked-count;
+    callback pick-one(string);
+    // "all", "none", "remove" and what each page adds
+    callback picked-do(string);
     property <bool> undo-shown;
     // Phones
     in property <[PhoneItem]> phones;
@@ -2084,6 +2094,13 @@ export component AppWindow inherits Window {
         root.settings-shown(root.page == "settings");
         root.home-shown(root.page == "home");
         root.page-shown(root.page);
+        if root.picking { root.picked-do("none"); }
+    }
+    changed undo-shown => {
+        if !root.undo-shown {
+            root.undo-gone();
+            root.undo-bulk = false;
+        }
     }
     changed undo-serial => {
         root.undo-shown = root.undo-note != "";
@@ -2528,6 +2545,10 @@ export component AppWindow inherits Window {
                 add-phone => { root.open-page("phones"); }
             }
             if root.page == "routines": RoutinesScreen {
+                picking <=> root.picking;
+                picked-count: root.picked-count;
+                pick-one(id) => { root.pick-one(id); }
+                picked-do(what) => { root.picked-do(what); }
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
                 opacity: 0;
                 init => { self.opacity = 1; }
@@ -2693,6 +2714,10 @@ export component AppWindow inherits Window {
                 favourites-not-now => { root.favourites-not-now(); }
             }
             if root.page == "phones": PhonesScreen {
+                picking <=> root.picking;
+                picked-count: root.picked-count;
+                pick-one(id) => { root.pick-one(id); }
+                picked-do(what) => { root.picked-do(what); }
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
                 opacity: 0;
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
@@ -2834,6 +2859,10 @@ export component AppWindow inherits Window {
                 open-page(id) => { root.open-page(id); }
             }
             if root.page == "sounds": SoundsScreen {
+                picking <=> root.picking;
+                picked-count: root.picked-count;
+                pick-one(id) => { root.pick-one(id); }
+                picked-do(what) => { root.picked-do(what); }
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
                 opacity: 0;
                 init => { self.opacity = 1; }
@@ -2959,7 +2988,7 @@ export component AppWindow inherits Window {
         }
     }
 
-    if root.undo-shown && root.page == "deck": Toast {
+    if root.undo-shown && (root.page == "deck" || root.undo-bulk): Toast {
         opacity: 0;
         init => { self.opacity = 1; }
         animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
@@ -2968,8 +2997,8 @@ export component AppWindow inherits Window {
         text: root.undo-note;
         action: "Undo";
         acted => {
+            if root.undo-bulk { root.undo-bulk-now(); } else { root.undo-edit(); }
             root.undo-shown = false;
-            root.undo-edit();
         }
     }
 

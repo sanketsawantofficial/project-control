@@ -9,6 +9,7 @@ pub(super) fn sounds_model(view: &View) -> SoundsModel {
         .iter()
         .map(|sound| SoundRow {
             id: sound.id.as_str().into(),
+            picked: is_picked(&sound.id),
             name: sound.name.as_str().into(),
             volume: sound.volume as i32,
             group: sound.group.as_str().into(),
@@ -58,6 +59,7 @@ pub(super) fn seconds(ms: u64) -> String {
 }
 
 pub(super) fn connect_sounds(window: &AppWindow, engine: &Engine) {
+    connect_bulk(window, engine);
     let doing = engine.clone();
     window.on_sound_add(move || {
         // Windows' own file picker; the app never looks through folders by itself
@@ -90,8 +92,13 @@ pub(super) fn connect_sounds(window: &AppWindow, engine: &Engine) {
             doing.tell(false, problem);
         }
     });
+    let weak = window.as_weak();
     let doing = engine.clone();
-    window.on_sound_remove(move |id| doing.remove_sound(&id));
+    window.on_sound_remove(move |id| {
+        if let Some(window) = weak.upgrade() {
+            remove_sounds(&window, &doing, &[id.to_string()]);
+        }
+    });
     let doing = engine.clone();
     window.on_sound_move(move |id, to| {
         if let Ok(to) = usize::try_from(to) {

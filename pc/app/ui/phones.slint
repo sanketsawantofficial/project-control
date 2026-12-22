@@ -3,10 +3,12 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select } from "controls.slint";
-import { Icon, LeadIcon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Strong, Label, Subheading, Muted, Hint, PageHeading, SidePanel } from "parts.slint";
+import { Icon, LeadIcon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Strong, Label, Subheading, Muted, Hint, PageHeading, SidePanel, PickTick, PickBar } from "parts.slint";
 
 export struct PhoneItem {
     id: string,
+    // Ticked, while several are picked at once (plan 6.59)
+    picked: bool,
     name: string,
     connected: bool,
     // "Online", or "Seen 5 minutes ago"
@@ -52,6 +54,8 @@ component MenuLine inherits Rectangle {
 
 component PhoneCard inherits Card {
     in property <PhoneItem> phone;
+    in property <bool> picking;
+    callback pick(string);
     in property <[string]> scenes;
     in property <[string]> signs;
     callback set-job(string, string, string);
@@ -67,6 +71,14 @@ component PhoneCard inherits Card {
 
     HorizontalLayout {
         spacing: Theme.space-4;
+        if root.picking: VerticalLayout {
+            alignment: center;
+            PickTick {
+                picked: root.phone.picked;
+                name: root.phone.name;
+                clicked => { root.pick(root.phone.id); }
+            }
+        }
         Rectangle {
             width: 44px;
             height: 44px;
@@ -558,6 +570,13 @@ component PairPanel inherits Rectangle {
 }
 
 export component PhonesScreen inherits Rectangle {
+    // Several at once (plan 6.59)
+    in-out property <bool> picking;
+    in property <int> picked-count;
+    callback pick-one(string);
+    callback picked-do(string);
+    // Removing phones asks first: each has to be paired again, so there is no Undo
+    property <bool> asking-many;
     in property <[PhoneItem]> phones;
     // Two columns of phone cards on a wide window with more than one phone
     property <bool> two-columns: root.page-width >= 1100px && root.phones.length > 1;
@@ -619,6 +638,17 @@ export component PhonesScreen inherits Rectangle {
                         wrap: word-wrap;
                     }
                 }
+                if root.phones.length > 1 && !root.pairing && !root.picking: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "Select";
+                        description: "Pick several phones to remove together";
+                        clicked => {
+                            root.asking-many = false;
+                            root.picking = true;
+                        }
+                    }
+                }
                 if !root.pairing: VerticalLayout {
                     alignment: center;
                     Button {
@@ -667,6 +697,8 @@ export component PhonesScreen inherits Rectangle {
                                 property <bool> show: root.two-columns ? Math.mod(i, 2) == 0 : true;
                                 if show: PhoneCard {
                                     phone: phone;
+                                    picking: root.picking;
+                                    pick(id) => { root.pick-one(id); }
                                     scenes: root.scenes;
                                     signs: root.signs;
                                     set-job(id, job, part) => { root.set-job(id, job, part); }
@@ -685,6 +717,8 @@ export component PhonesScreen inherits Rectangle {
                                 property <bool> show: root.two-columns ? Math.mod(i, 2) == 1 : false;
                                 if show: PhoneCard {
                                     phone: phone;
+                                    picking: root.picking;
+                                    pick(id) => { root.pick-one(id); }
                                     scenes: root.scenes;
                                     signs: root.signs;
                                     set-job(id, job, part) => { root.set-job(id, job, part); }
@@ -722,6 +756,39 @@ export component PhonesScreen inherits Rectangle {
             browser-open <=> root.browser-open;
             copy-browser-link => { root.copy-browser-link(); }
             close => { root.close-pairing(); }
+        }
+    }
+    if root.picking: PickBar {
+        x: (root.page-width - self.width) / 2;
+        y: root.height - self.height - Theme.space-6;
+        count: root.picked-count;
+        things: "phones";
+        all => { root.picked-do("all"); }
+        done => { root.picked-do("none"); }
+        if root.picked-count > 0 && !root.asking-many: Button {
+            compact: true;
+            text: "Remove";
+            kind: "danger";
+            description: "Asks first: a removed phone has to be paired again";
+            clicked => { root.asking-many = true; }
+        }
+        if root.picked-count > 0 && root.asking-many: Label {
+            text: "They stop at once, and need pairing again.";
+            vertical-alignment: center;
+        }
+        if root.picked-count > 0 && root.asking-many: Button {
+            compact: true;
+            text: "Keep them";
+            clicked => { root.asking-many = false; }
+        }
+        if root.picked-count > 0 && root.asking-many: Button {
+            compact: true;
+            text: root.picked-count == 1 ? "Remove it" : "Remove " + root.picked-count;
+            kind: "destructive";
+            clicked => {
+                root.asking-many = false;
+                root.picked-do("remove");
+            }
         }
     }
 }

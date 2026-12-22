@@ -22,6 +22,7 @@ use crate::words::{self, CheckWords, HomeWords, SideWords};
 slint::include_modules!();
 
 mod after;
+mod bulk;
 mod deck;
 mod deck_files;
 pub use deck_files::deck_picture_png;
@@ -33,6 +34,7 @@ mod settings;
 mod sounds;
 
 use after::*;
+use bulk::*;
 pub(crate) use deck::colour;
 use deck::*;
 use deck_files::*;
@@ -681,6 +683,7 @@ fn show_phones(window: &AppWindow, view: &View) {
             .iter()
             .map(|phone| PhoneItem {
                 id: phone.id.as_str().into(),
+                picked: is_picked(&phone.id),
                 name: phone.name.as_str().into(),
                 connected: phone.connected,
                 status: phone.status.as_str().into(),
