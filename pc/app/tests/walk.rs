@@ -335,7 +335,9 @@ fn a_person_walks_through_the_window() {
     settle(&window, &engine);
     press(&window, "Home");
 
-    // About › Guide opens the guide on the website
+    // Settings › About › Guide opens the guide on the website
+    press(&window, "Settings");
+    settle(&window, &engine);
     press(&window, "About");
     press(&window, "Guide");
     until("Guide to open the guide", || {

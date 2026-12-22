@@ -190,6 +190,34 @@ pub struct ActionType {
     pub step_only: bool,
 }
 
+/// What a music key is called: "Play/pause", "Next track".
+pub fn media_name(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "play_pause" => "Play/pause",
+        "next" => "Next track",
+        "previous" => "Previous track",
+        "volume_up" => "Volume up",
+        "volume_down" => "Volume down",
+        "volume_mute" => "Sound on/off",
+        _ => return None,
+    })
+}
+
+/// An action's drawing. A music key shows what it does (play, next, louder), not one note
+/// for all of them.
+pub fn icon_of(action: &crate::deck::Action) -> &'static str {
+    if action.id == "media" {
+        match action.field("key").unwrap_or_default() {
+            "play_pause" => return "play",
+            "next" => return "skipNext",
+            "previous" => return "skipBack",
+            "volume_up" | "volume_down" | "volume_mute" => return "sound",
+            _ => {}
+        }
+    }
+    action_type(&action.id).map_or("", |kind| kind.icon)
+}
+
 /// The action with this id, if there is one.
 pub fn action_type(id: &str) -> Option<&'static ActionType> {
     ACTIONS.iter().find(|action| action.id == id)

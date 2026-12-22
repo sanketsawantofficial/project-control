@@ -114,7 +114,7 @@ fn narrator_can_name_every_control_on_every_page() {
     settle(&window, &engine);
 
     let mut missing = nameless(&window, "first start");
-    for page in ["Home", "Deck", "Sounds", "Routines", "Phones", "About"] {
+    for page in ["Home", "Deck", "Sounds", "Routines", "Phones"] {
         press(&window, page);
         settle(&window, &engine);
         missing.extend(nameless(&window, page));

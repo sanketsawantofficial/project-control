@@ -494,12 +494,7 @@ fn key(spec: &str, found: &Found) -> Option<Key> {
     let label = match (label, first.id.as_str(), media) {
         (Some(label), _, _) => label,
         (None, "mute.toggle", _) => "Mic",
-        (None, _, Some("play_pause")) => "Play/pause",
-        (None, _, Some("next")) => "Next track",
-        (None, _, Some("previous")) => "Previous track",
-        (None, _, Some("volume_up")) => "Volume up",
-        (None, _, Some("volume_down")) => "Volume down",
-        (None, _, Some("volume_mute")) => "Sound on/off",
+        (None, "media", Some(key)) => deck_core::actions::media_name(key)?,
         (None, id, _) => action_type(id)?.label,
     };
     let mut key = Key::new(label, first);

@@ -1300,8 +1300,8 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
             } else {
                 key.steps()
                     .first()
-                    .and_then(|action| action_type(&action.id))
-                    .map(|kind| kind.icon)
+                    .map(deck_core::actions::icon_of)
+                    .filter(|icon| !icon.is_empty())
                     .unwrap_or("app")
             };
             let (mut state, mut tone) = key_state(key, view);

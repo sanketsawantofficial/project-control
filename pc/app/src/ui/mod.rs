@@ -663,7 +663,11 @@ fn show_nav(window: &AppWindow, view: &View) {
         .filter(|page| !page.parent.is_empty())
         .map(|page| row(page))
         .collect();
-    let end = shown.iter().filter(|page| page.end).map(|page| row(page));
+    // About is an item of Settings' own list, so it isn't a row here too
+    let end = shown
+        .iter()
+        .filter(|page| page.end && page.id != "about")
+        .map(|page| row(page));
     window.set_nav_main(rows(window.get_nav_main(), wide));
     window.set_nav_top(rows(window.get_nav_top(), top));
     window.set_nav_under(rows(window.get_nav_under(), under));
@@ -1028,7 +1032,11 @@ fn connect_help(window: &AppWindow, engine: &Engine) {
             return;
         };
         let editing = DESK.with(|desk| desk.borrow().editor.is_some());
-        let topic = crate::help::topic(window.get_page().as_str(), editing);
+        let topic = crate::help::topic(
+            window.get_page().as_str(),
+            editing,
+            window.get_settings_category().max(0) as usize,
+        );
         window.set_help(HelpTopic {
             title: topic.title.into(),
             line: topic.line.into(),
@@ -1067,7 +1075,11 @@ fn connect_help(window: &AppWindow, engine: &Engine) {
     window.on_open_guide(move || {
         if let Some(window) = weak.upgrade() {
             let editing = DESK.with(|desk| desk.borrow().editor.is_some());
-            let topic = crate::help::topic(window.get_page().as_str(), editing);
+            let topic = crate::help::topic(
+                window.get_page().as_str(),
+                editing,
+                window.get_settings_category().max(0) as usize,
+            );
             doing.open_guide(crate::help::guide_url(topic));
         }
     });

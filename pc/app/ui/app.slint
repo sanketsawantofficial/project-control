@@ -15,7 +15,6 @@ import { TextField, Select, Check, Switch } from "controls.slint";
 import { PageHelp, PageTitle, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
 import { MenuBox, MenuLine } from "deck-tabs.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LightRow, DayRow } from "home.slint";
-import { AboutScreen } from "about.slint";
 import { DeckPictureDialog } from "deck-picture.slint";
 import { StatsScreen, StatsModel } from "stats.slint";
 export { StatsModel } from "stats.slint";
@@ -2369,7 +2368,7 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-                // The end of the sidebar (plan 6.3): Settings and About together, then the
+                // The end of the sidebar (plan 6.3): Settings (About is in its list), then the
                 // version; the fold button is in the top bar (plan 6.6)
                 VerticalLayout {
                     spacing: Theme.space-1;
@@ -2377,7 +2376,7 @@ export component AppWindow inherits Window {
                         label: row.label;
                         icon: root.nav-icon(row.icon);
                         narrow: root.narrow;
-                        selected: root.page == row.id;
+                        selected: root.page == row.id || (row.id == "settings" && root.page == "about");
                         clicked => { root.open-page(row.id); }
                     }
                     // You (plan 6.26): your picture and name, opening Profile. Folded, a
@@ -2545,7 +2544,6 @@ export component AppWindow inherits Window {
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.after;
-                back => { root.page = "home"; }
                 choose(index) => {
                     root.after-chosen = index;
                     root.after-choose(index);
@@ -2818,7 +2816,12 @@ export component AppWindow inherits Window {
                     root.phones-shown();
                 }
             }
-            if root.page == "settings": SettingsScreen {
+            if root.page == "settings" || root.page == "about": SettingsScreen {
+                about: root.page == "about";
+                app-name: root.app-name;
+                publisher: root.publisher;
+                website: root.website;
+                open-site(what) => { root.open-site(what); }
                 show-own-colour: root.show-own-colour;
                 more <=> root.settings-more;
                 category <=> root.settings-category;
@@ -2926,7 +2929,6 @@ export component AppWindow inherits Window {
                 save-logs => { root.save-logs(); }
                 file-password <=> root.file-password;
                 remove-backup(index) => { root.remove-backup(index); }
-                open-about => { root.page = "about"; }
                 open-page(id) => { root.open-page(id); }
             }
             if root.page == "sounds": SoundsScreen {
@@ -2971,18 +2973,6 @@ export component AppWindow inherits Window {
                 copy-report => { root.copy-stats(); }
                 tab-picked(tab) => { root.stats-tab-picked(tab); }
                 on-phones(on) => { root.stats-on-phones(on); }
-            }
-            if root.page == "about": AboutScreen {
-                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
-                opacity: 0;
-                init => { self.opacity = 1; }
-                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
-                vertical-stretch: 1;
-                app-name: root.app-name;
-                version: root.version;
-                publisher: root.publisher;
-                website: root.website;
-                open(what) => { root.open-site(what); }
             }
         }
         }

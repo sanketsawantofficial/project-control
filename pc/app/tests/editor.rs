@@ -1076,6 +1076,22 @@ fn an_empty_page_starts_with_a_ready_made_set() {
     }
     assert!(editor.check().is_ok(), "every set loads");
     assert!(editor.fill_page(9).is_err());
+    // Each music key says and shows what it does, not "Music control" and a note five times
+    let play = editor
+        .page()
+        .keys
+        .iter()
+        .find(|key| key.label == "Play/pause")
+        .expect("the last set has Play/pause");
+    assert_eq!(play.icon, "play");
+    let mut labels: Vec<&str> = editor
+        .page()
+        .keys
+        .iter()
+        .map(|k| k.label.as_str())
+        .collect();
+    labels.dedup();
+    assert_eq!(labels.len(), editor.page().keys.len());
 }
 
 #[test]

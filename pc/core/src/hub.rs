@@ -4196,9 +4196,7 @@ fn key_kind(key: &Key) -> Value {
                 return json!({"id": key.id, "label": key.label, "icon": key.icon, "kind": "none", "needsObs": false, "hold": false});
             };
             let icon = if key.icon.is_empty() {
-                action_type(&action.id)
-                    .map(|kind| kind.icon)
-                    .unwrap_or_default()
+                crate::actions::icon_of(action)
             } else {
                 key.icon.as_str()
             };
@@ -4217,6 +4215,7 @@ fn key_kind(key: &Key) -> Value {
             let own_name = !key.label.is_empty()
                 && action_type(&action.id).is_some_and(|kind| kind.label != key.label);
             let own_icon = !key.icon.is_empty()
+                && key.icon != crate::actions::icon_of(action)
                 && action_type(&action.id).is_some_and(|kind| kind.icon != key.icon);
             if icon_alone(action) && !icon.is_empty() && !own_name && !own_icon {
                 info["iconOnly"] = json!(true);

@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1067 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
+1055 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -36,7 +36,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | after | Copy |  |
 | after | Copy  |  |
 | after | Chapters |  |
-| after | Back to Home |  |
 | after | Your streams |  |
 | after | Ready to paste into the video's description: each scene change and each mark, timed from when that stream went live. |  |
 | after | Press a scene's name under its bar to leave it out of the chapters; the chapter before it runs on. Press again to put it back. |  |
@@ -530,6 +529,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Turn on |  |
 | routines | Turn off |  |
 | routines | Removes them now; Undo puts them back |  |
+| settings | Test  |  |
+| settings | Asks it something that changes nothing, and says what it answered |  |
 | settings | Always on |  |
 | settings | Open |  |
 | settings | Open  |  |
@@ -633,10 +634,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Pixel pictures in your accent colour, like the logo |  |
 | settings | Use the  |  |
 | settings | Modules |  |
-| settings | Chat |  |
-| settings | Chat is now in Streaming › Chat |  |
-| settings | Your Twitch, YouTube and Kick channels, and chat on your screen |  |
-| settings | Open Streaming › Chat |  |
 | settings | OBS Studio |  |
 | settings | Use OBS |  |
 | settings | Off for a deck for work only: the app never looks for OBS. |  |
@@ -687,7 +684,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Where the Hue Bridge is |  |
 | settings | Asks the Hue Bridge to let this PC switch its lights. Press the bridge's round button first. |  |
 | settings | Check your apps |  |
-| settings | Asks each app something that changes nothing, and says what it answered. |  |
+| settings | Asks OBS and every app above something that changes nothing, and says what each answered. |  |
 | settings | Asks OBS and each app set up here whether it answers. Nothing in them changes. |  |
 | settings | Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio isn't here yet. |  |
 | settings | Mic Guard |  |
@@ -714,10 +711,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Turn on Do not disturb so pop-ups don't show on stream. Windows doesn't tell other apps whether it's on |  |
 | settings | Open Windows settings |  |
 | settings | Opens Windows' notification settings, where Do not disturb is |  |
-| settings | Show plan |  |
-| settings | Show plan is now in Streaming › Show plan |  |
-| settings | The parts of your show, in order |  |
-| settings | Open Streaming › Show plan |  |
 | settings | Alerts by the clock |  |
 | settings | Talking while muted, or a silent mic, pops up while the window is closed |  |
 | settings | A phone loses its link |  |
@@ -737,8 +730,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | See-through |  |
 | settings | The mini deck lets your game show through it a little. Clicks between its keys always go to the game |  |
 | settings | Make the mini deck see-through |  |
-| settings | Chat on screen is now in Streaming › Chat |  |
-| settings | Your stream's chat over your game |  |
 | settings | Show the mic light |  |
 | settings | A small light on top of everything: Muted in red when OBS says so. Clicks go through it |  |
 | settings | Corner |  |
@@ -806,13 +797,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Your settings |  |
 | settings | Test report |  |
 | settings | Time taps and Panic |  |
-| settings | For the speed tests in try-the-app. Off unless you turn it on |  |
-| settings | Paste it into RESULTS.md, or send it to Claude |  |
+| settings | To see how fast your own taps are. Off unless you turn it on |  |
+| settings | Paste it where you ask for help. Nothing is sent by itself |  |
 | settings | Start again |  |
 | settings | Copy report |  |
-| settings | About |  |
-| settings | What this app promises, and what it's made with |  |
-| settings | Open About |  |
 | settings | Security |  |
 | settings | Encrypted link |  |
 | settings | Only your paired phones can read or send. Each one checks it's this PC. |  |

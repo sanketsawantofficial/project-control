@@ -2591,10 +2591,7 @@ impl Engine {
     /// Settings › Test report › Copy report: the table on the clipboard.
     pub fn copy_report(&self) {
         match self.inner.laptop.copy_text(&self.report_text()) {
-            Ok(()) => self.toast(
-                true,
-                "Report copied. Paste it into RESULTS.md or send it to Claude.",
-            ),
+            Ok(()) => self.toast(true, "Report copied. Paste it where you ask for help."),
             Err(problem) => self.toast(false, problem),
         }
     }

@@ -32,6 +32,9 @@ How to write an entry:
 - PC: the first start is a full page: your choices on the left, and beside them your phone, which changes with each pick.
 - PC: adding a key starts with the last actions you picked.
 - PC: a routine saves itself as you make it, with Undo. A new one can start from a ready-made routine, one that mutes every mic among them.
+- PC: in Settings › Other apps, each app has Test, and its answer shows right under it.
+- PC: every item in Settings has its own Help, with ? or F1. About is in Settings' list only, and lines that said a page had moved are gone.
+- PC: a music key shows what it does: play, next, or louder.
 - PC: the charts on Stats say what their top and bottom stand for, and figures an app never shares are gone.
 - PC: Tap, Hold, Tap twice and Shift are one row in a key's panel. Its ⋯ has Duplicate, Make it a folder, Pin and moving it.
 - PC on a wide screen: Home's deck has the same keys as the Deck page, volume bars included, and Hide sits in each column's title.

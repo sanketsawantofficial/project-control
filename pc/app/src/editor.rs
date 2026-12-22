@@ -1382,8 +1382,11 @@ impl Editor {
         self.remember(None);
         for (id, fields) in keys {
             let kind = action_type(id).ok_or("That action isn't in the list")?;
-            let mut key = Key::new(kind.label, Action::new(kind.id, &fields));
-            key.icon = kind.icon.to_string();
+            let action = Action::new(kind.id, &fields);
+            let icon = deck_core::actions::icon_of(&action);
+            let name = action.field("key").and_then(deck_core::actions::media_name);
+            let mut key = Key::new(name.unwrap_or(kind.label), action);
+            key.icon = icon.to_string();
             self.page_mut().keys.push(key);
         }
         self.key = None;
