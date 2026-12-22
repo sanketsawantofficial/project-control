@@ -251,7 +251,7 @@ export component DevicePicture inherits VerticalLayout {
         Button {
             text: "Its own";
             compact: true;
-            kind: root.preview.own ? "primary" : "secondary";
+            kind: root.preview.own ? "chosen" : "secondary";
             description: "The " + root.name + " keeps an order of its own";
             clicked => { root.own-order(true); }
         }

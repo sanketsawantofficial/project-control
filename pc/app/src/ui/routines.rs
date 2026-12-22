@@ -50,10 +50,7 @@ pub(super) fn routines_model(view: &View) -> RoutinesModel {
         .runs
         .iter()
         .map(|run| RunRow {
-            time: chrono::DateTime::from_timestamp(run.at, 0)
-                .map(|at| at.with_timezone(&Local).format("%H:%M").to_string())
-                .unwrap_or_default()
-                .into(),
+            time: deck_core::times::at(run.at).into(),
             name: run.name.as_str().into(),
             why: run.why.as_str().into(),
             text: run.text.as_str().into(),

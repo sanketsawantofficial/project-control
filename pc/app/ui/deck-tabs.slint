@@ -98,7 +98,7 @@ export component MenuLine inherits Rectangle {
             width: 32px;
             height: 18px;
             border-radius: self.height / 2;
-            background: root.switch == "on" ? Theme.accent : Theme.line-2;
+            background: root.switch == "on" ? Theme.chosen : Theme.line-2;
             Rectangle {
                 x: root.switch == "on" ? parent.width - self.width - 2px : 2px;
                 y: 2px;
@@ -151,10 +151,10 @@ export component EditTab inherits Rectangle {
     opacity: root.dragging ? 0.5 : 1;
     height: 36px;
     border-radius: Theme.radius-s;
-    background: root.key-over ? Theme.accent-soft : root.chosen ? Theme.nav-on : (tab-touch.has-hover ? Theme.hover : transparent);
+    background: root.key-over ? Theme.accent-soft : root.chosen ? Theme.chosen-soft : (tab-touch.has-hover ? Theme.hover : transparent);
     animate background { duration: Theme.quick; }
     border-width: root.key-over ? 2px : root.chosen ? 1px : 0px;
-    border-color: root.key-over ? Theme.link : Theme.line-2;
+    border-color: root.key-over ? Theme.link : Theme.chosen-line;
     tab-touch := TouchArea {
         mouse-cursor: root.dragging ? MouseCursor.grabbing : MouseCursor.pointer;
         clicked => {
@@ -523,6 +523,7 @@ export component TabStrip {
                 if root.menu-item.kind == "line": MenuLine {
                     text: "Remove line";
                     icon: Icons.close;
+                    danger: true;
                     clicked => { root.line-removed(root.menu-for); }
                 }
                 if root.menu-item.kind != "page" && root.menu-item.kind != "line": MenuLine {

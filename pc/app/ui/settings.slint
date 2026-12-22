@@ -493,11 +493,11 @@ component ModuleTile inherits Rectangle {
                 height: 36px;
                 y: (parent.height - self.height) / 2;
                 border-radius: Theme.radius-s;
-                background: root.card.on && !root.card.locked ? Theme.accent-soft : Theme.surface-3;
+                background: root.card.on && !root.card.locked ? Theme.surface-3 : Theme.surface-2;
                 Icon {
                     path: root.card.icon;
                     size: 20px;
-                    color: root.card.on && !root.card.locked ? Theme.link : Theme.text-2;
+                    color: root.card.on && !root.card.locked ? Theme.text : Theme.text-3;
                 }
             }
             VerticalLayout {
@@ -623,7 +623,7 @@ component LookTile inherits Rectangle {
     height: self.width;
     border-radius: Theme.radius-m;
     border-width: root.picked ? 2px : 1px;
-    border-color: root.picked ? Theme.accent : (touch.has-hover ? Theme.line-strong : Theme.line);
+    border-color: root.picked ? Theme.chosen : (touch.has-hover ? Theme.line-strong : Theme.line);
     background: Theme.surface-2;
     accessible-role: AccessibleRole.radio-button;
     accessible-label: root.look.name;
@@ -697,7 +697,7 @@ component LookTile inherits Rectangle {
             y: (parent.height - self.height) / 2;
             path: Icons.check;
             size: 16px;
-            color: Theme.link;
+            color: Theme.text;
         }
     }
     touch := TouchArea {
@@ -707,7 +707,7 @@ component LookTile inherits Rectangle {
 }
 
 // Look and feel's preview (final design): three keys as the look draws them, one on air,
-// one picked in the accent, one plain, with the keys' own corners and spacing, and Panic
+// one picked, one plain, with the keys' own corners and spacing, and Panic
 component PreviewKey inherits Rectangle {
     in property <string> label;
     in property <string> state;
@@ -715,7 +715,7 @@ component PreviewKey inherits Rectangle {
     height: 52px;
     border-radius: Theme.radius-key * 0.72;
     border-width: root.state == "picked" ? 2px : Theme.key-style == "outline" ? 1px : 0px;
-    border-color: root.state == "picked" ? Theme.accent : Theme.line-2;
+    border-color: root.state == "picked" ? Theme.chosen : Theme.line-2;
     background: root.state == "live" ? Theme.text : Theme.key-style == "outline" ? Theme.surface-1 : Theme.surface-2;
     accessible-role: AccessibleRole.image;
     accessible-label: root.label + (root.state == "live" ? ", on air" : root.state == "picked" ? ", picked" : "");
@@ -986,6 +986,7 @@ component PanicStepCard inherits Rectangle {
         if !root.fixed: Button {
             compact: true;
             text: "Remove";
+            kind: "danger";
             description: "Remove " + root.words + " from Panic";
             clicked => { root.remove(); }
         }
@@ -1476,7 +1477,7 @@ export component SettingsScreen inherits Rectangle {
                             width: 3px;
                             height: 14px;
                             border-radius: self.width / 2;
-                            background: parent.here ? Theme.accent : transparent;
+                            background: parent.here ? Theme.chosen : transparent;
                         }
                         Text {
                             x: 12px;
@@ -1692,7 +1693,9 @@ export component SettingsScreen inherits Rectangle {
                                 for day[d] in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]: Button {
                                     compact: true;
                                     text: day;
-                                    kind: d < mode.days.length && mode.days[d] ? "primary" : "secondary";
+                                    kind: d < mode.days.length && mode.days[d] ? "chosen" : "secondary";
+                                    // Seven in one row: no room for a tick each
+                                    tick: false;
                                     description: day + (d < mode.days.length && mode.days[d] ? ", on" : ", off");
                                     clicked => { root.mode-set(mode.id, "day", d); }
                                 }
@@ -1704,16 +1707,18 @@ export component SettingsScreen inherits Rectangle {
                             HorizontalLayout {
                                 spacing: Theme.space-2;
                                 TextField {
-                                    width: 90px;
+                                    width: 104px;
                                     text: mode.from;
                                     label: "From";
-                                    edited(text) => { if text.character-count == 5 { root.mode-set(mode.id, "from", text); } }
+                                    accepted(text) => { root.mode-set(mode.id, "from", text); }
+                                    changed has-focus => { if !self.has-focus && self.text != mode.from { root.mode-set(mode.id, "from", self.text); } }
                                 }
                                 TextField {
-                                    width: 90px;
+                                    width: 104px;
                                     text: mode.to;
                                     label: "To";
-                                    edited(text) => { if text.character-count == 5 { root.mode-set(mode.id, "to", text); } }
+                                    accepted(text) => { root.mode-set(mode.id, "to", text); }
+                                    changed has-focus => { if !self.has-focus && self.text != mode.to { root.mode-set(mode.id, "to", self.text); } }
                                 }
                             }
                         }
@@ -1765,7 +1770,7 @@ export component SettingsScreen inherits Rectangle {
                             }
                             Button {
                                 compact: true;
-                                kind: "destructive";
+                                kind: "danger";
                                 text: "Remove";
                                 description: "Remove " + mode.name;
                                 clicked => {
@@ -1864,6 +1869,7 @@ export component SettingsScreen inherits Rectangle {
                         if root.model.has-picture: Button {
                             compact: true;
                             text: "Remove";
+                            kind: "danger";
                             clicked => { root.remove-picture(); }
                         }
                     }
@@ -3248,6 +3254,7 @@ export component SettingsScreen inherits Rectangle {
                         Button {
                             compact: true;
                             text: "Delete…";
+                            kind: "danger";
                             description: "Deletes this backup from this PC";
                             clicked => { root.asking-delete = index; root.asking-restore = -1; }
                         }
@@ -3471,6 +3478,7 @@ export component SettingsScreen inherits Rectangle {
                     Button {
                         compact: true;
                         text: "Remove all";
+                        kind: "danger";
                         enabled: root.model.phones > 0;
                         clicked => { root.asking-phones = true; }
                     }

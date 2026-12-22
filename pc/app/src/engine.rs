@@ -2761,7 +2761,8 @@ impl Engine {
         self.inner.hub.state_message()
     }
 
-    /// Saver on battery (final design): how the PC is powered, every 30 seconds, and the
+    /// Saver on battery (final design): how the PC is powered and how it writes the time,
+    /// every 30 seconds, and the
     /// call program open (Teams, Zoom) every 5, for Mic Guard's words and the tablet.
     async fn follow_power(self) {
         let mut stop = self.inner.stop.subscribe();
@@ -2769,11 +2770,21 @@ impl Engine {
         loop {
             if looks.is_multiple_of(6) {
                 let laptop = self.inner.laptop.clone();
-                let battery = tokio::task::spawn_blocking(move || laptop.on_battery())
-                    .await
-                    .unwrap_or(false);
-                if self.snapshot().on_battery != battery {
-                    self.change_view(|view| view.on_battery = battery);
+                let (battery, clock) = tokio::task::spawn_blocking(move || {
+                    (laptop.on_battery(), laptop.twenty_four_hours())
+                })
+                .await
+                .unwrap_or_default();
+                // Every time in the window follows this PC's clock (21:30 or 9:30 PM)
+                if let Some(clock) = clock {
+                    deck_core::times::follow(clock);
+                }
+                let seen = self.snapshot();
+                if seen.on_battery != battery || clock.is_some_and(|clock| clock != seen.long_day) {
+                    self.change_view(|view| {
+                        view.on_battery = battery;
+                        view.long_day = clock.unwrap_or(view.long_day);
+                    });
                 }
             }
             let laptop = self.inner.laptop.clone();

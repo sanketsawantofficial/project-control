@@ -1092,7 +1092,7 @@ export component HomeScreen inherits Rectangle {
                     for name[i] in root.arrange-names: Button {
                         text: name;
                         compact: true;
-                        kind: root.arrange-ids[i] == root.arrange-mode ? "primary" : "secondary";
+                        kind: root.arrange-ids[i] == root.arrange-mode ? "chosen" : "secondary";
                         description: "Arrange Home for " + name;
                         clicked => { root.arrange-for(root.arrange-ids[i]); }
                     }

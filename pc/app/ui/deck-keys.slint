@@ -51,17 +51,27 @@ export component KeyTileView {
     accessible-action-decrement => { if root.barring { root.set-level(root.key.steps ? -1 : max(0, root.key.level - max(1, root.key.bar-step))); } }
     // The final design's key (guide board 5): flat, the icon and name centred, a tally line
     // along the foot that lights red on air and green when the app confirms it's on; the
-    // scene on air is a white key. Picked in Edit deck: an orange ring. Off: a darker key
+    // scene on air is a white key. Picked in Edit deck: a white ring standing clear of the
+    // key, so it shows round a white key too. Off: a darker key
     // whose words stay readable (no see-through text). Pressed: it travels down 4 px.
     property <bool> white: root.live && root.key.scene && !root.key.has-picture;
     property <bool> off: root.key.tone == "off";
+    if root.selected || root.picked: Rectangle {
+        x: -4px;
+        y: -4px;
+        width: parent.width + 8px;
+        height: parent.height + 8px;
+        border-radius: Theme.radius-key + 4px;
+        border-width: 2px;
+        border-color: Theme.chosen;
+    }
     Rectangle {
         property <bool> outline: Theme.key-style == "outline";
         y: touch.pressed ? 4px : 0px;
         animate y { duration: Theme.press; }
         border-radius: Theme.radius-key;
-        border-width: root.selected || root.picked ? 2px : self.outline ? (Theme.key-style == "outline" && root.white ? 0px : 1px) : 0px;
-        border-color: root.picked || root.selected ? Theme.accent : Theme.line-2;
+        border-width: self.outline ? (Theme.key-style == "outline" && root.white ? 0px : 1px) : 0px;
+        border-color: Theme.line-2;
         background: root.white ? Theme.text : root.off ? Theme.sunken : self.outline ? (touch.has-hover ? Theme.hover : transparent) : touch.has-hover ? Theme.key-hover : Theme.key;
         animate background { duration: Theme.quick; }
         clip: true;
@@ -156,11 +166,11 @@ export component KeyTileView {
             border-radius: self.height / 2;
             border-width: root.picked ? 0px : 1.5px;
             border-color: Theme.text-2;
-            background: root.picked ? Theme.accent : Theme.surface-1;
+            background: root.picked ? (root.white ? Theme.bg : Theme.chosen) : Theme.surface-1;
             if root.picked: Icon {
                 path: "M5 12.5L10 17L19 7";
                 size: 14px;
-                color: Theme.on-accent;
+                color: root.white ? Theme.text : Theme.on-chosen;
             }
         }
         // A folder: a small arrow, top right
@@ -653,12 +663,12 @@ export component PhonePreview {
                 height: 24px;
                 width: side-chip.preferred-width + 18px;
                 border-radius: self.height / 2;
-                background: index == root.page ? Theme.accent-soft : Theme.surface-1;
+                background: index == root.page ? Theme.chosen-soft : Theme.surface-1;
                 side-chip := Text {
                     text: name;
                     font-size: Theme.type-caption;
                     font-weight: index == root.page ? 600 : 500;
-                    color: index == root.page ? Theme.link : Theme.text-2;
+                    color: index == root.page ? Theme.text : Theme.text-2;
                 }
             }
         }
@@ -679,12 +689,12 @@ export component PhonePreview {
                     height: 24px;
                     width: chip.preferred-width + 18px;
                     border-radius: self.height / 2;
-                    background: index == root.page ? Theme.accent-soft : Theme.surface-1;
+                    background: index == root.page ? Theme.chosen-soft : Theme.surface-1;
                     chip := Text {
                         text: name;
                         font-size: Theme.type-caption;
                         font-weight: index == root.page ? 600 : 500;
-                        color: index == root.page ? Theme.link : Theme.text-2;
+                        color: index == root.page ? Theme.text : Theme.text-2;
                     }
                 }
             }

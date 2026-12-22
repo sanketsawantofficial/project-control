@@ -17,6 +17,9 @@ How to write an entry:
 
 ### Improved
 
+- Both apps: whatever you've chosen is white with a tick, orange is kept for the one main button, and Remove always has a red outline.
+- PC: every time follows your PC's own clock, 9:30 PM or 21:30, and a time box takes either.
+- Phone: times follow your phone's own clock, and a reminder's time can be typed as 3:30 PM or 15:30.
 - Website: with no connection it says so, and a page that isn't saved opens by itself once you're back online.
 - PC: every side panel (Help, Panic, Add a phone, + Add and Comes up by itself) opens beside the page, which makes room for it.
 - PC: a box left empty says what to type, under the box and above the keys. A Wait step asks how many seconds to wait.

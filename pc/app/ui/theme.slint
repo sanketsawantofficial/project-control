@@ -119,6 +119,13 @@ export global Theme {
     in-out property <color> accent-line: #7A4A12;
     in-out property <color> link: #FFB870;
     in-out property <color> focus: #FFB870;
+    // One look each (design audit, 22 December 2026): chosen is white, the one main action
+    // is orange, remove is a red outline. `chosen` fills a picked chip, box or switch and
+    // rings a picked card or key; `chosen-soft` with its edge is the open tab or view
+    out property <color> chosen: text;
+    out property <color> on-chosen: bg;
+    out property <color> chosen-soft: surface-3;
+    out property <color> chosen-line: line-strong;
     // Marks and words on a solid accent (a ticked box, a switch's knob): dark on a bright
     // accent like Orange, white on a deep one (plan 6.72)
     in-out property <color> on-accent: #140C02;

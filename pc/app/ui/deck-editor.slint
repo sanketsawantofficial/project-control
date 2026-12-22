@@ -394,19 +394,19 @@ export component KeyEditor inherits Card {
             alignment: start;
             Button {
                 compact: true;
-                kind: root.model.slot == "" ? "primary" : "secondary";
+                kind: root.model.slot == "" ? "chosen" : "secondary";
                 text: "Tapped";
                 clicked => { root.pick-slot(""); }
             }
             if root.model.can-long-press: Button {
                 compact: true;
-                kind: root.model.slot == "long_press" ? "primary" : "secondary";
+                kind: root.model.slot == "long_press" ? "chosen" : "secondary";
                 text: "Long pressed";
                 clicked => { root.pick-slot("long_press"); }
             }
             Button {
                 compact: true;
-                kind: root.model.slot == "double_tap" ? "primary" : "secondary";
+                kind: root.model.slot == "double_tap" ? "chosen" : "secondary";
                 text: "Tapped twice";
                 clicked => { root.pick-slot("double_tap"); }
             }
@@ -416,7 +416,7 @@ export component KeyEditor inherits Card {
             alignment: start;
             Button {
                 compact: true;
-                kind: root.model.slot == "shift" ? "primary" : "secondary";
+                kind: root.model.slot == "shift" ? "chosen" : "secondary";
                 text: "On Shift";
                 clicked => { root.pick-slot("shift"); }
             }
@@ -438,7 +438,7 @@ export component KeyEditor inherits Card {
             alignment: start;
             for way in (root.model.ways > 1 || new-turn ? root.model.ways : 0): Button {
                 compact: true;
-                kind: (way == 0 ? root.model.slot == "" : root.model.slot == "turn_" + (way + 1)) ? "primary" : "secondary";
+                kind: (way == 0 ? root.model.slot == "" : root.model.slot == "turn_" + (way + 1)) ? "chosen" : "secondary";
                 text: "Tap " + (way + 1);
                 clicked => { root.pick-slot(way == 0 ? "" : "turn_" + (way + 1)); }
             }

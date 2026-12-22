@@ -233,7 +233,7 @@ pub fn call_line(view: &View) -> String {
         .as_i64()
         .and_then(|since| Local.timestamp_opt(since, 0).single())
     {
-        Some(at) => format!("{app}, open since {}", at.format("%H:%M")),
+        Some(at) => format!("{app}, open since {}", deck_core::times::of(&at)),
         None => format!("{app} is open"),
     }
 }

@@ -67,18 +67,36 @@ data class ClockReminder(val at: Int, val words: String)
 /** The most reminders by the clock a phone keeps. */
 const val MAX_CLOCK_REMINDERS = 8
 
-/** "15:30" or "9:05" as minutes from midnight; null for anything else. */
-fun parseClock(text: String): Int? {
-    val parts = text.trim().split(':', '.')
-    if (parts.size != 2) return null
-    val hour = parts[0].toIntOrNull() ?: return null
-    val minute = parts[1].toIntOrNull() ?: return null
-    if (hour !in 0..23 || minute !in 0..59 || parts[1].length != 2) return null
-    return hour * 60 + minute
+/** How this phone writes the time: 15:30 or 3:30 PM. The Android app sets it from the phone's
+ *  own clock setting each time it comes to the front. */
+object PhoneClock {
+    var twentyFour by mutableStateOf(true)
 }
 
-/** Minutes from midnight as the phone shows them: "15:30". */
-fun clockWords(at: Int): String = "${at / 60}:${(at % 60).toString().padStart(2, '0')}"
+/** "15:30", "9:05", "3:30 PM" or "3 pm" as minutes from midnight; null for anything else. */
+fun parseClock(text: String): Int? {
+    val typed = text.trim().lowercase()
+    val afternoon = if (typed.endsWith("pm")) true else if (typed.endsWith("am")) false else null
+    val digits = if (afternoon == null) typed else typed.dropLast(2).trim()
+    val parts = digits.split(':', '.')
+    val hour = parts[0].toIntOrNull() ?: return null
+    val minute = when {
+        parts.size == 2 && parts[1].length == 2 -> parts[1].toIntOrNull() ?: return null
+        parts.size == 1 && afternoon != null -> 0
+        else -> return null
+    }
+    if (minute !in 0..59) return null
+    if (afternoon == null) return if (hour in 0..23) hour * 60 + minute else null
+    if (hour !in 1..12) return null
+    return (hour % 12 + if (afternoon) 12 else 0) * 60 + minute
+}
+
+/** Minutes from midnight as the phone shows them: "15:30", or "3:30 PM". */
+fun clockWords(at: Int, twentyFour: Boolean = PhoneClock.twentyFour): String {
+    val minutes = (at % 60).toString().padStart(2, '0')
+    if (twentyFour) return "${at / 60}:$minutes"
+    return "${(at / 60 + 11) % 12 + 1}:$minutes ${if (at < 12 * 60) "AM" else "PM"}"
+}
 
 fun encodeClockReminders(list: List<ClockReminder>): String =
     list.joinToString("\n") { "${it.at}|${it.words.replace('\n', ' ')}" }
@@ -168,12 +186,12 @@ private fun ClockReminderList() {
                 BasicText(
                     t("Remove"),
                     Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { reminders.remove(reminder.at) }.padding(Space.x3),
-                    style = TextRole.label,
+                    style = TextRole.label.copy(color = Midnight.liveText),
                 )
             }
         }
         if (reminders.list.size < MAX_CLOCK_REMINDERS) {
-            ReminderField(time, t("Time, like 15:30")) { time = it.take(5) }
+            ReminderField(time, t("Time, like 15:30").replace("15:30", clockWords(15 * 60 + 30))) { time = it.take(8) }
             ReminderField(words, t("What to remind you of")) { words = it.take(60) }
             FocusButton(t("Add reminder"), at != null) {
                 if (at != null) {
@@ -215,7 +233,7 @@ private fun SignFollows(on: Boolean, onChange: (Boolean) -> Unit) =
 private fun FocusButton(words: String, main: Boolean, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(fontFamily = AppFonts.sans, color = if (main) Midnight.bg else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (main) Midnight.onAccent else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)

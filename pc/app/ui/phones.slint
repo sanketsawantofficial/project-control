@@ -186,43 +186,43 @@ component PhoneCard inherits Card {
         }
         Button {
             compact: true;
-            kind: root.phone.job == "deck" ? "primary" : "secondary";
+            kind: root.phone.job == "deck" ? "chosen" : "secondary";
             text: "Deck";
             clicked => { root.set-job(root.phone.id, "deck", ""); }
         }
         Button {
             compact: true;
-            kind: root.phone.job == "chat" ? "primary" : "secondary";
+            kind: root.phone.job == "chat" ? "chosen" : "secondary";
             text: "Chat";
             clicked => { root.set-job(root.phone.id, "chat", ""); }
         }
         Button {
             compact: true;
-            kind: root.phone.job == "tally" ? "primary" : "secondary";
+            kind: root.phone.job == "tally" ? "chosen" : "secondary";
             text: "Tally light";
             clicked => { root.set-job(root.phone.id, "tally", root.phone.job == "tally" ? root.phone.job-part : ""); }
         }
         Button {
             compact: true;
-            kind: root.phone.job == "sign" ? "primary" : "secondary";
+            kind: root.phone.job == "sign" ? "chosen" : "secondary";
             text: "Desk sign";
             clicked => { root.set-job(root.phone.id, "sign", root.phone.job == "sign" ? root.phone.job-part : ""); }
         }
         Button {
             compact: true;
-            kind: root.phone.job == "clock" ? "primary" : "secondary";
+            kind: root.phone.job == "clock" ? "chosen" : "secondary";
             text: "Clock";
             clicked => { root.set-job(root.phone.id, "clock", ""); }
         }
         Button {
             compact: true;
-            kind: root.phone.job == "helper" ? "primary" : "secondary";
+            kind: root.phone.job == "helper" ? "chosen" : "secondary";
             text: "Helper";
             clicked => { root.set-job(root.phone.id, "helper", ""); }
         }
         Button {
             compact: true;
-            kind: root.phone.job == "talk" ? "primary" : "secondary";
+            kind: root.phone.job == "talk" ? "chosen" : "secondary";
             text: "Talk timer";
             clicked => { root.set-job(root.phone.id, "talk", ""); }
         }
@@ -257,7 +257,7 @@ component PhoneCard inherits Card {
         alignment: start;
         for sign in root.signs: Button {
             compact: true;
-            kind: root.phone.job-part == sign ? "primary" : "secondary";
+            kind: root.phone.job-part == sign ? "chosen" : "secondary";
             text: sign;
             clicked => { root.set-job(root.phone.id, "sign", sign); }
         }
@@ -273,7 +273,7 @@ component PhoneCard inherits Card {
         // The phone keeps its ids (Auto, Full, Light); the final design's words show here
         for e in [{ id: "Full", words: "Best look" }, { id: "Auto", words: "Balanced" }, { id: "Light", words: "Saver" }]: Button {
             compact: true;
-            kind: root.phone.effects == e.id ? "primary" : "secondary";
+            kind: root.phone.effects == e.id ? "chosen" : "secondary";
             text: e.words;
             description: "Battery and speed on " + root.phone.name + ": " + e.words + ". Saver keeps an old phone quick";
             clicked => { root.set-effects(root.phone.id, e.id); }

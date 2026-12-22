@@ -192,7 +192,7 @@ Everything you can press shows six states, the same way in the PC app, the phone
 | Hover | A shade lighter, or a stronger edge (switches) | `touch.has-hover` → `Theme.hover` | none (touch) | `:hover` |
 | Pressed | A shade more (`surface-3`), or a slight dip | `touch.pressed` | the press ripple, keys dip | `:active` |
 | Keyboard focus | A 2 px ring in the focus colour, only from the keyboard | `FocusRing` | system focus | `:focus-visible` |
-| Picked, on, this page | The accent, a tick or a bar, **and** a word or weight (never colour alone) | `picked`, `on`, `selected` | `chosen` | `aria-current`, `aria-pressed` |
+| Picked, on, this page | White (near black in a light look) with a tick, or the lighter part of a bar, **and** a word or weight (never colour alone). Never the accent: that is for the one main action | `picked`, `on`, `selected` | `chosen` | `aria-current`, `aria-pressed` |
 | Off (disabled) | Dimmed to 45 %, no clicks; say why nearby when it isn't obvious | `enabled: false` | `enabled = false` | `:disabled`, `aria-disabled` |
 
 Every shared part on the PC has all six (Button, LinkButton, CloseButton, (i), Select, Check, Segmented, Switch, Slider, TextField); a new part copies one of them.
@@ -281,15 +281,15 @@ Two ways to pick, like the colour pickers people know (owner's sample, 12 Dec): 
 
 | Part | Rules |
 | --- | --- |
-| **Button** | Primary (the accent, one per view), plain (a surface), and a link button. At least 44 px tall to tap (36 px compact on the PC only). Words say what happens: "Save deck", never "OK" |
+| **Button** | Primary (the accent, one per view), chosen (white with a tick, one of a set), remove (a red outline; solid red only in the question that follows), plain (a surface), and a link button. At least 44 px tall to tap (36 px compact on the PC only). Words say what happens: "Save deck", never "OK" |
 | **Field** | A label above, the box, a hint below; 40 px tall. The box is sunken with an edge that shows (3:1), turns to a 2 px accent ring on focus and red on an error, and can carry a fixed start (https://) or a unit. PC: `TextField` in `controls.slint` |
 | **Drop-down** | A field with a chevron; its list on a raised panel, the row under the mouse lit, the chosen one ticked; Enter, Space or an arrow opens it. PC: `Select` |
 | **Tick box** | 20 px, empty, ticked or part, with its words beside; Space ticks. PC: `Check` |
 | **Switch** | For on/off settings: the track, the thumb and the word On or Off. PC: `Switch`; phone: `SwitchRow` (the whole row is the target) |
 | **Segmented** | Two to five choices in a sunken strip, the picked one raised. PC: `Segmented` |
-| **Stepper and tag** | A number between − and + with its unit; a short word on an accent chip with ×. PC: `Stepper`, `Tag` |
+| **Stepper and tag** | A number between − and + with its unit; a short word on a plain chip with ×. PC: `Stepper`, `Tag` |
 | **Tabs** | A row of chips; the chosen one is raised with an edge. In edit mode, ‹ and › move a tab |
-| **Chip** | A short choice that changes at once (Tapped, Long pressed…). Chosen: the accent fill |
+| **Chip** | A short choice that changes at once (Tapped, Long pressed…). Chosen: white with a tick |
 | **Card** | A group of related things: surface-1 with a soft fall, a hairline edge, medium corners, 16 px inside |
 | **Key** | Medium corners, at least 96 px tall (56 px in Small and List). Its state is a word under the name, and a line on top when lit |
 | **Side panel (PC)** | Opens from the right when you pick a key in Edit deck. A title, **Done**, and its own scrolling. The keys make room for it when they fit; on a small window it slides over them. Esc or Done closes it |

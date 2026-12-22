@@ -2190,16 +2190,9 @@ impl Editor {
         }
         picked.sort_unstable();
         let clock = |text: &str| -> Result<String, String> {
-            let text = text.trim();
-            let (hour, minute) = text.split_once(':').ok_or("Times look like 09:00")?;
-            let (hour, minute): (u32, u32) = (
-                hour.parse().map_err(|_| "Times look like 09:00")?,
-                minute.parse().map_err(|_| "Times look like 09:00")?,
-            );
-            if hour > 23 || minute > 59 {
-                return Err("Times look like 09:00".into());
-            }
-            Ok(format!("{hour:02}:{minute:02}"))
+            deck_core::times::parse(text)
+                .map(deck_core::times::stored)
+                .ok_or_else(|| format!("Times look like {}", deck_core::times::example()))
         };
         let (start, end) = (clock(start)?, clock(end)?);
         if start == end {

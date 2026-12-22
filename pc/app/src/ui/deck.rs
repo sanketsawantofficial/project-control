@@ -787,13 +787,13 @@ fn fill_comes_up(m: &mut DeckModel, profile: &Profile, view: &View) {
     m.auto_start = profile
         .hours
         .as_ref()
-        .map(|h| h.start.as_str())
+        .map(|h| deck_core::times::shown(&h.start))
         .unwrap_or_default()
         .into();
     m.auto_end = profile
         .hours
         .as_ref()
-        .map(|h| h.end.as_str())
+        .map(|h| deck_core::times::shown(&h.end))
         .unwrap_or_default()
         .into();
 }

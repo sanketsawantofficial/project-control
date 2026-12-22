@@ -932,7 +932,7 @@ export component DeckScreen inherits Rectangle {
                             for place[i] in root.show-places: Button {
                                 compact: true;
                                 text: place;
-                                kind: root.edit-device == i ? "primary" : "secondary";
+                                kind: root.edit-device == i ? "chosen" : "secondary";
                                 description: root.edit-device == i ? "Picked" : "Keys that don't show on the " + place + " are dimmed";
                                 clicked => { root.edit-device = i; }
                             }
@@ -1113,6 +1113,7 @@ export component DeckScreen inherits Rectangle {
                                 Button {
                                     compact: true;
                                     text: "Remove";
+                                    kind: "danger";
                                     description: "Removes them now; Undo (Ctrl+Z) puts them back";
                                     clicked => { root.keys-remove(); }
                                 }
@@ -1417,6 +1418,7 @@ export component DeckScreen inherits Rectangle {
             Button {
                 compact: true;
                 text: "Remove";
+                kind: "danger";
                 description: "Take " + app + " off";
                 clicked => { root.remove-auto-app(index); }
             }
@@ -1462,8 +1464,8 @@ export component DeckScreen inherits Rectangle {
                 property <int> i: row * 4 + at;
                 horizontal-stretch: 1;
                 compact: true;
-                kind: root.model.auto-day-on[self.i] ? "primary" : "secondary";
-                text: (root.model.auto-day-on[self.i] ? "✓ " : "") + day;
+                kind: root.model.auto-day-on[self.i] ? "chosen" : "secondary";
+                text: day;
                 description: root.model.auto-day-on[self.i] ? day + ", on" : day + ", off";
                 clicked => { root.set-auto-hours(root.days-with(self.i), start-box.text, end-box.text); }
             }
@@ -1519,7 +1521,7 @@ export component DeckScreen inherits Rectangle {
                     for column in 3: Button {
                         property <int> minutes: [5, 10, 15, 20, 30, 45, 60, 90, 120][row * 3 + column];
                         text: self.minutes + " min";
-                        kind: root.timer-picked == self.minutes ? "primary" : "secondary";
+                        kind: root.timer-picked == self.minutes ? "chosen" : "secondary";
                         description: self.minutes + " minutes";
                         clicked => { root.timer-picked = self.minutes; }
                     }

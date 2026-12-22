@@ -238,19 +238,19 @@ export component SoundsScreen inherits Rectangle {
                                 spacing: Theme.space-2;
                                 Button {
                                     text: "Stream";
-                                    kind: root.model.place == "stream" ? "primary" : "secondary";
+                                    kind: root.model.place == "stream" ? "chosen" : "secondary";
                                     description: root.model.place == "stream" ? "Picked" : "";
                                     clicked => { root.place("stream"); }
                                 }
                                 Button {
                                     text: "Into my mic";
-                                    kind: root.model.place == "mic" ? "primary" : "secondary";
+                                    kind: root.model.place == "mic" ? "chosen" : "secondary";
                                     description: root.model.place == "mic" ? "Picked" : "";
                                     clicked => { root.place("mic"); }
                                 }
                                 Button {
                                     text: "Only here";
-                                    kind: root.model.place == "here" ? "primary" : "secondary";
+                                    kind: root.model.place == "here" ? "chosen" : "secondary";
                                     description: root.model.place == "here" ? "Picked" : "";
                                     clicked => { root.place("here"); }
                                 }
@@ -658,7 +658,7 @@ export component SoundsScreen inherits Rectangle {
                             }
                             HorizontalLayout {
                                 alignment: end;
-                                Button { text: "Remove"; compact: true; description: "Remove " + row.name; clicked => { root.asking-id = row.id; root.asking-name = row.name; } }
+                                Button { text: "Remove"; kind: "danger"; compact: true; description: "Remove " + row.name; clicked => { root.asking-id = row.id; root.asking-name = row.name; } }
                             }
                         }
                     }

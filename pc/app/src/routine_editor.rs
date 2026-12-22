@@ -4,7 +4,8 @@
 
 use deck_core::actions::action_type;
 use deck_core::deck::{self, Action, Body, Key, Page, Profile, Settings};
-use deck_core::routines::{parse_clock, Routine, When, MAX_STEPS};
+use deck_core::routines::{Routine, When, MAX_STEPS};
+use deck_core::times;
 
 /// The When list's words, in order.
 pub const WHEN_WORDS: [&str; 7] = [
@@ -66,16 +67,16 @@ impl RoutineEditor {
             },
             step: 0,
             new: true,
-            time: "09:00".into(),
+            time: times::minute(9 * 60),
             app: String::new(),
         }
     }
 
     pub fn edit(routine: &Routine) -> RoutineEditor {
         let (time, app) = match &routine.when {
-            When::Time { minute, .. } => (deck_core::routines::clock(*minute), String::new()),
-            When::AppOpens(app) | When::AppFront(app) => ("09:00".into(), app.clone()),
-            _ => ("09:00".into(), String::new()),
+            When::Time { minute, .. } => (times::minute(*minute), String::new()),
+            When::AppOpens(app) | When::AppFront(app) => (times::minute(9 * 60), app.clone()),
+            _ => (times::minute(9 * 60), String::new()),
         };
         RoutineEditor {
             draft: routine.clone(),
@@ -96,7 +97,7 @@ impl RoutineEditor {
             When::Time { days, .. } => days.clone(),
             _ => Vec::new(),
         };
-        let minute = parse_clock(&self.time).unwrap_or(9 * 60);
+        let minute = times::parse(&self.time).unwrap_or(9 * 60);
         let app = app_file(&self.app);
         self.draft.when = match WHEN_WORDS.iter().position(|w| *w == words) {
             Some(1) => When::Time { minute, days },
@@ -109,11 +110,11 @@ impl RoutineEditor {
         };
     }
 
-    /// The time typed, "21:30". Kept as typed; the routine takes it once it reads as a time.
+    /// The time typed, like "9:30 PM" or "21:30". Kept as typed; the routine takes it once it reads as a time.
     pub fn set_time(&mut self, text: &str) {
         self.time = text.trim().to_string();
         if let (When::Time { minute, .. }, Some(typed)) =
-            (&mut self.draft.when, parse_clock(&self.time))
+            (&mut self.draft.when, times::parse(&self.time))
         {
             *minute = typed;
         }
@@ -218,8 +219,8 @@ impl RoutineEditor {
             problems.push("Give the routine a name".to_string());
         }
         match &routine.when {
-            When::Time { .. } if parse_clock(&self.time).is_none() => {
-                problems.push("Type the time as hours and minutes, like 09:00 or 21:30".into())
+            When::Time { .. } if times::parse(&self.time).is_none() => {
+                problems.push(format!("Type the time, like {}", times::example()))
             }
             When::AppOpens(app) | When::AppFront(app) if app.is_empty() => {
                 problems.push("Type the program's file name, like zoom.exe".into())

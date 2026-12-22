@@ -176,12 +176,12 @@ object Midnight {
      *  reads 3 to 1 on the page, as WCAG 1.4.11 asks of a control's edge. */
     val keyEdge: Color get() = reaching(line2, bg, 3f)
 
-    /** The chosen option's fill (plan 5.21): the accent, made to read 3 to 1 on the track
-     *  it sits on, in Light and dark, whatever accent the PC sends. */
-    val chosenFill: Color get() = reaching(accent, surface1, 3f)
+    /** The chosen option's fill, the same on every screen and on the PC: white (near black
+     *  on a light look), so the accent stays for the one main action on a screen. */
+    val chosenFill: Color get() = text
 
-    /** The tick and words on [chosenFill]: dark on a bright fill, white on a deep one. */
-    val onChosen: Color get() = if (chosenFill.luminance() > 0.18f) Color(0xFF17110A) else Color.White
+    /** The tick and words on [chosenFill]. */
+    val onChosen: Color get() = bg
 
     /** The colour moved towards black or white, whichever gets there first, until it reads
      *  [ratio] to 1 on [background]; as it is if it already does. */

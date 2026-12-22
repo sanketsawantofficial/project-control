@@ -97,6 +97,7 @@ export component ShowPlanScreen inherits Rectangle {
                     Button {
                         compact: true;
                         text: "Remove";
+                        kind: "danger";
                         description: "Remove part " + (index + 1);
                         clicked => { root.plan-remove(index); }
                     }
@@ -508,6 +509,7 @@ export component GiveawayScreen inherits Rectangle {
                     Button {
                         compact: true;
                         text: "Remove";
+                        kind: "danger";
                         description: "Remove " + entry.name + " from the giveaway";
                         clicked => { root.remove-entry(entry.name, entry.platform); }
                     }
@@ -675,6 +677,7 @@ export component GiveawayScreen inherits Rectangle {
                     Button {
                         compact: true;
                         text: "Remove";
+                        kind: "danger";
                         description: "Remove " + name + " from Never pick";
                         clicked => { root.remove-never(name); }
                     }

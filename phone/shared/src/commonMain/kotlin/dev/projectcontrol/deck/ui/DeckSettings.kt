@@ -272,18 +272,18 @@ internal fun ThisPhone(
     var asking by remember { mutableStateOf(false) }
     Row(Modifier.padding(top = Space.x2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
         if (!asking) {
-            Chip("Unpair this phone", false) { asking = true }
+            Chip("Unpair this phone", false, removes = true) { asking = true }
         } else {
             BasicText(t("Unpair? You'll scan the QR code again to use it."), modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.label))
-            Chip("Unpair", true) { asking = false; onUnpair() }
             Chip("Cancel", false) { asking = false }
+            Chip("Unpair", true, removes = true) { asking = false; onUnpair() }
         }
     }
 }
 
 /**
- * Choices in one dark pill track (owner's tab samples, 11 Dec): the chosen one filled with
- * the accent and ticked (plan 5.21: a fill that reads 3 to 1 on the track, and a tick, so
+ * Choices in one dark pill track (owner's tab samples, 11 Dec): the chosen one filled
+ * white and ticked (plan 5.21: a fill that reads 3 to 1 on the track, and a tick, so
  * never colour alone), the rest dim words with no box of their own. Each is a 44 dp
  * target; the track scrolls.
  */
@@ -326,14 +326,32 @@ internal fun PillTabs(
     }
 }
 
-/** A button chip; `ticked` makes it one of a set to pick from, the chosen one filled and ticked (plan 5.21). */
+/**
+ * A button chip; `ticked` makes it one of a set to pick from, the chosen one filled and ticked (plan 5.21).
+ * `removes` is for taking something away: a red outline, and solid red only in the question
+ * that follows (`chosen`), as on the PC.
+ */
 @Composable
-internal fun Chip(words: String, chosen: Boolean, own: Boolean = false, ticked: Boolean = false, onClick: () -> Unit) {
+internal fun Chip(words: String, chosen: Boolean, own: Boolean = false, ticked: Boolean = false, removes: Boolean = false, onClick: () -> Unit) {
     val picked = ticked && chosen
+    val fill = when {
+        removes && chosen -> Midnight.panic
+        picked -> Midnight.chosenFill
+        chosen -> Midnight.surface3
+        else -> Midnight.surface1
+    }
+    val ink = when {
+        removes && chosen -> Color.White
+        removes -> Midnight.liveText
+        picked -> Midnight.onChosen
+        chosen -> Midnight.text
+        else -> Midnight.text2
+    }
     Row(
         Modifier
             .heightIn(min = 44.dp)
-            .background(if (picked) Midnight.chosenFill else if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
+            .background(fill, Shapes.s)
+            .then(if (removes && !chosen) Modifier.border(1.dp, Midnight.liveLine, Shapes.s) else Modifier)
             .clickable(role = if (ticked) Role.RadioButton else Role.Button, onClick = onClick)
             .then(if (ticked) Modifier.semantics { selected = chosen } else Modifier)
             .padding(horizontal = Space.x4, vertical = Space.x3),
@@ -343,7 +361,7 @@ internal fun Chip(words: String, chosen: Boolean, own: Boolean = false, ticked: 
         if (picked) Icon("check", Midnight.onChosen, 16.dp)
         BasicText(
             if (own) words else t(words),
-            style = TextStyle(fontFamily = AppFonts.sans, color = if (picked) Midnight.onChosen else if (chosen) Midnight.text else Midnight.text2, fontSize = Type.body, fontWeight = if (picked) FontWeight.SemiBold else FontWeight.Normal),
+            style = TextStyle(fontFamily = AppFonts.sans, color = ink, fontSize = Type.body, fontWeight = if (picked || removes) FontWeight.SemiBold else FontWeight.Normal),
         )
     }
 }

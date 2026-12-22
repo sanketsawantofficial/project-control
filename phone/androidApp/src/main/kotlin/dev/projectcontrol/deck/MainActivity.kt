@@ -100,6 +100,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        dev.projectcontrol.deck.ui.PhoneClock.twentyFour = android.text.format.DateFormat.is24HourFormat(this)
         phone.windowOpened()
         phone.startIfNeeded() // while live the link may still be open from before
         val filter = android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
@@ -508,9 +509,10 @@ class MainActivity : ComponentActivity() {
 /** Behind the bars on Light where Android can't draw their icons dark (Android 7 and older). */
 private const val BARS_ON_OLD_ANDROID = 0x801B1B1B.toInt()
 
-/** "21:40" on this phone's clock for the PC's seconds since 1970, or null once passed. */
+/** "21:40", or "9:40 PM", on this phone's clock for the PC's seconds since 1970, or null once passed. */
 private fun clockAt(seconds: Long): String? {
     val millis = seconds * 1000
     if (millis <= System.currentTimeMillis()) return null
-    return java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(millis))
+    val at = java.util.Calendar.getInstance().apply { timeInMillis = millis }
+    return dev.projectcontrol.deck.ui.clockWords(at.get(java.util.Calendar.HOUR_OF_DAY) * 60 + at.get(java.util.Calendar.MINUTE))
 }

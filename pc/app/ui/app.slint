@@ -980,7 +980,7 @@ component FirstRun inherits Rectangle {
                             height: 100px;
                             border-radius: Theme.radius-m;
                             border-width: choice.on ? 2px : 1px;
-                            border-color: choice.on ? Theme.accent : use-touch.has-hover ? Theme.line-strong : Theme.line;
+                            border-color: choice.on ? Theme.chosen : use-touch.has-hover ? Theme.line-strong : Theme.line;
                             background: use-touch.has-hover ? Theme.surface-3 : Theme.surface-2;
                             accessible-role: checkbox;
                             accessible-checked: choice.on;
@@ -1001,7 +1001,7 @@ component FirstRun inherits Rectangle {
                                         y: (parent.height - self.height) / 2;
                                         path: choice.icon;
                                         size: 18px;
-                                        color: choice.on ? Theme.link : Theme.text-2;
+                                        color: choice.on ? Theme.text : Theme.text-2;
                                     }
                                     Strong {
                                         text: choice.name;
@@ -1017,12 +1017,12 @@ component FirstRun inherits Rectangle {
                                         border-radius: Theme.radius-xs;
                                         border-width: choice.on ? 0px : 1.5px;
                                         border-color: Theme.line-strong;
-                                        background: choice.on ? Theme.accent : Theme.sunken;
+                                        background: choice.on ? Theme.chosen : Theme.sunken;
                                         if choice.on: Icon {
                                             path: Icons.check;
                                             size: 14px;
                                             stroke: 2.4px;
-                                            color: Theme.on-accent;
+                                            color: Theme.on-chosen;
                                         }
                                     }
                                 }
@@ -1217,9 +1217,9 @@ component FirstRun inherits Rectangle {
                                 Rectangle {
                                     property <bool> on: card.name == root.deck-now;
                                     border-radius: Theme.radius-m;
-                                    border-width: 1px;
-                                    border-color: self.on ? Theme.link : Theme.line-2;
-                                    background: self.on ? Theme.accent-soft : Theme.surface-1;
+                                    border-width: self.on ? 2px : 1px;
+                                    border-color: self.on ? Theme.chosen : Theme.line-2;
+                                    background: self.on ? Theme.chosen-soft : Theme.surface-1;
                                     accessible-role: button;
                                     accessible-label: card.name + ": " + card.line + (self.on ? ", picked" : "");
                                     accessible-action-default => { root.pick-deck(card.id); }
@@ -1245,7 +1245,7 @@ component FirstRun inherits Rectangle {
                                             text: "✓ Picked";
                                             font-size: Theme.type-caption;
                                             font-weight: 600;
-                                            color: Theme.link;
+                                            color: Theme.text;
                                             vertical-alignment: center;
                                         }
                                     }

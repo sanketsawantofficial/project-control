@@ -561,12 +561,13 @@ component SizeButtons inherits HorizontalLayout {
     for sz[i] in ["s", "m", "l"]: Button {
         text: ["S", "M", "L"][i];
         compact: true;
-        kind: root.cell.size == sz ? "primary" : "secondary";
+        kind: root.cell.size == sz ? "chosen" : "secondary";
         description: ["Small: a third of the row", "Medium: two thirds of the row", "Large: the whole row"][i] + ", " + root.cell.name;
         clicked => { root.size(sz); }
     }
     if root.cell.kind != "panic": Button {
         text: "Remove";
+        kind: "danger";
         compact: true;
         description: "Remove " + root.cell.name + " from Home";
         clicked => { root.remove(); }
@@ -587,7 +588,7 @@ export component ArrangeBar inherits Rectangle {
     border-radius: Theme.radius-l;
     background: Theme.surface-2;
     border-width: root.lifted ? 2px : 1px;
-    border-color: Theme.accent;
+    border-color: root.lifted ? Theme.chosen : Theme.line-strong;
     accessible-role: AccessibleRole.groupbox;
     accessible-label: "Arrange " + root.cell.name;
     // As tall as its buttons, whatever the row's height

@@ -56,7 +56,10 @@ fn when_a_time_or_program_is_typed() {
     editor.set_time("25:00");
     assert!(editor.check().is_err(), "a time that isn't one");
     editor.set_time("21:30");
-    assert_eq!(editor.check().unwrap().when.words(), "At 21:30 on weekdays");
+    assert_eq!(
+        editor.check().unwrap().when.words(),
+        "At 9:30 PM on weekdays"
+    );
 
     editor.set_when("A program opens");
     assert!(editor.check().is_err(), "no program yet");

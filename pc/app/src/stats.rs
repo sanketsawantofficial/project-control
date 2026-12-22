@@ -11,6 +11,15 @@ use crate::words::{when, StatWords};
 pub const CHART_WIDTH: f64 = 640.0;
 pub const CHART_HEIGHT: f64 = 180.0;
 
+/// A report's heading: "22 December 2026, 9:30 PM".
+fn day_and_time(now: DateTime<Local>) -> String {
+    format!(
+        "{}, {}",
+        now.format("%-d %B %Y"),
+        deck_core::times::of(&now)
+    )
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct StatsWords {
     /// One line under the heading: where the figures come from, or why some are missing.
@@ -357,7 +366,7 @@ pub fn stats(view: &View, now: DateTime<Local>) -> StatsWords {
     let mut lines = vec![format!(
         "{} stats, {}",
         deck_core::APP_NAME,
-        now.format("%-d %B %Y, %-I:%M %p")
+        day_and_time(now)
     )];
     for card in words.cards.iter().chain(words.pc.iter()) {
         if card.sub.is_empty() {
@@ -775,7 +784,7 @@ pub fn pc_tab(view: &View, tab: usize, now: DateTime<Local>) -> PcTabWords {
             "{} stats, {}, {}",
             deck_core::APP_NAME,
             TABS[tab.min(3)],
-            now.format("%-d %B %Y, %-I:%M %p")
+            day_and_time(now)
         ),
         words.line.clone(),
     ];

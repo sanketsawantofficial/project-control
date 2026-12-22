@@ -268,7 +268,7 @@ pub fn evening_line(view: &View, now: DateTime<Local>) -> String {
             let at = Local
                 .timestamp_opt(first.start, 0)
                 .single()
-                .map(|at| at.format("%H:%M").to_string())
+                .map(|at| deck_core::times::of(&at))
                 .unwrap_or_default();
             format!("Tomorrow starts with {} at {at}.", first.title)
         }
@@ -324,7 +324,7 @@ pub fn when(at: i64, now: DateTime<Local>) -> String {
         .signed_duration_since(then.date_naive())
         .num_days();
     match days {
-        0 => then.format("%-I:%M %p").to_string(),
+        0 => deck_core::times::of(&then),
         1 => "Yesterday".into(),
         _ => then.format("%-d %b").to_string(),
     }
@@ -1518,14 +1518,14 @@ fn text(value: &Value) -> String {
     value.as_str().unwrap_or_default().to_string()
 }
 
-/// "21:40", while Mic Guard is paused (the hub's `guardPausedUntil`, on this PC's clock).
+/// "9:40 PM", while Mic Guard is paused (the hub's `guardPausedUntil`, on this PC's clock).
 pub fn paused_until(view: &View) -> Option<String> {
     let until = view.state["guardPausedUntil"].as_i64()?;
     let at = chrono::DateTime::from_timestamp(until, 0)?;
     if at <= chrono::Utc::now() {
         return None;
     }
-    Some(at.with_timezone(&chrono::Local).format("%H:%M").to_string())
+    Some(deck_core::times::of(&at.with_timezone(&chrono::Local)))
 }
 
 /// The countdown before going live, as the Settings list says it.
@@ -1712,7 +1712,7 @@ fn day_and_time(at: i64, now: DateTime<Local>) -> String {
     let Some(then) = Local.timestamp_opt(at, 0).single() else {
         return String::new();
     };
-    let time = then.format("%-I:%M %p");
+    let time = deck_core::times::of(&then);
     match now
         .date_naive()
         .signed_duration_since(then.date_naive())
@@ -1738,7 +1738,7 @@ pub fn after(view: &View, chosen: usize, now: DateTime<Local>) -> AfterWords {
         .ended
         .and_then(|at| Local.timestamp_opt(at, 0).single())
     {
-        Some(ended) => format!(" to {}", ended.format("%-I:%M %p")),
+        Some(ended) => format!(" to {}", deck_core::times::of(&ended)),
         None => ", live now".into(),
     };
     // No running clock here: the page is drawn again only when the stream's record changes
@@ -2257,9 +2257,9 @@ pub fn update_checked_words(
         .and_then(|secs| chrono::Local.timestamp_opt(secs, 0).single())
         .map(|at| {
             if at.date_naive() == now.date_naive() {
-                format!("today at {}", at.format("%H:%M"))
+                format!("today at {}", deck_core::times::of(&at))
             } else {
-                at.format("%-d %b at %H:%M").to_string()
+                format!("{} at {}", at.format("%-d %b"), deck_core::times::of(&at))
             }
         });
     match (unreached, when) {

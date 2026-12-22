@@ -33,6 +33,7 @@ pub mod share;
 pub mod sounds;
 pub mod store;
 pub mod suggest;
+pub mod times;
 pub mod tones;
 pub mod usage;
 pub mod web;
