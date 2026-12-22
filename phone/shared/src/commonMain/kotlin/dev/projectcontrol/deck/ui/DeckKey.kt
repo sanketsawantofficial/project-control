@@ -515,7 +515,7 @@ internal fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean =
                     keepTogether(label), style.copy(fontSize = needed.sp), maxLines = 2,
                     constraints = androidx.compose.ui.unit.Constraints(maxWidth = room),
                 )
-                if (!name.hasVisualOverflow && name.size.height <= tall) break
+                if (!name.didOverflowHeight && name.size.height <= tall) break
                 needed -= 0.5f
             }
             needed.coerceAtLeast(least) to (needed >= least)

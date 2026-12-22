@@ -58,8 +58,9 @@ jobs:
       # Both apps together: the phone's own link pairs with the PC app's engine, puts a scene
       # on air in this real OBS, runs Panic and undoes it (WholeAppTest.kt)
       - name: The PC app without its window
-        working-directory: pc
-        run: cargo build --locked -p deck-app --example whole_pc
+        run: |
+          sudo apt-get install -y -qq libfontconfig1-dev > /dev/null
+          cd pc && cargo build --locked -p deck-app --example whole_pc
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

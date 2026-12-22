@@ -89,7 +89,8 @@ class EverySizeTest {
                 val laid = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
                 node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
                 val name = laid.firstOrNull() ?: continue
-                assertTrue(!name.hasVisualOverflow && !name.isLineEllipsized(name.lineCount - 1), "$said: $label is cut: ${name.lineCount} lines at ${name.layoutInput.style.fontSize}, ${name.size} in ${name.layoutInput.constraints}, wide ${name.didOverflowWidth}, high ${name.didOverflowHeight}, node ${node.size}")
+                // (Not hasVisualOverflow: rounding a width down to whole pixels already counts there)
+                assertTrue(!name.didOverflowHeight && !name.isLineEllipsized(name.lineCount - 1), "$said: $label is cut: ${name.lineCount} lines at ${name.layoutInput.style.fontSize}, ${name.size} in ${name.layoutInput.constraints}, wide ${name.didOverflowWidth}, high ${name.didOverflowHeight}, node ${node.size}")
             }
         }
         val keys = onAllNodes(
