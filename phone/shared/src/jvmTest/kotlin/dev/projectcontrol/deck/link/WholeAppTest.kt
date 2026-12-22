@@ -71,10 +71,14 @@ class WholeAppTest {
         scene("BRB")
         send("2", ToPc.Press(deck.id, gameplay.id))
         scene("Gameplay")
-        send("3", ToPc.Panic())
-        scene("BRB")
-        send("4", ToPc.Undo)
-        scene("Gameplay")
+        // Five times over, each the moment the scene is on: OBS is still ending its fade then,
+        // and once stopped showing scene changes (plan 6.110)
+        repeat(5) { round ->
+            send("panic $round", ToPc.Panic())
+            scene("BRB")
+            send("undo $round", ToPc.Undo)
+            scene("Gameplay")
+        }
         phone.close()
     }
 }

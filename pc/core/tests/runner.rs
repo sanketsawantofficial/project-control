@@ -112,18 +112,19 @@ async fn a_missing_scene_says_so() {
 }
 
 #[tokio::test]
-async fn a_cut_switches_with_cut_and_puts_the_fade_back() {
+async fn a_cut_shortens_the_fade_and_puts_its_length_back() {
     let r = rig().await;
     assert!(
         r.run(act("scene", &[("name", "BRB"), ("transition", "cut")]))
             .await
             .ok
     );
+    let world = r.fake.world();
+    assert_eq!((world.shown.as_deref(), world.shown_ms), (Some("BRB"), 50));
     assert_eq!(
-        r.fake.world().scene_changes,
-        [("BRB".to_string(), "Cut".to_string())]
+        (world.transition.as_str(), world.transition_ms),
+        ("Fade", 300)
     );
-    assert_eq!(r.fake.world().transition, "Fade");
 }
 
 #[tokio::test]
@@ -132,10 +133,10 @@ async fn the_cut_is_found_by_kind_not_by_its_english_name() {
     {
         let mut world = fake.world();
         world.transitions = vec![
-            ("Fundido".into(), "fade_transition".into()),
+            ("Mi stinger".into(), "obs_stinger_transition".into()),
             ("Corte".into(), "cut_transition".into()),
         ];
-        world.transition = "Fundido".into();
+        world.transition = "Mi stinger".into(); // its length is its own: the Cut takes over
     }
     let r = rig_with(fake, Duration::from_secs(2)).await;
     r.run(act("scene", &[("name", "BRB"), ("transition", "cut")]))
@@ -144,7 +145,7 @@ async fn the_cut_is_found_by_kind_not_by_its_english_name() {
         r.fake.world().scene_changes,
         [("BRB".to_string(), "Corte".to_string())]
     );
-    assert_eq!(r.fake.world().transition, "Fundido");
+    assert_eq!(r.fake.world().transition, "Mi stinger");
 }
 
 // Sound inputs
@@ -650,7 +651,7 @@ async fn panic_stops_a_key_in_the_middle_of_its_steps() {
 // Panic and Undo
 
 #[tokio::test]
-async fn panic_hides_everything_with_a_cut() {
+async fn panic_hides_everything_at_once() {
     let r = rig().await;
     r.fake.set_scene("Gameplay");
     let outcome = r.runner.panic(&panic_steps()).await;
@@ -671,13 +672,63 @@ async fn panic_hides_everything_with_a_cut() {
     assert!(world.muted[MIC]);
     assert!(!world.visible("Gameplay", "Webcam"));
     assert_eq!(world.current_scene, "BRB");
+    assert_eq!((world.shown.as_deref(), world.shown_ms), (Some("BRB"), 50));
     assert_eq!(
-        world.scene_changes.last().unwrap(),
-        &("BRB".to_string(), "Cut".to_string())
+        (world.transition.as_str(), world.transition_ms),
+        ("Fade", 300)
     );
-    assert_eq!(world.transition, "Fade");
     drop(world);
     assert!(r.runner.can_undo());
+}
+
+/// Real OBS can show no scene change any more once another transition is picked in the middle
+/// of a fade, though it answers that each one worked (seen on OBS 30, 22 December 2026).
+#[tokio::test]
+async fn panic_in_the_middle_of_a_fade_hides_and_leaves_obs_working() {
+    let r = rig().await;
+    r.fake.set_scene("Gameplay");
+    r.fake.world().transition_cursor = 0.4;
+    assert!(r.runner.panic(&panic_steps()).await.ok);
+    {
+        let world = r.fake.world();
+        assert_eq!(world.shown.as_deref(), Some("BRB"));
+        assert!(!world.stuck);
+        assert_eq!(
+            (world.transition.as_str(), world.transition_ms),
+            ("Fade", 300)
+        );
+    }
+    assert!(r.runner.undo().await.ok);
+    assert_eq!(r.fake.world().shown.as_deref(), Some("Gameplay"));
+}
+
+#[tokio::test]
+async fn panic_in_the_middle_of_a_fade_hides_in_studio_mode_too() {
+    let r = rig().await;
+    r.fake.set_scene("Gameplay");
+    {
+        let mut world = r.fake.world();
+        world.set_studio_mode(true);
+        world.set_preview("Starting soon");
+        world.transition_cursor = 0.4;
+    }
+    assert!(r.runner.panic(&panic_steps()).await.ok);
+    let world = r.fake.world();
+    assert_eq!(world.shown.as_deref(), Some("BRB"));
+    assert!(!world.stuck && world.studio_mode);
+    assert_eq!(world.preview_scene, "Starting soon");
+    assert_eq!(world.transition_ms, 300);
+}
+
+#[tokio::test]
+async fn a_key_that_cuts_in_the_middle_of_a_fade_leaves_obs_working() {
+    let r = rig().await;
+    r.fake.world().transition_cursor = 0.4;
+    let cut = act("scene", &[("name", "BRB"), ("transition", "cut")]);
+    assert!(r.runner.run(&cut, false).await.ok);
+    let world = r.fake.world();
+    assert_eq!(world.shown.as_deref(), Some("BRB"));
+    assert!(!world.stuck && world.transition == "Fade");
 }
 
 #[tokio::test]
@@ -688,12 +739,12 @@ async fn panic_sends_its_steps_in_one_batch() {
     let sent = r.sent();
     let start = sent
         .iter()
-        .position(|name| name == "SetCurrentSceneTransition")
+        .position(|name| name == "SetCurrentSceneTransitionDuration")
         .unwrap();
     assert_eq!(
         sent[start..start + 4],
         [
-            "SetCurrentSceneTransition",
+            "SetCurrentSceneTransitionDuration",
             "SetInputMute",
             "SetSceneItemEnabled",
             "SetCurrentProgramScene"
@@ -886,7 +937,10 @@ async fn panic_with_no_scene_step_leaves_the_transition_alone() {
     let r = rig().await;
     r.fake.clear_requests();
     r.runner.panic(&[act("mute", &[("source", MIC)])]).await;
-    assert!(!r.sent().contains(&"SetCurrentSceneTransition".to_string()));
+    assert!(!r
+        .sent()
+        .iter()
+        .any(|name| name.starts_with("SetCurrentSceneTransition")));
 }
 
 #[tokio::test]

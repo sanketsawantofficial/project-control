@@ -67,6 +67,8 @@ How to write an entry:
 
 ### Fixed
 
+- PC: Panic pressed while OBS was fading between scenes could leave viewers on that scene, whatever you pressed next. Scene keys keep working after it now.
+- PC: with OBS's Studio Mode on, Panic pressed in the middle of a fade didn't hide the scene. Now it does.
 - PC: the first start picks the deck made for what you chose. Everyday used to start with the Work deck.
 - PC: Home no longer waits for OBS when you don't use OBS.
 - PC: the lines on Stats run from one edge of their chart to the other in a window of any size.

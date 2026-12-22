@@ -869,12 +869,7 @@ impl Hub {
         match known {
             None => Outcome::failed("OBS is closed"),
             Some(false) => Outcome::failed("That transition isn't in OBS any more"),
-            Some(true) => match self
-                .inner
-                .runner
-                .call_obs("SetCurrentSceneTransition", json!({"transitionName": name}))
-                .await
-            {
+            Some(true) => match self.inner.runner.use_transition(name).await {
                 Ok(_) => Outcome::done(format!("Transition: {name}")),
                 Err(error) => Outcome::failed(error.to_string()),
             },

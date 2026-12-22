@@ -924,38 +924,20 @@ impl Runner {
         match id {
             "scene" => {
                 if action.field("transition") == Some("cut") {
-                    let (cut, before) =
-                        cut_from(&self.call("GetSceneTransitionList", Value::Null).await?);
-                    let switch = ("SetCurrentProgramScene", scene(action));
-                    match (cut, before) {
-                        (Some(cut), Some(before)) if cut != before => {
-                            let results = self
-                                .obs()?
-                                .batch_within(
-                                    &[
-                                        (
-                                            "SetCurrentSceneTransition",
-                                            json!({"transitionName": cut}),
-                                        ),
-                                        switch,
-                                    ],
-                                    false,
-                                    self.timeout,
-                                )
-                                .await?;
-                            // The streamer's own transition goes back after the switch, as in Panic
-                            self.call(
-                                "SetCurrentSceneTransition",
-                                json!({"transitionName": before}),
-                            )
-                            .await?;
-                            if let Some(failed) = results.iter().find(|result| !succeeded(result)) {
-                                return Err(as_error(failed).into());
-                            }
-                        }
-                        _ => {
-                            self.call(switch.0, switch.1).await?;
-                        }
+                    let obs = self.obs()?;
+                    let mut asks = vec![("GetSceneTransitionList", Value::Null)];
+                    asks.extend(SWITCH_ASKS.map(|ask| (ask, Value::Null)));
+                    let seen = obs.batch_within(&asks, false, self.timeout).await?;
+                    let at_once =
+                        SwitchAtOnce::from(&data(seen.first()), seen.get(1..).unwrap_or_default());
+                    self.clear_of_transitions(&at_once).await;
+                    let mut requests = at_once.first.clone();
+                    requests.push(("SetCurrentProgramScene", scene(action)));
+                    let results = obs.batch_within(&requests, false, self.timeout).await?;
+                    // The streamer's own transition goes back after the switch, as in Panic
+                    self.put_transition_back(&obs, &at_once).await?;
+                    if let Some(failed) = results.iter().find(|result| !succeeded(result)) {
+                        return Err(as_error(failed).into());
                     }
                 } else {
                     self.call("SetCurrentProgramScene", scene(action)).await?;
@@ -1549,6 +1531,8 @@ impl Runner {
             ("GetSceneTransitionList", Value::Null),
         ];
         asks.extend(mutes.iter().map(|step| ("GetInputMute", input(step))));
+        let looks = asks.len();
+        asks.extend(SWITCH_ASKS.map(|ask| (ask, Value::Null)));
         let first = obs.batch_within(&asks, false, self.timeout).await?;
         let on_air = scene_name(&data(first.first()));
         // Before Panic, the scene on air; on Try again, the one that was on air before
@@ -1560,7 +1544,8 @@ impl Runner {
             }
             last.1.clone()
         };
-        let (cut, before) = cut_from(&data(first.get(1)));
+        let at_once =
+            SwitchAtOnce::from(&data(first.get(1)), first.get(looks..).unwrap_or_default());
         let was_muted: Vec<Option<bool>> = (0..mutes.len())
             .map(|index| {
                 first
@@ -1660,28 +1645,25 @@ impl Runner {
                 }
             }
         }
-        let use_cut = matches!((&cut, &before), (Some(cut), Some(before)) if cut != before)
-            && steps.iter().any(|s| s.id == "scene");
-        let mut requests: Vec<(&str, Value)> = planned
-            .iter()
-            .map(|((kind, data), _, _, _)| (kind.as_str(), data.clone()))
-            .collect();
-        if use_cut {
-            requests.insert(
-                0,
-                ("SetCurrentSceneTransition", json!({"transitionName": cut})),
-            );
-        }
+        let at_once = if steps.iter().any(|s| s.id == "scene") {
+            at_once
+        } else {
+            SwitchAtOnce::default()
+        };
+        self.clear_of_transitions(&at_once).await;
+        let mut requests = at_once.first.clone();
+        let lead = requests.len();
+        requests.extend(
+            planned
+                .iter()
+                .map(|((kind, data), _, _, _)| (kind.as_str(), data.clone())),
+        );
         let results = if requests.is_empty() {
             Vec::new()
         } else {
             obs.batch_within(&requests, false, self.timeout).await?
         };
-        let step_results = if use_cut {
-            results.get(1..).unwrap_or_default()
-        } else {
-            &results[..]
-        };
+        let step_results = results.get(lead..).unwrap_or_default();
 
         let mut undo: Vec<UndoStep> = Vec::new();
         for ((_, undo_request, name, number), result) in planned.iter().zip(step_results) {
@@ -1709,13 +1691,7 @@ impl Runner {
         }
 
         // 4. The streamer's own transition goes back, after the switch
-        if use_cut {
-            let back = [(
-                "SetCurrentSceneTransition",
-                json!({"transitionName": before}),
-            )];
-            obs.batch_within(&back, false, self.timeout).await?;
-        }
+        self.put_transition_back(&obs, &at_once).await?;
         undo.reverse();
         {
             // These go back first, then what the earlier Panic changed, so the last word is
@@ -1731,6 +1707,50 @@ impl Runner {
         };
         outcome.items = Some(items);
         Ok(outcome)
+    }
+
+    /// What [`SwitchAtOnce`] changed for one switch goes back to how the streamer had it.
+    async fn put_transition_back(
+        &self,
+        obs: &Client,
+        switch: &SwitchAtOnce,
+    ) -> Result<(), RequestError> {
+        if switch.after.is_empty() {
+            return Ok(());
+        }
+        if switch.settle {
+            self.wait_for_transition().await;
+        }
+        obs.batch_within(&switch.after, false, self.timeout).await?;
+        Ok(())
+    }
+
+    /// Before another transition is used: OBS says a transition is over about 40 ms before
+    /// it is.
+    async fn clear_of_transitions(&self, switch: &SwitchAtOnce) {
+        if switch.swaps {
+            tokio::time::sleep(TRANSITION_TAIL).await;
+        }
+    }
+
+    /// Wait until OBS isn't in the middle of a fade (at most 2 s).
+    async fn wait_for_transition(&self) {
+        for _ in 0..40 {
+            match self.call(SWITCH_ASKS[0], Value::Null).await {
+                Ok(answer) if fading(&answer) => {
+                    tokio::time::sleep(Duration::from_millis(50)).await
+                }
+                _ => return,
+            }
+        }
+    }
+
+    /// Use another transition from now on. Changed in the middle of a fade, OBS would show
+    /// no scene change after it, so this waits for the fade to end.
+    pub async fn use_transition(&self, name: &str) -> Result<Value, RequestError> {
+        self.wait_for_transition().await;
+        self.call("SetCurrentSceneTransition", json!({"transitionName": name}))
+            .await
     }
 
     /// Put back what the last Panic changed.
@@ -2075,6 +2095,87 @@ fn data(result: Option<&Value>) -> Value {
     result
         .map(|result| result["responseData"].clone())
         .unwrap_or(Value::Null)
+}
+
+/// What a switch at once asks OBS first, in this order ([`SwitchAtOnce::from`]).
+const SWITCH_ASKS: [&str; 4] = [
+    "GetCurrentSceneTransitionCursor",
+    "GetCurrentSceneTransition",
+    "GetStudioModeEnabled",
+    "GetCurrentPreviewScene",
+];
+
+/// The shortest fade OBS takes, in milliseconds: over before anyone sees it.
+const SHORTEST_FADE: u64 = 50;
+
+/// How long after OBS says a transition is over another one can safely be picked.
+const TRANSITION_TAIL: Duration = Duration::from_millis(80);
+
+/// Whether OBS is in the middle of a transition.
+fn fading(cursor: &Value) -> bool {
+    cursor["transitionCursor"]
+        .as_f64()
+        .is_some_and(|at| at < 1.0)
+}
+
+/// How to put a scene on air at once, whatever transition the streamer uses: what goes
+/// before the switch, in the same batch, and what goes back after it.
+///
+/// The streamer's own transition is made as short as OBS allows. Using OBS's Cut instead
+/// isn't safe: real OBS (30), given another transition while one runs or in the moment it
+/// ends, can show no scene change after it, while still answering that each one worked
+/// (until a transition is picked again). Only a transition with a length of its own, like
+/// a stinger, makes way for the Cut, and only between transitions.
+///
+/// In Studio Mode OBS ignores a switch in the middle of a fade (and says it worked), so
+/// Studio Mode goes off for that moment.
+#[derive(Debug, Default)]
+struct SwitchAtOnce {
+    first: Vec<(&'static str, Value)>,
+    after: Vec<(&'static str, Value)>,
+    /// The new switch has to end before `after` is sent.
+    settle: bool,
+    /// Another transition is used for it, so none may be running.
+    swaps: bool,
+}
+
+impl SwitchAtOnce {
+    /// `list`: GetSceneTransitionList's answer; `seen`: the results of [`SWITCH_ASKS`].
+    fn from(list: &Value, seen: &[Value]) -> SwitchAtOnce {
+        let mut switch = SwitchAtOnce::default();
+        let fading = fading(&data(seen.first()));
+        if fading && data(seen.get(2))["studioModeEnabled"].as_bool() == Some(true) {
+            let studio = |on: bool| ("SetStudioModeEnabled", json!({"studioModeEnabled": on}));
+            switch.first.push(studio(false));
+            switch.after.push(studio(true));
+            let preview = data(seen.get(3));
+            if let Some(preview) = preview["currentPreviewSceneName"].as_str() {
+                switch
+                    .after
+                    .push(("SetCurrentPreviewScene", json!({"sceneName": preview})));
+            }
+            switch.settle = true;
+        }
+        if let Some(ms) = data(seen.get(1))["transitionDuration"].as_u64() {
+            let length = |ms: u64| {
+                (
+                    "SetCurrentSceneTransitionDuration",
+                    json!({"transitionDuration": ms}),
+                )
+            };
+            switch.first.push(length(SHORTEST_FADE));
+            switch.after.push(length(ms));
+        } else if let (false, (Some(cut), Some(before))) = (fading, cut_from(list)) {
+            if cut != before {
+                let to =
+                    |name: String| ("SetCurrentSceneTransition", json!({"transitionName": name}));
+                switch.first.push(to(cut));
+                switch.after.push(to(before));
+                switch.swaps = true;
+            }
+        }
+        switch
+    }
 }
 
 /// The name of OBS's Cut transition (it is translated, so found by its kind) and the
