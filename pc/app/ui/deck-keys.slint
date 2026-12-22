@@ -327,6 +327,13 @@ export component KeyGrid {
     // Over a page's tab (flow review item 8): let go, and the key moves to that page
     in property <bool> over-tab;
     callback dropped-on-tab(int);
+    // Over the middle of a folder: let go, and the key goes into it (plan 6.60). Its edge
+    // still means "move the folder aside"
+    callback dropped-in-folder(int, int);
+    property <int> over-folder: root.drag-from >= 0 && !root.off-grid && root.drag-to >= 0 && root.drag-to != root.drag-from
+        && root.keys[root.drag-to].folder && !root.keys[root.drag-from].folder
+        && abs(root.drag-x - root.col-x(root.drag-to)) < root.tile-width / 4
+        && abs(root.drag-y - root.row-y(root.drag-to)) < root.tile-height / 4 ? root.drag-to : -1;
     // Square keys, like an icon pack (owner, 10 December 2026); outside Edit deck they
     // grow with the window, up to six across (plan 6.97)
     in property <length> tile: 120px;
@@ -359,7 +366,7 @@ export component KeyGrid {
     property <int> from: root.drag-from >= 0 ? root.drag-from : root.shot-from;
     // Over the bar, or below the keys, it lands on no place among them
     property <bool> off-grid: root.drag-from >= 0 && (root.over-bar || root.over-tab || root.drag-y > root.grid-height + 24px);
-    property <int> to: root.drag-from >= 0 ? (root.off-grid ? -1 : root.drag-to) : root.shot-to;
+    property <int> to: root.drag-from >= 0 ? (root.off-grid || root.over-folder >= 0 ? -1 : root.drag-to) : root.shot-to;
     pure function col-x(i: int) -> length { return mod(i, root.columns) * (root.tile-width + root.gap); }
     pure function row-y(i: int) -> length { return floor(i / root.columns) * (root.tile-height + root.gap); }
     // The place under a point, never past the last key (so never the Add tile)
@@ -382,6 +389,12 @@ export component KeyGrid {
     if root.from >= 0 && root.to >= 0: LandingBox {
         x: root.col-x(root.to);
         y: root.row-y(root.to);
+        width: root.tile-width;
+        height: root.tile-height;
+    }
+    if root.over-folder >= 0: LandingBox {
+        x: root.col-x(root.over-folder);
+        y: root.row-y(root.over-folder);
         width: root.tile-width;
         height: root.tile-height;
     }
@@ -428,6 +441,8 @@ export component KeyGrid {
             if root.drag-from == index {
                 if root.over-tab {
                     root.dropped-on-tab(index);
+                } else if root.over-folder >= 0 {
+                    root.dropped-in-folder(index, root.over-folder);
                 } else if root.off-grid {
                     root.dropped-below(index);
                 } else if root.drag-to >= 0 && root.drag-to != index { root.dropped(index, root.drag-to); }

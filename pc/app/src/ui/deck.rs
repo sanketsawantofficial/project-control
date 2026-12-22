@@ -149,6 +149,8 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         adding: desk.adding,
         adding_step: desk.adding_step,
         library: model(library),
+        recent: model(recent_items(desk, &settings)),
+        ready: model(ready_items(desk, &settings, view)),
         library_off: library_off(desk, &settings).into(),
         groups: model(groups),
         group: if desk.group.is_empty() {
@@ -264,6 +266,11 @@ fn fill_key(
     m.slot_empty = slot.is_some() && doing.is_none();
     m.can_long_press = key.is_some_and(|k| !k.is_folder() && !k.holds());
     m.slots_said = key.map(words::slots_said).unwrap_or_default().into();
+    // Each way to press it that does something, for the dot on its tab
+    let set = |name: &str| key.is_some_and(|k| k.job(name).is_some());
+    m.long_set = set(deck_core::deck::LONG_PRESS);
+    m.twice_set = set(deck_core::deck::DOUBLE_TAP);
+    m.shift_set = set(deck_core::deck::SHIFT);
     m.key_pc_only = kind.is_some_and(|k| k.laptop_only);
     m.steps = model(
         doing
@@ -603,6 +610,16 @@ fn field_items(
 }
 
 /// What a key can do, as the library lists it for the words and the group picked.
+fn library_item(kind: &ActionType) -> LibraryItem {
+    LibraryItem {
+        id: kind.id.into(),
+        label: kind.label.into(),
+        group: editor::pack_name(kind.pack).into(),
+        pc_only: kind.laptop_only,
+        icon: crate::icons::icon(kind.icon).into(),
+    }
+}
+
 fn library_items(desk: &Desk, settings: &Settings) -> Vec<LibraryItem> {
     if desk.library_open {
         let list = if desk.adding_step {
@@ -618,17 +635,56 @@ fn library_items(desk: &Desk, settings: &Settings) -> Vec<LibraryItem> {
                     deck_core::modules::module_of_action(kind.id, kind.pack),
                 )
             })
-            .map(|kind| LibraryItem {
-                id: kind.id.into(),
-                label: kind.label.into(),
-                group: editor::pack_name(kind.pack).into(),
-                pc_only: kind.laptop_only,
-                icon: crate::icons::icon(kind.icon).into(),
-            })
+            .map(library_item)
             .collect()
     } else {
         Vec::new()
     }
+}
+
+/// The last actions picked (plan 6.70), over the types: what still fits here and is on.
+fn recent_items(desk: &Desk, settings: &Settings) -> Vec<LibraryItem> {
+    if !desk.library_open {
+        return Vec::new();
+    }
+    settings
+        .recent_actions
+        .iter()
+        .filter_map(|id| action_type(id))
+        .filter(|kind| {
+            (desk.adding_step || !kind.step_only)
+                && deck_core::modules::is_on(
+                    settings,
+                    deck_core::modules::module_of_action(kind.id, kind.pack),
+                )
+        })
+        .map(library_item)
+        .collect()
+}
+
+/// Ready-made keys of several steps (plan 6.71), while adding a key: those whose steps
+/// all fit the modules that are on.
+fn ready_items(desk: &Desk, settings: &Settings, view: &View) -> Vec<LibraryItem> {
+    if !desk.library_open || !desk.adding || desk.adding_step {
+        return Vec::new();
+    }
+    let found = found(view);
+    crate::templates::READY_KEYS
+        .iter()
+        .filter(|(.., obs)| !obs || deck_core::modules::shows(settings, "obs"))
+        .filter_map(|(id, line, ..)| {
+            let key = crate::templates::ready_key(id, &found)?;
+            deck_core::modules::key_module_off(&key, settings)
+                .is_none()
+                .then(|| LibraryItem {
+                    id: format!("ready:{id}").into(),
+                    label: key.label.as_str().into(),
+                    group: (*line).into(),
+                    pc_only: false,
+                    icon: crate::icons::icon("steps").into(),
+                })
+        })
+        .collect()
 }
 
 /// When the library shows nothing for the words typed, the switched-off modules whose
@@ -1206,6 +1262,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
     connect_find(window, engine);
     connect_key_fields(window, engine);
     connect_key_moves(window);
+    connect_drops(window);
     connect_quick_edit(window);
     connect_devices(window);
     connect_pages_and_decks(window);
@@ -1329,6 +1386,8 @@ fn connect_key_panel(window: &AppWindow) {
             });
             let mut now = window.get_deck();
             now.library = next.library;
+            now.library_off = next.library_off;
+            now.query = next.query;
             window.set_deck(now);
         }
     });
@@ -1346,6 +1405,7 @@ fn connect_key_panel(window: &AppWindow) {
             });
             let mut now = window.get_deck();
             now.library = next.library;
+            now.library_off = next.library_off;
             now.group = next.group;
             window.set_deck(now);
         }
@@ -1358,7 +1418,15 @@ fn connect_key_panel(window: &AppWindow) {
             (desk.adding, desk.adding_step)
         });
         if let Some(window) = weak.upgrade() {
+            let ready = id.strip_prefix("ready:").map(|id| {
+                let found = LATEST.with(|latest| found(&latest.borrow()));
+                crate::templates::ready_key(id, &found)
+            });
             edit(&window, true, |editor| {
+                if let Some(key) = ready {
+                    return editor.add_ready_key(key.ok_or("That key can't be made here")?);
+                }
+                editor.note_recent(&id);
                 if adding {
                     editor.add_key(&id)
                 } else if adding_step {
@@ -1692,6 +1760,61 @@ fn connect_quick_edit(window: &AppWindow) {
     });
 }
 
+/// A dragged key let go on a folder or on a page's tab.
+fn connect_drops(window: &AppWindow) {
+    // A key let go on a folder (plan 6.60): into it; what happened is said, with Undo
+    let weak = window.as_weak();
+    window.on_key_to_folder(move |key, folder| {
+        if let (Some(window), Ok(key), Ok(folder)) = (
+            weak.upgrade(),
+            usize::try_from(key),
+            usize::try_from(folder),
+        ) {
+            let name = |editor: &Editor| {
+                editor
+                    .page()
+                    .keys
+                    .get(folder)
+                    .map_or("Key moved".to_string(), |to| {
+                        format!("Key moved into {}", to.label)
+                    })
+            };
+            edit_with_undo(&window, name, |editor| {
+                editor.move_key_to_folder(key, folder)?;
+                editor.take_note();
+                Ok(())
+            });
+        }
+    });
+    let weak = window.as_weak();
+    window.on_key_to_tab(move |key, tab| {
+        if let (Some(window), Ok(key), Ok(tab)) =
+            (weak.upgrade(), usize::try_from(key), usize::try_from(tab))
+        {
+            edit(&window, true, |editor| {
+                // A folder's tabs are its pages; a deck's tabs mix pages with the phone's
+                // tools and lines, and only a page takes a key
+                let page = if editor.folder.is_some() {
+                    Some(tab)
+                } else {
+                    match editor.profile().tabs().get(tab) {
+                        Some(Tab::Page(page)) => Some(*page),
+                        _ => None,
+                    }
+                };
+                match page {
+                    Some(page) => editor.move_key_to_page(key, page),
+                    None => Err("Only a page takes keys".into()),
+                }
+            });
+            if DESK.with(|desk| desk.borrow().problems.is_empty()) {
+                window.set_undo_note("Key moved".into());
+                window.set_undo_serial(window.get_undo_serial().wrapping_add(1));
+            }
+        }
+    });
+}
+
 fn connect_key_moves(window: &AppWindow) {
     let weak = window.as_weak();
     window.on_move_key(move |by| {
@@ -1776,33 +1899,6 @@ fn connect_key_moves(window: &AppWindow) {
                     }
                 },
             );
-        }
-    });
-    let weak = window.as_weak();
-    window.on_key_to_tab(move |key, tab| {
-        if let (Some(window), Ok(key), Ok(tab)) =
-            (weak.upgrade(), usize::try_from(key), usize::try_from(tab))
-        {
-            edit(&window, true, |editor| {
-                // A folder's tabs are its pages; a deck's tabs mix pages with the phone's
-                // tools and lines, and only a page takes a key
-                let page = if editor.folder.is_some() {
-                    Some(tab)
-                } else {
-                    match editor.profile().tabs().get(tab) {
-                        Some(Tab::Page(page)) => Some(*page),
-                        _ => None,
-                    }
-                };
-                match page {
-                    Some(page) => editor.move_key_to_page(key, page),
-                    None => Err("Only a page takes keys".into()),
-                }
-            });
-            if DESK.with(|desk| desk.borrow().problems.is_empty()) {
-                window.set_undo_note("Key moved".into());
-                window.set_undo_serial(window.get_undo_serial().wrapping_add(1));
-            }
         }
     });
     window.on_remove_key(on(window, |window| {

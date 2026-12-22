@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1027 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
+1031 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -130,11 +130,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Turn it on to use this key. Nothing was deleted. |  |
 | deck-editor | Turn on |  |
 | deck-editor | Name on the key |  |
-| deck-editor | When it's |  |
-| deck-editor | Tapped |  |
-| deck-editor | Long pressed |  |
-| deck-editor | Tapped twice |  |
-| deck-editor | On Shift |  |
+| deck-editor | When you |  |
+| deck-editor | Tap |  |
+| deck-editor | Hold |  |
+| deck-editor | Tap twice |  |
+| deck-editor | Shift |  |
 | deck-editor | Each tap |  |
 | deck-editor | Tap  |  |
 | deck-editor | Add a step |  |
@@ -146,19 +146,15 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Icon |  |
 | deck-editor | Icon group |  |
 | deck-editor | Your own picture… |  |
-| deck-editor | Earlier |  |
-| deck-editor | Move this key one place earlier |  |
-| deck-editor | Later |  |
-| deck-editor | Move this key one place later |  |
 | deck-editor | Try this key |  |
 | deck-editor | Runs it now, as a phone would |  |
 | deck-editor | Try it once this change has saved, a moment from now |  |
-| deck-editor | Duplicate |  |
-| deck-editor | Make it a folder |  |
-| deck-editor | Pin to the phone's bar |  |
 | deck-editor | Find an action |  |
 | deck-editor | All types |  |
 | deck-editor | Back to the kinds of action |  |
+| deck-editor | Recent |  |
+| deck-editor | All kinds |  |
+| deck-editor | Ready-made keys |  |
 | deck-editor | Look in all groups |  |
 | deck-editor | PC only |  |
 | deck-keys | Add a key |  |
@@ -286,6 +282,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Move this key to |  |
 | deck | Show this key on |  |
 | deck | Back |  |
+| deck | More for this key |  |
+| deck | Make it a folder |  |
+| deck | Pin to the phone's bar |  |
+| deck | Move one place earlier |  |
+| deck | Move one place later |  |
+| deck | Move to… |  |
 | deck | New key |  |
 | device-picture | What the  |  |
 | device-picture | The phone |  |
@@ -415,6 +417,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | parts | About  |  |
 | parts | Logo |  |
 | parts | Back to  |  |
+| parts | More for  |  |
+| parts | Duplicate, move and more |  |
 | parts | All settings |  |
 | parts | Done |  |
 | parts | Keep it |  |

@@ -1303,3 +1303,57 @@ fn the_watch_holds_six_keys_and_no_folder() {
     });
     assert!(editor.toggle_on_watch(0).unwrap_err().contains("folder"));
 }
+
+#[test]
+fn a_key_let_go_on_a_folder_goes_inside_it() {
+    let mut editor = Editor::new(deck());
+    editor.select(Some(1));
+    editor.make_folder().unwrap();
+    // Gameplay onto Mic's folder: the folder moves up a place, and holds one more key
+    editor.move_key_to_folder(0, 1).unwrap();
+    assert_eq!(labels(&editor), ["Mic", "Clip"]);
+    let Body::Folder(pages) = &editor.page().keys[0].body else {
+        panic!("still a folder");
+    };
+    let inside: Vec<&str> = pages[0].keys.iter().map(|k| k.label.as_str()).collect();
+    assert_eq!(inside, ["Mic", "Gameplay"]);
+    // Not onto an ordinary key, itself, or one that isn't there
+    assert!(editor.move_key_to_folder(0, 1).is_err());
+    assert!(editor.move_key_to_folder(0, 0).is_err());
+    assert!(editor.move_key_to_folder(1, 9).is_err());
+    assert!(editor.check().is_ok());
+}
+
+#[test]
+fn the_last_four_actions_picked_lead_the_recent_ones() {
+    let mut editor = Editor::new(deck());
+    for id in [
+        "replay.save",
+        "record.toggle",
+        "scene",
+        "chapter.add",
+        "mute.toggle",
+        "scene",
+    ] {
+        editor.note_recent(id);
+    }
+    assert_eq!(
+        editor.settings().recent_actions,
+        ["scene", "mute.toggle", "chapter.add", "record.toggle"]
+    );
+}
+
+#[test]
+fn every_ready_made_key_goes_on_the_page_and_loads() {
+    use deck_app::templates::{ready_key, Found, READY_KEYS};
+    let mut editor = Editor::new(deck());
+    for (id, line, ..) in READY_KEYS {
+        assert!(!line.is_empty());
+        let key = ready_key(id, &Found::default()).unwrap_or_else(|| panic!("{id} can't be made"));
+        assert!(key.steps().len() > 1, "{id} runs several steps");
+        editor.add_ready_key(key).unwrap();
+    }
+    assert_eq!(editor.page().keys.len(), 3 + READY_KEYS.len());
+    assert!(editor.check().is_ok(), "{:?}", editor.check().err());
+    assert!(ready_key("no-such", &Found::default()).is_none());
+}

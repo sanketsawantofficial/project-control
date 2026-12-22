@@ -1323,6 +1323,52 @@ impl Editor {
         Ok(())
     }
 
+    /// A ready-made key (templates::READY_KEYS) at the end of the page, every part of it
+    /// changeable like any other key's.
+    pub fn add_ready_key(&mut self, key: Key) -> Result<(), String> {
+        if self.page().keys.len() >= MAX_KEYS_PER_PAGE {
+            return Err(format!(
+                "A page holds {MAX_KEYS_PER_PAGE} keys at most. Add a page for more."
+            ));
+        }
+        self.remember(None);
+        self.page_mut().keys.push(key);
+        self.key = Some(self.page().keys.len() - 1);
+        self.pin = None;
+        self.step = 0;
+        Ok(())
+    }
+
+    /// An action was picked in the library: it leads the recent ones (plan 6.70).
+    pub fn note_recent(&mut self, id: &str) {
+        let recent = &mut self.settings.recent_actions;
+        recent.retain(|old| old != id);
+        recent.insert(0, id.to_string());
+        recent.truncate(deck::RECENT_ACTIONS);
+    }
+
+    /// Move one key into a folder on the same page: the way of a drag (plan 6.60); Move to
+    /// does the same for several.
+    pub fn move_key_to_folder(&mut self, key: usize, folder: usize) -> Result<(), String> {
+        let keys = &self.page().keys;
+        if key >= keys.len() || !keys.get(folder).is_some_and(Key::is_folder) || key == folder {
+            return Err("That folder isn't there any more".into());
+        }
+        if keys[key].is_folder() {
+            return Err("A folder can't go inside a folder".into());
+        }
+        if !self.picked.contains(&key) {
+            self.picked = vec![key];
+        }
+        self.picked.sort_unstable();
+        let before = self.page().keys[..folder]
+            .iter()
+            .enumerate()
+            .filter(|(at, key)| key.is_folder() && !self.picked.contains(at))
+            .count();
+        self.move_picked_choice(self.pages().len() + before)
+    }
+
     /// Fill the empty page open with one of PAGE_STARTERS (plan 6.83). A page with keys
     /// keeps them: the sets only start an empty page off.
     pub fn fill_page(&mut self, index: usize) -> Result<(), String> {

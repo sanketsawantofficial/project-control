@@ -1239,6 +1239,10 @@ export component SidePanel inherits Rectangle {
     // Esc gives the keyboard back to the page first, with the panel still open (Edit deck:
     // then Ctrl and an arrow moves the picked key); a second Esc on the page closes it
     in property <bool> esc-to-page;
+    // ⋯ beside ×: what else can be done to this thing (duplicate, move…); the page draws
+    // the menu, under where the button is
+    in property <bool> more;
+    callback more-asked(length, length);
     callback to-page();
     callback close();
     callback go-back();
@@ -1318,6 +1322,28 @@ export component SidePanel inherits Rectangle {
                     if root.note != "": Hint {
                         text: root.note;
                         wrap: word-wrap;
+                    }
+                }
+                if root.more: VerticalLayout {
+                    alignment: center;
+                    more-button := Rectangle {
+                        width: 36px;
+                        height: 36px;
+                        border-radius: Theme.radius-s;
+                        background: more-touch.has-hover ? Theme.hover : transparent;
+                        accessible-role: button;
+                        accessible-label: "More for " + root.title;
+                        accessible-action-default => { root.more-asked(self.absolute-position.x + self.width, self.absolute-position.y + self.height); }
+                        Icon {
+                            path: Icons.more;
+                            size: 18px;
+                            color: more-touch.has-hover ? Theme.text : Theme.text-2;
+                        }
+                        more-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.more-asked(more-button.absolute-position.x + more-button.width, more-button.absolute-position.y + more-button.height); }
+                        }
+                        Tooltip { TipBox { text: "Duplicate, move and more"; } }
                     }
                 }
                 VerticalLayout {

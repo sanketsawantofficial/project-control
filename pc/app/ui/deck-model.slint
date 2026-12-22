@@ -217,6 +217,10 @@ export struct DeckModel {
     shortcut-said: string,
     shortcut-wrong: bool,
     slot-empty: bool,
+    // Hold, Tap twice and Shift do something on this key
+    long-set: bool,
+    twice-set: bool,
+    shift-set: bool,
     // Not held to use, and not a folder
     can-long-press: bool,
     // New deck from a template: the choices, while editing
@@ -243,6 +247,10 @@ export struct DeckModel {
     adding: bool,
     adding-step: bool,
     library: [LibraryItem],
+    // Over the types: the last actions picked, and ready-made keys of several steps (their
+    // group is the line that says what each does)
+    recent: [LibraryItem],
+    ready: [LibraryItem],
     // Nothing matches, but actions in switched-off modules would: their names ("Gaming")
     library-off: string,
     groups: [string],

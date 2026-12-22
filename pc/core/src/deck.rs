@@ -16,6 +16,9 @@ use serde_json::{json, Map, Value};
 
 use crate::actions::{action_type, FieldKind, APP_MODES, MAX_WAIT_SECONDS, MEDIA_KEYS};
 
+/// How many of the last actions picked the library keeps at hand (plan 6.70).
+pub const RECENT_ACTIONS: usize = 4;
+
 /// 3: version 2 with an id on every deck, page and key.
 pub const VERSION: u64 = 3;
 pub const MAX_LABEL: usize = 40;
@@ -1043,6 +1046,9 @@ pub struct Settings {
     /// Home's columns hidden on a wide screen (final design, PC app on a wide screen):
     /// "figures", "deck" or "chat".
     pub wide_hidden: Vec<String>,
+    /// The last actions picked for a key, newest first (plan 6.70), kept on this PC only:
+    /// at most RECENT_ACTIONS of them.
+    pub recent_actions: Vec<String>,
     /// The sidebar's groups folded shut (plan 6.108: Streaming), kept after a restart; a
     /// group starts open, so its pages show where they did before.
     pub closed_groups: Vec<String>,
@@ -1262,6 +1268,7 @@ impl Default for Settings {
             key_spacing: "normal".into(),
             sidebar_folded: false,
             wide_hidden: Vec::new(),
+            recent_actions: Vec::new(),
             closed_groups: Vec::new(),
             deck_panels: DEFAULT_DECK_PANELS
                 .iter()
@@ -1555,6 +1562,9 @@ impl Settings {
         }
         if !self.wide_hidden.is_empty() {
             data.insert("wideHidden".into(), json!(self.wide_hidden));
+        }
+        if !self.recent_actions.is_empty() {
+            data.insert("recentActions".into(), json!(self.recent_actions));
         }
         if self.sidebar_folded {
             data.insert("sidebarFolded".into(), json!(true));
@@ -1925,6 +1935,19 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
                 list.iter()
                     .filter_map(Value::as_str)
                     .filter(|name| ["figures", "deck", "chat"].contains(name))
+                    .map(String::from)
+                    .collect()
+            })
+            .unwrap_or_default(),
+        // Only actions this version has, so one that left never shows
+        recent_actions: data
+            .get("recentActions")
+            .and_then(Value::as_array)
+            .map(|list| {
+                list.iter()
+                    .filter_map(Value::as_str)
+                    .filter(|id| crate::actions::action_type(id).is_some())
+                    .take(RECENT_ACTIONS)
                     .map(String::from)
                     .collect()
             })

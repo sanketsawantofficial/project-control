@@ -1849,6 +1849,7 @@ export component AppWindow inherits Window {
     callback move-key(int);
     callback move-key-to(int, int, int);
     callback key-to-tab(int, int);
+    callback key-to-folder(int, int);
     callback key-pick(int, bool);
     callback keys-pick-all();
     callback keys-pick-none();
@@ -2623,6 +2624,7 @@ export component AppWindow inherits Window {
                 move-key(by) => { root.move-key(by); }
                 move-key-to(from, to, columns) => { root.move-key-to(from, to, columns); }
                 key-to-tab(key, tab) => { root.key-to-tab(key, tab); }
+                key-to-folder(key, folder) => { root.key-to-folder(key, folder); }
                 key-pick(at, range) => { root.key-pick(at, range); }
                 keys-pick-all => { root.keys-pick-all(); }
                 keys-pick-none => { root.keys-pick-none(); }
