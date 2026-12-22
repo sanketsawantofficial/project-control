@@ -45,6 +45,10 @@ How to write an entry:
 - PC: a box left empty says what to type, under the box and above the keys. A Wait step asks how many seconds to wait.
 - PC: with no home network, or a Wi-Fi Windows calls public, Add a phone says so above the QR code, with what to do.
 - PC: Help for the Deck page and Edit deck says that a click runs a key, and that each change saves itself.
+- Phone: the QR scanner has the app's own frame and words, whichever way you hold the phone.
+- Phone: the sample deck is a real one, three keys across with Panic, and nothing jumps when you tap.
+- Phone: when setting up, you see how long the screen stays on, and pairing says it's step 3 of 3.
+- Phone: with Android's largest text, key names show whole and every key in a row keeps one height.
 - Phone: while it looks for your PC, a line moves and Cancel takes you back.
 - Phone: the hand and key size you pick when setting up are filled in and ticked.
 - Phone: in list view the icon stands beside the name, and the red or green line no longer runs through the words.

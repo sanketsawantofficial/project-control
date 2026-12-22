@@ -276,9 +276,10 @@ class MainActivity : ComponentActivity() {
 
     private fun scan() {
         scanner.launch(
+            // The app's own frame and words over the camera (ScanActivity)
             ScanOptions()
+                .setCaptureActivity(ScanActivity::class.java)
                 .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt(dev.projectcontrol.deck.ui.translate("Scan the QR code on your PC: Phones, Add a phone", phone.choices.language))
                 .setBeepEnabled(false)
                 .setOrientationLocked(false),
         )

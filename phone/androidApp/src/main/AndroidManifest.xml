@@ -32,12 +32,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- The QR scanner turns with the phone, like every other screen: the library fixes it
-             on its side -->
+        <!-- The QR scanner, in the app's own frame and words; it turns with the phone, like
+             every other screen. The library's own page isn't used, so it isn't here -->
+        <activity
+            android:name=".ScanActivity"
+            android:exported="false"
+            android:screenOrientation="fullSensor" />
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"
-            android:screenOrientation="fullSensor"
-            tools:replace="android:screenOrientation" />
+            tools:node="remove" />
         <service
             android:name=".LinkService"
             android:exported="false"

@@ -156,6 +156,8 @@ class PhoneShots {
             )
         }
         // The first screen, once, before pairing (plan 6.73)
+        // The scanner's frame, with the page's colour where the camera's picture is
+        shoot("small-scan") { dev.projectcontrol.deck.ui.ScanScreen {} }
         shoot("small-sample") { dev.projectcontrol.deck.ui.SampleScreen(app) {} }
         shoot("small-hand") {
             dev.projectcontrol.deck.ui.HandScreen(
