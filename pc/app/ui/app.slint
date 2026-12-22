@@ -2311,6 +2311,9 @@ export component AppWindow inherits Window {
         drag => { root.drag-window(); }
     }
     HorizontalLayout {
+        // The first start is the whole page: what's behind it can't be reached with Tab or
+        // read by Narrator until it's done
+        visible: !(root.first-run && root.asking-code == "");
         // Placed, so the window's size never comes from what it holds
         x: 0;
         y: Bar.height;

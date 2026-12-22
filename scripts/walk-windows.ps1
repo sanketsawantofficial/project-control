@@ -138,6 +138,10 @@ foreach ($w in Windows-Of $id) {
 
 # 2b. The first steps, as a person new to it: pick what it's for, no phone yet, a deck
 Note "== The first steps"
+# The first page only says what it is (22 Dec); the second asks what it's for
+if (-not (Try-Press $id "Get started")) { Problem "No 'Get started' on the first page" }
+Start-Sleep -Seconds 2
+Picture "first-steps-uses"
 if (-not (Try-Press $id "Everyday")) { Note "No 'Everyday' to tick" }
 $done = $false
 $deckPicked = $false
@@ -146,6 +150,7 @@ foreach ($step in 1..8) {
   Picture "first-steps-$step"
   if (Try-Press $id "Open my deck") { $done = $true; break }
   if (Try-Press $id "Pair later") { continue }
+  if (Try-Press $id "OBS later") { continue }
   # Step 3 waits for a starting deck to be picked, as a person picks one
   if (-not $deckPicked -and (Try-Press $id "Everyday:")) { $deckPicked = $true; continue }
   if (Try-Press $id "Next") { continue }
