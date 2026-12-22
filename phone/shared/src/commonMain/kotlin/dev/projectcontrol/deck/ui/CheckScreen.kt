@@ -206,7 +206,7 @@ fun CheckScreen(
 private fun Counting(left: Int, onCancel: () -> Unit) {
     val going = t("Going live in")
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6)
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6)
             .semantics { contentDescription = "$going $left" },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -220,7 +220,7 @@ private fun Counting(left: Int, onCancel: () -> Unit) {
 @Composable
 private fun Big(title: String, words: String, back: Color, front: Color, action: String, onAction: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(back).safeDrawingPadding().padding(Space.x6),
+        Modifier.fillMaxSize().background(back).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6),
         verticalArrangement = Arrangement.spacedBy(Space.x4, Alignment.CenterVertically),
     ) {
         BasicText(title, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.titleL, fontWeight = FontWeight.SemiBold))

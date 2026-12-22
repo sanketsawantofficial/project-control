@@ -99,9 +99,52 @@ if to_sample tap; then explore sample-tap tap; fi
 if to_sample hold; then explore sample-hold hold; fi
 
 note "== Turn the phone on its side and back"
-adb shell settings put system accelerometer_rotation 0
-adb shell settings put system user_rotation 1; sleep 3; picture sideways; crashed && open_app
-adb shell settings put system user_rotation 0; sleep 3; picture upright; crashed && open_app
+# Which way the screen really is: 0 upright, 1 on its side
+facing() { adb shell dumpsys window displays | grep -m1 -o 'cur=[0-9]*x[0-9]*' | awk -F'[=x]' '{ print ($2 > $3) ? 1 : 0 }'; }
+# Turns the phone, and checks that the screen really turned: setting user_rotation alone
+# did nothing on this emulator, and upright pictures were called sideways
+turn() {
+  [ "$(facing)" = "$1" ] && return 0
+  adb shell settings put system accelerometer_rotation 0
+  adb shell settings put system user_rotation "$1"; sleep 3; [ "$(facing)" = "$1" ] && return 0
+  adb shell wm set-user-rotation lock "$1" > /dev/null 2>&1; sleep 3; [ "$(facing)" = "$1" ] && return 0
+  problem "The phone didn't turn (wanted $1, the screen says $(facing))"
+  return 1
+}
+last_xml() { ls "$out"/*.xml | sort | tail -1; }
+# Presses the button that starts with these words on the last picture's screen
+press() {
+  local at; at=$(node "$(dirname "$0")/walk-phone-screen.mjs" "$(last_xml)" | grep -m1 "| $1")
+  [ -n "$at" ] || { problem "No '$1' to press"; return 1; }
+  set -- ${at%% |*}; adb shell input tap "$1" "$2"; sleep 3
+}
+# Every one of these buttons is on the last picture's screen, not under its edge
+in_sight() {
+  local where=$1 words; shift
+  for words in "$@"; do
+    node "$(dirname "$0")/walk-phone-screen.mjs" "$(last_xml)" | grep -q "| $words" && note "In sight, $where: $words" || problem "$where: '$words' isn't in sight"
+  done
+}
+adb shell pm clear "$pkg" > /dev/null
+open_app; turn 1
+picture sideways-welcome; crashed; in_sight "welcome on its side" "Get started" "See a sample deck"
+press "Get started"; picture sideways-hand; in_sight "your hand on its side" "Continue" "Skip"
+press "Continue"; picture sideways-pair; in_sight "pairing on its side" "Scan the QR code" "Pair without the camera" "Skip for now"
+turn 0; picture upright-pair; crashed; in_sight "pairing upright" "Scan the QR code" "Pair without the camera" "Skip for now"
+turn 1; picture sideways-pair-again; press "Pair without the camera"; sleep 12
+picture sideways-no-pc; crashed; in_sight "No PC found on its side" "Look again" "Scan the QR code"
+# The scanner follows the phone: held upright, it stays upright
+turn 0; picture upright-no-pc
+adb shell pm grant "$pkg" android.permission.CAMERA
+if press "Scan the QR code"; then
+  picture scanner-upright; crashed
+  size=$(node -e 'const b=require("fs").readFileSync(process.argv[1]);console.log(b.readUInt32BE(16)<b.readUInt32BE(20)?"upright":"sideways")' "$(ls "$out"/*.png | sort | tail -1)")
+  [ "$size" = upright ] && note "The scanner stays upright" || problem "The scanner turned itself on its side"
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+fi
+# Light: the clock and battery stay dark after a turn (look at the pictures)
+adb shell cmd uimode night no; sleep 3; open_app; picture light-upright
+turn 1; picture light-sideways; turn 0; picture light-upright-again; crashed && open_app
 
 note "== Leave and come back"
 adb shell input keyevent KEYCODE_HOME; sleep 2

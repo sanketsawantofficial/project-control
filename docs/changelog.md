@@ -21,6 +21,11 @@ How to write an entry:
 
 ### Fixed
 
+- Phone on its side: Try again and Pair again show beside the words while it reconnects, instead of below the bottom edge.
+- Phone on its side: the first screens, pairing, Clock, Helper and Talk timer had buttons cut off the same way, Helper's Panic among them.
+- Phone on its side: when the PC can't be reached, your deck shows beside the message. Preview keeps On air beside the pictures.
+- Phone: every talk length shows on the Talk timer, and Pair again shows on a small phone held upright.
+- Phone: the QR scanner turns with the phone, and on Light the clock and battery stay dark after you turn it.
 - Website: a page left open or opened offline could keep an old version's download links. It now moves to the newest version as soon as there's a connection.
 
 ## 1.0.0-beta.9 · 22 December 2026

@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.serialization.json.JsonObject
@@ -74,18 +77,18 @@ fun TallyScreen(scene: String, tally: Tally, onOff: () -> Unit) {
     val words = t(tally.words).uppercase()
     val buttons = rememberButtonsShown()
     Column(
-        Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().padding(Space.x6)
+        Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6)
             .semantics { contentDescription = "$words: $scene" },
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText(words, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = 64.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp))
+        BasicText(words, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = 64.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp, textAlign = TextAlign.Center))
         BasicText(scene, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.titleS))
         if (tally == Tally.NoLink) {
             BasicText(
                 t("The phone can't reach your PC, so it can't say what's on air."),
                 modifier = Modifier.padding(top = Space.x3),
-                style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.bodyL),
+                style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.bodyL, textAlign = TextAlign.Center),
             )
         }
         Spacer(Modifier.size(40.dp))
@@ -138,11 +141,11 @@ fun DeskSign(sign: String, onChange: (String?) -> Unit) {
     }
     val buttons = rememberButtonsShown()
     Column(
-        Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().padding(Space.x6),
+        Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText(t(sign), style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = 56.sp, fontWeight = FontWeight.SemiBold))
+        BasicText(t(sign), style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = 56.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))
         Spacer(Modifier.size(40.dp))
         androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
             (DESK_SIGNS - sign).forEach { other ->

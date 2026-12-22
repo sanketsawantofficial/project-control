@@ -170,6 +170,17 @@ class PhoneShots {
         shoot("small-lost", high = 640) {
             dev.projectcontrol.deck.ui.PairScreen(app, "Not connected", "Lost the PC. Your stream carries on; this phone tries again by itself.", "Try again", {}, "Pair again", {}, icon = "studio")
         }
+        // On its side (plan 4.43): the buttons beside the words, never under the bottom edge
+        shoot("small-reconnecting-side", high = 336, wide = 804) {
+            dev.projectcontrol.deck.ui.PairScreen(
+                app, "Reconnecting…", "Can't reach the PC. Check it's on and on the same Wi-Fi.\n\nTrying again every 3 seconds.", "Try again", {}, "Pair again", {}, icon = "studio",
+                link = dev.projectcontrol.deck.ui.CABLE_LINK, checks = dev.projectcontrol.deck.ui.NOT_CONNECTED_CHECKS,
+            )
+        }
+        shoot("small-lost-side", high = 336, wide = 804) { dev.projectcontrol.deck.ui.LostPc(deck, "", {}, {}) }
+        shoot("small-helper-side", high = 336, wide = 804) {
+            dev.projectcontrol.deck.ui.HelperScreen(live, mapOf("mic_guard" to "You're talking, but your mic is muted"), true, {}, {}, {}, {}, {}, {}) {}
+        }
         shoot("phone-guard") {
             DeckScreen(
                 deck,

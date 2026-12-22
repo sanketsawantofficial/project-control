@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -81,10 +82,20 @@ fun PreviewPage(
     val studio = previewFirstOn(state)
     val inPreview = previewScene(state)
     val onAirScene = (state?.get("scene") as? JsonPrimitive)?.contentOrNull.orEmpty()
-    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
-        SwitchRow("Preview first", studio) { on -> if (on != studio) onPreviewFirst(on) }
-        if (studio) {
-            Picture(t("Preview") + ": " + (inPreview ?: "…"), preview?.takeIf { it.first == inPreview }?.second, live = false, pictures)
+    val previewShown: @Composable () -> Unit = {
+        Picture(t("Preview") + ": " + (inPreview ?: "…"), preview?.takeIf { it.first == inPreview }?.second, live = false, pictures)
+    }
+    val onAirShown: @Composable () -> Unit = {
+        Picture(t("On air") + ": " + onAirScene, program?.takeIf { it.first == onAirScene }?.second, live = true, pictures)
+    }
+    val note: @Composable () -> Unit = {
+        BasicText(
+            t(if (pictures) "A small picture about every 2 seconds, only while this page is open. It stays on your Wi-Fi." else "Scene pictures are off: Look › This phone."),
+            style = TextRole.caption,
+        )
+    }
+    val controls: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.x2)) {
             val scenes = obsScenes(state)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
                 nextScene(scenes, inPreview, onAirScene)?.let { next ->
@@ -117,11 +128,30 @@ fun PreviewPage(
                 }
             }
         }
-        Picture(t("On air") + ": " + onAirScene, program?.takeIf { it.first == onAirScene }?.second, live = true, pictures)
-        BasicText(
-            t(if (pictures) "A small picture about every 2 seconds, only while this page is open. It stays on your Wi-Fi." else "Scene pictures are off: Look › This phone."),
-            style = TextRole.caption,
-        )
+    }
+    val first: @Composable () -> Unit = { SwitchRow("Preview first", studio) { on -> if (on != studio) onPreviewFirst(on) } }
+    BoxWithConstraints(modifier) {
+        // On its side a full-width picture would be taller than the screen: the pictures and
+        // the controls sit side by side, so On air is always in sight
+        val side = onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+            if (side) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
+                    if (studio) Box(Modifier.weight(3f)) { previewShown() }
+                    Box(Modifier.weight(3f)) { onAirShown() }
+                    Column(Modifier.weight(if (studio) 4f else 3f), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+                        first()
+                        if (studio) controls() else note()
+                    }
+                }
+                if (studio) note()
+            } else {
+                first()
+                if (studio) { previewShown(); controls() }
+                onAirShown()
+                note()
+            }
+        }
     }
 }
 
