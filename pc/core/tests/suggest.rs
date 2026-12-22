@@ -40,7 +40,12 @@ fn learned() -> Usage {
 
 fn stream() -> Recap {
     let mut recap = Recap::new(1_000);
-    for (at, name) in [(0, "Starting"), (60, "Gaming"), (600, "Chatting"), (700, "Gaming")] {
+    for (at, name) in [
+        (0, "Starting"),
+        (60, "Gaming"),
+        (600, "Chatting"),
+        (700, "Gaming"),
+    ] {
         recap.scene(1_000 + at, name);
     }
     recap
@@ -53,7 +58,9 @@ fn up_to_three_suggestions_each_with_its_reason() {
     assert_eq!(found[0].kind, suggest::FAVOURITES);
     assert_eq!(found[0].act, "Move them");
     assert!(found[0].why.contains("Mark"), "{}", found[0].why);
-    assert!(found.iter().any(|offer| offer.kind == suggest::MAKE_KEY && offer.title == "A key for Gaming"));
+    assert!(found
+        .iter()
+        .any(|offer| offer.kind == suggest::MAKE_KEY && offer.title == "A key for Gaming"));
 }
 
 #[test]
@@ -85,16 +92,31 @@ fn never_hides_that_kind_for_good_and_is_kept_in_the_file() {
 fn what_a_suggestion_did_can_be_undone_from_the_list() {
     let mut settings = settings();
     let before = suggest::first_page_order(&settings.profiles[0]);
-    usage::move_to_front(&mut settings.profiles[0], &["Mark".to_string(), "Mute".to_string()]);
+    usage::move_to_front(
+        &mut settings.profiles[0],
+        &["Mark".to_string(), "Mute".to_string()],
+    );
     assert_eq!(suggest::first_page_order(&settings.profiles[0])[0], "Mark");
     let mut usage = Usage::default();
     suggest::record(
         &mut usage,
-        Done { words: "Put Mark and Mute first".into(), undo: Undo::Order { deck: "deck".into(), keys: before.clone() } },
+        Done {
+            words: "Put Mark and Mute first".into(),
+            undo: Undo::Order {
+                deck: "deck".into(),
+                keys: before.clone(),
+            },
+        },
     );
     suggest::record(
         &mut usage,
-        Done { words: "Added Gaming".into(), undo: Undo::Remove { deck: "deck".into(), key: "Clip".into() } },
+        Done {
+            words: "Added Gaming".into(),
+            undo: Undo::Remove {
+                deck: "deck".into(),
+                key: "Clip".into(),
+            },
+        },
     );
     // Newest first, and both kept in the file
     let read = usage::read(&usage::write(&usage));

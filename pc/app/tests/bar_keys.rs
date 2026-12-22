@@ -534,10 +534,18 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
     window.invoke_key_rename(0, "Quick name".into());
     settle(&window, &engine);
     assert_eq!(
-        window.get_deck().keys.row_data(0).map(|key| key.label.to_string()),
+        window
+            .get_deck()
+            .keys
+            .row_data(0)
+            .map(|key| key.label.to_string()),
         Some("Quick name".to_string())
     );
-    assert!(window.get_deck().keys.row_data(0).is_some_and(|key| !key.does.is_empty()));
+    assert!(window
+        .get_deck()
+        .keys
+        .row_data(0)
+        .is_some_and(|key| !key.does.is_empty()));
     press(&window, "More options");
     settle(&window, &engine);
     window.invoke_key_clicked(-1);

@@ -4128,7 +4128,10 @@ pub fn bar_feel(key: &Key) -> Option<Value> {
         return None;
     }
     let mut feel = Map::new();
-    let number = |name: &str| step.field(name).and_then(|text| text.trim().parse::<u8>().ok());
+    let number = |name: &str| {
+        step.field(name)
+            .and_then(|text| text.trim().parse::<u8>().ok())
+    };
     if let Some(size) = number("barStep") {
         feel.insert("step".into(), json!(size));
     }

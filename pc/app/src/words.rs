@@ -1035,9 +1035,9 @@ pub struct KeyTileWords {
     /// design, "Bar keys: every state"); None for any other key.
     pub timer_fill: Option<u8>,
     /// A bar's step a wheel notch or drag snap (its Steps option, or 5), and how far a drag
-    /// from bottom to top goes, as a share of the key's height (Finger travel).
+    /// from bottom to top goes, in hundredths of the key's height (Finger travel).
     pub bar_step: u8,
-    pub bar_travel: f32,
+    pub bar_travel: u8,
     /// What the key does, in a few words, for its menu's quick edit: the action's name, a
     /// folder, or how many steps.
     pub does: String,
@@ -1056,12 +1056,16 @@ pub fn key_does(key: &Key) -> String {
     }
 }
 
-/// A bar key's finger travel as a share of the key's height: Short 0.6, Normal 1, Long 1.6.
-pub fn bar_travel(key: &Key) -> f32 {
-    match deck_core::hub::bar_feel(key).as_ref().and_then(|feel| feel["travel"].as_str()) {
-        Some("short") => 0.6,
-        Some("long") => 1.6,
-        _ => 1.0,
+/// A bar key's finger travel in hundredths of the key's height: Short 60, Normal 100,
+/// Long 160.
+pub fn bar_travel(key: &Key) -> u8 {
+    match deck_core::hub::bar_feel(key)
+        .as_ref()
+        .and_then(|feel| feel["travel"].as_str())
+    {
+        Some("short") => 60,
+        Some("long") => 160,
+        _ => 100,
     }
 }
 

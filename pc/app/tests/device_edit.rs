@@ -209,8 +209,18 @@ fn edit_deck_shows_each_device_and_the_watch_copies_the_phone() {
     press_described(&window, "Earlier", "Move Key 2 earlier on the PC deck");
     settle(&window, &engine);
     let profile = engine.snapshot().settings.profiles[0].clone();
-    let first = profile.pages[0].keys.iter().find(|k| k.label == "Key 2").unwrap().id.clone();
-    assert_eq!(profile.pc_order.first(), Some(&first), "Key 2 is first on the PC's deck");
+    let first = profile.pages[0]
+        .keys
+        .iter()
+        .find(|k| k.label == "Key 2")
+        .unwrap()
+        .id
+        .clone();
+    assert_eq!(
+        profile.pc_order.first(),
+        Some(&first),
+        "Key 2 is first on the PC's deck"
+    );
     assert!(profile.tablet_order.is_empty());
     press(&window, "Same as the phone");
     settle(&window, &engine);

@@ -924,7 +924,9 @@ fn a_bar_keys_options_go_to_the_phones_and_odd_ones_are_said() {
     let key = first_key(&settings);
     assert_eq!(
         deck_core::hub::bar_feel(key),
-        Some(json!({"step": 10, "travel": "long", "saved": 70, "letGo": true, "tall": 3, "tap": "mute"}))
+        Some(
+            json!({"step": 10, "travel": "long", "saved": 70, "letGo": true, "tall": 3, "tap": "mute"})
+        )
     );
     assert_eq!(deck_core::hub::bar_step(key), 10);
     // None set: the phones' own feel, and steps of 5 on the PC's deck
@@ -937,11 +939,21 @@ fn a_bar_keys_options_go_to_the_phones_and_odd_ones_are_said() {
         "letGo": "yes", "tall": "4", "tap": "Explode"
     })));
     for name in ["barStep", "saved", "letGo", "tall", "tap"] {
-        assert!(found.iter().any(|problem| problem.contains(&format!(".{name}:"))), "{name}: {found:?}");
+        assert!(
+            found
+                .iter()
+                .any(|problem| problem.contains(&format!(".{name}:"))),
+            "{name}: {found:?}"
+        );
     }
     // A key that isn't a bar takes none of them
-    let scene = problems(&with_key(json!({"do": "scene", "scene": "Game", "tall": "2"})));
-    assert!(scene.iter().any(|problem| problem.contains("doesn't take")), "{scene:?}");
+    let scene = problems(&with_key(
+        json!({"do": "scene", "scene": "Game", "tall": "2"}),
+    ));
+    assert!(
+        scene.iter().any(|problem| problem.contains("doesn't take")),
+        "{scene:?}"
+    );
 }
 
 #[test]

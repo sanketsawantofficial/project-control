@@ -122,7 +122,11 @@ pub fn undo(settings: &mut Settings, undo: &Undo) -> bool {
             true
         }
         Undo::Remove { deck, key } => {
-            let Some(profile) = settings.profiles.iter_mut().find(|profile| profile.id == *deck) else {
+            let Some(profile) = settings
+                .profiles
+                .iter_mut()
+                .find(|profile| profile.id == *deck)
+            else {
                 return false;
             };
             for page in &mut profile.pages {
@@ -177,7 +181,10 @@ pub fn read_done(data: &Value) -> Vec<Done> {
             let words = item["words"].as_str()?.chars().take(120).collect();
             let deck = item["deck"].as_str()?.to_string();
             let undo = if let Some(key) = item["remove"].as_str() {
-                Undo::Remove { deck, key: key.to_string() }
+                Undo::Remove {
+                    deck,
+                    key: key.to_string(),
+                }
             } else {
                 let keys = item["order"]
                     .as_array()?

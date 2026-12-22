@@ -384,7 +384,12 @@ fn fill_devices(m: &mut DeckModel, profile: &Profile, settings: &Settings, page_
 /// has them, then the rest as the phone has them.
 fn in_own_order<'a>(mut keys: Vec<&'a Key>, order: &[String]) -> Vec<&'a Key> {
     if !order.is_empty() {
-        keys.sort_by_key(|key| order.iter().position(|id| *id == key.id).unwrap_or(usize::MAX));
+        keys.sort_by_key(|key| {
+            order
+                .iter()
+                .position(|id| *id == key.id)
+                .unwrap_or(usize::MAX)
+        });
     }
     keys
 }
@@ -556,7 +561,7 @@ pub(super) fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
             steps: tile.steps,
             timer_fill: tile.timer_fill.map_or(-1, i32::from),
             bar_step: i32::from(tile.bar_step),
-            bar_travel: tile.bar_travel,
+            bar_travel: f32::from(tile.bar_travel) / 100.0,
             does: tile.does.as_str().into(),
         })
         .collect()

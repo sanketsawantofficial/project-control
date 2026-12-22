@@ -1978,7 +1978,10 @@ impl Engine {
         };
         let mut settings = (*self.snapshot().settings).clone();
         if !deck_core::suggest::undo(&mut settings, &done.undo) {
-            self.toast(false, "That's already gone, so there's nothing to put back.");
+            self.toast(
+                false,
+                "That's already gone, so there's nothing to put back.",
+            );
         } else if let Err(problem) = self.save_settings(settings) {
             return self.toast(false, problem);
         } else {
