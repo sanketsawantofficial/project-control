@@ -313,13 +313,26 @@ internal fun KeyTile(
             ) { Icon(if (bar.muted) "soundOff" else "sound", if (bar.muted) Midnight.liveText else Midnight.text2, 18.dp) }
         }
         if (key.hold) Icon("hand", if (white) Midnight.bg else Midnight.text3, 14.dp, Modifier.align(Alignment.TopStart))
-        Column(
+        // List view: the icon beside the name, as a list reads, so the name never sits on the
+        // line at the foot of a low row
+        if (list) Row(
+            Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = Space.x4),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.x3),
+        ) {
+            // A scene has no icon: its place stays, so every name starts at the same edge
+            Box(Modifier.size(20.dp)) {
+                if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) Icon(key.icon.ifEmpty { "app" }, if (white) ink else keyColour(key.color) ?: Midnight.text, 20.dp)
+            }
+            Box(Modifier.weight(1f)) { KeyLabel(key.label, strong = scene, small = height < 96, ink = ink) }
+            if (wordsHere) BasicText(said, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.caption))
+        } else Column(
             Modifier.align(Alignment.Center).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Space.x2),
         ) {
             // A key whose icon says it all shows it alone, a size up (plan 5.6)
-            val alone = key.iconOnly && key.icon.isNotEmpty() && !showWords && !wordsHere && !list
+            val alone = key.iconOnly && key.icon.isNotEmpty() && !showWords && !wordsHere
             if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) {
                 // An app's own logo (plan 7.2) shows bigger than a line icon: it is the whole key
                 val logo = alone && key.icon.startsWith("picture:")

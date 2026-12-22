@@ -24,6 +24,8 @@ How to write an entry:
 - PC: Help for the Deck page and Edit deck says that a click runs a key, and that each change saves itself.
 - Phone: while it looks for your PC, a line moves and Cancel takes you back.
 - Phone: the hand and key size you pick when setting up are filled in and ticked.
+- Phone: in list view the icon stands beside the name, and the red or green line no longer runs through the words.
+- Website and docs: the phone pictures show the app as it looks today.
 - Website: Try it here looks like the app today, with white for the scene on air and a red or green line on a key.
 
 ### Fixed
