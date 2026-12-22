@@ -1,8 +1,10 @@
 ---
-// One docs page, with the sidebar (search, every page by group) and Before/Next.
+// One docs page: the search and every page's name on top (no side menu: owner, 22 Dec), the
+// words, and Before/Next.
 import { build } from "../../lib/build";
 import PageHead from "../../components/PageHead.astro";
-import Brand from "../../components/Brand.astro";
+import Top from "../../components/Top.astro";
+import Foot from "../../components/Foot.astro";
 import { PAGES, SUMMARIES, docHtml, summary } from "../../lib/docs";
 
 export function getStaticPaths() {
@@ -18,50 +20,44 @@ const groups = [...new Set(PAGES.map(([, , group]) => group))];
 <!doctype html>
 <html lang="en">
 <head>
-<PageHead title={`${title} · ${build.name} Docs`} root="../" cover={false} />
+<PageHead title={`${title} · ${build.name} Docs`} root="../" />
 </head>
-<body class="docs-page">
-<nav class="top">
-  <div class="wrap top-row">
-    <Brand root="../" href="../index.html" />
-    <div class="top-links">
-      <a class="keep" href="index.html">Docs</a>
-      <a href="../guide.html">Install guide</a>
-      <a class="top-cta" href="../index.html#download">Download</a>
-    </div>
-  </div>
-</nav>
-<div class="wrap docs-layout">
-  <aside class="docs-nav">
-    <label class="docs-search-box">
-      <span class="sr-only">Search the docs</span>
-      <svg class="docs-search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18A7 7 0 1 0 11 4A7 7 0 0 0 11 18Z M20 20L16 16"/></svg>
-      <input class="docs-search" id="docsSearch" type="search" placeholder="Search the docs" aria-describedby="docsFound">
-    </label>
-    <p class="docs-found" id="docsFound" aria-live="polite"></p>
-    <details class="docs-menu" id="docsMenu" open>
-      <summary>All docs pages</summary>
-      <nav id="docsNav" aria-label="Docs pages">
-        {groups.map((group) => (
-          <Fragment>
-            <p class="docs-group">{group}</p>
-            {PAGES.filter(([, , g]) => g === group).map(([s, t]) => (
-              <a href={`${s}.html`} aria-current={s === stem ? "page" : undefined} data-page={s}>{t}</a>
-            ))}
-          </Fragment>
-        ))}
-      </nav>
-    </details>
-  </aside>
-  <main class="docs-body" data-current={stem}>
+<body>
+<Top root="../" here="docs/index.html" />
+<div class="wrap docs-bar" role="search">
+  <label class="docs-search-box">
+    <span class="sr-only">Search the docs</span>
+    <svg class="docs-search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 18A7 7 0 1 0 11 4A7 7 0 0 0 11 18Z M20 20L16 16"/></svg>
+    <input class="docs-search" id="docsSearch" type="search" placeholder="Search the docs" aria-describedby="docsFound">
+  </label>
+  <details class="docs-menu" id="docsMenu">
+    <summary>All pages</summary>
+    <nav id="docsNav" aria-label="Docs pages">
+      {groups.map((group) => (
+        <Fragment>
+          <p class="docs-group">{group}</p>
+          {PAGES.filter(([, , g]) => g === group).map(([s, t]) => (
+            <a href={`${s}.html`} aria-current={s === stem ? "page" : undefined} data-page={s}>{t}</a>
+          ))}
+        </Fragment>
+      ))}
+    </nav>
+  </details>
+  <p class="docs-found" id="docsFound" aria-live="polite"></p>
+</div>
+<main class="wrap">
+  <article class:list={["prose", stem === "index" && "docs-home"]}>
     <Fragment set:html={body} />
-    {stem === "index" && (
-      <div class="doc-cards">
-        {PAGES.slice(1).map(([s, t, g]) => (
-          <a class="doc-card" href={`${s}.html`}><small>{g}</small><b>{t}</b><span>{SUMMARIES[s] ?? summary(docHtml(s))}</span></a>
-        ))}
-      </div>
-    )}
+    {stem === "index" && groups.map((group) => (
+      <Fragment>
+        <h2>{group}</h2>
+        <div class="doc-cards">
+          {PAGES.filter(([s, , g]) => g === group && s !== "index").map(([s, t]) => (
+            <a class="doc-card" href={`${s}.html`}><b>{t}</b><span>{SUMMARIES[s] ?? summary(docHtml(s))}</span></a>
+          ))}
+        </div>
+      </Fragment>
+    ))}
     <form class="helped" name="did-this-help" method="POST" action={`${stem}.html?thanks`} data-netlify="true">
       <input type="hidden" name="form-name" value="did-this-help">
       <input type="hidden" name="page" value={stem}>
@@ -76,13 +72,9 @@ const groups = [...new Set(PAGES.map(([, , group]) => group))];
       {before && <a href={`${before[0]}.html`}>← {before[1]}</a>}
       {after && <a class="next" href={`${after[0]}.html`}>{after[1]} →</a>}
     </nav>
-  </main>
-</div>
-<footer class="wrap foot">
-  <Brand root="../" />
-  <p>Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
-  <nav class="foot-links"><a href="../privacy.html">Privacy policy</a><a href="../terms.html">Terms</a><a href="../licenses.html">Licences</a></nav>
-</footer>
+  </article>
+</main>
+<Foot root="../" />
 <script is:inline src="../site.js"></script>
 </body>
 </html>

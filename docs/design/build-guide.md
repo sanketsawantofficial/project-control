@@ -73,7 +73,7 @@ Contrast, measured with the WCAG formula: white on `--accent` 5.2 to 1; `--link`
 - **Key colours** a person picks for their own keys: lilac #B49CFF, sky #7FAEFF, mint #4FD8C8, tangerine #FFA266, bubblegum #FF8FCF, sand #E0C48F. None is red or green, so a key's colour never reads as a state.
 - **Themes:** Midnight is the default. Graphite keeps today's grey and blue for people who want it calm. Light, High contrast and the other themes stay, each passing the same contrast checks. High contrast raises `--line-2` to about 3.9 to 1 on the background.
 - **Glow** only behind an on-air key and at the top of each screen. Light effects turn both off.
-- **Fonts:** the phone page keeps the phone's own font (Noto Sans Devanagari for Hindi on Android), to stay under its size limit. The PC window and the website may load IBM Plex Sans and Mono, self-hosted and cut down (SIL Open Font License; add its row to the legal checklist first).
+- **Fonts:** the phone page keeps the phone's own font (Noto Sans Devanagari for Hindi on Android), to stay under its size limit. The PC window and the website load IBM Plex Sans and Mono, and the website Host Grotesk for headings, self-hosted and cut down (SIL Open Font License; add its row to the legal checklist first).
 
 ## 4. Shared parts, with today's class names
 

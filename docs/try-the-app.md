@@ -226,7 +226,7 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 175. **The phone's own log (6.74):** on the phone, Settings › This phone › **Share this phone's log**: pick an app (email, a chat to yourself): the text lists connects and drops with the time, nothing else.
 176. **USB cable (6.91):** turn the laptop's Wi-Fi off. Plug the Asus in with a data cable, turn on USB tethering on the phone (the pair screen's link opens that setting). Phones › Add a phone, scan. Then: 50 taps timed, Panic timed, pull the cable and plug it back (it should reconnect by itself). Tell me whether the Asus allows USB tethering with no SIM or mobile data off.
 177. **Tones (4.29):** Settings › Look and feel › **Tones on this PC** on: press a key on the phone: a soft tick on the laptop's speakers; Panic: two notes going down. Off again: silence.
-178. **The website (3.7, 3.9):** the home page's first screen shows the laptop with the phone lying on its side in front of it. The guide's Try Panic step plays a 9-second clip of the try-it deck (with Reduce motion on, a still picture instead). On the Asus with Chrome: how long until the first picture shows?
+178. **The website, on the Asus with Chrome (3.7, 3.12):** how long until the first picture shows, and does One day scroll smoothly? With Reduce motion on, nothing should move by itself.
 
 **New in 0.75.0**
 
@@ -252,3 +252,4 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 195. **Largest text (5.27):** set Android's font size to its largest: every key shows its whole name.
 196. **Report a problem (10.5):** Settings › About › **Report a problem** on the PC, and Settings › This phone on the phone. Copy or share the report and read it: no phone names, no user name.
 197. **Icon, text or both (4.45):** on the phone, the red button says **Panic** beside its icon. Settings › Dock: pick **Text only** or **Icon only** for Panic and for the other buttons, and the dock follows at once.
+198. **The website's new look (3.12):** open it on your PC and your phone. Press the keys on the drawn phone: the drawn PC answers each one. Scroll through the day from 09:30 to 23:30. Press every tile under Now you try. Then the light and dark button at the top, **Decks** with a use picked, and a search in **Docs**.

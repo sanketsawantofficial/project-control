@@ -1,0 +1,90 @@
+---
+// The ready decks, the modules and where the deck shows: what the old home page listed, on a
+// page of its own (owner, 22 Dec). All of it from the app's own lists.
+import { build } from "../lib/build";
+import { icons } from "../lib/actions";
+import { counts, modules } from "../lib/modules";
+import { type ReadyDeck, decks, gallery, uses } from "../lib/templates";
+import PageHead from "../components/PageHead.astro";
+import Top from "../components/Top.astro";
+import Foot from "../components/Foot.astro";
+
+/** A key as the deck draws it: its icon, and its name without the app's or "(hold)". */
+const drawn = (deck: ReadyDeck) => deck.keys.map((key, at) => ({
+  name: key.replace(/ \(hold\)$/, "").replace(/^[A-Z][A-Za-z ]+: ./, (start) => start.slice(-1).toUpperCase()),
+  path: icons[deck.icons[at]],
+}));
+const screens = [
+  ["Android phone", "Android 6 or newer, so an old one is fine"],
+  ["Tablet", "More keys, with side panels"],
+  ["Watch", "Six keys, and Panic on the crown"],
+  ["Mini deck", "A small deck over your game or call"],
+  ["Widgets", "Keys on your phone's home screen"],
+  ["Any browser", "iPhone, iPad or another PC"],
+];
+---
+<!doctype html>
+<html lang="en">
+<head>
+<PageHead title={`Decks and modules · ${build.name}`} description={`${counts.templates} ready decks for calls, work, editing, streaming, gaming and home, and the ${counts.modules} modules you switch on or off.`} />
+</head>
+<body>
+<Top here="decks.html" />
+<main class="page">
+<div class="wrap page-head">
+  <h1>Start with a deck that's already made</h1>
+  <p>Pick what you'll use it for. The app asks the same when it first opens, so these decks are ready for you.</p>
+</div>
+
+<section class="wrap" id="decks">
+  <div class="picks" role="group" aria-label="What you'll use it for">
+    {uses.filter((use) => decks.some((deck) => deck.uses.includes(use.id))).map((use) => <button type="button" class="pick" data-use={use.id} aria-pressed="false">{use.name}</button>)}
+  </div>
+  <p class="sr-only" id="deckCount" role="status"></p>
+  <div class="cards">
+    {decks.map((deck) => (
+      <article class="deck" data-uses={deck.uses.join(" ")}>
+        <h2>{deck.name}</h2>
+        <p>{deck.line}</p>
+        <ul class="deck-keys">
+          {drawn(deck).map((key) => <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={key.path}/></svg>{key.name}</li>)}
+        </ul>
+      </article>
+    ))}
+    <a class="deck deck-rest" href="docs/decks.html">
+      <h2>And {gallery.length} more</h2>
+      <p>Under New deck in the app. Every key can be changed, or start with an empty one.</p>
+      <ul class="deck-names">{gallery.map((name) => <li>{name}</li>)}</ul>
+      <b>How decks work</b>
+    </a>
+  </div>
+</section>
+
+<section class="wrap section" id="modules">
+  <h2>Switch on what you use, hide the rest</h2>
+  <p>Safety is always on and stays free, forever. The others you switch on or off in Settings, and nothing you made is deleted.</p>
+  <ul class="modules">
+    {modules.map((module) => (
+      <li><h3>{module.name}{module.alwaysOn && <small>Always on</small>}</h3><div><p>{module.line}</p><p>{module.adds.join(" · ")}</p></div></li>
+    ))}
+  </ul>
+</section>
+
+<section class="wrap section" id="screens">
+  <h2>On every screen you have</h2>
+  <ul class="screens">{screens.map(([name, line]) => <li><b>{name}</b><span>{line}</span></li>)}</ul>
+</section>
+
+<section class="wrap section">
+  <h2>Try it tonight</h2>
+  <p>It's free during the beta.</p>
+  <div class="btns deck-get">
+    <a class="btn" href="index.html#download">Download</a>
+    <a class="btn quiet" href="guide.html">See the set-up</a>
+  </div>
+</section>
+</main>
+<Foot />
+<script is:inline src="site.js"></script>
+</body>
+</html>

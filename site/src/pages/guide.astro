@@ -2,36 +2,27 @@
 // The install guide: nine steps with pictures.
 import { build, buildLine, size } from "../lib/build";
 import PageHead from "../components/PageHead.astro";
-import Brand from "../components/Brand.astro";
+import Top from "../components/Top.astro";
+import Foot from "../components/Foot.astro";
 ---
 <!doctype html>
 <html lang="en">
 <head>
-<PageHead title={`Install guide · ${build.name}`} description="Step by step, with pictures: install the stream controller, connect your phone, check your mic and add Panic to OBS." cover={false} />
+<PageHead title={`Install guide · ${build.name}`} description="Step by step, with pictures: install the stream controller, connect your phone, check your mic and add Panic to OBS." />
 </head>
-<body class="guide-page">
+<body>
 
-<nav class="top">
-  <div class="wrap top-row">
-    <Brand href="index.html" />
-    <div class="top-links">
-      <a class="keep" href="docs/index.html">Docs</a>
-      <a href="index.html#features">Features</a>
-      <a href="index.html#help">Help</a>
-      <a class="top-cta" href="index.html#download">Download</a>
-    </div>
-  </div>
-</nav>
+<Top here="guide.html" />
 
-<header class="wrap guide-head">
-  <p class="eyebrow">Install guide</p>
-  <h1>From download to your first tap.</h1>
-  <p class="lead">Nine short steps with pictures. You need a Windows PC and an Android phone on the same Wi-Fi; to stream, OBS Studio 30 or newer. {buildLine}.</p>
-</header>
+<main class="page">
+<div class="wrap page-head">
+  <h1>From download to your first tap</h1>
+  <p>Nine short steps with pictures. You need a Windows PC and an Android phone on the same Wi-Fi; to stream, OBS Studio 30 or newer. {buildLine}.</p>
+</div>
 
-<div class="wrap guide">
-  <aside class="guide-nav" aria-label="Steps">
-    <ol>
+<div class="wrap">
+  <nav aria-label="Steps">
+    <ol class="jump">
       <li><a href="#s1">Download</a></li>
       <li><a href="#s2">Install</a></li>
       <li><a href="#s3">Turn on OBS's remote control</a></li>
@@ -42,24 +33,33 @@ import Brand from "../components/Brand.astro";
       <li><a href="#s8">Make the deck yours</a></li>
       <li><a href="#s9">Add Panic to OBS</a></li>
     </ol>
-  </aside>
+  </nav>
 
-  <main class="guide-steps">
     <section class="gstep" id="s1">
       <span class="num">1</span>
       <div>
         <h2>Download</h2>
         <p>Get the Windows installer. On a phone? Grab the Android app too: it keeps the screen on by itself.</p>
-        <div class="downloads">
-          <a class="dl primary" href={build.files.setup.url} download>
-            <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L12 15 M7 10L10.59 13.59Q12 15 13.41 13.59L17 10 M5 20L19 20"/></svg>
-            <span class="dl-text"><b>Windows installer</b><small>{size(build.files.setup)}</small></span>
+        <div class="btns">
+          <a class="btn" href={build.files.setup.url} download>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L12 15 M7 10L10.59 13.59Q12 15 13.41 13.59L17 10 M5 20L19 20"/></svg>
+            <span>Windows installer<small>{size(build.files.setup)}</small></span>
           </a>
-          <a class="dl" href={build.files.apk.url} download>
-            <svg class="dl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18L13 18"/></svg>
-            <span class="dl-text"><b>Android app</b><small>Android 6 or newer · {size(build.files.apk)}</small></span>
+          <a class="btn quiet" href={build.files.apk.url} download>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18L13 18"/></svg>
+            <span>Android app<small>Android 6 or newer · {size(build.files.apk)}</small></span>
           </a>
         </div>
+        {build.files.setup.sha256 && (
+          <details class="ask sums" id="check">
+            <summary>Check your download (SHA-256)</summary>
+            <p>In PowerShell: <code>Get-FileHash</code> and the file's name. The numbers must match.</p>
+            <dl>
+              <dt>Windows</dt><dd><code>{build.files.setup.sha256}</code></dd>
+              {build.files.apk.sha256 && <Fragment><dt>Android</dt><dd><code>{build.files.apk.sha256}</code></dd></Fragment>}
+            </dl>
+          </details>
+        )}
       </div>
     </section>
 
@@ -87,8 +87,8 @@ import Brand from "../components/Brand.astro";
       <span class="num">4</span>
       <div>
         <h2>Open the app</h2>
-        <p>From the Start menu. The first time, six short steps ask what you'll use it for, find your apps, pair your phone and set up your look and decks. Home says in one line where things stand: whether OBS is connected, the scene on air, your mic, and anything to fix before going live. Panic and Go live are on your phone, and in Find anything (Ctrl+K).</p>
-        <figure class="shot-frame"><div class="window"><div class="window-bar"><span></span><span></span><span></span></div><img src="img/pc/home-live.jpg" alt="Home while live: time on air, dropped frames and sending speed from OBS" width="1280" height="800" loading="lazy"></div></figure>
+        <p>From the Start menu. The first time, six short steps ask what you'll use it for, find your apps, pair your phone and set up your look and decks. Home says in one line where things stand: whether OBS is connected, the scene on air, your mic, and anything to fix before going live. Go live and Panic are on Home and on your phone.</p>
+        <figure class="shot-frame"><div class="window"><img src="img/pc/home-live.jpg" alt="Home while live: time on air, dropped frames and sending speed from OBS" width="1280" height="800" loading="lazy"></div></figure>
         <p class="muted">Closing the window keeps the app running by the clock, so your phone and Ctrl+Alt+P keep working. Right-click its icon there for <b>Open</b>, <b>Panic</b> and <b>Quit</b>.</p>
       </div>
     </section>
@@ -99,8 +99,8 @@ import Brand from "../components/Brand.astro";
         <h2>Connect your phone</h2>
         <p>Install the Android app. In the PC app, open <b>Phones</b> and press <b>Add a phone</b>. In the phone app, press <b>Scan the QR code</b>. Your deck appears, and the phone finds the PC again by itself next time.</p>
         <div class="pair-shots">
-          <figure class="shot-frame"><div class="window"><div class="window-bar"><span></span><span></span><span></span></div><img src="img/pc/phones-pair.jpg" alt="Phones: the QR code to scan" width="1280" height="800" loading="lazy"></div></figure>
-          <div class="device small"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/deck.jpg" alt="The deck on the phone" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
+          <figure class="shot-frame"><div class="window"><img src="img/pc/phones-pair.jpg" alt="Phones: the QR code to scan" width="1280" height="800" loading="lazy"></div></figure>
+          <div class="device"><img src="img/deck.jpg" alt="The deck on the phone" width="720" height="1480" loading="lazy"></div>
         </div>
         <div class="tip"><b>Camera can't read it?</b> In the phone app, pick your PC from the list instead. Both screens show six digits: if they match, say yes on the PC.</div>
         <div class="tip warn"><b>Don't show the QR code on stream.</b> Anyone who scans it can press your keys. You can remove a phone any time under <b>Phones</b>.</div>
@@ -112,12 +112,7 @@ import Brand from "../components/Brand.astro";
       <div>
         <h2>Try Panic</h2>
         <p>Tap <b>Panic</b> on the phone: your mic mutes, your camera hides and OBS cuts to your break scene, all at once. Tap <b>Undo</b> and it all comes back.</p>
-        <div class="device small center"><div class="device-screen"><div class="device-status"><span>9:41</span><span class="device-icons"><i class="sig"></i><i class="wifi"></i><i class="bat"></i></span></div><img src="img/panic.jpg" alt="After Panic: mic muted, BRB on air, Undo ready" width="720" height="1480" loading="lazy"><div class="device-home"></div></div></div>
-        <figure class="try-clip">
-          <video src="img/try-clip.webm" poster="img/try-clip.jpg" width="960" height="264" autoplay loop muted playsinline aria-label="Ten seconds of the website's try-it deck: mute, start talking, Mic Guard warns, unmute, Panic hides everything, Undo brings it back"></video>
-          <img src="img/try-clip.jpg" width="960" height="264" alt="Mic Guard on the try-it deck: You're muted. You started talking. Unmute" loading="lazy">
-          <figcaption>Mic Guard, then Panic and Undo, on the <a href="./#try">try-it deck</a>.</figcaption>
-        </figure>
+        <div class="device"><img src="img/panic.jpg" alt="After Panic: mic muted, BRB on air, Undo ready" width="720" height="1480" loading="lazy"></div>
         <p class="muted">On the PC keyboard, Ctrl+Alt+P is Panic from any window. Undo is on Home and on the phone.</p>
       </div>
     </section>
@@ -127,7 +122,7 @@ import Brand from "../components/Brand.astro";
       <div>
         <h2>Check your mic</h2>
         <p>In the app, open <b>Settings</b>, then <b>Mic Guard</b>. Pick your mic and say something: the bar should pass the line. Move the line if it doesn't. Nothing is recorded: it reads a level only.</p>
-        <figure class="shot-frame"><div class="window"><div class="window-bar"><span></span><span></span><span></span></div><img src="img/pc/settings.jpg" alt="Settings in the PC app" width="1280" height="800" loading="lazy"></div></figure>
+        <figure class="shot-frame"><div class="window"><img src="img/pc/settings.jpg" alt="Settings in the PC app" width="1280" height="800" loading="lazy"></div></figure>
         <p>Now mute your mic in OBS and talk: the phone turns red and buzzes.</p>
       </div>
     </section>
@@ -137,7 +132,7 @@ import Brand from "../components/Brand.astro";
       <div>
         <h2>Make the deck yours</h2>
         <p>In the app, open <b>Deck</b> and press <b>Edit deck</b>. Click a key to change its name, colour and what it does, picked from a list you can search; scenes and sources come straight from OBS. Each change saves itself, and your phone shows it a moment later; <b>Done</b> closes Edit deck. To change what Panic does, click <b>Panic</b> on the phone's bar under the keys while Edit deck is open.</p>
-        <figure class="shot-frame"><div class="window"><div class="window-bar"><span></span><span></span><span></span></div><img src="img/pc/deck-edit.jpg" alt="Editing a key on the PC" width="1280" height="800" loading="lazy"></div></figure>
+        <figure class="shot-frame"><div class="window"><img src="img/pc/deck-edit.jpg" alt="Editing a key on the PC" width="1280" height="800" loading="lazy"></div></figure>
       </div>
     </section>
 
@@ -153,14 +148,10 @@ import Brand from "../components/Brand.astro";
       <h2>You're set.</h2>
       <p>Something not right? The <a href="index.html#help">help answers</a> cover the usual fixes: Wi-Fi set to Public, the firewall, OBS's remote control.</p>
     </section>
-  </main>
 </div>
+</main>
 
-<footer class="wrap foot">
-  <Brand />
-  <nav class="foot-links"><a href="index.html">Home</a><a href="docs/index.html">Docs</a><a href="index.html#new">What's new</a><a href="index.html#help">Help</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav>
-  <p>Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
-</footer>
+<Foot />
 <script is:inline src="site.js"></script>
 </body>
 </html>

@@ -3,24 +3,26 @@
 // page with no script, no pictures and no web fonts; its look is lite.css. The deck is drawn with the page's
 // own colours. The name, version and downloads come from the build data.
 import { build, size } from "../lib/build";
+import { numbers } from "../lib/actions";
+import { counts } from "../lib/modules";
 ---
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0D0D0F">
 <title>{build.name}: light version</title>
 <meta name="description" content={`${build.name} turns a spare Android phone into a control deck for your PC. The light version of the website, for slow phones and connections.`}>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="lite.css">
 </head>
 <body>
-<p class="note"><span>Light version: no pictures, no video</span><a href="index.html#full">Full site</a></p>
+<aside class="note"><span>Light version: no pictures, no video</span><a href="index.html#full">Full site</a></aside>
 <header><b>{build.name}</b><a href="docs/index.html">Docs</a></header>
 <main>
-  <h1>Your phone becomes a control deck</h1>
-  <p class="lead">For streams, calls, work and play. Free, no account.</p>
+  <h1>Your phone is now the control deck for your PC</h1>
+  <p class="lead">Mute the call, snap the window, go live, turn off the lamp. {numbers.actions} actions, {counts.templates} ready decks, no account.</p>
   <a class="get" href={build.files.setup.url} download>Download for Windows</a>
   <p class="also"><a href={build.files.apk.url} download>Get the Android app</a> · {size(build.files.apk)} · Version {build.version}</p>
   <div class="deck" role="img" aria-label="A deck: Gameplay on air, Mic (on), Clip, Mark, Live and Sounds">
