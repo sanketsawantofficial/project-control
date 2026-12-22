@@ -3619,7 +3619,12 @@ async fn a_game_volume_bar_follows_the_program_in_front() {
         Action::new("app.volume.slider", &[("program", "front")]),
     ));
     let (hub, mut out) = Hub::new(settings, runner);
-    let game = hub.settings().profiles[0].pages[0].keys.last().unwrap().id.clone();
+    let game = hub.settings().profiles[0].pages[0]
+        .keys
+        .last()
+        .unwrap()
+        .id
+        .clone();
     let words = |hub: &Hub| hub.state_message()["keyWords"][&game].clone();
     // Nothing in front: nothing to show
     hub.read_pc_volumes().await;
@@ -3627,14 +3632,26 @@ async fn a_game_volume_bar_follows_the_program_in_front() {
     laptop.set_front("Game.exe");
     hub.read_pc_volumes().await;
     assert_eq!(words(&hub)["text"], "40%");
-    hub.handle(PHONE, &json!({"type": "level", "key": game, "volume": 70, "id": 1}))
-        .await;
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "key": game, "volume": 70, "id": 1}),
+    )
+    .await;
     assert_eq!(words(&hub)["text"], "70%");
     laptop.set_front("");
-    hub.handle(PHONE, &json!({"type": "level", "key": game, "volume": 20, "id": 2}))
-        .await;
-    let acks: Vec<Value> = messages(&mut out).into_iter().filter(|m| m["type"] == "ack").collect();
-    assert_eq!(acks[1]["toast"], "The program in front isn't playing sound", "{acks:?}");
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "key": game, "volume": 20, "id": 2}),
+    )
+    .await;
+    let acks: Vec<Value> = messages(&mut out)
+        .into_iter()
+        .filter(|m| m["type"] == "ack")
+        .collect();
+    assert_eq!(
+        acks[1]["toast"], "The program in front isn't playing sound",
+        "{acks:?}"
+    );
 }
 
 #[tokio::test]
@@ -3654,12 +3671,19 @@ async fn mute_all_mutes_obs_sounds_and_keeps_their_levels() {
     let mic = {
         let world = r.fake.world();
         let mic = world.mic.clone();
-        assert!(world.muted["Desktop Audio"] && world.muted[&mic], "{:?}", world.muted);
+        assert!(
+            world.muted["Desktop Audio"] && world.muted[&mic],
+            "{:?}",
+            world.muted
+        );
         assert_eq!(world.volumes, before, "levels kept");
         mic
     };
     let (ack, _) = r.press("Mute all").await;
-    assert!(ack["toast"].as_str().unwrap().starts_with("Unmuted"), "{ack}");
+    assert!(
+        ack["toast"].as_str().unwrap().starts_with("Unmuted"),
+        "{ack}"
+    );
     let world = r.fake.world();
     assert!(!world.muted["Desktop Audio"] && !world.muted[&mic]);
 }
@@ -3674,8 +3698,15 @@ fn a_running_countdown_says_how_much_is_left_for_its_bar() {
     assert_eq!(clock.share_left(10, start), None, "stopped: no bar");
     clock.since = Some(start);
     assert_eq!(clock.share_left(10, start), Some(100));
-    assert_eq!(clock.share_left(10, start + Duration::from_secs(150)), Some(75));
-    assert_eq!(clock.share_left(10, start + Duration::from_secs(700)), Some(0), "over");
+    assert_eq!(
+        clock.share_left(10, start + Duration::from_secs(150)),
+        Some(75)
+    );
+    assert_eq!(
+        clock.share_left(10, start + Duration::from_secs(700)),
+        Some(0),
+        "over"
+    );
 }
 
 #[tokio::test]
@@ -3684,7 +3715,9 @@ async fn the_notes_key_marks_the_time_in_homes_notes() {
     use chrono::TimeZone;
     let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
     let (hub, _out) = Hub::new(settings(), runner);
-    let at = chrono::Local.with_ymd_and_hms(2026, 12, 22, 14, 5, 0).unwrap();
+    let at = chrono::Local
+        .with_ymd_and_hms(2026, 12, 22, 14, 5, 0)
+        .unwrap();
     let outcome = hub.mark_notes(at);
     assert!(outcome.ok);
     assert_eq!(hub.settings().notes, "14:05 · ");
@@ -3708,11 +3741,18 @@ async fn a_private_snippet_keeps_its_name_on_the_pc_and_waits_for_an_unlocked_pc
     assert!(text.contains("Private snippet"), "{text}");
     assert!(!text.contains("Home address") && !text.contains("1 Long Road"));
     laptop.set_front("LockApp.exe");
-    let typed = runner.run(&Action::new("text", &[("text", "hi")]), false).await;
+    let typed = runner
+        .run(&Action::new("text", &[("text", "hi")]), false)
+        .await;
     assert!(!typed.ok);
     assert_eq!(typed.text, "Unlock your PC first");
     laptop.set_front("notepad.exe");
-    assert!(runner.run(&Action::new("text", &[("text", "hi")]), false).await.ok);
+    assert!(
+        runner
+            .run(&Action::new("text", &[("text", "hi")]), false)
+            .await
+            .ok
+    );
 }
 
 #[test]
@@ -3721,8 +3761,13 @@ fn an_app_key_whose_program_is_gone_says_not_found() {
     let gone = std::env::temp_dir().join("krez-no-such-program.exe");
     let gone = gone.to_string_lossy().to_string();
     assert!(deck_core::hub::path_gone(&gone));
-    assert!(!deck_core::hub::path_gone(&std::env::temp_dir().to_string_lossy()));
-    assert!(!deck_core::hub::path_gone("notepad.exe"), "a name alone isn't checked");
+    assert!(!deck_core::hub::path_gone(
+        &std::env::temp_dir().to_string_lossy()
+    ));
+    assert!(
+        !deck_core::hub::path_gone("notepad.exe"),
+        "a name alone isn't checked"
+    );
     let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
     let mut plain = settings();
     let key = Key::new("Old app", Action::new("app", &[("path", gone.as_str())]));

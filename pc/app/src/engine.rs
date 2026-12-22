@@ -802,9 +802,10 @@ impl Engine {
         let engine = self.clone();
         tokio::spawn(async move {
             let laptop = engine.inner.laptop.clone();
-            let done = tokio::task::spawn_blocking(move || laptop.open_app("ms-settings:notifications"))
-                .await
-                .unwrap_or_else(|_| Err("Windows didn't answer".into()));
+            let done =
+                tokio::task::spawn_blocking(move || laptop.open_app("ms-settings:notifications"))
+                    .await
+                    .unwrap_or_else(|_| Err("Windows didn't answer".into()));
             if done.is_err() {
                 engine.tell(false, "Windows didn't open its notification settings");
             }

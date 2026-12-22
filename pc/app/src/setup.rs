@@ -457,9 +457,11 @@ pub fn call_app_checks(
     ];
     APPS.iter()
         .filter_map(|(name, programs, word)| {
-            let open = running
-                .iter()
-                .any(|app| programs.iter().any(|program| app.eq_ignore_ascii_case(program)));
+            let open = running.iter().any(|app| {
+                programs
+                    .iter()
+                    .any(|program| app.eq_ignore_ascii_case(program))
+            });
             let here = installed.iter().any(|app| {
                 app.name
                     .to_lowercase()

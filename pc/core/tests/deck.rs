@@ -923,7 +923,10 @@ fn wide_screen_columns_hidden_are_kept_and_unknown_ones_dropped() {
     let mut data = settings.to_json();
     data["wideHidden"] = json!(["chat", "sidebar", "deck"]);
     let hidden = read(&data);
-    assert_eq!(hidden.wide_hidden, vec!["chat".to_string(), "deck".to_string()]);
+    assert_eq!(
+        hidden.wide_hidden,
+        vec!["chat".to_string(), "deck".to_string()]
+    );
     assert_eq!(hidden.to_json()["wideHidden"], json!(["chat", "deck"]));
 }
 

@@ -202,7 +202,10 @@ pub fn widgets(view: &View) -> WidgetsModel {
         tomorrow: model(day_rows(view, Local::now())),
         tomorrow_note: tomorrow_note(view, Local::now()).into(),
         calendar_set: !view.settings.calendar_link.is_empty(),
-        call_app: view.state["call"]["app"].as_str().unwrap_or_default().into(),
+        call_app: view.state["call"]["app"]
+            .as_str()
+            .unwrap_or_default()
+            .into(),
         call_line: call_line(view).into(),
         today_calls: model(today_call_rows(view, Local::now())),
     }
@@ -226,7 +229,10 @@ pub fn call_line(view: &View) -> String {
     let Some(app) = call["app"].as_str() else {
         return String::new();
     };
-    match call["since"].as_i64().and_then(|since| Local.timestamp_opt(since, 0).single()) {
+    match call["since"]
+        .as_i64()
+        .and_then(|since| Local.timestamp_opt(since, 0).single())
+    {
         Some(at) => format!("{app}, open since {}", at.format("%H:%M")),
         None => format!("{app} is open"),
     }

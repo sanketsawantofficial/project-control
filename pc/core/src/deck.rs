@@ -3155,10 +3155,12 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
         FieldKind::Amount if !text.trim().parse::<f64>().is_ok_and(f64::is_finite) => {
             Some("must be a number, like 1 or -1.".into())
         }
+        // "front" is the program in front (final design, Game volume)
         FieldKind::Program
-            if text.contains(['/', '\\', ':']) || !text.to_lowercase().ends_with(".exe") =>
+            if text != crate::runner::FRONT_PROGRAM
+                && (text.contains(['/', '\\', ':']) || !text.to_lowercase().ends_with(".exe")) =>
         {
-            Some("must be a program's file name, like zoom.exe.".into())
+            Some("must be a program's file name, like zoom.exe, or front.".into())
         }
         FieldKind::Seconds => {
             let seconds = text.trim().parse::<f64>().unwrap_or(f64::NAN);

@@ -280,7 +280,9 @@ fn pc_slider(key: &Key) -> Option<String> {
 /// says Not found, and the editor offers to replace it). Names and links aren't checked.
 pub fn path_gone(path: &str) -> bool {
     let path = path.trim();
-    !path.is_empty() && std::path::Path::new(path).is_absolute() && !std::path::Path::new(path).exists()
+    !path.is_empty()
+        && std::path::Path::new(path).is_absolute()
+        && !std::path::Path::new(path).exists()
 }
 
 /// The Notes key: the time on a new line in Home's Notes.
@@ -1654,7 +1656,10 @@ impl Hub {
             )
         };
         self.send(Outgoing::To(phone.to_string(), deck));
-        self.send(Outgoing::To(phone.to_string(), self.with_sounds_level(state)));
+        self.send(Outgoing::To(
+            phone.to_string(),
+            self.with_sounds_level(state),
+        ));
         // Only a phone with a job hears one: the others keep what they chose themselves
         if let Some(job) = job {
             self.send(Outgoing::To(phone.to_string(), job));
@@ -3572,7 +3577,10 @@ fn show_words(state: &State, message: &mut Value) {
                 let clock = show.clocks.get(&key.id).cloned().unwrap_or_default();
                 let (text, tone) = clock.words(kind, minutes, now);
                 // A running countdown also sends how much is left, for its bar
-                match clock.share_left(minutes, now).filter(|_| kind == "countdown") {
+                match clock
+                    .share_left(minutes, now)
+                    .filter(|_| kind == "countdown")
+                {
                     Some(share) => {
                         words.insert(
                             key.id.clone(),

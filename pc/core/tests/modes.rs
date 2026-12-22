@@ -228,12 +228,20 @@ fn a_call_while_live_is_offered_never_switched_to() {
     assert_eq!(change.to.as_deref(), Some("streaming"));
     assert!(on.offer_while_live(&list, &at(true, "", 1, 1200)).is_none());
     // Teams comes to the front while live: Streaming stays, Meetings is offered once
-    assert!(on.tick(&list, true, &at(true, "ms-teams.exe", 1, 1201)).is_none());
+    assert!(on
+        .tick(&list, true, &at(true, "ms-teams.exe", 1, 1201))
+        .is_none());
     assert_eq!(on.current(), Some("streaming"));
     let offered = on.offer_while_live(&list, &at(true, "ms-teams.exe", 1, 1201));
     assert_eq!(offered.map(|mode| mode.id.as_str()), Some("meetings"));
-    assert!(on.offer_while_live(&list, &at(true, "ms-teams.exe", 1, 1202)).is_none(), "once");
+    assert!(
+        on.offer_while_live(&list, &at(true, "ms-teams.exe", 1, 1202))
+            .is_none(),
+        "once"
+    );
     // The stream ends: Meetings fits, and comes on as usual
-    let change = on.tick(&list, true, &at(false, "ms-teams.exe", 1, 1210)).unwrap();
+    let change = on
+        .tick(&list, true, &at(false, "ms-teams.exe", 1, 1210))
+        .unwrap();
     assert_eq!(change.to.as_deref(), Some("meetings"));
 }

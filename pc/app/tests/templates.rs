@@ -38,11 +38,16 @@ fn templates_never_run_a_program_or_open_a_website() {
         for page in template.pages(&found()) {
             for key in page.keys {
                 for step in key.steps() {
+                    // The Work deck's Snippets (final design) type only today's date or
+                    // the time, never words of their own
+                    let date_or_time = step.id == "text"
+                        && matches!(step.field("text"), Some("{date}") | Some("{time}"));
                     assert!(
-                        !matches!(
-                            step.id.as_str(),
-                            "app" | "website" | "file" | "folder" | "text"
-                        ),
+                        date_or_time
+                            || !matches!(
+                                step.id.as_str(),
+                                "app" | "website" | "file" | "folder" | "text"
+                            ),
                         "{} has {}",
                         template.id,
                         step.id

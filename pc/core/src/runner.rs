@@ -982,24 +982,28 @@ impl Runner {
             // muted or, when all are, all unmuted; muting keeps each one's level
             "mix.mute_all" => {
                 let special = self.call("GetSpecialInputs", json!({})).await?;
-                let names: Vec<String> =
-                    ["desktop1", "desktop2", "mic1", "mic2", "mic3", "mic4"]
-                        .iter()
-                        .filter_map(|slot| special[*slot].as_str())
-                        .filter(|name| !name.is_empty())
-                        .map(String::from)
-                        .collect();
+                let names: Vec<String> = ["desktop1", "desktop2", "mic1", "mic2", "mic3", "mic4"]
+                    .iter()
+                    .filter_map(|slot| special[*slot].as_str())
+                    .filter(|name| !name.is_empty())
+                    .map(String::from)
+                    .collect();
                 if names.is_empty() {
                     return Ok(Outcome::failed("OBS has no mic or desktop sound set up"));
                 }
                 let mut any_on = false;
                 for name in &names {
-                    let answer = self.call("GetInputMute", json!({"inputName": name})).await?;
+                    let answer = self
+                        .call("GetInputMute", json!({"inputName": name}))
+                        .await?;
                     any_on |= answer["inputMuted"].as_bool() == Some(false);
                 }
                 for name in &names {
-                    self.call("SetInputMute", json!({"inputName": name, "inputMuted": any_on}))
-                        .await?;
+                    self.call(
+                        "SetInputMute",
+                        json!({"inputName": name, "inputMuted": any_on}),
+                    )
+                    .await?;
                 }
                 Ok(Outcome::done(if any_on {
                     format!("Muted {} sounds; each keeps its level", names.len())
@@ -1337,7 +1341,9 @@ impl Runner {
                 Ok(Outcome::failed("Unlock your PC first"))
             }
             // The Notes key writes to Home's Notes from the deck; tried alone it says so
-            "notes.mark" => Ok(Outcome::done("On the deck, this adds the time to Home's Notes")),
+            "notes.mark" => Ok(Outcome::done(
+                "On the deck, this adds the time to Home's Notes",
+            )),
             // A press on an up and down bar: it has no level, so it only says how it works
             "keys.steps" => Ok(Outcome::done("Turn the wheel or drag to step")),
             "hotkey" => done(
