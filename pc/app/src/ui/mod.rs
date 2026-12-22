@@ -489,6 +489,8 @@ fn show_stats(window: &AppWindow, view: &View) {
         tone: stat.tone.into(),
     };
     let old = window.get_stats();
+    let room = f64::from(window.global::<ChartRoom>().get_width()).max(1.0);
+    let line = |path: &str| SharedString::from(crate::stats::widened(path, room));
     let tab = STATS_TAB
         .with(|tab| tab.get())
         .unwrap_or_else(|| crate::stats::opens_on(view));
@@ -498,8 +500,8 @@ fn show_stats(window: &AppWindow, view: &View) {
         pc_line: pc.line.as_str().into(),
         pc_line_tone: pc.line_tone.into(),
         pc_cards: rows(old.pc_cards, pc.cards.iter().map(stat).collect()),
-        cpu_chart: pc.cpu_chart.as_str().into(),
-        gpu_chart: pc.gpu_chart.as_str().into(),
+        cpu_chart: line(&pc.cpu_chart),
+        gpu_chart: line(&pc.gpu_chart),
         pc_chart_from: pc.chart_from.as_str().into(),
         side_title: pc.side_title.as_str().into(),
         side: rows(old.side, pc.side.iter().map(stat).collect()),
@@ -513,9 +515,10 @@ fn show_stats(window: &AppWindow, view: &View) {
             .any(|tab| tab == "stats"),
         note: words.note.as_str().into(),
         cards: rows(old.cards, words.cards.iter().map(stat).collect()),
-        chart: words.chart.as_str().into(),
+        chart: line(&words.chart),
+        chart_room: room as f32,
         chart_top: words.chart_top.as_str().into(),
-        usual: words.usual.as_str().into(),
+        usual: line(&words.usual),
         chart_from: words.chart_from.as_str().into(),
         dip: words.dip.as_str().into(),
         pc: rows(old.pc, words.pc.iter().map(stat).collect()),
@@ -859,6 +862,22 @@ fn connect_stats(window: &AppWindow, engine: &Engine) {
         if let Some(window) = weak.upgrade() {
             show_stats(&window, &showing.snapshot());
         }
+    });
+    // A chart's own width, once it's laid out: its line is worked out again for it, after the
+    // layout is done
+    let drawing = engine.clone();
+    let weak = window.as_weak();
+    window.global::<ChartRoom>().on_moved(move || {
+        let (engine, weak) = (drawing.clone(), weak.clone());
+        slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+            let Some(window) = weak.upgrade() else {
+                return;
+            };
+            let room = window.global::<ChartRoom>().get_width();
+            if (window.get_stats().chart_room - room).abs() > 0.5 {
+                show_stats(&window, &engine.snapshot());
+            }
+        });
     });
 }
 

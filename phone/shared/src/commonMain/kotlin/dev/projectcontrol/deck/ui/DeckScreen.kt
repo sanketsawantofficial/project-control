@@ -692,7 +692,7 @@ fun DeckScreen(
             ) {
                 BasicText(t("Each step of the dial"), modifier = Modifier.padding(bottom = Space.x1), style = TextRole.label)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-                    DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
+                    DialStep.entries.forEach { each -> Chip(each.words, each == dialStep, ticked = true) { dialStep = each } }
                 }
                 for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick, onStep)
             }

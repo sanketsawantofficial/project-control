@@ -150,7 +150,7 @@ fun TalkScreen(onDeck: () -> Unit) {
             BasicText(t("How long is your talk?"), Modifier.padding(top = Space.x2, bottom = Space.x4), style = TextRole.muted)
             // Every length shows: a narrow screen puts them on more lines
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.x2, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
-                TALK_LENGTHS.forEach { each -> Chip("$each min", each == minutes, own = true) { minutes = each } }
+                TALK_LENGTHS.forEach { each -> Chip("$each min", each == minutes, own = true, ticked = true) { minutes = each } }
             }
         } else {
             ring(if (side) 200.dp else 240.dp)

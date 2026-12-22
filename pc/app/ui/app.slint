@@ -18,7 +18,7 @@ import { MenuBox, MenuLine } from "deck-tabs.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LightRow, DayRow } from "home.slint";
 import { DeckPictureDialog } from "deck-picture.slint";
 import { StatsScreen, StatsModel } from "stats.slint";
-export { StatsModel } from "stats.slint";
+export { StatsModel, ChartRoom } from "stats.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
 import { ShowPlanScreen, ChatScreen, GiveawayScreen, GiveawayModel } from "streaming.slint";
@@ -254,7 +254,7 @@ component StatusCard inherits Rectangle {
     HorizontalLayout {
         padding-left: Theme.space-3;
         padding-right: Theme.space-3;
-        spacing: Theme.space-3;
+        spacing: root.small ? Theme.space-2 : Theme.space-3;
         alignment: center;
         Dot {
             y: (parent.height - self.height) / 2;
@@ -268,8 +268,8 @@ component StatusCard inherits Rectangle {
             vertical-alignment: center;
             overflow: elide;
         }
-        Label {
-            text: root.live ? root.clock : "";
+        if root.live && root.clock != "": Label {
+            text: root.clock;
             vertical-alignment: center;
             overflow: elide;
         }

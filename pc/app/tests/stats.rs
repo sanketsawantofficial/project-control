@@ -288,3 +288,15 @@ fn this_pc_waits_for_windows_and_never_shows_a_made_up_figure() {
     );
     assert_eq!(words.cards[0].value, "42%");
 }
+
+#[test]
+fn a_chart_line_reaches_both_edges_at_any_width() {
+    let line = deck_app::stats::widened("M0.0 9.5 L320.0 90.0 L640.0 180.0", 1000.0);
+    assert_eq!(line, "M0.0 9.5 L500.0 90.0 L1000.0 180.0");
+    // The dashed line's own spacing (one point to a letter), and no line at all
+    assert_eq!(
+        deck_app::stats::widened("M0 12.0 L640 12.0", 320.0),
+        "M0.0 12.0 L320.0 12.0"
+    );
+    assert_eq!(deck_app::stats::widened("", 500.0), "");
+}

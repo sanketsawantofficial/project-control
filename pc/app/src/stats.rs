@@ -157,6 +157,19 @@ fn chart(speeds: &[(i64, u64)], top: f64) -> String {
     path.trim_end().to_string()
 }
 
+/// A chart's line (from [`chart`] or the like) for a chart `room` wide: every point keeps
+/// its height and moves along.
+pub fn widened(path: &str, room: f64) -> String {
+    let across = |x: &str| x.parse::<f64>().unwrap_or(0.0) / CHART_WIDTH * room;
+    path.split(' ')
+        .map(|part| match part.split_at_checked(1) {
+            Some((step @ ("M" | "L"), x)) => format!("{step}{:.1}", across(x)),
+            _ => part.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// Frames a second: what OBS draws now, of what it is set to.
 fn fps_card(obs: Option<&ObsStats>) -> StatWords {
     match obs {

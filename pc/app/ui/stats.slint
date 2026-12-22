@@ -11,6 +11,8 @@ export struct StatsModel {
     note: string,
     cards: [Stat],
     chart: string,
+    // The width the lines' points were worked out for
+    chart-room: float,
     // What the chart's top line stands for: "6,500 kbps"
     chart-top: string,
     usual: string,
@@ -78,17 +80,35 @@ component Figure inherits Card {
 // A chart's box: what its top and foot stand for, with a faint line at each, so the line
 // between them reads as numbers and not only as a shape. The lines go inside, drawn in a
 // 640 by 180 box whose top line is at 8 (stats.rs, CHART_HEIGHT).
+// The chart's width as it is now. A path keeps its shape when it's scaled, so its points are
+// worked out for this width, and the line runs from edge to edge in a window of any size
+export global ChartRoom {
+    in-out property <length> width: 640px;
+    // A chart was opened, or its width changed: the points are worked out again
+    callback moved();
+}
+
 component ChartBox inherits HorizontalLayout {
     in property <string> top;
     in property <string> foot: "0";
     in property <string> says;
+    // The lines' own room, right of the two numbers
+    out property <length> room: plot.width;
+    init => {
+        ChartRoom.width = self.room;
+        ChartRoom.moved();
+    }
+    changed room => {
+        ChartRoom.width = self.room;
+        ChartRoom.moved();
+    }
     spacing: Theme.space-3;
     VerticalLayout {
         alignment: space-between;
         Hint { text: root.top; horizontal-alignment: right; }
         Hint { text: root.foot; horizontal-alignment: right; }
     }
-    Rectangle {
+    plot := Rectangle {
         height: 180px;
         horizontal-stretch: 1;
         accessible-role: AccessibleRole.image;
@@ -160,14 +180,14 @@ component PcTab inherits VerticalLayout {
                     horizontal-alignment: center;
                 }
             }
-            if root.model.cpu-chart != "" || root.model.gpu-chart != "": ChartBox {
+            if root.model.cpu-chart != "" || root.model.gpu-chart != "": use-box := ChartBox {
                 top: "100%";
                 foot: "0%";
                 says: "Chart of the graphics card's and processor's use, from 0 to 100 percent";
                 if root.model.gpu-chart != "": Path {
-                    width: parent.width;
-                    height: parent.height;
-                    viewbox-width: 640;
+                    width: use-box.room;
+                    height: 180px;
+                    viewbox-width: root.model.chart-room;
                     viewbox-height: 180;
                     commands: root.model.gpu-chart;
                     stroke: Theme.text;
@@ -175,9 +195,9 @@ component PcTab inherits VerticalLayout {
                     stroke-line-join: round;
                 }
                 if root.model.cpu-chart != "": Path {
-                    width: parent.width;
-                    height: parent.height;
-                    viewbox-width: 640;
+                    width: use-box.room;
+                    height: 180px;
+                    viewbox-width: root.model.chart-room;
                     viewbox-height: 180;
                     commands: root.model.cpu-chart;
                     stroke: Theme.accent;
@@ -350,13 +370,13 @@ export component StatsScreen inherits Rectangle {
                             horizontal-alignment: center;
                         }
                     }
-                    if root.model.chart != "": ChartBox {
+                    if root.model.chart != "": rate-box := ChartBox {
                         top: root.model.chart-top;
                         says: "Bitrate chart, from 0 to " + root.model.chart-top + ". " + (root.model.dip != "" ? root.model.dip : "Steady");
                         if root.model.usual != "": Path {
-                            width: parent.width;
-                            height: parent.height;
-                            viewbox-width: 640;
+                            width: rate-box.room;
+                            height: 180px;
+                            viewbox-width: root.model.chart-room;
                             viewbox-height: 180;
                             commands: root.model.usual;
                             stroke: Theme.line-strong;
@@ -364,9 +384,9 @@ export component StatsScreen inherits Rectangle {
                             stroke-dash-array: [4px, 6px];
                         }
                         Path {
-                            width: parent.width;
-                            height: parent.height;
-                            viewbox-width: 640;
+                            width: rate-box.room;
+                            height: 180px;
+                            viewbox-width: root.model.chart-room;
                             viewbox-height: 180;
                             commands: root.model.chart;
                             stroke: Theme.text;

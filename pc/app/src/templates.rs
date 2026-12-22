@@ -3,7 +3,7 @@
 //! for the mic OBS names. Nothing here runs a program or opens a website.
 
 use deck_core::actions::action_type;
-use deck_core::deck::{Action, Key, Page, MAX_LABEL};
+use deck_core::deck::{Action, Body, Key, Page, MAX_LABEL};
 
 /// One template: its id, name, one line on what it's for, and its pages.
 pub struct Template {
@@ -408,9 +408,7 @@ impl Template {
             .flat_map(|page| {
                 page.keys.iter().map(|key| match &key.body {
                     Body::Folder(_) => "folder",
-                    Body::Steps(steps) => {
-                        steps.first().map_or("app", deck_core::actions::icon_of)
-                    }
+                    Body::Steps(steps) => steps.first().map_or("app", deck_core::actions::icon_of),
                 })
             })
             .collect()

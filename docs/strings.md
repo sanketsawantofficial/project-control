@@ -170,10 +170,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Look in all groups |  |
 | deck-editor | PC only |  |
 | deck-keys | Add a key |  |
+| deck-keys | Panic |  |
 | deck-keys | Phone's bar |  |
 | deck-keys | Mic, on the phone's bar |  |
 | deck-keys | Panic: hides the stream. Open to change what it does |  |
-| deck-keys | Panic |  |
 | deck-keys | Change what Panic does |  |
 | deck-keys | Your deck as a phone shows it |  |
 | deck-keys | The dock: the mic,  |  |

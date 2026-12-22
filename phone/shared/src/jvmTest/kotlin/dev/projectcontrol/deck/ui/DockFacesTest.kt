@@ -5,8 +5,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import dev.projectcontrol.deck.model.readDeck
@@ -60,6 +63,15 @@ class DockFacesTest {
             assertEquals(1, words("Panic").size)
             assertEquals(1, words("Mic on").size)
         }
+    }
+
+    @Test
+    fun aChoiceInSettingsSaysWhichIsChosen() = runDesktopComposeUiTest(390, 844) {
+        setContent { DeckScreen(deck, state, onPress = {}, onPanic = {}, keySize = KeySize.Medium, opensOn = "look") }
+        waitForIdle()
+        onNodeWithText("Medium").assertIsSelected()
+        onNodeWithText("Large").assertIsNotSelected()
+        onNodeWithText("Same as the PC").assertIsSelected()
     }
 
     @Test
