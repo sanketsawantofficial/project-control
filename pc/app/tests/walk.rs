@@ -128,6 +128,9 @@ fn a_person_walks_through_the_window() {
         .window()
         .set_size(slint::LogicalSize::new(1280.0, 800.0));
     settle(&window, &engine);
+    // The first start is the whole page: past it first, as a person goes
+    press(&window, "Skip setup");
+    settle(&window, &engine);
 
     // The sidebar takes you to each page
     for (words, page) in [
