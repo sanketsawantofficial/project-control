@@ -18,6 +18,8 @@ interface PhoneKeep {
     var planSent: Boolean
     var plan: String?
     var reminder: Int
+    /** Reminders by the clock, as `encodeClockReminders` writes them. */
+    var clockReminders: String?
     var effects: String
     var options: String?
     var phoneLabel: String?

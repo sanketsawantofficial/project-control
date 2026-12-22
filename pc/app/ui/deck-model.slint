@@ -56,6 +56,11 @@ export struct KeyTile {
     // A running countdown's time left, 0 to 100 (-1 for any other key): a bar that empties,
     // red once it's over
     timer-fill: int,
+    // A bar's step (Edit deck's Steps: 1, 5 or 10) and finger travel (a share of its height)
+    bar-step: int,
+    bar-travel: float,
+    // What it does, in a few words, for the key menu's quick edit
+    does: string,
 }
 
 export struct IconChoice {

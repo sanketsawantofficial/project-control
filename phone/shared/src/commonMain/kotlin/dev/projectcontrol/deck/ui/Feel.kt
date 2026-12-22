@@ -55,6 +55,8 @@ class Feel(
     private val onTouch: (Tick, Boolean) -> Unit = { _, _ -> },
 ) {
     fun touched() = onTouch(tick, sounds)
+    /** A bar passing its saved level (Edit deck's Saved level): a stronger tick, unless ticks are off. */
+    fun saved() = onTouch(if (tick == Tick.Off) Tick.Off else Tick.Strong, sounds)
 }
 
 val LocalFeel = staticCompositionLocalOf { Feel() }

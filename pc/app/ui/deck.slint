@@ -143,6 +143,8 @@ export component DeckScreen inherits Rectangle {
     // The key menu's Show on and On the watch: which key, and which screen of show-places
     callback key-show-on(int, int);
     callback key-on-watch(int);
+    // Quick edit: a key's new name from its menu, by its place on the page
+    callback key-rename(int, string);
     // Edit keys for every device (final design): the place of show-places being edited for,
     // and the watch taking the phone's first keys
     in-out property <int> edit-device: 0;
@@ -1546,22 +1548,22 @@ export component DeckScreen inherits Rectangle {
             VerticalLayout {
                 padding: Theme.space-2;
                 spacing: Theme.space-1;
-                MenuLine {
-                    text: "Edit";
-                    icon: Icons.pencil;
-                    clicked => {
-                        key-menu.close();
-                        root.key-clicked(root.key-menu-for);
+                // Quick edit (final design, "Quick edit on a key"): the name changes here,
+                // where the key is, and saves as it's typed; Ctrl+Z puts it back
+                if root.key-menu-for >= 0 && root.key-menu-for < root.model.keys.length: VerticalLayout {
+                    padding-left: Theme.space-2;
+                    padding-right: Theme.space-2;
+                    padding-bottom: Theme.space-1;
+                    spacing: Theme.space-1;
+                    TextField {
+                        label: "Name";
+                        text: root.model.keys[root.key-menu-for].label;
+                        edited(text) => { root.key-rename(root.key-menu-for, text); }
+                        accepted => { key-menu.close(); }
                     }
-                }
-                // Rename (F2): the panel opens on the key's name, ready to type
-                MenuLine {
-                    text: "Rename";
-                    icon: Icons.rename;
-                    clicked => {
-                        key-menu.close();
-                        root.icons-for = "";
-                        root.key-clicked(root.key-menu-for);
+                    Caption {
+                        text: "Does: " + root.model.keys[root.key-menu-for].does;
+                        overflow: elide;
                     }
                 }
                 MenuLine {
@@ -1642,6 +1644,15 @@ export component DeckScreen inherits Rectangle {
                         key-menu.close();
                         root.key-clicked(root.key-menu-for);
                         root.remove-key();
+                    }
+                }
+                // The full editor on the same key: what it does, its other jobs and the rest
+                MenuLine {
+                    text: "More options";
+                    icon: Icons.pencil;
+                    clicked => {
+                        key-menu.close();
+                        root.key-clicked(root.key-menu-for);
                     }
                 }
             }

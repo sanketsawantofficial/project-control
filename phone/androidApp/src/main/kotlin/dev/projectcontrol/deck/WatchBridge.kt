@@ -15,11 +15,13 @@ import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import dev.projectcontrol.deck.watch.WATCH_DECK
 import dev.projectcontrol.deck.watch.WATCH_HELLO
+import dev.projectcontrol.deck.watch.WATCH_LEVEL
 import dev.projectcontrol.deck.watch.WATCH_MIC
 import dev.projectcontrol.deck.watch.WATCH_PANIC
 import dev.projectcontrol.deck.watch.WATCH_PRESS
 import dev.projectcontrol.deck.watch.watchDeck
 import dev.projectcontrol.deck.watch.watchKey
+import dev.projectcontrol.deck.watch.watchLevel
 
 object WatchBridge {
     /** What the watch should show now, as the phone sees it. */
@@ -52,6 +54,14 @@ object WatchBridge {
             // Held on the watch on purpose: no second question on the phone
             WATCH_PANIC -> if (phone.connected) phone.livePart.panic()
             WATCH_MIC -> if (phone.connected) phone.deckPart.mic()
+            // A crown click on a bar key: its level a step up or down, as a drag would
+            WATCH_LEVEL -> if (phone.connected) {
+                val part = phone.deckPart
+                watchLevel(part.deck, part.state, data.decodeToString())?.let { asked ->
+                    asked.volume?.let { part.volume(asked.which, it) }
+                    asked.step?.let { part.step(asked.which, it) }
+                }
+            }
             else -> return
         }
         send(context)

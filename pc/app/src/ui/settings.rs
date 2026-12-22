@@ -362,6 +362,30 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
     m.tips_on = !settings.tips_off;
     m.quiet_mode = settings.quiet_mode;
     m.favourites_stopped = view.usage.stopped();
+    m.offers = model(
+        deck_core::suggest::offers(
+            &view.usage,
+            &view.settings,
+            view.recaps.first(),
+            crate::engine::Engine::day_now(),
+            crate::words::live_any(&view.state),
+        )
+        .into_iter()
+        .map(|offer| OfferRow {
+            kind: offer.kind.into(),
+            title: offer.title.into(),
+            why: offer.why.into(),
+            act: offer.act.into(),
+        })
+        .collect(),
+    );
+    m.done = model(
+        view.usage
+            .done
+            .iter()
+            .map(|done| slint::SharedString::from(done.words.as_str()))
+            .collect(),
+    );
     m.counted = words::counted(&view.usage).into();
     m.report_on = settings.test_report;
     m.report_rows = model(
@@ -1216,6 +1240,24 @@ fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     window.on_copy_report(move || doing.copy_report());
     let doing = engine.clone();
     window.on_clear_report(move || doing.clear_report());
+    let doing = engine.clone();
+    window.on_offer_take(move |at| {
+        if let Ok(at) = usize::try_from(at) {
+            doing.take_suggestion(at);
+        }
+    });
+    let doing = engine.clone();
+    window.on_offer_not_now(move || doing.favourites_not_now());
+    let doing = engine.clone();
+    window.on_offer_never(move |kind| doing.never_suggest(&kind));
+    let doing = engine.clone();
+    window.on_done_undo(move |at| {
+        if let Ok(at) = usize::try_from(at) {
+            doing.undo_suggestion(at);
+        }
+    });
+    let doing = engine.clone();
+    window.on_set_learning(move |on| doing.set_learning(on));
     let doing = engine.clone();
     window.on_favourites_move(move || doing.move_favourites());
     let doing = engine.clone();

@@ -62,7 +62,9 @@ import dev.projectcontrol.deck.ui.Icon
 import dev.projectcontrol.deck.ui.MidnightBase
 import dev.projectcontrol.deck.ui.translate
 import dev.projectcontrol.deck.watch.WATCH_DECK
+import dev.projectcontrol.deck.watch.WATCH_CROWN_STEP_PX
 import dev.projectcontrol.deck.watch.WATCH_HELLO
+import dev.projectcontrol.deck.watch.WATCH_LEVEL
 import dev.projectcontrol.deck.watch.WATCH_MIC
 import dev.projectcontrol.deck.watch.WATCH_PANIC
 import dev.projectcontrol.deck.watch.WATCH_PANIC_HOLD_MS
@@ -130,13 +132,31 @@ private fun WatchScreen(deck: WatchDeck, noPhone: Boolean, send: (String, ByteAr
     val scope = rememberCoroutineScope()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    // A bar key tapped on the watch (final design, "The same bar key on every device"): the
+    // crown steps it, one click a step, until it's tapped again; a key gone from the deck lets go
+    var picked by remember { mutableStateOf<String?>(null) }
+    if (picked != null && deck.keys.none { it.id == picked && it.bar }) picked = null
+    var turned by remember { mutableStateOf(0f) }
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier
                 .fillMaxSize()
                 // The crown or bezel scrolls, as every watch app does
                 .onRotaryScrollEvent {
-                    scope.launch { scroll.scrollBy(it.verticalScrollPixels) }
+                    val bar = picked
+                    if (bar == null) {
+                        scope.launch { scroll.scrollBy(it.verticalScrollPixels) }
+                    } else {
+                        turned += it.verticalScrollPixels
+                        while (turned >= WATCH_CROWN_STEP_PX) {
+                            send(WATCH_LEVEL, "$bar|1".encodeToByteArray())
+                            turned -= WATCH_CROWN_STEP_PX
+                        }
+                        while (turned <= -WATCH_CROWN_STEP_PX) {
+                            send(WATCH_LEVEL, "$bar|-1".encodeToByteArray())
+                            turned += WATCH_CROWN_STEP_PX
+                        }
+                    }
                     true
                 }
                 .focusRequester(focus)
@@ -166,7 +186,17 @@ private fun WatchScreen(deck: WatchDeck, noPhone: Boolean, send: (String, ByteAr
                     ) { send(WATCH_MIC, ByteArray(0)) }
                 }
                 for (key in deck.keys) {
-                    KeyButton(key, deck) { send(WATCH_PRESS, key.id.encodeToByteArray()) }
+                    if (key.bar) {
+                        val on = picked == key.id
+                        val level = key.level?.let { "$it%" }
+                        val words = if (on) listOfNotNull(level, t("Turn the crown")).joinToString(" · ") else level ?: t("Tap, then turn the crown")
+                        WatchButton(key.label, key.icon, if (on) OK else MidnightBase.text2, words) {
+                            picked = if (on) null else key.id
+                            turned = 0f
+                        }
+                    } else {
+                        KeyButton(key, deck) { send(WATCH_PRESS, key.id.encodeToByteArray()) }
+                    }
                 }
                 deck.note?.let { Words(t(it), color = MidnightBase.text2, size = 13) }
             }

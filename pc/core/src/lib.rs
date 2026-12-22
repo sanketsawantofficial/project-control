@@ -32,6 +32,7 @@ pub mod season;
 pub mod share;
 pub mod sounds;
 pub mod store;
+pub mod suggest;
 pub mod tones;
 pub mod usage;
 pub mod web;

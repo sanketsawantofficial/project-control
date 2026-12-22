@@ -3041,7 +3041,7 @@ fn action_from(raw: Option<&Value>, at: &str, reader: &mut Reader) -> Option<Act
             }
             other => other.clone(),
         };
-        match field_problem(field.kind, &value) {
+        match field_problem(field.kind, field.name, &value) {
             Some(problem) => reader.problem(format!("{at}.{}: {problem}", field.name)),
             None => fields.push((
                 field.name.to_string(),
@@ -3098,7 +3098,22 @@ fn python_number(value: f64) -> String {
     }
 }
 
-fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
+/// A bar key's option (final design, "Edit deck: a bar key"): one of its values, a saved
+/// level from 0 to 100, or "on" for Send only when I let go.
+fn bar_option_problem(name: &str, text: &str) -> Option<String> {
+    let values = crate::actions::bar_option_values(name);
+    match name {
+        "saved" if !text.trim().parse::<u8>().is_ok_and(|level| level <= 100) => {
+            Some("is a level from 0 to 100.".into())
+        }
+        "letGo" if text != "on" => Some("is on, or left out.".into()),
+        "saved" | "letGo" => None,
+        _ if !values.contains(&text) => Some(format!("must be one of {}.", values.join(", "))),
+        _ => None,
+    }
+}
+
+fn field_problem(kind: FieldKind, name: &str, value: &Value) -> Option<String> {
     let Some(text) = value.as_str().filter(|text| !text.trim().is_empty()) else {
         return Some("must be text.".into());
     };
@@ -3108,6 +3123,7 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
     match kind {
         FieldKind::Cut if text != "cut" => Some("the only transition here is \"cut\".".into()),
         FieldKind::Private if text != "on" => Some("is on, or left out.".into()),
+        FieldKind::BarOption => bar_option_problem(name, text),
         FieldKind::Sign if !DESK_SIGNS.contains(&text) => {
             Some(format!("must be one of {}.", DESK_SIGNS.join(", ")))
         }

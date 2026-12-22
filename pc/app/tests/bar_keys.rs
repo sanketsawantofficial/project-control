@@ -523,6 +523,26 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
         "the Undo bar stayed after another change"
     );
 
+    // Quick edit (final design): the menu shows the name to type over and what the key
+    // does; the new name saves at once, with no panel, and More options opens the editor
+    right_click(on_screen_key(&window));
+    assert!(!shown(&window, "More options").is_empty());
+    assert!(
+        !shown(&window, "Name").is_empty(),
+        "the key's menu has no name to type over"
+    );
+    window.invoke_key_rename(0, "Quick name".into());
+    settle(&window, &engine);
+    assert_eq!(
+        window.get_deck().keys.row_data(0).map(|key| key.label.to_string()),
+        Some("Quick name".to_string())
+    );
+    assert!(window.get_deck().keys.row_data(0).is_some_and(|key| !key.does.is_empty()));
+    press(&window, "More options");
+    settle(&window, &engine);
+    window.invoke_key_clicked(-1);
+    settle(&window, &engine);
+
     // Change icon or picture from the menu: the key's panel opens on its icons
     right_click(on_screen_key(&window));
     press(&window, "Change icon or picture");

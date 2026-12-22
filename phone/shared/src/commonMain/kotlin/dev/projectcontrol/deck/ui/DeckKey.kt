@@ -166,6 +166,9 @@ internal fun KeyTile(
     }
     // A bar key (final design): its level as a fill, set by a drag up or down
     val bar = rememberBarDrag(key, state, ::barNow)
+    // What a tap does (Edit deck): a sound's bar can mute or unmute in place of − and +
+    val speaker = bar.onSpeaker
+    val tapRun: (Key) -> Unit = if (key.bar.tapMutes && speaker != null) ({ speaker() }) else run
     // The final design's press: the key travels 4 dp down in 80 ms (none with Light effects)
     val travel by androidx.compose.animation.core.animateFloatAsState(
         if ((pressed || touching) && LocalEffects.current && feel.move) 1f else 0f,
@@ -200,7 +203,7 @@ internal fun KeyTile(
             .pointerInput(key.id, key.longPress, key.doubleTap) {
                 detectTapGestures(
                     onPress = { touching = true; tryAwaitRelease(); touching = false },
-                    onTap = if (key.hold) ({ holdTip = true }) else ({ run(key) }),
+                    onTap = if (key.hold) ({ holdTip = true }) else ({ tapRun(key) }),
                     onLongPress = when {
                         key.hold -> ({ onPress(key) })
                         key.longPress != null -> ({ onSlot(key, LONG_PRESS) })
@@ -218,7 +221,7 @@ internal fun KeyTile(
                     onClick(label = holdTipWords) { holdTip = true; true }
                     onLongClick(label = useIt) { onPress(key); true }
                 } else {
-                    onClick { run(key); true }
+                    onClick { tapRun(key); true }
                     if (key.longPress != null) onLongClick(label = key.longPress) { onSlot(key, LONG_PRESS); true }
                 }
                 if (key.doubleTap != null) {
@@ -232,7 +235,7 @@ internal fun KeyTile(
         Modifier.combinedClickable(
             interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button,
             onLongClickLabel = t("What it does"), onLongClick = { about = true },
-        ) { run(key) }
+        ) { tapRun(key) }
     }
     // The minimal key (plan 4.3 and 4.4): no outline; icon over name, centred; a state is an
     // indicator, not words: on air a red dot and a red frame, on a filled green dot, off a

@@ -605,6 +605,27 @@ fun DeckScreen(
             sideSize != null -> sideSize
             else -> (inner - Midnight.keyGap * (across - 1)) / across
         }
+        val tile: @Composable (Key, Int) -> Unit = { key, height ->
+            if (!key.showsOn(place)) {
+                // Kept off this screen on the PC: its place stays, empty, so the keys
+                // after it don't move from where they are on the other screens
+                Spacer(Modifier.height(height.dp).testTag("kept-off"))
+            } else if (shiftOn && key.shift != null) {
+                KeyTile(shifted(key), null, { shiftOn = false; onSlot(key, SHIFT) }, height, null, keyWords[key.id], list = list)
+            } else {
+                KeyTile(key, state, { shiftOn = false; press(it) }, height, numbers, keyWords[key.id], { k, slot -> shiftOn = false; onSlot(k, slot) }, list)
+            }
+        }
+        // Tall bar keys (Edit deck's Keys tall): placed by hand, a tall key taking the
+        // places under it; list view keeps its rows
+        if (!showSounds && !list && hasTallBars(page?.keys.orEmpty())) TallKeyGrid(
+            page?.keys.orEmpty(),
+            across = if (sideSize != null) SIDE_ACROSS else across,
+            width = inner,
+            keyHeight = keyHeight,
+            gap = Midnight.keyGap,
+            tile = tile,
+        ) else
         LazyVerticalGrid(
             columns = when {
                 sideSize != null -> GridCells.Fixed(SIDE_ACROSS)
@@ -632,17 +653,7 @@ fun DeckScreen(
                     }
                 }
             } else {
-                items(page?.keys.orEmpty(), key = { it.id }) { key ->
-                    if (!key.showsOn(place)) {
-                        // Kept off this screen on the PC: its place stays, empty, so the keys
-                        // after it don't move from where they are on the other screens
-                        Spacer(Modifier.height(keyHeight.dp).testTag("kept-off"))
-                    } else if (shiftOn && key.shift != null) {
-                        KeyTile(shifted(key), null, { shiftOn = false; onSlot(key, SHIFT) }, keyHeight, null, keyWords[key.id], list = list)
-                    } else {
-                        KeyTile(key, state, { shiftOn = false; press(it) }, keyHeight, numbers, keyWords[key.id], { k, slot -> shiftOn = false; onSlot(k, slot) }, list)
-                    }
-                }
+                items(page?.keys.orEmpty(), key = { it.id }) { key -> tile(key, keyHeight) }
             }
         }
         // Locked (plan 5.18): a cover over the keys takes every tap; holding it unlocks

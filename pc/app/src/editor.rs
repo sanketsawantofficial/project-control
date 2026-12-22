@@ -1584,6 +1584,18 @@ impl Editor {
         moved
     }
 
+    /// Quick edit (final design, "Quick edit on a key"): a key's name changed in its menu,
+    /// where it is, without picking it.
+    pub fn rename_key(&mut self, index: usize, label: &str) -> Result<(), String> {
+        let label = clean(label, "key")?;
+        self.page_mut()
+            .keys
+            .get_mut(index)
+            .ok_or("That key isn't there any more")?
+            .label = label;
+        Ok(())
+    }
+
     pub fn set_label(&mut self, label: &str) -> Result<(), String> {
         let label = clean(label, "key")?;
         self.face_mut()?.label = label;

@@ -381,9 +381,12 @@ pub fn watch_candidates(profile: &Profile, settings: &Settings) -> Vec<Key> {
             && !key.holds()
             && key.shows_on("watch")
             && deck_core::modules::key_off(key, settings).is_none()
-            && key.steps().first().is_some_and(|step| {
-                !step.id.starts_with("number.") && !deck_core::hub::is_bar(&step.id)
-            })
+            // Bar keys too (final design, "The same bar key on every device"): the crown
+            // steps them
+            && key
+                .steps()
+                .first()
+                .is_some_and(|step| !step.id.starts_with("number."))
     };
     let picked: Vec<Key> = profile
         .pages
@@ -525,6 +528,9 @@ pub(super) fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
             warmth: tile.warmth,
             steps: tile.steps,
             timer_fill: tile.timer_fill.map_or(-1, i32::from),
+            bar_step: i32::from(tile.bar_step),
+            bar_travel: tile.bar_travel,
+            does: tile.does.as_str().into(),
         })
         .collect()
 }
@@ -1768,6 +1774,13 @@ fn connect_key_moves(window: &AppWindow) {
         if let (Some(window), Ok(key), Some(place)) = (weak.upgrade(), usize::try_from(key), place)
         {
             edit(&window, true, |editor| editor.toggle_shown_on(key, place));
+        }
+    });
+    // Quick edit: the name typed in the key's menu, saved as it's typed
+    let weak = window.as_weak();
+    window.on_key_rename(move |key, text| {
+        if let (Some(window), Ok(key)) = (weak.upgrade(), usize::try_from(key)) {
+            edit(&window, true, |editor| editor.rename_key(key, &text));
         }
     });
     let weak = window.as_weak();
