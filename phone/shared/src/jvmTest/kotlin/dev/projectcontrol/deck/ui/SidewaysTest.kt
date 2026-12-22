@@ -62,6 +62,9 @@ class SidewaysTest {
         Page("No PC found", listOf("Look again", "Scan the QR code")) {
             PairScreen("App", "No PC found", "Check the PC is on, App is open, and both are on the same Wi-Fi. Some routers hide devices from each other: then scan the QR code.", "Look again", {}, "Scan the QR code", {}, link = CABLE_LINK)
         },
+        Page("Looking for your PC", listOf("Cancel")) {
+            PairScreen("App", "Looking for your PC…", "On the same Wi-Fi, with App open.", null, {}, "Cancel", {}, busy = true)
+        },
         Page("Welcome", listOf("Get started", "See a sample deck first")) { WelcomeScreen("App", {}, {}) },
         Page("Your hand", listOf("Continue", "Skip")) { HandScreen(false, {}, KeySize.Medium, {}, true, {}, true, {}, {}, {}) },
         Page("Clock", listOf("Deck")) { ClockScreen(state, null, {}, "Ranked games", "12:05", false) {} },
