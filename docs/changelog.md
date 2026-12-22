@@ -9,6 +9,20 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### New
+
+- Website: Install this website, at the foot of each page, puts it on your PC or phone like an app. The guide, the docs and their pictures then all open offline.
+
+### Improved
+
+- Website: with no connection it says so, and a page that isn't saved opens by itself once you're back online.
+
+### Fixed
+
+- Website: a page left open or opened offline could keep an old version's download links. It now moves to the newest version as soon as there's a connection.
+
 ## 1.0.0-beta.9 · 22 December 2026
 
 ### New

@@ -1,6 +1,7 @@
 ---
 // The <head> every page shares (plan 2.6): the charset, viewport, icons and styles.
 // `root` is the way back to the site's top ("" or "../"); extra tags go in the slot.
+import { build } from "../lib/build";
 
 interface Props {
   title: string;
@@ -18,9 +19,11 @@ const { title, description, root = "", cover = true } = Astro.props;
 <script is:inline src={`${root}theme.js`}></script>
 <title>{title}</title>
 {description && <meta name="description" content={description}>}
+<meta name="site-version" content={build.version}>
 <link rel="icon" href={`${root}logo.svg`} type="image/svg+xml">
 <link rel="manifest" href={`${root}manifest.webmanifest`}>
 <link rel="apple-touch-icon" href={`${root}icon-192.png`}>
+<script is:inline defer src={`${root}offline.js`}></script>
 <slot />
 <link rel="preload" href={`${root}fonts/IBMPlexSans-Regular.ttf`} as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href={`${root}design.css`}>

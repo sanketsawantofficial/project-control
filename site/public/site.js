@@ -76,12 +76,6 @@
     onScroll();
   }
 
-  // Installable and readable offline (sw.js): network first, so new builds show at once.
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    var here = document.currentScript ? document.currentScript.src.replace(/site\.js.*$/, '') : '';
-    navigator.serviceWorker.register(here + 'sw.js').catch(function () { /* fine without */ });
-  }
-
   // Start with a deck made for you (final design): the picks show their starting decks and
   // stay in this browser only; the right download for this computer comes first.
   var start = document.getElementById('start');

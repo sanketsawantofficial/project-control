@@ -180,3 +180,5 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run check
       - run: npm run build
+      # Installs the site in a real Chrome, opens it offline, then puts a newer version up
+      - run: xvfb-run -a npm run walk

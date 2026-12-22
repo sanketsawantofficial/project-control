@@ -1,0 +1,40 @@
+---
+// No connection, and the page asked for isn't in the saved copy (sw.js shows this one in
+// its place, at any depth, so every link and file starts at "/"). It loads the real page by
+// itself once the connection is back (offline.js).
+import { build } from "../lib/build";
+import PageHead from "../components/PageHead.astro";
+import Brand from "../components/Brand.astro";
+---
+<!doctype html>
+<html lang="en">
+<head>
+<PageHead title={`You're offline · ${build.name}`} description="This page isn't saved on this device." root="/" cover={false} />
+</head>
+<body class="guide-page" data-offline-page>
+
+<nav class="top">
+  <div class="wrap top-row">
+    <Brand href="/index.html" root="/" />
+    <div class="top-links">
+      <a class="keep" href="/docs/index.html">Docs</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap lost">
+  <p class="eyebrow">Offline</p>
+  <h1>This page isn't saved yet.</h1>
+  <p>It opens by itself once you're back online. The pages you've opened before still work.</p>
+  <div class="lost-links">
+    <a class="dl primary" href=""><span class="dl-text"><b>Try again</b></span></a>
+    <a class="dl" href="/index.html"><span class="dl-text"><b>Go to the home page</b></span></a>
+  </div>
+</main>
+
+<footer class="wrap foot">
+  <Brand root="/" />
+  <p>Works with OBS Studio. Not made by or affiliated with the OBS Project.</p>
+</footer>
+</body>
+</html>
