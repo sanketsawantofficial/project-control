@@ -1074,12 +1074,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Panic and Mic Guard are free, always. | Panic और Mic Guard हमेशा मुफ़्त हैं। |  |
 | Step 1 of 3: next, set it up for your hand | चरण 1/3: अब इसे अपने हाथ के हिसाब से सेट करें |  |
 | Step 2 of 3: next, pair with your PC | चरण 2/3: अब अपने PC से जोड़ें |  |
+| Step 3 of 3: pair with your PC | चरण 3/3: अपने PC से जोड़ें |  |
 | Continue | आगे बढ़ें |  |
 | Set it up for your hand | इसे अपने हाथ के हिसाब से सेट करें |  |
 | Panic and the mic go where your thumb rests. You can change all of this later in Settings. | Panic और माइक वहाँ जाते हैं जहाँ आपका अंगूठा रहता है। यह सब बाद में सेटिंग्स में बदल सकते हैं। |  |
 | Which hand holds the phone? | फ़ोन किस हाथ में रहता है? |  |
 | Buzz when a tap works | टैप काम करे तो कंपन |  |
-| Keep the screen on while live | लाइव के दौरान स्क्रीन चालू रखें |  |
 | Get started | शुरू करें |  |
 | See a sample deck first | पहले एक नमूना डेक देखें |  |
 | On air | ऑन एयर |  |

@@ -72,7 +72,7 @@ val HAND_SKIPPED = false to KeySize.Medium
 /**
  * Set the phone up for the hand that holds it, before pairing (final design): Left or
  * Right hand puts Panic and the mic where the thumb rests; key size, buzz when a tap
- * works, and keep the screen on while live. Each changes at once; Settings keeps them.
+ * works, and when the screen stays on. Each changes at once; Settings keeps them.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -83,23 +83,18 @@ fun HandScreen(
     onKeySize: (KeySize) -> Unit,
     buzz: Boolean,
     onBuzz: (Boolean) -> Unit,
-    screenLive: Boolean,
-    onScreenLive: (Boolean) -> Unit,
+    screenOn: ScreenOn,
+    onScreenOn: (ScreenOn) -> Unit,
     onContinue: () -> Unit,
     onSkip: () -> Unit,
 ) {
-    val switches: @Composable () -> Unit = {
-        Column {
-            SwitchRow("Buzz when a tap works", buzz, onChange = onBuzz)
-            SwitchRow("Keep the screen on while live", screenLive, onChange = onScreenLive)
-        }
-    }
+    val buzzing: @Composable () -> Unit = { SwitchRow("Buzz when a tap works", buzz, onChange = onBuzz) }
     WordsAndButtons(
         Modifier.background(Midnight.bg).safeDrawingPadding().padding(Space.x6),
         buttons = { side ->
-            // On its side the switches join the buttons, so every choice shows at once
+            // On its side the switch joins the buttons, where there's room
             Column {
-                if (side) switches()
+                if (side) buzzing()
                 BasicText(t("Step 2 of 3: next, pair with your PC"), style = TextRole.caption)
             }
             Button("Continue", Midnight.accent, Midnight.onAccent, onContinue)
@@ -117,6 +112,11 @@ fun HandScreen(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.x2), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
             listOf(KeySize.Large, KeySize.Medium, KeySize.Small).forEach { size -> Chip(size.words, size == keySize, ticked = true) { onKeySize(size) } }
         }
-        if (!side) Box(Modifier.padding(top = Space.x5)) { switches() }
+        // What is really set, not a switch that looks off while the screen stays on
+        BasicText(t("Keep the screen on"), modifier = Modifier.padding(top = if (side) Space.x4 else Space.x5, bottom = Space.x2), style = TextRole.label)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.x2), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+            ScreenOn.entries.forEach { each -> Chip(each.words, each == screenOn, ticked = true) { onScreenOn(each) } }
+        }
+        if (!side) Box(Modifier.padding(top = Space.x4)) { buzzing() }
     }
 }

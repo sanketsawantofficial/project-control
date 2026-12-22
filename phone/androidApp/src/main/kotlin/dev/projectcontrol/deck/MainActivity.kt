@@ -387,8 +387,7 @@ class MainActivity : ComponentActivity() {
                 dev.projectcontrol.deck.ui.HandScreen(
                     choices.panicLeft, choices::choosePanicLeft, choices.keySize, choices::chooseKeySize,
                     choices.options.buzz, { choices.chooseOptions(choices.options.copy(buzz = it)) },
-                    choices.options.screenOn == dev.projectcontrol.deck.ui.ScreenOn.Live,
-                    { choices.chooseOptions(choices.options.copy(screenOn = if (it) dev.projectcontrol.deck.ui.ScreenOn.Live else dev.projectcontrol.deck.ui.ScreenOn.Connected)) },
+                    choices.options.screenOn, { choices.chooseOptions(choices.options.copy(screenOn = it)) },
                     onContinue = { phone.welcome() },
                     onSkip = {
                         choices.choosePanicLeft(dev.projectcontrol.deck.ui.HAND_SKIPPED.first)
@@ -405,6 +404,7 @@ class MainActivity : ComponentActivity() {
                 "Pair without the camera", phone::lookForPcs,
                 "Skip for now", phone::skipPairing,
                 link = "No Wi-Fi? Use a USB cable: turn on USB tethering", onLink = ::openTethering,
+                step = if (handStep.value) "Step 3 of 3: pair with your PC" else null,
             )
             Screen.Sample -> SampleScreen(name, phone::backToPairing)
             Screen.Looking -> PairScreen(
