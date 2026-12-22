@@ -953,6 +953,9 @@ component AccentChoice inherits Rectangle {
             height: 30px;
             border-radius: self.height / 2;
             background: root.tint;
+            // An edge, so White shows on a light page
+            border-width: 1px;
+            border-color: Theme.line-2;
             if root.picked: Icon {
                 path: Icons.check;
                 size: 16px;

@@ -394,6 +394,7 @@ export component MicCard inherits Card {
             horizontal-stretch: 1;
             Strong {
                 text: !root.model.mic-guard ? "Mic Guard is off" : root.model.obs-connected ? "Mic Guard is watching" : "Mic Guard is watching Windows' mic";
+                wrap: word-wrap;
             }
             Caption {
                 text: !root.model.mic-guard ? "It tells you when you talk while muted" : root.model.obs-connected ? "Reads a sound level only" : "Works while another app has the mic open";

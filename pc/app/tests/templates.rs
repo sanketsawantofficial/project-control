@@ -120,8 +120,11 @@ fn the_first_run_offers_the_decks_for_what_you_picked_first() {
     assert_eq!(ids(&["gaming"])[0], "gaming");
     assert_eq!(
         ids(&["everyday", "editing"])[..3],
-        ["work", "editing", "everyday"]
+        ["editing", "everyday", "work"]
     );
+    // Its own deck comes first, not another that suits it too
+    assert_eq!(ids(&["everyday"])[..2], ["everyday", "work"]);
+    assert_eq!(ids(&["work"])[0], "meetings");
     assert_eq!(ids(&[]).len(), TEMPLATES.len(), "every deck, none lost");
 }
 

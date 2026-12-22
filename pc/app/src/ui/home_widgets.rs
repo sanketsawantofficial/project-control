@@ -55,6 +55,10 @@ fn shows(kind: &str, view: &View, now: &Now, arranging: bool) -> bool {
         "live" | "panic" => now.live,
         "health" => now.live || now.figures,
         "last" => now.last,
+        // The check is OBS's: with Streaming off and no OBS there's nothing to wait for
+        "check" => {
+            now.live || view.obs.connected || deck_core::modules::shows(&view.settings, "obs")
+        }
         "chat" => deck_core::modules::shows(&view.settings, "chat"),
         "plan" => deck_core::modules::shows(&view.settings, "plan"),
         // Without a calendar the card waits (final design)

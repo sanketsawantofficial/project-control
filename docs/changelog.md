@@ -62,6 +62,8 @@ How to write an entry:
 
 ### Fixed
 
+- PC: the first start picks the deck made for what you chose. Everyday used to start with the Work deck.
+- PC: Home no longer waits for OBS when you don't use OBS.
 - PC: the lines on Stats run from one edge of their chart to the other in a window of any size.
 - Phone on its side: Try again and Pair again show beside the words while it reconnects, instead of below the bottom edge.
 - Phone on its side: the first screens, pairing, Clock, Helper and Talk timer had buttons cut off the same way, Helper's Panic among them.

@@ -13,7 +13,7 @@ pub const TIPS: [(&str, &str, &str); 6] = [
     (
         "deck",
         "Your deck is what your phone shows",
-        "Edit deck to add keys, drag them into place and pick what each one does. Phones get the change when you save.",
+        "Edit deck to add keys, drag them into place and pick what each one does. Your phones get each change by themselves.",
     ),
     (
         "sounds",

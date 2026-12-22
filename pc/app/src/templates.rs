@@ -359,11 +359,19 @@ pub fn ready_key(id: &str, found: &Found) -> Option<Key> {
     key(spec, found)
 }
 
-/// The templates for the uses picked first, then the rest, each in its own order.
+/// The templates for the uses picked: those made for nothing else first (Everyday picked
+/// means the Everyday deck, not Work, which suits it too), then those that also fit, then
+/// the rest, each in its own order.
 pub fn for_uses(uses: &[String]) -> Vec<&'static Template> {
-    let fits = |template: &Template| template.uses.iter().any(|u| uses.iter().any(|p| p == u));
-    let mut list: Vec<&'static Template> = TEMPLATES.iter().filter(|t| fits(t)).collect();
-    list.extend(TEMPLATES.iter().filter(|t| !fits(t)));
+    let picked = |of: &&str| uses.iter().any(|one| one.as_str() == *of);
+    let place = |template: &Template| match template.uses {
+        [] => 2,
+        own if own.iter().all(|u| picked(&u)) => 0,
+        own if own.iter().any(|u| picked(&u)) => 1,
+        _ => 2,
+    };
+    let mut list: Vec<&'static Template> = TEMPLATES.iter().collect();
+    list.sort_by_key(|template| place(template)); // a stable sort: their own order stays
     list
 }
 
