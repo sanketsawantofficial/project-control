@@ -514,6 +514,7 @@ fn show_stats(window: &AppWindow, view: &View) {
         note: words.note.as_str().into(),
         cards: rows(old.cards, words.cards.iter().map(stat).collect()),
         chart: words.chart.as_str().into(),
+        chart_top: words.chart_top.as_str().into(),
         usual: words.usual.as_str().into(),
         chart_from: words.chart_from.as_str().into(),
         dip: words.dip.as_str().into(),

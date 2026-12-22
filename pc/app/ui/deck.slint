@@ -374,7 +374,7 @@ export component DeckScreen inherits Rectangle {
                     height: 40px;
                     horizontal-stretch: 1;
                     min-width: 80px;
-                    viewport-width: max(self.width, deck-row.preferred-width);
+                    content-width: max(self.width, deck-row.preferred-width);
                     deck-row := HorizontalLayout {
                         alignment: start;
                         Tabs {
@@ -634,7 +634,7 @@ export component DeckScreen inherits Rectangle {
                 Flickable {
                     height: 40px;
                     horizontal-stretch: 1;
-                    viewport-width: max(self.width, page-row.preferred-width);
+                    content-width: max(self.width, page-row.preferred-width);
                     page-row := HorizontalLayout {
                         alignment: start;
                         spacing: Theme.space-3;

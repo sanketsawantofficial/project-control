@@ -29,6 +29,8 @@ pub struct StatsWords {
     /// The sending speed over the last 30 minutes, as path commands in a 640 by 180 box;
     /// empty until there are two readings.
     pub chart: String,
+    /// What the chart's top line stands for: "6,500 kbps"; its foot is always 0.
+    pub chart_top: String,
     /// The usual speed's line, as path commands, or empty.
     pub usual: String,
     /// "7:20 PM", when the chart starts.
@@ -126,8 +128,15 @@ fn dip(speeds: &[(i64, u64)], usual: u64) -> Option<(i64, i64)> {
     best
 }
 
-/// The chart's line through the readings, oldest at the left; the top is a little above
-/// the fastest reading, so the usual speed sits near the top as on the design.
+/// The speed at the chart's top: the next 500 kbps above the fastest reading (the next 50
+/// for a slow stream), so the line's top is a number a person can read.
+fn chart_top(fastest: u64) -> u64 {
+    let step = if fastest >= 1000 { 500 } else { 50 };
+    (fastest / step + 1) * step
+}
+
+/// The chart's line through the readings, oldest at the left; 8 units stay free above the
+/// top line.
 fn chart(speeds: &[(i64, u64)], top: f64) -> String {
     let (Some((first, _)), Some((last, _))) = (speeds.first(), speeds.last()) else {
         return String::new();
@@ -285,10 +294,11 @@ pub fn stats(view: &View, now: DateTime<Local>) -> StatsWords {
         },
     });
 
-    // The chart, while live: its top a fifth above the fastest reading
+    // The chart, while live: its top is a round number above the fastest reading
     if live && view.speeds.len() >= 2 {
         let fastest = view.speeds.iter().map(|(_, kbps)| *kbps).max().unwrap_or(0);
-        let top = (fastest as f64 * 1.08).max(1.0);
+        words.chart_top = format!("{} kbps", thousands(chart_top(fastest)));
+        let top = chart_top(fastest) as f64;
         words.chart = chart(&view.speeds, top);
         if let Some(usual) = usual_kbps {
             let y = CHART_HEIGHT - (usual as f64 / top).min(1.0) * (CHART_HEIGHT - 8.0);
@@ -384,8 +394,9 @@ pub fn stats(view: &View, now: DateTime<Local>) -> StatsWords {
 }
 
 // Editing, Meetings and This PC (final design, "Stats: editing", and the page's tabs):
-// the whole PC as Windows reports it. Figures an editor or a call app would have to share
-// say so instead of a guess.
+// the whole PC as Windows reports it. What an editor or a call app never shares (playback,
+// the render queue, who's speaking) isn't shown at all: a box that can only say "–" helps
+// no one.
 
 /// The page's tabs, in order.
 pub const TABS: [&str; 4] = ["Streaming", "Editing", "Meetings", "This PC"];
@@ -450,7 +461,7 @@ pub struct PcTabWords {
     pub gpu_chart: String,
     /// "7:20 PM", when the chart starts.
     pub chart_from: String,
-    /// The card beside the chart: its heading and rows.
+    /// The card beside the chart: its heading and rows; no rows, no card.
     pub side_title: String,
     pub side: Vec<StatWords>,
     pub tip: String,
@@ -465,16 +476,6 @@ fn gb(mb: f64) -> String {
         format!("{}", tenths / 10)
     } else {
         format!("{}.{}", tenths / 10, tenths % 10)
-    }
-}
-
-/// A figure only the app itself could give: "Not shared" (the line above names the app).
-fn not_shared(label: &str) -> StatWords {
-    StatWords {
-        label: label.into(),
-        value: "–".into(),
-        sub: "Not shared".into(),
-        tone: "neutral",
     }
 }
 
@@ -623,23 +624,12 @@ pub fn pc_tab(view: &View, tab: usize, now: DateTime<Local>) -> PcTabWords {
                     "neutral",
                 ),
             };
-            let who = open
-                .as_ref()
-                .map_or("this editor".to_string(), |(name, _)| name.clone());
             words.cards = vec![
-                not_shared("Playback"),
-                not_shared("Export"),
+                processor_card(load, false),
                 graphics_card(load),
                 memory_card(load),
                 space_card(load, true),
             ];
-            words.side_title = "Render queue".into();
-            words.side = vec![StatWords {
-                label: format!("Not shared by {who}"),
-                value: String::new(),
-                sub: String::new(),
-                tone: "neutral",
-            }];
         }
         2 => {
             let open = open_one(view, "meetings");
@@ -657,16 +647,6 @@ pub fn pc_tab(view: &View, tab: usize, now: DateTime<Local>) -> PcTabWords {
                 graphics_card(load),
                 memory_card(load),
             ];
-            words.side_title = "In this call".into();
-            let who = open
-                .as_ref()
-                .map_or("the call app".to_string(), |(name, _)| name.clone());
-            words.side = vec![StatWords {
-                label: format!("Who's speaking and the call's quality: not shared by {who}"),
-                value: String::new(),
-                sub: String::new(),
-                tone: "neutral",
-            }];
         }
         _ => {
             (words.line, words.line_tone) = if load.is_some() {

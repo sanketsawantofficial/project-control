@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1064 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
+1067 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -494,6 +494,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Try it now |  |
 | routines | Run  |  |
 | routines | Turn  |  |
+| routines | Start with a ready-made one, or make your own below: |  |
+| routines | Adds this routine, switched on; change it any time |  |
 | routines | Name |  |
 | routines | Routine name |  |
 | routines | When |  |
@@ -508,10 +510,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Find a step, like scene or mute |  |
 | routines | Find a step |  |
 | routines | Add a step |  |
+| routines | Saves itself once it's whole.  |  |
 | routines | Remove |  |
 | routines | Removes it now; Undo puts it back |  |
-| routines | Cancel |  |
-| routines | Save |  |
+| routines | Undo |  |
+| routines | Puts back the last change to this routine |  |
+| routines | Done |  |
+| routines | Closes it. Every change is already saved |  |
 | routines | Routines |  |
 | routines | When this happens, do these steps. Each step waits for OBS; Panic stops a routine. |  |
 | routines | Select |  |
@@ -519,7 +524,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | New routine |  |
 | routines | Your routines |  |
 | routines | None yet. Start with one of these, or New routine makes your own: say When, then add its steps. |  |
-| routines | Adds this routine, switched on; change it any time |  |
 | routines | Recent runs |  |
 | routines | Nothing ran yet. Each run shows here: what started it and how it went. |  |
 | routines | Kept until the app quits. |  |
@@ -971,7 +975,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | stats | Graphics |  |
 | stats | Processor |  |
 | stats | The chart fills in over the next few seconds. |  |
-| stats | Chart of the graphics card's and processor's use |  |
 | stats | Now |  |
 | stats | What to try |  |
 | stats | Copy a report |  |

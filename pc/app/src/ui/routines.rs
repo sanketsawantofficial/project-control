@@ -1,11 +1,30 @@
 //! Routines (module 76): the page's words, and its buttons.
 
 use super::*;
+use crate::routine_editor::RoutineEditor;
+
+/// The routine being made or changed on the Routines page. It saves itself (final design,
+/// "It saves itself"), so there is no Save button: Undo steps back instead.
+struct Open {
+    editor: RoutineEditor,
+    /// What the last change got wrong, like a field that can't take what was typed.
+    problems: Vec<String>,
+    /// The routine before each change, newest last, and what the last change was: a name
+    /// typed letter by letter is one step back.
+    history: Vec<RoutineEditor>,
+    last: &'static str,
+}
+
+/// How many changes Undo can step back through.
+const UNDO_STEPS: usize = 50;
+
+/// How long after the last change it saves: typing a name saves once, on a pause.
+const SAVE_AFTER: std::time::Duration = std::time::Duration::from_millis(600);
 
 thread_local! {
-    /// The routine being made or changed on the Routines page, and what's wrong with it.
-    static ROUTINE: RefCell<Option<(crate::routine_editor::RoutineEditor, Vec<String>)>> =
-        const { RefCell::new(None) };
+    static ROUTINE: RefCell<Option<Open>> = const { RefCell::new(None) };
+    /// Counts changes, so only the last of a quick run of them saves.
+    static SAVE_TURN: Cell<u64> = const { Cell::new(0) };
 }
 
 /// The step list's words, "OBS · Change scene", and the action each one adds.
@@ -60,7 +79,12 @@ pub(super) fn routines_model(view: &View) -> RoutinesModel {
         .collect();
     let draft = ROUTINE.with(|routine| match routine.borrow().as_ref() {
         None => RoutineDraft::default(),
-        Some((editor, problems)) => {
+        Some(Open {
+            editor,
+            problems,
+            history,
+            ..
+        }) => {
             let draft = &editor.draft;
             let step = draft.steps.get(editor.step);
             let fields: Vec<FieldItem> = step
@@ -117,6 +141,12 @@ pub(super) fn routines_model(view: &View) -> RoutinesModel {
                 step: editor.step as i32,
                 fields: model(fields),
                 problems: model(problems.iter().map(|p| p.as_str().into()).collect()),
+                can_undo: !history.is_empty(),
+                // Said quietly while it can't save yet: a new routine starts with no step
+                missing: match editor.check() {
+                    Ok(_) => SharedString::new(),
+                    Err(missing) => missing.join(". ").into(),
+                },
             }
         }
     });
@@ -138,34 +168,110 @@ pub(super) fn redraw_routines(window: &AppWindow) {
     LATEST.with(|latest| show_routines(window, &latest.borrow()));
 }
 
-/// Change the routine being edited, then draw the page again.
-pub(super) fn edit_routine(
+/// Change the routine being edited, draw the page again, and save it a moment later.
+/// `what` names the kind of change: a run of the same typed one is a single step back.
+fn edit_routine(
     window: &AppWindow,
-    change: impl FnOnce(&mut crate::routine_editor::RoutineEditor) -> Result<(), String>,
+    engine: &Engine,
+    what: &'static str,
+    change: impl FnOnce(&mut RoutineEditor) -> Result<(), String>,
 ) {
     ROUTINE.with(|routine| {
-        if let Some((editor, problems)) = routine.borrow_mut().as_mut() {
-            *problems = match change(editor) {
-                Ok(()) => Vec::new(),
-                Err(problem) => vec![problem],
-            };
+        if let Some(open) = routine.borrow_mut().as_mut() {
+            let before = open.editor.clone();
+            open.problems = change(&mut open.editor).err().into_iter().collect();
+            let changed = before.draft != open.editor.draft
+                || before.time != open.editor.time
+                || before.app != open.editor.app;
+            let typed = matches!(what, "name" | "time" | "app" | "field");
+            if changed && !(typed && open.last == what) {
+                open.history.push(before);
+                if open.history.len() > UNDO_STEPS {
+                    open.history.remove(0);
+                }
+            }
+            if changed {
+                open.last = what;
+            }
         }
     });
     redraw_routines(window);
+    save_soon(engine);
+}
+
+/// Save the routine open, once nothing has changed for a moment.
+fn save_soon(engine: &Engine) {
+    let turn = SAVE_TURN.with(|t| {
+        t.set(t.get() + 1);
+        t.get()
+    });
+    let doing = engine.clone();
+    slint::Timer::single_shot(SAVE_AFTER, move || {
+        if SAVE_TURN.with(Cell::get) == turn {
+            let _ = save_now(&doing);
+        }
+    });
+}
+
+/// Save the routine open when it is whole; what is missing otherwise. The one kept before
+/// stays as it was until then.
+fn save_now(engine: &Engine) -> Result<(), String> {
+    let checked = ROUTINE.with(|routine| routine.borrow().as_ref().map(|open| open.editor.check()));
+    let saved = match checked {
+        None => return Ok(()),
+        Some(Err(missing)) => return Err(missing.join(". ")),
+        Some(Ok(saved)) => saved,
+    };
+    let kept = LATEST.with(|latest| latest.borrow().settings.routines.clone());
+    match kept.iter().find(|routine| routine.id == saved.id) {
+        Some(same) if *same == saved => return Ok(()),
+        Some(_) => {}
+        None if kept.len() >= deck_core::routines::MAX_ROUTINES => {
+            return Err(format!(
+                "This PC keeps {} routines at most. Remove one first",
+                deck_core::routines::MAX_ROUTINES
+            ));
+        }
+        None => {}
+    }
+    change_setting(engine, |s| {
+        match s.routines.iter_mut().find(|r| r.id == saved.id) {
+            // Its switch is in the list, not in the editor
+            Some(kept) => {
+                *kept = deck_core::routines::Routine {
+                    on: kept.on,
+                    ..saved
+                }
+            }
+            None => s.routines.push(saved),
+        }
+        Ok(())
+    });
+    ROUTINE.with(|routine| {
+        if let Some(open) = routine.borrow_mut().as_mut() {
+            open.editor.new = false;
+        }
+    });
+    Ok(())
 }
 
 /// Open the editor on a routine: closed first for a moment, so its boxes start fresh.
-pub(super) fn open_routine(
-    window: &AppWindow,
-    engine: &Engine,
-    editor: crate::routine_editor::RoutineEditor,
-) {
+pub(super) fn open_routine(window: &AppWindow, engine: &Engine, editor: RoutineEditor) {
     engine.fetch_names(); // OBS's scenes and sources, for the steps' lists
+                          // The one open before keeps its last change
+    let _ = save_now(engine);
     ROUTINE.with(|routine| *routine.borrow_mut() = None);
     redraw_routines(window);
     let weak = window.as_weak();
     slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
-        ROUTINE.with(|routine| *routine.borrow_mut() = Some((editor, Vec::new())));
+        ROUTINE.with(|routine| {
+            *routine.borrow_mut() = Some(Open {
+                editor,
+                problems: Vec::new(),
+                history: Vec::new(),
+                last: "",
+            })
+        });
         if let Some(window) = weak.upgrade() {
             redraw_routines(&window);
         }
@@ -173,7 +279,6 @@ pub(super) fn open_routine(
 }
 
 pub(super) fn connect_routines(window: &AppWindow, engine: &Engine) {
-    use crate::routine_editor::RoutineEditor;
     window.set_routine_steps(model(
         step_choices()
             .into_iter()
@@ -252,40 +357,41 @@ pub(super) fn connect_routines(window: &AppWindow, engine: &Engine) {
         })
     });
     macro_rules! on_edit {
-        ($setter:ident, |$editor:ident $(, $arg:ident)*| $body:expr) => {{
+        ($setter:ident, $what:literal, |$editor:ident $(, $arg:ident)*| $body:expr) => {{
             let weak = window.as_weak();
+            let doing = engine.clone();
             window.$setter(move |$($arg),*| {
                 if let Some(window) = weak.upgrade() {
-                    edit_routine(&window, |$editor| $body);
+                    edit_routine(&window, &doing, $what, |$editor| $body);
                 }
             });
         }};
     }
-    on_edit!(on_routine_name, |e, text| {
+    on_edit!(on_routine_name, "name", |e, text| {
         e.set_name(&text);
         Ok(())
     });
-    on_edit!(on_routine_when, |e, value| {
+    on_edit!(on_routine_when, "when", |e, value| {
         e.set_when(&value);
         Ok(())
     });
-    on_edit!(on_routine_time, |e, text| {
+    on_edit!(on_routine_time, "time", |e, text| {
         e.set_time(&text);
         Ok(())
     });
-    on_edit!(on_routine_days, |e, value| {
+    on_edit!(on_routine_days, "days", |e, value| {
         e.set_days(&value);
         Ok(())
     });
-    on_edit!(on_routine_app, |e, text| {
+    on_edit!(on_routine_app, "app", |e, text| {
         e.set_app(&text);
         Ok(())
     });
-    on_edit!(on_routine_waits, |e, on| {
+    on_edit!(on_routine_waits, "waits", |e, on| {
         e.set_waits(on);
         Ok(())
     });
-    on_edit!(on_routine_add_step, |e, words| {
+    on_edit!(on_routine_add_step, "steps", |e, words| {
         let id = step_choices()
             .into_iter()
             .find(|(choice, _)| choice.as_str() == words.as_str())
@@ -295,21 +401,21 @@ pub(super) fn connect_routines(window: &AppWindow, engine: &Engine) {
             None => Ok(()),
         }
     });
-    on_edit!(on_routine_pick_step, |e, index| {
+    on_edit!(on_routine_pick_step, "pick", |e, index| {
         e.select_step(index.max(0) as usize);
         Ok(())
     });
-    on_edit!(on_routine_move_step, |e, by| {
+    on_edit!(on_routine_move_step, "steps", |e, by| {
         e.move_step(by as isize);
         Ok(())
     });
-    on_edit!(on_routine_move_step_to, |e, from, to| {
+    on_edit!(on_routine_move_step_to, "steps", |e, from, to| {
         if let (Ok(from), Ok(to)) = (usize::try_from(from), usize::try_from(to)) {
             e.move_step_to(from, to);
         }
         Ok(())
     });
-    on_edit!(on_routine_remove_step, |e| {
+    on_edit!(on_routine_remove_step, "steps", |e| {
         e.remove_step();
         Ok(())
     });
@@ -332,13 +438,15 @@ fn connect_routine_editor(window: &AppWindow, engine: &Engine) {
             });
             if let Some(path) = picked {
                 let program = doing.program_of_shortcut(&path);
-                edit_routine(&window, |editor| {
+                edit_routine(&window, &doing, "app step", |editor| {
                     editor.set_step_app(&path, program.as_deref())
                 });
             }
             return;
         }
-        edit_routine(&window, |editor| editor.set_field(&name, &value));
+        edit_routine(&window, &doing, "field", |editor| {
+            editor.set_field(&name, &value)
+        });
     });
     let weak = window.as_weak();
     let doing = engine.clone();
@@ -349,8 +457,8 @@ fn connect_routine_editor(window: &AppWindow, engine: &Engine) {
         #[cfg(windows)]
         {
             let action = ROUTINE.with(|routine| {
-                routine.borrow().as_ref().and_then(|(editor, _)| {
-                    editor
+                routine.borrow().as_ref().and_then(|open| {
+                    open.editor
                         .draft
                         .steps
                         .get(editor.step)
@@ -370,71 +478,57 @@ fn connect_routine_editor(window: &AppWindow, engine: &Engine) {
                 let path = path.display().to_string();
                 if action.as_deref() == Some("app") {
                     let program = doing.program_of_shortcut(&path);
-                    edit_routine(&window, |editor| {
+                    edit_routine(&window, &doing, "app step", |editor| {
                         editor.set_step_app(&path, program.as_deref())
                     });
                 } else {
-                    edit_routine(&window, |editor| editor.set_field(&name, &path));
+                    edit_routine(&window, &doing, "file", |editor| {
+                        editor.set_field(&name, &path)
+                    });
                 }
             }
         }
         #[cfg(not(windows))]
         let _ = (&window, name, &doing);
     });
+    // Done: closes the editor. Everything whole is saved already; what isn't is said
     let weak = window.as_weak();
     let doing = engine.clone();
-    window.on_routine_save(move || {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        let checked =
-            ROUTINE.with(|routine| routine.borrow().as_ref().map(|(editor, _)| editor.check()));
-        match checked {
-            None => {}
-            Some(Err(problems)) => {
-                ROUTINE.with(|routine| {
-                    if let Some((_, shown)) = routine.borrow_mut().as_mut() {
-                        *shown = problems;
-                    }
-                });
-                redraw_routines(&window);
-            }
-            Some(Ok(saved)) => {
-                let full = LATEST.with(|latest| {
-                    let routines = &latest.borrow().settings.routines;
-                    routines.len() >= deck_core::routines::MAX_ROUTINES
-                        && !routines.iter().any(|r| r.id == saved.id)
-                });
-                if full {
-                    doing.tell(
-                        false,
-                        format!(
-                            "This PC keeps {} routines at most. Delete one first.",
-                            deck_core::routines::MAX_ROUTINES
-                        ),
-                    );
-                    return;
-                }
-                let name = saved.name.clone();
-                change_setting(&doing, |s| {
-                    match s.routines.iter_mut().find(|r| r.id == saved.id) {
-                        Some(kept) => *kept = saved,
-                        None => s.routines.push(saved),
-                    }
-                    Ok(())
-                });
-                ROUTINE.with(|routine| *routine.borrow_mut() = None);
-                doing.tell(true, format!("{name} saved"));
-                redraw_routines(&window);
+    window.on_routine_done(move || {
+        let left = save_now(&doing).err();
+        let new = ROUTINE.with(|routine| routine.borrow_mut().take().map(|open| open.editor));
+        if let (Some(missing), Some(editor)) = (left, new) {
+            // A new routine with no steps was only looked at: nothing to say
+            if !(editor.new && editor.draft.steps.is_empty()) {
+                let kept = if editor.new {
+                    "Not saved"
+                } else {
+                    "Kept as it was"
+                };
+                doing.tell(false, format!("{kept}: {missing}"));
             }
         }
-    });
-    let weak = window.as_weak();
-    window.on_routine_cancel(move || {
-        ROUTINE.with(|routine| *routine.borrow_mut() = None);
         if let Some(window) = weak.upgrade() {
             redraw_routines(&window);
         }
+    });
+    let weak = window.as_weak();
+    let doing = engine.clone();
+    window.on_routine_undo(move || {
+        ROUTINE.with(|routine| {
+            if let Some(open) = routine.borrow_mut().as_mut() {
+                if let Some(before) = open.history.pop() {
+                    let new = open.editor.new;
+                    open.editor = RoutineEditor { new, ..before };
+                    open.problems.clear();
+                    open.last = "";
+                }
+            }
+        });
+        if let Some(window) = weak.upgrade() {
+            redraw_routines(&window);
+        }
+        save_soon(&doing);
     });
     let weak = window.as_weak();
     let doing = engine.clone();
@@ -443,8 +537,8 @@ fn connect_routine_editor(window: &AppWindow, engine: &Engine) {
             routine
                 .borrow_mut()
                 .take()
-                .filter(|(editor, _)| !editor.new)
-                .map(|(editor, _)| editor.draft.id)
+                .filter(|open| !open.editor.new)
+                .map(|open| open.editor.draft.id)
         });
         if let Some(window) = weak.upgrade() {
             if let Some(id) = id {

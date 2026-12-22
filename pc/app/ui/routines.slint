@@ -40,6 +40,9 @@ export struct RoutineDraft {
     step: int,
     fields: [FieldItem],
     problems: [string],
+    can-undo: bool,
+    // What it still needs before it can save ("Add a step: what the routine does")
+    missing: string,
 }
 
 export struct RoutinesModel {
@@ -153,6 +156,9 @@ component RunLine {
 }
 
 component RoutineEditorCard inherits Card {
+    // Ready-made routines, offered while a new one has no steps yet
+    in property <[string]> starters;
+    callback starter(int);
     in property <RoutineDraft> draft;
     in property <[string]> whens;
     in property <[string]> days;
@@ -174,14 +180,31 @@ component RoutineEditorCard inherits Card {
     callback remove-step();
     callback field(string, string);
     callback browse(string);
-    callback save();
-    callback cancel();
+    callback undo();
+    callback done();
     callback delete();
     property <string> adding: "Add a step…";
     VerticalLayout {
         spacing: Theme.space-3;
         CardTitle {
             text: root.draft.new ? "New routine" : "Edit routine";
+        }
+        if root.draft.new && root.draft.steps.length == 0: VerticalLayout {
+            spacing: Theme.space-1;
+            Hint {
+                text: "Start with a ready-made one, or make your own below:";
+                wrap: word-wrap;
+            }
+            for words[i] in root.starters: HorizontalLayout {
+                alignment: start;
+                Button {
+                    compact: true;
+                    text: words;
+                    icon: "M12 5L12 19 M5 12L19 12";
+                    description: "Adds this routine, switched on; change it any time";
+                    clicked => { root.starter(i); }
+                }
+            }
         }
         LabelStrong {
             text: "Name";
@@ -282,6 +305,10 @@ component RoutineEditorCard inherits Card {
                 self.current-value = root.adding;
             }
         }
+        if root.draft.missing != "": Hint {
+            text: "Saves itself once it's whole. " + root.draft.missing + ".";
+            wrap: word-wrap;
+        }
         for problem in root.draft.problems: HorizontalLayout {
             spacing: Theme.space-2;
             Icon {
@@ -305,13 +332,18 @@ component RoutineEditorCard inherits Card {
                 clicked => { root.delete(); }
             }
             Button {
-                text: "Cancel";
-                clicked => { root.cancel(); }
+                text: "Undo";
+                icon: Icons.undo;
+                enabled: root.draft.can-undo;
+                description: "Puts back the last change to this routine";
+                clicked => { root.undo(); }
             }
             Button {
-                text: "Save";
+                text: "Done";
                 kind: "primary";
-                clicked => { root.save(); }
+                icon: Icons.check;
+                description: "Closes it. Every change is already saved";
+                clicked => { root.done(); }
             }
         }
     }
@@ -348,8 +380,8 @@ export component RoutinesScreen inherits Rectangle {
     callback remove-step();
     callback field(string, string);
     callback browse(string);
-    callback save();
-    callback cancel();
+    callback undo();
+    callback done();
     callback delete();
     accessible-role: main;
     accessible-label: "Routines";
@@ -459,6 +491,11 @@ export component RoutinesScreen inherits Rectangle {
                 if root.model.draft.open: RoutineEditorCard {
                     horizontal-stretch: 3;
                     draft: root.model.draft;
+                    starters: root.starters;
+                    starter(i) => {
+                        root.starter(i);
+                        root.done();
+                    }
                     whens: root.model.whens;
                     days: root.model.days;
                     library-words: root.library-words;
@@ -476,8 +513,8 @@ export component RoutinesScreen inherits Rectangle {
                     remove-step => { root.remove-step(); }
                     field(name, value) => { root.field(name, value); }
                     browse(name) => { root.browse(name); }
-                    save => { root.save(); }
-                    cancel => { root.cancel(); }
+                    undo => { root.undo(); }
+                    done => { root.done(); }
                     delete => { root.delete(); }
                 }
                 if !root.model.draft.open: Card {

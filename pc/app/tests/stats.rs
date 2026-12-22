@@ -70,6 +70,10 @@ fn a_healthy_stream_shows_obs_figures_and_says_nothing_needs_changing() {
         words.cards
     );
     assert!(words.chart.starts_with("M0.0 "), "{}", words.chart);
+    assert_eq!(
+        words.chart_top, "6,500 kbps",
+        "the top line is a round number"
+    );
     assert!(!words.usual.is_empty());
     assert!(words.dip.is_empty(), "a steady stream has no dip");
     assert_eq!(words.tip_tone, "ok");
@@ -200,7 +204,7 @@ fn it_opens_on_what_you_are_doing_now() {
 }
 
 #[test]
-fn editing_shows_the_pcs_own_figures_and_never_guesses_the_editors() {
+fn editing_shows_the_pcs_own_figures_and_nothing_an_editor_never_shares() {
     let now = Local.timestamp_opt(START + 60, 0).unwrap();
     let mut view = busy_pc();
     view.open_apps = vec!["resolve.exe".into()];
@@ -209,22 +213,17 @@ fn editing_shows_the_pcs_own_figures_and_never_guesses_the_editors() {
     let labels: Vec<&str> = words.cards.iter().map(|c| c.label.as_str()).collect();
     assert_eq!(
         labels,
-        [
-            "Playback",
-            "Export",
-            "Graphics card",
-            "Memory",
-            "Free space"
-        ]
+        ["Processor", "Graphics card", "Memory", "Free space"]
     );
-    assert_eq!(words.cards[0].sub, "Not shared");
-    assert_eq!(words.side[0].label, "Not shared by DaVinci Resolve");
-    assert_eq!(words.cards[0].value, "–");
-    assert_eq!(words.cards[3].value, "14.1 GB");
-    assert_eq!(words.cards[3].sub, "Of 16 GB, nearly full");
-    assert_eq!(words.cards[3].tone, "warn", "88% of memory is nearly full");
-    assert_eq!(words.cards[4].value, "38 GB");
-    assert_eq!(words.side_title, "Render queue");
+    assert_eq!(words.cards[0].value, "42%");
+    assert_eq!(words.cards[2].value, "14.1 GB");
+    assert_eq!(words.cards[2].sub, "Of 16 GB, nearly full");
+    assert_eq!(words.cards[2].tone, "warn", "88% of memory is nearly full");
+    assert_eq!(words.cards[3].value, "38 GB");
+    assert!(
+        words.side.is_empty() && !words.report.contains("Not shared"),
+        "what an editor never shares isn't shown"
+    );
     assert!(
         words.tip.starts_with("Memory is nearly full"),
         "{}",
@@ -247,7 +246,7 @@ fn low_space_turns_amber_below_20_gb() {
         load.free_mb = Some(12.0 * 1024.0);
     }
     let words = pc_tab(&view, 1, now);
-    assert_eq!(words.cards[4].tone, "warn");
+    assert_eq!(words.cards[3].tone, "warn");
     assert!(
         words.tip.starts_with("Space is running low"),
         "{}",
@@ -256,7 +255,7 @@ fn low_space_turns_amber_below_20_gb() {
 }
 
 #[test]
-fn meetings_shows_windows_mic_and_says_what_a_call_app_keeps_to_itself() {
+fn meetings_shows_windows_mic_and_nothing_a_call_app_never_shares() {
     let now = Local.timestamp_opt(START + 60, 0).unwrap();
     let mut view = busy_pc();
     view.open_apps = vec!["ms-teams.exe".into()];
@@ -266,7 +265,7 @@ fn meetings_shows_windows_mic_and_says_what_a_call_app_keeps_to_itself() {
     assert_eq!(words.cards[0].label, "Mic in Windows");
     assert_eq!(words.cards[0].value, "Muted");
     assert_eq!(words.cards[1].sub, "Calls stay smooth");
-    assert!(words.side[0].label.contains("not shared by Teams"));
+    assert!(words.side.is_empty());
     // No call app: it says a browser call can't be told apart
     view.open_apps.clear();
     assert!(pc_tab(&view, 2, now)

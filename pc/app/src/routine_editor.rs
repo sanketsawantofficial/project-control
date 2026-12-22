@@ -292,10 +292,11 @@ fn step_words(problem: &str, words: &str) -> String {
 }
 
 /// Ready-made routines the empty Routines page offers, added in one click (plan 6.83)
-pub const STARTERS: [&str; 3] = [
+pub const STARTERS: [&str; 4] = [
     "When I go live, start recording",
     "When the stream ends, stop recording",
     "When the stream ends, save the replay",
+    "When the stream ends, mute every mic",
 ];
 
 /// One of STARTERS as a routine, switched on, with its own id
@@ -304,6 +305,7 @@ pub fn starter(index: usize) -> Option<Routine> {
         0 => (When::GoLive, "record.start"),
         1 => (When::StreamEnds, "record.stop"),
         2 => (When::StreamEnds, "replay.save"),
+        3 => (When::StreamEnds, "mic.all.mute"),
         _ => return None,
     };
     Some(Routine {

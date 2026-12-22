@@ -1816,8 +1816,8 @@ export component AppWindow inherits Window {
     callback routine-remove-step();
     callback routine-field(string, string);
     callback routine-browse(string);
-    callback routine-save();
-    callback routine-cancel();
+    callback routine-undo();
+    callback routine-done();
     callback routine-delete();
     callback after-rename(int, string);
     // true: the vertical stream's chapters
@@ -2645,8 +2645,8 @@ export component AppWindow inherits Window {
                 remove-step => { root.routine-remove-step(); }
                 field(name, value) => { root.routine-field(name, value); }
                 browse(name) => { root.routine-browse(name); }
-                save => { root.routine-save(); }
-                cancel => { root.routine-cancel(); }
+                undo => { root.routine-undo(); }
+                done => { root.routine-done(); }
                 delete => { root.routine-delete(); }
             }
             if root.page == "deck": DeckScreen {
@@ -3050,7 +3050,7 @@ export component AppWindow inherits Window {
         }
         PanicSettings {
             model: root.settings;
-            start(kind) => { root.panic-start(kind); }
+            start-from(kind) => { root.panic-start(kind); }
             set-safe-scene(value) => { root.set-safe-scene(value); }
             set-mute-mic(on) => { root.set-mute-mic(on); }
             set-mute-desktop(on) => { root.set-mute-desktop(on); }

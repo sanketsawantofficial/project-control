@@ -722,7 +722,7 @@ export component PhonePreview {
             y: root.head;
             width: root.grid-w;
             height: root.grid-h;
-            viewport-height: max(self.height, root.rows * (root.key + root.gap) - root.gap);
+            content-height: max(self.height, root.rows * (root.key + root.gap) - root.gap);
             for key[index] in root.keys: KeyTileView {
                 x: mod(index, root.across) * (root.key + root.gap);
                 y: floor(index / root.across) * (root.key + root.gap);

@@ -1090,7 +1090,7 @@ export component PanicSettings inherits VerticalLayout {
     callback add-step(string, string);
     callback set-ask-first(bool);
     // A ready-made start: "all", "mute" or "scene"
-    callback start(string);
+    callback start-from(string);
     property <string> add-kind;
     property <string> add-value;
     property <string> add-needs;
@@ -1107,19 +1107,19 @@ export component PanicSettings inherits VerticalLayout {
             compact: true;
             text: "Hide everything";
             description: "The safe scene, the mic and desktop sound";
-            clicked => { root.start("all"); }
+            clicked => { root.start-from("all"); }
         }
         Button {
             compact: true;
             text: "Only mute";
             description: "The mic and desktop sound; the scene stays";
-            clicked => { root.start("mute"); }
+            clicked => { root.start-from("mute"); }
         }
         Button {
             compact: true;
             text: "Only the scene";
             description: "Cuts to the safe scene; sound stays on";
-            clicked => { root.start("scene"); }
+            clicked => { root.start-from("scene"); }
         }
     }
     Rectangle {

@@ -603,7 +603,7 @@ fn main() {
         slint::platform::update_timers_and_animations(); // the editor opens a moment later
         wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
         camera.shoot("routines", &engine.snapshot(), 1280, 1000);
-        camera.window.invoke_routine_cancel();
+        camera.window.invoke_routine_done();
         camera.window.set_page("home".into());
     }
 
