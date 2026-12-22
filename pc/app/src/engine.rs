@@ -1963,9 +1963,10 @@ impl Engine {
 
     /// Never: that kind of suggestion doesn't come again.
     pub fn never_suggest(&self, kind: &str) {
-        if let Some(kind) = deck_core::suggest::KINDS.iter().find(|known| **known == kind) {
+        if deck_core::suggest::KINDS.contains(&kind) {
+            let kind = kind.to_string();
             self.change_usage(move |usage| {
-                usage.never.insert(kind.to_string());
+                usage.never.insert(kind);
             });
         }
     }
