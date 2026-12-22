@@ -99,7 +99,18 @@ if to_sample tap; then explore sample-tap tap; fi
 if to_sample hold; then explore sample-hold hold; fi
 
 note "== Turn the phone on its side and back"
-turn() { adb shell settings put system user_rotation "$1"; sleep 3; }
+# Which way the screen really is: 0 upright, 1 on its side
+facing() { adb shell dumpsys window displays | grep -m1 -o 'cur=[0-9]*x[0-9]*' | awk -F'[=x]' '{ print ($2 > $3) ? 1 : 0 }'; }
+# Turns the phone, and checks that the screen really turned: setting user_rotation alone
+# did nothing on this emulator, and upright pictures were called sideways
+turn() {
+  [ "$(facing)" = "$1" ] && return 0
+  adb shell settings put system accelerometer_rotation 0
+  adb shell settings put system user_rotation "$1"; sleep 3; [ "$(facing)" = "$1" ] && return 0
+  adb shell wm set-user-rotation lock "$1" > /dev/null 2>&1; sleep 3; [ "$(facing)" = "$1" ] && return 0
+  problem "The phone didn't turn (wanted $1, the screen says $(facing))"
+  return 1
+}
 last_xml() { ls "$out"/*.xml | sort | tail -1; }
 # Presses the button that starts with these words on the last picture's screen
 press() {
@@ -114,14 +125,13 @@ in_sight() {
     node "$(dirname "$0")/walk-phone-screen.mjs" "$(last_xml)" | grep -q "| $words" && note "In sight, $where: $words" || problem "$where: '$words' isn't in sight"
   done
 }
-adb shell settings put system accelerometer_rotation 0
 adb shell pm clear "$pkg" > /dev/null
-turn 1; open_app
+open_app; turn 1
 picture sideways-welcome; crashed; in_sight "welcome on its side" "Get started" "See a sample deck"
 press "Get started"; picture sideways-hand; in_sight "your hand on its side" "Continue" "Skip"
 press "Continue"; picture sideways-pair; in_sight "pairing on its side" "Scan the QR code" "Pair without the camera" "Skip for now"
 turn 0; picture upright-pair; crashed; in_sight "pairing upright" "Scan the QR code" "Pair without the camera" "Skip for now"
-turn 1; press "Pair without the camera"; sleep 12
+turn 1; picture sideways-pair-again; press "Pair without the camera"; sleep 12
 picture sideways-no-pc; crashed; in_sight "No PC found on its side" "Look again" "Scan the QR code"
 # The scanner follows the phone: held upright, it stays upright
 turn 0; picture upright-no-pc
