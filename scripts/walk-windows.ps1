@@ -181,6 +181,9 @@ foreach ($page in "Deck", "Phones", "Sounds", "Routines", "Settings", "Home") {
 Note "== The first key press"
 if (Press $id "Deck") {
   Start-Sleep -Seconds 2
+  # Play/pause is on the Everyday deck's Music page
+  if (-not (Try-Press $id "Music")) { Note "No 'Music' page" }
+  Start-Sleep -Seconds 1
   $before = @(Words $id "deck-before-key" | Where-Object { $_ -match "Play/pause" }).Count
   if (Press $id "Play/pause") {
     Start-Sleep -Milliseconds 700

@@ -195,7 +195,8 @@ pub fn side(view: &View) -> SideWords {
     let (chip, tone) = if live {
         ("On air", "live")
     } else if !uses_obs && !view.obs.connected {
-        ("Work", "neutral")
+        // Without OBS nothing is on or off air: the deck, whichever it is, is ready
+        ("Ready", "neutral")
     } else {
         ("Off air", "neutral")
     };

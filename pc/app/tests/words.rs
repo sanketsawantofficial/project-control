@@ -254,7 +254,7 @@ fn a_deck_for_work_only_never_talks_about_obs() {
     let side = words::side(&view);
     assert_eq!(
         (side.chip.as_str(), side.obs.as_str()),
-        ("Work", "OBS isn't needed")
+        ("Ready", "OBS isn't needed")
     );
     assert_eq!(side.last, "", "nothing about OBS in the bar either");
 }
