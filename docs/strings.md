@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1014 on the PC, 491 on the phone (each with its Hindi), 0 flagged.
+1024 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -274,12 +274,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Cancel |  |
 | deck | Start the timer for  |  |
 | deck | Options for this key |  |
-| deck | Edit |  |
-| deck | Rename |  |
+| deck | Name |  |
+| deck | Does:  |  |
 | deck | Change icon or picture |  |
 | deck | Duplicate |  |
 | deck | Show on |  |
 | deck | On the watch |  |
+| deck | More options |  |
 | deck | Move this key to |  |
 | deck | Show this key on |  |
 | deck | Back |  |
@@ -747,6 +748,15 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Clip saved pop-up |  |
 | settings | Problems with the stream |  |
 | settings | OBS stopping, a phone losing its link, stream health and Mic Guard. Neither these switches nor Quiet mode hide them |  |
+| settings | Suggestions |  |
+| settings | Learn from how I use the app |  |
+| settings | Nothing to suggest right now |  |
+| settings | Never |  |
+| settings | Never suggest this kind again |  |
+| settings | Not now |  |
+| settings | Done by a suggestion |  |
+| settings | Undo |  |
+| settings | Undo:  |  |
 | settings | Privacy |  |
 | settings | Usage tracking |  |
 | settings | Nothing about how you use the app leaves this PC |  |
@@ -1368,6 +1378,17 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Tap the ringed key, or any key. It lights up only once the PC says it worked. | घेरे वाली की, या कोई भी की दबाएँ। PC के बताने पर ही वह जलती है कि काम हुआ। |  |
 | All sounds | सभी आवाज़ें |  |
 | Private snippet | निजी स्निपेट |  |
+| Turn the crown | क्राउन घुमाएँ |  |
+| Tap, then turn the crown | टैप करें, फिर क्राउन घुमाएँ |  |
+| Paused for the call | कॉल के लिए रुका |  |
+| Focus paused for the call | कॉल के लिए फ़ोकस रुका |  |
+| Focus is back | फ़ोकस फिर शुरू |  |
+| Reminders by the clock | समय पर रिमाइंडर |  |
+| Shown on this phone with a buzz, never on the PC's screen. | इस फ़ोन पर कंपन के साथ दिखता है, PC की स्क्रीन पर कभी नहीं। |  |
+| Time, like 15:30 | समय, जैसे 15:30 |  |
+| What to remind you of | किस बात की याद दिलाएँ |  |
+| Add reminder | रिमाइंडर जोड़ें |  |
+| Remove | हटाएँ |  |
 | Down | नीचे |  |
 | Up | ऊपर |  |
 | No keys show on Widgets. On the PC, a key's menu has Show on. | Widgets पर कोई key नहीं है। PC पर key के मेनू में Show on है। |  |

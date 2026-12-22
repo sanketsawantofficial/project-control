@@ -1034,6 +1034,39 @@ pub struct KeyTileWords {
     /// A running countdown's time left, 0 to 100, drawn as a bar that empties (final
     /// design, "Bar keys: every state"); None for any other key.
     pub timer_fill: Option<u8>,
+    /// A bar's step a wheel notch or drag snap (its Steps option, or 5), and how far a drag
+    /// from bottom to top goes, in hundredths of the key's height (Finger travel).
+    pub bar_step: u8,
+    pub bar_travel: u8,
+    /// What the key does, in a few words, for its menu's quick edit: the action's name, a
+    /// folder, or how many steps.
+    pub does: String,
+}
+
+/// What a key does, in a few words: its action's name, "A folder" or "3 steps".
+pub fn key_does(key: &Key) -> String {
+    if key.is_folder() {
+        return "A folder".into();
+    }
+    match key.steps() {
+        [] => "Nothing yet".into(),
+        [step] => deck_core::actions::action_type(&step.id)
+            .map_or_else(|| step.id.clone(), |kind| kind.label.to_string()),
+        steps => format!("{} steps", steps.len()),
+    }
+}
+
+/// A bar key's finger travel in hundredths of the key's height: Short 60, Normal 100,
+/// Long 160.
+pub fn bar_travel(key: &Key) -> u8 {
+    match deck_core::hub::bar_feel(key)
+        .as_ref()
+        .and_then(|feel| feel["travel"].as_str())
+    {
+        Some("short") => 60,
+        Some("long") => 160,
+        _ => 100,
+    }
 }
 
 /// A slider key's level and mute, as the PC last read them; None for any other key.
@@ -1253,6 +1286,9 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                 timer_fill: view.state["keyWords"][&key.id]["timeLeft"]
                     .as_u64()
                     .map(|share| share.min(100) as u8),
+                bar_step: deck_core::hub::bar_step(key),
+                bar_travel: bar_travel(key),
+                does: key_does(key),
             }
         })
         .collect()
@@ -1347,6 +1383,25 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                     Vec::new(),
                     "Private: phones show Private snippet, never its name",
                 ),
+                // A bar key's options (final design, "Edit deck: a bar key")
+                FieldKind::BarOption => match field.name {
+                    "saved" => ("text", Vec::new(), "Empty for none"),
+                    "letGo" => (
+                        "switch",
+                        Vec::new(),
+                        "Send only when I let go, for an app that can't keep up",
+                    ),
+                    name => (
+                        "choice",
+                        with_value(
+                            deck_core::actions::bar_option_values(name)
+                                .iter()
+                                .map(|value| value.to_string())
+                                .collect(),
+                        ),
+                        "",
+                    ),
+                },
                 FieldKind::Seconds => ("text", Vec::new(), "Seconds, up to 30"),
                 FieldKind::Minutes => ("text", Vec::new(), "Whole minutes, up to 120"),
                 FieldKind::Name => ("text", Vec::new(), ""),

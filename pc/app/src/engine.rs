@@ -1164,6 +1164,11 @@ impl Engine {
         now().div_euclid(86_400)
     }
 
+    /// The same day number, for the window's Suggestions.
+    pub fn day_now() -> i64 {
+        Self::today()
+    }
+
     /// A press that worked: counted on this PC, unless Suggest my favourites is off.
     /// The phone already has its answer; the count and its file are written off to the
     /// side, so a tap never waits for the disk.
@@ -1854,6 +1859,11 @@ impl Engine {
     /// After the stream › Make it a key: add the key to the first page of the deck in
     /// use with room for it.
     pub fn make_key(&self, made: &deck_core::recap::Suggestion) {
+        self.add_made_key(made);
+    }
+
+    /// Add a made key; the deck's and the key's ids once it's saved, for Undo.
+    fn add_made_key(&self, made: &deck_core::recap::Suggestion) -> Option<(String, String)> {
         let fields: Vec<(&str, &str)> = made
             .fields
             .iter()
@@ -1870,16 +1880,126 @@ impl Engine {
             .iter_mut()
             .find(|page| page.keys.len() < deck_core::deck::MAX_KEYS_PER_PAGE);
         let Some(page) = room else {
-            return self.toast(
+            self.toast(
                 false,
                 "This deck is full. Make room on the Deck page first.",
             );
+            return None;
         };
         let page_name = page.name.clone();
-        page.keys.push(key);
+        let added = (settings.profiles[active].id.clone(), key.id.clone());
+        let deck_id = added.0.clone();
+        if let Some(page) = settings
+            .profiles
+            .iter_mut()
+            .find(|profile| profile.id == deck_id)
+            .and_then(|profile| {
+                profile
+                    .pages
+                    .iter_mut()
+                    .find(|page| page.keys.len() < deck_core::deck::MAX_KEYS_PER_PAGE)
+            })
+        {
+            page.keys.push(key);
+        }
         match self.save_settings(settings) {
-            Ok(()) => self.toast(true, format!("Added {} to {page_name}.", made.label)),
-            Err(problem) => self.toast(false, problem),
+            Ok(()) => {
+                self.toast(true, format!("Added {} to {page_name}.", made.label));
+                Some(added)
+            }
+            Err(problem) => {
+                self.toast(false, problem);
+                None
+            }
+        }
+    }
+
+    /// Settings › Suggestions (final design, "Suggestions you control"): up to three now.
+    pub fn suggestions(&self) -> Vec<deck_core::suggest::Offer> {
+        let view = self.snapshot();
+        deck_core::suggest::offers(
+            &view.usage,
+            &view.settings,
+            view.recaps.first(),
+            Self::today(),
+            crate::words::live_any(&view.state),
+        )
+    }
+
+    /// Take a suggestion: it does its one thing, which goes at the top of the done list
+    /// with its Undo.
+    pub fn take_suggestion(&self, index: usize) {
+        let Some(offer) = self.suggestions().into_iter().nth(index) else {
+            return;
+        };
+        let done = if let Some(found) = offer.favourites {
+            let view = self.snapshot();
+            let Some(profile) = view.settings.profiles.iter().find(|p| p.id == found.deck) else {
+                return;
+            };
+            let before = deck_core::suggest::first_page_order(profile);
+            let names: Vec<&str> = found.keys.iter().map(|(_, label)| label.as_str()).collect();
+            self.move_favourites();
+            deck_core::suggest::Done {
+                words: format!("Put {} first", names.join(", ")),
+                undo: deck_core::suggest::Undo::Order {
+                    deck: found.deck.clone(),
+                    keys: before,
+                },
+            }
+        } else if let Some(made) = offer.key {
+            let Some((deck, key)) = self.add_made_key(&made) else {
+                return;
+            };
+            deck_core::suggest::Done {
+                words: format!("Added a key for {}", made.label),
+                undo: deck_core::suggest::Undo::Remove { deck, key },
+            }
+        } else {
+            return;
+        };
+        self.change_usage(move |usage| deck_core::suggest::record(usage, done));
+    }
+
+    /// Never: that kind of suggestion doesn't come again.
+    pub fn never_suggest(&self, kind: &str) {
+        if deck_core::suggest::KINDS.contains(&kind) {
+            let kind = kind.to_string();
+            self.change_usage(move |usage| {
+                usage.never.insert(kind);
+            });
+        }
+    }
+
+    /// Undo from the done list: what that suggestion did is put back, and it leaves the list.
+    pub fn undo_suggestion(&self, index: usize) {
+        let Some(done) = self.snapshot().usage.done.get(index).cloned() else {
+            return;
+        };
+        let mut settings = (*self.snapshot().settings).clone();
+        if !deck_core::suggest::undo(&mut settings, &done.undo) {
+            self.toast(
+                false,
+                "That's already gone, so there's nothing to put back.",
+            );
+        } else if let Err(problem) = self.save_settings(settings) {
+            return self.toast(false, problem);
+        } else {
+            self.toast(true, format!("Put back: {}.", done.words));
+        }
+        self.change_usage(move |usage| {
+            if usage.done.get(index) == Some(&done) {
+                usage.done.remove(index);
+            }
+        });
+    }
+
+    /// Learn from how I use the app: off deletes what was learned, and nothing is counted
+    /// until it's on again.
+    pub fn set_learning(&self, on: bool) {
+        self.change_settings(|settings| settings.suggestions_off = !on);
+        if !on {
+            self.forget_counts();
         }
     }
 

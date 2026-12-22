@@ -93,6 +93,21 @@ pub enum FieldKind {
     /// A switch that keeps a snippet's words off the phones (final design, Work deck):
     /// "on" or empty.
     Private,
+    /// How a bar key feels (final design, "Edit deck: a bar key"): its step, finger travel,
+    /// saved level, send when let go, height and tap. The field's name says which, and
+    /// [`bar_option_values`] what it takes ("saved" is a level, 0 to 100; "letGo" is "on").
+    BarOption,
+}
+
+/// What a bar key's option can be, by the field's name; empty for a level or a switch.
+pub fn bar_option_values(name: &str) -> &'static [&'static str] {
+    match name {
+        "barStep" => &["1", "5", "10"],
+        "travel" => &["Short", "Normal", "Long"],
+        "tall" => &["1", "2", "3"],
+        "tap" => &["Open − and +", "Mute or unmute"],
+        _ => &[],
+    }
 }
 
 /// VoiceMeeter's channels as a key names them: its inputs (strips) and outputs (buses).

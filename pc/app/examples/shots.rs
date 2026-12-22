@@ -392,6 +392,8 @@ fn main() {
     fake.set_output("stream", true);
     wait(&engine, "live figures", |view| view.stream.is_some());
     camera.shoot("home-live", &engine.snapshot(), 1280, 800);
+    // A wide screen (final design): from 2200 pixels, three columns
+    camera.shoot("home-wide", &engine.snapshot(), 2400, 1000);
     // Arrange Home (final design): each widget's bar, the gallery, Reset and Done
     camera.window.set_home_arranging(true);
     camera.shoot("home-arrange", &engine.snapshot(), 1280, 1700);

@@ -170,6 +170,11 @@ class PairingStore(context: Context) : dev.projectcontrol.deck.phone.PhoneKeep {
         get() = prefs.getInt("reminder", 0)
         set(value) = prefs.edit().putInt("reminder", value).apply()
 
+    /** Reminders by the clock, made on this phone. */
+    override var clockReminders: String?
+        get() = prefs.getString("clockReminders", null)
+        set(value) = prefs.edit().putString("clockReminders", value).apply()
+
     /** Look › Effects: Auto, Full or Light. */
     override var effects: String
         get() = prefs.getString("effects", "Auto").orEmpty()

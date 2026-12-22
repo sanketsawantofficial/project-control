@@ -67,7 +67,8 @@ export component DevicePicture inherits VerticalLayout {
     alignment: start;
     accessible-role: AccessibleRole.groupbox;
     accessible-label: "What the " + root.name + " shows";
-    property <bool> orders: root.device == 2 || root.device == 3;
+    // The tablet, the mini deck, the watch and the PC's deck: the phone's order or their own
+    property <bool> orders: root.device != 0;
     property <int> room: root.preview.room > 0 ? root.preview.room : root.preview.names.length;
 
     HorizontalLayout {
@@ -235,7 +236,7 @@ export component DevicePicture inherits VerticalLayout {
         text: (self.over == 1 ? "1 key doesn't fit" : self.over + " keys don't fit") + " on the " + root.name + ". " + (root.preview.own ? "Move the ones you want into the first " + root.room + "." : "Pick an order of its own to choose which show.");
         wrap: word-wrap;
     }
-    // The watch and the mini deck: the phone's order, or one of their own
+    // Every device but the phone: the phone's order, or one of its own
     if root.orders: HorizontalLayout {
         spacing: Theme.space-2;
         alignment: start;

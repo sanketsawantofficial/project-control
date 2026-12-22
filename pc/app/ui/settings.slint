@@ -7,6 +7,14 @@ import { CheckRow, CheckLine } from "home.slint";
 import { FestiveLights } from "festive.slint";
 import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageHeading, Muted } from "parts.slint";
 
+// Suggestions you control (final design): one suggestion, and one thing a suggestion did
+export struct OfferRow {
+    kind: string,
+    title: string,
+    why: string,
+    act: string,
+}
+
 export struct StepItem {
     index: int,
     words: string,
@@ -256,6 +264,9 @@ export struct SettingsModel {
     battery-note: string,
     quiet-mode: bool,
     favourites-stopped: bool,
+    // Suggestions you control: up to three now, and what suggestions did, newest first
+    offers: [OfferRow],
+    done: [string],
     // Test report (plan 8.14): on, and its figures so far
     report-on: bool,
     report-rows: [ReportRow],
@@ -1304,6 +1315,11 @@ export component SettingsScreen inherits Rectangle {
     callback set-quiet-mode(bool);
     callback set-saver-on-battery(bool);
     callback suggestions-back-on();
+    callback offer-take(int);
+    callback offer-not-now();
+    callback offer-never(string);
+    callback done-undo(int);
+    callback set-learning(bool);
     callback forget-counts();
     callback set-test-report(bool);
     callback copy-report();
@@ -2882,6 +2898,72 @@ export component SettingsScreen inherits Rectangle {
                 Lock {
                     label: "Problems with the stream";
                     hint: "OBS stopping, a phone losing its link, stream health and Mic Guard. Neither these switches nor Quiet mode hide them";
+                }
+            }
+
+            // Suggestions you control (final design): up to three, each with its reason,
+            // the action, Not now and Never; what they did, each with Undo; and learning,
+            // which stays on this PC and is deleted when it's turned off
+            Section {
+                shown: root.category == 2;
+                title: "Suggestions";
+                note: "Nothing changes until you take one";
+                icon: "M9 18H15 M10 22H14 M12 2A7 7 0 0 0 8 14.7V16H16V14.7A7 7 0 0 0 12 2Z";
+                Row {
+                    label: "Learn from how I use the app";
+                    hint: root.model.suggestions ? "Counts the keys you press and what your streams did, on this PC only. Turning it off deletes what was learned" : "Off: nothing is counted, and what was learned is gone";
+                    Switch {
+                        label: "Learn from how I use the app";
+                        on: root.model.suggestions;
+                        toggled(on) => { root.set-learning(on); }
+                    }
+                }
+                if root.model.suggestions && root.model.offers.length == 0: Line { }
+                if root.model.suggestions && root.model.offers.length == 0: Row {
+                    label: "Nothing to suggest right now";
+                    hint: root.model.quiet-mode ? "Held by Quiet mode" : "Suggestions come from your presses and your last stream, never while live";
+                }
+                for offer[at] in root.model.offers: VerticalLayout {
+                    Line { }
+                    Row {
+                        label: offer.title;
+                        hint: offer.why;
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: end;
+                            Button {
+                                compact: true;
+                                text: "Never";
+                                description: "Never suggest this kind again";
+                                clicked => { root.offer-never(offer.kind); }
+                            }
+                            Button {
+                                compact: true;
+                                text: "Not now";
+                                clicked => { root.offer-not-now(); }
+                            }
+                            Button {
+                                compact: true;
+                                kind: "primary";
+                                text: offer.act;
+                                description: offer.act + ": " + offer.title;
+                                clicked => { root.offer-take(at); }
+                            }
+                        }
+                    }
+                }
+                for words[at] in root.model.done: VerticalLayout {
+                    Line { }
+                    Row {
+                        label: words;
+                        hint: "Done by a suggestion";
+                        Button {
+                            compact: true;
+                            text: "Undo";
+                            description: "Undo: " + words;
+                            clicked => { root.done-undo(at); }
+                        }
+                    }
                 }
             }
 

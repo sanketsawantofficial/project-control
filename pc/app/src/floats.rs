@@ -408,6 +408,9 @@ impl Floats {
                 warmth: tile.warmth,
                 steps: tile.steps,
                 timer_fill: tile.timer_fill.map_or(-1, i32::from),
+                bar_step: i32::from(tile.bar_step),
+                bar_travel: f32::from(tile.bar_travel) / 100.0,
+                does: tile.does.as_str().into(),
             })
             .collect();
         mini.set_keys(std::rc::Rc::new(slint::VecModel::from(tiles)).into());

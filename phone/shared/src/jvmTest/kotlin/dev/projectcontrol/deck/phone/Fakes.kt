@@ -49,6 +49,7 @@ class MemoryKeep : PhoneKeep {
     override var planSent: Boolean = false
     override var plan: String? = null
     override var reminder: Int = 0
+    override var clockReminders: String? = null
     override var effects: String = ""
     override var options: String? = null
     override var phoneLabel: String? = null

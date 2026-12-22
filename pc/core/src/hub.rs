@@ -3857,6 +3857,7 @@ fn deck_message(state: &State) -> Value {
         // The watch's own order (final design, "Edit keys for every device"); empty
         // follows the phone's
         "watchOrder": profile.watch_order,
+        "tabletOrder": profile.tablet_order,
         // Modules switched off (plan 6.35): the phone hides their tabs, tools and jobs
         "modulesOff": settings.modules_off,
         // Page switches off inside modules that are on (plan 6.108): Show plan off hides
@@ -4113,7 +4114,50 @@ fn key_info(key: &Key) -> Value {
     if key.on_watch {
         info["onWatch"] = json!(true);
     }
+    if let Some(feel) = bar_feel(key) {
+        info["bar"] = feel;
+    }
     info
+}
+
+/// How a bar key feels on the phones (final design, "Edit deck: a bar key"), from the
+/// options set in Edit deck; None for any other key, or a bar with none set.
+pub fn bar_feel(key: &Key) -> Option<Value> {
+    let [step] = key.steps() else { return None };
+    if !is_bar(&step.id) {
+        return None;
+    }
+    let mut feel = Map::new();
+    let number = |name: &str| {
+        step.field(name)
+            .and_then(|text| text.trim().parse::<u8>().ok())
+    };
+    if let Some(size) = number("barStep") {
+        feel.insert("step".into(), json!(size));
+    }
+    if let Some(travel) = step.field("travel") {
+        feel.insert("travel".into(), json!(travel.to_lowercase()));
+    }
+    if let Some(level) = number("saved").filter(|level| *level <= 100) {
+        feel.insert("saved".into(), json!(level));
+    }
+    if step.field("letGo") == Some("on") {
+        feel.insert("letGo".into(), json!(true));
+    }
+    if let Some(tall) = number("tall").filter(|tall| (2..=3).contains(tall)) {
+        feel.insert("tall".into(), json!(tall));
+    }
+    if step.field("tap") == Some("Mute or unmute") {
+        feel.insert("tap".into(), json!("mute"));
+    }
+    (!feel.is_empty()).then_some(Value::Object(feel))
+}
+
+/// A bar key's step on the PC's deck and the mini deck's wheel: its Steps option, or 5.
+pub fn bar_step(key: &Key) -> u8 {
+    bar_feel(key)
+        .and_then(|feel| feel["step"].as_u64())
+        .map_or(5, |step| step as u8)
 }
 
 fn key_kind(key: &Key) -> Value {

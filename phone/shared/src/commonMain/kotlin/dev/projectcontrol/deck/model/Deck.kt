@@ -28,6 +28,8 @@ data class Deck(
     val tabOrder: List<String> = emptyList(),
     /** The watch's own order of keys, by id, set in the PC's Edit for › Watch; empty follows the deck's. */
     val watchOrder: List<String> = emptyList(),
+    /** The tablet's own order of keys, by id, set in the PC's Edit for › Tablet; empty follows the deck's. */
+    val tabletOrder: List<String> = emptyList(),
     /** Sounds or Chat hidden on the PC for this deck's phones. */
     val hideTabs: Set<String> = emptySet(),
     /** The person's name from the PC's Settings › Profile; empty for none. */
@@ -92,7 +94,39 @@ data class Key(
     val hideOn: List<String> = emptyList(),
     /** Picked for the watch (the PC key menu's On the watch). */
     val onWatch: Boolean = false,
+    /** How a bar key feels, as set in the PC's Edit deck (final design, "Edit deck: a bar key"). */
+    val bar: BarFeel = BarFeel(),
 )
+
+/**
+ * A bar key's options: how far a step goes, how far the finger travels from bottom to top
+ * (a share of the key's height), a saved level that ticks harder, sending only on let go,
+ * how many keys tall it stands, and a tap that mutes in place of opening − and +.
+ */
+data class BarFeel(
+    val step: Int = 5,
+    val travel: Float = 1f,
+    val saved: Int? = null,
+    val letGo: Boolean = false,
+    val tall: Int = 1,
+    val tapMutes: Boolean = false,
+)
+
+private fun barFeelOf(value: Any?): BarFeel {
+    val bar = value as? JsonObject ?: return BarFeel()
+    return BarFeel(
+        step = (bar["step"] as? JsonPrimitive)?.intOrNull?.takeIf { it in listOf(1, 5, 10) } ?: 5,
+        travel = when (bar.text("travel")) {
+            "short" -> 0.6f
+            "long" -> 1.6f
+            else -> 1f
+        },
+        saved = (bar["saved"] as? JsonPrimitive)?.intOrNull?.takeIf { it in 0..100 },
+        letGo = bar.flag("letGo"),
+        tall = (bar["tall"] as? JsonPrimitive)?.intOrNull?.coerceIn(1, 3) ?: 1,
+        tapMutes = bar.text("tap") == "mute",
+    )
+}
 
 /** It shows on this screen: "phone", "tablet" or "watch". */
 fun Key.showsOn(place: String): Boolean = place !in hideOn
@@ -144,6 +178,7 @@ fun readDeck(message: JsonObject): Deck? {
         kick = (message["chat"] as? JsonObject)?.text("kick")?.let { dev.projectcontrol.deck.chat.kickChannel(it) },
         tabOrder = words((message["tabs"] as? JsonObject)?.get("order")).take(200),
         watchOrder = words(message["watchOrder"]).take(200),
+        tabletOrder = words(message["tabletOrder"]).take(1000),
         hideTabs = words((message["tabs"] as? JsonObject)?.get("hide")).toSet(),
         meName = (message["me"] as? JsonObject)?.text("name").orEmpty().take(40),
         meColor = (message["me"] as? JsonObject)?.text("color").orEmpty(),
@@ -196,6 +231,7 @@ private fun keysOf(value: Any?): List<Key> = (value as? JsonArray).orEmpty().map
             .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.take(10) }
             .take(6),
         onWatch = key.flag("onWatch"),
+        bar = barFeelOf(key["bar"]),
     )
 }
 
@@ -321,3 +357,8 @@ fun phoneJobOf(message: JsonObject): PhoneJob? {
         else -> null
     }
 }
+
+/** A page's keys on this screen: on a tablet, in the tablet's own order when the PC set one. */
+fun keysFor(keys: List<Key>, place: String, tabletOrder: List<String>): List<Key> =
+    if (place != "tablet" || tabletOrder.isEmpty()) keys
+    else keys.sortedBy { key -> tabletOrder.indexOf(key.id).let { if (it < 0) Int.MAX_VALUE else it } }

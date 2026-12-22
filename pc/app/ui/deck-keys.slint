@@ -47,8 +47,8 @@ export component KeyTileView {
     accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "") + (root.editing && root.key.on-watch ? ", on the watch" : "") + (root.editing && root.key.kept-off != "" ? ", " + root.key.kept-off : "") + (root.selecting ? (root.picked ? ", picked" : ", not picked") : "");
     accessible-action-default => { root.clicked(); }
     accessible-value: root.barring ? (root.key.steps ? "" : root.shown-level + "%") : "";
-    accessible-action-increment => { if root.barring { root.set-level(root.key.steps ? 101 : min(100, root.key.level + 5)); } }
-    accessible-action-decrement => { if root.barring { root.set-level(root.key.steps ? -1 : max(0, root.key.level - 5)); } }
+    accessible-action-increment => { if root.barring { root.set-level(root.key.steps ? 101 : min(100, root.key.level + max(1, root.key.bar-step))); } }
+    accessible-action-decrement => { if root.barring { root.set-level(root.key.steps ? -1 : max(0, root.key.level - max(1, root.key.bar-step))); } }
     // The final design's key (guide board 5): flat, the icon and name centred, a tally line
     // along the foot that lights red on air and green when the app confirms it's on; the
     // scene on air is a white key. Picked in Edit deck: an orange ring. Off: a darker key
@@ -247,15 +247,15 @@ export component KeyTileView {
                     root.bar-moved = true;
                     root.start-level = root.key.level;
                 }
-                root.drag-level = root.snap(root.start-level + (self.pressed-y - self.mouse-y) / root.height * 100, abs(self.mouse-x - self.pressed-x) > 56px ? 1 : 5);
+                root.drag-level = root.snap(root.start-level + (self.pressed-y - self.mouse-y) / (root.height * max(0.2, root.key.bar-travel)) * 100, abs(self.mouse-x - self.pressed-x) > 56px ? 1 : max(1, root.key.bar-step));
                 root.set-level(root.drag-level);
             }
         }
-        // The wheel over a bar: one step of 5 a notch
+        // The wheel over a bar: one step a notch (Edit deck's Steps, 5 to start with)
         scroll-event(e) => {
             if !root.barring || e.delta-y == 0 { return reject; }
             // An up and down bar has no level: a notch is one step, sent as -1 or 101
-            root.set-level(root.key.steps ? (e.delta-y > 0 ? 101 : -1) : clamp(root.key.level + (e.delta-y > 0 ? 5 : -5), 0, 100));
+            root.set-level(root.key.steps ? (e.delta-y > 0 ? 101 : -1) : clamp(root.key.level + (e.delta-y > 0 ? 1 : -1) * max(1, root.key.bar-step), 0, 100));
             accept
         }
         pointer-event(e) => {

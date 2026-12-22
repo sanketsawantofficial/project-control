@@ -1813,6 +1813,7 @@ export component AppWindow inherits Window {
     callback key-duplicate();
     callback key-show-on(int, int);
     callback key-on-watch(int);
+    callback key-rename(int, string);
     callback watch-from-phone();
     callback device-own-order(int, bool);
     callback device-move(int, string, int);
@@ -1893,6 +1894,11 @@ export component AppWindow inherits Window {
     callback set-quiet-mode(bool);
     callback set-saver-on-battery(bool);
     callback suggestions-back-on();
+    callback offer-take(int);
+    callback offer-not-now();
+    callback offer-never(string);
+    callback done-undo(int);
+    callback set-learning(bool);
     callback forget-counts();
     callback set-test-report(bool);
     callback copy-report();
@@ -2576,6 +2582,7 @@ export component AppWindow inherits Window {
                 key-duplicate => { root.key-duplicate(); }
                 key-show-on(key, place) => { root.key-show-on(key, place); }
                 key-on-watch(key) => { root.key-on-watch(key); }
+                key-rename(key, text) => { root.key-rename(key, text); }
                 watch-from-phone => { root.watch-from-phone(); }
                 device-own-order(device, own) => { root.device-own-order(device, own); }
                 device-move(device, id, by) => { root.device-move(device, id, by); }
@@ -2700,6 +2707,11 @@ export component AppWindow inherits Window {
                 set-quiet-mode(on) => { root.set-quiet-mode(on); }
                 set-saver-on-battery(on) => { root.set-saver-on-battery(on); }
                 suggestions-back-on => { root.suggestions-back-on(); }
+                offer-take(at) => { root.offer-take(at); }
+                offer-not-now => { root.offer-not-now(); }
+                offer-never(kind) => { root.offer-never(kind); }
+                done-undo(at) => { root.done-undo(at); }
+                set-learning(on) => { root.set-learning(on); }
                 forget-counts => { root.forget-counts(); }
                 set-test-report(on) => { root.set-test-report(on); }
                 copy-report => { root.copy-report(); }

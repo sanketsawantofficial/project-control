@@ -321,6 +321,9 @@ class MainActivity : ComponentActivity() {
             ),
             dev.projectcontrol.deck.ui.LocalBarLevels provides dev.projectcontrol.deck.ui.BarLevels(phone.deckPart::volume, phone.deckPart::mute),
             dev.projectcontrol.deck.ui.LocalTimerPick provides phone::startTimer,
+            dev.projectcontrol.deck.ui.LocalClockReminders provides dev.projectcontrol.deck.ui.ClockReminders(
+                phone.showPart.clockReminders, phone.showPart::addClockReminder, phone.showPart::removeClockReminder,
+            ),
             dev.projectcontrol.deck.ui.LocalTalkTools provides dev.projectcontrol.deck.ui.TalkTools(phone::present, phone::talkBuzz),
             dev.projectcontrol.deck.ui.LocalCallTools provides dev.projectcontrol.deck.ui.CallTools(callNotes, phone::callBoth, ::copyText),
             androidx.compose.ui.platform.LocalViewConfiguration provides dev.projectcontrol.deck.ui.HoldConfiguration(

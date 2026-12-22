@@ -313,7 +313,7 @@ pub fn seconds_words(seconds: f64) -> String {
 /// The apps first run looks for in the Start menu (final design, "Onboarding 3: apps
 /// found on this PC"): a word in the shortcut's name, the app's name, what it adds, and
 /// the use it goes with.
-pub const KNOWN_APPS: [(&str, &str, &str, &str); 18] = [
+pub const KNOWN_APPS: [(&str, &str, &str, &str); 20] = [
     (
         "obs studio",
         "OBS Studio",
@@ -372,6 +372,18 @@ pub const KNOWN_APPS: [(&str, &str, &str, &str); 18] = [
     (
         "capcut",
         "CapCut",
+        "Play, split, markers and export",
+        "editing",
+    ),
+    (
+        "vegas pro",
+        "Vegas Pro",
+        "Play, split, markers and undo",
+        "editing",
+    ),
+    (
+        "filmora",
+        "Filmora",
         "Play, split, markers and export",
         "editing",
     ),

@@ -38,6 +38,8 @@ fn sample(kind: FieldKind) -> &'static str {
         FieldKind::Compare => "is more than",
         FieldKind::Amount => "-1",
         FieldKind::Private => "on",
+        // A bar key's options are left to their usual feel
+        FieldKind::BarOption => "",
     }
 }
 

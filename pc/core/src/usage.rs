@@ -59,6 +59,10 @@ pub struct Usage {
     /// Not now in a row: three stops the suggestion until Turn back on (final design,
     /// "Settings: tips and reminders").
     pub skips: u32,
+    /// Suggestions you control: the kinds turned off with Never, and what suggestions did,
+    /// newest first, each with its Undo.
+    pub never: std::collections::BTreeSet<String>,
+    pub done: Vec<crate::suggest::Done>,
 }
 
 /// What the Deck page offers: these keys, most pressed first, to the front of page 1.
@@ -231,6 +235,12 @@ pub fn write(usage: &Usage) -> String {
     if usage.skips > 0 {
         data["skips"] = json!(usage.skips);
     }
+    if !usage.never.is_empty() {
+        data["never"] = crate::suggest::write_never(&usage.never);
+    }
+    if !usage.done.is_empty() {
+        data["done"] = crate::suggest::write_done(&usage.done);
+    }
     serde_json::to_string_pretty(&data).unwrap_or_default()
 }
 
@@ -242,6 +252,8 @@ pub fn read(text: &str) -> Usage {
     let mut usage = Usage {
         rest_until: data["restUntil"].as_i64().unwrap_or(0),
         skips: data["skips"].as_u64().unwrap_or(0).min(99) as u32,
+        never: crate::suggest::read_never(&data["never"]),
+        done: crate::suggest::read_done(&data["done"]),
         ..Usage::default()
     };
     if let Some(decks) = data["decks"].as_object() {

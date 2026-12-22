@@ -8,7 +8,14 @@ import androidx.compose.runtime.setValue
 import dev.projectcontrol.deck.link.ToPc
 import dev.projectcontrol.deck.ui.BREAK_MINUTES
 import dev.projectcontrol.deck.ui.Cue
+import dev.projectcontrol.deck.ui.ClockReminder
 import dev.projectcontrol.deck.ui.FocusRun
+import dev.projectcontrol.deck.ui.MAX_CLOCK_REMINDERS
+import dev.projectcontrol.deck.ui.callNow
+import dev.projectcontrol.deck.ui.decodeClockReminders
+import dev.projectcontrol.deck.ui.encodeClockReminders
+import dev.projectcontrol.deck.ui.focusForCall
+import dev.projectcontrol.deck.ui.remindersDue
 import dev.projectcontrol.deck.ui.Part
 import dev.projectcontrol.deck.ui.PlanRun
 import dev.projectcontrol.deck.ui.breakScene
@@ -36,6 +43,8 @@ class ShowPart(
     /** A note in the deck's top line. */
     private val note: (String) -> Unit = {},
     private val buzz: () -> Unit = {},
+    /** The phone's own time of day, in minutes from midnight; -1 when it can't say. */
+    private val minuteOfDay: () -> Int = { -1 },
 ) {
     /** The show plan (module 52), kept on this phone, and the run in progress. */
     var plan: List<Part> by mutableStateOf(decodePlan(keep.plan))
@@ -55,6 +64,10 @@ class ShowPart(
     /** The desk sign follows focus blocks (module 57): a choice on the focus page, kept here. */
     var signFollows: Boolean by mutableStateOf(keep.signFollows)
         private set
+    /** Reminders by the clock (final design): shown on this phone, never as a pop-up on the PC. */
+    var clockReminders: List<ClockReminder> by mutableStateOf(decodeClockReminders(keep.clockReminders))
+        private set
+    private var lastMinute = -1
     private var remindingSince = 0L
     private var ticking = false
 
@@ -70,6 +83,20 @@ class ShowPart(
                     null -> {}
                 }
             }
+            // A call on the PC holds focus, and lets it go when the call ends
+            focus?.let { running ->
+                val held = focusForCall(running, callNow(state()) != null, now)
+                if (held != running) {
+                    focus = held
+                    note(if (held.pausedLeft != null) "Focus paused for the call" else "Focus is back")
+                }
+            }
+            val minute = minuteOfDay()
+            for (due in remindersDue(clockReminders, lastMinute, minute)) {
+                buzz()
+                note(due.words.ifBlank { "Reminder" })
+            }
+            lastMinute = minute
             val block = focus
             if (block != null && focusLeft(block, now) <= 0) {
                 focus = null
@@ -94,7 +121,22 @@ class ShowPart(
         pace.later(1000, planTick)
     }
 
-    private fun needsTicks() = planRun != null || reminder > 0 || focus != null
+    private fun needsTicks() = planRun != null || reminder > 0 || focus != null || clockReminders.isNotEmpty()
+
+    /** Add a reminder by the clock; the same time twice keeps the newer words. */
+    fun addClockReminder(at: Int, words: String) {
+        if (at !in 0 until 24 * 60) return
+        val kept = clockReminders.filter { it.at != at } + ClockReminder(at, words.trim().take(60))
+        clockReminders = kept.sortedBy { it.at }.take(MAX_CLOCK_REMINDERS)
+        keep.clockReminders = encodeClockReminders(clockReminders)
+        lastMinute = minuteOfDay()
+        keepTicking()
+    }
+
+    fun removeClockReminder(at: Int) {
+        clockReminders = clockReminders.filter { it.at != at }
+        keep.clockReminders = encodeClockReminders(clockReminders)
+    }
 
     fun startFocus(minutes: Int) {
         focusAsk = false
