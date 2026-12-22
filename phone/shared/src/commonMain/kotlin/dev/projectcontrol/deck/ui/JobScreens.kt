@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,19 +82,40 @@ fun ClockScreen(
     }
     @Suppress("UNUSED_EXPRESSION") tick
     val seconds = liveSeconds(numbers, live, arrived.elapsedNow().inWholeMilliseconds)
-    Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        val obs = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
-        val title = when {
-            state == null -> "NO LINK"
-            !obs -> "OBS is closed"
-            onBreak -> "On a break"
-            live -> "On air"
-            else -> "Off air"
+    val obs = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
+    val title = when {
+        state == null -> "NO LINK"
+        !obs -> "OBS is closed"
+        onBreak -> "On a break"
+        live -> "On air"
+        else -> "Off air"
+    }
+    // The part's time left large, then which part it is
+    val part: @Composable () -> Unit = {
+        if (planPart != null && planLeft != null) {
+            val over = planLeft.startsWith("Over by")
+            BasicText(
+                if (over) t("Over by") + planLeft.removePrefix("Over by") else planLeft,
+                style = TextStyle(fontFamily = AppFonts.sans,
+                    color = if (over) Midnight.liveText else Midnight.text,
+                    fontSize = numberSize(48), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                ),
+            )
+            BasicText(t("Left in") + " " + planPart, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.bodyL, textAlign = TextAlign.Center))
         }
+    }
+    val job: @Composable () -> Unit = {
+        BasicText(t("Clock job · the PC can change it"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text3, fontSize = Type.label, textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
+    }
+    WordsAndButtons(
+        Modifier.background(Midnight.bg).safeDrawingPadding().padding(Space.x6),
+        buttons = { side ->
+            if (side) Column(Modifier.fillMaxWidth().padding(bottom = Space.x5), horizontalAlignment = Alignment.CenterHorizontally) { part() }
+            job()
+            JobButton(t("Deck"), Midnight.surface2, Midnight.text, onDeck)
+        },
+        centred = true,
+    ) { side ->
         BasicText(
             t(title),
             style = TextStyle(fontFamily = AppFonts.sans, color = if (live && !onBreak) Midnight.liveText else Midnight.text2, fontSize = Type.titleS, fontWeight = FontWeight.SemiBold),
@@ -100,26 +123,15 @@ fun ClockScreen(
         Spacer(Modifier.size(8.dp))
         BasicText(
             seconds?.let(::streamTimeWords) ?: "–:––",
-            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = 88.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+            // "1:02:05" fits a 360 dp phone upright, and half a 640 dp one on its side
+            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = numberSize(if (side) 76 else 80), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
         )
         // The final design's clock (board "Phone jobs"): where the time comes from, under it
         BasicText(t("Live time, from OBS"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.bodyL))
-        if (planPart != null && planLeft != null) {
+        if (!side && planPart != null && planLeft != null) {
             Spacer(Modifier.size(40.dp))
-            // The part's time left large, then which part it is
-            BasicText(
-                if (planLeft.startsWith("Over by")) t("Over by") + planLeft.removePrefix("Over by") else planLeft,
-                style = TextStyle(fontFamily = AppFonts.sans,
-                    color = if (planLeft.startsWith("Over by")) Midnight.liveText else Midnight.text,
-                    fontSize = 48.sp, fontWeight = FontWeight.SemiBold,
-                ),
-            )
-            BasicText(t("Left in") + " " + planPart, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.bodyL, textAlign = TextAlign.Center))
+            part()
         }
-        Spacer(Modifier.size(40.dp))
-        BasicText(t("Clock job · the PC can change it"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text3, fontSize = Type.label))
-        Spacer(Modifier.size(Space.x2))
-        JobButton(t("Deck"), Midnight.surface2, Midnight.text, onDeck)
     }
 }
 
@@ -136,50 +148,59 @@ fun HelperScreen(
     onUndo: () -> Unit,
     onDeck: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x5),
-        verticalArrangement = Arrangement.spacedBy(Space.x3),
-    ) {
-        val obs = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
-        val live = state != null && (onAir(state, false) || onAir(state, true))
-        androidx.compose.foundation.layout.Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicText(t("Helper"), style = TextRole.headingS, modifier = Modifier.weight(1f))
-            if (live) BasicText("● " + t("On air"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body, fontWeight = FontWeight.Medium))
-        }
-        val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
-        val muted = (state?.get("mic") as? JsonPrimitive)?.contentOrNull == "muted"
-        if (alerts.isEmpty()) {
-            val words = when {
-                state == null -> "Not connected"
-                !obs -> "OBS is closed"
-                micName.isNullOrEmpty() -> "No mic found in OBS"
-                muted -> "Mic muted"
-                else -> "Mic on. Mic Guard is watching."
+    // Panic keeps its place whichever way the phone is turned: only the warnings scroll
+    WordsAndButtons(
+        Modifier.background(Midnight.bg).safeDrawingPadding().padding(Space.x5),
+        buttons = { side ->
+            val why: @Composable () -> Unit = {
+                BasicText(
+                    t("Only warnings and Panic, so nothing else can be pressed by mistake."),
+                    modifier = Modifier.fillMaxWidth(),
+                    style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.label, textAlign = TextAlign.Center),
+                )
             }
-            BasicText(t(words), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.titleS))
+            val undo: @Composable () -> Unit = { if (canUndo) JobButton(t("Undo Panic"), Midnight.surface3, Midnight.text, onUndo) }
+            // On its side Panic is on top, in sight even at the largest text size
+            if (!side) { why(); undo() }
+            JobButton(t("Panic"), Midnight.panic, Color.White, onPanic, big = true)
+            if (side) undo()
+            JobButton(t("Deck"), Midnight.surface2, Midnight.text, onDeck)
+            if (side) why()
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.x3)) {
+            val obs = (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected"
+            val live = state != null && (onAir(state, false) || onAir(state, true))
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(t("Helper"), style = TextRole.headingS, modifier = Modifier.weight(1f))
+                if (live) BasicText("● " + t("On air"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.body, fontWeight = FontWeight.Medium))
+            }
+            val micName = (state?.get("micName") as? JsonPrimitive)?.contentOrNull
+            val muted = (state?.get("mic") as? JsonPrimitive)?.contentOrNull == "muted"
+            if (alerts.isEmpty()) {
+                val words = when {
+                    state == null -> "Not connected"
+                    !obs -> "OBS is closed"
+                    micName.isNullOrEmpty() -> "No mic found in OBS"
+                    muted -> "Mic muted"
+                    else -> "Mic on. Mic Guard is watching."
+                }
+                BasicText(t(words), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.titleS))
+            }
+            for ((_, words) in streamAlerts(alerts)) HealthBanner(words, onHide = null)
+            for ((kind, words) in guardAlerts(alerts)) {
+                AlertBanner(
+                    words,
+                    onMeantIt = if (kind == "mic_guard") onMeantIt else null,
+                    onUnmute = if (kind == "mic_guard") onUnmute else null,
+                    onPause = onPause,
+                    onMicSettings = if (kind == "silent_mic") onMicSettings else null,
+                )
+            }
         }
-        for ((_, words) in streamAlerts(alerts)) HealthBanner(words, onHide = null)
-        for ((kind, words) in guardAlerts(alerts)) {
-            AlertBanner(
-                words,
-                onMeantIt = if (kind == "mic_guard") onMeantIt else null,
-                onUnmute = if (kind == "mic_guard") onUnmute else null,
-                onPause = onPause,
-                onMicSettings = if (kind == "silent_mic") onMicSettings else null,
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        BasicText(
-            t("Only warnings and Panic, so nothing else can be pressed by mistake."),
-            modifier = Modifier.fillMaxWidth(),
-            style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.label, textAlign = TextAlign.Center),
-        )
-        if (canUndo) JobButton(t("Undo Panic"), Midnight.surface3, Midnight.text, onUndo)
-        JobButton(t("Panic"), Midnight.panic, Color.White, onPanic, big = true)
-        JobButton(t("Deck"), Midnight.surface2, Midnight.text, onDeck)
     }
 }
 
@@ -205,7 +226,7 @@ fun IdentifyScreen(name: String, onDone: () -> Unit) {
     }
     // The final design's Identify (board "Phone jobs"): the page stays black, the name large
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).clickable(onClick = onDone).safeDrawingPadding().padding(Space.x6),
+        Modifier.fillMaxSize().background(Midnight.bg).clickable(onClick = onDone).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

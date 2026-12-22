@@ -182,7 +182,7 @@ const val PANIC_WAIT_MS = 5_000L
 @Composable
 fun PanicUnreached(onResend: () -> Unit, onClose: () -> Unit) {
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x6),
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6),
         verticalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
