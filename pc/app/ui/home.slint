@@ -1027,6 +1027,14 @@ export component HomeScreen inherits Rectangle {
                             }
                         }
                     }
+                    if root.three: VerticalLayout {
+                        alignment: center;
+                        LinkButton {
+                            text: "Hide";
+                            label: "Hide the figures column";
+                            clicked => { root.run-key("wide:figures"); }
+                        }
+                    }
                     if root.model.can-undo: VerticalLayout {
                         alignment: center;
                         Button {
@@ -1302,6 +1310,7 @@ export component HomeScreen inherits Rectangle {
             model: root.widgets;
             with-panic: !root.show-figures;
             run(id) => { root.run-key(id); }
+            set-level(id, level) => { root.run-key("level:" + level + ":" + id); }
             panic => { root.panic(); }
             hide => { root.run-key("wide:deck"); }
         }
@@ -1315,31 +1324,21 @@ export component HomeScreen inherits Rectangle {
         VerticalLayout {
             width: parent.visible-width;
             alignment: start;
-            spacing: Theme.space-2;
             ChatCard {
                 model: root.widgets;
+                can-hide: true;
                 open-chat => { root.open-page("chat"); }
-            }
-            HorizontalLayout {
-                alignment: end;
-                LinkButton {
-                    text: "Hide chat";
-                    clicked => { root.run-key("wide:chat"); }
-                }
+                hide => { root.run-key("wide:chat"); }
             }
         }
     }
-    // Hidden columns come back from here
-    if root.three: HorizontalLayout {
+    // Hidden columns come back from here; each column's title hides it
+    if root.three && root.shown < 3: HorizontalLayout {
         x: root.width - self.preferred-width - Theme.space-4;
         y: Theme.space-2;
         width: self.preferred-width;
         height: 24px;
         spacing: Theme.space-4;
-        if root.show-figures: LinkButton {
-            text: "Hide figures";
-            clicked => { root.run-key("wide:figures"); }
-        }
         if !root.show-figures: LinkButton {
             text: "Show figures";
             clicked => { root.run-key("wide:figures"); }

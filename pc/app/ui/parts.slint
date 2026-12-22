@@ -267,19 +267,21 @@ component FocusRing inherits Rectangle {
 // Words that act like a link: "Manage", "New"
 export component LinkButton {
     in property <string> text;
+    // For screen readers, when the word alone doesn't say what ("Hide")
+    in property <string> label;
     // Off: quiet grey and no click (plan 4.10)
     in property <bool> enabled: true;
     callback clicked;
     property <bool> keyboard;
     min-height: 24px;
     accessible-role: button;
-    accessible-label: root.text;
+    accessible-label: root.label != "" ? root.label : root.text;
     accessible-action-default => { root.clicked(); }
     forward-focus: focus;
-    min-width: label.preferred-width;
-    preferred-width: label.preferred-width;
+    min-width: words.preferred-width;
+    preferred-width: words.preferred-width;
     horizontal-stretch: 0;
-    label := Text {
+    words := Text {
         text: root.text;
         font-size: Theme.type-body;
         font-weight: 600;
@@ -316,6 +318,10 @@ export component CardTitle {
     in property <string> text;
     in property <string> link;
     callback link-clicked;
+    // A second, last link ("Hide"), and what it says to screen readers
+    in property <string> second;
+    in property <string> second-label;
+    callback second-clicked;
     min-height: 24px;
     HorizontalLayout {
         spacing: Theme.space-3;
@@ -328,6 +334,11 @@ export component CardTitle {
         if root.link != "": LinkButton {
             text: root.link;
             clicked => { root.link-clicked(); }
+        }
+        if root.second != "": LinkButton {
+            text: root.second;
+            label: root.second-label;
+            clicked => { root.second-clicked(); }
         }
     }
 }
@@ -478,8 +489,6 @@ export component NavItem {
     in property <bool> badge-ok;
     // Something to see to: an amber dot, and said to screen readers
     in property <bool> alert;
-    // On air: a red dot, and said to screen readers (plan 6.108)
-    in property <bool> on-air;
     // A group with pages under it (Streaming): a chevron, open or closed
     in property <bool> expandable;
     in property <bool> expanded;
@@ -489,7 +498,7 @@ export component NavItem {
     property <bool> keyboard;
     height: 40px;
     accessible-role: tab;
-    accessible-label: root.label + (root.badge != "" ? ", " + root.badge + " online" : "") + (root.alert ? ", something to check" : "") + (root.on-air ? ", on air" : "");
+    accessible-label: root.label + (root.badge != "" ? ", " + root.badge + " online" : "") + (root.alert ? ", something to check" : "");
     accessible-item-selected: root.selected;
     accessible-expandable: root.expandable;
     accessible-expanded: root.expanded;
@@ -533,8 +542,8 @@ export component NavItem {
                     stroke: 1.75px;
                     color: root.selected ? Theme.text : Theme.text-2;
                 }
-                // Folded: the count, the alert or on air as a dot on the icon
-                if root.narrow && (root.alert || root.badge != "" || root.on-air): Rectangle {
+                // Folded: the count or the alert as a dot on the icon
+                if root.narrow && (root.alert || root.badge != ""): Rectangle {
                     x: 15px;
                     y: parent.height / 2 - 12px;
                     width: 8px;
@@ -542,7 +551,7 @@ export component NavItem {
                     border-radius: self.height / 2;
                     border-width: 1.5px;
                     border-color: Theme.bg;
-                    background: root.on-air ? Theme.live : root.alert ? Theme.warn : Theme.ok;
+                    background: root.alert ? Theme.warn : Theme.ok;
                 }
             }
             if !root.narrow: Text {
@@ -560,15 +569,6 @@ export component NavItem {
                     height: 8px;
                     border-radius: self.height / 2;
                     background: Theme.warn;
-                }
-            }
-            if !root.narrow && root.on-air: Rectangle {
-                width: 8px;
-                Rectangle {
-                    width: 8px;
-                    height: 8px;
-                    border-radius: self.height / 2;
-                    background: Theme.live;
                 }
             }
             if !root.narrow && root.expandable: Rectangle {
@@ -1178,9 +1178,9 @@ export component Mark {
     // logo.mjs: end
     // Festive touches (plan 4.34): a Santa hat on the top corner, where the mark asks for it
     if root.hat && Theme.festive: SantaHat {
-        x: root.size * 0.52;
-        y: -root.size * 0.34;
-        width: root.size * 0.66;
+        x: root.size * 0.513;
+        y: -root.size * 0.266;
+        width: root.size * 0.6;
         height: self.width;
     }
 }

@@ -6,6 +6,7 @@ import { Theme, Icons } from "theme.slint";
 import { Icon, Dot, Card, CardTitle, Button, Label, Caption, Strong, Muted, Hint, Heading } from "parts.slint";
 import { KeyTile } from "deck-model.slint";
 import { MiniKey } from "float.slint";
+import { KeyTileView } from "deck-keys.slint";
 
 // One widget in a row: what it is, its name, its size and its place in the Home's list.
 export struct HomeCell {
@@ -121,9 +122,6 @@ export component LiveCard inherits Card {
         color: Theme.text;
         accessible-label: "On air for " + self.text;
     }
-    if root.live: Label {
-        text: "OBS confirms every number here.";
-    }
     if !root.live: Muted {
         text: "The time on air shows here once OBS says you're live.";
         wrap: word-wrap;
@@ -219,6 +217,7 @@ export component KeysCard inherits Card {
 export component DeckColumn inherits Card {
     in property <WidgetsModel> model;
     callback run(string);
+    callback set-level(string, int);
     callback panic();
     callback hide();
     // Panic shows once: here when the figures column (whose Home always holds it) is hidden
@@ -226,20 +225,22 @@ export component DeckColumn inherits Card {
     property <int> across: 4;
     CardTitle {
         text: root.model.deck-name;
-        link: "Hide";
-        link-clicked => { root.hide(); }
+        second: "Hide";
+        second-label: "Hide the deck column";
+        second-clicked => { root.hide(); }
     }
     for row[r] in Math.ceil(root.model.deck-keys.length / root.across): HorizontalLayout {
         spacing: Theme.space-2;
         for column in root.across: Rectangle {
             property <int> at: r * root.across + column;
             horizontal-stretch: 1;
-            height: 80px;
-            if self.at < root.model.deck-keys.length: MiniKey {
+            height: 104px;
+            if self.at < root.model.deck-keys.length: KeyTileView {
                 width: parent.width;
                 height: parent.height;
                 key: root.model.deck-keys[parent.at];
                 clicked => { root.run(root.model.deck-keys[parent.at].id); }
+                set-level(level) => { root.set-level(root.model.deck-keys[parent.at].id, level); }
             }
         }
     }
@@ -251,11 +252,17 @@ export component DeckColumn inherits Card {
 // The last chat messages, newest last
 export component ChatCard inherits Card {
     in property <WidgetsModel> model;
+    // A wide screen's column: Hide stands beside Open in the title
+    in property <bool> can-hide;
     callback open-chat();
+    callback hide();
     CardTitle {
         text: "Chat";
         link: "Open";
         link-clicked => { root.open-chat(); }
+        second: root.can-hide ? "Hide" : "";
+        second-label: "Hide the chat column";
+        second-clicked => { root.hide(); }
     }
     if root.model.chat.length == 0: Muted {
         text: root.model.chat-note;

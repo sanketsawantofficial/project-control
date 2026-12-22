@@ -19,6 +19,10 @@ How to write an entry:
 
 - Both apps: whatever you've chosen is white with a tick, orange is kept for the one main button, and Remove always has a red outline.
 - PC: every time follows your PC's own clock, 9:30 PM or 21:30, and a time box takes either.
+- PC: the bar at the top says on air and for how long, whether your mic is on, and how much of your stream arrives, on every page. Off air it says how OBS is.
+- PC: the Deck page shows a line about your stream only when something needs a look.
+- PC on a wide screen: Home's deck has the same keys as the Deck page, volume bars included, and Hide sits in each column's title.
+- PC: Daylight and Studio have a soft edge round the page instead of a dark one.
 - Phone: times follow your phone's own clock, and a reminder's time can be typed as 3:30 PM or 15:30.
 - Website: with no connection it says so, and a page that isn't saved opens by itself once you're back online.
 - PC: every side panel (Help, Panic, Add a phone, + Add and Comes up by itself) opens beside the page, which makes room for it.

@@ -461,10 +461,22 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         });
     });
     let pressing = engine.clone();
-    // Home's This call sends its buttons as "call:hand", never a key's id
+    // Home's This call sends its buttons as "call:hand", a wide screen's bar keys their new
+    // level as "level:60:<key>", never a key's id
     window.on_home_run_key(move |id| {
         if let Some(what) = id.strip_prefix("call:") {
             pressing.call(what);
+        } else if let Some((level, key)) = id
+            .strip_prefix("level:")
+            .and_then(|rest| rest.split_once(':'))
+        {
+            // The same as on the Deck page: a wheel notch comes as -1 or 101, one step
+            match level.parse::<i32>() {
+                Ok(..0) => pressing.step(key, -1),
+                Ok(101..) => pressing.step(key, 1),
+                Ok(level) => pressing.set_level(key, level as u8),
+                Err(_) => {}
+            }
         } else if let Some(column) = id.strip_prefix("wide:") {
             // A wide screen's column hidden or shown again
             let column = column.to_string();

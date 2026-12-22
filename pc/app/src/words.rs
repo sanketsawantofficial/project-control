@@ -22,6 +22,13 @@ pub struct SideWords {
     pub tone: &'static str,
     pub obs: String,
     pub obs_ok: bool,
+    /// The mic as OBS last said it ("Mic on"), or empty when it hasn't, and its dot
+    pub mic: &'static str,
+    pub mic_tone: &'static str,
+    /// The island's last part: how much of the stream arrived on air, OBS's state off air,
+    /// or empty; and its dot ("" for none)
+    pub last: String,
+    pub last_tone: &'static str,
     pub phones: String,
     pub phones_ok: bool,
     /// How many phones are online now: the sidebar's count beside Phones
@@ -187,12 +194,10 @@ pub fn side(view: &View) -> SideWords {
     let uses_obs = deck_core::modules::shows(&view.settings, "obs");
     let (chip, tone) = if live {
         ("On air", "live")
-    } else if view.obs.connected {
-        ("Off air", "neutral")
-    } else if !uses_obs {
+    } else if !uses_obs && !view.obs.connected {
         ("Work", "neutral")
     } else {
-        ("No OBS", "neutral")
+        ("Off air", "neutral")
     };
     let obs = if view.obs.connected && view.obs.practice {
         "Practice OBS".to_string()
@@ -211,6 +216,35 @@ pub fn side(view: &View) -> SideWords {
     } else {
         chip
     };
+    let (mic, mic_tone) = match mic_state(&view.state) {
+        _ if !uses_obs && !live => ("", ""),
+        "on" => ("Mic on", "ok"),
+        // Muted on air is worth a look; muted while nobody watches is not
+        "muted" => ("Mic muted", if live { "warn" } else { "neutral" }),
+        _ => ("", ""),
+    };
+    let (last, last_tone) = if live {
+        // Only OBS's own stream shares this; the vertical one alone says nothing
+        match &view.stream {
+            Some(stream) if view.state["live"] == true => (
+                format!("Sent {}", sent_words(stream)),
+                if stream.dropped_percent < 1.0 {
+                    ""
+                } else {
+                    "warn"
+                },
+            ),
+            _ => (String::new(), ""),
+        }
+    } else if !uses_obs {
+        (String::new(), "")
+    } else if view.obs.connected && view.obs.practice {
+        ("Practice OBS".to_string(), "ok")
+    } else if view.obs.connected {
+        ("OBS connected".to_string(), "ok")
+    } else {
+        (island_obs_words(&obs).to_string(), "neutral")
+    };
     let online = view.phones.iter().filter(|phone| phone.connected).count();
     let phones = match (view.phones.len(), online) {
         (0, _) => "No phone paired".to_string(),
@@ -223,10 +257,44 @@ pub fn side(view: &View) -> SideWords {
         tone,
         obs,
         obs_ok: view.obs.connected,
+        mic,
+        mic_tone,
+        last,
+        last_tone,
         phones,
         phones_ok: online > 0,
         phones_online: online,
         mode,
+    }
+}
+
+/// How much of the stream arrived, from OBS's dropped frames: "100%", or "99.4%" once any
+/// loss shows.
+fn sent_words(stream: &crate::view::StreamStats) -> String {
+    let sent = (100.0 - stream.dropped_percent).clamp(0.0, 100.0);
+    if sent >= 99.95 {
+        "100%".into()
+    } else {
+        format!("{sent:.1}%")
+    }
+}
+
+/// The figures that need a look now, for the Deck page's one line: the bar at the top
+/// already says on air, the mic and what is sent, so a healthy stream shows nothing. Mic
+/// Guard turned off is a choice, not a fault: Home says it.
+pub fn needs_look(stats: &[StatWords]) -> Vec<&StatWords> {
+    stats
+        .iter()
+        .filter(|stat| stat.tone == "warn" && stat.label != "Mic Guard")
+        .collect()
+}
+
+/// OBS's state in the few words the island has room for.
+fn island_obs_words(short: &str) -> &str {
+    match short {
+        "OBS remote control is off" => "OBS is locked",
+        "Looking for OBS" => "OBS not found",
+        other => other,
     }
 }
 

@@ -90,11 +90,30 @@ fn side_model(side: &SideWords) -> Side {
         tone: side.tone.into(),
         obs: side.obs.as_str().into(),
         obs_ok: side.obs_ok,
+        mic: side.mic.into(),
+        mic_tone: side.mic_tone.into(),
+        last: side.last.as_str().into(),
+        last_tone: side.last_tone.into(),
         phones: side.phones.as_str().into(),
         phones_ok: side.phones_ok,
         phones_online: side.phones_online as i32,
         mode: side.mode.as_str().into(),
     }
+}
+
+fn stat_model(stat: &words::StatWords) -> Stat {
+    Stat {
+        label: stat.label.as_str().into(),
+        value: stat.value.as_str().into(),
+        sub: stat.sub.as_str().into(),
+        tone: stat.tone.into(),
+    }
+}
+
+/// The figures that need a look, as they are now.
+fn show_needs_look(window: &AppWindow, stats: &[words::StatWords]) {
+    let shown = words::needs_look(stats).into_iter().map(stat_model);
+    window.set_needs_look(rows(window.get_needs_look(), shown.collect()));
 }
 
 fn home_model(home: &HomeWords) -> HomeModel {
@@ -112,17 +131,7 @@ fn home_model(home: &HomeWords) -> HomeModel {
         obs_connected: home.obs_connected,
         uses_obs: home.uses_obs,
         can_undo: home.can_undo,
-        stats: model(
-            home.stats
-                .iter()
-                .map(|stat| Stat {
-                    label: stat.label.as_str().into(),
-                    value: stat.value.as_str().into(),
-                    sub: stat.sub.as_str().into(),
-                    tone: stat.tone.into(),
-                })
-                .collect(),
-        ),
+        stats: model(home.stats.iter().map(stat_model).collect()),
         rings: model(
             home.rings
                 .iter()
@@ -414,6 +423,7 @@ fn show_home(window: &AppWindow, view: &View) {
         .into();
     home_shown.crashed = view.crash.is_some();
     window.set_home(home_shown);
+    show_needs_look(window, &home.stats);
     let now = home_widgets::Now {
         live: home.live,
         figures: !home.stats.is_empty(),
@@ -455,6 +465,9 @@ fn show_figures(window: &AppWindow, view: &View) {
     let mut home = window.get_home();
     home.stats = rows(home.stats, fresh.stats.iter().collect());
     home.rings = rows(home.rings, fresh.rings.iter().collect());
+    show_needs_look(window, &words.stats);
+    // The island's "Sent 100%" moves with the figures
+    window.set_side(side_model(&words::side(view)));
     let level = view.mic_level;
     home.level = level.map(setup::level_share).unwrap_or(0.0) as f32;
     home.level_shown = level.is_some() && view.settings.mic_guard.on;
@@ -1146,6 +1159,8 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
     theme.set_button_hover_bottom(rgb(look.button_hover.1));
     theme.set_sidebar_top(rgb(look.sidebar.0));
     theme.set_sidebar_bottom(rgb(look.sidebar.1));
+    // The page's edge: a soft line in every look, never Midnight's dark one on a light page
+    theme.set_sidebar_edge(rgb(if look.day { look.line } else { look.line_2 }));
     theme.set_nav_on_top(rgb(look.nav_on.0));
     theme.set_nav_on_bottom(rgb(look.nav_on.1));
     theme.set_accent(rgb(accent.accent));

@@ -21,11 +21,9 @@ export component DeckScreen inherits Rectangle {
     property <bool> tabs-one-row: !root.model.in-folder && !root.model.editing
         && root.model.tab-row + 264px <= root.width - 2 * Theme.side(root.width);
     in property <DeckModel> model;
-    // Live now: OBS's numbers while live (Work now left on 11 December 2026)
+    // OBS's numbers that need a look, while live (Work now left on 11 December 2026)
     in property <[Stat]> now;
     in property <bool> live;
-    // Time on air, ticking while live
-    in property <string> clock;
     // New deck: the templates are shown
     property <bool> picking-template;
     // Edit deck: "Comes up by itself" opened
@@ -487,8 +485,9 @@ export component DeckScreen inherits Rectangle {
                 }
             }
 
-            // Live now in one slim line (plan 6.67): the Deck page is for keys. A figure that
-            // needs a look turns amber with ⚠; a click opens Home, where the full figures are
+            // A figure from OBS that needs a look, in one slim line (plan 6.67): with nothing
+            // wrong there is no line, since the bar at the top already says on air, the mic
+            // and what is sent. A click opens Home, where the full figures are
             if !root.model.editing && root.now.length > 0: Rectangle {
                 height: 36px;
                 border-radius: Theme.radius-s;
@@ -496,7 +495,7 @@ export component DeckScreen inherits Rectangle {
                 border-width: 1px;
                 border-color: Theme.line;
                 accessible-role: button;
-                accessible-label: "Live now. Opens Home";
+                accessible-label: "The stream needs a look. Opens Home";
                 accessible-action-default => { root.go("home"); }
                 live-touch := TouchArea {
                     mouse-cursor: pointer;
@@ -507,10 +506,10 @@ export component DeckScreen inherits Rectangle {
                     padding-right: Theme.space-4;
                     spacing: Theme.space-4;
                     alignment: start;
-                    for stat[index] in root.now: HorizontalLayout {
+                    for stat in root.now: HorizontalLayout {
                         spacing: Theme.space-2;
                         accessible-role: AccessibleRole.text;
-                        accessible-label: stat.label + ": " + (root.live && index == 0 ? root.clock : stat.value);
+                        accessible-label: stat.label + ": " + stat.value;
                         VerticalLayout {
                             alignment: center;
                             Rectangle {
@@ -521,7 +520,7 @@ export component DeckScreen inherits Rectangle {
                             }
                         }
                         Text {
-                            text: (stat.tone == "warn" ? "⚠ " : "") + stat.label + " " + (root.live && index == 0 ? root.clock : stat.value);
+                            text: (stat.tone == "warn" ? "⚠ " : "") + stat.label + " " + stat.value;
                             font-size: Theme.type-label;
                             font-weight: 600;
                             color: stat.tone == "warn" ? Theme.warn-text : Theme.text-2;

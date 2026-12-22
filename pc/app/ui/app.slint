@@ -135,7 +135,7 @@ component CommandPalette inherits Rectangle {
                     }
                 }
                 Caption {
-                    text: "Enter runs the highlighted line. Esc closes.";
+                    text: root.picked >= 0 && root.items.length > 0 ? "Enter runs the highlighted line. Esc closes." : "Use the arrow keys to pick a line. Esc closes.";
                     horizontal-alignment: right;
                 }
             }
@@ -145,12 +145,18 @@ component CommandPalette inherits Rectangle {
 
 // The status in the top bar
 export struct Side {
-    // "On air", "Off air", "No OBS"
+    // "On air", "Off air", "Work" or the mode's name
     chip: string,
     // "live" or "neutral"
     tone: string,
     obs: string,
     obs-ok: bool,
+    // The mic as OBS last said it ("Mic on"), or empty; its dot's tone
+    mic: string,
+    mic-tone: string,
+    // The last part: "Sent 100%" on air, OBS's state off air, or empty; and its dot's tone
+    last: string,
+    last-tone: string,
     phones: string,
     phones-ok: bool,
     phones-online: int,
@@ -190,12 +196,48 @@ component NavGroup inherits Rectangle {
     }
 }
 
-// The status in one line (plan 6.3): on air or not, then OBS and phones as small marks
-// with a dot each; the words stay for screen readers
-// The status island (final design): the one place for on air and its time, OBS and the
-// phones, the same on every page; never repeated in the page
+// A part of the status island after the first: a thin line, then its words
+component IslandPart inherits HorizontalLayout {
+    in property <string> icon;
+    in property <string> text;
+    in property <string> tone;
+    // Little room: the icon and its dot, the words for screen readers only
+    in property <bool> small;
+    spacing: 6px;
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        width: 1px;
+        height: 14px;
+        background: Theme.line-strong;
+        opacity: 0.6;
+    }
+    if root.icon != "": Icon {
+        y: (parent.height - self.height) / 2;
+        path: root.icon;
+        size: 14px;
+        color: Theme.text-2;
+    }
+    if !root.small || root.icon == "": Text {
+        text: root.text;
+        font-size: Theme.type-label;
+        color: Theme.text;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if root.tone != "": Dot {
+        y: (parent.height - self.height) / 2;
+        size: 6px;
+        tint: root.tone == "ok" ? Theme.ok : root.tone == "warn" ? Theme.warn : Theme.text-3;
+    }
+}
+
+// The status island (final design): the one place for on air and its time, the mic and
+// how much of the stream arrives, or OBS while off air. The same on every page and never
+// repeated in the page; how many phones are online is the sidebar's count
 component StatusCard inherits Rectangle {
     in property <Side> side;
+    // Little room: the mic and OBS are an icon and a dot
+    in property <bool> small;
     // The time on air, while live
     in property <string> clock;
     // Modes are in use (final design): a click opens the menu to switch by hand
@@ -205,7 +247,7 @@ component StatusCard inherits Rectangle {
     border-radius: self.height / 2;
     background: Theme.surface-1;
     accessible-role: AccessibleRole.text;
-    accessible-label: root.side.chip + (root.live && root.clock != "" ? " " + root.clock : "") + ". " + root.side.obs + ". " + root.side.phones + ".";
+    accessible-label: root.side.chip + (root.live && root.clock != "" ? " " + root.clock : "") + ". " + (root.side.mic != "" ? root.side.mic + ". " : "") + (root.live && root.side.last != "" ? root.side.last + ". " : "") + root.side.obs + ". " + root.side.phones + ".";
     accessible-live-region: polite;
     HorizontalLayout {
         padding-left: Theme.space-3;
@@ -229,15 +271,17 @@ component StatusCard inherits Rectangle {
             overflow: elide;
             horizontal-stretch: 1;
         }
-        HorizontalLayout {
-            spacing: Theme.space-1;
-            Icon { y: (parent.height - self.height) / 2; path: Icons.live; size: 14px; color: Theme.text-2; }
-            Dot { y: (parent.height - self.height) / 2; tint: root.side.obs-ok ? Theme.ok : Theme.text-3; }
+        if root.side.mic != "": IslandPart {
+            icon: root.side.mic-tone == "ok" ? Icons.mic : Icons.mic-off;
+            text: root.side.mic;
+            tone: root.side.mic-tone;
+            small: root.small;
         }
-        HorizontalLayout {
-            spacing: Theme.space-1;
-            Icon { y: (parent.height - self.height) / 2; path: Icons.phone; size: 14px; color: Theme.text-2; }
-            Dot { y: (parent.height - self.height) / 2; tint: root.side.phones-ok ? Theme.ok : Theme.text-3; }
+        if root.side.last != "": IslandPart {
+            icon: root.small && !root.live ? Icons.live : "";
+            text: root.side.last;
+            tone: root.side.last-tone;
+            small: root.small;
         }
     }
     if root.menu: TouchArea {
@@ -357,7 +401,6 @@ export global Bar {
     out property <length> height: 48px;
     out property <length> button: 46px;
     out property <length> fold: 40px;
-    out property <length> chip-width: 208px;
     out property <length> search-max: 360px;
 }
 
@@ -408,6 +451,9 @@ component TopBar inherits Rectangle {
     in property <length> buttons-x;
     in property <length> search-x;
     in property <length> search-w;
+    // The status island: its width, and its short form in a narrow window
+    in property <length> island-width;
+    in property <bool> island-small;
     // The sidebar's width: its top holds the logo and name (plan 6.22)
     in property <length> side-width;
     in property <length> fold-x;
@@ -481,7 +527,7 @@ component TopBar inherits Rectangle {
     // The page's name, after search
     if root.page-title != "": HorizontalLayout {
         x: root.search-x + root.search-w + 16px;
-        width: max(0px, root.buttons-x - 24px - Bar.chip-width - self.x);
+        width: max(0px, root.buttons-x - 24px - root.island-width - self.x);
         height: parent.height;
         spacing: Theme.space-1;
         alignment: start;
@@ -527,13 +573,14 @@ component TopBar inherits Rectangle {
             KeyCaps { keys: ["Ctrl", "K"]; }
         }
     }
-    // On air or not, then OBS and phones
+    // On air or not, the mic, and how the stream goes out (or OBS, off air)
     status := StatusCard {
         x: root.buttons-x - 12px - self.width;
         y: (parent.height - self.height) / 2;
-        width: Bar.chip-width;
+        width: root.island-width;
         height: 32px;
         side: root.side;
+        small: root.island-small;
         clock: root.clock;
         menu: root.modes-shown;
         open-menu => { mode-menu.show(); }
@@ -1433,10 +1480,14 @@ export component AppWindow inherits Window {
         tone: "neutral",
         obs: "Looking for OBS",
         obs-ok: false,
+        last: "OBS not found",
+        last-tone: "neutral",
         phones: "No phone online",
         phones-ok: false,
     };
     in property <HomeModel> home;
+    // The figures from OBS that need a look now, for the Deck page's one line
+    in property <[Stat]> needs-look;
     // Arrange Home (final design): the rows of the Home shown and what its widgets show
     in property <[HomeRow]> home-rows;
     in property <[HomeCell]> home-cells;
@@ -1547,11 +1598,14 @@ export component AppWindow inherits Window {
     callback close-window();
     callback drag-window();
     callback window-resized();
+    // Every word of the status island fits beside search and the page's name from here
+    property <bool> island-small: root.width < 1200px * Theme.text-scale;
+    property <length> island-width: (root.island-small ? 236px : 344px) * Theme.text-scale;
     changed width => { root.window-resized(); }
     changed height => { root.window-resized(); }
     // Where the bar's parts are, for Windows to know what is the caption
     out property <length> bar-buttons-x: root.own-bar ? root.width - 3 * Bar.button : root.width;
-    property <length> bar-chip-x: root.bar-buttons-x - 12px - Bar.chip-width;
+    property <length> bar-chip-x: root.bar-buttons-x - 12px - root.island-width;
     property <length> side-width: root.narrow ? 76px : 232px;
     out property <length> bar-fold-x: root.side-width + 8px;
     out property <length> bar-search-x: root.bar-fold-x + Bar.fold + 8px;
@@ -2127,6 +2181,8 @@ export component AppWindow inherits Window {
         buttons-x: root.bar-buttons-x;
         search-x: root.bar-search-x;
         search-w: root.bar-search-w;
+            island-width: root.island-width;
+            island-small: root.island-small;
         side-width: root.side-width;
         fold-x: root.bar-fold-x;
         page-title: root.page-title;
@@ -2189,7 +2245,6 @@ export component AppWindow inherits Window {
                                 badge: row.id == "phones" && root.side.phones-online > 0 ? root.side.phones-online
                                     : row.id == "giveaway" && root.giveaway.open ? root.giveaway.count : "";
                                 badge-ok: true;
-                                on-air: row.id == "streaming" && root.side.tone == "live";
                                 expandable: row.expandable && !root.narrow;
                                 expanded: row.open;
                                 indent: row.parent != "";
@@ -2513,9 +2568,8 @@ export component AppWindow inherits Window {
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.deck;
-                now: root.home.stats;
+                now: root.needs-look;
                 live: root.home.live;
-                clock: root.clock;
                 home: root.home;
                 sounds: root.panel-sounds;
                 panels: root.deck-panels;
