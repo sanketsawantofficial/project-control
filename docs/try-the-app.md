@@ -235,7 +235,7 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 181. **Home tells the truth (6.99):** let the phone's battery drop under 20% (not charging): Home's phone chip should turn amber, as on the Phones page. Close OBS: the Mic card should say Mic Guard works while another app (a call) has the mic open, with no "No mic" chip. Live: each ring on Home should carry its name (Sent, Drawn, CPU).
 182. **Test report (8.14):** Settings › Privacy and data › **Test report** on. Tap a scene key on the phone 10 times and press Panic once (then Undo). Taps timed should say 10, with the middle tap and the 95th in ms, and Panic's time. Wait a minute: this app's CPU and memory should fill in; compare the memory with Task Manager's Details tab. **Copy report** and paste it to me. This is what your test sittings use.
 
-**Coming in the next version (on develop now)**
+**New in 1.0.0-beta.10**
 
 183. **Pick a program that's open (6.100):** open Spotify (or any app) first. Deck › the deck tab's ⋯ › **Comes up by itself** › **Pick an open program**: choose it and it shows in the list at once. Save deck, then switch to Spotify: that deck comes up on the phone.
 184. **Sounds list (6.100):** Sounds, list view: each row has Play, a volume slider and **More**; More has Move up, Move down and Remove.
