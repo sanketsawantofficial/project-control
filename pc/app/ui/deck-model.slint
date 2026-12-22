@@ -53,6 +53,9 @@ export struct KeyTile {
     warmth: bool,
     // An up and down bar: no level to read, so each wheel notch is one step (-1 or 101)
     steps: bool,
+    // A running countdown's time left, 0 to 100 (-1 for any other key): a bar that empties,
+    // red once it's over
+    timer-fill: int,
 }
 
 export struct IconChoice {

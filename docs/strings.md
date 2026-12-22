@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-998 on the PC, 490 on the phone (each with its Hindi), 0 flagged.
+1014 on the PC, 491 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -331,6 +331,14 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home-widgets | Call |  |
 | home-widgets | Add your calendar |  |
 | home-widgets | Opens Settings › Other apps, where your calendar's link goes |  |
+| home-widgets | This call |  |
+| home-widgets | No call open. When Teams, Zoom or Meet opens on this PC, its buttons show here. |  |
+| home-widgets | Mic and camera |  |
+| home-widgets | Turns both the other way in  |  |
+| home-widgets | Raise hand |  |
+| home-widgets | Raises or lowers your hand in  |  |
+| home-widgets | Press Leave now to leave the call. |  |
+| home-widgets | Today's calls |  |
 | home-widgets | Lights |  |
 | home-widgets | Connect Philips Hue or an Elgato light in Settings › Other apps, then switch them here. |  |
 | home-widgets | Set up lights |  |
@@ -393,6 +401,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Add a widget |  |
 | home | Add  |  |
 | home | Every widget is on this Home. |  |
+| home | Hide chat |  |
+| home | Hide figures |  |
+| home | Show figures |  |
+| home | Show deck |  |
+| home | Show chat |  |
 | parts | Close  |  |
 | parts | Close (Esc) |  |
 | parts | About  |  |
@@ -596,7 +609,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Panel inside OBS address |  |
 | settings | Copy |  |
 | settings | OBS's password |  |
-| settings | Only if OBS's own settings file can't be read. Kept on this PC only. |  |
 | settings | From OBS's settings |  |
 | settings | Keys show only what OBS confirms |  |
 | settings | A key never guesses |  |
@@ -661,6 +673,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | A muted mic, the break scene on air or Mic Guard off are named first, with one-tap fixes. Going live anyway is your call. |  |
 | settings | Count down first |  |
 | settings | Go live here counts down, with Cancel, before the stream starts |  |
+| settings | Windows pop-ups |  |
+| settings | Turn on Do not disturb so pop-ups don't show on stream. Windows doesn't tell other apps whether it's on |  |
+| settings | Open Windows settings |  |
+| settings | Opens Windows' notification settings, where Do not disturb is |  |
 | settings | Show plan |  |
 | settings | Show plan is now in Streaming › Show plan |  |
 | settings | The parts of your show, in order |  |
@@ -1351,6 +1367,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Try a key | एक की आज़माएँ |  |
 | Tap the ringed key, or any key. It lights up only once the PC says it worked. | घेरे वाली की, या कोई भी की दबाएँ। PC के बताने पर ही वह जलती है कि काम हुआ। |  |
 | All sounds | सभी आवाज़ें |  |
+| Private snippet | निजी स्निपेट |  |
 | Down | नीचे |  |
 | Up | ऊपर |  |
 | No keys show on Widgets. On the PC, a key's menu has Show on. | Widgets पर कोई key नहीं है। PC पर key के मेनू में Show on है। |  |

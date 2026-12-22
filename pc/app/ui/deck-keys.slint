@@ -76,7 +76,16 @@ export component KeyTileView {
                 : root.key.warmth ? Theme.warm-light.mix(Theme.cool-light, 1 - root.shown-level / 100).with-alpha(root.drag-level >= 0 ? 0.7 : 0.55)
                 : Theme.accent.with-alpha(root.drag-level >= 0 ? 0.45 : 0.3);
         }
-        if root.barring: Text {
+        // A running countdown (final design): the time left as a bar that empties, all
+        // red once it's over
+        if root.key.timer-fill >= 0: Rectangle {
+            property <float> share: root.key.timer-fill == 0 ? 1 : root.key.timer-fill / 100;
+            y: parent.height * (1 - self.share);
+            width: parent.width;
+            height: parent.height * self.share;
+            background: root.key.timer-fill == 0 ? Theme.live.with-alpha(0.3) : Theme.accent.with-alpha(0.22);
+        }
+        if root.barring && !root.key.steps: Text {
             x: parent.width - self.width - 10px;
             y: 8px;
             text: root.key.muted ? "Muted" : root.shown-level + "";

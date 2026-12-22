@@ -916,6 +916,18 @@ fn the_mic_light_is_off_in_the_top_right_unless_set() {
 }
 
 #[test]
+fn wide_screen_columns_hidden_are_kept_and_unknown_ones_dropped() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert!(settings.wide_hidden.is_empty());
+    assert!(settings.to_json().get("wideHidden").is_none());
+    let mut data = settings.to_json();
+    data["wideHidden"] = json!(["chat", "sidebar", "deck"]);
+    let hidden = read(&data);
+    assert_eq!(hidden.wide_hidden, vec!["chat".to_string(), "deck".to_string()]);
+    assert_eq!(hidden.to_json()["wideHidden"], json!(["chat", "deck"]));
+}
+
+#[test]
 fn a_folded_sidebar_is_kept_and_open_is_not_written() {
     let settings = read(&with_key(json!({"do": "replay.save"})));
     assert!(!settings.sidebar_folded);

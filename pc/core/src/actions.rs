@@ -90,6 +90,9 @@ pub enum FieldKind {
     Compare,
     /// A number to add to a value, like 1, -1 or 2.5 (plan 9.18).
     Amount,
+    /// A switch that keeps a snippet's words off the phones (final design, Work deck):
+    /// "on" or empty.
+    Private,
 }
 
 /// VoiceMeeter's channels as a key names them: its inputs (strips) and outputs (buses).

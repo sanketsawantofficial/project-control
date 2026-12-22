@@ -251,7 +251,16 @@ impl Library {
             .map(|e| e.to_string_lossy().to_lowercase())
             .unwrap_or_default();
         if !KINDS.contains(&kind.as_str()) {
-            return Err("Sounds can be MP3, WAV, OGG, M4A or FLAC files".into());
+            // By name (final design): which file, then what works
+            let named = Path::new(original)
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            return Err(if named.is_empty() {
+                "Sounds can be MP3, WAV, OGG, M4A or FLAC files".into()
+            } else {
+                format!("Can't play {named}: sounds can be MP3, WAV, OGG, M4A or FLAC files")
+            });
         }
         if data.is_empty() || data.len() > MAX_BYTES {
             return Err("A sound can be 15 MB at most".into());

@@ -4,7 +4,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { Festive, FestiveLights, Snowfall } from "festive.slint";
 import { SceneBar, StretchRow, TickRow } from "stretch-bar.slint";
-import { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LiveCard, PanicCard, KeysCard, ChatCard, PlanCard, SongCard, NotesCard, WeekCard, LightsCard, TomorrowCard, ArrangeBar } from "home-widgets.slint";
+import { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LiveCard, PanicCard, KeysCard, ChatCard, PlanCard, SongCard, NotesCard, WeekCard, LightsCard, TomorrowCard, CallCard, ArrangeBar, DeckColumn } from "home-widgets.slint";
 export { HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LightRow, DayRow } from "home-widgets.slint";
 import { Icon, Dot, Chip, Card, CardTitle, Button, LinkButton, Ring, Label, LabelStrong, Caption, Strong, Subheading, Heading, Hint, PageHeading, Muted } from "parts.slint";
 export { StretchRow, TickRow } from "stretch-bar.slint";
@@ -848,6 +848,10 @@ component HomeWidget inherits VerticalLayout {
         model: root.widgets;
         set-up => { root.open-page("other-apps"); }
     }
+    if root.cell.kind == "call": CallCard {
+        model: root.widgets;
+        call(what) => { root.run-key("call:" + what); }
+    }
     if root.cell.kind == "lights": LightsCard {
         model: root.widgets;
         light(app, room, job) => { root.light(app, room, job); }
@@ -956,7 +960,22 @@ export component HomeScreen inherits Rectangle {
     accessible-role: main;
     accessible-label: "Home";
 
+    // A wide screen (plan 4.42): from 2200 pixels, three columns side by side: live figures
+    // and what happened, the full deck with Panic, chat. Each can be hidden, and no column
+    // grows past about 70 characters of text
+    property <bool> three: root.width >= 2200px && !root.arranging;
+    property <bool> show-figures: !root.three || !root.widgets.wide-hide-figures;
+    property <bool> show-deck: root.three && !root.widgets.wide-hide-deck;
+    property <bool> show-chat: root.three && !root.widgets.wide-hide-chat;
+    property <int> shown: (root.show-figures ? 1 : 0) + (root.show-deck ? 1 : 0) + (root.show-chat ? 1 : 0);
+    property <length> gap: Theme.space-6;
+    property <length> column: !root.three ? root.width : min(760px, (root.width - (root.shown + 1) * root.gap) / max(1, root.shown));
+    property <length> start: !root.three ? 0px : (root.width - root.shown * root.column - (root.shown - 1) * root.gap) / 2;
+
     sv := ScrollView {
+        x: root.start;
+        width: root.column;
+        visible: root.show-figures;
         content-width: self.visible-width;
         content-height: page.preferred-height;
         page := VerticalLayout {
@@ -1245,7 +1264,7 @@ export component HomeScreen inherits Rectangle {
         }
     }
     // Festive touches (plan 4.34): snow falls once over Home, never while live
-    if root.model.season != "" && !Theme.still && !Theme.light && !Festive.snowed && !root.model.live: Snowfall {
+    if root.model.season != "" && !Theme.still && !Theme.light && !Theme.festive-calm && !Festive.snowed && !root.model.live: Snowfall {
         width: 100%;
         height: 100%;
     }
@@ -1264,6 +1283,68 @@ export component HomeScreen inherits Rectangle {
         ghost-words := Strong {
             text: root.drag-to >= 0 ? root.drag-name + " · let go to put it here" : root.drag-name;
             vertical-alignment: center;
+        }
+    }
+
+    if root.show-deck: ScrollView {
+        x: root.start + (root.show-figures ? root.column + root.gap : 0px);
+        y: Theme.space-7;
+        width: root.column;
+        height: root.height - Theme.space-7;
+        content-width: self.visible-width;
+        DeckColumn {
+            width: parent.visible-width;
+            model: root.widgets;
+            run(id) => { root.run-key(id); }
+            panic => { root.panic(); }
+            hide => { root.run-key("wide:deck"); }
+        }
+    }
+    if root.show-chat: ScrollView {
+        x: root.start + root.shown * (root.column + root.gap) - root.column - root.gap;
+        y: Theme.space-7;
+        width: root.column;
+        height: root.height - Theme.space-7;
+        content-width: self.visible-width;
+        VerticalLayout {
+            width: parent.visible-width;
+            alignment: start;
+            spacing: Theme.space-2;
+            ChatCard {
+                model: root.widgets;
+                open-chat => { root.open-page("chat"); }
+            }
+            HorizontalLayout {
+                alignment: end;
+                LinkButton {
+                    text: "Hide chat";
+                    clicked => { root.run-key("wide:chat"); }
+                }
+            }
+        }
+    }
+    // Hidden columns come back from here
+    if root.three: HorizontalLayout {
+        x: root.width - self.preferred-width - Theme.space-4;
+        y: Theme.space-2;
+        width: self.preferred-width;
+        height: 24px;
+        spacing: Theme.space-4;
+        if root.show-figures: LinkButton {
+            text: "Hide figures";
+            clicked => { root.run-key("wide:figures"); }
+        }
+        if !root.show-figures: LinkButton {
+            text: "Show figures";
+            clicked => { root.run-key("wide:figures"); }
+        }
+        if !root.show-deck: LinkButton {
+            text: "Show deck";
+            clicked => { root.run-key("wide:deck"); }
+        }
+        if !root.show-chat: LinkButton {
+            text: "Show chat";
+            clicked => { root.run-key("wide:chat"); }
         }
     }
 }

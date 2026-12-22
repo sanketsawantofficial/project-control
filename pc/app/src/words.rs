@@ -1031,6 +1031,9 @@ pub struct KeyTileWords {
     pub warmth: bool,
     /// An up and down bar: a dash, stepped a notch at a time.
     pub steps: bool,
+    /// A running countdown's time left, 0 to 100, drawn as a bar that empties (final
+    /// design, "Bar keys: every state"); None for any other key.
+    pub timer_fill: Option<u8>,
 }
 
 /// A slider key's level and mute, as the PC last read them; None for any other key.
@@ -1247,6 +1250,9 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                 muted: bar_level(key, view).is_some_and(|(_, muted)| muted),
                 warmth: matches!(key.steps(), [step] if step.id.ends_with(".warmth")),
                 steps: matches!(key.steps(), [step] if step.id == deck_core::hub::STEPS_BAR),
+                timer_fill: view.state["keyWords"][&key.id]["timeLeft"]
+                    .as_u64()
+                    .map(|share| share.min(100) as u8),
             }
         })
         .collect()
@@ -1336,6 +1342,11 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                     Vec::new(),
                     "Cut straight away, not the usual transition",
                 ),
+                FieldKind::Private => (
+                    "switch",
+                    Vec::new(),
+                    "Private: phones show Private snippet, never its name",
+                ),
                 FieldKind::Seconds => ("text", Vec::new(), "Seconds, up to 30"),
                 FieldKind::Minutes => ("text", Vec::new(), "Whole minutes, up to 120"),
                 FieldKind::Name => ("text", Vec::new(), ""),
@@ -1372,6 +1383,13 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                 FieldKind::Amount => ("text", Vec::new(), "A number; empty adds 1"),
                 FieldKind::Keys => ("text", Vec::new(), "Like ctrl+shift+m"),
                 FieldKind::Url => ("text", Vec::new(), "A web address"),
+                // A program or file that's gone (final design, Editing a key): said, and
+                // Browse… replaces it
+                FieldKind::Path if deck_core::hub::path_gone(&value) => (
+                    "path",
+                    Vec::new(),
+                    "Not found on this PC any more: replace it with Browse…",
+                ),
                 FieldKind::Path => ("path", Vec::new(), "A program, file or folder on this PC"),
                 FieldKind::File => ("path", Vec::new(), "A sound file on this PC"),
                 FieldKind::Text => ("text", Vec::new(), "The words to type"),
@@ -2194,4 +2212,25 @@ pub fn update_checked_words(
         (true, None) => "Couldn't check: no internet. Not checked yet".to_string(),
         (false, None) => String::new(),
     }
+}
+
+/// Settings › OBS Studio's test of the connection (final design, "Settings: OBS
+/// connection"): what the app found in OBS, read from OBS's own answers; empty while OBS
+/// isn't connected.
+pub fn obs_found(state: &serde_json::Value, connected: bool) -> String {
+    if !connected {
+        return String::new();
+    }
+    let scenes = state["scenes"].as_array().map_or(0, Vec::len);
+    let scenes = plural(scenes, "scene", "scenes");
+    let mic = match state["micName"].as_str().filter(|name| !name.is_empty()) {
+        Some(name) => format!("your mic is {name}"),
+        None => "no mic found".to_string(),
+    };
+    let replay = match state["replay"].as_bool() {
+        Some(true) => "the replay buffer is on",
+        Some(false) => "the replay buffer is off",
+        None => "no replay buffer set up",
+    };
+    format!("Connected: {scenes}, {mic}, {replay}.")
 }

@@ -440,3 +440,41 @@ pub fn apps_found(
         .map(|(_, name, adds, uses)| (*name, *adds, *uses))
         .collect()
 }
+
+/// The call and chat apps Settings › Other apps checks (final design): Teams, Zoom,
+/// Discord and Slack, each open now or not, from Windows' list of programs. An app that
+/// isn't on this PC and isn't open is left out. Their keys use the app's own shortcuts,
+/// so there's nothing to connect.
+pub fn call_app_checks(
+    running: &[String],
+    installed: &[deck_core::laptop::InstalledApp],
+) -> Vec<deck_core::runner::AppCheck> {
+    const APPS: [(&str, &[&str], &str); 4] = [
+        ("Teams", &["ms-teams.exe", "teams.exe"], "teams"),
+        ("Zoom", &["zoom.exe"], "zoom"),
+        ("Discord", &["discord.exe"], "discord"),
+        ("Slack", &["slack.exe"], "slack"),
+    ];
+    APPS.iter()
+        .filter_map(|(name, programs, word)| {
+            let open = running
+                .iter()
+                .any(|app| programs.iter().any(|program| app.eq_ignore_ascii_case(program)));
+            let here = installed.iter().any(|app| {
+                app.name
+                    .to_lowercase()
+                    .split(|c: char| !c.is_alphanumeric())
+                    .any(|w| w == *word)
+            });
+            (open || here).then(|| deck_core::runner::AppCheck {
+                name: name.to_string(),
+                ok: open,
+                words: if open {
+                    "Open now: its keys work".to_string()
+                } else {
+                    "Not open now: its keys work once it's open".to_string()
+                },
+            })
+        })
+        .collect()
+}

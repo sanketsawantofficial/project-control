@@ -2486,6 +2486,17 @@ async fn a_slider_key_shows_and_sets_only_its_own_sounds_volume() {
     let said = &r.hub.state_message()["keyWords"][&music];
     assert_eq!(said["text"], "Muted", "{said}");
     assert_eq!(said["muted"], true);
+    // A sound OBS hasn't got: a dash, and no level to drag (final design)
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0].keys.push(key(
+        "Gone",
+        Action::new("volume.slider", &[("source", "Old Mic")]),
+    ));
+    r.hub.change_settings(settings);
+    let gone = r.key_id("Gone");
+    let said = &r.hub.state_message()["keyWords"][&gone];
+    assert_eq!(said["text"], "—", "{said}");
+    assert!(said["level"].is_null());
 }
 
 #[tokio::test]
@@ -3594,4 +3605,127 @@ fn steps_keep_the_part_of_a_step_not_reached() {
     assert_eq!(steps_between(50, 55), (1, 55));
     assert_eq!(steps_between(50, 100), (10, 100));
     assert_eq!(steps_between(50, 0), (-10, 0));
+}
+
+#[tokio::test]
+async fn a_game_volume_bar_follows_the_program_in_front() {
+    // Final design, Gaming deck: a game's own volume bar, without naming the game
+    let laptop = Arc::new(FakeLaptop::new());
+    laptop.set_app_level("game.exe", 40);
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let mut settings = settings();
+    settings.profiles[0].pages[0].keys.push(key(
+        "Game volume",
+        Action::new("app.volume.slider", &[("program", "front")]),
+    ));
+    let (hub, mut out) = Hub::new(settings, runner);
+    let game = hub.settings().profiles[0].pages[0].keys.last().unwrap().id.clone();
+    let words = |hub: &Hub| hub.state_message()["keyWords"][&game].clone();
+    // Nothing in front: nothing to show
+    hub.read_pc_volumes().await;
+    assert_eq!(words(&hub)["text"], "Not playing");
+    laptop.set_front("Game.exe");
+    hub.read_pc_volumes().await;
+    assert_eq!(words(&hub)["text"], "40%");
+    hub.handle(PHONE, &json!({"type": "level", "key": game, "volume": 70, "id": 1}))
+        .await;
+    assert_eq!(words(&hub)["text"], "70%");
+    laptop.set_front("");
+    hub.handle(PHONE, &json!({"type": "level", "key": game, "volume": 20, "id": 2}))
+        .await;
+    let acks: Vec<Value> = messages(&mut out).into_iter().filter(|m| m["type"] == "ack").collect();
+    assert_eq!(acks[1]["toast"], "The program in front isn't playing sound", "{acks:?}");
+}
+
+#[tokio::test]
+async fn mute_all_mutes_obs_sounds_and_keeps_their_levels() {
+    // Final design, the Mix page: a Mute all that keeps each level
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Mute all", Action::new("mix.mute_all", &[])));
+    r.hub.change_settings(settings);
+    r.settle().await;
+    let before = r.fake.world().volumes.clone();
+    let (ack, _) = r.press("Mute all").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert!(ack["toast"].as_str().unwrap().starts_with("Muted"), "{ack}");
+    let world = r.fake.world();
+    let mic = world.mic.clone();
+    assert!(world.muted["Desktop Audio"] && world.muted[&mic], "{:?}", world.muted);
+    assert_eq!(world.volumes, before, "levels kept");
+    let (ack, _) = r.press("Mute all").await;
+    assert!(ack["toast"].as_str().unwrap().starts_with("Unmuted"), "{ack}");
+    let world = r.fake.world();
+    assert!(!world.muted["Desktop Audio"] && !world.muted[&mic]);
+}
+
+#[test]
+fn a_running_countdown_says_how_much_is_left_for_its_bar() {
+    // Final design, "Bar keys: every state": the timer key's running and ended states
+    use deck_core::plan::KeyClock;
+    use std::time::{Duration, Instant};
+    let start = Instant::now();
+    let mut clock = KeyClock::default();
+    assert_eq!(clock.share_left(10, start), None, "stopped: no bar");
+    clock.since = Some(start);
+    assert_eq!(clock.share_left(10, start), Some(100));
+    assert_eq!(clock.share_left(10, start + Duration::from_secs(150)), Some(75));
+    assert_eq!(clock.share_left(10, start + Duration::from_secs(700)), Some(0), "over");
+}
+
+#[tokio::test]
+async fn the_notes_key_marks_the_time_in_homes_notes() {
+    // Final design, the Meetings deck: a notes key
+    use chrono::TimeZone;
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let (hub, _out) = Hub::new(settings(), runner);
+    let at = chrono::Local.with_ymd_and_hms(2026, 12, 22, 14, 5, 0).unwrap();
+    let outcome = hub.mark_notes(at);
+    assert!(outcome.ok);
+    assert_eq!(hub.settings().notes, "14:05 · ");
+    hub.mark_notes(at + chrono::Duration::minutes(10));
+    assert_eq!(hub.settings().notes, "14:05 ·\n14:15 · ");
+}
+
+#[tokio::test]
+async fn a_private_snippet_keeps_its_name_on_the_pc_and_waits_for_an_unlocked_pc() {
+    // Final design, Work deck: a lock on private snippets, and "Unlock your PC first"
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let mut plain = settings();
+    plain.profiles[0].pages[0].keys.push(Key::new(
+        "Home address",
+        Action::new("text", &[("text", "1 Long Road"), ("private", "on")]),
+    ));
+    let (hub, _out) = Hub::new(plain, runner.clone());
+    let deck = hub.deck_message();
+    let text = deck.to_string();
+    assert!(text.contains("Private snippet"), "{text}");
+    assert!(!text.contains("Home address") && !text.contains("1 Long Road"));
+    laptop.set_front("LockApp.exe");
+    let typed = runner.run(&Action::new("text", &[("text", "hi")]), false).await;
+    assert!(!typed.ok);
+    assert_eq!(typed.text, "Unlock your PC first");
+    laptop.set_front("notepad.exe");
+    assert!(runner.run(&Action::new("text", &[("text", "hi")]), false).await.ok);
+}
+
+#[test]
+fn an_app_key_whose_program_is_gone_says_not_found() {
+    // Final design, Editing a key: "Not found" with Replace for an app that's gone
+    let gone = std::env::temp_dir().join("krez-no-such-program.exe");
+    let gone = gone.to_string_lossy().to_string();
+    assert!(deck_core::hub::path_gone(&gone));
+    assert!(!deck_core::hub::path_gone(&std::env::temp_dir().to_string_lossy()));
+    assert!(!deck_core::hub::path_gone("notepad.exe"), "a name alone isn't checked");
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let mut plain = settings();
+    let key = Key::new("Old app", Action::new("app", &[("path", gone.as_str())]));
+    let id = key.id.clone();
+    plain.profiles[0].pages[0].keys.push(key);
+    let (hub, _out) = Hub::new(plain, runner);
+    let said = hub.state_message()["keyWords"][&id].clone();
+    assert_eq!(said["text"], "Not found", "{said}");
 }

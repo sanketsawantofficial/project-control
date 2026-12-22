@@ -524,6 +524,7 @@ pub(super) fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
             muted: tile.muted,
             warmth: tile.warmth,
             steps: tile.steps,
+            timer_fill: tile.timer_fill.map_or(-1, i32::from),
         })
         .collect()
 }

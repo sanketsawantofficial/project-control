@@ -4,6 +4,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Switch, Slider, Segmented } from "controls.slint";
 import { CheckRow, CheckLine } from "home.slint";
+import { FestiveLights } from "festive.slint";
 import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageHeading, Muted } from "parts.slint";
 
 export struct StepItem {
@@ -142,6 +143,9 @@ export struct SettingsModel {
     has-picture: bool,
     picture: image,
     obs-words: string,
+    // What the connection found (final design): scenes, the mic and the replay buffer
+    obs-found: string,
+    obs-password-problem: bool,
     obs-connected: bool,
     uses-obs: bool,
     // What the deck is for, and whether Streaming is among them
@@ -189,6 +193,8 @@ export struct SettingsModel {
     // Festive touches (plan 4.34): the switch, and whether today is in the season
     festive: bool,
     festive-season: bool,
+    // "Off", "Calm" or "Full" (final design, seasonal touches)
+    festive-level: string,
     look-cards: [LookCard],
     accent-dots: [AccentDot],
     ready-pictures: [ReadyPicture],
@@ -1286,6 +1292,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-check-updates(bool);
     callback set-beta-updates(bool);
     callback open-download();
+    callback open-windows-notifications();
     callback set-log-keep(string);
     callback set-alert-clips(bool);
     callback set-mic-light(string);
@@ -1331,6 +1338,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-look-on-phones(bool);
     callback set-glow(bool);
     callback set-festive(bool);
+    callback set-festive-level(string);
     callback set-text-size(int);
     // A module's id and its switch
     callback set-module(string, bool);
@@ -1947,7 +1955,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Connection";
-                    hint: root.model.obs-words;
+                    hint: root.model.obs-found != "" ? root.model.obs-found : root.model.obs-words;
                     Button {
                         compact: true;
                         text: root.looking ? "Looking…" : "Look again now";
@@ -1987,7 +1995,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "OBS's password";
                     info: "OBS keeps a password for apps that control it. The app reads it from OBS's settings file by itself; type it here only if that fails.";
-                    hint: "Only if OBS's own settings file can't be read. Kept on this PC only.";
+                    hint: root.model.obs-password-problem ? root.model.obs-words : "Only if OBS's own settings file can't be read. Kept on this PC only.";
                     HorizontalLayout {
                         spacing: Theme.space-2;
                         password := TextField {
@@ -2371,6 +2379,19 @@ export component SettingsScreen inherits Rectangle {
                         selected(value) => { root.set-countdown(value); }
                     }
                 }
+                Line { }
+                // Windows pop-ups (final design): Windows doesn't say whether Do not disturb
+                // is on, so this is a reminder with the way there
+                Row {
+                    label: "Windows pop-ups";
+                    hint: "Turn on Do not disturb so pop-ups don't show on stream. Windows doesn't tell other apps whether it's on";
+                    Button {
+                        compact: true;
+                        text: "Open Windows settings";
+                        description: "Opens Windows' notification settings, where Do not disturb is";
+                        clicked => { root.open-windows-notifications(); }
+                    }
+                }
             }
 
             // The show plan moved to its own page (plan 6.108)
@@ -2742,14 +2763,22 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Festive touches";
+                    info: "Off: none. Calm: the lights and the Santa hat. Full: a little snow on Home too. Never on keys, states or Panic.";
                     hint: root.model.festive-season
                         ? "Christmas lights, a little snow and a Santa hat, until 6 January"
                         : "Christmas lights, a little snow and a Santa hat, from 1 December to 6 January";
-                    Switch {
+                    Segmented {
+                        width: 220px;
                         label: "Festive touches";
-                        on: root.model.festive;
-                        toggled(on) => { root.set-festive(on); }
+                        choices: ["Off", "Calm", "Full"];
+                        picked: root.model.festive-level == "Off" ? 0 : root.model.festive-level == "Calm" ? 1 : 2;
+                        pick(i) => { root.set-festive-level(["Off", "Calm", "Full"][i]); }
                     }
+                }
+                // A preview of the lights, whatever the date, while they're not off
+                if root.model.festive-level != "Off": HorizontalLayout {
+                    padding-bottom: Theme.space-3;
+                    FestiveLights { }
                 }
                 Line { }
                 Row {

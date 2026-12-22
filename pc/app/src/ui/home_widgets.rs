@@ -179,6 +179,10 @@ pub fn widgets(view: &View) -> WidgetsModel {
     let (week, week_sub) = week_words(view, Local::now());
     WidgetsModel {
         keys: model(super::deck::key_tiles(&keys, view)),
+        deck_keys: model(super::deck::key_tiles(&first_page_keys(view), view)),
+        wide_hide_figures: view.settings.wide_hidden.iter().any(|c| c == "figures"),
+        wide_hide_deck: view.settings.wide_hidden.iter().any(|c| c == "deck"),
+        wide_hide_chat: view.settings.wide_hidden.iter().any(|c| c == "chat"),
         deck_name: view.settings.profile().name.as_str().into(),
         chat: model(chat),
         chat_note: "Messages from your Twitch, YouTube or Kick chat show here while you're live."
@@ -198,7 +202,47 @@ pub fn widgets(view: &View) -> WidgetsModel {
         tomorrow: model(day_rows(view, Local::now())),
         tomorrow_note: tomorrow_note(view, Local::now()).into(),
         calendar_set: !view.settings.calendar_link.is_empty(),
+        call_app: view.state["call"]["app"].as_str().unwrap_or_default().into(),
+        call_line: call_line(view).into(),
+        today_calls: model(today_call_rows(view, Local::now())),
     }
+}
+
+/// The wide screen's deck column (final design): the deck in use's first page, every key.
+fn first_page_keys(view: &View) -> Vec<deck_core::deck::Key> {
+    view.settings
+        .profile()
+        .pages
+        .first()
+        .map(|page| page.keys.clone())
+        .unwrap_or_default()
+}
+
+/// This call's line (final design, Home in a meeting): since when the call program has
+/// been open; empty with no call.
+pub fn call_line(view: &View) -> String {
+    use chrono::TimeZone;
+    let call = &view.state["call"];
+    let Some(app) = call["app"].as_str() else {
+        return String::new();
+    };
+    match call["since"].as_i64().and_then(|since| Local.timestamp_opt(since, 0).single()) {
+        Some(at) => format!("{app}, open since {}", at.format("%H:%M")),
+        None => format!("{app} is open"),
+    }
+}
+
+/// Today's calls from the calendar, five at most.
+pub fn today_call_rows(view: &View, now: chrono::DateTime<Local>) -> Vec<DayRow> {
+    deck_core::calendar::today_calls(&view.calendar, now)
+        .into_iter()
+        .take(5)
+        .map(|event| DayRow {
+            time: deck_core::calendar::clock(event.start).into(),
+            title: event.title.as_str().into(),
+            call: true,
+        })
+        .collect()
 }
 
 /// Tomorrow's events, five at most: "All day" or the time, and the title.
@@ -411,7 +455,24 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         });
     });
     let pressing = engine.clone();
-    window.on_home_run_key(move |id| pressing.press(&id));
+    // Home's This call sends its buttons as "call:hand", never a key's id
+    window.on_home_run_key(move |id| {
+        if let Some(what) = id.strip_prefix("call:") {
+            pressing.call(what);
+        } else if let Some(column) = id.strip_prefix("wide:") {
+            // A wide screen's column hidden or shown again
+            let column = column.to_string();
+            pressing.change_settings(move |settings| {
+                if let Some(at) = settings.wide_hidden.iter().position(|c| *c == column) {
+                    settings.wide_hidden.remove(at);
+                } else {
+                    settings.wide_hidden.push(column.clone());
+                }
+            });
+        } else {
+            pressing.press(&id);
+        }
+    });
     let playing = engine.clone();
     window.on_home_play(move || playing.play_pause());
     let lighting = engine.clone();

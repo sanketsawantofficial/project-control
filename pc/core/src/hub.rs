@@ -141,6 +141,8 @@ struct State {
     /// why it came on by itself (empty when picked by hand), the mode before by name and
     /// id, and a count that grows with each change.
     mode: (String, String, String, String, u64),
+    /// The banner offers a switch to that mode before (a call while live), not Stay on.
+    mode_offer: bool,
     /// PC slider keys' volumes as Windows read them (plan 9.13), by program ("" is
     /// Windows' own volume): level 0 to 100 and mute. A program that plays nothing is out.
     pc_volumes: BTreeMap<String, (u8, bool)>,
@@ -273,6 +275,16 @@ fn pc_slider(key: &Key) -> Option<String> {
         _ => None,
     }
 }
+
+/// A full path on this PC that isn't there any more (final design: an app that's gone
+/// says Not found, and the editor offers to replace it). Names and links aren't checked.
+pub fn path_gone(path: &str) -> bool {
+    let path = path.trim();
+    !path.is_empty() && std::path::Path::new(path).is_absolute() && !std::path::Path::new(path).exists()
+}
+
+/// The Notes key: the time on a new line in Home's Notes.
+pub const NOTES_MARK: &str = "notes.mark";
 
 /// The push to talk action: unmutes while held, mutes when let go.
 pub const PUSH_TO_TALK: &str = "mic.push_to_talk";
@@ -464,6 +476,7 @@ impl Hub {
             song: None,
             update: None,
             mode: Default::default(),
+            mode_offer: false,
             pc_volumes: BTreeMap::new(),
             lights: Vec::new(),
             words: BTreeMap::new(),
@@ -578,6 +591,8 @@ impl Hub {
         if let Some(message) = self.sounds_message() {
             self.send(Outgoing::All(message));
         }
+        // The board's level rides on the state
+        self.send_state();
     }
 
     /// Play a board sound, for a phone or the PC's own Sounds page.
@@ -1084,8 +1099,19 @@ impl Hub {
     /// A mode came on or went off (final design, Settings › Modes): every phone hears it
     /// in its state, and shows a banner when it came on by itself.
     pub fn set_mode(&self, name: &str, why: &str, before: &str, before_id: &str) {
+        self.set_mode_banner(name, why, before, before_id, false);
+    }
+
+    /// A call while live (final design): the mode stays, and the phones' banner offers the
+    /// other mode with Switch to, once.
+    pub fn offer_mode(&self, on: &str, why: &str, offer: &str, offer_id: &str) {
+        self.set_mode_banner(on, why, offer, offer_id, true);
+    }
+
+    fn set_mode_banner(&self, name: &str, why: &str, before: &str, before_id: &str, offer: bool) {
         {
             let mut state = self.state();
+            state.mode_offer = offer;
             let serial = state.mode.4 + 1;
             state.mode = (
                 name.to_string(),
@@ -1162,6 +1188,38 @@ impl Hub {
     /// The tablet's Mic and camera (final design, "Tablet: Meetings"): the open call
     /// program's own mute and camera shortcuts, one after the other. The call apps don't
     /// tell other programs whether either is on, so both turn the other way.
+    /// One of the call app's own shortcuts, for Home's This call (final design, Home in a
+    /// meeting): raise hand or leave, in whichever call program is open.
+    async fn call_step(&self, what: &str) -> Outcome {
+        let call = self.state().windows.call.clone();
+        let Some(app) = call else {
+            return Outcome::failed("No call is open on the PC");
+        };
+        let prefix = match app.as_str() {
+            "Zoom" => "zoom",
+            "Google Meet" | "Meet" => "meet",
+            _ => "teams",
+        };
+        if !matches!(what, "hand" | "leave") {
+            return Outcome::failed("That isn't something This call can do");
+        }
+        if what == "leave" && prefix == "meet" {
+            return Outcome::failed("Meet has no shortcut to leave: use its red button");
+        }
+        let outcome = self
+            .inner
+            .runner
+            .run(&Action::new(&format!("{prefix}.{what}"), &[]), false)
+            .await;
+        if !outcome.ok {
+            return outcome;
+        }
+        Outcome::done(match what {
+            "hand" => format!("Hand raised or lowered in {app}"),
+            _ => format!("Asked {app} to leave the call"),
+        })
+    }
+
     async fn call_both(&self) -> Outcome {
         let call = self.state().windows.call.clone();
         let Some(app) = call else {
@@ -1596,7 +1654,7 @@ impl Hub {
             )
         };
         self.send(Outgoing::To(phone.to_string(), deck));
-        self.send(Outgoing::To(phone.to_string(), state));
+        self.send(Outgoing::To(phone.to_string(), self.with_sounds_level(state)));
         // Only a phone with a job hears one: the others keep what they chose themselves
         if let Some(job) = job {
             self.send(Outgoing::To(phone.to_string(), job));
@@ -1715,7 +1773,17 @@ impl Hub {
 
     /// What the phones get as `state`.
     pub fn state_message(&self) -> Value {
-        state_message(&self.state(), &self.inner.runner)
+        let state = state_message(&self.state(), &self.inner.runner);
+        self.with_sounds_level(state)
+    }
+
+    /// The sound board's own level (final design, Sounds sideways): the phones' bar for
+    /// every sound at once, as the PC's Sounds page sets it.
+    fn with_sounds_level(&self, mut state: Value) -> Value {
+        if let Some(level) = self.with_sounds(|library| library.master) {
+            state["soundsLevel"] = json!(level);
+        }
+        state
     }
 
     /// Ask the other streaming apps whether they're live (plan 6.69), and tell the
@@ -1957,6 +2025,10 @@ impl Hub {
             }
             "plan" => self.set_plan(crate::plan::read(message.get("parts"))),
             "call_both" => self.call_both().await,
+            "call_step" => {
+                self.call_step(message["what"].as_str().unwrap_or_default())
+                    .await
+            }
             "present" => {
                 self.present(message["which"].as_str().unwrap_or_default())
                     .await
@@ -2203,6 +2275,8 @@ impl Hub {
                 .await
         } else if steps.len() == 1 && steps[0].id == "sign.set" {
             self.set_desk_sign(steps[0].field("sign").unwrap_or_default())
+        } else if steps.len() == 1 && steps[0].id == NOTES_MARK {
+            self.mark_notes(chrono::Local::now())
         } else if steps.len() == 1 && steps[0].id == "number.clips" {
             // The app's own count, from the stream's recap: only while OBS says it's live
             match (self.streaming(), self.state().recap.as_ref()) {
@@ -2311,6 +2385,23 @@ impl Hub {
 
     /// Every desk sign phone shows this sign now, and keeps it after a restart: from a
     /// key, or from a phone's focus timer starting and ending a block.
+    /// The Meetings deck's Notes key (final design): the time on a new line in Home's
+    /// Notes, ready to type after on the PC. Notes stay on this PC.
+    pub fn mark_notes(&self, now: chrono::DateTime<chrono::Local>) -> Outcome {
+        let mut settings = self.settings();
+        let time = now.format("%H:%M").to_string();
+        let mut notes = settings.notes.trim_end().to_string();
+        if !notes.is_empty() {
+            notes.push('\n');
+        }
+        notes.push_str(&format!("{time} · "));
+        // Home's Notes keeps 2000 characters: the oldest go first
+        let extra = notes.chars().count().saturating_sub(2000);
+        settings.notes = notes.chars().skip(extra).collect();
+        self.change_and_save(settings);
+        Outcome::done(format!("Marked {time} in Home's Notes"))
+    }
+
     pub fn set_desk_sign(&self, sign: &str) -> Outcome {
         if !DESK_SIGNS.contains(&sign) {
             return Outcome::failed("That isn't one of the desk signs.");
@@ -3216,6 +3307,17 @@ impl Hub {
         if let Some(key) = light {
             return self.light_level(&key, message).await;
         }
+        // The sound board's level, from a phone's Sounds bar
+        if message["which"] == "sounds" {
+            let Some(level) = message["volume"].as_u64().filter(|v| *v <= 100) else {
+                return Outcome::done("");
+            };
+            return match self.change_sounds(|library| library.set_master(level as f64)) {
+                Some(Ok(())) => Outcome::done(""),
+                Some(Err(error)) => Outcome::failed(error),
+                None => Outcome::failed("The sound board isn't open"),
+            };
+        }
         let stepper = message["key"].as_str().and_then(|id| {
             let state = self.state();
             all_keys(state.settings.profile())
@@ -3326,6 +3428,8 @@ impl Hub {
         }
         let named = if program.is_empty() {
             "The PC"
+        } else if program == crate::runner::FRONT_PROGRAM {
+            "The program in front"
         } else {
             program
         };
@@ -3383,6 +3487,7 @@ fn state_message(state: &State, runner: &Runner) -> Value {
             "before": before,
             "beforeId": before_id,
             "serial": serial,
+            "offer": state.mode_offer,
         });
     }
     // Older phones read "second"; newer ones which way each key's next tap goes
@@ -3465,9 +3570,24 @@ fn show_words(state: &State, message: &mut Value) {
                     .and_then(|m| m.parse().ok())
                     .unwrap_or(5);
                 let clock = show.clocks.get(&key.id).cloned().unwrap_or_default();
-                Some(clock.words(kind, minutes, now))
+                let (text, tone) = clock.words(kind, minutes, now);
+                // A running countdown also sends how much is left, for its bar
+                match clock.share_left(minutes, now).filter(|_| kind == "countdown") {
+                    Some(share) => {
+                        words.insert(
+                            key.id.clone(),
+                            json!({"text": text, "tone": tone, "timeLeft": share}),
+                        );
+                        None
+                    }
+                    None => Some((text, tone)),
+                }
             }
             NOW_PLAYING => Some(song_words(state.song.as_ref())),
+            // A program, file or folder that's gone: Not found, never a silent key
+            "app" | "file" | "folder" if path_gone(step.field("path").unwrap_or_default()) => {
+                Some(("Not found".to_string(), "off"))
+            }
             "words.show" => {
                 let name = step.field("name").unwrap_or_default().trim().to_lowercase();
                 Some(match state.words.get(&name) {
@@ -3571,8 +3691,13 @@ fn show_words(state: &State, message: &mut Value) {
                         key.id.clone(),
                         json!({"text": text, "tone": tone, "level": volume, "muted": muted}),
                     );
+                    None
+                } else if state.live.is_some() {
+                    // OBS is open but hasn't this sound (final design): a dash, never a guess
+                    Some(("—".to_string(), ""))
+                } else {
+                    None
                 }
-                None
             }
             _ => None,
         };
@@ -3920,6 +4045,12 @@ fn page_keys(keys: &[Key]) -> Vec<Value> {
 
 fn key_info(key: &Key) -> Value {
     let mut info = key_kind(key);
+    // A private snippet (final design, Work deck): its name stays on the PC
+    if matches!(key.steps(), [step] if step.id == "text" && step.field("private").is_some_and(|on| !on.is_empty()))
+    {
+        info["label"] = json!("Private snippet");
+        info["icon"] = json!("lock");
+    }
     if !key.color.is_empty() {
         info["color"] = json!(key.color);
     }

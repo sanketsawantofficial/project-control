@@ -43,6 +43,7 @@ pub const WIDGETS: &[(&str, &str)] = &[
     ("chat", "Chat"),
     ("plan", "Next show part"),
     ("song", "Now playing"),
+    ("call", "This call"),
     ("lights", "Lights"),
     ("tomorrow", "Tomorrow"),
     ("stats", "Stats chart"),
@@ -106,10 +107,10 @@ pub fn starting_home(id: &str) -> Vec<Widget> {
             ("plan", "s"),
         ]),
         "meetings" => widgets(&[
-            ("keys", "m"),
+            ("call", "m"),
             ("mic", "s"),
             ("notes", "m"),
-            ("song", "s"),
+            ("keys", "s"),
             ("panic", "s"),
             ("happened", "m"),
         ]),
@@ -421,6 +422,8 @@ pub struct Change {
 pub struct Modes {
     current: Option<String>,
     last_fit: Option<Option<String>>,
+    /// The mode last offered while live, so each offer comes once.
+    offered: Option<String>,
 }
 
 impl Modes {
@@ -460,6 +463,18 @@ impl Modes {
         if self.current == fit_id {
             return None;
         }
+        // Live in a mode that starts with going live: a program's mode is offered, never
+        // switched to by itself ([`Modes::offer_while_live`])
+        let on_live = self
+            .current
+            .as_deref()
+            .and_then(|id| modes.iter().find(|mode| mode.id == id))
+            .is_some_and(|mode| mode.starts == Starts::Live);
+        if now.live && on_live && fit.is_some_and(|mode| matches!(mode.starts, Starts::Apps(_))) {
+            // Looked at again each tick, so it comes on once the stream ends
+            self.last_fit = None;
+            return None;
+        }
         let from = std::mem::replace(&mut self.current, fit_id.clone());
         let why = match fit {
             Some(mode) => mode.starts.why(now),
@@ -471,6 +486,32 @@ impl Modes {
             why,
             by_hand: false,
         })
+    }
+
+    /// A call while live (final design, "Phone: mode switched by itself"): while a mode that
+    /// starts with going live is on and the stream is live, a program's mode that would fit
+    /// (Teams opening) never takes over; it is offered once instead, by id.
+    pub fn offer_while_live<'a>(&mut self, modes: &'a [Mode], now: &Moment) -> Option<&'a Mode> {
+        let on_live = self
+            .current
+            .as_deref()
+            .and_then(|id| modes.iter().find(|mode| mode.id == id))
+            .is_some_and(|mode| mode.starts == Starts::Live);
+        let other = if now.live && on_live {
+            modes.iter().find(|mode| {
+                Some(mode.id.as_str()) != self.current.as_deref()
+                    && matches!(mode.starts, Starts::Apps(_))
+                    && mode.starts.fits(now)
+            })
+        } else {
+            None
+        };
+        let id = other.map(|mode| mode.id.clone());
+        if id == self.offered {
+            return None;
+        }
+        self.offered = id;
+        other
     }
 
     /// Picked by hand from the status bar or a phone's banner: holds until the next

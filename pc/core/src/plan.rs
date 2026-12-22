@@ -249,6 +249,15 @@ impl KeyClock {
         }
     }
 
+    /// A running countdown's time left as a share of its length, 0 to 100, for the key's
+    /// bar (final design, "Bar keys: every state"); 0 once it's over; None while stopped.
+    pub fn share_left(&self, minutes: u32, now: Instant) -> Option<u8> {
+        let since = self.since?;
+        let length = Duration::from_secs(u64::from(self.picked.unwrap_or(minutes)) * 60);
+        let left = seconds_left(length, since, now).max(0) as u64;
+        Some(((left * 100) / length.as_secs().max(1)).min(100) as u8)
+    }
+
     /// What the key says, and its tone ("on" while running, "over" once a countdown is past 0).
     pub fn words(&self, kind: &str, minutes: u32, now: Instant) -> (String, &'static str) {
         match kind {

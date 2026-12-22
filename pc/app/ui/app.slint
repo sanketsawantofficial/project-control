@@ -1878,6 +1878,7 @@ export component AppWindow inherits Window {
     callback set-calendar(string);
     callback read-calendar();
     callback open-download();
+    callback open-windows-notifications();
     // Home's error report (plan 10.3)
     callback copy-error-report();
     callback forget-error-report();
@@ -1931,6 +1932,7 @@ export component AppWindow inherits Window {
     callback set-look-on-phones(bool);
     callback set-glow(bool);
     callback set-festive(bool);
+    callback set-festive-level(string);
     callback set-windows-bar(bool);
     callback set-text-size(int);
     callback set-module(string, bool);
@@ -2686,6 +2688,7 @@ export component AppWindow inherits Window {
                 set-check-updates(on) => { root.set-check-updates(on); }
                 set-beta-updates(on) => { root.set-beta-updates(on); }
                 open-download => { root.open-download(); }
+                open-windows-notifications => { root.open-windows-notifications(); }
                 set-log-keep(words) => { root.set-log-keep(words); }
                 set-alert-clips(on) => { root.set-alert-clips(on); }
                 set-mic-light(words) => { root.set-mic-light(words); }
@@ -2722,6 +2725,7 @@ export component AppWindow inherits Window {
                 set-look-on-phones(on) => { root.set-look-on-phones(on); }
                 set-glow(on) => { root.set-glow(on); }
                 set-festive(on) => { root.set-festive(on); }
+                set-festive-level(level) => { root.set-festive-level(level); }
                 set-windows-bar(on) => { root.set-windows-bar(on); }
                 set-text-size(size) => { root.set-text-size(size); }
                 set-module(id, on) => { root.set-module(id, on); }

@@ -1109,6 +1109,7 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
         settings.festive,
         deck_core::season::today(),
     ));
+    theme.set_festive_calm(settings.festive_calm);
     let (accent, _) =
         crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light);
     let rgb = |c: Rgb| slint::Color::from_argb_encoded(0xFF00_0000 | c);

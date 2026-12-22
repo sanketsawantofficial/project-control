@@ -241,6 +241,9 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
         hue_paired: settings.connections.contains_key("hue.token"),
         pairing_hue: view.pairing_hue,
         obs_words: view.obs.words.as_str().into(),
+        obs_found: crate::words::obs_found(&view.state, view.obs.connected).into(),
+        // A password OBS said no to: said beside the password box too (final design)
+        obs_password_problem: !view.obs.connected && view.obs.words.contains("password"),
         obs_connected: view.obs.connected,
         uses_obs: settings.use_obs,
         uses: model(
@@ -396,6 +399,12 @@ fn fill_look(m: &mut SettingsModel, view: &View) {
     };
     m.glow = settings.glow;
     m.festive = settings.festive;
+    m.festive_level = match (settings.festive, settings.festive_calm) {
+        (false, _) => "Off",
+        (true, true) => "Calm",
+        (true, false) => "Full",
+    }
+    .into();
     m.festive_season = deck_core::season::in_window(deck_core::season::today());
     m.accent =
         crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light)
@@ -908,6 +917,14 @@ fn connect_look(window: &AppWindow, engine: &Engine) {
         })
     });
     let doing = engine.clone();
+    window.on_set_festive_level(move |level| {
+        change_setting(&doing, |s| {
+            s.festive = level != "Off";
+            s.festive_calm = level == "Calm";
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
     window.on_set_look_on_phones(move |on| {
         change_setting(&doing, |s| {
             s.look_on_phones = on;
@@ -1157,6 +1174,8 @@ fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     window.on_open_download(move || doing.open_download());
+    let opening = engine.clone();
+    window.on_open_windows_notifications(move || opening.open_windows_notifications());
     let doing = engine.clone();
     window.on_set_log_keep(move |words| {
         if let Err(problem) = doing.set_log_days(words::log_keep_days(&words)) {
