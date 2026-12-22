@@ -44,7 +44,7 @@ jobs:
   real-obs:
     name: Real OBS
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: Ubuntu's OBS 30 and a virtual screen
@@ -55,3 +55,22 @@ jobs:
         env:
           REAL_OBS_URL: ws://127.0.0.1:4455
         run: cargo test --locked -p deck-obs --test real_obs -- --nocapture
+      # Both apps together: the phone's own link pairs with the PC app's engine, puts a scene
+      # on air in this real OBS, runs Panic and undoes it (WholeAppTest.kt)
+      - name: The PC app without its window
+        working-directory: pc
+        run: cargo build --locked -p deck-app --example whole_pc
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "9.9.1"
+      - name: Android 17 platform (the Compose libraries compile against it)
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+      - name: A phone pairs and runs real OBS through the PC app
+        env:
+          REAL_OBS_URL: ws://127.0.0.1:4455
+          DECK_WHOLE_PC: ${{ github.workspace }}/pc/target/debug/examples/whole_pc
+        run: gradle -p phone :shared:jvmTest --tests "*WholeAppTest*" --no-daemon
