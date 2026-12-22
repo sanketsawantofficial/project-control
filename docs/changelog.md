@@ -13,6 +13,13 @@ How to write an entry:
 
 ### New
 
+- Bar keys: pick their steps, finger travel, a saved level that ticks harder, sending only on let go, 2 or 3 keys tall, and what a tap does.
+- On the watch, tap a bar key and turn the crown to step it.
+- Right-click a key to type over its name where it is. More options opens the full panel.
+- The tablet and the PC's deck can keep an order of their own.
+- Suggestions in Settings: up to three, each with why, Not now and Never, and Undo for what they did.
+- Focus on the phone pauses during a call on the PC and carries on after. Reminders by the clock show on the phone.
+- Keys for Vegas Pro and Filmora.
 - On a screen 2200 pixels wide or more, Home shows three columns: your figures, the deck with Panic, and chat. Each can be hidden.
 - Arrange Home: drag a widget by Drag onto another to put it there, or drag one from Add a widget into the place you want.
 - Home's Lights widget: your Philips Hue rooms and Elgato light, on or off as each says, with Turn on, Dimmer and Brighter. Evening's Home has it.

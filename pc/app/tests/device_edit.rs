@@ -201,6 +201,21 @@ fn edit_deck_shows_each_device_and_the_watch_copies_the_phone() {
     settle(&window, &engine);
     assert!(engine.snapshot().settings.profiles[0].mini_order.is_empty());
 
+    // The PC's deck keeps an order of its own too (the tablet the same way)
+    press(&window, "PC deck");
+    settle(&window, &engine);
+    press(&window, "Its own");
+    settle(&window, &engine);
+    press_described(&window, "Earlier", "Move Key 2 earlier on the PC deck");
+    settle(&window, &engine);
+    let profile = engine.snapshot().settings.profiles[0].clone();
+    let first = profile.pages[0].keys.iter().find(|k| k.label == "Key 2").unwrap().id.clone();
+    assert_eq!(profile.pc_order.first(), Some(&first), "Key 2 is first on the PC's deck");
+    assert!(profile.tablet_order.is_empty());
+    press(&window, "Same as the phone");
+    settle(&window, &engine);
+    assert!(engine.snapshot().settings.profiles[0].pc_order.is_empty());
+
     // The watch takes the phone's first six keys, in place of the one it had
     press(&window, "Watch");
     settle(&window, &engine);

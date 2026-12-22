@@ -1144,7 +1144,7 @@ impl Editor {
         Ok(())
     }
 
-    /// Edit for › Watch or Mini deck (final design): its own order, starting from the
+    /// Edit for › Tablet, Watch, Mini deck or PC deck (final design): its own order, starting from the
     /// order it has now (`ids`), or back to the phone's.
     pub fn set_own_order(
         &mut self,
@@ -1156,7 +1156,9 @@ impl Editor {
         let order = match device {
             "watch" => &mut profile.watch_order,
             "mini" => &mut profile.mini_order,
-            _ => return Err("Only the watch and the mini deck have an order of their own".into()),
+            "tablet" => &mut profile.tablet_order,
+            "pc" => &mut profile.pc_order,
+            _ => return Err("Only the tablet, the watch, the mini deck and the PC's deck have an order of their own".into()),
         };
         if own {
             if ids.is_empty() {
@@ -1175,7 +1177,9 @@ impl Editor {
         let order = match device {
             "watch" => &mut profile.watch_order,
             "mini" => &mut profile.mini_order,
-            _ => return Err("Only the watch and the mini deck have an order of their own".into()),
+            "tablet" => &mut profile.tablet_order,
+            "pc" => &mut profile.pc_order,
+            _ => return Err("Only the tablet, the watch, the mini deck and the PC's deck have an order of their own".into()),
         };
         // A key added since the order was made joins it at the end first
         let at = match order.iter().position(|each| each == id) {

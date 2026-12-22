@@ -739,6 +739,7 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
     connect_layout(window, engine);
     connect_key_look(window, engine);
     connect_app_choices(window, engine);
+    connect_suggestions(window, engine);
     connect_reminders(window, engine);
     connect_calendar(window, engine);
     connect_panic(window, engine);
@@ -1158,6 +1159,28 @@ fn connect_key_look(window: &AppWindow, engine: &Engine) {
 }
 
 /// The app's choices: countdown, closing, alerts, updates, logs, the mini deck and the mic light.
+/// Settings › Suggestions (final design, "Suggestions you control").
+fn connect_suggestions(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    window.on_offer_take(move |at| {
+        if let Ok(at) = usize::try_from(at) {
+            doing.take_suggestion(at);
+        }
+    });
+    let doing = engine.clone();
+    window.on_offer_not_now(move || doing.favourites_not_now());
+    let doing = engine.clone();
+    window.on_offer_never(move |kind| doing.never_suggest(&kind));
+    let doing = engine.clone();
+    window.on_done_undo(move |at| {
+        if let Ok(at) = usize::try_from(at) {
+            doing.undo_suggestion(at);
+        }
+    });
+    let doing = engine.clone();
+    window.on_set_learning(move |on| doing.set_learning(on));
+}
+
 fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_countdown(move |words| {
@@ -1240,24 +1263,6 @@ fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     window.on_copy_report(move || doing.copy_report());
     let doing = engine.clone();
     window.on_clear_report(move || doing.clear_report());
-    let doing = engine.clone();
-    window.on_offer_take(move |at| {
-        if let Ok(at) = usize::try_from(at) {
-            doing.take_suggestion(at);
-        }
-    });
-    let doing = engine.clone();
-    window.on_offer_not_now(move || doing.favourites_not_now());
-    let doing = engine.clone();
-    window.on_offer_never(move |kind| doing.never_suggest(&kind));
-    let doing = engine.clone();
-    window.on_done_undo(move |at| {
-        if let Ok(at) = usize::try_from(at) {
-            doing.undo_suggestion(at);
-        }
-    });
-    let doing = engine.clone();
-    window.on_set_learning(move |on| doing.set_learning(on));
     let doing = engine.clone();
     window.on_favourites_move(move || doing.move_favourites());
     let doing = engine.clone();

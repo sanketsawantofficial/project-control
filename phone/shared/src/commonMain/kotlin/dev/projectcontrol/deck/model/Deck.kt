@@ -28,6 +28,8 @@ data class Deck(
     val tabOrder: List<String> = emptyList(),
     /** The watch's own order of keys, by id, set in the PC's Edit for › Watch; empty follows the deck's. */
     val watchOrder: List<String> = emptyList(),
+    /** The tablet's own order of keys, by id, set in the PC's Edit for › Tablet; empty follows the deck's. */
+    val tabletOrder: List<String> = emptyList(),
     /** Sounds or Chat hidden on the PC for this deck's phones. */
     val hideTabs: Set<String> = emptySet(),
     /** The person's name from the PC's Settings › Profile; empty for none. */
@@ -176,6 +178,7 @@ fun readDeck(message: JsonObject): Deck? {
         kick = (message["chat"] as? JsonObject)?.text("kick")?.let { dev.projectcontrol.deck.chat.kickChannel(it) },
         tabOrder = words((message["tabs"] as? JsonObject)?.get("order")).take(200),
         watchOrder = words(message["watchOrder"]).take(200),
+        tabletOrder = words(message["tabletOrder"]).take(1000),
         hideTabs = words((message["tabs"] as? JsonObject)?.get("hide")).toSet(),
         meName = (message["me"] as? JsonObject)?.text("name").orEmpty().take(40),
         meColor = (message["me"] as? JsonObject)?.text("color").orEmpty(),
@@ -354,3 +357,8 @@ fun phoneJobOf(message: JsonObject): PhoneJob? {
         else -> null
     }
 }
+
+/** A page's keys on this screen: on a tablet, in the tablet's own order when the PC set one. */
+fun keysFor(keys: List<Key>, place: String, tabletOrder: List<String>): List<Key> =
+    if (place != "tablet" || tabletOrder.isEmpty()) keys
+    else keys.sortedBy { key -> tabletOrder.indexOf(key.id).let { if (it < 0) Int.MAX_VALUE else it } }

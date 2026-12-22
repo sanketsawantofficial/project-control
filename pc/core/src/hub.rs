@@ -3857,6 +3857,7 @@ fn deck_message(state: &State) -> Value {
         // The watch's own order (final design, "Edit keys for every device"); empty
         // follows the phone's
         "watchOrder": profile.watch_order,
+        "tabletOrder": profile.tablet_order,
         // Modules switched off (plan 6.35): the phone hides their tabs, tools and jobs
         "modulesOff": settings.modules_off,
         // Page switches off inside modules that are on (plan 6.108): Show plan off hides

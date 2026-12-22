@@ -84,7 +84,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         })
         .unwrap_or(0);
     let tab_items = tab_items(&strip, &pages, profile, &settings);
-    let tiles = key_tiles(keys, view);
+    let tiles = shown_tiles(desk.editor.is_none(), &profile.pc_order, keys, view);
     // The key panel's key: one on the page, or one of the phone's bar's own
     let pin = desk.editor.as_ref().and_then(|editor| editor.pin);
     let key = match pin {
@@ -357,7 +357,11 @@ fn fill_devices(m: &mut DeckModel, profile: &Profile, settings: &Settings, page_
     let watch = watch_candidates(profile, settings);
     m.device_previews = model(vec![
         preview(on("phone"), 0, false),
-        preview(on("tablet"), 0, false),
+        preview(
+            in_own_order(on("tablet"), &profile.tablet_order),
+            0,
+            !profile.tablet_order.is_empty(),
+        ),
         preview(
             mini.iter().collect(),
             crate::mini_deck::ROOM as i32,
@@ -368,8 +372,21 @@ fn fill_devices(m: &mut DeckModel, profile: &Profile, settings: &Settings, page_
             deck_core::deck::WATCH_KEYS as i32,
             !profile.watch_order.is_empty(),
         ),
-        preview(on("pc"), 0, false),
+        preview(
+            in_own_order(on("pc"), &profile.pc_order),
+            0,
+            !profile.pc_order.is_empty(),
+        ),
     ]);
+}
+
+/// A page's keys in a device's own order (final design): the keys it names first, as it
+/// has them, then the rest as the phone has them.
+fn in_own_order<'a>(mut keys: Vec<&'a Key>, order: &[String]) -> Vec<&'a Key> {
+    if !order.is_empty() {
+        keys.sort_by_key(|key| order.iter().position(|id| *id == key.id).unwrap_or(usize::MAX));
+    }
+    keys
 }
 
 /// Every key the watch could show, in its order, as the phone works it out: the keys
@@ -488,6 +505,16 @@ fn tab_items(
 }
 
 /// The page's keys as the window draws them.
+/// Viewing, not editing: the PC's deck page in its own order, if it has one (Edit for ›
+/// PC deck); a click goes by the tile's own key, so the order only moves the keys.
+fn shown_tiles(viewing: bool, order: &[String], keys: &[Key], view: &View) -> Vec<KeyTile> {
+    if viewing && !order.is_empty() {
+        key_tiles(&deck_core::deck::in_order(keys.to_vec(), order), view)
+    } else {
+        key_tiles(keys, view)
+    }
+}
+
 pub(super) fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
     words::tiles(keys, view)
         .into_iter()
@@ -1171,6 +1198,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
     connect_find(window, engine);
     connect_key_fields(window, engine);
     connect_key_moves(window);
+    connect_quick_edit(window);
     connect_devices(window);
     connect_pages_and_decks(window);
     connect_comes_up(window, engine);
@@ -1645,6 +1673,17 @@ fn connect_key_fields(window: &AppWindow, engine: &Engine) {
 }
 
 /// Moving and picking keys, several at once, and Undo.
+/// The key menu's quick edit (final design, "Quick edit on a key").
+fn connect_quick_edit(window: &AppWindow) {
+    // Quick edit: the name typed in the key's menu, saved as it's typed
+    let weak = window.as_weak();
+    window.on_key_rename(move |key, text| {
+        if let (Some(window), Ok(key)) = (weak.upgrade(), usize::try_from(key)) {
+            edit(&window, true, |editor| editor.rename_key(key, &text));
+        }
+    });
+}
+
 fn connect_key_moves(window: &AppWindow) {
     let weak = window.as_weak();
     window.on_move_key(move |by| {
@@ -1776,13 +1815,6 @@ fn connect_key_moves(window: &AppWindow) {
             edit(&window, true, |editor| editor.toggle_shown_on(key, place));
         }
     });
-    // Quick edit: the name typed in the key's menu, saved as it's typed
-    let weak = window.as_weak();
-    window.on_key_rename(move |key, text| {
-        if let (Some(window), Ok(key)) = (weak.upgrade(), usize::try_from(key)) {
-            edit(&window, true, |editor| editor.rename_key(key, &text));
-        }
-    });
     let weak = window.as_weak();
     window.on_key_on_watch(move |key| {
         if let (Some(window), Ok(key)) = (weak.upgrade(), usize::try_from(key)) {
@@ -1872,7 +1904,9 @@ pub fn timer_to_pick(view: &View, id: &str) -> Option<u32> {
 /// Edit for's places by number: only the mini deck and the watch keep an order.
 fn device_name(device: i32) -> &'static str {
     match device {
+        1 => "tablet",
         2 => "mini",
+        4 => "pc",
         3 => "watch",
         _ => "",
     }

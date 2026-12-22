@@ -61,6 +61,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.projectcontrol.deck.model.Deck
+import dev.projectcontrol.deck.model.keysFor
 import dev.projectcontrol.deck.model.SHIFT
 import dev.projectcontrol.deck.model.shifted
 import dev.projectcontrol.deck.model.showsOn
@@ -618,8 +619,9 @@ fun DeckScreen(
         }
         // Tall bar keys (Edit deck's Keys tall): placed by hand, a tall key taking the
         // places under it; list view keeps its rows
-        if (!showSounds && !list && hasTallBars(page?.keys.orEmpty())) TallKeyGrid(
-            page?.keys.orEmpty(),
+        val pageKeys = keysFor(page?.keys.orEmpty(), place, deck.tabletOrder)
+        if (!showSounds && !list && hasTallBars(pageKeys)) TallKeyGrid(
+            pageKeys,
             across = if (sideSize != null) SIDE_ACROSS else across,
             width = inner,
             keyHeight = keyHeight,
@@ -653,7 +655,7 @@ fun DeckScreen(
                     }
                 }
             } else {
-                items(page?.keys.orEmpty(), key = { it.id }) { key -> tile(key, keyHeight) }
+                items(pageKeys, key = { it.id }) { key -> tile(key, keyHeight) }
             }
         }
         // Locked (plan 5.18): a cover over the keys takes every tap; holding it unlocks
