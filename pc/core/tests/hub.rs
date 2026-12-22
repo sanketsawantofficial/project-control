@@ -3651,10 +3651,13 @@ async fn mute_all_mutes_obs_sounds_and_keeps_their_levels() {
     let (ack, _) = r.press("Mute all").await;
     assert_eq!(ack["ok"], true, "{ack}");
     assert!(ack["toast"].as_str().unwrap().starts_with("Muted"), "{ack}");
-    let world = r.fake.world();
-    let mic = world.mic.clone();
-    assert!(world.muted["Desktop Audio"] && world.muted[&mic], "{:?}", world.muted);
-    assert_eq!(world.volumes, before, "levels kept");
+    let mic = {
+        let world = r.fake.world();
+        let mic = world.mic.clone();
+        assert!(world.muted["Desktop Audio"] && world.muted[&mic], "{:?}", world.muted);
+        assert_eq!(world.volumes, before, "levels kept");
+        mic
+    };
     let (ack, _) = r.press("Mute all").await;
     assert!(ack["toast"].as_str().unwrap().starts_with("Unmuted"), "{ack}");
     let world = r.fake.world();
