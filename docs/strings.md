@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-984 on the PC, 474 on the phone (each with its Hindi), 0 flagged.
+998 on the PC, 474 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -81,8 +81,20 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | Cancel |  |
 | app | Going live in  |  |
 | app | Step  |  |
+| app | No account |  |
+| app | It works over your own Wi-Fi, between your phone and this PC. |  |
+| app | Panic and Mic Guard are always on |  |
+| app | One press hides the stream; a warning if you talk while muted. |  |
+| app | You can change everything |  |
+| app | Decks, keys, looks and modules, any time, in Settings. |  |
+| app | I have a deck to bring in |  |
+| app | In this file |  |
+| app | Some keys open programs or websites, or type on this PC. Settings › Backups lists them. |  |
+| app | Add decks |  |
 | app | Always on |  |
 | app | You can change this any time in Settings. |  |
+| app | No app we know was found yet. Apps you install later show up in Settings › Other apps. |  |
+| app | Use  |  |
 | app | We read OBS's own settings file on this PC to find the password. Nothing leaves your PC. If that fails, copy it from Show Connect Info in the same OBS window and type it here. |  |
 | app | OBS's password |  |
 | app | Use it |  |
@@ -500,6 +512,15 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Down |  |
 | settings | Remove |  |
 | settings | Remove  |  |
+| settings | Look |  |
+| settings | Accent |  |
+| settings | Key shape |  |
+| settings | Spacing |  |
+| settings | Text size |  |
+| settings | Reduce motion |  |
+| settings | Keys and pages stop moving; colours still change |  |
+| settings | Preview |  |
+| settings | Panic stays red whatever you pick |  |
 | settings | At once |  |
 | settings | Panic does these together, in one go. Undo puts them back. |  |
 | settings | Safe scene |  |
@@ -544,7 +565,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Quiet alerts |  |
 | settings | Windows pop-ups wait while this mode is on. Mic Guard still warns. |  |
 | settings | Quiet alerts in  |  |
-| settings | Accent |  |
 | settings | Accent in  |  |
 | settings | Earlier |  |
 | settings | Move  |  |
@@ -672,7 +692,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Corner |  |
 | settings | Of your main screen, for the mic light. A game in exclusive full screen hides everything on top: use borderless or windowed |  |
 | settings | Shortcuts |  |
-| settings | Look |  |
 | settings | The PC window's colours |  |
 | settings | Buttons, links and the key you picked:  |  |
 | settings | Done |  |
@@ -683,16 +702,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | An accent for each mode |  |
 | settings | A mode can lend its own accent while it's on, and Panic stays red |  |
 | settings | Open Modes |  |
-| settings | Text size |  |
 | settings | Contrast |  |
 | settings | High makes words brighter and lines clearer. Every level stays readable |  |
 | settings | Keys |  |
 | settings | Soft: a gentle fall of the key's colour. Solid: one flat tone. Outline: a thin line on the background |  |
-| settings | Key shape |  |
 | settings | How round the keys' corners are, on the PC and phones that follow it |  |
-| settings | Spacing |  |
 | settings | The room between keys. Compact fits more on a small screen |  |
-| settings | Preview |  |
 | settings | Your keys with this look |  |
 | settings | Background glow |  |
 | settings | A soft glow of your accent behind each page, for depth |  |
@@ -796,7 +811,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Download |  |
 | settings | Battery and speed |  |
 | settings | Saver on battery |  |
-| settings | Reduce motion |  |
 | settings | Changes happen at once, with nothing sliding. Windows' own setting is followed too |  |
 | settings | Scene pictures on keys |  |
 | settings | A small still from OBS on each scene key, taken when that scene goes on air. Not on the mini deck |  |

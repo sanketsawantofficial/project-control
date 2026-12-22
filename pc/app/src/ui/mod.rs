@@ -748,6 +748,18 @@ fn show_first_run(window: &AppWindow, view: &View) {
             })
             .collect(),
     ));
+    // Your apps: those found in the Start menu, each with its use picked or not
+    window.set_apps_found(model(
+        crate::setup::apps_found(&view.apps)
+            .into_iter()
+            .map(|(name, adds, uses)| AppFound {
+                name: name.into(),
+                adds: adds.into(),
+                r#use: uses.into(),
+                use_on: view.settings.uses.iter().any(|u| u == uses),
+            })
+            .collect(),
+    ));
     // A deck counts as picked once it has keys
     let deck = view.settings.profile();
     let filled = deck.pages.iter().any(|page| !page.keys.is_empty());
@@ -818,9 +830,17 @@ fn connect_stats(window: &AppWindow, engine: &Engine) {
 }
 
 /// The window's buttons, each sent to the engine.
+/// First run's "Your apps" reads the Start menu once, on this PC.
+fn read_apps_for_first_run(engine: &Engine) {
+    if !engine.snapshot().settings.welcomed {
+        engine.fetch_apps();
+    }
+}
+
 pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_page_name(|id| deck_core::pages::title(&id).into());
     connect_stats(window, engine);
+    read_apps_for_first_run(engine);
     window.on_parent_of(|id| {
         deck_core::pages::find(&id)
             .map_or("", |page| page.parent)

@@ -965,6 +965,92 @@ component PanicStepCard inherits Rectangle {
     }
 }
 
+// First run's "Your look" (final design, "Onboarding 5: your look"): the look, the
+// accent, key shape, spacing, text size and motion, with the same preview as Settings ›
+// Look and feel. Picks change the preview and the window at once; Settings has the rest.
+export component FirstLook inherits VerticalLayout {
+    in property <SettingsModel> model;
+    callback set-look(string);
+    callback set-accent(string);
+    callback set-key-shape(string);
+    callback set-key-spacing(string);
+    callback set-text-size(int);
+    callback set-reduce-motion(bool);
+    property <int> size-step: root.model.text-size <= 90 ? 0 : root.model.text-size <= 100 ? 1 : root.model.text-size <= 110 ? 2 : 3;
+    spacing: Theme.space-3;
+    looks := Rectangle {
+        property <int> across: max(2, min(root.model.look-cards.length, 5));
+        property <length> tile: min(116px, (self.width - (self.across - 1) * Theme.gap-row) / self.across);
+        height: ceil(root.model.look-cards.length / self.across) * (self.tile + Theme.gap-row) - Theme.gap-row;
+        accessible-role: AccessibleRole.list;
+        accessible-label: "Look";
+        for look[index] in root.model.look-cards: LookTile {
+            x: mod(index, looks.across) * (looks.tile + Theme.gap-row);
+            y: floor(index / looks.across) * (looks.tile + Theme.gap-row);
+            width: looks.tile;
+            look: look;
+            day: root.model.look-cards[2];
+            picked: look.name == root.model.look;
+            pick => { root.set-look(look.name); }
+        }
+    }
+    Row {
+        label: "Accent";
+        hint: root.model.accent;
+        HorizontalLayout {
+            spacing: Theme.space-1;
+            alignment: end;
+            for dot in root.model.accent-dots: AccentChoice {
+                name: dot.name;
+                tint: dot.tint;
+                picked: dot.name == root.model.accent;
+                pick => { root.set-accent(dot.name); }
+            }
+        }
+    }
+    Row {
+        label: "Key shape";
+        Segmented {
+            label: "Key shape";
+            choices: ["Square", "Rounded", "Round"];
+            picked: root.model.key-shape == "Square" ? 0 : root.model.key-shape == "Round" ? 2 : 1;
+            pick(i) => { root.set-key-shape(["Square", "Rounded", "Round"][i]); }
+        }
+    }
+    Row {
+        label: "Spacing";
+        Segmented {
+            label: "Spacing";
+            choices: ["Compact", "Normal", "Roomy"];
+            picked: root.model.key-spacing == "Compact" ? 0 : root.model.key-spacing == "Roomy" ? 2 : 1;
+            pick(i) => { root.set-key-spacing(["Compact", "Normal", "Roomy"][i]); }
+        }
+    }
+    Row {
+        label: "Text size";
+        Segmented {
+            label: "Text size";
+            choices: ["Small", "Default", "Large", "Larger"];
+            picked: root.size-step;
+            pick(i) => { root.set-text-size([90, 100, 110, 120][i]); }
+        }
+    }
+    Row {
+        label: "Reduce motion";
+        hint: "Keys and pages stop moving; colours still change";
+        Switch {
+            label: "Reduce motion";
+            on: root.model.reduce-motion;
+            toggled(on) => { root.set-reduce-motion(on); }
+        }
+    }
+    Row {
+        label: "Preview";
+        hint: "Panic stays red whatever you pick";
+        LookPreview { }
+    }
+}
+
 export component PanicSettings inherits VerticalLayout {
     in property <SettingsModel> model;
     callback set-safe-scene(string);

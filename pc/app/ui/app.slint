@@ -22,7 +22,7 @@ export { StatsModel } from "stats.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
 import { ShowPlanScreen, ChatScreen, GiveawayScreen, GiveawayModel } from "streaming.slint";
-import { SettingsScreen, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, PanicSettings, ModeRow } from "settings.slint";
+import { SettingsScreen, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, PanicSettings, ModeRow, FirstLook } from "settings.slint";
 
 export { HomeModel, Stat, HealthRing, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
 
@@ -720,6 +720,15 @@ component SetupCard inherits Rectangle {
     }
 }
 
+// An app found in the Start menu (final design, "Onboarding 3"): its name, what it adds,
+// and the use (what it's for) it goes with, picked or not
+export struct AppFound {
+    name: string,
+    adds: string,
+    use: string,
+    use-on: bool,
+}
+
 component FirstRun inherits Rectangle {
     in property <SettingsModel> settings;
     in property <bool> pairing;
@@ -733,7 +742,11 @@ component FirstRun inherits Rectangle {
     in property <string> try-text;
     in property <bool> tried;
     in property <bool> tried-ok;
-    // 0: what it's for (and OBS, for streaming), 1: your phone, 2: a starting deck, 3: try it
+    // The apps found in the Start menu, with what each adds and the use it goes with
+    in property <[AppFound]> apps-found;
+    in property <string> app-name;
+    // Final design's six steps: 0 welcome, 1 what it's for, 2 your apps (and OBS), 3 your
+    // phone, 4 your look, 5 your decks and a key to try
     in-out property <int> step;
     property <bool> finding;
     // Find it for me was pressed: once it stops, say why it didn't connect
@@ -753,6 +766,15 @@ component FirstRun inherits Rectangle {
     callback pick-deck(string);
     callback go(string);
     callback done();
+    callback open-decks();
+    callback add-incoming(bool);
+    callback drop-incoming();
+    callback set-look(string);
+    callback set-accent(string);
+    callback set-key-shape(string);
+    callback set-key-spacing(string);
+    callback set-text-size(int);
+    callback set-reduce-motion(bool);
     background: Theme.scrim;
     TouchArea { }
     Timer {
@@ -771,7 +793,7 @@ component FirstRun inherits Rectangle {
         drop-shadow-blur: Theme.light ? 0px : 48px;
         drop-shadow-color: Theme.shadow;
         accessible-role: groupbox;
-        accessible-label: "Step " + (root.step + 1) + " of 4";
+        accessible-label: "Step " + (root.step + 1) + " of 6";
         // The same frame as every pop-up (plan 4.8): a header with where you are and a ×,
         // content that scrolls, a footer with the ways on
         box := VerticalLayout {
@@ -785,24 +807,31 @@ component FirstRun inherits Rectangle {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     spacing: Theme.gap-row;
-                    // Where you are: four steps, each named, done ones ticked (plan 6.65)
+                    // Where you are: six steps, each named, done ones ticked (plan 6.65)
                     StepTrack {
-                        steps: ["What it's for", "Pair your phone", "Starting deck", "Try it"];
+                        steps: ["Welcome", "What it's for", "Your apps", "Your phone", "Your look", "Try it"];
                         step: root.step;
                     }
                     VerticalLayout {
                         spacing: Theme.gap-words;
                         Caption {
-                            text: "Step " + (root.step + 1) + " of 4";
+                            text: "Step " + (root.step + 1) + " of 6";
                         }
                         Text {
-                            text: root.step == 0 ? "What's it for?" : root.step == 1 ? "Pair your phone" : root.step == 2 ? "Pick a starting deck" : "Try it";
+                            text: ["Welcome to " + root.app-name, "What will you use it for?", "Apps found on this PC", "Add your phone", "Your look", "Your decks are ready"][root.step];
                             font-size: Theme.type-title-s;
                             font-weight: 600;
                             color: Theme.text;
                         }
                         Muted {
-                            text: root.step == 0 ? "Pick the modules you want. The rest stay out of your way." : root.step == 1 ? "Any Android phone with Android 6 or newer." : root.step == 2 ? "A ready set of keys. Change anything later." : "Your first real tap: the phone runs your deck.";
+                            text: [
+                                "Your phone becomes a deck of keys for your PC.",
+                                "Each pick adds its deck. The rest stay out of your way.",
+                                "What each one adds. Only the names in your Start menu are read, on this PC. Nothing is sent.",
+                                "Any Android phone with Android 6 or newer.",
+                                "Change anything later in Settings › Look and feel.",
+                                "Pick the deck for your phone, then press a key to try it.",
+                            ][root.step];
                             wrap: word-wrap;
                         }
                     }
@@ -836,10 +865,64 @@ component FirstRun inherits Rectangle {
                     padding-bottom: Theme.pad-panel;
                     spacing: Theme.gap-group;
                     alignment: start;
-                    // 1. What it's for; with Streaming, OBS Studio: Find it for me
+                    // 1. Welcome (final design, "Onboarding 1"): the promise, three things to
+                    // know, and a deck file to bring in
+                    if root.step == 0 && root.settings.incoming.length == 0: VerticalLayout {
+                        spacing: Theme.space-3;
+                        for item in [
+                            { title: "No account", text: "It works over your own Wi-Fi, between your phone and this PC." },
+                            { title: "Panic and Mic Guard are always on", text: "One press hides the stream; a warning if you talk while muted." },
+                            { title: "You can change everything", text: "Decks, keys, looks and modules, any time, in Settings." },
+                        ]: SetupCard {
+                            ok: true;
+                            title: item.title;
+                            text: item.text;
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            LinkButton {
+                                text: "I have a deck to bring in";
+                                clicked => { root.open-decks(); }
+                            }
+                        }
+                    }
+                    // A deck file picked: what's in it, then Add skips to your decks
+                    if root.step == 0 && root.settings.incoming.length > 0: VerticalLayout {
+                        spacing: Theme.space-2;
+                        Strong {
+                            text: "In this file";
+                        }
+                        for line in root.settings.incoming: Label {
+                            text: line;
+                            wrap: word-wrap;
+                        }
+                        if root.settings.incoming-check.length > 0: Label {
+                            text: "Some keys open programs or websites, or type on this PC. Settings › Backups lists them.";
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            alignment: end;
+                            spacing: Theme.space-2;
+                            Button {
+                                compact: true;
+                                text: "Cancel";
+                                clicked => { root.drop-incoming(); }
+                            }
+                            Button {
+                                compact: true;
+                                kind: "primary";
+                                text: "Add decks";
+                                clicked => {
+                                    root.add-incoming(true);
+                                    root.step = 5;
+                                }
+                            }
+                        }
+                    }
+                    // 2. What it's for
                     // The modules (plan 6.35): Core and Safety always on, then six cards, three to
                     // a row, in the modules' order. Nothing picked keeps every module on.
-                    if root.step == 0: HorizontalLayout {
+                    if root.step == 1: HorizontalLayout {
                         spacing: Theme.space-3;
                         for item in [
                             { name: "Core", line: "Deck, phones, Home", icon: "M5 3L8 3Q10 3 10 5L10 8Q10 10 8 10L5 10Q3 10 3 8L3 5Q3 3 5 3Z M16 3L19 3Q21 3 21 5L21 8Q21 10 19 10L16 10Q14 10 14 8L14 5Q14 3 16 3Z M5 14L8 14Q10 14 10 16L10 19Q10 21 8 21L5 21Q3 21 3 19L3 16Q3 14 5 14Z M16 14L19 14Q21 14 21 16L21 19Q21 21 19 21L16 21Q14 21 14 19L14 16Q14 14 16 14Z" },
@@ -882,7 +965,7 @@ component FirstRun inherits Rectangle {
                             }
                         }
                     }
-                    if root.step == 0: Rectangle {
+                    if root.step == 1: Rectangle {
                         property <length> tile: (self.width - 24px) / 3;
                         height: 2 * 100px + 12px;
                         for choice[index] in root.settings.uses: Rectangle {
@@ -951,10 +1034,42 @@ component FirstRun inherits Rectangle {
                             }
                         }
                     }
-                    if root.step == 0: Caption {
+                    if root.step == 1: Caption {
                         text: "You can change this any time in Settings.";
                     }
-                    if root.step == 0 && root.settings.streaming: VerticalLayout {
+                    // 3. Your apps (final design, "Onboarding 3"): what each app found adds, with
+                    // a switch for its use; OBS's connection for Streaming
+                    if root.step == 2: VerticalLayout {
+                        spacing: Theme.space-2;
+                        if root.apps-found.length == 0: Label {
+                            text: "No app we know was found yet. Apps you install later show up in Settings › Other apps.";
+                            wrap: word-wrap;
+                        }
+                        for app in root.apps-found: HorizontalLayout {
+                            property <bool> on: app.use-on;
+                            spacing: Theme.space-3;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                Strong {
+                                    text: app.name;
+                                }
+                                Label {
+                                    text: app.adds;
+                                    wrap: word-wrap;
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Switch {
+                                    label: "Use " + app.name;
+                                    on: app.use-on;
+                                    toggled(on) => { root.toggle-use(app.use); }
+                                }
+                            }
+                        }
+                    }
+                    if root.step == 2 && root.settings.streaming: VerticalLayout {
                         spacing: Theme.space-4;
                         SetupCard {
                             ok: root.settings.uses-obs && root.settings.obs-connected;
@@ -1041,8 +1156,8 @@ component FirstRun inherits Rectangle {
                             }
                         }
                     }
-                    // 2. Pair your phone: the code right here; Yes on the matching numbers
-                    if root.step == 1: HorizontalLayout {
+                    // 4. Your phone: the code right here; Yes on the matching numbers
+                    if root.step == 3: HorizontalLayout {
                         spacing: Theme.space-4;
                         if root.settings.phones == 0 && root.pairing: Rectangle {
                             width: 176px;
@@ -1080,8 +1195,18 @@ component FirstRun inherits Rectangle {
                             }
                         }
                     }
-                    // 3. Pick a starting deck: a template fills your deck
-                    if root.step == 2: VerticalLayout {
+                    // 5. Your look (final design, "Onboarding 5")
+                    if root.step == 4: FirstLook {
+                        model: root.settings;
+                        set-look(name) => { root.set-look(name); }
+                        set-accent(name) => { root.set-accent(name); }
+                        set-key-shape(shape) => { root.set-key-shape(shape); }
+                        set-key-spacing(room) => { root.set-key-spacing(room); }
+                        set-text-size(size) => { root.set-text-size(size); }
+                        set-reduce-motion(on) => { root.set-reduce-motion(on); }
+                    }
+                    // 6. Your decks: the one for your phone, from your picks
+                    if root.step == 5: VerticalLayout {
                         spacing: 0px;
                         for card[index] in root.starting-decks: VerticalLayout {
                             if root.all-decks || index < 3 || card.name == root.deck-now: VerticalLayout {
@@ -1133,15 +1258,15 @@ component FirstRun inherits Rectangle {
                         }
                     }
                     // 4. Try it: the first real tap, as this PC answered it
-                    if root.step == 3: VerticalLayout {
+                    if root.step == 5: VerticalLayout {
                         spacing: Theme.space-3;
                         SetupCard {
                             ok: root.tried && root.tried-ok;
                             waiting: !root.tried;
                             title: root.try-title;
-                            text: root.settings.phones == 0 ? "Pair a phone first (step 2), or finish now and pair later under Phones." : root.try-text;
+                            text: root.settings.phones == 0 ? "Pair a phone first (step 4), or finish now and pair later under Phones." : root.try-text;
                         }
-                        Text {
+                        if !root.settings.guard-on || root.settings.show-sounds: Text {
                             text: "Next, if you like";
                             font-size: Theme.type-caption;
                             font-weight: 600;
@@ -1187,14 +1312,14 @@ component FirstRun inherits Rectangle {
                         text: "Back";
                         clicked => {
                             root.step -= 1;
-                            if root.step == 1 && root.settings.phones == 0 {
+                            if root.step == 3 && root.settings.phones == 0 {
                                 root.show-pairing();
                             } else {
                                 root.hide-pairing();
                             }
                         }
                     }
-                    if root.step < 3: VerticalLayout {
+                    if root.step < 5: VerticalLayout {
                         alignment: center;
                         LinkButton {
                             text: "Skip setup";
@@ -1205,22 +1330,31 @@ component FirstRun inherits Rectangle {
                         }
                     }
                     Rectangle { }
-                    if root.step < 3: Button {
+                    if root.step < 5: Button {
                         // Pairing and OBS can wait: the way on says so instead of a second button
-                        property <bool> later: (root.step == 0 && !root.obs-ok) || (root.step == 1 && root.settings.phones == 0);
+                        property <bool> later: (root.step == 2 && !root.obs-ok) || (root.step == 3 && root.settings.phones == 0);
                         kind: self.later ? "secondary" : "primary";
-                        enabled: root.step == 0 ? root.picked : root.step == 1 ? true : root.deck-now != "";
-                        text: root.step == 0 ? (self.later ? "OBS later: pair a phone" : "Next: pair a phone") : root.step == 1 ? (self.later ? "Pair later: pick a deck" : "Next: pick a deck") : "Next: try it";
+                        enabled: root.step == 1 ? root.picked : true;
+                        text: root.step == 0 ? "Get started"
+                            : root.step == 1 ? "Next: your apps"
+                            : root.step == 2 ? (self.later ? "OBS later: your phone" : "Next: your phone")
+                            : root.step == 3 ? (self.later ? "Pair later: your look" : "Next: your look")
+                            : "Next: your decks";
                         clicked => {
                             root.step += 1;
-                            if root.step == 1 && root.settings.phones == 0 {
+                            if root.step == 3 && root.settings.phones == 0 {
                                 root.show-pairing();
                             } else {
                                 root.hide-pairing();
                             }
+                            // Your decks: the first one for your picks is made at once, so
+                            // there's a key to try (another can be picked)
+                            if root.step == 5 && root.deck-now == "" && root.starting-decks.length > 0 {
+                                root.pick-deck(root.starting-decks[0].id);
+                            }
                         }
                     }
-                    if root.step == 3: Button {
+                    if root.step == 5: Button {
                         kind: root.tried ? "primary" : "secondary";
                         text: "Open my deck";
                         clicked => { root.go("deck"); }
@@ -1349,6 +1483,8 @@ export component AppWindow inherits Window {
     // the deck now in use, and how the first tap went
     in-out property <int> first-run-step;
     in property <[TemplateCard]> starting-decks;
+    // First run's "Your apps": the apps found in the Start menu
+    in property <[AppFound]> apps-found;
     in property <string> starting-deck;
     in property <string> try-title;
     in property <string> try-text;
@@ -2808,6 +2944,17 @@ export component AppWindow inherits Window {
             root.first-run-done();
         }
         done => { root.first-run-done(); }
+        apps-found: root.apps-found;
+        app-name: root.app-name;
+        open-decks => { root.open-decks(); }
+        add-incoming(turn-on) => { root.add-incoming(turn-on); }
+        drop-incoming => { root.drop-incoming(); }
+        set-look(name) => { root.set-look(name); }
+        set-accent(name) => { root.set-accent(name); }
+        set-key-shape(shape) => { root.set-key-shape(shape); }
+        set-key-spacing(room) => { root.set-key-spacing(room); }
+        set-text-size(size) => { root.set-text-size(size); }
+        set-reduce-motion(on) => { root.set-reduce-motion(on); }
     }
 
     if root.asking-code != "": PairQuestion {

@@ -97,7 +97,9 @@ export const KEEP = [
   ["about", "About"],
   ["first-run", "First run: the welcome"],
   ["first-run-uses", "First run: Gaming and Streaming picked; Streaming adds OBS"],
-  ["first-run-decks", "First run: the starting decks for what you picked, first"],
+  ["first-run-apps", "First run: the apps found on this PC, each with what it adds"],
+  ["first-run-look", "First run: your look, with a preview"],
+  ["first-run-decks", "First run: your decks for what you picked, and a key to try"],
 ];
 
 const tool = convert();
