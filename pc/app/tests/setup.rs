@@ -168,3 +168,28 @@ fn the_safe_scene_is_only_suggested() {
     // Suggesting changes nothing in the file
     assert_eq!(settings.panic, Settings::default().panic);
 }
+
+#[test]
+fn settings_checks_the_call_and_chat_apps_on_this_pc() {
+    // Final design, Settings: other apps: Teams, Zoom, Discord and Slack with Check
+    use deck_core::laptop::InstalledApp;
+    let installed = vec![
+        InstalledApp {
+            name: "Zoom Workplace".into(),
+            path: "zoom.lnk".into(),
+        },
+        InstalledApp {
+            name: "Discord".into(),
+            path: "discord.lnk".into(),
+        },
+    ];
+    let running = vec!["Discord.exe".to_string(), "ms-teams.exe".to_string()];
+    let checks = deck_app::setup::call_app_checks(&running, &installed);
+    let rows: Vec<(&str, bool)> = checks.iter().map(|c| (c.name.as_str(), c.ok)).collect();
+    // Teams is open though not in the Start menu list; Slack is neither, so it's left out
+    assert_eq!(rows, [("Teams", true), ("Zoom", false), ("Discord", true)]);
+    assert_eq!(
+        checks[1].words,
+        "Not open now: its keys work once it's open"
+    );
+}

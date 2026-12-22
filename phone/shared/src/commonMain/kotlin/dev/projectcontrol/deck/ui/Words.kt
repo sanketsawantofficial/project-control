@@ -37,9 +37,16 @@ fun translate(english: String, language: Language): String {
     NOTHING.matchEntire(english)?.let { return "OBS ने ${it.groupValues[1]} सेकंड से कुछ नहीं भेजा। अपना इंटरनेट देखें।" }
     // Modes (final design): a mode's name is the person's own; the words around it aren't
     MODE.matchEntire(english)?.let { return "${it.groupValues[1]} मोड" }
+    // The next call (final design, "Tablet: Meetings"): how long until it starts
+    IN_MINUTES.matchEntire(english)?.let { return "${it.groupValues[1]} मिनट में" }
+    IN_HOURS.matchEntire(english)?.let { return "${it.groupValues[1]} घंटे ${it.groupValues[2]} मिनट में" }
     STAY.matchEntire(english)?.let { return "${it.groupValues[1]} पर रहें" }
+    SWITCH_TO.matchEntire(english)?.let { return "${it.groupValues[1]} पर जाएँ" }
+    LIVE_STAYS.matchEntire(english)?.let { return "आप लाइव हैं, इसलिए ${it.groupValues[1]} चालू रहेगा" }
     FRONT.matchEntire(english)?.let { return "${it.groupValues[1]} सामने आया" }
     CLOCK.matchEntire(english)?.let { return "${it.groupValues[1]} बज गए" }
+    // A key whose app isn't open on the PC: the app's name stays as it is
+    OPEN_APP.matchEntire(english)?.let { return "${it.groupValues[1]} खोलें" }
     // "On air: Scene": the app's words before the colon, the person's own after it
     val colon = english.indexOf(": ")
     if (colon > 0) HINDI[english.substring(0, colon)]?.let { return it + english.substring(colon) }
@@ -53,12 +60,17 @@ fun t(english: String): String = translate(english, LocalLanguage.current)
 private val STEPS = Regex("(\\d+) steps")
 private val MODE = Regex("(.+) mode")
 private val STAY = Regex("Stay on (.+)")
+private val SWITCH_TO = Regex("Switch to (.+)")
+private val LIVE_STAYS = Regex("You're live, so (.+) stays on")
+private val OPEN_APP = Regex("Open (Teams|Zoom|Discord|DaVinci Resolve|Premiere Pro|Photoshop|CapCut|Audacity|Slack)")
 private val FRONT = Regex("(.+) came to the front")
 private val CLOCK = Regex("It's (\\d{1,2}(?::\\d\\d)? ?(?:[AaPp][Mm]))")
 private val BATTERY = Regex("Phone battery (\\d+)%: plug it in")
 private val DROPPING = Regex("Dropping frames: ([0-9.]+)% in the last (\\d+) seconds\\. Your upload may be struggling; a lower bitrate in OBS helps\\.")
 private val FELL = Regex("Sending speed fell to ([0-9,]+) kbps \\(usually ([0-9,]+) kbps\\)\\. Your internet may be busy\\.")
 private val NOTHING = Regex("OBS has sent nothing for (\\d+) seconds\\. Check your internet\\.")
+private val IN_MINUTES = Regex("in (\\d+) min")
+private val IN_HOURS = Regex("in (\\d+) h (\\d+) min")
 private val SILENT = Regex("Your mic has been silent for (\\d+) (minutes?|seconds?)\\. Is it plugged in and on\\?")
 
 private val HINDI = mapOf(
@@ -385,6 +397,46 @@ private val HINDI = mapOf(
     "Mic and camera" to "माइक और कैमरा",
     "Turns both the other way in the call app" to "कॉल ऐप में दोनों को उलट देता है",
     "Call notes" to "कॉल नोट्स",
+    "Next call" to "अगली कॉल",
+    "No answer" to "कोई जवाब नहीं",
+    "Warm" to "गर्म",
+    "Neutral" to "सामान्य",
+    "Cool" to "ठंडा",
+    "Turn on" to "चालू करें",
+    "Dimmer" to "मद्धम",
+    "Brighter" to "ज़्यादा रोशन",
+    "Shorter" to "छोटा",
+    "Longer" to "लंबा",
+    "Panic didn't reach the PC" to "पैनिक PC तक नहीं पहुँचा",
+    "Nothing was hidden. Check the PC is on and on the same Wi-Fi." to "कुछ छिपाया नहीं गया। देखें कि PC चालू है और उसी वाई-फ़ाई पर है।",
+    "On the PC, Ctrl+Alt+P runs Panic too." to "PC पर Ctrl+Alt+P से भी पैनिक चलता है।",
+    "No new messages for over an hour" to "एक घंटे से ज़्यादा से कोई नया संदेश नहीं",
+    "No new messages for {n} minutes" to "{n} मिनट से कोई नया संदेश नहीं",
+    "Can't reach the PC" to "PC तक नहीं पहुँच पा रहे",
+    "Your PC may be asleep, or off this Wi-Fi." to "आपका PC शायद सो रहा है, या इस वाई-फ़ाई पर नहीं है।",
+    "Panic can't reach the PC" to "पैनिक PC तक नहीं पहुँच सकता",
+    "Next song" to "अगला गाना",
+    "To change at sunset by itself, set Android's Dark theme to turn on from sunset to sunrise." to "सूर्यास्त पर अपने आप बदलने के लिए, Android की डार्क थीम को सूर्यास्त से सूर्योदय तक चालू रहने पर सेट करें।",
+    "No snippets yet. Make one on your PC: Edit deck, then This PC, then Type a text snippet." to "अभी कोई स्निपेट नहीं। अपने PC पर बनाएँ: Edit deck, फिर This PC, फिर Type a text snippet।",
+    "Try a key" to "एक की आज़माएँ",
+    "Tap the ringed key, or any key. It lights up only once the PC says it worked." to "घेरे वाली की, या कोई भी की दबाएँ। PC के बताने पर ही वह जलती है कि काम हुआ।",
+    "All sounds" to "सभी आवाज़ें",
+    "Private snippet" to "निजी स्निपेट",
+    "Turn the crown" to "क्राउन घुमाएँ",
+    "Tap, then turn the crown" to "टैप करें, फिर क्राउन घुमाएँ",
+    "Paused for the call" to "कॉल के लिए रुका",
+    "Focus paused for the call" to "कॉल के लिए फ़ोकस रुका",
+    "Focus is back" to "फ़ोकस फिर शुरू",
+    "Reminders by the clock" to "समय पर रिमाइंडर",
+    "Shown on this phone with a buzz, never on the PC's screen." to "इस फ़ोन पर कंपन के साथ दिखता है, PC की स्क्रीन पर कभी नहीं।",
+    "Time, like 15:30" to "समय, जैसे 15:30",
+    "What to remind you of" to "किस बात की याद दिलाएँ",
+    "Add reminder" to "रिमाइंडर जोड़ें",
+    "Remove" to "हटाएँ",
+    "Down" to "नीचे",
+    "Up" to "ऊपर",
+    "No keys show on Widgets. On the PC, a key's menu has Show on." to "Widgets पर कोई key नहीं है। PC पर key के मेनू में Show on है।",
+    "Starting now" to "अभी शुरू हो रही है",
     "Type here. Mark adds the call's time." to "यहाँ लिखें। Mark कॉल का समय जोड़ता है।",
     "Turn it off" to "इसे बंद करें",
     "You went live" to "आप लाइव हुए",

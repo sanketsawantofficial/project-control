@@ -75,11 +75,22 @@ pub struct View {
     pub mode_why: String,
     /// The song Windows says is playing (title, artist), for Home's Now playing widget
     pub song: Option<(String, String)>,
+    /// The last song that played, kept while nothing plays, for Now playing's Play.
+    pub last_song: Option<(String, String)>,
     /// Sounds › Into my mic: the virtual cable OBS lists, once looked for; Some(None)
     /// when there is none, None before it was looked for or while OBS was closed
     pub sound_cable: Option<Option<String>>,
     /// The PC is on its battery (or Windows' battery saver is on), read every 30 seconds
     pub on_battery: bool,
+    /// Home's Lights card: the lights set up, as each said it was at the last look
+    /// (every 20 seconds while a Home has the card, and right after a press there)
+    pub lights: Vec<deck_core::runner::Light>,
+    /// Your calendar from the next 2 days, read every 15 minutes while a link is set; and
+    /// what went wrong at the last read, if anything
+    pub calendar: Vec<deck_core::calendar::Event>,
+    pub calendar_problem: String,
+    /// When the calendar was last read (unix seconds), 0 for never
+    pub calendar_read: i64,
     /// OBS's scene and source names, for the deck editor to offer.
     pub names: ObsNames,
     /// The Start menu's apps and games, for an app key (read when the editor opens).
@@ -106,6 +117,10 @@ pub struct View {
     pub update: Option<String>,
     /// The newest version's first three changes, from the website, for phones' What's new
     pub update_changes: Vec<String>,
+    /// When the update check last heard from the website, as seconds since 1970 (final
+    /// design, About: when it last checked); and whether the newest try got no answer.
+    pub update_checked: Option<i64>,
+    pub update_unreached: bool,
     /// What went wrong last time the app hit an error (plan 10.3), until the person copies
     /// the report or puts it away. Nothing is sent by itself.
     pub crash: Option<String>,

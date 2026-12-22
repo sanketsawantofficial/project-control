@@ -3,6 +3,7 @@
 
 pub mod actions;
 pub mod autoswitch;
+pub mod calendar;
 pub mod chat;
 pub mod deck;
 pub mod giveaway;
@@ -31,6 +32,7 @@ pub mod season;
 pub mod share;
 pub mod sounds;
 pub mod store;
+pub mod suggest;
 pub mod tones;
 pub mod usage;
 pub mod web;

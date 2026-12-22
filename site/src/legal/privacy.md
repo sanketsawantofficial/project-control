@@ -9,7 +9,7 @@
 - No account, nothing to sign up for.
 - No analytics, no trackers, no ads, no cookies: not in the app, not on this website.
 - Your audio, video, chat, sound files and decks stay on your PC and your phone. They are never sent to us; we have no server that could receive them.
-- The app reaches the internet only for things you turn on yourself (live chat, the update check), and only the sites those need.
+- The app reaches the internet only for things you turn on yourself (live chat, your calendar, the update check), and only the sites those need.
 
 ## What stays on your PC
 
@@ -22,6 +22,7 @@ The app keeps these files in its own folder on your PC (on Windows, `%APPDATA%\p
 | How many times each key was pressed, and the day of the last press | To suggest your favourites; **Settings › Privacy › Forget the counts** deletes it, and **Suggest my favourites** off stops the counting |
 | The sounds you add | To play them on your stream |
 | Your live chat channel names | To read your chat |
+| Your calendar's private link, if you add one, and the next 2 days of its events | For Tomorrow on Home and the next call on a tablet. The link never goes to your phones; a tablet gets only the next call's title and time |
 
 You can delete all of it at any time: **Settings › Start over**, or uninstall the app and delete that folder.
 
@@ -34,6 +35,7 @@ Your phone talks only to your PC, on your own Wi-Fi. Every tap is signed with a 
 | When | To whom | What they receive |
 | --- | --- | --- |
 | Live chat is set up | Twitch, YouTube or Kick | Requests for your channel's public chat, like any viewer's browser. They see your PC's internet address, as any website does. Their own privacy policies apply |
+| You add your calendar's link | Your calendar's service (Google, Microsoft or another) | A request for your calendar file every 15 minutes, from your PC, like your own calendar app's. They see your PC's internet address. Their own privacy policies apply |
 | Settings › Updates is on | This website | A request for its newest version number, with no information about you or your PC |
 | You click a link (Docs, Privacy, Get it) | The page you open | What any web page receives from your browser |
 

@@ -8,6 +8,7 @@
 //   watch → phone  /krez/press   key id         tap that key (only one of the watch's keys)
 //   watch → phone  /krez/panic   (nothing)      Panic, after a press and hold on the watch
 //   watch → phone  /krez/mic     (nothing)      the bar's Mic: mute or unmute
+//   watch → phone  /krez/level   "id|1" or "id|-1"  one crown click up or down on a bar key
 //   phone → watch  /krez/deck    JSON           what to show (see [watchDeck])
 package dev.projectcontrol.deck.watch
 
@@ -18,6 +19,8 @@ import dev.projectcontrol.deck.model.keyState
 import dev.projectcontrol.deck.model.showsOn
 import dev.projectcontrol.deck.ui.Language
 import dev.projectcontrol.deck.ui.SLIDER_KINDS
+import dev.projectcontrol.deck.ui.STEPS_KIND
+import dev.projectcontrol.deck.ui.sliderLevel
 import dev.projectcontrol.deck.ui.isNumberKey
 import dev.projectcontrol.deck.ui.liveAny
 import dev.projectcontrol.deck.ui.micMuted
@@ -37,15 +40,32 @@ const val WATCH_PRESS = "/krez/press"
 const val WATCH_PANIC = "/krez/panic"
 const val WATCH_MIC = "/krez/mic"
 const val WATCH_DECK = "/krez/deck"
+const val WATCH_LEVEL = "/krez/level"
 
 /** Keys on the watch: a few, big enough for a finger on a small round screen. */
 const val WATCH_KEYS = 6
+
+/**
+ * How far the crown or bezel turns for one step of a bar key, in the scroll pixels the
+ * watch reports: about one click of a crown. To be tuned on real watches.
+ */
+const val WATCH_CROWN_STEP_PX = 40f
 
 /** How long Panic is held on the watch before it runs: long enough not to happen by a brush of the sleeve. */
 const val WATCH_PANIC_HOLD_MS = 800L
 
 /** One key as the watch shows it: its name, icon, and the phone's words and tone for it. */
-data class WatchKey(val id: String, val label: String, val icon: String, val words: String, val tone: Tone)
+data class WatchKey(
+    val id: String,
+    val label: String,
+    val icon: String,
+    val words: String,
+    val tone: Tone,
+    /** A bar key (final design, "The same bar key on every device"): the crown steps it. */
+    val bar: Boolean = false,
+    /** Its level as the PC read it, 0 to 100; null when there's none to show (an up and down bar). */
+    val level: Int? = null,
+)
 
 /** What the watch shows. */
 data class WatchDeck(
@@ -72,20 +92,24 @@ data class WatchDeck(
 /**
  * The keys a watch may show and press. The keys picked for it on the PC (the key menu's On
  * the watch), from any page or folder, in order; with none picked, the first page's own
- * keys. Never folders, keys that only show a number, sliders, keys held to end a stream
+ * keys. Bar keys are stepped with the crown. Never folders, keys that only show a number, keys held to end a stream
  * (those stay on the phone, where they're held on purpose), keys whose module is off, or
  * keys kept off the watch (Show on).
  */
 fun watchKeys(deck: Deck): List<Key> {
     fun fits(key: Key) =
         key.kind != "group" && key.kind != "none" && key.pages.isEmpty() && !key.hold &&
-            !isNumberKey(key.kind) && key.kind !in SLIDER_KINDS && key.moduleOff.isEmpty() &&
+            !isNumberKey(key.kind) && key.moduleOff.isEmpty() &&
             key.showsOn("watch")
     val picked = deck.pages
         .flatMap { page -> page.keys.flatMap { key -> listOf(key) + key.pages.flatMap { it.keys } } }
         .filter { it.onWatch && fits(it) }
     val keys = picked.ifEmpty { deck.pages.firstOrNull()?.keys.orEmpty().filter(::fits) }
-    return keys.take(WATCH_KEYS)
+    // The watch's own order from the PC, if it has one: those keys first, as it has them
+    val ordered = if (deck.watchOrder.isEmpty()) keys else keys.sortedBy { key ->
+        deck.watchOrder.indexOf(key.id).let { if (it < 0) Int.MAX_VALUE else it }
+    }
+    return ordered.take(WATCH_KEYS)
 }
 
 /** The key the watch asked for, if it is one the watch may press now. */
@@ -119,6 +143,10 @@ fun watchDeck(
                                 put("icon", key.icon)
                                 put("words", words)
                                 put("tone", tone.name)
+                                if (key.kind in SLIDER_KINDS) {
+                                    put("bar", true)
+                                    if (key.kind != STEPS_KIND) sliderLevel(key, state)?.let { put("level", it.volume) }
+                                }
                             },
                         )
                     }
@@ -144,6 +172,8 @@ fun readWatchDeck(bytes: ByteArray): WatchDeck {
             icon = text(o, "icon").orEmpty(),
             words = text(o, "words").orEmpty().take(40),
             tone = Tone.entries.firstOrNull { it.name == text(o, "tone") } ?: Tone.Neutral,
+            bar = (o["bar"] as? JsonPrimitive)?.booleanOrNull == true,
+            level = (o["level"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()?.coerceIn(0, 100),
         )
     }.take(WATCH_KEYS)
     return WatchDeck(
@@ -167,4 +197,22 @@ fun watchStatus(deck: WatchDeck): String = when {
     !deck.connected -> "Open the app on your phone"
     deck.live -> "On air"
     else -> "Connected"
+}
+
+/** What one crown click on a bar key asks the PC for: a new level, or one step of an up and down bar. */
+data class WatchLevel(val which: String, val volume: Int? = null, val step: Int? = null)
+
+/**
+ * A crown click from the watch ("id|1" up, "id|-1" down) as the phone sends it to the PC:
+ * the key's level moved by its step (Edit deck's Steps, 5 to start with), kept between 0
+ * and 100, or one step of an up and down bar. Null for a key the watch doesn't show, one
+ * that isn't a bar, or a level the PC hasn't read.
+ */
+fun watchLevel(deck: Deck?, state: JsonObject?, message: String): WatchLevel? {
+    val id = message.substringBeforeLast('|')
+    val by = message.substringAfterLast('|').toIntOrNull()?.coerceIn(-1, 1)?.takeIf { it != 0 } ?: return null
+    val key = watchKey(deck, id)?.takeIf { it.kind in SLIDER_KINDS } ?: return null
+    if (key.kind == STEPS_KIND) return WatchLevel("key:${key.id}", step = by)
+    val level = sliderLevel(key, state) ?: return null
+    return WatchLevel(level.which, volume = (level.volume + by * key.bar.step).coerceIn(0, 100))
 }

@@ -33,7 +33,7 @@
     {
       "id": "streaming",
       "name": "Streaming",
-      "line": "Your scenes, mic, clip, record and going live",
+      "line": "Your scenes, mic, clip, record, going live and a Mix page of bars",
       "uses": [
         "streaming"
       ],
@@ -43,13 +43,15 @@
         "Save a clip",
         "Recording on/off",
         "Go live",
-        "End stream (hold)"
+        "End stream (hold)",
+        "Mark this moment",
+        "Pause recording on/off"
       ]
     },
     {
       "id": "meetings",
       "name": "Meetings",
-      "line": "Mute, camera, hand and leave in Zoom, Teams and Meet",
+      "line": "Mute, camera, hand and leave in Zoom, Teams and Meet, and your desk",
       "uses": [
         "work"
       ],
@@ -67,7 +69,7 @@
     {
       "id": "work",
       "name": "Work",
-      "line": "Copy, paste, screenshots, windows and your mic everywhere",
+      "line": "Shortcuts, windows, files and your mic everywhere",
       "uses": [
         "work",
         "everyday"
@@ -75,12 +77,12 @@
       "keys": [
         "Copy",
         "Paste",
+        "Cut",
         "Undo",
-        "Screenshot",
-        "Switch app",
-        "Show desktop",
-        "Mic everywhere on/off",
-        "Lock this PC"
+        "Redo",
+        "Find",
+        "Select all",
+        "Save"
       ]
     },
     {
@@ -93,6 +95,7 @@
       ],
       "keys": [
         "Start the slideshow",
+        "Start from this slide",
         "Previous slide",
         "Next slide",
         "Black screen on/off",
@@ -102,52 +105,55 @@
     {
       "id": "editing",
       "name": "Editing",
-      "line": "Play, cut, mark and save in DaVinci Resolve",
+      "line": "Cut, colour and audio in DaVinci Resolve",
       "uses": [
         "editing"
       ],
       "keys": [
-        "DaVinci Resolve: play/stop",
-        "DaVinci Resolve: blade tool",
-        "DaVinci Resolve: add marker",
-        "DaVinci Resolve: undo",
-        "DaVinci Resolve: redo",
-        "DaVinci Resolve: save project"
+        "Play/stop",
+        "Blade",
+        "Split",
+        "Select",
+        "Mark in",
+        "Mark out",
+        "Marker",
+        "Snap"
       ]
     },
     {
       "id": "gaming",
       "name": "Gaming",
-      "line": "Discord mute and deafen, your mic, screenshots and music",
+      "line": "Your game, Discord mute and deafen, and clips",
       "uses": [
         "gaming"
       ],
       "keys": [
-        "Discord: mute on/off",
-        "Discord: deafen on/off",
-        "Mic everywhere on/off",
+        "Mute everywhere",
+        "PC sound",
+        "Game volume",
         "Screenshot",
-        "Play/pause",
-        "Volume down",
-        "Volume up"
+        "Stopwatch",
+        "Chat over the game",
+        "Mini deck",
+        "Play/pause"
       ]
     },
     {
       "id": "everyday",
       "name": "Everyday",
-      "line": "Music, volume, screenshots, your files and lock",
+      "line": "Lights, music, a timer, your desk and Good night",
       "uses": [
         "everyday"
       ],
       "keys": [
+        "Lamp",
+        "Warmth",
+        "Light",
+        "Timer 10 min",
+        "Good night",
         "Play/pause",
         "Previous track",
-        "Next track",
-        "Volume down",
-        "Volume up",
-        "Sound on/off",
-        "Screenshot",
-        "File Explorer"
+        "Next track"
       ]
     }
   ]

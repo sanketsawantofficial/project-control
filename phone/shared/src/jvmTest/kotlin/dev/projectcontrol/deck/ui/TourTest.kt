@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 class TourTest {
     @Test
     fun threeCardsThenDone() {
-        assertEquals(listOf("Your keys", "The bar", "Panic"), TOUR.map { it.first })
+        assertEquals(listOf("Try a key", "The bar", "Panic"), TOUR.map { it.first })
         assertEquals(1, nextTourStep(0))
         assertEquals(2, nextTourStep(1))
         assertNull(nextTourStep(2))

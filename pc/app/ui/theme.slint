@@ -21,6 +21,8 @@ export global Theme {
     in-out property <bool> day: false;
     // Festive touches (plan 4.34): Settings › Look's switch, inside 1 December to 6 January
     in-out property <bool> festive: false;
+    // Festive touches on Calm: the lights and the hat, no snow
+    in-out property <bool> festive-calm: false;
     // Motion (docs/design/system.md, plan 4.6): short and only on a change; none with
     // Reduce motion or Light effects. quick for hover and press, calm for things that come
     // in (with Material 3's emphasized-decelerate curve: cubic-bezier(0.05, 0.7, 0.1, 1.0))
@@ -170,6 +172,9 @@ export global Theme {
     out property <brush> danger-hover: live-soft;
     out property <brush> warn-button: day ? @linear-gradient(180deg, #FFF6E0 0%, #FBEBC4 100%) : @linear-gradient(180deg, #33280F 0%, #2A200C 100%);
     // Behind a dialog, the dialog itself, and the shadows under raised things
+    // A light's warmth, for warmth bars: the colour is the value, so it doesn't follow the look
+    out property <color> warm-light: #FFB15C;
+    out property <color> cool-light: #CFE3FF;
     out property <color> scrim: day ? #1C1C1E59 : #000000B8;
     // Pop-ups take the look's own surface, so they match the window (owner, 11 Dec)
     out property <color> dialog: surface-1;

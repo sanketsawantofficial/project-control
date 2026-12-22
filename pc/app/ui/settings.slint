@@ -4,7 +4,16 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Switch, Slider, Segmented } from "controls.slint";
 import { CheckRow, CheckLine } from "home.slint";
+import { FestiveLights } from "festive.slint";
 import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageHeading, Muted } from "parts.slint";
+
+// Suggestions you control (final design): one suggestion, and one thing a suggestion did
+export struct OfferRow {
+    kind: string,
+    title: string,
+    why: string,
+    act: string,
+}
 
 export struct StepItem {
     index: int,
@@ -125,6 +134,8 @@ export struct ModuleCard {
     on: bool,
     locked: bool,
     finer: [FinerSwitch],
+    // "Off hides 12 keys", or "12 keys hidden" while off; empty when no key needs it
+    hides: string,
 }
 
 export struct SettingsModel {
@@ -140,6 +151,9 @@ export struct SettingsModel {
     has-picture: bool,
     picture: image,
     obs-words: string,
+    // What the connection found (final design): scenes, the mic and the replay buffer
+    obs-found: string,
+    obs-password-problem: bool,
     obs-connected: bool,
     uses-obs: bool,
     // What the deck is for, and whether Streaming is among them
@@ -187,6 +201,8 @@ export struct SettingsModel {
     // Festive touches (plan 4.34): the switch, and whether today is in the season
     festive: bool,
     festive-season: bool,
+    // "Off", "Calm" or "Full" (final design, seasonal touches)
+    festive-level: string,
     look-cards: [LookCard],
     accent-dots: [AccentDot],
     ready-pictures: [ReadyPicture],
@@ -218,6 +234,8 @@ export struct SettingsModel {
     // Starting and updates
     start-windows: bool,
     check-updates: bool,
+    // When the update check last heard from the website, or that it couldn't (no internet)
+    update-checked: string,
     beta-updates: bool,
     // Other apps › Check (plan 9.8): each app's answer, and a check running now
     app-checks: [CheckRow],
@@ -246,6 +264,9 @@ export struct SettingsModel {
     battery-note: string,
     quiet-mode: bool,
     favourites-stopped: bool,
+    // Suggestions you control: up to three now, and what suggestions did, newest first
+    offers: [OfferRow],
+    done: [string],
     // Test report (plan 8.14): on, and its figures so far
     report-on: bool,
     report-rows: [ReportRow],
@@ -298,6 +319,10 @@ export struct SettingsModel {
     homeassistant-at: string,
     homeassistant-token: string,
     hue-at: string,
+    // Your calendar (final design): its private link, and what the last read found
+    calendar-link: string,
+    calendar-words: string,
+    calendar-problem: bool,
     hue-paired: bool,
     pairing-hue: bool,
     // Decks read from a file, waiting for Add decks: one line per deck
@@ -487,6 +512,12 @@ component ModuleTile inherits Rectangle {
                     text: root.card.line;
                     font-size: Theme.type-caption;
                     color: Theme.text-2;
+                    overflow: elide;
+                }
+                if root.card.hides != "": Text {
+                    text: root.card.hides;
+                    font-size: Theme.type-caption;
+                    color: root.card.on ? Theme.text-2 : Theme.warn-text;
                     overflow: elide;
                 }
             }
@@ -961,6 +992,92 @@ component PanicStepCard inherits Rectangle {
     }
 }
 
+// First run's "Your look" (final design, "Onboarding 5: your look"): the look, the
+// accent, key shape, spacing, text size and motion, with the same preview as Settings ›
+// Look and feel. Picks change the preview and the window at once; Settings has the rest.
+export component FirstLook inherits VerticalLayout {
+    in property <SettingsModel> model;
+    callback set-look(string);
+    callback set-accent(string);
+    callback set-key-shape(string);
+    callback set-key-spacing(string);
+    callback set-text-size(int);
+    callback set-reduce-motion(bool);
+    property <int> size-step: root.model.text-size <= 90 ? 0 : root.model.text-size <= 100 ? 1 : root.model.text-size <= 110 ? 2 : 3;
+    spacing: Theme.space-3;
+    looks := Rectangle {
+        property <int> across: max(2, min(root.model.look-cards.length, 5));
+        property <length> tile: min(116px, (self.width - (self.across - 1) * Theme.gap-row) / self.across);
+        height: ceil(root.model.look-cards.length / self.across) * (self.tile + Theme.gap-row) - Theme.gap-row;
+        accessible-role: AccessibleRole.list;
+        accessible-label: "Look";
+        for look[index] in root.model.look-cards: LookTile {
+            x: mod(index, looks.across) * (looks.tile + Theme.gap-row);
+            y: floor(index / looks.across) * (looks.tile + Theme.gap-row);
+            width: looks.tile;
+            look: look;
+            day: root.model.look-cards[2];
+            picked: look.name == root.model.look;
+            pick => { root.set-look(look.name); }
+        }
+    }
+    Row {
+        label: "Accent";
+        hint: root.model.accent;
+        HorizontalLayout {
+            spacing: Theme.space-1;
+            alignment: end;
+            for dot in root.model.accent-dots: AccentChoice {
+                name: dot.name;
+                tint: dot.tint;
+                picked: dot.name == root.model.accent;
+                pick => { root.set-accent(dot.name); }
+            }
+        }
+    }
+    Row {
+        label: "Key shape";
+        Segmented {
+            label: "Key shape";
+            choices: ["Square", "Rounded", "Round"];
+            picked: root.model.key-shape == "Square" ? 0 : root.model.key-shape == "Round" ? 2 : 1;
+            pick(i) => { root.set-key-shape(["Square", "Rounded", "Round"][i]); }
+        }
+    }
+    Row {
+        label: "Spacing";
+        Segmented {
+            label: "Spacing";
+            choices: ["Compact", "Normal", "Roomy"];
+            picked: root.model.key-spacing == "Compact" ? 0 : root.model.key-spacing == "Roomy" ? 2 : 1;
+            pick(i) => { root.set-key-spacing(["Compact", "Normal", "Roomy"][i]); }
+        }
+    }
+    Row {
+        label: "Text size";
+        Segmented {
+            label: "Text size";
+            choices: ["Small", "Default", "Large", "Larger"];
+            picked: root.size-step;
+            pick(i) => { root.set-text-size([90, 100, 110, 120][i]); }
+        }
+    }
+    Row {
+        label: "Reduce motion";
+        hint: "Keys and pages stop moving; colours still change";
+        Switch {
+            label: "Reduce motion";
+            on: root.model.reduce-motion;
+            toggled(on) => { root.set-reduce-motion(on); }
+        }
+    }
+    Row {
+        label: "Preview";
+        hint: "Panic stays red whatever you pick";
+        LookPreview { }
+    }
+}
+
 export component PanicSettings inherits VerticalLayout {
     in property <SettingsModel> model;
     callback set-safe-scene(string);
@@ -1173,6 +1290,8 @@ export component SettingsScreen inherits Rectangle {
     callback set-connection(string, string);
     callback check-apps();
     callback pair-hue();
+    callback set-calendar(string);
+    callback read-calendar();
     callback use-obs(bool);
     callback look-for-obs();
     callback set-password(string);
@@ -1184,6 +1303,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-check-updates(bool);
     callback set-beta-updates(bool);
     callback open-download();
+    callback open-windows-notifications();
     callback set-log-keep(string);
     callback set-alert-clips(bool);
     callback set-mic-light(string);
@@ -1195,6 +1315,11 @@ export component SettingsScreen inherits Rectangle {
     callback set-quiet-mode(bool);
     callback set-saver-on-battery(bool);
     callback suggestions-back-on();
+    callback offer-take(int);
+    callback offer-not-now();
+    callback offer-never(string);
+    callback done-undo(int);
+    callback set-learning(bool);
     callback forget-counts();
     callback set-test-report(bool);
     callback copy-report();
@@ -1229,6 +1354,7 @@ export component SettingsScreen inherits Rectangle {
     callback set-look-on-phones(bool);
     callback set-glow(bool);
     callback set-festive(bool);
+    callback set-festive-level(string);
     callback set-text-size(int);
     // A module's id and its switch
     callback set-module(string, bool);
@@ -1284,7 +1410,7 @@ export component SettingsScreen inherits Rectangle {
     property <[string]> groups: ["You", "What it controls", "Devices", "Trust", "App"];
     property <[int]> group-of: [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4];
     // A module switched off puts its sections away; an item left empty goes too
-    property <[bool]> cat-shown: [true, true, true, true, true, root.model.show-streaming || root.model.show-alerts, root.model.show-games, root.model.show-streaming, true, true, true, true, true, true, root.model.show-shortcuts, true, true, true, true];
+    property <[bool]> cat-shown: [true, true, true, true, true, root.model.show-streaming || root.model.show-alerts, root.model.show-games, true, true, true, true, true, true, true, root.model.show-shortcuts, true, true, true, true];
     // Each section's item, in the order the sections are written
     property <[int]> cat-of: [4, 8, 0, 3, 5, 5, 7, 10, 10, 5, 5, 6, 14, 1, 2, 12, 17, 18, 11, 13, 15, 15, 9, 16];
     in-out property <int> category: 0;
@@ -1845,7 +1971,7 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Connection";
-                    hint: root.model.obs-words;
+                    hint: root.model.obs-found != "" ? root.model.obs-found : root.model.obs-words;
                     Button {
                         compact: true;
                         text: root.looking ? "Looking…" : "Look again now";
@@ -1885,7 +2011,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "OBS's password";
                     info: "OBS keeps a password for apps that control it. The app reads it from OBS's settings file by itself; type it here only if that fails.";
-                    hint: "Only if OBS's own settings file can't be read. Kept on this PC only.";
+                    hint: root.model.obs-password-problem ? root.model.obs-words : "Only if OBS's own settings file can't be read. Kept on this PC only.";
                     HorizontalLayout {
                         spacing: Theme.space-2;
                         password := TextField {
@@ -1922,8 +2048,41 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
+            // Your calendar (final design: Tomorrow on Home, the next call on a tablet):
+            // a private iCal link, read on this PC
+            Section {
+                shown: root.category == 7;
+                title: "Calendar";
+                note: "Read on this PC every 15 minutes, for Tomorrow on Home and the next call on a tablet";
+                icon: "M5 6H19Q20 6 20 7V19Q20 20 19 20H5Q4 20 4 19V7Q4 6 5 6Z M4 10H20 M8 4V8 M16 4V8";
+                Row {
+                    label: "Calendar link";
+                    info: "Google Calendar: Settings, your calendar, then Secret address in iCal format. Outlook: Settings, Calendar, Shared calendars, Publish a calendar, then the ICS link. Anyone with the link can see your calendar, so it stays on this PC and never goes to your phones.";
+                    hint: "Your calendar's private address in iCal format: blank for none.";
+                    TextField {
+                        width: 260px;
+                        text: root.model.calendar-link;
+                        input-type: InputType.password;
+                        placeholder-text: "https://…/basic.ics";
+                        label: "Calendar link";
+                        accepted(text) => { root.set-calendar(text); }
+                        changed has-focus => { if !self.has-focus && self.text != root.model.calendar-link { root.set-calendar(self.text); } }
+                    }
+                }
+                if root.model.calendar-link != "": Row {
+                    label: root.model.calendar-problem ? "Couldn't read it" : "Last read";
+                    hint: root.model.calendar-words;
+                    Button {
+                        text: "Read now";
+                        description: "Read your calendar again now";
+                        clicked => { root.read-calendar(); }
+                    }
+                }
+            }
+
+            // For everyone: lights and Home Assistant aren't only for streaming
             sx := Section {
-                shown: root.category == 7 && root.model.show-streaming;
+                shown: root.category == 7;
                 title: "Other apps";
                 note: "On this PC or your home network, never the internet";
                 icon: "M6 6L18 6Q20 6 20 8L20 14Q20 16 18 16L6 16Q4 16 4 14L4 8Q4 6 6 6Z M8 20L16 20 M12 16L12 20";
@@ -2234,6 +2393,19 @@ export component SettingsScreen inherits Rectangle {
                         model: ["Off", "3 seconds", "5 seconds", "10 seconds"];
                         current-value: root.model.countdown;
                         selected(value) => { root.set-countdown(value); }
+                    }
+                }
+                Line { }
+                // Windows pop-ups (final design): Windows doesn't say whether Do not disturb
+                // is on, so this is a reminder with the way there
+                Row {
+                    label: "Windows pop-ups";
+                    hint: "Turn on Do not disturb so pop-ups don't show on stream. Windows doesn't tell other apps whether it's on";
+                    Button {
+                        compact: true;
+                        text: "Open Windows settings";
+                        description: "Opens Windows' notification settings, where Do not disturb is";
+                        clicked => { root.open-windows-notifications(); }
                     }
                 }
             }
@@ -2607,14 +2779,22 @@ export component SettingsScreen inherits Rectangle {
                 Line { }
                 Row {
                     label: "Festive touches";
+                    info: "Off: none. Calm: the lights and the Santa hat. Full: a little snow on Home too. Never on keys, states or Panic.";
                     hint: root.model.festive-season
                         ? "Christmas lights, a little snow and a Santa hat, until 6 January"
                         : "Christmas lights, a little snow and a Santa hat, from 1 December to 6 January";
-                    Switch {
+                    Segmented {
+                        width: 220px;
                         label: "Festive touches";
-                        on: root.model.festive;
-                        toggled(on) => { root.set-festive(on); }
+                        choices: ["Off", "Calm", "Full"];
+                        picked: root.model.festive-level == "Off" ? 0 : root.model.festive-level == "Calm" ? 1 : 2;
+                        pick(i) => { root.set-festive-level(["Off", "Calm", "Full"][i]); }
                     }
+                }
+                // A preview of the lights, whatever the date, while they're not off
+                if root.model.festive-level != "Off": HorizontalLayout {
+                    padding-bottom: Theme.space-3;
+                    FestiveLights { }
                 }
                 Line { }
                 Row {
@@ -2718,6 +2898,72 @@ export component SettingsScreen inherits Rectangle {
                 Lock {
                     label: "Problems with the stream";
                     hint: "OBS stopping, a phone losing its link, stream health and Mic Guard. Neither these switches nor Quiet mode hide them";
+                }
+            }
+
+            // Suggestions you control (final design): up to three, each with its reason,
+            // the action, Not now and Never; what they did, each with Undo; and learning,
+            // which stays on this PC and is deleted when it's turned off
+            Section {
+                shown: root.category == 2;
+                title: "Suggestions";
+                note: "Nothing changes until you take one";
+                icon: "M9 18H15 M10 22H14 M12 2A7 7 0 0 0 8 14.7V16H16V14.7A7 7 0 0 0 12 2Z";
+                Row {
+                    label: "Learn from how I use the app";
+                    hint: root.model.suggestions ? "Counts the keys you press and what your streams did, on this PC only. Turning it off deletes what was learned" : "Off: nothing is counted, and what was learned is gone";
+                    Switch {
+                        label: "Learn from how I use the app";
+                        on: root.model.suggestions;
+                        toggled(on) => { root.set-learning(on); }
+                    }
+                }
+                if root.model.suggestions && root.model.offers.length == 0: Line { }
+                if root.model.suggestions && root.model.offers.length == 0: Row {
+                    label: "Nothing to suggest right now";
+                    hint: root.model.quiet-mode ? "Held by Quiet mode" : "Suggestions come from your presses and your last stream, never while live";
+                }
+                for offer[at] in root.model.offers: VerticalLayout {
+                    Line { }
+                    Row {
+                        label: offer.title;
+                        hint: offer.why;
+                        HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: end;
+                            Button {
+                                compact: true;
+                                text: "Never";
+                                description: "Never suggest this kind again";
+                                clicked => { root.offer-never(offer.kind); }
+                            }
+                            Button {
+                                compact: true;
+                                text: "Not now";
+                                clicked => { root.offer-not-now(); }
+                            }
+                            Button {
+                                compact: true;
+                                kind: "primary";
+                                text: offer.act;
+                                description: offer.act + ": " + offer.title;
+                                clicked => { root.offer-take(at); }
+                            }
+                        }
+                    }
+                }
+                for words[at] in root.model.done: VerticalLayout {
+                    Line { }
+                    Row {
+                        label: words;
+                        hint: "Done by a suggestion";
+                        Button {
+                            compact: true;
+                            text: "Undo";
+                            description: "Undo: " + words;
+                            clicked => { root.done-undo(at); }
+                        }
+                    }
                 }
             }
 
@@ -3132,6 +3378,11 @@ export component SettingsScreen inherits Rectangle {
                         on: root.model.beta-updates;
                         toggled(on) => { root.set-beta-updates(on); }
                     }
+                }
+                if root.model.update-checked != "": Line { }
+                if root.model.update-checked != "": Row {
+                    label: root.model.update-checked;
+                    hint: "It tries again every 24 hours while the app runs";
                 }
                 if root.model.update != "": Line { }
                 if root.model.update != "": Row {

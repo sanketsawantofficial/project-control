@@ -84,7 +84,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         })
         .unwrap_or(0);
     let tab_items = tab_items(&strip, &pages, profile, &settings);
-    let tiles = key_tiles(keys, view);
+    let tiles = shown_tiles(desk.editor.is_none(), &profile.pc_order, keys, view);
     // The key panel's key: one on the page, or one of the phone's bar's own
     let pin = desk.editor.as_ref().and_then(|editor| editor.pin);
     let key = match pin {
@@ -179,7 +179,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     fill_icons(&mut m, key, desk, shown_group);
     fill_deck_lists(&mut m, &settings);
     fill_editor_counts(&mut m, desk, view, keys.len());
-    fill_devices(&mut m, profile);
+    fill_devices(&mut m, profile, &settings, keys);
     fill_bar(&mut m, profile, &bar_keys, deck_page, desk);
     m
 }
@@ -314,7 +314,7 @@ fn fill_icons(m: &mut DeckModel, key: Option<&Key>, desk: &Desk, shown_group: &s
 /// What the editor holds: keys picked and copied, and scenes OBS lacks.
 /// Edit keys for every device (final design): how many of this page's keys show on each
 /// place of Show on, and how many of the deck's keys are picked for the watch.
-fn fill_devices(m: &mut DeckModel, profile: &Profile) {
+fn fill_devices(m: &mut DeckModel, profile: &Profile, settings: &Settings, page_keys: &[Key]) {
     let tiles: Vec<KeyTile> = m.keys.iter().collect();
     m.device_counts = model(
         (0..5)
@@ -341,6 +341,101 @@ fn fill_devices(m: &mut DeckModel, profile: &Profile) {
         })
         .filter(|key| key.on_watch)
         .count() as i32;
+    let preview = |keys: Vec<&Key>, room: i32, own: bool| DevicePreview {
+        names: model(keys.iter().map(|key| key.label.as_str().into()).collect()),
+        ids: model(keys.iter().map(|key| key.id.as_str().into()).collect()),
+        room,
+        own,
+    };
+    let on = |place: &str| {
+        page_keys
+            .iter()
+            .filter(|key| key.shows_on(place))
+            .collect::<Vec<_>>()
+    };
+    let mini = crate::mini_deck::candidates(profile, &settings.mini_page);
+    let watch = watch_candidates(profile, settings);
+    m.device_previews = model(vec![
+        preview(on("phone"), 0, false),
+        preview(
+            in_own_order(on("tablet"), &profile.tablet_order),
+            0,
+            !profile.tablet_order.is_empty(),
+        ),
+        preview(
+            mini.iter().collect(),
+            crate::mini_deck::ROOM as i32,
+            !profile.mini_order.is_empty(),
+        ),
+        preview(
+            watch.iter().collect(),
+            deck_core::deck::WATCH_KEYS as i32,
+            !profile.watch_order.is_empty(),
+        ),
+        preview(
+            in_own_order(on("pc"), &profile.pc_order),
+            0,
+            !profile.pc_order.is_empty(),
+        ),
+    ]);
+}
+
+/// A page's keys in a device's own order (final design): the keys it names first, as it
+/// has them, then the rest as the phone has them.
+fn in_own_order<'a>(mut keys: Vec<&'a Key>, order: &[String]) -> Vec<&'a Key> {
+    if !order.is_empty() {
+        keys.sort_by_key(|key| {
+            order
+                .iter()
+                .position(|id| *id == key.id)
+                .unwrap_or(usize::MAX)
+        });
+    }
+    keys
+}
+
+/// Every key the watch could show, in its order, as the phone works it out: the keys
+/// picked with On the watch, or else the first page's, that a tap can run on a watch.
+/// The first six are the ones it shows.
+pub fn watch_candidates(profile: &Profile, settings: &Settings) -> Vec<Key> {
+    let fits = |key: &Key| {
+        !key.is_folder()
+            && !key.holds()
+            && key.shows_on("watch")
+            && deck_core::modules::key_off(key, settings).is_none()
+            // Bar keys too (final design, "The same bar key on every device"): the crown
+            // steps them
+            && key
+                .steps()
+                .first()
+                .is_some_and(|step| !step.id.starts_with("number."))
+    };
+    let picked: Vec<Key> = profile
+        .pages
+        .iter()
+        .flat_map(|page| &page.keys)
+        .flat_map(|key| {
+            let inside: Vec<&Key> = match &key.body {
+                deck_core::deck::Body::Folder(pages) => {
+                    pages.iter().flat_map(|page| &page.keys).collect()
+                }
+                deck_core::deck::Body::Steps(_) => Vec::new(),
+            };
+            std::iter::once(key).chain(inside)
+        })
+        .filter(|key| key.on_watch && fits(key))
+        .cloned()
+        .collect();
+    let keys = if picked.is_empty() {
+        profile
+            .pages
+            .first()
+            .map(|page| page.keys.iter().filter(|key| fits(key)).cloned().collect())
+            .unwrap_or_default()
+    } else {
+        picked
+    };
+    deck_core::deck::in_order(keys, &profile.watch_order)
 }
 
 fn fill_editor_counts(m: &mut DeckModel, desk: &mut Desk, view: &View, key_count: usize) {
@@ -415,6 +510,16 @@ fn tab_items(
 }
 
 /// The page's keys as the window draws them.
+/// Viewing, not editing: the PC's deck page in its own order, if it has one (Edit for ›
+/// PC deck); a click goes by the tile's own key, so the order only moves the keys.
+fn shown_tiles(viewing: bool, order: &[String], keys: &[Key], view: &View) -> Vec<KeyTile> {
+    if viewing && !order.is_empty() {
+        key_tiles(&deck_core::deck::in_order(keys.to_vec(), order), view)
+    } else {
+        key_tiles(keys, view)
+    }
+}
+
 pub(super) fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
     words::tiles(keys, view)
         .into_iter()
@@ -452,6 +557,12 @@ pub(super) fn key_tiles(keys: &[Key], view: &View) -> Vec<KeyTile> {
             bar: tile.level.is_some(),
             level: tile.level.map_or(-1, i32::from),
             muted: tile.muted,
+            warmth: tile.warmth,
+            steps: tile.steps,
+            timer_fill: tile.timer_fill.map_or(-1, i32::from),
+            bar_step: i32::from(tile.bar_step),
+            bar_travel: f32::from(tile.bar_travel) / 100.0,
+            does: tile.does.as_str().into(),
         })
         .collect()
 }
@@ -857,7 +968,13 @@ pub(super) const NO_SCENE: &str = "No scene";
 /// The mic and desktop audio as OBS names them now (or as Mic Guard last knew the mic).
 /// What OBS has, for a template's keys: its scenes and the mic it names.
 pub(super) fn found(view: &View) -> crate::templates::Found {
-    let mic = sound_sources(view).0;
+    let (mic, desktop) = sound_sources(view);
+    // The first light that answered at the last read: its app, and a Hue room
+    let light = view
+        .lights
+        .iter()
+        .find(|light| light.problem.is_empty())
+        .map(|light| (light.app.clone(), light.room.clone()));
     crate::templates::Found {
         scenes: if view.obs.connected {
             view.names.scenes.clone()
@@ -865,6 +982,8 @@ pub(super) fn found(view: &View) -> crate::templates::Found {
             Vec::new()
         },
         mic: (!mic.is_empty()).then_some(mic),
+        desktop: (!desktop.is_empty()).then_some(desktop),
+        light,
     }
 }
 
@@ -999,6 +1118,8 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             redraw_deck(&window, true);
         }
     });
+    let timing = engine.clone();
+    window.on_deck_timer_start(move |key, minutes| timing.timer_pick(&key, minutes.max(0) as u32));
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_key_clicked(move |index| {
@@ -1027,6 +1148,12 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             Some("This deck isn't on your phones. Use this deck to run its keys.")
         } else if key.folder {
             Some("A folder opens its keys on the phone.")
+        } else if let Some(minutes) = timer_to_pick(&doing.snapshot(), &key.id) {
+            // A timer key that isn't running lists its lengths first (final design)
+            window.set_deck_timer_name(key.label.clone());
+            window.set_deck_timer_picked(minutes as i32);
+            window.set_deck_timer_for(key.id.clone());
+            None
         } else {
             doing.press(&key.id);
             None
@@ -1048,7 +1175,12 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             return;
         }
         if let Some(key) = model.keys.row_data(index.max(0) as usize) {
-            doing.set_level(&key.id, level.clamp(0, 100) as u8);
+            // An up and down bar's wheel notch comes as -1 or 101: one step
+            match level {
+                ..0 => doing.step(&key.id, -1),
+                101.. => doing.step(&key.id, 1),
+                _ => doing.set_level(&key.id, level as u8),
+            }
         }
     });
     let weak = window.as_weak();
@@ -1071,6 +1203,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
     connect_find(window, engine);
     connect_key_fields(window, engine);
     connect_key_moves(window);
+    connect_quick_edit(window);
     connect_devices(window);
     connect_pages_and_decks(window);
     connect_comes_up(window, engine);
@@ -1545,6 +1678,17 @@ fn connect_key_fields(window: &AppWindow, engine: &Engine) {
 }
 
 /// Moving and picking keys, several at once, and Undo.
+/// The key menu's quick edit (final design, "Quick edit on a key").
+fn connect_quick_edit(window: &AppWindow) {
+    // Quick edit: the name typed in the key's menu, saved as it's typed
+    let weak = window.as_weak();
+    window.on_key_rename(move |key, text| {
+        if let (Some(window), Ok(key)) = (weak.upgrade(), usize::try_from(key)) {
+            edit(&window, true, |editor| editor.rename_key(key, &text));
+        }
+    });
+}
+
 fn connect_key_moves(window: &AppWindow) {
     let weak = window.as_weak();
     window.on_move_key(move |by| {
@@ -1703,6 +1847,74 @@ fn connect_devices(window: &AppWindow) {
             edit(&window, true, |editor| editor.watch_from_phone());
         }
     });
+    // Edit for › Watch or Mini deck: an order of its own starts as the order it has now
+    let weak = window.as_weak();
+    window.on_device_own_order(move |device, own| {
+        if let Some(window) = weak.upgrade() {
+            let ids: Vec<String> = window
+                .get_deck()
+                .device_previews
+                .row_data(device.max(0) as usize)
+                .map(|preview| preview.ids.iter().map(|id| id.to_string()).collect())
+                .unwrap_or_default();
+            edit(&window, true, |editor| {
+                editor.set_own_order(device_name(device), own, ids.clone())
+            });
+        }
+    });
+    let weak = window.as_weak();
+    window.on_device_move(move |device, id, by| {
+        if let Some(window) = weak.upgrade() {
+            edit(&window, true, |editor| {
+                editor.move_in_order(device_name(device), &id, by)
+            });
+        }
+    });
+}
+
+/// A timer key that isn't running, as the phone works it out: Some(the listed length its
+/// list opens on), from its own minutes; None for any other key, or one that's running.
+pub fn timer_to_pick(view: &View, id: &str) -> Option<u32> {
+    let key = view
+        .settings
+        .profile()
+        .pages
+        .iter()
+        .flat_map(|page| &page.keys)
+        .find(|key| key.id == id)?;
+    if !matches!(key.steps(), [step] if step.id == "countdown") {
+        return None;
+    }
+    let words = &view.state["keyWords"][id];
+    if matches!(words["tone"].as_str(), Some("on" | "over")) {
+        return None;
+    }
+    let own: u32 = words["text"]
+        .as_str()
+        .and_then(|text| text.split(':').next())
+        .and_then(|minutes| minutes.trim().parse().ok())
+        .or_else(|| {
+            key.steps()
+                .first()
+                .and_then(|step| step.field("minutes"))
+                .and_then(|m| m.parse().ok())
+        })
+        .unwrap_or(5);
+    deck_core::plan::TIMER_LENGTHS
+        .iter()
+        .copied()
+        .min_by_key(|length| length.abs_diff(own))
+}
+
+/// Edit for's places by number: only the mini deck and the watch keep an order.
+fn device_name(device: i32) -> &'static str {
+    match device {
+        1 => "tablet",
+        2 => "mini",
+        4 => "pc",
+        3 => "watch",
+        _ => "",
+    }
 }
 
 fn connect_pages_and_decks(window: &AppWindow) {

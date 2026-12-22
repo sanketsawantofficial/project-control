@@ -405,6 +405,12 @@ impl Floats {
                 bar: tile.level.is_some(),
                 level: tile.level.map_or(-1, i32::from),
                 muted: tile.muted,
+                warmth: tile.warmth,
+                steps: tile.steps,
+                timer_fill: tile.timer_fill.map_or(-1, i32::from),
+                bar_step: i32::from(tile.bar_step),
+                bar_travel: f32::from(tile.bar_travel) / 100.0,
+                does: tile.does.as_str().into(),
             })
             .collect();
         mini.set_keys(std::rc::Rc::new(slint::VecModel::from(tiles)).into());
@@ -433,7 +439,8 @@ impl Floats {
             view.settings.mini_see_through,
         );
         if self.mini_quiet.get() && self.mini_shaped.get() != Some(now) {
-            let parts = scaled(mini_deck::shape(keys.len()), scale);
+            // Panic is always its last key
+            let parts = scaled(mini_deck::shape(keys.len() + 1), scale);
             let alpha = if now.2 { mini_deck::SEE_THROUGH } else { 255 };
             let shaped = deck_system::float::shape(handle(window), &parts);
             let faded = deck_system::float::opacity(handle(window), alpha);
@@ -446,6 +453,8 @@ impl Floats {
     fn connect_mini(&self, mini: &MiniDeck) {
         let pressing = self.engine.clone();
         mini.on_clicked(move |id| pressing.press(&id));
+        let panicking = self.engine.clone();
+        mini.on_panic(move || panicking.panic());
         let hiding = self.engine.clone();
         mini.on_put_away(move || hiding.change_settings(|s| s.mini_deck = false));
         let moving = mini.as_weak();

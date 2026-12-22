@@ -166,6 +166,9 @@ internal fun KeyTile(
     }
     // A bar key (final design): its level as a fill, set by a drag up or down
     val bar = rememberBarDrag(key, state, ::barNow)
+    // What a tap does (Edit deck): a sound's bar can mute or unmute in place of − and +
+    val speaker = bar.onSpeaker
+    val tapRun: (Key) -> Unit = if (key.bar.tapMutes && speaker != null) ({ speaker() }) else run
     // The final design's press: the key travels 4 dp down in 80 ms (none with Light effects)
     val travel by androidx.compose.animation.core.animateFloatAsState(
         if ((pressed || touching) && LocalEffects.current && feel.move) 1f else 0f,
@@ -200,7 +203,7 @@ internal fun KeyTile(
             .pointerInput(key.id, key.longPress, key.doubleTap) {
                 detectTapGestures(
                     onPress = { touching = true; tryAwaitRelease(); touching = false },
-                    onTap = if (key.hold) ({ holdTip = true }) else ({ run(key) }),
+                    onTap = if (key.hold) ({ holdTip = true }) else ({ tapRun(key) }),
                     onLongPress = when {
                         key.hold -> ({ onPress(key) })
                         key.longPress != null -> ({ onSlot(key, LONG_PRESS) })
@@ -218,7 +221,7 @@ internal fun KeyTile(
                     onClick(label = holdTipWords) { holdTip = true; true }
                     onLongClick(label = useIt) { onPress(key); true }
                 } else {
-                    onClick { run(key); true }
+                    onClick { tapRun(key); true }
                     if (key.longPress != null) onLongClick(label = key.longPress) { onSlot(key, LONG_PRESS); true }
                 }
                 if (key.doubleTap != null) {
@@ -232,7 +235,7 @@ internal fun KeyTile(
         Modifier.combinedClickable(
             interactionSource = touch, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button,
             onLongClickLabel = t("What it does"), onLongClick = { about = true },
-        ) { run(key) }
+        ) { tapRun(key) }
     }
     // The minimal key (plan 4.3 and 4.4): no outline; icon over name, centred; a state is an
     // indicator, not words: on air a red dot and a red frame, on a filled green dot, off a
@@ -273,7 +276,8 @@ internal fun KeyTile(
             .background(fill, shape)
             .clip(shape)
             .then(bar.modifier)
-            .border(1.dp, frame, shape)
+            .then(timerBar(key, state))
+            .border(if (LocalTourRing.current == key.id) 3.dp else 1.dp, if (LocalTourRing.current == key.id) Midnight.accent else frame, shape)
             .then(
                 if (hidden) Modifier.clearAndSetSemantics {}
                 else Modifier.semantics { contentDescription = listOf(key.label, said, slotSaid).filter { it.isNotEmpty() }.joinToString(", ") },
@@ -289,6 +293,25 @@ internal fun KeyTile(
                 .background(if (tone == Tone.Live) Midnight.live else Midnight.ok, CircleShape),
         )
         if (words == dev.projectcontrol.deck.model.SCENE_MISSING) Icon("alert", Midnight.warnText, 16.dp, Modifier.align(Alignment.TopEnd))
+        // A bar (final design): step marks every tenth up its side, and a sound's speaker
+        // button at its foot, a tap that mutes or unmutes without opening the dial
+        if (bar.level != null && bar.marks) Box(
+            Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(6.dp).clearAndSetSemantics {}.drawBehind {
+                for (step in 1..9) {
+                    val y = size.height * step / 10f
+                    drawLine(Midnight.text3.copy(alpha = 0.6f), androidx.compose.ui.geometry.Offset(if (step == 5) 0f else size.width / 2, y), androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                }
+            },
+        )
+        bar.onSpeaker?.let { speaker ->
+            val speakerWords = t(if (bar.muted) "Unmute" else "Mute")
+            Box(
+                Modifier.align(Alignment.BottomStart).size(32.dp).clip(CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = speakerWords, onClick = speaker)
+                    .semantics { contentDescription = speakerWords },
+                contentAlignment = Alignment.Center,
+            ) { Icon(if (bar.muted) "soundOff" else "sound", if (bar.muted) Midnight.liveText else Midnight.text2, 18.dp) }
+        }
         if (key.hold) Icon("hand", if (white) Midnight.bg else Midnight.text3, 14.dp, Modifier.align(Alignment.TopStart))
         Column(
             Modifier.align(Alignment.Center).fillMaxWidth(),
@@ -317,6 +340,29 @@ internal fun KeyTile(
         // to change it, and never edits it here
         if (about) TipPopup(keyAbout(key) + "\n" + t(CHANGE_ON_PC))
         if (holdTip) TipPopup(holdTipWords)
+    }
+}
+
+/** A running countdown's time left from the PC, 0 to 100; null for any other key. */
+fun timeLeft(key: Key, state: JsonObject?): Int? =
+    ((((state?.get("keyWords") as? JsonObject)?.get(key.id) as? JsonObject)?.get("timeLeft")) as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull()
+
+/**
+ * A running countdown (final design, "Bar keys: every state"): the time left as a bar
+ * that empties, all red once it's over, as the PC's deck draws it.
+ */
+@Composable
+private fun timerBar(key: Key, state: JsonObject?): Modifier {
+    val left = timeLeft(key, state) ?: return Modifier
+    val accent = Midnight.accent
+    val live = Midnight.live
+    return Modifier.drawBehind {
+        val share = if (left == 0) 1f else left / 100f
+        drawRect(
+            color = if (left == 0) live.copy(alpha = 0.3f) else accent.copy(alpha = 0.22f),
+            topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (1 - share)),
+            size = androidx.compose.ui.geometry.Size(size.width, size.height * share),
+        )
     }
 }
 
@@ -463,7 +509,10 @@ internal fun SoundsFooter(
     playing: Pair<String, String>?,
     onSoundTest: (Boolean) -> Unit,
     onStopSound: () -> Unit,
+    onVolume: (String, Int) -> Unit = { _, _ -> },
 ) {
+    // The board's level: every sound at once, as the PC's Sounds page sets it
+    if (sounds.isNotEmpty()) soundsLevel(state)?.let { LevelRow(it.copy(name = t(it.name)), onVolume, { _, _ -> }, step = 5) }
     val soundTest = soundTestOn(state)
     if (soundTest) {
         Row(

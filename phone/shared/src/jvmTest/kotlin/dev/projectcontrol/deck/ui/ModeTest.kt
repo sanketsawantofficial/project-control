@@ -26,6 +26,15 @@ class ModeTest {
     }
 
     @Test
+    fun aCallWhileLiveOffersTheOtherModeAndKeepsThisOne() {
+        // Final design: a call while live asks before switching away from Streaming
+        val note = modeNow(json("""{"mode": {"name": "Streaming", "why": "You're live, so Streaming stays on", "before": "Meetings", "beforeId": "meetings", "serial": 4, "offer": true}}"""))!!
+        assertEquals("Streaming mode", modeTitle(note))
+        assertEquals("Switch to Meetings", stayWords(note))
+        assertEquals("meetings", note.beforeId)
+    }
+
+    @Test
     fun withNoModeBeforeStayOnTurnsItOff() {
         val note = modeNow(json("""{"mode": {"name": "Work", "why": "It's 9 am", "before": "", "beforeId": "", "serial": 1}}"""))!!
         assertEquals("Turn it off", stayWords(note))

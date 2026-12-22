@@ -141,9 +141,13 @@ struct State {
     /// why it came on by itself (empty when picked by hand), the mode before by name and
     /// id, and a count that grows with each change.
     mode: (String, String, String, String, u64),
+    /// The banner offers a switch to that mode before (a call while live), not Stay on.
+    mode_offer: bool,
     /// PC slider keys' volumes as Windows read them (plan 9.13), by program ("" is
     /// Windows' own volume): level 0 to 100 and mute. A program that plays nothing is out.
     pc_volumes: BTreeMap<String, (u8, bool)>,
+    /// The lights as last read, for light bar keys.
+    lights: Vec<crate::runner::Light>,
     /// The values by name that phones last heard (plan 6.51 and 9.18): a copy of the
     /// runner's, which Set words and Add to a value steps change as they run.
     words: BTreeMap<String, String>,
@@ -173,7 +177,92 @@ fn slider_source(key: &Key) -> Option<String> {
 
 /// The PC's own slider keys (plan 9.13): Windows' volume, and one program's volume.
 pub const PC_SLIDER: &str = "pc.volume.slider";
+/// Light bar keys (final design, "What a bar key can control"): a lamp's level and
+/// warmth, for the Elgato light and Hue rooms.
+pub const LIGHT_BARS: [&str; 4] = ["elgato.level", "elgato.warmth", "hue.level", "hue.warmth"];
+
+/// A light bar key's light: its app, its Hue room, and whether it sets warmth.
+fn light_bar(key: &Key) -> Option<(&'static str, String, bool)> {
+    let [step] = key.steps() else { return None };
+    let app = match step.id.as_str() {
+        "elgato.level" | "elgato.warmth" => "elgato",
+        "hue.level" | "hue.warmth" => "hue",
+        _ => return None,
+    };
+    Some((
+        app,
+        step.field("room").unwrap_or_default().trim().to_string(),
+        step.id.ends_with(".warmth"),
+    ))
+}
+
+/// The light a light bar key sets, among those last read.
+fn light_for<'a>(
+    lights: &'a [crate::runner::Light],
+    app: &str,
+    room: &str,
+) -> Option<&'a crate::runner::Light> {
+    lights.iter().find(|light| {
+        light.app == app
+            && light.problem.is_empty()
+            && (app != "hue" || light.room.eq_ignore_ascii_case(room))
+    })
+}
 pub const APP_SLIDER: &str = "app.volume.slider";
+/// The transition bar key (final design, "What a bar key can control"): how long OBS's
+/// scene transition lasts, from 50 ms at the bottom to 2.05 s at the top.
+pub const TRANSITION_BAR: &str = "transition.slider";
+
+/// Every bar key's kind: a sound's, Windows' and a program's volume, the lights', and the
+/// transition's. The watch shows none of them, as the phone works it out.
+pub fn is_bar(kind: &str) -> bool {
+    [SLIDER, PC_SLIDER, APP_SLIDER, TRANSITION_BAR, STEPS_BAR].contains(&kind)
+        || LIGHT_BARS.contains(&kind)
+}
+
+/// The up and down bar (final design: "a value the app can't report shows a dash and
+/// works as − and +"), like an editor's timeline zoom: it always sits in the middle, and
+/// each 5 dragged or turned from there presses its down or up shortcut once.
+pub const STEPS_BAR: &str = "keys.steps";
+/// Where an up and down bar rests, and how far one step is.
+pub const STEPS_REST: u8 = 50;
+const STEP_SIZE: i32 = 5;
+/// After this long without a step, the next drag starts again from the middle.
+const STEPS_SETTLE: std::time::Duration = std::time::Duration::from_millis(1500);
+/// The most shortcut presses one message makes, so a wild drag can't run away.
+const MOST_STEPS: i32 = 10;
+
+/// How many steps a bar's new place is from where it was, and where that leaves it: the
+/// steps keep the part of a step not yet reached, so a slow drag still steps.
+pub fn steps_between(was: u8, now: u8) -> (i32, u8) {
+    let steps = (now as i32 - was as i32) / STEP_SIZE;
+    let steps = steps.clamp(-MOST_STEPS, MOST_STEPS);
+    (steps, (was as i32 + steps * STEP_SIZE).clamp(0, 100) as u8)
+}
+
+/// Where a transition length sits on its bar, 0 to 100.
+pub fn transition_level(ms: u64) -> u8 {
+    (ms.saturating_sub(50) / 20).min(100) as u8
+}
+
+/// The transition length a place on the bar asks for.
+pub fn transition_ms(level: u8) -> u64 {
+    50 + u64::from(level.min(100)) * 20
+}
+
+/// How a transition length reads on its key: "300 ms", or "1.2 s" from a second up.
+pub fn transition_words(ms: u64) -> String {
+    if ms < 1000 {
+        format!("{ms} ms")
+    } else {
+        let tenths = (ms + 50) / 100;
+        if tenths.is_multiple_of(10) {
+            format!("{} s", tenths / 10)
+        } else {
+            format!("{}.{} s", tenths / 10, tenths % 10)
+        }
+    }
+}
 
 /// The program a PC slider key sets ("" for Windows' own volume), from the key itself.
 fn pc_slider(key: &Key) -> Option<String> {
@@ -186,6 +275,18 @@ fn pc_slider(key: &Key) -> Option<String> {
         _ => None,
     }
 }
+
+/// A full path on this PC that isn't there any more (final design: an app that's gone
+/// says Not found, and the editor offers to replace it). Names and links aren't checked.
+pub fn path_gone(path: &str) -> bool {
+    let path = path.trim();
+    !path.is_empty()
+        && std::path::Path::new(path).is_absolute()
+        && !std::path::Path::new(path).exists()
+}
+
+/// The Notes key: the time on a new line in Home's Notes.
+pub const NOTES_MARK: &str = "notes.mark";
 
 /// The push to talk action: unmutes while held, mutes when let go.
 pub const PUSH_TO_TALK: &str = "mic.push_to_talk";
@@ -217,6 +318,76 @@ struct WindowsGuard {
     call: Option<String>,
     /// When that call program opened (seconds since 1970), for the tablet's call time.
     call_since: u64,
+    /// The next call on your calendar (final design, "Tablet: Meetings"): its title and
+    /// start in unix seconds; None without a calendar or a call in the next 12 hours.
+    next_call: Option<(String, i64)>,
+    /// The programs running on this PC, lower case, read every 5 seconds; empty until
+    /// read, so no key is dimmed on a guess.
+    running: Vec<String>,
+}
+
+/// Web browsers: a key for an app in a browser tab (Meet, Slides) is never dimmed, as
+/// the browser running doesn't say the tab is open.
+const BROWSERS: [&str; 6] = [
+    "chrome.exe",
+    "msedge.exe",
+    "firefox.exe",
+    "brave.exe",
+    "opera.exe",
+    "vivaldi.exe",
+];
+
+/// The programs an app's key needs, and the app's name, for "Open Teams" (final design,
+/// the Meetings, Editing and Gaming decks). None for a key that works in whatever is in
+/// front, or for an app in a browser tab.
+pub fn app_needed(id: &str) -> Option<(Vec<&'static str>, &'static str)> {
+    if id.starts_with("discord.") {
+        return Some((vec!["discord.exe"], "Discord"));
+    }
+    let kind = crate::actions::action_type(id)?;
+    if kind.app.is_empty() || kind.focus.is_empty() {
+        return None;
+    }
+    let programs: Vec<&'static str> = kind
+        .focus
+        .iter()
+        .map(|focus| focus.split('|').next().unwrap_or_default())
+        .collect();
+    if programs.iter().any(|program| BROWSERS.contains(program)) {
+        return None;
+    }
+    Some((programs, kind.app))
+}
+
+/// "Open Teams" for a key whose app isn't running, when the programs have been read.
+fn app_closed(id: &str, running: &[String]) -> Option<&'static str> {
+    if running.is_empty() {
+        return None;
+    }
+    let (programs, app) = app_needed(id)?;
+    (!programs
+        .iter()
+        .any(|program| running.iter().any(|r| r == program)))
+    .then_some(app)
+}
+
+/// The apps the deck's keys need that are open now, to tell when that changes.
+fn needed_apps_open<'a>(settings: &crate::deck::Settings, running: &'a [String]) -> Vec<&'a str> {
+    let mut open: Vec<&str> = Vec::new();
+    for key in all_keys(settings.profile()) {
+        let [step] = key.steps() else { continue };
+        if let Some((programs, _)) = app_needed(&step.id) {
+            for program in programs {
+                if let Some(found) = running.iter().find(|r| *r == program) {
+                    if !open.contains(&found.as_str()) {
+                        open.push(found.as_str());
+                    }
+                }
+            }
+        }
+    }
+    open.sort_unstable();
+    open
 }
 
 /// The call programs Mic Guard names when Windows' mic is muted (file names only).
@@ -253,6 +424,8 @@ struct Inner {
     pictures: Mutex<(Option<std::path::PathBuf>, BTreeSet<String>)>,
     runner: Arc<Runner>,
     out: mpsc::UnboundedSender<Outgoing>,
+    /// Each up and down bar's place since its last step, and when that was.
+    steps: Mutex<BTreeMap<String, (u8, std::time::Instant)>>,
 }
 
 /// The hub. Cheap to clone: every clone is the same hub.
@@ -285,6 +458,8 @@ impl Hub {
                 level: None,
                 call: None,
                 call_since: 0,
+                next_call: None,
+                running: Vec::new(),
             },
             guard_paused_until: None,
             now_playing: None,
@@ -303,7 +478,9 @@ impl Hub {
             song: None,
             update: None,
             mode: Default::default(),
+            mode_offer: false,
             pc_volumes: BTreeMap::new(),
+            lights: Vec::new(),
             words: BTreeMap::new(),
             health: crate::health::Health::new(),
             giveaway: None,
@@ -314,6 +491,7 @@ impl Hub {
             pictures: Mutex::new((None, BTreeSet::new())),
             runner,
             out,
+            steps: Mutex::new(BTreeMap::new()),
         });
         // A key that starts the stream asks the check first (a weak link: the runner
         // lives inside the hub)
@@ -415,6 +593,8 @@ impl Hub {
         if let Some(message) = self.sounds_message() {
             self.send(Outgoing::All(message));
         }
+        // The board's level rides on the state
+        self.send_state();
     }
 
     /// Play a board sound, for a phone or the PC's own Sounds page.
@@ -921,8 +1101,19 @@ impl Hub {
     /// A mode came on or went off (final design, Settings › Modes): every phone hears it
     /// in its state, and shows a banner when it came on by itself.
     pub fn set_mode(&self, name: &str, why: &str, before: &str, before_id: &str) {
+        self.set_mode_banner(name, why, before, before_id, false);
+    }
+
+    /// A call while live (final design): the mode stays, and the phones' banner offers the
+    /// other mode with Switch to, once.
+    pub fn offer_mode(&self, on: &str, why: &str, offer: &str, offer_id: &str) {
+        self.set_mode_banner(on, why, offer, offer_id, true);
+    }
+
+    fn set_mode_banner(&self, name: &str, why: &str, before: &str, before_id: &str, offer: bool) {
         {
             let mut state = self.state();
+            state.mode_offer = offer;
             let serial = state.mode.4 + 1;
             state.mode = (
                 name.to_string(),
@@ -949,6 +1140,43 @@ impl Hub {
         self.send_state();
     }
 
+    /// The programs running on this PC (every 5 seconds): a key for an app that isn't
+    /// open says "Open Teams" and is dimmed, on the phones and the PC's deck.
+    pub fn set_running(&self, running: &[String]) {
+        let running: Vec<String> = running.iter().map(|p| p.to_lowercase()).collect();
+        let changed = {
+            let mut state = self.state();
+            let before: Vec<String> = needed_apps_open(&state.settings, &state.windows.running)
+                .into_iter()
+                .map(str::to_string)
+                .collect();
+            let after: Vec<String> = needed_apps_open(&state.settings, &running)
+                .into_iter()
+                .map(str::to_string)
+                .collect();
+            // The first read always counts: keys may need dimming
+            let first = state.windows.running.is_empty();
+            state.windows.running = running;
+            first || before != after
+        };
+        // Only a change the keys show is sent
+        if changed {
+            self.send_state();
+        }
+    }
+
+    /// The next call on the calendar, for the tablet's Meetings panel.
+    pub fn set_next_call(&self, call: Option<(String, i64)>) {
+        {
+            let mut state = self.state();
+            if state.windows.next_call == call {
+                return;
+            }
+            state.windows.next_call = call;
+        }
+        self.send_state();
+    }
+
     /// The talk timer's slide buttons (final design, "Phone: talk timer"): PowerPoint's
     /// own Start, Next, Previous and Black screen, as the deck's present keys run them.
     async fn present(&self, which: &str) -> Outcome {
@@ -962,6 +1190,38 @@ impl Hub {
     /// The tablet's Mic and camera (final design, "Tablet: Meetings"): the open call
     /// program's own mute and camera shortcuts, one after the other. The call apps don't
     /// tell other programs whether either is on, so both turn the other way.
+    /// One of the call app's own shortcuts, for Home's This call (final design, Home in a
+    /// meeting): raise hand or leave, in whichever call program is open.
+    async fn call_step(&self, what: &str) -> Outcome {
+        let call = self.state().windows.call.clone();
+        let Some(app) = call else {
+            return Outcome::failed("No call is open on the PC");
+        };
+        let prefix = match app.as_str() {
+            "Zoom" => "zoom",
+            "Google Meet" | "Meet" => "meet",
+            _ => "teams",
+        };
+        if !matches!(what, "hand" | "leave") {
+            return Outcome::failed("That isn't something This call can do");
+        }
+        if what == "leave" && prefix == "meet" {
+            return Outcome::failed("Meet has no shortcut to leave: use its red button");
+        }
+        let outcome = self
+            .inner
+            .runner
+            .run(&Action::new(&format!("{prefix}.{what}"), &[]), false)
+            .await;
+        if !outcome.ok {
+            return outcome;
+        }
+        Outcome::done(match what {
+            "hand" => format!("Hand raised or lowered in {app}"),
+            _ => format!("Asked {app} to leave the call"),
+        })
+    }
+
     async fn call_both(&self) -> Outcome {
         let call = self.state().windows.call.clone();
         let Some(app) = call else {
@@ -1396,7 +1656,10 @@ impl Hub {
             )
         };
         self.send(Outgoing::To(phone.to_string(), deck));
-        self.send(Outgoing::To(phone.to_string(), state));
+        self.send(Outgoing::To(
+            phone.to_string(),
+            self.with_sounds_level(state),
+        ));
         // Only a phone with a job hears one: the others keep what they chose themselves
         if let Some(job) = job {
             self.send(Outgoing::To(phone.to_string(), job));
@@ -1515,7 +1778,17 @@ impl Hub {
 
     /// What the phones get as `state`.
     pub fn state_message(&self) -> Value {
-        state_message(&self.state(), &self.inner.runner)
+        let state = state_message(&self.state(), &self.inner.runner);
+        self.with_sounds_level(state)
+    }
+
+    /// The sound board's own level (final design, Sounds sideways): the phones' bar for
+    /// every sound at once, as the PC's Sounds page sets it.
+    fn with_sounds_level(&self, mut state: Value) -> Value {
+        if let Some(level) = self.with_sounds(|library| library.master) {
+            state["soundsLevel"] = json!(level);
+        }
+        state
     }
 
     /// Ask the other streaming apps whether they're live (plan 6.69), and tell the
@@ -1637,6 +1910,13 @@ impl Hub {
             "mic" => self.mic().await,
             // The phone's Quick Settings tiles and live notification (module 53): a fixed
             // name for one built-in action, never an action id from the phone
+            // The Next song tile: Windows' own next-track key, as a media key does
+            "quick" if message["what"] == "next_song" => {
+                self.inner
+                    .runner
+                    .run(&Action::new("media", &[("key", "next")]), true)
+                    .await
+            }
             "quick" => match quick_action(message["what"].as_str().unwrap_or_default()) {
                 Some(id) => {
                     let outcome = self.inner.runner.run(&Action::new(id, &[]), true).await;
@@ -1750,6 +2030,10 @@ impl Hub {
             }
             "plan" => self.set_plan(crate::plan::read(message.get("parts"))),
             "call_both" => self.call_both().await,
+            "call_step" => {
+                self.call_step(message["what"].as_str().unwrap_or_default())
+                    .await
+            }
             "present" => {
                 self.present(message["which"].as_str().unwrap_or_default())
                     .await
@@ -1883,6 +2167,39 @@ impl Hub {
     /// Try this key from the key panel before it's saved (plan 6.63): its steps run as
     /// they are in the panel. Keys whose job lives in the saved deck (push to talk, a
     /// routine, a counter, the show plan) are tried once saved; see [`can_try_unsaved`].
+    /// Home's Lights card: every light set up, as each says it is now.
+    pub async fn lights(&self) -> Vec<crate::runner::Light> {
+        self.inner.runner.lights().await
+    }
+
+    pub fn has_lights(&self) -> bool {
+        self.inner.runner.has_lights()
+    }
+
+    /// The lights as read, for light bar keys' levels.
+    pub fn set_lights(&self, lights: Vec<crate::runner::Light>) {
+        {
+            let mut state = self.state();
+            if state.lights == lights {
+                return;
+            }
+            state.lights = lights;
+        }
+        self.send_state();
+    }
+
+    /// Whether the deck in use has a light bar key, so the lights are read for it.
+    pub fn has_light_bars(&self) -> bool {
+        all_keys(self.settings().profile())
+            .iter()
+            .any(|key| light_bar(key).is_some())
+    }
+
+    /// A press on the Lights card: one light's toggle, brighter or dimmer.
+    pub async fn light(&self, app: &str, room: &str, job: &str) -> Outcome {
+        self.inner.runner.light(app, room, job).await
+    }
+
     pub async fn try_unsaved(&self, key: &Key) -> Outcome {
         if !can_try_unsaved(key) {
             return Outcome::failed("Save first to try this key");
@@ -1963,6 +2280,8 @@ impl Hub {
                 .await
         } else if steps.len() == 1 && steps[0].id == "sign.set" {
             self.set_desk_sign(steps[0].field("sign").unwrap_or_default())
+        } else if steps.len() == 1 && steps[0].id == NOTES_MARK {
+            self.mark_notes(chrono::Local::now())
         } else if steps.len() == 1 && steps[0].id == "number.clips" {
             // The app's own count, from the stream's recap: only while OBS says it's live
             match (self.streaming(), self.state().recap.as_ref()) {
@@ -2071,6 +2390,23 @@ impl Hub {
 
     /// Every desk sign phone shows this sign now, and keeps it after a restart: from a
     /// key, or from a phone's focus timer starting and ending a block.
+    /// The Meetings deck's Notes key (final design): the time on a new line in Home's
+    /// Notes, ready to type after on the PC. Notes stay on this PC.
+    pub fn mark_notes(&self, now: chrono::DateTime<chrono::Local>) -> Outcome {
+        let mut settings = self.settings();
+        let time = now.format("%H:%M").to_string();
+        let mut notes = settings.notes.trim_end().to_string();
+        if !notes.is_empty() {
+            notes.push('\n');
+        }
+        notes.push_str(&format!("{time} · "));
+        // Home's Notes keeps 2000 characters: the oldest go first
+        let extra = notes.chars().count().saturating_sub(2000);
+        settings.notes = notes.chars().skip(extra).collect();
+        self.change_and_save(settings);
+        Outcome::done(format!("Marked {time} in Home's Notes"))
+    }
+
     pub fn set_desk_sign(&self, sign: &str) -> Outcome {
         if !DESK_SIGNS.contains(&sign) {
             return Outcome::failed("That isn't one of the desk signs.");
@@ -2890,7 +3226,142 @@ impl Hub {
 
     /// The phone's Levels: the mic's or desktop audio's volume (0 to 100, where OBS's
     /// fader sits) or its mute. Only those two: the phone never names a source.
+    /// A light bar key dragged or its button pressed: the light sets it, then the lights
+    /// are read again so the bar shows what they say.
+    async fn light_level(&self, key: &Key, message: &Value) -> Outcome {
+        let Some((app, room, warmth)) = light_bar(key) else {
+            return Outcome::failed("That key isn't a light bar any more");
+        };
+        let which = if warmth { "warmth" } else { "level" };
+        let outcome = if let Value::Bool(mute) = message["mute"] {
+            self.inner
+                .runner
+                .set_light(app, &room, which, None, Some(!mute))
+                .await
+        } else {
+            match message["volume"].as_u64().filter(|v| *v <= 100) {
+                Some(value) => {
+                    self.inner
+                        .runner
+                        .set_light(app, &room, which, Some(value as u8), None)
+                        .await
+                }
+                None => Outcome::failed("The PC couldn't read that. Try again."),
+            }
+        };
+        let lights = self.inner.runner.lights().await;
+        self.set_lights(lights);
+        if outcome.ok {
+            Outcome::done("")
+        } else {
+            outcome
+        }
+    }
+
+    /// An up and down bar moved: press its down or up shortcut once a step.
+    async fn step_bar(&self, id: &str, step: &Action, message: &Value) -> Outcome {
+        // − and + on a phone: one step, with no place to track
+        let one = message["step"]
+            .as_i64()
+            .filter(|step| *step == 1 || *step == -1);
+        let now = message["volume"].as_u64().filter(|v| *v <= 100);
+        let steps = if let Some(one) = one {
+            one as i32
+        } else if let Some(now) = now {
+            let mut places = self
+                .inner
+                .steps
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let was = match places.get(id) {
+                Some((place, when)) if when.elapsed() < STEPS_SETTLE => *place,
+                _ => STEPS_REST,
+            };
+            let (steps, place) = steps_between(was, now as u8);
+            places.insert(id.to_string(), (place, std::time::Instant::now()));
+            steps
+        } else {
+            return Outcome::done("");
+        };
+        if steps == 0 {
+            return Outcome::done("");
+        }
+        let field = if steps > 0 { "up" } else { "down" };
+        let keys = step.field(field).unwrap_or_default().to_string();
+        if keys.is_empty() {
+            return Outcome::failed("This bar has no shortcut for that way yet");
+        }
+        let press = Action::new("hotkey", &[("keys", keys.as_str())]);
+        for _ in 0..steps.abs() {
+            let outcome = self.inner.runner.run(&press, false).await;
+            if !outcome.ok {
+                return outcome;
+            }
+        }
+        Outcome::done("")
+    }
+
     async fn level(&self, message: &Value) -> Outcome {
+        let light = message["key"].as_str().and_then(|id| {
+            let state = self.state();
+            all_keys(state.settings.profile())
+                .into_iter()
+                .find(|key| key.id == id && light_bar(key).is_some())
+                .cloned()
+        });
+        if let Some(key) = light {
+            return self.light_level(&key, message).await;
+        }
+        // The sound board's level, from a phone's Sounds bar
+        if message["which"] == "sounds" {
+            let Some(level) = message["volume"].as_u64().filter(|v| *v <= 100) else {
+                return Outcome::done("");
+            };
+            return match self.change_sounds(|library| library.set_master(level as f64)) {
+                Some(Ok(())) => Outcome::done(""),
+                Some(Err(error)) => Outcome::failed(error),
+                None => Outcome::failed("The sound board isn't open"),
+            };
+        }
+        let stepper = message["key"].as_str().and_then(|id| {
+            let state = self.state();
+            all_keys(state.settings.profile())
+                .into_iter()
+                .find_map(|key| match key.steps() {
+                    [step] if key.id == id && step.id == STEPS_BAR => {
+                        Some((key.id.clone(), step.clone()))
+                    }
+                    _ => None,
+                })
+        });
+        if let Some((id, step)) = stepper {
+            return self.step_bar(&id, &step, message).await;
+        }
+        let transition = message["key"].as_str().is_some_and(|id| {
+            let state = self.state();
+            all_keys(state.settings.profile()).into_iter().any(|key| {
+                key.id == id && matches!(key.steps(), [step] if step.id == TRANSITION_BAR)
+            })
+        });
+        if transition {
+            // Mute means nothing for a length: only a place on the bar
+            let Some(level) = message["volume"].as_u64().filter(|v| *v <= 100) else {
+                return Outcome::done("");
+            };
+            if self.state().live.is_none() {
+                return Outcome::failed("OBS is closed");
+            }
+            let request = json!({"transitionDuration": transition_ms(level as u8)});
+            return match self
+                .inner
+                .runner
+                .call_obs("SetCurrentSceneTransitionDuration", request)
+                .await
+            {
+                Ok(_) => Outcome::done(""), // the key shows what OBS confirms, from its event
+                Err(_) => Outcome::failed("OBS didn't change the transition length"),
+            };
+        }
         // A PC slider key (plan 9.13): Windows' volume or one program's, never OBS
         let pc = message["key"].as_str().and_then(|id| {
             let state = self.state();
@@ -2962,6 +3433,8 @@ impl Hub {
         }
         let named = if program.is_empty() {
             "The PC"
+        } else if program == crate::runner::FRONT_PROGRAM {
+            "The program in front"
         } else {
             program
         };
@@ -3006,6 +3479,10 @@ fn state_message(state: &State, runner: &Runner) -> Value {
     if let Some(app) = &state.windows.call {
         message["call"] = json!({"app": app, "since": state.windows.call_since});
     }
+    // The next call on the calendar: its title and start; hidden without one
+    if let Some((title, at)) = &state.windows.next_call {
+        message["nextCall"] = json!({"title": title, "at": at});
+    }
     // The mode on now (final design): the status bar's words, and a banner on a change
     if state.mode.4 > 0 {
         let (name, why, before, before_id, serial) = &state.mode;
@@ -3015,6 +3492,7 @@ fn state_message(state: &State, runner: &Runner) -> Value {
             "before": before,
             "beforeId": before_id,
             "serial": serial,
+            "offer": state.mode_offer,
         });
     }
     // Older phones read "second"; newer ones which way each key's next tap goes
@@ -3073,6 +3551,14 @@ fn show_words(state: &State, message: &mut Value) {
     let profile = state.settings.profile();
     for key in all_keys(profile) {
         let [step] = key.steps() else { continue };
+        // Its app isn't open: the key says so and is dimmed, never pressed into nothing
+        if let Some(app) = app_closed(&step.id, &state.windows.running) {
+            words.insert(
+                key.id.clone(),
+                json!({"text": format!("Open {app}"), "tone": "off"}),
+            );
+            continue;
+        }
         let said = match step.id.as_str() {
             "plan.next" => Some(crate::plan::plan_key_words(
                 &state.settings.plan,
@@ -3089,15 +3575,96 @@ fn show_words(state: &State, message: &mut Value) {
                     .and_then(|m| m.parse().ok())
                     .unwrap_or(5);
                 let clock = show.clocks.get(&key.id).cloned().unwrap_or_default();
-                Some(clock.words(kind, minutes, now))
+                let (text, tone) = clock.words(kind, minutes, now);
+                // A running countdown also sends how much is left, for its bar
+                match clock
+                    .share_left(minutes, now)
+                    .filter(|_| kind == "countdown")
+                {
+                    Some(share) => {
+                        words.insert(
+                            key.id.clone(),
+                            json!({"text": text, "tone": tone, "timeLeft": share}),
+                        );
+                        None
+                    }
+                    None => Some((text, tone)),
+                }
             }
             NOW_PLAYING => Some(song_words(state.song.as_ref())),
+            // A program, file or folder that's gone: Not found, never a silent key
+            "app" | "file" | "folder" if path_gone(step.field("path").unwrap_or_default()) => {
+                Some(("Not found".to_string(), "off"))
+            }
             "words.show" => {
                 let name = step.field("name").unwrap_or_default().trim().to_lowercase();
                 Some(match state.words.get(&name) {
                     Some(text) => (text.clone(), "on"),
                     None => ("Not set yet".to_string(), ""),
                 })
+            }
+            kind if LIGHT_BARS.contains(&kind) => {
+                let (app, room, warmth) = light_bar(key).unwrap_or(("", String::new(), false));
+                match light_for(&state.lights, app, &room) {
+                    Some(light) => {
+                        let level = if warmth {
+                            light.warmth
+                        } else {
+                            Some(light.level)
+                        };
+                        match level {
+                            Some(level) => {
+                                let text = if !light.on {
+                                    "Off".to_string()
+                                } else if warmth {
+                                    match level {
+                                        0..=33 => "Warm",
+                                        34..=66 => "Neutral",
+                                        _ => "Cool",
+                                    }
+                                    .to_string()
+                                } else {
+                                    format!("{level}%")
+                                };
+                                words.insert(
+                                    key.id.clone(),
+                                    json!({"text": text, "tone": if light.on { "" } else { "over" }, "level": level, "muted": !light.on}),
+                                );
+                                None
+                            }
+                            // A light without white tones: a dash, as the design says
+                            None => Some(("—".to_string(), "")),
+                        }
+                    }
+                    // No light of that app at all: it isn't set up yet (final design's
+                    // Everyday deck: "the Lamp bar becomes Set up a light")
+                    None if !state.settings.connections.contains_key(app) => {
+                        Some(("Set up a light".to_string(), ""))
+                    }
+                    None => Some(("No answer".to_string(), "")),
+                }
+            }
+            // Nothing to read: a dash in the middle of the bar
+            STEPS_BAR => {
+                words.insert(
+                    key.id.clone(),
+                    json!({"text": "—", "tone": "", "level": STEPS_REST, "muted": false}),
+                );
+                None
+            }
+            TRANSITION_BAR => {
+                match state.live.as_ref().map(|live| live.state().transition_ms) {
+                    Some(Some(ms)) => {
+                        words.insert(
+                            key.id.clone(),
+                            json!({"text": transition_words(ms), "tone": "", "level": transition_level(ms), "muted": false}),
+                        );
+                        None
+                    }
+                    // Cut, and any transition OBS gives no length
+                    Some(None) => Some(("No length".to_string(), "")),
+                    None => Some(("OBS is closed".to_string(), "")),
+                }
             }
             PC_SLIDER | APP_SLIDER => {
                 match pc_slider(key).and_then(|program| state.pc_volumes.get(&program)) {
@@ -3132,8 +3699,13 @@ fn show_words(state: &State, message: &mut Value) {
                         key.id.clone(),
                         json!({"text": text, "tone": tone, "level": volume, "muted": muted}),
                     );
+                    None
+                } else if state.live.is_some() {
+                    // OBS is open but hasn't this sound (final design): a dash, never a guess
+                    Some(("—".to_string(), ""))
+                } else {
+                    None
                 }
-                None
             }
             _ => None,
         };
@@ -3207,6 +3779,8 @@ pub fn quick_action(what: &str) -> Option<&'static str> {
     match what {
         "clip" => Some("replay.save"),
         "mute_everywhere" => Some("mic.all.toggle"),
+        // The Mark tile and the notification's Mark: this moment, for After the stream
+        "mark" => Some("chapter.add"),
         // Panic's sheet: held until its bar fills, never a tap
         "end_stream" => Some("stream.stop"),
         _ => None,
@@ -3280,6 +3854,10 @@ fn deck_message(state: &State) -> Value {
         "plan": settings.plan.iter().map(crate::plan::Part::to_json).collect::<Vec<_>>(),
         "showBar": profile.show_bar,
         "tabs": {"order": profile.tab_order, "hide": hidden_tabs(settings)},
+        // The watch's own order (final design, "Edit keys for every device"); empty
+        // follows the phone's
+        "watchOrder": profile.watch_order,
+        "tabletOrder": profile.tablet_order,
         // Modules switched off (plan 6.35): the phone hides their tabs, tools and jobs
         "modulesOff": settings.modules_off,
         // Page switches off inside modules that are on (plan 6.108): Show plan off hides
@@ -3476,6 +4054,12 @@ fn page_keys(keys: &[Key]) -> Vec<Value> {
 
 fn key_info(key: &Key) -> Value {
     let mut info = key_kind(key);
+    // A private snippet (final design, Work deck): its name stays on the PC
+    if matches!(key.steps(), [step] if step.id == "text" && step.field("private").is_some_and(|on| !on.is_empty()))
+    {
+        info["label"] = json!("Private snippet");
+        info["icon"] = json!("lock");
+    }
     if !key.color.is_empty() {
         info["color"] = json!(key.color);
     }
@@ -3530,7 +4114,50 @@ fn key_info(key: &Key) -> Value {
     if key.on_watch {
         info["onWatch"] = json!(true);
     }
+    if let Some(feel) = bar_feel(key) {
+        info["bar"] = feel;
+    }
     info
+}
+
+/// How a bar key feels on the phones (final design, "Edit deck: a bar key"), from the
+/// options set in Edit deck; None for any other key, or a bar with none set.
+pub fn bar_feel(key: &Key) -> Option<Value> {
+    let [step] = key.steps() else { return None };
+    if !is_bar(&step.id) {
+        return None;
+    }
+    let mut feel = Map::new();
+    let number = |name: &str| {
+        step.field(name)
+            .and_then(|text| text.trim().parse::<u8>().ok())
+    };
+    if let Some(size) = number("barStep") {
+        feel.insert("step".into(), json!(size));
+    }
+    if let Some(travel) = step.field("travel") {
+        feel.insert("travel".into(), json!(travel.to_lowercase()));
+    }
+    if let Some(level) = number("saved").filter(|level| *level <= 100) {
+        feel.insert("saved".into(), json!(level));
+    }
+    if step.field("letGo") == Some("on") {
+        feel.insert("letGo".into(), json!(true));
+    }
+    if let Some(tall) = number("tall").filter(|tall| (2..=3).contains(tall)) {
+        feel.insert("tall".into(), json!(tall));
+    }
+    if step.field("tap") == Some("Mute or unmute") {
+        feel.insert("tap".into(), json!("mute"));
+    }
+    (!feel.is_empty()).then_some(Value::Object(feel))
+}
+
+/// A bar key's step on the PC's deck and the mini deck's wheel: its Steps option, or 5.
+pub fn bar_step(key: &Key) -> u8 {
+    bar_feel(key)
+        .and_then(|feel| feel["step"].as_u64())
+        .map_or(5, |step| step as u8)
 }
 
 fn key_kind(key: &Key) -> Value {

@@ -160,6 +160,108 @@ pub async fn groups(at: &Connection) -> Result<Map<String, Value>, String> {
     }
 }
 
+/// One room or zone for Home's Lights card: its name, whether any light in it is on, and
+/// its brightness out of 100, all as the bridge says.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Room {
+    pub name: String,
+    pub on: bool,
+    pub level: u8,
+    /// Warmth out of 100 (0 the warmest, 500 mireds; 100 the coolest, 153), for lights
+    /// with white tones; None for lights without
+    pub warmth: Option<u8>,
+}
+
+/// The rooms, then the zones, each by name, from the bridge's groups.
+pub fn rooms_from(groups: &Map<String, Value>) -> Vec<Room> {
+    let mut rooms: Vec<(u8, Room)> = groups
+        .values()
+        .filter_map(|group| {
+            let order = match group["type"].as_str()? {
+                "Room" => 0,
+                "Zone" => 1,
+                _ => return None,
+            };
+            let name = group["name"].as_str()?.trim();
+            if name.is_empty() {
+                return None;
+            }
+            let bri = group["action"]["bri"].as_u64().unwrap_or(0).min(254);
+            Some((
+                order,
+                Room {
+                    name: name.chars().take(40).collect(),
+                    on: group["state"]["any_on"].as_bool().unwrap_or(false),
+                    level: ((bri * 100 + 127) / 254) as u8,
+                    warmth: group["action"]["ct"]
+                        .as_u64()
+                        .map(|ct| ((500 - ct.clamp(153, 500)) * 100 / (500 - 153)) as u8),
+                },
+            ))
+        })
+        .collect();
+    rooms.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.name.cmp(&b.1.name)));
+    rooms.into_iter().map(|(_, room)| room).collect()
+}
+
+/// The bridge's rooms and zones as they are now.
+pub async fn rooms(at: &Connection) -> Result<Vec<Room>, String> {
+    Ok(rooms_from(&groups(at).await?))
+}
+
+/// A bar key (final design): a room's brightness (off at 0) or warmth, set at the bridge.
+pub async fn set(
+    at: &Connection,
+    room: &str,
+    which: &str,
+    value: Option<u8>,
+    on: Option<bool>,
+) -> Result<String, String> {
+    let groups = groups(at).await?;
+    let (id, name) = group(&groups, room)?;
+    let mut body = Map::new();
+    if let Some(on) = on {
+        body.insert("on".into(), json!(on));
+    }
+    match (which, value) {
+        ("level", Some(0)) => {
+            body.insert("on".into(), json!(false));
+        }
+        ("level", Some(level)) => {
+            body.insert("on".into(), json!(true));
+            body.insert(
+                "bri".into(),
+                json!((u64::from(level.min(100)) * 254 / 100).max(1)),
+            );
+        }
+        ("warmth", Some(warmth)) => {
+            body.insert(
+                "ct".into(),
+                json!(500 - u64::from(warmth.min(100)) * (500 - 153) / 100),
+            );
+        }
+        _ => {}
+    }
+    let path = format!("/api/{}/groups/{id}/action", at.token);
+    let answer = request(
+        at,
+        "PUT",
+        &path,
+        &[],
+        Some(&Value::Object(body).to_string()),
+    )
+    .await?;
+    if let Some(no) = refusal(&parse(&answer.body)?) {
+        return Err(no);
+    }
+    Ok(match (which, value, on) {
+        (_, _, Some(false)) | ("level", Some(0), _) => format!("{name} off"),
+        ("warmth", Some(warmth), _) => format!("{name} warmth {warmth}%"),
+        (_, Some(level), _) => format!("{name} {level}%"),
+        _ => format!("{name} on"),
+    })
+}
+
 /// Pair with the bridge, its button pressed: the user name to keep as the token.
 pub async fn pair(at: &Connection) -> Result<String, String> {
     let body = json!({"devicetype": DEVICE}).to_string();
@@ -234,6 +336,41 @@ mod tests {
         assert_eq!(
             words(&Job::Scene("Relax".into()), "Desk", true),
             "Relax in Desk"
+        );
+    }
+
+    #[test]
+    fn rooms_and_zones_for_the_lights_card() {
+        let groups: Map<String, Value> = serde_json::from_str(
+            r#"{"1":{"name":"Desk","type":"Room","state":{"any_on":true},"action":{"bri":127}},
+                "2":{"name":"Bedroom","type":"Room","state":{"any_on":false},"action":{"bri":254}},
+                "3":{"name":"Upstairs","type":"Zone","state":{"any_on":false},"action":{}},
+                "4":{"name":"Hue Sync","type":"Entertainment","state":{"any_on":true}},
+                "5":{"name":" ","type":"Room","state":{"any_on":true}}}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            rooms_from(&groups),
+            vec![
+                Room {
+                    name: "Bedroom".into(),
+                    on: false,
+                    level: 100,
+                    warmth: None,
+                },
+                Room {
+                    name: "Desk".into(),
+                    on: true,
+                    level: 50,
+                    warmth: None,
+                },
+                Room {
+                    name: "Upstairs".into(),
+                    on: false,
+                    level: 0,
+                    warmth: None,
+                },
+            ]
         );
     }
 

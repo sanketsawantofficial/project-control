@@ -8,7 +8,10 @@ use deck_core::deck::Settings;
 use deck_core::modes::{self, Widget};
 use slint::{ComponentHandle, Model, SharedString};
 
-use super::{model, rows, AppWindow, GalleryItem, HomeCell, HomeChatLine, HomeRow, WidgetsModel};
+use super::{
+    model, rows, AppWindow, DayRow, GalleryItem, HomeCell, HomeChatLine, HomeRow, LightRow,
+    WidgetsModel,
+};
 use crate::engine::Engine;
 use crate::view::View;
 
@@ -54,6 +57,8 @@ fn shows(kind: &str, view: &View, now: &Now, arranging: bool) -> bool {
         "last" => now.last,
         "chat" => deck_core::modules::shows(&view.settings, "chat"),
         "plan" => deck_core::modules::shows(&view.settings, "plan"),
+        // Without a calendar the card waits (final design)
+        "tomorrow" => !view.settings.calendar_link.is_empty(),
         _ => true,
     }
 }
@@ -159,9 +164,14 @@ pub fn widgets(view: &View) -> WidgetsModel {
         })
         .collect();
     let (plan_now, plan_next, plan_note) = plan_words(view);
-    let (song, song_note) = match &view.song {
-        Some(_) => (deck_core::hub::song_words(view.song.as_ref()).0, ""),
-        None => (
+    // Nothing playing (final design): the last thing played, with Play
+    let (song, song_note) = match (&view.song, &view.last_song) {
+        (Some(_), _) => (deck_core::hub::song_words(view.song.as_ref()).0, ""),
+        (None, Some(last)) => (
+            format!("Last played: {}", deck_core::hub::song_words(Some(last)).0),
+            "Nothing is playing now. Play picks it up in its app, if it's still open.",
+        ),
+        (None, None) => (
             "Nothing playing".to_string(),
             "Play something in any music app Windows can see, then it shows here.",
         ),
@@ -169,6 +179,10 @@ pub fn widgets(view: &View) -> WidgetsModel {
     let (week, week_sub) = week_words(view, Local::now());
     WidgetsModel {
         keys: model(super::deck::key_tiles(&keys, view)),
+        deck_keys: model(super::deck::key_tiles(&first_page_keys(view), view)),
+        wide_hide_figures: view.settings.wide_hidden.iter().any(|c| c == "figures"),
+        wide_hide_deck: view.settings.wide_hidden.iter().any(|c| c == "deck"),
+        wide_hide_chat: view.settings.wide_hidden.iter().any(|c| c == "chat"),
         deck_name: view.settings.profile().name.as_str().into(),
         chat: model(chat),
         chat_note: "Messages from your Twitch, YouTube or Kick chat show here while you're live."
@@ -178,11 +192,134 @@ pub fn widgets(view: &View) -> WidgetsModel {
         plan_note: plan_note.into(),
         song: song.into(),
         song_note: song_note.into(),
+        song_playing: view.song.is_some(),
         notes: view.settings.notes.as_str().into(),
         week: week.into(),
         week_sub: week_sub.into(),
         scene: SharedString::new(),
+        lights: model(light_rows(view)),
+        lights_set_up: lights_set_up(&view.settings),
+        tomorrow: model(day_rows(view, Local::now())),
+        tomorrow_note: tomorrow_note(view, Local::now()).into(),
+        calendar_set: !view.settings.calendar_link.is_empty(),
+        call_app: view.state["call"]["app"]
+            .as_str()
+            .unwrap_or_default()
+            .into(),
+        call_line: call_line(view).into(),
+        today_calls: model(today_call_rows(view, Local::now())),
     }
+}
+
+/// The wide screen's deck column (final design): the deck in use's first page, every key.
+fn first_page_keys(view: &View) -> Vec<deck_core::deck::Key> {
+    view.settings
+        .profile()
+        .pages
+        .first()
+        .map(|page| page.keys.clone())
+        .unwrap_or_default()
+}
+
+/// This call's line (final design, Home in a meeting): since when the call program has
+/// been open; empty with no call.
+pub fn call_line(view: &View) -> String {
+    use chrono::TimeZone;
+    let call = &view.state["call"];
+    let Some(app) = call["app"].as_str() else {
+        return String::new();
+    };
+    match call["since"]
+        .as_i64()
+        .and_then(|since| Local.timestamp_opt(since, 0).single())
+    {
+        Some(at) => format!("{app}, open since {}", at.format("%H:%M")),
+        None => format!("{app} is open"),
+    }
+}
+
+/// Today's calls from the calendar, five at most.
+pub fn today_call_rows(view: &View, now: chrono::DateTime<Local>) -> Vec<DayRow> {
+    deck_core::calendar::today_calls(&view.calendar, now)
+        .into_iter()
+        .take(5)
+        .map(|event| DayRow {
+            time: deck_core::calendar::clock(event.start).into(),
+            title: event.title.as_str().into(),
+            call: true,
+        })
+        .collect()
+}
+
+/// Tomorrow's events, five at most: "All day" or the time, and the title.
+pub fn day_rows(view: &View, now: chrono::DateTime<Local>) -> Vec<DayRow> {
+    deck_core::calendar::tomorrow(&view.calendar, now)
+        .into_iter()
+        .take(5)
+        .map(|event| DayRow {
+            time: if event.all_day {
+                "All day".into()
+            } else {
+                deck_core::calendar::clock(event.start).into()
+            },
+            title: event.title.as_str().into(),
+            call: event.call,
+        })
+        .collect()
+}
+
+/// The Tomorrow card's line: how to add a calendar, what went wrong, a free day, or how
+/// many more there are.
+pub fn tomorrow_note(view: &View, now: chrono::DateTime<Local>) -> String {
+    if view.settings.calendar_link.is_empty() {
+        return "Add your calendar's private link in Settings › Other apps to see tomorrow here."
+            .into();
+    }
+    if view.calendar_read == 0 && view.calendar_problem.is_empty() {
+        return "Reading your calendar…".into();
+    }
+    let count = deck_core::calendar::tomorrow(&view.calendar, now).len();
+    if !view.calendar_problem.is_empty() && view.calendar_read == 0 {
+        return view.calendar_problem.clone();
+    }
+    match count {
+        0 => "Nothing on your calendar tomorrow.".into(),
+        1..=5 => String::new(),
+        more => format!("{} more tomorrow.", more - 5),
+    }
+}
+
+/// Whether a light is set up in Settings › Other apps: an Elgato light, or a paired Hue
+/// Bridge.
+pub fn lights_set_up(settings: &Settings) -> bool {
+    let has = |name: &str| {
+        settings
+            .connections
+            .get(name)
+            .is_some_and(|at| !at.trim().is_empty())
+    };
+    has("elgato") || (has("hue") && has("hue.token"))
+}
+
+/// The Lights card's rows: "On, 60%" or "Off" only as each light said at the last look.
+pub fn light_rows(view: &View) -> Vec<LightRow> {
+    view.lights
+        .iter()
+        .map(|light| LightRow {
+            app: light.app.as_str().into(),
+            room: light.room.as_str().into(),
+            name: light.name.as_str().into(),
+            words: if !light.problem.is_empty() {
+                light.problem.as_str().into()
+            } else if light.on {
+                format!("On, {}%", light.level).into()
+            } else {
+                "Off".into()
+            },
+            on: light.on,
+            answered: light.problem.is_empty(),
+        })
+        .collect()
 }
 
 fn part_words(part: &deck_core::plan::Part) -> String {
@@ -313,6 +450,10 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_home_widget_add(move |kind| {
         adding(&|home, _| modes::add_widget(home, &kind));
     });
+    let placing = edit.clone();
+    window.on_home_widget_add_at(move |kind, index| {
+        placing(&|home, _| modes::add_widget_at(home, &kind, index.max(0) as usize));
+    });
     window.on_home_widget_reset(move || {
         edit(&|home, mode| {
             *home = modes::starting_home(mode);
@@ -320,9 +461,28 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         });
     });
     let pressing = engine.clone();
-    window.on_home_run_key(move |id| pressing.press(&id));
+    // Home's This call sends its buttons as "call:hand", never a key's id
+    window.on_home_run_key(move |id| {
+        if let Some(what) = id.strip_prefix("call:") {
+            pressing.call(what);
+        } else if let Some(column) = id.strip_prefix("wide:") {
+            // A wide screen's column hidden or shown again
+            let column = column.to_string();
+            pressing.change_settings(move |settings| {
+                if let Some(at) = settings.wide_hidden.iter().position(|c| *c == column) {
+                    settings.wide_hidden.remove(at);
+                } else {
+                    settings.wide_hidden.push(column.clone());
+                }
+            });
+        } else {
+            pressing.press(&id);
+        }
+    });
     let playing = engine.clone();
     window.on_home_play(move || playing.play_pause());
+    let lighting = engine.clone();
+    window.on_home_light(move |app, room, job| lighting.light(&app, &room, &job));
     let noting = engine.clone();
     window.on_home_notes(move |text| {
         let text: String = text.chars().take(2000).collect();

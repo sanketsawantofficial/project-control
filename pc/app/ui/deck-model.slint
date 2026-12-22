@@ -38,7 +38,7 @@ export struct KeyTile {
     // A moving picture (a GIF): its frames one under another, each shown own-ms
     own-frames: int,
     own-ms: int,
-    // Where it shows (the key menu's Show on): phone, tablet, mini deck, watch, PC deck
+    // Where it shows (the key menu's Show on): phone, tablet, mini deck, watch, PC deck, widgets
     shown: [bool],
     // Picked for the watch (the key menu's On the watch)
     on-watch: bool,
@@ -49,6 +49,18 @@ export struct KeyTile {
     bar: bool,
     level: int,
     muted: bool,
+    // A light's warmth bar: drawn in the light's own colour, warm to cool
+    warmth: bool,
+    // An up and down bar: no level to read, so each wheel notch is one step (-1 or 101)
+    steps: bool,
+    // A running countdown's time left, 0 to 100 (-1 for any other key): a bar that empties,
+    // red once it's over
+    timer-fill: int,
+    // A bar's step (Edit deck's Steps: 1, 5 or 10) and finger travel (a share of its height)
+    bar-step: int,
+    bar-travel: float,
+    // What it does, in a few words, for the key menu's quick edit
+    does: string,
 }
 
 export struct IconChoice {
@@ -121,11 +133,23 @@ export struct TabItem {
     icon: string,
 }
 
+// Edit for (final design, "Edit keys for every device"): what one device shows, in its
+// order: the keys' names and ids, how many it has room for (0 for all), and whether it
+// keeps an order of its own
+export struct DevicePreview {
+    names: [string],
+    ids: [string],
+    room: int,
+    own: bool,
+}
+
 export struct DeckModel {
     // Edit keys for every device (final design): this page's keys showing on each place of
     // Show on (phone, tablet, mini deck, watch, PC deck), and the deck's keys picked for the watch
     device-counts: [int],
     watch-picked: int,
+    // Phone, tablet, mini deck, watch and PC deck, in that order
+    device-previews: [DevicePreview],
     decks: [string],
     // Each deck's own icon (plan 6.30), or empty for the deck icon
     deck-icons: [string],

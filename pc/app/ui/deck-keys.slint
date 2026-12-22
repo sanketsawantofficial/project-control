@@ -46,9 +46,9 @@ export component KeyTileView {
     accessible-role: button;
     accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "") + (root.editing && root.key.on-watch ? ", on the watch" : "") + (root.editing && root.key.kept-off != "" ? ", " + root.key.kept-off : "") + (root.selecting ? (root.picked ? ", picked" : ", not picked") : "");
     accessible-action-default => { root.clicked(); }
-    accessible-value: root.barring ? root.shown-level + "%" : "";
-    accessible-action-increment => { if root.barring { root.set-level(min(100, root.key.level + 5)); } }
-    accessible-action-decrement => { if root.barring { root.set-level(max(0, root.key.level - 5)); } }
+    accessible-value: root.barring ? (root.key.steps ? "" : root.shown-level + "%") : "";
+    accessible-action-increment => { if root.barring { root.set-level(root.key.steps ? 101 : min(100, root.key.level + max(1, root.key.bar-step))); } }
+    accessible-action-decrement => { if root.barring { root.set-level(root.key.steps ? -1 : max(0, root.key.level - max(1, root.key.bar-step))); } }
     // The final design's key (guide board 5): flat, the icon and name centred, a tally line
     // along the foot that lights red on air and green when the app confirms it's on; the
     // scene on air is a white key. Picked in Edit deck: an orange ring. Off: a darker key
@@ -71,9 +71,21 @@ export component KeyTileView {
             y: parent.height * (1 - root.shown-level / 100);
             width: parent.width;
             height: parent.height * root.shown-level / 100;
-            background: root.key.muted ? Theme.text-3.with-alpha(0.25) : Theme.accent.with-alpha(root.drag-level >= 0 ? 0.45 : 0.3);
+            // A warmth bar is the light's own colour, candle-warm to daylight-cool
+            background: root.key.muted ? Theme.text-3.with-alpha(0.25)
+                : root.key.warmth ? Theme.warm-light.mix(Theme.cool-light, 1 - root.shown-level / 100).with-alpha(root.drag-level >= 0 ? 0.7 : 0.55)
+                : Theme.accent.with-alpha(root.drag-level >= 0 ? 0.45 : 0.3);
         }
-        if root.barring: Text {
+        // A running countdown (final design): the time left as a bar that empties, all
+        // red once it's over
+        if root.key.timer-fill >= 0: Rectangle {
+            property <float> share: root.key.timer-fill == 0 ? 1 : root.key.timer-fill / 100;
+            y: parent.height * (1 - self.share);
+            width: parent.width;
+            height: parent.height * self.share;
+            background: root.key.timer-fill == 0 ? Theme.live.with-alpha(0.3) : Theme.accent.with-alpha(0.22);
+        }
+        if root.barring && !root.key.steps: Text {
             x: parent.width - self.width - 10px;
             y: 8px;
             text: root.key.muted ? "Muted" : root.shown-level + "";
@@ -235,14 +247,15 @@ export component KeyTileView {
                     root.bar-moved = true;
                     root.start-level = root.key.level;
                 }
-                root.drag-level = root.snap(root.start-level + (self.pressed-y - self.mouse-y) / root.height * 100, abs(self.mouse-x - self.pressed-x) > 56px ? 1 : 5);
+                root.drag-level = root.snap(root.start-level + (self.pressed-y - self.mouse-y) / (root.height * max(0.2, root.key.bar-travel)) * 100, abs(self.mouse-x - self.pressed-x) > 56px ? 1 : max(1, root.key.bar-step));
                 root.set-level(root.drag-level);
             }
         }
-        // The wheel over a bar: one step of 5 a notch
+        // The wheel over a bar: one step a notch (Edit deck's Steps, 5 to start with)
         scroll-event(e) => {
             if !root.barring || e.delta-y == 0 { return reject; }
-            root.set-level(clamp(root.key.level + (e.delta-y > 0 ? 5 : -5), 0, 100));
+            // An up and down bar has no level: a notch is one step, sent as -1 or 101
+            root.set-level(root.key.steps ? (e.delta-y > 0 ? 101 : -1) : clamp(root.key.level + (e.delta-y > 0 ? 1 : -1) * max(1, root.key.bar-step), 0, 100));
             accept
         }
         pointer-event(e) => {

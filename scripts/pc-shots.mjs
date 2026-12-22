@@ -22,8 +22,9 @@ export const KEEP = [
   ["close-ask", "Closing the window: Keep running or Quit"],
   ["routines", "Routines: When this happens, do these steps"],
   ["home-live", "Home, live: the figures come from OBS"],
-  ["home-arrange", "Arrange Home: each widget with Earlier, Later, S, M, L and Remove; the gallery"],
-  ["home-evening", "Home in Evening mode: Now playing, phones, quick keys and this week"],
+  ["home-wide", "Home on a wide screen: figures, the deck with Panic, and chat side by side"],
+  ["home-arrange", "Arrange Home: each widget with Drag, Earlier, Later, S, M, L and Remove; the gallery"],
+  ["home-evening", "Home in Evening mode: Now playing, lights, quick keys, tomorrow and this week"],
   ["stats-live", "Stats, live: OBS's figures, the bitrate chart and one tip"],
   ["stats-editing", "Stats › Editing: the PC's graphics card, memory and space, and what the editor doesn't share"],
   ["stats-meetings", "Stats › Meetings: Windows' mic and the PC's load during a call"],
@@ -54,6 +55,8 @@ export const KEEP = [
   ["help", "Help for the Deck page, from the ? beside its name"],
   ["deck-auto", "Comes up by itself, from the deck tab's menu"],
   ["deck-edit", "Deck: editing a key"],
+  ["deck-edit-watch", "Edit for › Watch: the watch drawn with its six keys and Panic on the crown"],
+  ["deck-edit-mini", "Edit for › Mini deck: its window with five keys and Panic last"],
   ["deck-drag", "Deck: dragging a key to a new place"],
   ["deck-new", "Deck: New deck, with the ready decks for your apps"],
   ["deck-library", "Deck: picking what a key does"],
@@ -95,7 +98,9 @@ export const KEEP = [
   ["about", "About"],
   ["first-run", "First run: the welcome"],
   ["first-run-uses", "First run: Gaming and Streaming picked; Streaming adds OBS"],
-  ["first-run-decks", "First run: the starting decks for what you picked, first"],
+  ["first-run-apps", "First run: the apps found on this PC, each with what it adds"],
+  ["first-run-look", "First run: your look, with a preview"],
+  ["first-run-decks", "First run: your decks for what you picked, and a key to try"],
 ];
 
 const tool = convert();

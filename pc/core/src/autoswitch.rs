@@ -37,6 +37,13 @@ const APP_NAMES: &[(&str, &str)] = &[
     ("resolve.exe", "DaVinci Resolve"),
     ("adobe premiere pro.exe", "Premiere Pro"),
     ("capcut.exe", "CapCut"),
+    ("vegas190.exe", "Vegas Pro"),
+    ("vegas200.exe", "Vegas Pro"),
+    ("vegas210.exe", "Vegas Pro"),
+    ("vegas220.exe", "Vegas Pro"),
+    ("vegas230.exe", "Vegas Pro"),
+    ("filmora.exe", "Filmora"),
+    ("wondershare filmora.exe", "Filmora"),
     ("photoshop.exe", "Photoshop"),
 ];
 

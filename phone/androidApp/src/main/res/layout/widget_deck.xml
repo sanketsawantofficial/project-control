@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The home screen widget (module 53): what the PC last confirmed, Save clip and Mute
-     everywhere while connected, and Open. Buttons at least 48 dp tall. -->
+<!-- The live widget, 4×2 (module 53, final design): On air with its time, what the PC last
+     confirmed, Save clip and Mute everywhere while connected, and Open. Buttons at least 48 dp tall. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -9,15 +9,32 @@
     android:orientation="vertical"
     android:padding="12dp">
 
-    <TextView
-        android:id="@+id/widget_title"
+    <!-- On air or Off air, and while live the time on air, which counts by itself -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:textColor="#F0EEF8"
-        android:textSize="16sp"
-        android:textStyle="bold" />
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="#F4F4F5"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Chronometer
+            android:id="@+id/widget_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#F4F4F5"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/widget_line"
@@ -25,7 +42,7 @@
         android:layout_height="wrap_content"
         android:maxLines="2"
         android:ellipsize="end"
-        android:textColor="#ACA7C0"
+        android:textColor="#A9A9B1"
         android:textSize="13sp" />
 
     <LinearLayout
@@ -42,7 +59,7 @@
             android:layout_marginEnd="6dp"
             android:background="@drawable/widget_button"
             android:textAllCaps="false"
-            android:textColor="#F0EEF8"
+            android:textColor="#F4F4F5"
             android:textSize="13sp" />
 
         <Button
@@ -53,7 +70,7 @@
             android:layout_marginEnd="6dp"
             android:background="@drawable/widget_button"
             android:textAllCaps="false"
-            android:textColor="#F0EEF8"
+            android:textColor="#F4F4F5"
             android:textSize="13sp" />
 
         <Button
@@ -63,7 +80,7 @@
             android:layout_weight="1"
             android:background="@drawable/widget_open"
             android:textAllCaps="false"
-            android:textColor="#FFFFFF"
+            android:textColor="#17110A"
             android:textSize="13sp" />
     </LinearLayout>
 </LinearLayout>

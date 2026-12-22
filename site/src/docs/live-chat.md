@@ -17,6 +17,7 @@ Read your chat on the phone while you stream, without looking away to another sc
 - **Filters** at the top, each with a count: **Questions** (lines with a ?), **Paid**, and **Mentions** (lines with @ and your channel's name). **All** shows everything.
 - **Hold a line** for **Pin**, **Hide** or **Mark**. **Mark** marks the moment for After the stream (while you're live), like a Mark key; the chat line stays on your phone. A pinned line stays at the top; **Unpin** clears it. After **Hide**, **Undo** brings the line back for a few seconds.
 - **Quiet** stops the list jumping to the newest line, so you can read; it counts the new lines meanwhile. Tap **Quiet** again to catch up.
+- After 5 minutes with no new message, the end of the list says **No new messages for 5 minutes**, counting up, so a quiet chat never looks broken.
 - Pins and hidden lines stay on this phone only, and clear when the stream ends.
 - **Look › Text size** makes chat bigger too.
 

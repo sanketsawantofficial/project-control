@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import dev.projectcontrol.deck.model.BarFeel
 import dev.projectcontrol.deck.model.Key
 import kotlinx.serialization.json.JsonObject
 import kotlin.math.abs
@@ -42,10 +43,17 @@ fun barNow(): Long = barStart.elapsedNow().inWholeMilliseconds
 
 /** The level after a drag: the start, plus how far up the finger went as a share of the
  *  key's height, snapped to the step and kept between 0 and 100. */
-fun barLevelAfter(start: Int, upPx: Float, heightPx: Float, fine: Boolean): Int {
-    val step = if (fine) 1 else BAR_STEP
-    val raw = start + upPx / heightPx.coerceAtLeast(1f) * 100f
+fun barLevelAfter(start: Int, upPx: Float, heightPx: Float, fine: Boolean, feel: BarFeel = BarFeel()): Int {
+    val step = if (fine) 1 else feel.step.coerceAtLeast(1)
+    // Finger travel (Edit deck): Short reaches the top in 0.6 of the key, Long in 1.6
+    val raw = start + upPx / (heightPx * feel.travel).coerceAtLeast(1f) * 100f
     return ((raw / step).roundToInt() * step).coerceIn(0, 100)
+}
+
+/** The drag reached or crossed a bar's saved level between two of its levels. */
+fun passedSaved(saved: Int?, was: Int?, now: Int): Boolean {
+    if (saved == null || was == null) return false
+    return now == saved || (was < saved && now > saved) || (was > saved && now < saved)
 }
 
 /** What a bar key sends: a sound's level by its "which" ("key:<id>"), and a mute. */
@@ -57,7 +65,15 @@ class BarLevels(
 val LocalBarLevels = staticCompositionLocalOf { BarLevels() }
 
 /** A bar key's level as drawn, and the drag that sets it; level null for any other key. */
-class BarDrag(val level: Int?, val muted: Boolean, val modifier: Modifier)
+class BarDrag(
+    val level: Int?,
+    val muted: Boolean,
+    val modifier: Modifier,
+    /** A sound's bar (final design): the speaker button at its foot mutes or unmutes it. */
+    val onSpeaker: (() -> Unit)? = null,
+    /** A level read as a value: step marks on its side; none for an up and down bar. */
+    val marks: Boolean = false,
+)
 
 @Composable
 fun rememberBarDrag(key: Key, state: JsonObject?, now: () -> Long): BarDrag {
@@ -85,12 +101,15 @@ fun rememberBarDrag(key: Key, state: JsonObject?, now: () -> Long): BarDrag {
                 onVerticalDrag = { change, dy ->
                     change.consume()
                     up -= dy
-                    val next = barLevelAfter(start, up, size.height.toFloat(), abs(change.position.x - startX) > fineAt)
+                    val next = barLevelAfter(start, up, size.height.toFloat(), abs(change.position.x - startX) > fineAt, key.bar)
                     if (next != dragging) {
+                        val was = dragging
                         dragging = next
-                        feel.touched()
+                        // Passing the saved level (Edit deck): a stronger tick there
+                        if (passedSaved(key.bar.saved, was, next)) feel.saved() else feel.touched()
                     }
-                    if (next != sent && now() - sentAt >= BAR_SEND_MS) {
+                    // Send only when I let go (Edit deck): nothing until the finger lifts
+                    if (!key.bar.letGo && next != sent && now() - sentAt >= BAR_SEND_MS) {
                         levels.volume(level.which, next)
                         sent = next
                         sentAt = now()
@@ -111,12 +130,20 @@ fun rememberBarDrag(key: Key, state: JsonObject?, now: () -> Long): BarDrag {
         .drawBehind {
             val share = (dragging ?: level.volume) / 100f
             drawRect(
-                color = if (level.muted) Midnight.text3.copy(alpha = 0.25f) else Midnight.accent.copy(alpha = if (dragging != null) 0.45f else 0.3f),
+                color = when {
+                    level.muted -> Midnight.text3.copy(alpha = 0.25f)
+                    isWarmth(key.kind) -> warmthColour(share).copy(alpha = if (dragging != null) 0.7f else 0.55f)
+                    else -> Midnight.accent.copy(alpha = if (dragging != null) 0.45f else 0.3f)
+                },
                 topLeft = Offset(0f, size.height * (1 - share)),
                 size = Size(size.width, size.height * share),
             )
         }
-    return BarDrag(dragging ?: level.volume, level.muted, modifier)
+    return BarDrag(
+        dragging ?: level.volume, level.muted, modifier,
+        onSpeaker = if (level.switch == LevelSwitch.Mute) ({ levels.mute(level.which, !level.muted) }) else null,
+        marks = level.switch != LevelSwitch.Steps,
+    )
 }
 
 /** The lengths a timer key lists, in minutes (the PC takes only these). */
@@ -170,4 +197,10 @@ fun TimerPicker(name: String, opensOn: Int, onStart: (Int) -> Unit, onClose: () 
             }
         }
     }
+}
+
+/** A warmth bar's colour: candle-warm at 0, daylight-cool at 1. */
+fun warmthColour(share: Float): androidx.compose.ui.graphics.Color {
+    val t = share.coerceIn(0f, 1f)
+    return androidx.compose.ui.graphics.lerp(Midnight.warmLight, Midnight.coolLight, t)
 }

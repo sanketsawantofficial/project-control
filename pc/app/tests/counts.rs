@@ -77,6 +77,7 @@ fn the_websites_ready_decks_match_the_code() {
                     .preview(&deck_app::templates::Found {
                         scenes: vec!["Your scenes".into()],
                         mic: Some("Mic".into()),
+                        ..Default::default()
                     })
                     .into_iter()
                     .take(8)

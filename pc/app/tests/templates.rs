@@ -6,6 +6,8 @@ fn found() -> Found {
     Found {
         scenes: vec!["Starting soon".into(), "Gameplay".into(), "BRB".into()],
         mic: Some("Mic/Aux".into()),
+        desktop: Some("Desktop Audio".into()),
+        light: None,
     }
 }
 
@@ -36,11 +38,16 @@ fn templates_never_run_a_program_or_open_a_website() {
         for page in template.pages(&found()) {
             for key in page.keys {
                 for step in key.steps() {
+                    // The Work deck's Snippets (final design) type only today's date or
+                    // the time, never words of their own
+                    let date_or_time = step.id == "text"
+                        && matches!(step.field("text"), Some("{date}") | Some("{time}"));
                     assert!(
-                        !matches!(
-                            step.id.as_str(),
-                            "app" | "website" | "file" | "folder" | "text"
-                        ),
+                        date_or_time
+                            || !matches!(
+                                step.id.as_str(),
+                                "app" | "website" | "file" | "folder" | "text"
+                            ),
                         "{} has {}",
                         template.id,
                         step.id
@@ -122,13 +129,63 @@ fn the_first_run_offers_the_decks_for_what_you_picked_first() {
 fn music_keys_in_a_template_have_their_key_and_name() {
     let everyday = template("everyday").unwrap();
     let pages = everyday.pages(&Found::default());
-    let next = pages[0]
-        .keys
+    let next = pages
         .iter()
+        .flat_map(|page| &page.keys)
         .find(|key| key.label == "Next track")
         .expect("a Next track key");
     assert_eq!(next.steps()[0].field("key"), Some("next"));
     assert!(!everyday.obs);
+}
+
+#[test]
+fn the_decks_are_in_the_designs_pages_with_their_bars_and_good_night() {
+    // The final design's decks: Streaming's Mix page, Everyday's Home with Good night
+    let streaming = template("streaming").unwrap().pages(&found());
+    let names: Vec<&str> = streaming.iter().map(|page| page.name.as_str()).collect();
+    assert_eq!(names, ["Scenes", "Controls", "Mix"]);
+    let mix: Vec<(&str, &str)> = streaming[2]
+        .keys
+        .iter()
+        .map(|key| (key.label.as_str(), key.steps()[0].id.as_str()))
+        .collect();
+    assert!(mix.contains(&("Mic", "volume.slider")));
+    assert!(mix.contains(&("Desktop", "volume.slider")));
+    assert!(mix.contains(&("Fade", "transition.slider")));
+    // With a Hue room that answered: the lamp bars and Good night use that room
+    let hue = Found {
+        light: Some(("hue".into(), "Desk".into())),
+        ..found()
+    };
+    let home = &template("everyday").unwrap().pages(&hue)[0];
+    let lamp = home.keys.iter().find(|key| key.label == "Lamp").unwrap();
+    assert_eq!(lamp.steps()[0].id, "hue.level");
+    assert_eq!(lamp.steps()[0].field("room"), Some("Desk"));
+    let night = home
+        .keys
+        .iter()
+        .find(|key| key.label == "Good night")
+        .unwrap();
+    let steps: Vec<&str> = night.steps().iter().map(|step| step.id.as_str()).collect();
+    assert_eq!(steps, ["hue.off", "work.minimize_all", "lock"]);
+    // An Elgato light has no "off": Good night hides the windows and locks
+    let plain = &template("everyday").unwrap().pages(&Found::default())[0];
+    let night = plain
+        .keys
+        .iter()
+        .find(|key| key.label == "Good night")
+        .unwrap();
+    assert_eq!(night.steps().len(), 2);
+    assert_eq!(
+        plain
+            .keys
+            .iter()
+            .find(|key| key.label == "Lamp")
+            .unwrap()
+            .steps()[0]
+            .id,
+        "elgato.level"
+    );
 }
 
 #[test]

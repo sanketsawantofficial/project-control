@@ -309,3 +309,186 @@ pub fn minutes_words(minutes: f64) -> String {
 pub fn seconds_words(seconds: f64) -> String {
     format!("{seconds} seconds")
 }
+
+/// The apps first run looks for in the Start menu (final design, "Onboarding 3: apps
+/// found on this PC"): a word in the shortcut's name, the app's name, what it adds, and
+/// the use it goes with.
+pub const KNOWN_APPS: [(&str, &str, &str, &str); 20] = [
+    (
+        "obs studio",
+        "OBS Studio",
+        "Scenes, your mic, clips and going live",
+        "streaming",
+    ),
+    (
+        "streamlabs",
+        "Streamlabs",
+        "Scenes, going live and replays in Streamlabs",
+        "streaming",
+    ),
+    ("vmix", "vMix", "vMix functions on keys", "streaming"),
+    (
+        "voicemeeter",
+        "VoiceMeeter",
+        "Mute and gain for each channel",
+        "streaming",
+    ),
+    (
+        "teams",
+        "Microsoft Teams",
+        "Mute, camera, raise your hand and leave",
+        "work",
+    ),
+    (
+        "zoom",
+        "Zoom",
+        "Mute, camera, raise your hand and leave",
+        "work",
+    ),
+    (
+        "slack",
+        "Slack",
+        "Jump to, unreads, status and huddles",
+        "work",
+    ),
+    (
+        "powerpoint",
+        "PowerPoint",
+        "Next slide, black screen and a talk timer",
+        "presenting",
+    ),
+    (
+        "davinci resolve",
+        "DaVinci Resolve",
+        "Play, blade, marks and the Colour page",
+        "editing",
+    ),
+    (
+        "premiere pro",
+        "Premiere Pro",
+        "Play, cuts, markers and export",
+        "editing",
+    ),
+    (
+        "capcut",
+        "CapCut",
+        "Play, split, markers and export",
+        "editing",
+    ),
+    (
+        "vegas pro",
+        "Vegas Pro",
+        "Play, split, markers and undo",
+        "editing",
+    ),
+    (
+        "filmora",
+        "Filmora",
+        "Play, split, markers and export",
+        "editing",
+    ),
+    (
+        "photoshop",
+        "Photoshop",
+        "Brush, layers, undo and save",
+        "editing",
+    ),
+    (
+        "audacity",
+        "Audacity",
+        "Record, split and export",
+        "editing",
+    ),
+    (
+        "discord",
+        "Discord",
+        "Mute and deafen without leaving your game",
+        "gaming",
+    ),
+    (
+        "steam",
+        "Steam",
+        "Your games, with the mini deck over them",
+        "gaming",
+    ),
+    (
+        "spotify",
+        "Spotify",
+        "Play, next track and what's playing",
+        "everyday",
+    ),
+    (
+        "control center",
+        "Elgato light",
+        "Your Elgato light's level and warmth",
+        "everyday",
+    ),
+    (
+        "hue",
+        "Philips Hue",
+        "Your Hue lights, rooms and scenes",
+        "everyday",
+    ),
+];
+
+/// The known apps in the Start menu, each once, in [`KNOWN_APPS`]' order. Only the
+/// shortcuts' names are read, on this PC; nothing is sent.
+pub fn apps_found(
+    installed: &[deck_core::laptop::InstalledApp],
+) -> Vec<(&'static str, &'static str, &'static str)> {
+    KNOWN_APPS
+        .iter()
+        .filter(|(word, ..)| {
+            installed.iter().any(|app| {
+                // Whole words only: "Steam" never matches "Steamworks", nor "Hue" "Huey"
+                let name = app.name.to_lowercase();
+                let words: Vec<&str> = name
+                    .split(|c: char| !c.is_alphanumeric())
+                    .filter(|w| !w.is_empty())
+                    .collect();
+                format!(" {} ", words.join(" ")).contains(&format!(" {word} "))
+            })
+        })
+        .map(|(_, name, adds, uses)| (*name, *adds, *uses))
+        .collect()
+}
+
+/// The call and chat apps Settings › Other apps checks (final design): Teams, Zoom,
+/// Discord and Slack, each open now or not, from Windows' list of programs. An app that
+/// isn't on this PC and isn't open is left out. Their keys use the app's own shortcuts,
+/// so there's nothing to connect.
+pub fn call_app_checks(
+    running: &[String],
+    installed: &[deck_core::laptop::InstalledApp],
+) -> Vec<deck_core::runner::AppCheck> {
+    const APPS: [(&str, &[&str], &str); 4] = [
+        ("Teams", &["ms-teams.exe", "teams.exe"], "teams"),
+        ("Zoom", &["zoom.exe"], "zoom"),
+        ("Discord", &["discord.exe"], "discord"),
+        ("Slack", &["slack.exe"], "slack"),
+    ];
+    APPS.iter()
+        .filter_map(|(name, programs, word)| {
+            let open = running.iter().any(|app| {
+                programs
+                    .iter()
+                    .any(|program| app.eq_ignore_ascii_case(program))
+            });
+            let here = installed.iter().any(|app| {
+                app.name
+                    .to_lowercase()
+                    .split(|c: char| !c.is_alphanumeric())
+                    .any(|w| w == *word)
+            });
+            (open || here).then(|| deck_core::runner::AppCheck {
+                name: name.to_string(),
+                ok: open,
+                words: if open {
+                    "Open now: its keys work".to_string()
+                } else {
+                    "Not open now: its keys work once it's open".to_string()
+                },
+            })
+        })
+        .collect()
+}

@@ -1846,6 +1846,7 @@ fn panic_asked_first_does_only_the_part_picked_and_never_a_new_step() {
         deck_core::hub::quick_action("end_stream"),
         Some("stream.stop")
     );
+    assert_eq!(deck_core::hub::quick_action("mark"), Some("chapter.add"));
 }
 
 #[tokio::test]
@@ -2485,6 +2486,17 @@ async fn a_slider_key_shows_and_sets_only_its_own_sounds_volume() {
     let said = &r.hub.state_message()["keyWords"][&music];
     assert_eq!(said["text"], "Muted", "{said}");
     assert_eq!(said["muted"], true);
+    // A sound OBS hasn't got: a dash, and no level to drag (final design)
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0].keys.push(key(
+        "Gone",
+        Action::new("volume.slider", &[("source", "Old Mic")]),
+    ));
+    r.hub.change_settings(settings);
+    let gone = r.key_id("Gone");
+    let said = &r.hub.state_message()["keyWords"][&gone];
+    assert_eq!(said["text"], "—", "{said}");
+    assert!(said["level"].is_null());
 }
 
 #[tokio::test]
@@ -3283,6 +3295,37 @@ async fn the_tablet_sees_the_call_and_switches_its_mic_and_camera() {
 }
 
 #[tokio::test]
+async fn the_tablet_hears_the_next_call_and_nothing_else_of_the_calendar() {
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let mut with_link = settings();
+    with_link.calendar_link = "https://calendar.example/private-abc/basic.ics".into();
+    let (hub, mut out) = Hub::new(with_link, runner);
+    let _ = messages(&mut out);
+    hub.set_next_call(Some(("Design review".into(), 1_800_000_000)));
+    let state = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "state")
+        .expect("the state goes out on a change");
+    assert_eq!(state["nextCall"]["title"], "Design review");
+    assert_eq!(state["nextCall"]["at"], 1_800_000_000);
+    assert!(
+        !state.to_string().contains("private-abc"),
+        "the calendar's link never goes to a phone"
+    );
+    hub.set_next_call(Some(("Design review".into(), 1_800_000_000)));
+    assert!(messages(&mut out).is_empty(), "no change, nothing sent");
+    hub.set_next_call(None);
+    let state = messages(&mut out)
+        .into_iter()
+        .find(|m| m["type"] == "state")
+        .unwrap();
+    assert!(state.get("nextCall").is_none());
+    let everything: String = messages(&mut out).iter().map(|m| m.to_string()).collect();
+    assert!(!everything.contains("private-abc"));
+}
+
+#[tokio::test]
 async fn the_talk_timer_moves_the_slides_and_nothing_else() {
     let laptop = Arc::new(FakeLaptop::new());
     let runner = Arc::new(Runner::new(None, laptop.clone()));
@@ -3320,4 +3363,417 @@ async fn the_talk_timer_moves_the_slides_and_nothing_else() {
             .count(),
         3
     );
+}
+
+#[tokio::test]
+async fn a_light_bar_shows_and_sets_the_lamp_as_it_says() {
+    let bridge = deck_apps::fake::FakeHue::start().await;
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let mut lit = settings();
+    let lamp = Key::new("Desk lamp", Action::new("hue.level", &[("room", "Desk")]));
+    let lamp_id = lamp.id.clone();
+    lit.profiles[0].pages[0].keys.push(lamp);
+    lit.connections
+        .insert("hue".into(), format!("127.0.0.1:{}", bridge.at.port));
+    lit.connections
+        .insert("hue.token".into(), deck_apps::fake::FakeHue::USER.into());
+    let (hub, mut out) = Hub::new(lit, runner.clone());
+    assert!(hub.has_light_bars());
+    // Nothing read yet: the bar says so, with no level to drag
+    let state = hub.state_message();
+    assert_eq!(state["keyWords"][&lamp_id]["text"], "No answer");
+    assert!(state["keyWords"][&lamp_id].get("level").is_none());
+    // Read: Desk at 39%, on
+    hub.set_lights(runner.lights().await);
+    let state = messages(&mut out)
+        .into_iter()
+        .rfind(|m| m["type"] == "state")
+        .unwrap();
+    assert_eq!(state["keyWords"][&lamp_id]["level"], 39);
+    assert_eq!(state["keyWords"][&lamp_id]["muted"], false);
+    // A drag to 80 from the phone: the bridge sets it and the bar shows what it read back
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "key": lamp_id, "volume": 80, "id": 7}),
+    )
+    .await;
+    let all = messages(&mut out);
+    let ack = all.iter().find(|m| m["type"] == "ack").unwrap();
+    assert_eq!(ack["ok"], true, "{ack}");
+    let state = all.iter().rfind(|m| m["type"] == "state").unwrap();
+    assert_eq!(state["keyWords"][&lamp_id]["level"], 80);
+    // Its button: off
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "key": lamp_id, "mute": true, "id": 8}),
+    )
+    .await;
+    let state = messages(&mut out)
+        .into_iter()
+        .rfind(|m| m["type"] == "state")
+        .unwrap();
+    assert_eq!(state["keyWords"][&lamp_id]["text"], "Off");
+    assert_eq!(state["keyWords"][&lamp_id]["muted"], true);
+    assert!(!bridge.rooms.lock().unwrap()[0].1);
+}
+
+#[tokio::test]
+async fn the_transition_bar_shows_and_sets_how_long_the_transition_lasts() {
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Fade", Action::new("transition.slider", &[])));
+    r.hub.change_settings(settings);
+    r.settle().await;
+    r.drain();
+    let fade = r.key_id("Fade");
+    let said = |r: &Rig| r.hub.state_message()["keyWords"][&fade].clone();
+    // OBS's own length, read when the PC connects: 300 ms sits 12 steps up
+    assert_eq!(said(&r)["text"], "300 ms", "{}", said(&r));
+    assert_eq!(said(&r)["level"], 12);
+    // Dragged to the top: OBS sets 2.05 s, and its own event moves the key
+    let (ack, _) = r
+        .ask(json!({"type": "level", "key": fade, "volume": 100}))
+        .await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    r.settle().await;
+    assert_eq!(r.fake.world().transition_ms, 2050);
+    assert_eq!(said(&r)["text"], "2.1 s", "{}", said(&r));
+    assert_eq!(said(&r)["level"], 100);
+    // The bottom is OBS's shortest, never 0; mute means nothing for a length
+    r.ask(json!({"type": "level", "key": fade, "volume": 0}))
+        .await;
+    r.settle().await;
+    assert_eq!(r.fake.world().transition_ms, 50);
+    let (ack, _) = r
+        .ask(json!({"type": "level", "key": fade, "mute": true}))
+        .await;
+    assert_eq!(ack["ok"], true);
+    assert_eq!(r.fake.world().transition_ms, 50);
+    // A press on the PC says the length
+    let (ack, _) = r.press("Fade").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert_eq!(ack["toast"], "Transition: 50 ms");
+}
+
+#[test]
+fn a_transition_length_reads_in_ms_then_seconds() {
+    use deck_core::hub::{transition_level, transition_ms, transition_words};
+    assert_eq!(transition_words(300), "300 ms");
+    assert_eq!(transition_words(1000), "1 s");
+    assert_eq!(transition_words(1250), "1.3 s");
+    assert_eq!(transition_level(transition_ms(37)), 37);
+    assert_eq!(transition_level(20000), 100);
+    assert_eq!(transition_level(10), 0);
+}
+
+#[tokio::test]
+async fn a_light_bar_without_a_light_set_up_says_so() {
+    // Final design's Everyday deck: "No light found: the Lamp bar becomes Set up a light"
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let mut plain = settings();
+    let lamp = Key::new("Lamp", Action::new("elgato.level", &[]));
+    let lamp_id = lamp.id.clone();
+    plain.profiles[0].pages[0].keys.push(lamp);
+    let (hub, _out) = Hub::new(plain, runner);
+    assert_eq!(
+        hub.state_message()["keyWords"][&lamp_id]["text"],
+        "Set up a light"
+    );
+}
+
+#[tokio::test]
+async fn an_apps_keys_say_open_it_while_it_is_closed() {
+    // Final design, the Meetings, Editing and Gaming decks: "Open Teams" on a dimmed key
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let mut plain = settings();
+    let keys = &mut plain.profiles[0].pages[0].keys;
+    let teams = Key::new("Mute", Action::new("teams.mute", &[]));
+    let meet = Key::new("Meet mute", Action::new("meet.mute", &[]));
+    let discord = Key::new("Deafen", Action::new("discord.deafen", &[]));
+    let (teams_id, meet_id, discord_id) = (teams.id.clone(), meet.id.clone(), discord.id.clone());
+    keys.extend([teams, meet, discord]);
+    let (hub, mut out) = Hub::new(plain, runner);
+    let said = |hub: &Hub, id: &str| hub.state_message()["keyWords"][id].clone();
+    // Not read yet: nothing dimmed on a guess
+    assert!(said(&hub, &teams_id).is_null());
+    hub.set_running(&["explorer.exe".into(), "chrome.exe".into()]);
+    assert_eq!(
+        said(&hub, &teams_id),
+        json!({"text": "Open Teams", "tone": "off"})
+    );
+    assert_eq!(said(&hub, &discord_id)["text"], "Open Discord");
+    // Meet runs in a browser tab: the browser running doesn't say the tab is open
+    assert!(said(&hub, &meet_id).is_null());
+    let states = |out: &mut mpsc::UnboundedReceiver<Outgoing>| {
+        messages(out)
+            .into_iter()
+            .filter(|m| m["type"] == "state")
+            .count()
+    };
+    assert!(states(&mut out) > 0, "the phones hear it");
+    hub.set_running(&[
+        "explorer.exe".into(),
+        "chrome.exe".into(),
+        "Teams.exe".into(),
+    ]);
+    assert!(said(&hub, &teams_id).is_null());
+    // The same programs again send nothing new
+    states(&mut out);
+    hub.set_running(&[
+        "explorer.exe".into(),
+        "Teams.exe".into(),
+        "chrome.exe".into(),
+    ]);
+    assert_eq!(states(&mut out), 0);
+}
+
+#[tokio::test]
+async fn an_up_and_down_bar_shows_a_dash_and_steps_with_its_shortcuts() {
+    // Final design: "a value the app can't report shows a dash and works as − and +"
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let mut plain = settings();
+    let zoom = Key::new(
+        "Zoom",
+        Action::new("keys.steps", &[("down", "ctrl+minus"), ("up", "ctrl+plus")]),
+    );
+    let zoom_id = zoom.id.clone();
+    plain.profiles[0].pages[0].keys.push(zoom);
+    let (hub, mut out) = Hub::new(plain, runner);
+    let said = hub.state_message()["keyWords"][&zoom_id].clone();
+    assert_eq!(said["text"], "—");
+    assert_eq!(said["level"], 50, "it rests in the middle");
+    let pressed = || -> Vec<String> {
+        laptop
+            .calls()
+            .into_iter()
+            .filter(|(call, _)| call == "hotkey")
+            .map(|(_, keys)| keys)
+            .collect()
+    };
+    // A drag up past two steps presses up twice; a bit more that isn't a step presses nothing
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "id": 1, "key": zoom_id, "volume": 61}),
+    )
+    .await;
+    assert_eq!(pressed(), ["ctrl+plus", "ctrl+plus"]);
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "id": 2, "key": zoom_id, "volume": 63}),
+    )
+    .await;
+    assert_eq!(pressed().len(), 2);
+    // Back down below the middle: three steps down from where it got to (60)
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "id": 3, "key": zoom_id, "volume": 45}),
+    )
+    .await;
+    assert_eq!(
+        pressed(),
+        [
+            "ctrl+plus",
+            "ctrl+plus",
+            "ctrl+minus",
+            "ctrl+minus",
+            "ctrl+minus"
+        ]
+    );
+    // The phone's + : one step up, whatever the place
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "id": 4, "key": zoom_id, "step": 1}),
+    )
+    .await;
+    assert_eq!(pressed().last().map(String::as_str), Some("ctrl+plus"));
+    assert_eq!(pressed().len(), 6);
+    let acks: Vec<_> = messages(&mut out)
+        .into_iter()
+        .filter(|m| m["type"] == "ack")
+        .collect();
+    assert!(acks.iter().all(|ack| ack["ok"] == true), "{acks:?}");
+}
+
+#[test]
+fn steps_keep_the_part_of_a_step_not_reached() {
+    use deck_core::hub::steps_between;
+    assert_eq!(steps_between(50, 54), (0, 50));
+    assert_eq!(steps_between(50, 55), (1, 55));
+    assert_eq!(steps_between(50, 100), (10, 100));
+    assert_eq!(steps_between(50, 0), (-10, 0));
+}
+
+#[tokio::test]
+async fn a_game_volume_bar_follows_the_program_in_front() {
+    // Final design, Gaming deck: a game's own volume bar, without naming the game
+    let laptop = Arc::new(FakeLaptop::new());
+    laptop.set_app_level("game.exe", 40);
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let mut settings = settings();
+    settings.profiles[0].pages[0].keys.push(key(
+        "Game volume",
+        Action::new("app.volume.slider", &[("program", "front")]),
+    ));
+    let (hub, mut out) = Hub::new(settings, runner);
+    let game = hub.settings().profiles[0].pages[0]
+        .keys
+        .last()
+        .unwrap()
+        .id
+        .clone();
+    let words = |hub: &Hub| hub.state_message()["keyWords"][&game].clone();
+    // Nothing in front: nothing to show
+    hub.read_pc_volumes().await;
+    assert_eq!(words(&hub)["text"], "Not playing");
+    laptop.set_front("Game.exe");
+    hub.read_pc_volumes().await;
+    assert_eq!(words(&hub)["text"], "40%");
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "key": game, "volume": 70, "id": 1}),
+    )
+    .await;
+    assert_eq!(words(&hub)["text"], "70%");
+    laptop.set_front("");
+    hub.handle(
+        PHONE,
+        &json!({"type": "level", "key": game, "volume": 20, "id": 2}),
+    )
+    .await;
+    let acks: Vec<Value> = messages(&mut out)
+        .into_iter()
+        .filter(|m| m["type"] == "ack")
+        .collect();
+    assert_eq!(
+        acks[1]["toast"], "The program in front isn't playing sound",
+        "{acks:?}"
+    );
+}
+
+#[tokio::test]
+async fn mute_all_mutes_obs_sounds_and_keeps_their_levels() {
+    // Final design, the Mix page: a Mute all that keeps each level
+    let mut r = rig().await;
+    let mut settings = r.hub.settings();
+    settings.profiles[0].pages[0]
+        .keys
+        .push(key("Mute all", Action::new("mix.mute_all", &[])));
+    r.hub.change_settings(settings);
+    r.settle().await;
+    let before = r.fake.world().volumes.clone();
+    let (ack, _) = r.press("Mute all").await;
+    assert_eq!(ack["ok"], true, "{ack}");
+    assert!(ack["toast"].as_str().unwrap().starts_with("Muted"), "{ack}");
+    let mic = {
+        let world = r.fake.world();
+        let mic = world.mic.clone();
+        assert!(
+            world.muted["Desktop Audio"] && world.muted[&mic],
+            "{:?}",
+            world.muted
+        );
+        assert_eq!(world.volumes, before, "levels kept");
+        mic
+    };
+    let (ack, _) = r.press("Mute all").await;
+    assert!(
+        ack["toast"].as_str().unwrap().starts_with("Unmuted"),
+        "{ack}"
+    );
+    let world = r.fake.world();
+    assert!(!world.muted["Desktop Audio"] && !world.muted[&mic]);
+}
+
+#[test]
+fn a_running_countdown_says_how_much_is_left_for_its_bar() {
+    // Final design, "Bar keys: every state": the timer key's running and ended states
+    use deck_core::plan::KeyClock;
+    use std::time::{Duration, Instant};
+    let start = Instant::now();
+    let mut clock = KeyClock::default();
+    assert_eq!(clock.share_left(10, start), None, "stopped: no bar");
+    clock.since = Some(start);
+    assert_eq!(clock.share_left(10, start), Some(100));
+    assert_eq!(
+        clock.share_left(10, start + Duration::from_secs(150)),
+        Some(75)
+    );
+    assert_eq!(
+        clock.share_left(10, start + Duration::from_secs(700)),
+        Some(0),
+        "over"
+    );
+}
+
+#[tokio::test]
+async fn the_notes_key_marks_the_time_in_homes_notes() {
+    // Final design, the Meetings deck: a notes key
+    use chrono::TimeZone;
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let (hub, _out) = Hub::new(settings(), runner);
+    let at = chrono::Local
+        .with_ymd_and_hms(2026, 12, 22, 14, 5, 0)
+        .unwrap();
+    let outcome = hub.mark_notes(at);
+    assert!(outcome.ok);
+    assert_eq!(hub.settings().notes, "14:05 · ");
+    hub.mark_notes(at + chrono::Duration::minutes(10));
+    assert_eq!(hub.settings().notes, "14:05 ·\n14:15 · ");
+}
+
+#[tokio::test]
+async fn a_private_snippet_keeps_its_name_on_the_pc_and_waits_for_an_unlocked_pc() {
+    // Final design, Work deck: a lock on private snippets, and "Unlock your PC first"
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(None, laptop.clone()));
+    let mut plain = settings();
+    plain.profiles[0].pages[0].keys.push(Key::new(
+        "Home address",
+        Action::new("text", &[("text", "1 Long Road"), ("private", "on")]),
+    ));
+    let (hub, _out) = Hub::new(plain, runner.clone());
+    let deck = hub.deck_message();
+    let text = deck.to_string();
+    assert!(text.contains("Private snippet"), "{text}");
+    assert!(!text.contains("Home address") && !text.contains("1 Long Road"));
+    laptop.set_front("LockApp.exe");
+    let typed = runner
+        .run(&Action::new("text", &[("text", "hi")]), false)
+        .await;
+    assert!(!typed.ok);
+    assert_eq!(typed.text, "Unlock your PC first");
+    laptop.set_front("notepad.exe");
+    assert!(
+        runner
+            .run(&Action::new("text", &[("text", "hi")]), false)
+            .await
+            .ok
+    );
+}
+
+#[test]
+fn an_app_key_whose_program_is_gone_says_not_found() {
+    // Final design, Editing a key: "Not found" with Replace for an app that's gone
+    let gone = std::env::temp_dir().join("krez-no-such-program.exe");
+    let gone = gone.to_string_lossy().to_string();
+    assert!(deck_core::hub::path_gone(&gone));
+    assert!(!deck_core::hub::path_gone(
+        &std::env::temp_dir().to_string_lossy()
+    ));
+    assert!(
+        !deck_core::hub::path_gone("notepad.exe"),
+        "a name alone isn't checked"
+    );
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let mut plain = settings();
+    let key = Key::new("Old app", Action::new("app", &[("path", gone.as_str())]));
+    let id = key.id.clone();
+    plain.profiles[0].pages[0].keys.push(key);
+    let (hub, _out) = Hub::new(plain, runner);
+    let said = hub.state_message()["keyWords"][&id].clone();
+    assert_eq!(said["text"], "Not found", "{said}");
 }

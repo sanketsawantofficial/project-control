@@ -3,8 +3,8 @@
 
 use deck_core::deck::Settings;
 use deck_core::modes::{
-    self, add_widget, gallery, move_widget, plain_home, remove_widget, resize_widget, rows,
-    starting_home, widget_name, widgets_from, Modes, Moment, Starts,
+    self, add_widget, add_widget_at, gallery, move_widget, plain_home, remove_widget,
+    resize_widget, rows, starting_home, widget_name, widgets_from, Modes, Moment, Starts,
 };
 
 fn at<'a>(live: bool, front: &'a str, weekday: u8, minute: u32) -> Moment<'a> {
@@ -194,8 +194,54 @@ fn arranging_moves_resizes_adds_and_never_removes_panic() {
 }
 
 #[test]
+fn a_widget_dropped_from_the_gallery_takes_that_place() {
+    let mut home = starting_home("evening");
+    let count = home.len();
+    assert!(add_widget_at(&mut home, "chat", 1));
+    assert_eq!(home.len(), count + 1);
+    assert_eq!(home[1].kind, "chat", "in the place it was dropped on");
+    assert_eq!(home[2].kind, "lights", "the widget there moves on one");
+    assert!(!add_widget_at(&mut home, "chat", 0), "one of each");
+    assert!(
+        add_widget_at(&mut home, "notes", 99),
+        "past the last: at the end"
+    );
+    assert_eq!(home.last().unwrap().kind, "notes");
+    assert!(!add_widget_at(&mut home, "clock", 0), "unknown");
+}
+
+#[test]
 fn a_home_read_back_without_panic_gets_it_back() {
     let home = widgets_from(&serde_json::json!([{"kind": "song", "size": "l"}]));
     assert_eq!(home.len(), 2);
     assert_eq!(home[1].kind, "panic");
+}
+
+#[test]
+fn a_call_while_live_is_offered_never_switched_to() {
+    // Final design, "Phone: mode switched by itself": asks before switching away from
+    // Streaming when a call starts while live. Meetings first in the list, to be sure.
+    let mut list = modes::starting_modes();
+    list.swap(0, 1);
+    let mut on = Modes::new();
+    let change = on.tick(&list, true, &at(true, "", 1, 1200)).unwrap();
+    assert_eq!(change.to.as_deref(), Some("streaming"));
+    assert!(on.offer_while_live(&list, &at(true, "", 1, 1200)).is_none());
+    // Teams comes to the front while live: Streaming stays, Meetings is offered once
+    assert!(on
+        .tick(&list, true, &at(true, "ms-teams.exe", 1, 1201))
+        .is_none());
+    assert_eq!(on.current(), Some("streaming"));
+    let offered = on.offer_while_live(&list, &at(true, "ms-teams.exe", 1, 1201));
+    assert_eq!(offered.map(|mode| mode.id.as_str()), Some("meetings"));
+    assert!(
+        on.offer_while_live(&list, &at(true, "ms-teams.exe", 1, 1202))
+            .is_none(),
+        "once"
+    );
+    // The stream ends: Meetings fits, and comes on as usual
+    let change = on
+        .tick(&list, true, &at(false, "ms-teams.exe", 1, 1210))
+        .unwrap();
+    assert_eq!(change.to.as_deref(), Some("meetings"));
 }

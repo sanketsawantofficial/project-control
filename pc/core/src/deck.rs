@@ -162,11 +162,14 @@ pub struct Key {
     pub on_watch: bool,
 }
 
-/// The screens a key can be kept off (final design, the key menu's Show on), in the menu's
-/// order: the phone, a tablet, the PC's mini deck, the watch and the PC's own Deck page.
-/// The design's Widgets is left out: the phone's home screen widget shows Save clip and
-/// Mute everywhere, never the deck's keys, so there is nothing to keep off it yet.
-pub const PLACES: [&str; 5] = ["phone", "tablet", "mini", "watch", "pc"];
+/// The screens a key can be kept off (final design, the key menu's Show on): the phone, a
+/// tablet, the PC's mini deck, the watch, the PC's own Deck page, and the phone's Four keys
+/// home screen widget. The first five are Edit for's devices; the menu puts Widgets
+/// before PC deck, as the design does. Widgets is last here so saved bits keep their place.
+pub const PLACES: [&str; 6] = ["phone", "tablet", "mini", "watch", "pc", "widgets"];
+
+/// Keys the phone's Four keys widget shows.
+pub const WIDGET_KEYS: usize = 4;
 
 /// Keys a watch shows (the phone's WATCH_KEYS): a few, big enough for a finger.
 pub const WATCH_KEYS: usize = 6;
@@ -504,6 +507,14 @@ pub struct Profile {
     /// Where Sounds and Chat sit among the pages: "page" stands for the deck's next page.
     pub tab_order: Vec<String>,
     pub hide_tabs: Vec<String>,
+    /// Edit keys for every device (final design): the watch's and the mini deck's own
+    /// order, by key id; empty follows the phone's.
+    pub watch_order: Vec<String>,
+    pub mini_order: Vec<String>,
+    /// The tablet's and the PC's deck's own orders (final design, "Edit keys for every
+    /// device"): key ids, each page's keys sorted by them; empty follows the phone's.
+    pub tablet_order: Vec<String>,
+    pub pc_order: Vec<String>,
 }
 
 /// App keys still on the plain app icon (plan 7.2), in every deck, page and folder, get
@@ -788,6 +799,10 @@ impl Profile {
             bar_per_page: false,
             show_bar: None,
             tab_order: Vec::new(),
+            watch_order: Vec::new(),
+            mini_order: Vec::new(),
+            tablet_order: Vec::new(),
+            pc_order: Vec::new(),
             hide_tabs: Vec::new(),
         }
     }
@@ -824,6 +839,18 @@ impl Profile {
         }
         if !self.hide_tabs.is_empty() {
             data.insert("hideTabs".into(), json!(self.hide_tabs));
+        }
+        if !self.watch_order.is_empty() {
+            data.insert("watchOrder".into(), json!(self.watch_order));
+        }
+        if !self.mini_order.is_empty() {
+            data.insert("miniOrder".into(), json!(self.mini_order));
+        }
+        if !self.tablet_order.is_empty() {
+            data.insert("tabletOrder".into(), json!(self.tablet_order));
+        }
+        if !self.pc_order.is_empty() {
+            data.insert("pcOrder".into(), json!(self.pc_order));
         }
         Value::Object(data)
     }
@@ -1013,6 +1040,9 @@ pub struct Settings {
     pub key_spacing: String,
     /// The PC's sidebar folded to icons (plan 6.3), kept after a restart.
     pub sidebar_folded: bool,
+    /// Home's columns hidden on a wide screen (final design, PC app on a wide screen):
+    /// "figures", "deck" or "chat".
+    pub wide_hidden: Vec<String>,
     /// The sidebar's groups folded shut (plan 6.108: Streaming), kept after a restart; a
     /// group starts open, so its pages show where they did before.
     pub closed_groups: Vec<String>,
@@ -1041,6 +1071,9 @@ pub struct Settings {
     /// Settings › Look › Festive touches (plan 4.34): the Christmas look from 1 December
     /// to 6 January (`season`), on the PC and phones; on unless turned off.
     pub festive: bool,
+    /// Festive touches set to Calm (final design, seasonal touches: Off, Calm, Full): the
+    /// lights and the hat, never the snow.
+    pub festive_calm: bool,
     /// While live, a tray pop-up when OBS stops answering (on unless turned off).
     pub alert_obs: bool,
     /// While live and the window is closed, a tray pop-up when OBS saves a clip; clicking
@@ -1112,6 +1145,9 @@ pub struct Settings {
     pub home: Vec<crate::modes::Widget>,
     /// The Notes widget's words, on this PC only.
     pub notes: String,
+    /// Your calendar's private iCal address (final design: Tomorrow on Home, the next
+    /// call on a tablet), https only; empty when none. Read on this PC every 15 minutes.
+    pub calendar_link: String,
     /// The show plan (module 52): made on the PC or a phone, the same for every phone.
     pub plan: Vec<crate::plan::Part>,
     /// What each paired phone opens on, by phone id. A phone not listed shows the deck.
@@ -1225,6 +1261,7 @@ impl Default for Settings {
             key_shape: "rounded".into(),
             key_spacing: "normal".into(),
             sidebar_folded: false,
+            wide_hidden: Vec::new(),
             closed_groups: Vec::new(),
             deck_panels: DEFAULT_DECK_PANELS
                 .iter()
@@ -1239,6 +1276,7 @@ impl Default for Settings {
             look_on_phones: true,
             glow: false,
             festive: true,
+            festive_calm: false,
             alert_obs: true,
             alert_clips: true,
             on_close: "ask".into(),
@@ -1271,6 +1309,7 @@ impl Default for Settings {
             modes_auto: false,
             home: crate::modes::plain_home(),
             notes: String::new(),
+            calendar_link: String::new(),
             plan: Vec::new(),
             phone_jobs: BTreeMap::new(),
             connections: BTreeMap::new(),
@@ -1443,6 +1482,9 @@ impl Settings {
         if self.home != crate::modes::plain_home() {
             data.insert("home".into(), crate::modes::widgets_json(&self.home));
         }
+        if !self.calendar_link.is_empty() {
+            data.insert("calendarLink".into(), json!(self.calendar_link));
+        }
         if !self.notes.is_empty() {
             data.insert("notes".into(), json!(self.notes));
         }
@@ -1484,6 +1526,9 @@ impl Settings {
         if !self.festive {
             data.insert("festive".into(), json!(false));
         }
+        if self.festive_calm {
+            data.insert("festiveCalm".into(), json!(true));
+        }
         if self.key_style != "soft" {
             data.insert("keyStyle".into(), json!(self.key_style));
         }
@@ -1507,6 +1552,9 @@ impl Settings {
         }
         if !self.seen_tips.is_empty() {
             data.insert("seenTips".into(), json!(self.seen_tips));
+        }
+        if !self.wide_hidden.is_empty() {
+            data.insert("wideHidden".into(), json!(self.wide_hidden));
         }
         if self.sidebar_folded {
             data.insert("sidebarFolded".into(), json!(true));
@@ -1868,7 +1916,19 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
         look_on_phones: data.get("lookOnPhones") != Some(&json!(false)),
         glow: data.get("glow") == Some(&json!(true)),
         festive: data.get("festive") != Some(&json!(false)),
+        festive_calm: data.get("festiveCalm") == Some(&json!(true)),
         sidebar_folded: data.get("sidebarFolded") == Some(&json!(true)),
+        wide_hidden: data
+            .get("wideHidden")
+            .and_then(Value::as_array)
+            .map(|list| {
+                list.iter()
+                    .filter_map(Value::as_str)
+                    .filter(|name| ["figures", "deck", "chat"].contains(name))
+                    .map(String::from)
+                    .collect()
+            })
+            .unwrap_or_default(),
         // Only groups the sidebar has, once each
         closed_groups: crate::pages::PAGES
             .iter()
@@ -2060,6 +2120,11 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             .get("home")
             .map(crate::modes::widgets_from)
             .unwrap_or_else(crate::modes::plain_home),
+        calendar_link: data
+            .get("calendarLink")
+            .and_then(Value::as_str)
+            .and_then(|link| crate::calendar::link(link).ok())
+            .unwrap_or_default(),
         notes: data
             .get("notes")
             .and_then(Value::as_str)
@@ -2234,9 +2299,42 @@ fn profiles(raw: Option<&Value>, reader: &mut Reader) -> Vec<Profile> {
             show_bar,
             tab_order,
             hide_tabs,
+            watch_order: key_ids(profile.get("watchOrder")),
+            mini_order: key_ids(profile.get("miniOrder")),
+            tablet_order: key_ids(profile.get("tabletOrder")),
+            pc_order: key_ids(profile.get("pcOrder")),
         });
     }
     profiles
+}
+
+/// A device's own order: key ids, 200 at most; anything else is left out, never an error.
+fn key_ids(raw: Option<&Value>) -> Vec<String> {
+    raw.and_then(Value::as_array)
+        .map(|ids| {
+            ids.iter()
+                .filter_map(Value::as_str)
+                .filter(|id| !id.is_empty() && id.len() <= 64)
+                .take(200)
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Keys in a device's own order (Edit keys for every device): those in `order` first, as
+/// it has them, then the rest as they were. An empty order changes nothing.
+pub fn in_order(mut keys: Vec<Key>, order: &[String]) -> Vec<Key> {
+    if order.is_empty() {
+        return keys;
+    }
+    keys.sort_by_key(|key| {
+        order
+            .iter()
+            .position(|id| *id == key.id)
+            .unwrap_or(usize::MAX)
+    });
+    keys
 }
 
 /// A tab's icon name: short letters, digits and dashes, else none. Never an error.
@@ -2957,7 +3055,7 @@ fn action_from(raw: Option<&Value>, at: &str, reader: &mut Reader) -> Option<Act
             }
             other => other.clone(),
         };
-        match field_problem(field.kind, &value) {
+        match field_problem(field.kind, field.name, &value) {
             Some(problem) => reader.problem(format!("{at}.{}: {problem}", field.name)),
             None => fields.push((
                 field.name.to_string(),
@@ -3014,7 +3112,22 @@ fn python_number(value: f64) -> String {
     }
 }
 
-fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
+/// A bar key's option (final design, "Edit deck: a bar key"): one of its values, a saved
+/// level from 0 to 100, or "on" for Send only when I let go.
+fn bar_option_problem(name: &str, text: &str) -> Option<String> {
+    let values = crate::actions::bar_option_values(name);
+    match name {
+        "saved" if !text.trim().parse::<u8>().is_ok_and(|level| level <= 100) => {
+            Some("is a level from 0 to 100.".into())
+        }
+        "letGo" if text != "on" => Some("is on, or left out.".into()),
+        "saved" | "letGo" => None,
+        _ if !values.contains(&text) => Some(format!("must be one of {}.", values.join(", "))),
+        _ => None,
+    }
+}
+
+fn field_problem(kind: FieldKind, name: &str, value: &Value) -> Option<String> {
     let Some(text) = value.as_str().filter(|text| !text.trim().is_empty()) else {
         return Some("must be text.".into());
     };
@@ -3023,6 +3136,8 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
     }
     match kind {
         FieldKind::Cut if text != "cut" => Some("the only transition here is \"cut\".".into()),
+        FieldKind::Private if text != "on" => Some("is on, or left out.".into()),
+        FieldKind::BarOption => bar_option_problem(name, text),
         FieldKind::Sign if !DESK_SIGNS.contains(&text) => {
             Some(format!("must be one of {}.", DESK_SIGNS.join(", ")))
         }
@@ -3070,10 +3185,12 @@ fn field_problem(kind: FieldKind, value: &Value) -> Option<String> {
         FieldKind::Amount if !text.trim().parse::<f64>().is_ok_and(f64::is_finite) => {
             Some("must be a number, like 1 or -1.".into())
         }
+        // "front" is the program in front (final design, Game volume)
         FieldKind::Program
-            if text.contains(['/', '\\', ':']) || !text.to_lowercase().ends_with(".exe") =>
+            if text != crate::runner::FRONT_PROGRAM
+                && (text.contains(['/', '\\', ':']) || !text.to_lowercase().ends_with(".exe")) =>
         {
-            Some("must be a program's file name, like zoom.exe.".into())
+            Some("must be a program's file name, like zoom.exe, or front.".into())
         }
         FieldKind::Seconds => {
             let seconds = text.trim().parse::<f64>().unwrap_or(f64::NAN);

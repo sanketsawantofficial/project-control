@@ -1144,6 +1144,60 @@ impl Editor {
         Ok(())
     }
 
+    /// Edit for › Tablet, Watch, Mini deck or PC deck (final design): its own order, starting from the
+    /// order it has now (`ids`), or back to the phone's.
+    pub fn set_own_order(
+        &mut self,
+        device: &str,
+        own: bool,
+        ids: Vec<String>,
+    ) -> Result<(), String> {
+        let profile = self.profile_mut();
+        let order = match device {
+            "watch" => &mut profile.watch_order,
+            "mini" => &mut profile.mini_order,
+            "tablet" => &mut profile.tablet_order,
+            "pc" => &mut profile.pc_order,
+            _ => return Err("Only the tablet, the watch, the mini deck and the PC's deck have an order of their own".into()),
+        };
+        if own {
+            if ids.is_empty() {
+                return Err("There are no keys for it yet".into());
+            }
+            *order = ids;
+        } else {
+            order.clear();
+        }
+        Ok(())
+    }
+
+    /// Move a key earlier (negative) or later in a device's own order.
+    pub fn move_in_order(&mut self, device: &str, id: &str, by: i32) -> Result<(), String> {
+        let profile = self.profile_mut();
+        let order = match device {
+            "watch" => &mut profile.watch_order,
+            "mini" => &mut profile.mini_order,
+            "tablet" => &mut profile.tablet_order,
+            "pc" => &mut profile.pc_order,
+            _ => return Err("Only the tablet, the watch, the mini deck and the PC's deck have an order of their own".into()),
+        };
+        // A key added since the order was made joins it at the end first
+        let at = match order.iter().position(|each| each == id) {
+            Some(at) => at,
+            None => {
+                order.push(id.to_string());
+                order.len() - 1
+            }
+        };
+        let to = at as i64 + i64::from(by);
+        if to < 0 || to as usize >= order.len() {
+            return Err("It's already at the end".into());
+        }
+        let item = order.remove(at);
+        order.insert(to as usize, item);
+        Ok(())
+    }
+
     /// A copy of the key being edited, right after it, picked to edit (Ctrl+D).
     pub fn duplicate_key(&mut self) -> Result<(), String> {
         if self.pin.is_some() {
@@ -1532,6 +1586,18 @@ impl Editor {
             self.key = self.key.map(|at| deck_core::order::follow(at, from, to));
         }
         moved
+    }
+
+    /// Quick edit (final design, "Quick edit on a key"): a key's name changed in its menu,
+    /// where it is, without picking it.
+    pub fn rename_key(&mut self, index: usize, label: &str) -> Result<(), String> {
+        let label = clean(label, "key")?;
+        self.page_mut()
+            .keys
+            .get_mut(index)
+            .ok_or("That key isn't there any more")?
+            .label = label;
+        Ok(())
     }
 
     pub fn set_label(&mut self, label: &str) -> Result<(), String> {

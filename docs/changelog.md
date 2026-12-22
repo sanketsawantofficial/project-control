@@ -9,6 +9,59 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## 1.0.0-beta.9 · 22 December 2026
+
+### New
+
+- Bar keys: pick their steps, finger travel, a saved level that ticks harder, sending only on let go, 2 or 3 keys tall, and what a tap does.
+- On the watch, tap a bar key and turn the crown to step it.
+- Right-click a key to type over its name where it is. More options opens the full panel.
+- The tablet and the PC's deck can keep an order of their own.
+- Suggestions in Settings: up to three, each with why, Not now and Never, and Undo for what they did.
+- Focus on the phone pauses during a call on the PC and carries on after. Reminders by the clock show on the phone.
+- Keys for Vegas Pro and Filmora.
+- On a screen 2200 pixels wide or more, Home shows three columns: your figures, the deck and chat. Each can be hidden.
+- Arrange Home: drag a widget by Drag onto another to put it there, or drag one from Add a widget into the place you want.
+- Home's Lights widget: your Philips Hue rooms and Elgato light, on or off as each says, with Turn on, Dimmer and Brighter. Evening's Home has it.
+- Your calendar: paste its private iCal link in Settings › Other apps. Home's Tomorrow lists tomorrow's events, and a tablet shows your next call.
+- Edit for draws the device you picked, with its keys in order and Panic where it sits. The watch and the mini deck can keep an order of their own.
+- The mini deck's last key is Panic, so it shows five of your keys.
+- A timer key on the PC's deck lists 5 to 120 minutes first, then Start, as on the phone.
+- Light bar keys: drag your Elgato light's or a Hue room's brightness and warmth. The warmth bar shows the light's own colour.
+- Three more phone widgets: Mic, Four keys and Stream health. The Live widget shows how long you've been live.
+- Show on › Widgets picks which keys the Four keys widget shows.
+- First run has six steps: a welcome, what you'll use it for, the apps found on this PC, your phone, your look, then your decks.
+- Ready decks as designed: Streaming gets Scenes, Controls and a Mix page of bars; Meetings a Desk page; Work, Editing, Gaming and Everyday come in pages.
+- Everyday's Good night key turns off a Hue light, hides the windows and locks the PC. A light key with no light set up says Set up a light.
+- A key for Teams, Zoom, Discord or an editing app says Open Teams, and is dimmed, while that app is closed.
+- Transition length bar key: drag how long OBS's scene transition lasts, from 50 ms to about 2 seconds.
+- Website: Try it here has a Music bar to drag, the four looks and, on a computer, a code to open the demo on your phone.
+- Website: a page for addresses it doesn't have, the light version by itself on a slow connection, and Send the Windows link to my PC on a phone.
+- Docs search: when nothing matches, the closest pages are offered.
+- Settings › Modules says how many keys each module's switch hides. About says when it last checked for updates, or that there's no internet.
+- A greyed item in a key's or tab's menu says why while the pointer is on it.
+- Phone: if Panic can't reach the PC, its sheet says so in red with Try again. A lost PC keeps your deck in view, dimmed, with a banner.
+- Phone: Mark and Next song Quick Settings tiles.
+- Phone: during a Teams or Zoom call, the deck's status line shows the call's time.
+- Phone: bar keys for a sound have a speaker button to mute, and step marks up the side.
+- Browser deck on an iPhone: Settings for look, key size, flash, motion, keeping the screen on, and Forget this PC.
+- Phone: the first tour card rings a key to try and moves on once you tap one. The tablet's Snippets says how to make one when there are none.
+- Phone Chat says No new messages for 5 minutes when the chat has gone quiet.
+- A call that starts while you're live keeps Streaming on and offers Meetings, on the phone and the PC.
+- Home's This call widget: Mic and camera, Raise hand, Leave and today's calls. Meetings' Home starts with it.
+- Phone's Sounds page has a bar for all sounds at once. A sound file that can't play is named.
+- Settings › OBS Studio says what the connection found: scenes, your mic and the replay buffer. A password OBS refuses is said beside its box.
+- Settings › Before you go live has a Windows pop-ups line with Open Windows settings, for Do not disturb.
+- Settings › Other apps › Check lists Teams, Zoom, Discord and Slack, open or not.
+- Gaming deck: a Game volume bar for the program in front, so it follows whatever game you play.
+- Mute all sounds key: OBS's mic and desktop sounds at once, each keeping its level. A bar for a sound OBS hasn't got shows a dash.
+- A running timer key empties like a bar as the time goes, and turns red once it's over.
+- Mark in my notes key: the time on a new line in Home's Notes. The Meetings deck's Desk page has it.
+- Work deck: a Snippets page. A snippet can be Private, so phones show only Private snippet. Typing keys say Unlock your PC first at the lock screen.
+- A key for a program or file that's gone says Not found, and Edit deck says to replace it with Browse.
+- Festive touches are Off, Calm or Full, with a preview of the lights. Calm leaves out the snow.
+- Up and down bar key: for what no app reports, like timeline zoom. It shows a dash and presses a shortcut each step. Editing has Zoom and Speed.
+
 ## 1.0.0-beta.8 · 21 December 2026
 
 ### New

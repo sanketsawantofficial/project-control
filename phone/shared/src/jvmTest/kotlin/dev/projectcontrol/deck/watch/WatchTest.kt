@@ -43,10 +43,12 @@ class WatchTest {
     )
 
     @Test
-    fun theWatchGetsAFewPlainKeysNeverFoldersSlidersNumbersOrHeldOnes() {
-        assertEquals(listOf("k1", "k6", "k7", "k8", "k9", "k10"), watchKeys(deck).map { it.id })
+    fun theWatchGetsAFewKeysNeverFoldersNumbersOrHeldOnes() {
+        // The Music bar shows too: the crown steps it (final design)
+        assertEquals(listOf("k1", "k5", "k6", "k7", "k8", "k9"), watchKeys(deck).map { it.id })
         assertNull(watchKey(deck, "k3"), "ending the stream stays on the phone")
         assertNull(watchKey(deck, "k11"), "only the keys the watch shows")
+        assertNull(watchKey(deck, "k10"), "the seventh plain key is past the watch's six")
         assertNull(watchKey(null, "k1"))
         assertEquals("Gameplay", watchKey(deck, "k1")?.label)
     }
@@ -88,6 +90,17 @@ class WatchTest {
     }
 
     @Test
+    fun theWatchsOwnOrderFromThePcPicksWhichShowAndWhere() {
+        val ordered = deck.copy(watchOrder = listOf("k11", "k7", "k3"))
+        // The PC's order first (a held key in it still never shows), then the rest as they were
+        assertEquals(listOf("k11", "k7", "k1", "k5", "k6", "k8"), watchKeys(ordered).map { it.id })
+        assertEquals("Seventh", watchKey(ordered, "k11")?.label, "a key moved into the first six shows")
+        assertNull(watchKey(ordered, "k9"), "and the one moved out doesn't")
+        val read = readDeck(json("""{"type":"deck","id":"d","profile":"P","profiles":["P"],"pages":[],"bar":[],"watchOrder":["a","b"]}"""))!!
+        assertEquals(listOf("a", "b"), read.watchOrder)
+    }
+
+    @Test
     fun whatThePhoneSendsTheWatchReadsBack() {
         val sent = watchDeck(true, deck, state, mapOf("stream_dropped" to "Dropping frames"), "Saved")
         val read = readWatchDeck(sent.toString().encodeToByteArray())
@@ -123,5 +136,33 @@ class WatchTest {
     fun anythingElseReadsAsWaiting() {
         assertEquals(WatchDeck.Waiting, readWatchDeck("not json".encodeToByteArray()))
         assertEquals(WatchDeck.Waiting, readWatchDeck(ByteArray(0)))
+    }
+
+    @Test
+    fun theCrownStepsABarKeyByItsOwnStep() {
+        val said = json(
+            """{"type": "state", "obs": "connected", "keyWords": {"k5": {"level": 40, "muted": false}}}""",
+        )
+        val read = readWatchDeck(watchDeck(true, deck, said, emptyMap(), null).toString().encodeToByteArray())
+        val music = read.keys.first { it.id == "k5" }
+        assertTrue(music.bar)
+        assertEquals(40, music.level)
+        assertFalse(read.keys.first { it.id == "k1" }.bar)
+        // One click up: the usual step of 5; down: 5 less
+        assertEquals(WatchLevel("key:k5", volume = 45), watchLevel(deck, said, "k5|1"))
+        assertEquals(WatchLevel("key:k5", volume = 35), watchLevel(deck, said, "k5|-1"))
+        // Its own step from Edit deck, kept within 0 and 100
+        val tens = deck.copy(pages = deck.pages.map { page ->
+            page.copy(keys = page.keys.map { if (it.id == "k5") it.copy(bar = it.bar.copy(step = 10)) else it })
+        })
+        assertEquals(WatchLevel("key:k5", volume = 50), watchLevel(tens, said, "k5|1"))
+        val high = json("""{"type": "state", "keyWords": {"k5": {"level": 98}}}""")
+        assertEquals(WatchLevel("key:k5", volume = 100), watchLevel(tens, high, "k5|1"))
+        // Not a bar, not on the watch, no level read, or no direction: nothing
+        assertNull(watchLevel(deck, said, "k1|1"))
+        assertNull(watchLevel(deck, said, "k11|1"))
+        assertNull(watchLevel(deck, state, "k5|1"))
+        assertNull(watchLevel(deck, said, "k5|0"))
+        assertNull(watchLevel(deck, said, "k5"))
     }
 }

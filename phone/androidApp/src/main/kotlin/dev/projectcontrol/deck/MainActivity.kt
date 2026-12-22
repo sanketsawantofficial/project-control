@@ -321,6 +321,9 @@ class MainActivity : ComponentActivity() {
             ),
             dev.projectcontrol.deck.ui.LocalBarLevels provides dev.projectcontrol.deck.ui.BarLevels(phone.deckPart::volume, phone.deckPart::mute),
             dev.projectcontrol.deck.ui.LocalTimerPick provides phone::startTimer,
+            dev.projectcontrol.deck.ui.LocalClockReminders provides dev.projectcontrol.deck.ui.ClockReminders(
+                phone.showPart.clockReminders, phone.showPart::addClockReminder, phone.showPart::removeClockReminder,
+            ),
             dev.projectcontrol.deck.ui.LocalTalkTools provides dev.projectcontrol.deck.ui.TalkTools(phone::present, phone::talkBuzz),
             dev.projectcontrol.deck.ui.LocalCallTools provides dev.projectcontrol.deck.ui.CallTools(callNotes, phone::callBoth, ::copyText),
             androidx.compose.ui.platform.LocalViewConfiguration provides dev.projectcontrol.deck.ui.HoldConfiguration(
@@ -424,7 +427,10 @@ class MainActivity : ComponentActivity() {
                 pc("You'll need to scan the QR code on {pc} again. Your deck stays on the PC.", ""),
                 "Keep it", { forgetAsked.value = false },
                 "Forget and pair again", { forgetAsked.value = false; phone.pairAgain() }, icon = "studio",
-            ) else PairScreen(
+            ) else if (screen.canRetry && deck != null) {
+                // A link that dropped with a deck on screen: the deck stays, dimmed, with a banner
+                dev.projectcontrol.deck.ui.LostPc(deck, screen.words, phone::start) { forgetAsked.value = true }
+            } else PairScreen(
                 name, if (screen.canRetry) "Reconnecting…" else "Not connected",
                 if (screen.canRetry) screen.words + "\n\n" + t("Trying again every 3 seconds.") else screen.words,
                 if (screen.canRetry) "Try again" else "Scan the QR code", if (screen.canRetry) phone::start else ::scan,
@@ -444,7 +450,7 @@ class MainActivity : ComponentActivity() {
             } else if (phone.livePart.askingPanic) {
                 PanicAsk({ phone.livePart.panic() }, phone.livePart::cancelPanic) { part -> phone.livePart.panic(part) }
             } else if (phone.livePart.panicOpen) {
-                PanicSheet(phone.livePart.panicItems, phone.livePart::bringBack, phone.livePart::panicAgain, phone.livePart::undoAll, phone.livePart::closePanic, phone.deckPart.state?.let { dev.projectcontrol.deck.ui.onAir(it, false) || dev.projectcontrol.deck.ui.onAir(it, true) } == true, phone.livePart::endStream)
+                PanicSheet(phone.livePart.panicItems, phone.livePart::bringBack, phone.livePart::panicAgain, phone.livePart::undoAll, phone.livePart::closePanic, phone.deckPart.state?.let { dev.projectcontrol.deck.ui.onAir(it, false) || dev.projectcontrol.deck.ui.onAir(it, true) } == true, phone.livePart::endStream, phone.livePart.panicUnreached, phone.livePart::panicResend)
             } else if (deck == null) {
                 PairScreen(name, "Connected", "Waiting for your deck…", null, {})
             } else {
@@ -455,7 +461,7 @@ class MainActivity : ComponentActivity() {
                     alerts = phone.deckPart.alerts, onMeantIt = phone.deckPart::meantIt,
                     onGuardUnmute = phone.deckPart::guardUnmute, onGuardPause = phone.deckPart::guardPause, onMicSettings = phone.deckPart::micSettings, onGuardResume = phone.deckPart::guardResume,
                     clockAt = ::clockAt,
-                    onUseDeck = phone.deckPart::useDeck, onVolume = phone.deckPart::volume, onMute = phone.deckPart::mute,
+                    onUseDeck = phone.deckPart::useDeck, onVolume = phone.deckPart::volume, onStep = phone.deckPart::step, onMute = phone.deckPart::mute,
                     keySize = phone.choices.keySize, onKeySize = phone.choices::chooseKeySize,
                     pageLayout = phone.choices.pageLayouts[deck.id] ?: dev.projectcontrol.deck.ui.PageLayout(),
                     onPageLayout = { layout -> phone.choices.choosePageLayout(deck.id, layout) },

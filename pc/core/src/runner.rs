@@ -28,6 +28,34 @@ pub const WINDOW_WAIT: Duration = Duration::from_secs(60);
 /// How often it looks for the window meanwhile.
 const WINDOW_LOOK: Duration = Duration::from_millis(500);
 
+/// One light on Home's Lights card, as its app says it is now.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Light {
+    /// "hue" or "elgato"
+    pub app: String,
+    /// The Hue room or zone; empty for an Elgato light
+    pub room: String,
+    pub name: String,
+    pub on: bool,
+    /// Brightness out of 100
+    pub level: u8,
+    /// Warmth out of 100 (0 the warmest, 100 the coolest); None for lights that don't say
+    pub warmth: Option<u8>,
+    /// Why its state can't be read; empty when it can
+    pub problem: String,
+}
+
+impl Light {
+    fn problem(app: &str, name: &str, why: &str) -> Light {
+        Light {
+            app: app.into(),
+            name: name.into(),
+            problem: why.into(),
+            ..Light::default()
+        }
+    }
+}
+
 /// The answer to one press: whether it worked, and a short message for the phone.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Outcome {
@@ -141,6 +169,9 @@ impl AppCheck {
         }
     }
 }
+
+/// An app volume bar's program meaning whichever program is in front of the PC.
+pub const FRONT_PROGRAM: &str = "front";
 
 impl Runner {
     pub fn new(obs: Option<Arc<Client>>, laptop: Arc<dyn Laptop>) -> Runner {
@@ -586,6 +617,99 @@ impl Runner {
         AppCheck::from("OBS", steps)
     }
 
+    /// Home's Lights card (final design, "Home in Evening mode"): every light set up in
+    /// Settings › Other apps, as each says it is now. An app that doesn't answer is a row
+    /// that says so, never a guess at on or off.
+    pub async fn lights(&self) -> Vec<Light> {
+        let mut lights = Vec::new();
+        if let Some(at) = self.connection("elgato") {
+            lights.push(match deck_apps::elgato::full(&at).await {
+                Ok(((on, level), warmth)) => Light {
+                    app: "elgato".into(),
+                    room: String::new(),
+                    name: "Elgato light".into(),
+                    on,
+                    level,
+                    warmth,
+                    problem: String::new(),
+                },
+                Err(_) => Light::problem(
+                    "elgato",
+                    "Elgato light",
+                    "Didn't answer: is it on and on this network?",
+                ),
+            });
+        }
+        if let Some(at) = self.connection("hue") {
+            match deck_apps::hue::rooms(&at).await {
+                Ok(rooms) if rooms.is_empty() => {
+                    lights.push(Light::problem(
+                        "hue",
+                        "Philips Hue",
+                        "The bridge has no rooms yet",
+                    ));
+                }
+                Ok(rooms) => lights.extend(rooms.into_iter().take(8).map(|room| Light {
+                    app: "hue".into(),
+                    room: room.name.clone(),
+                    name: room.name,
+                    on: room.on,
+                    level: room.level,
+                    warmth: room.warmth,
+                    problem: String::new(),
+                })),
+                Err(error) => lights.push(Light::problem("hue", "Philips Hue", &error)),
+            }
+        }
+        lights
+    }
+
+    /// A light bar key (final design): a level or warmth, or on and off from its mute
+    /// button, set as the light's own app sets it; the words are the light's answer.
+    pub async fn set_light(
+        &self,
+        app: &str,
+        room: &str,
+        which: &str,
+        value: Option<u8>,
+        on: Option<bool>,
+    ) -> Outcome {
+        let said = match app {
+            "elgato" => match self.connection("elgato") {
+                Some(at) => deck_apps::elgato::set(&at, which, value, on).await,
+                None => return Outcome::failed("Set up the Elgato light in Settings › Other apps"),
+            },
+            "hue" => match self.connection("hue") {
+                Some(at) => deck_apps::hue::set(&at, room, which, value, on).await,
+                None => return Outcome::failed("Set up Philips Hue in Settings › Other apps"),
+            },
+            _ => return Outcome::failed("That light isn't set up"),
+        };
+        match said {
+            Ok(words) => Outcome::done(words),
+            Err(error) => Outcome::failed(error),
+        }
+    }
+
+    /// Whether any lights are set up, so Home knows to read them.
+    pub fn has_lights(&self) -> bool {
+        self.connection("elgato").is_some() || self.connection("hue").is_some()
+    }
+
+    /// A press on the Lights card: "toggle", "brighter" or "dimmer" for one light, run as
+    /// that light's own key would run it.
+    pub async fn light(&self, app: &str, room: &str, job: &str) -> Outcome {
+        if !matches!(job, "toggle" | "brighter" | "dimmer") {
+            return Outcome::failed("That isn't something a light does");
+        }
+        let action = match app {
+            "elgato" => Action::new(&format!("elgato.{job}"), &[]),
+            "hue" => Action::new(&format!("hue.{job}"), &[("room", room)]),
+            _ => return Outcome::failed("That light isn't set up"),
+        };
+        self.run(&action, false).await
+    }
+
     /// Where another app is, read from its settings; None when it isn't set up.
     fn connection(&self, id: &str) -> Option<deck_apps::Connection> {
         let app = deck_apps::app(id)?;
@@ -696,6 +820,13 @@ impl Runner {
             }
             "homeassistant.service" => {
                 deck_apps::homeassistant::run(&at, &field("service"), &field("entity")).await
+            }
+            // A tap on a light bar key on the PC turns its light on or off
+            "elgato.level" | "elgato.warmth" => {
+                deck_apps::elgato::run(&at, deck_apps::elgato::Job::Toggle).await
+            }
+            "hue.level" | "hue.warmth" => {
+                deck_apps::hue::run(&at, &deck_apps::hue::Job::Toggle, &field("room")).await
             }
             hue if hue.starts_with("hue.") => {
                 use deck_apps::hue::Job;
@@ -836,6 +967,49 @@ impl Runner {
                 data["inputMuted"] = json!(id == "mute");
                 self.call("SetInputMute", data).await?;
                 Ok(Outcome::done(mute_words(&field("source"), id == "mute")))
+            }
+            // A press on the transition bar on the PC says how long the transition is
+            "transition.slider" => {
+                let answer = self.call("GetCurrentSceneTransition", json!({})).await?;
+                Ok(match answer["transitionDuration"].as_u64() {
+                    Some(ms) => {
+                        Outcome::done(format!("Transition: {}", crate::hub::transition_words(ms)))
+                    }
+                    None => Outcome::done("This transition has no length to set"),
+                })
+            }
+            // Mute all (final design, the Mix page): OBS's own mic and desktop sounds, all
+            // muted or, when all are, all unmuted; muting keeps each one's level
+            "mix.mute_all" => {
+                let special = self.call("GetSpecialInputs", json!({})).await?;
+                let names: Vec<String> = ["desktop1", "desktop2", "mic1", "mic2", "mic3", "mic4"]
+                    .iter()
+                    .filter_map(|slot| special[*slot].as_str())
+                    .filter(|name| !name.is_empty())
+                    .map(String::from)
+                    .collect();
+                if names.is_empty() {
+                    return Ok(Outcome::failed("OBS has no mic or desktop sound set up"));
+                }
+                let mut any_on = false;
+                for name in &names {
+                    let answer = self
+                        .call("GetInputMute", json!({"inputName": name}))
+                        .await?;
+                    any_on |= answer["inputMuted"].as_bool() == Some(false);
+                }
+                for name in &names {
+                    self.call(
+                        "SetInputMute",
+                        json!({"inputName": name, "inputMuted": any_on}),
+                    )
+                    .await?;
+                }
+                Ok(Outcome::done(if any_on {
+                    format!("Muted {} sounds; each keeps its level", names.len())
+                } else {
+                    format!("Unmuted {} sounds", names.len())
+                }))
             }
             "mute.toggle" | "volume.slider" => {
                 let answer = self.call("ToggleInputMute", input(action)).await?;
@@ -1162,6 +1336,16 @@ impl Runner {
                 laptop.keys_up(&field("keys")),
                 format!("Let go of {}", field("keys")),
             ),
+            // Windows' lock screen is in front: nothing would go where it's meant to
+            "text" | "hotkey" if laptop.front_app().eq_ignore_ascii_case("LockApp.exe") => {
+                Ok(Outcome::failed("Unlock your PC first"))
+            }
+            // The Notes key writes to Home's Notes from the deck; tried alone it says so
+            "notes.mark" => Ok(Outcome::done(
+                "On the deck, this adds the time to Home's Notes",
+            )),
+            // A press on an up and down bar: it has no level, so it only says how it works
+            "keys.steps" => Ok(Outcome::done("Turn the wheel or drag to step")),
             "hotkey" => done(
                 laptop.hotkey(&field("keys")),
                 format!("Pressed {}", field("keys")),
@@ -1770,6 +1954,17 @@ impl Runner {
         let laptop = self.laptop.clone();
         let (program, change) = (program.to_string(), change.to_string());
         tokio::task::spawn_blocking(move || {
+            // "front": the program in front of the PC, usually the game (final design's
+            // Gaming deck: a game's own volume bar without naming the game)
+            let program = if program == FRONT_PROGRAM {
+                let front = laptop.front_app().to_lowercase();
+                if front.is_empty() {
+                    return Ok(None);
+                }
+                front
+            } else {
+                program
+            };
             if program.is_empty() {
                 laptop.windows_volume(&change)
             } else {

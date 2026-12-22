@@ -330,6 +330,59 @@ fn main() {
     let mut evening = engine.snapshot();
     evening.mode = Some("evening".into());
     evening.song = Some(("Midnight City".into(), "M83".into()));
+    {
+        let mut settings = (*evening.settings).clone();
+        for (name, at) in [
+            ("elgato", "192.168.1.30"),
+            ("hue", "192.168.1.20"),
+            ("hue.token", "paired"),
+        ] {
+            settings.connections.insert(name.into(), at.into());
+        }
+        settings.calendar_link = "https://calendar.example/private/basic.ics".into();
+        evening.settings = std::sync::Arc::new(settings);
+    }
+    // Tomorrow's calendar, at fixed times on tomorrow's date
+    let tomorrow = chrono::Local::now().date_naive() + chrono::Days::new(1);
+    let at = |h: u32, m: u32| {
+        chrono::TimeZone::from_local_datetime(
+            &chrono::Local,
+            &tomorrow.and_hms_opt(h, m, 0).unwrap_or_default(),
+        )
+        .earliest()
+        .map_or(0, |at| at.timestamp())
+    };
+    let event = |title: &str, start: i64, call: bool| deck_core::calendar::Event {
+        title: title.into(),
+        start,
+        end: start + 1800,
+        all_day: false,
+        call,
+    };
+    evening.calendar = vec![
+        event("Team standup", at(9, 30), true),
+        event("Dentist", at(13, 0), false),
+        event("Call with Sam", at(16, 0), true),
+    ];
+    evening.calendar_read = chrono::Utc::now().timestamp();
+    let light = |app: &str, name: &str, on: bool, level: u8| deck_core::runner::Light {
+        app: app.into(),
+        room: if app == "hue" {
+            name.into()
+        } else {
+            String::new()
+        },
+        name: name.into(),
+        on,
+        level,
+        warmth: None,
+        problem: String::new(),
+    };
+    evening.lights = vec![
+        light("elgato", "Elgato light", false, 50),
+        light("hue", "Desk", true, 39),
+        light("hue", "Living room", true, 80),
+    ];
     camera.shoot("home-evening", &evening, 1280, 900);
 
     // Live, with OBS's figures
@@ -339,6 +392,8 @@ fn main() {
     fake.set_output("stream", true);
     wait(&engine, "live figures", |view| view.stream.is_some());
     camera.shoot("home-live", &engine.snapshot(), 1280, 800);
+    // A wide screen (final design): from 2200 pixels, three columns
+    camera.shoot("home-wide", &engine.snapshot(), 2400, 1000);
     // Arrange Home (final design): each widget's bar, the gallery, Reset and Done
     camera.window.set_home_arranging(true);
     camera.shoot("home-arrange", &engine.snapshot(), 1280, 1700);
@@ -606,6 +661,12 @@ fn main() {
     camera.window.set_shot_new_deck(true);
     camera.shoot("deck-new", &engine.snapshot(), 1280, 3000);
     camera.window.set_shot_new_deck(false);
+    // Edit for › Watch and Mini deck (final design): each device's picture
+    camera.window.set_deck_edit_device(3);
+    camera.shoot("deck-edit-watch", &engine.snapshot(), 1280, 1100);
+    camera.window.set_deck_edit_device(2);
+    camera.shoot("deck-edit-mini", &engine.snapshot(), 1280, 1100);
+    camera.window.set_deck_edit_device(0);
     camera.window.invoke_key_clicked(1);
     camera.shoot("deck-edit", &engine.snapshot(), 1280, 800);
     camera.window.invoke_change_action();
@@ -871,9 +932,30 @@ fn main() {
         deck_core::deck::toggle_use(s, "streaming");
     });
     wait(&engine, "the uses", |view| view.settings.uses.len() == 2);
+    camera.window.set_first_run_step(1);
     camera.shoot("first-run-uses", &engine.snapshot(), 1280, 800);
-    // The starting decks, the ones for Gaming and Streaming first
+    // Your apps: the ones found in the Start menu, with a switch for their use
     camera.window.set_first_run_step(2);
+    let mut with_apps = engine.snapshot();
+    with_apps.apps = [
+        "OBS Studio",
+        "Discord",
+        "Spotify",
+        "Zoom Workplace",
+        "Notepad",
+    ]
+    .iter()
+    .map(|name| deck_core::laptop::InstalledApp {
+        name: name.to_string(),
+        path: format!("{name}.lnk"),
+    })
+    .collect();
+    camera.shoot("first-run-apps", &with_apps, 1280, 800);
+    // Your look
+    camera.window.set_first_run_step(4);
+    camera.shoot("first-run-look", &engine.snapshot(), 1280, 800);
+    // The starting decks, the ones for Gaming and Streaming first
+    camera.window.set_first_run_step(5);
     camera.shoot("first-run-decks", &engine.snapshot(), 1280, 800);
 
     runtime.block_on(async move { drop(phone.next().await) });

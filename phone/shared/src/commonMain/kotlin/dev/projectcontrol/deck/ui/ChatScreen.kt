@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +63,14 @@ fun chatMatches(line: ChatLine, filter: ChatFilter, names: List<String>): Boolea
 /** The lines a filter shows, without the hidden ones. */
 fun shownChat(lines: List<ChatLine>, filter: ChatFilter, names: List<String>, hidden: List<ChatLine>): List<ChatLine> =
     lines.filter { it !in hidden && chatMatches(it, filter, names) }
+
+/** Minutes without a new message before Chat says it's quiet. */
+const val CHAT_QUIET_MINUTES = 5
+
+/** "No new messages for 5 minutes", then by the minute up to an hour, then "for over an hour". */
+@Composable
+fun quietWords(minutes: Int): String =
+    if (minutes >= 60) t("No new messages for over an hour") else t("No new messages for {n} minutes").replace("{n}", minutes.toString())
 
 /** The chat sources that have stopped working, in plain words (plan 5.25); empty when all read fine. */
 val LocalChatTrouble = androidx.compose.runtime.compositionLocalOf<List<String>> { emptyList() }
@@ -148,6 +157,16 @@ fun ChatPage(
                 BasicText(t(words), modifier = Modifier.weight(1f), style = TextRole.label)
             }
         }
+        // Chat gone quiet (final design): after 5 minutes with no new message, a quiet line
+        // says so, so a still list never reads as a broken one
+        var quietMinutes by remember { mutableIntStateOf(0) }
+        LaunchedEffect(lines.size) {
+            quietMinutes = 0
+            while (true) {
+                kotlinx.coroutines.delay(60_000)
+                quietMinutes++
+            }
+        }
         val pinOrHide = t("Pin or hide")
         LazyColumn(Modifier.weight(1f).padding(top = Space.x3), state = list, verticalArrangement = Arrangement.spacedBy(Space.x3)) {
             if (shown.isEmpty()) {
@@ -172,6 +191,9 @@ fun ChatPage(
                         .semantics(mergeDescendants = true) { onLongClick(label = pinOrHide) { held = line; true } }
                         .pointerInput(line) { detectTapGestures(onLongPress = { held = line }) },
                 ) { Line(line) }
+            }
+            if (lines.isNotEmpty() && quietMinutes >= CHAT_QUIET_MINUTES) {
+                item { BasicText(quietWords(quietMinutes), style = TextRole.muted, modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }) }
             }
         }
     }

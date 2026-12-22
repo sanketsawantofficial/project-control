@@ -3,7 +3,7 @@
 # Every pull request to main raises VERSION, following docs/versions.md (Semantic Versioning):
 # 1.0.0-beta.1, 1.0.0-beta.2 while testing, then 1.0.0. Its notes come from docs/changelog.md.
 APP_NAME = "KreZ Control"
-VERSION = "1.0.0-beta.8"
+VERSION = "1.0.0-beta.9"
 # The folder for settings on the PC. Not the product name, so a rename keeps settings.
 DATA_FOLDER = "project-control"
 # The download website

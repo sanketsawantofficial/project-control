@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The four keys widget, 2×2 (final design): the first four deck keys that show on Widgets
+     (the PC key menu's Show on). Without the PC it says Not connected and offers only Open.
+     Panic is never here: Open takes you to it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:id="@+id/keys_grid"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:minHeight="48dp"
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/key_0"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_button"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textAllCaps="false"
+            android:textColor="#F4F4F5"
+            android:textSize="13sp" />
+        <Button
+            android:id="@+id/key_1"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/widget_button"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textAllCaps="false"
+            android:textColor="#F4F4F5"
+            android:textSize="13sp" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="6dp"
+        android:minHeight="48dp"
+        android:orientation="horizontal">
+        <Button
+            android:id="@+id/key_2"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/widget_button"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textAllCaps="false"
+            android:textColor="#F4F4F5"
+            android:textSize="13sp" />
+        <Button
+            android:id="@+id/key_3"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/widget_button"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textAllCaps="false"
+            android:textColor="#F4F4F5"
+            android:textSize="13sp" />
+    </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/keys_empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/keys_line"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:maxLines="3"
+            android:ellipsize="end"
+            android:textColor="#A9A9B1"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/keys_open"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@drawable/widget_open"
+            android:textAllCaps="false"
+            android:textColor="#17110A"
+            android:textSize="14sp" />
+    </LinearLayout>
+</FrameLayout>

@@ -6,11 +6,7 @@ package dev.projectcontrol.deck.ui
 import androidx.compose.ui.platform.testTag
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,14 +21,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -41,66 +32,43 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.unit.offset
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import dev.projectcontrol.deck.model.DOUBLE_TAP
 import dev.projectcontrol.deck.model.Deck
-import dev.projectcontrol.deck.model.LONG_PRESS
+import dev.projectcontrol.deck.model.keysFor
 import dev.projectcontrol.deck.model.SHIFT
 import dev.projectcontrol.deck.model.shifted
 import dev.projectcontrol.deck.model.showsOn
 import dev.projectcontrol.deck.model.Key
-import dev.projectcontrol.deck.model.Tone
-import dev.projectcontrol.deck.model.keyState
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.foundation.layout.offset
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.contentOrNull
 
@@ -135,6 +103,7 @@ fun DeckScreen(
     onUseDeck: (String) -> Unit = {},
     /** "mic" or "desktop": a new volume (0 to 100), or mute true/false. */
     onVolume: (String, Int) -> Unit = { _, _ -> },
+    onStep: (String, Int) -> Unit = { _, _ -> },
     onMute: (String, Boolean) -> Unit = { _, _ -> },
     keySize: KeySize = KeySize.Medium,
     onKeySize: (KeySize) -> Unit = {},
@@ -319,6 +288,8 @@ fun DeckScreen(
             key.kind in SLIDER_KINDS && sliderLevel(key, state) != null -> sliderKey = key
             else -> onPress(key)
         }
+        // The tour's first card waits for a real press (final design, onboarding 3)
+        if (tourStep == 0) onTourNext()
     }
     val canUndo = (state?.get("canUndo") as? JsonPrimitive)?.booleanOrNull == true
     var pageIndex by remember(deck.id) { mutableIntStateOf(0) }
@@ -592,7 +563,9 @@ fun DeckScreen(
         val covered = guardShown.isNotEmpty() || healthShown.isNotEmpty() || showLevels || panicHidden.isNotEmpty()
         var coverBottom by remember { mutableStateOf(0f) }
         Box(Modifier.weight(1f).testTag("deck-area")) {
-        CompositionLocalProvider(LocalCoverBottom provides if (covered) coverBottom else 0f) {
+        // The tour's first card rings the first key on the page, the one to try
+        val ringed = if (tourStep == 0) deck.pages.getOrNull(pageIndex)?.keys?.firstOrNull { it.kind != "none" }?.id else null
+        CompositionLocalProvider(LocalCoverBottom provides if (covered) coverBottom else 0f, LocalTourRing provides ringed) {
         Column(Modifier.fillMaxSize()) {
         if (focusHere) {
             FocusPage(
@@ -633,6 +606,28 @@ fun DeckScreen(
             sideSize != null -> sideSize
             else -> (inner - Midnight.keyGap * (across - 1)) / across
         }
+        val tile: @Composable (Key, Int) -> Unit = { key, height ->
+            if (!key.showsOn(place)) {
+                // Kept off this screen on the PC: its place stays, empty, so the keys
+                // after it don't move from where they are on the other screens
+                Spacer(Modifier.height(height.dp).testTag("kept-off"))
+            } else if (shiftOn && key.shift != null) {
+                KeyTile(shifted(key), null, { shiftOn = false; onSlot(key, SHIFT) }, height, null, keyWords[key.id], list = list)
+            } else {
+                KeyTile(key, state, { shiftOn = false; press(it) }, height, numbers, keyWords[key.id], { k, slot -> shiftOn = false; onSlot(k, slot) }, list)
+            }
+        }
+        // Tall bar keys (Edit deck's Keys tall): placed by hand, a tall key taking the
+        // places under it; list view keeps its rows
+        val pageKeys = keysFor(page?.keys.orEmpty(), place, deck.tabletOrder)
+        if (!showSounds && !list && hasTallBars(pageKeys)) TallKeyGrid(
+            pageKeys,
+            across = if (sideSize != null) SIDE_ACROSS else across,
+            width = inner,
+            keyHeight = keyHeight,
+            gap = Midnight.keyGap,
+            tile = tile,
+        ) else
         LazyVerticalGrid(
             columns = when {
                 sideSize != null -> GridCells.Fixed(SIDE_ACROSS)
@@ -660,17 +655,7 @@ fun DeckScreen(
                     }
                 }
             } else {
-                items(page?.keys.orEmpty(), key = { it.id }) { key ->
-                    if (!key.showsOn(place)) {
-                        // Kept off this screen on the PC: its place stays, empty, so the keys
-                        // after it don't move from where they are on the other screens
-                        Spacer(Modifier.height(keyHeight.dp).testTag("kept-off"))
-                    } else if (shiftOn && key.shift != null) {
-                        KeyTile(shifted(key), null, { shiftOn = false; onSlot(key, SHIFT) }, keyHeight, null, keyWords[key.id], list = list)
-                    } else {
-                        KeyTile(key, state, { shiftOn = false; press(it) }, keyHeight, numbers, keyWords[key.id], { k, slot -> shiftOn = false; onSlot(k, slot) }, list)
-                    }
-                }
+                items(pageKeys, key = { it.id }) { key -> tile(key, keyHeight) }
             }
         }
         // Locked (plan 5.18): a cover over the keys takes every tap; holding it unlocks
@@ -709,11 +694,11 @@ fun DeckScreen(
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
                     DialStep.entries.forEach { each -> Chip(each.words, each == dialStep) { dialStep = each } }
                 }
-                for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick)
+                for (level in levelsOf(state)) LevelRow(level, onVolume, onMute, dialStep.step, onTick, onStep)
             }
         }
         }
-        if (showSounds) SoundsFooter(state, sounds, playing, onSoundTest, onStopSound)
+        if (showSounds) SoundsFooter(state, sounds, playing, onSoundTest, onStopSound, onVolume)
         if (battery != null) {
             BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.warnText, fontSize = Type.body))
         }
@@ -757,7 +742,7 @@ fun DeckScreen(
             if (level == null) {
                 BasicText(t(sliderWaiting(key)), modifier = Modifier.padding(vertical = Space.x4), style = TextRole.label)
             } else {
-                LevelRow(level, onVolume, onMute, dialStep.step, onTick)
+                LevelRow(level, onVolume, onMute, dialStep.step, onTick, onStep)
             }
         }
     }

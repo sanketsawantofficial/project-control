@@ -916,6 +916,62 @@ fn the_mic_light_is_off_in_the_top_right_unless_set() {
 }
 
 #[test]
+fn a_bar_keys_options_go_to_the_phones_and_odd_ones_are_said() {
+    let settings = read(&with_key(json!({
+        "do": "volume.slider", "source": "Mic", "barStep": "10", "travel": "Long",
+        "saved": "70", "letGo": "on", "tall": "3", "tap": "Mute or unmute"
+    })));
+    let key = first_key(&settings);
+    assert_eq!(
+        deck_core::hub::bar_feel(key),
+        Some(
+            json!({"step": 10, "travel": "long", "saved": 70, "letGo": true, "tall": 3, "tap": "mute"})
+        )
+    );
+    assert_eq!(deck_core::hub::bar_step(key), 10);
+    // None set: the phones' own feel, and steps of 5 on the PC's deck
+    let plain = read(&with_key(json!({"do": "volume.slider", "source": "Mic"})));
+    assert_eq!(deck_core::hub::bar_feel(first_key(&plain)), None);
+    assert_eq!(deck_core::hub::bar_step(first_key(&plain)), 5);
+    // Each odd value is named, and the key keeps the rest
+    let found = problems(&with_key(json!({
+        "do": "volume.slider", "source": "Mic", "barStep": "7", "saved": "300",
+        "letGo": "yes", "tall": "4", "tap": "Explode"
+    })));
+    for name in ["barStep", "saved", "letGo", "tall", "tap"] {
+        assert!(
+            found
+                .iter()
+                .any(|problem| problem.contains(&format!(".{name}:"))),
+            "{name}: {found:?}"
+        );
+    }
+    // A key that isn't a bar takes none of them
+    let scene = problems(&with_key(
+        json!({"do": "scene", "scene": "Game", "tall": "2"}),
+    ));
+    assert!(
+        scene.iter().any(|problem| problem.contains("doesn't take")),
+        "{scene:?}"
+    );
+}
+
+#[test]
+fn wide_screen_columns_hidden_are_kept_and_unknown_ones_dropped() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert!(settings.wide_hidden.is_empty());
+    assert!(settings.to_json().get("wideHidden").is_none());
+    let mut data = settings.to_json();
+    data["wideHidden"] = json!(["chat", "sidebar", "deck"]);
+    let hidden = read(&data);
+    assert_eq!(
+        hidden.wide_hidden,
+        vec!["chat".to_string(), "deck".to_string()]
+    );
+    assert_eq!(hidden.to_json()["wideHidden"], json!(["chat", "deck"]));
+}
+
+#[test]
 fn a_folded_sidebar_is_kept_and_open_is_not_written() {
     let settings = read(&with_key(json!({"do": "replay.save"})));
     assert!(!settings.sidebar_folded);
@@ -1563,7 +1619,7 @@ fn a_wrong_show_on_list_is_refused_with_the_screens_it_takes() {
     let bad = json!({"version": 1, "pages": [{"name": "Main", "keys": [
         {"label": "Clip", "action": {"do": "replay.save"}, "hide_on": ["fridge"]},
     ]}]});
-    assert!(problems(&bad)[0].contains("phone, tablet, mini, watch, pc"));
+    assert!(problems(&bad)[0].contains("phone, tablet, mini, watch, pc, widgets"));
     let bad = json!({"version": 1, "pages": [{"name": "Main", "keys": [
         {"label": "Clip", "action": {"do": "replay.save"}, "on_watch": "yes"},
     ]}]});

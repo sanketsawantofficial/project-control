@@ -71,10 +71,10 @@ function findIn(list, sel) {
 }
 const ids = {};
 const body = new El("body"); body.root = true;
-for (const id of ["back", "dot", "grid", "homescreen", "main", "message", "pages", "panic", "profiles", "tipDone", "title", "toast"]) { ids[id] = new El(id === "profiles" ? "select" : "div"); ids[id].id = id; body.append(ids[id]); }
+for (const id of ["awakeNote", "back", "deviceLine", "dot", "forget", "gear", "grid", "homescreen", "main", "message", "pages", "panic", "profiles", "sheet", "sheetDone", "thisDevice", "tipDone", "title", "toast"]) { ids[id] = new El(id === "profiles" ? "select" : "div"); ids[id].id = id; body.append(ids[id]); }
 const docEl = new El("html");
 const document = { getElementById: (id) => ids[id] || null, createElement: (t) => new El(t), createElementNS: (_, t) => new El(t),
-  querySelector: (sel) => findIn([body], sel), documentElement: docEl, title: "", body, addEventListener() {}, hidden: false };
+  querySelector: (sel) => findIn([body], sel), querySelectorAll: () => [], documentElement: docEl, title: "", body, addEventListener() {}, hidden: false };
 const store = new Map();
 const localStorage = { getItem: (k) => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 const errors = [];

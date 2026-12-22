@@ -118,9 +118,26 @@ pub(super) fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCa
                 on: is_on(settings, module.id),
                 locked: module.always_on,
                 finer: model(switches),
+                hides: module_hides(settings, module.id, module.always_on).into(),
             }
         })
         .collect()
+}
+
+/// What switching a module off does to the decks (final design): "Off hides 12 keys" while
+/// it is on, "12 keys hidden" while it is off; nothing when no key needs it.
+pub(super) fn module_hides(settings: &deck_core::deck::Settings, id: &str, locked: bool) -> String {
+    let count = deck_core::modules::keys_needing(settings, id);
+    let keys = if count == 1 {
+        "1 key".to_string()
+    } else {
+        format!("{count} keys")
+    };
+    match (locked, count, deck_core::modules::is_on(settings, id)) {
+        (true, ..) | (_, 0, _) => String::new(),
+        (_, _, true) => format!("Off hides {keys}"),
+        (_, _, false) => format!("{keys} hidden"),
+    }
 }
 
 /// Each module's outline icon.
@@ -218,9 +235,15 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
         homeassistant_at: connection(settings, "homeassistant"),
         homeassistant_token: connection(settings, "homeassistant.token"),
         hue_at: connection(settings, "hue"),
+        calendar_link: settings.calendar_link.as_str().into(),
+        calendar_words: calendar_words(view).into(),
+        calendar_problem: !view.calendar_problem.is_empty(),
         hue_paired: settings.connections.contains_key("hue.token"),
         pairing_hue: view.pairing_hue,
         obs_words: view.obs.words.as_str().into(),
+        obs_found: crate::words::obs_found(&view.state, view.obs.connected).into(),
+        // A password OBS said no to: said beside the password box too (final design)
+        obs_password_problem: !view.obs.connected && view.obs.words.contains("password"),
         obs_connected: view.obs.connected,
         uses_obs: settings.use_obs,
         uses: model(
@@ -306,6 +329,13 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
         .map(|version| format!("Version {version} is ready"))
         .unwrap_or_default()
         .into();
+    m.update_checked = words::update_checked_words(
+        settings.check_updates,
+        view.update_checked,
+        view.update_unreached,
+        chrono::Local::now(),
+    )
+    .into();
     m.alert_clips = settings.alert_clips;
     m.mini_deck = settings.mini_deck;
     m.chat_overlay = crate::chat_overlay::show_words(&settings.chat_overlay).into();
@@ -332,6 +362,30 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
     m.tips_on = !settings.tips_off;
     m.quiet_mode = settings.quiet_mode;
     m.favourites_stopped = view.usage.stopped();
+    m.offers = model(
+        deck_core::suggest::offers(
+            &view.usage,
+            &view.settings,
+            view.recaps.first(),
+            crate::engine::Engine::day_now(),
+            crate::words::live_any(&view.state),
+        )
+        .into_iter()
+        .map(|offer| OfferRow {
+            kind: offer.kind.into(),
+            title: offer.title.into(),
+            why: offer.why.into(),
+            act: offer.act.into(),
+        })
+        .collect(),
+    );
+    m.done = model(
+        view.usage
+            .done
+            .iter()
+            .map(|done| slint::SharedString::from(done.words.as_str()))
+            .collect(),
+    );
     m.counted = words::counted(&view.usage).into();
     m.report_on = settings.test_report;
     m.report_rows = model(
@@ -369,6 +423,12 @@ fn fill_look(m: &mut SettingsModel, view: &View) {
     };
     m.glow = settings.glow;
     m.festive = settings.festive;
+    m.festive_level = match (settings.festive, settings.festive_calm) {
+        (false, _) => "Off",
+        (true, true) => "Calm",
+        (true, false) => "Full",
+    }
+    .into();
     m.festive_season = deck_core::season::in_window(deck_core::season::today());
     m.accent =
         crate::looks::accent_for(&settings.accent, settings.accent_hue, settings.accent_light)
@@ -679,7 +739,9 @@ pub(super) fn connect_settings(window: &AppWindow, engine: &Engine) {
     connect_layout(window, engine);
     connect_key_look(window, engine);
     connect_app_choices(window, engine);
+    connect_suggestions(window, engine);
     connect_reminders(window, engine);
+    connect_calendar(window, engine);
     connect_panic(window, engine);
     connect_plan(window, engine);
     connect_mic_guard(window, engine);
@@ -876,6 +938,14 @@ fn connect_look(window: &AppWindow, engine: &Engine) {
     window.on_set_festive(move |on| {
         change_setting(&doing, |s| {
             s.festive = on;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_set_festive_level(move |level| {
+        change_setting(&doing, |s| {
+            s.festive = level != "Off";
+            s.festive_calm = level == "Calm";
             Ok(())
         })
     });
@@ -1089,6 +1159,28 @@ fn connect_key_look(window: &AppWindow, engine: &Engine) {
 }
 
 /// The app's choices: countdown, closing, alerts, updates, logs, the mini deck and the mic light.
+/// Settings › Suggestions (final design, "Suggestions you control").
+fn connect_suggestions(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    window.on_offer_take(move |at| {
+        if let Ok(at) = usize::try_from(at) {
+            doing.take_suggestion(at);
+        }
+    });
+    let doing = engine.clone();
+    window.on_offer_not_now(move || doing.favourites_not_now());
+    let doing = engine.clone();
+    window.on_offer_never(move |kind| doing.never_suggest(&kind));
+    let doing = engine.clone();
+    window.on_done_undo(move |at| {
+        if let Ok(at) = usize::try_from(at) {
+            doing.undo_suggestion(at);
+        }
+    });
+    let doing = engine.clone();
+    window.on_set_learning(move |on| doing.set_learning(on));
+}
+
 fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_countdown(move |words| {
@@ -1129,6 +1221,8 @@ fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     });
     let doing = engine.clone();
     window.on_open_download(move || doing.open_download());
+    let opening = engine.clone();
+    window.on_open_windows_notifications(move || opening.open_windows_notifications());
     let doing = engine.clone();
     window.on_set_log_keep(move |words| {
         if let Err(problem) = doing.set_log_days(words::log_keep_days(&words)) {
@@ -1447,6 +1541,39 @@ fn connect_shape_and_art(window: &AppWindow, engine: &Engine) {
 
 /// Settings › Tips and reminders (final design): page tips, Quiet mode, and Turn back on
 /// for the favourites suggestion stopped by three Not nows.
+/// Settings' calendar line: when it was last read and how many events are coming, or
+/// what went wrong.
+pub fn calendar_words(view: &View) -> String {
+    if !view.calendar_problem.is_empty() {
+        return view.calendar_problem.clone();
+    }
+    if view.calendar_read == 0 {
+        return "Reading it…".into();
+    }
+    let count = view.calendar.len();
+    format!(
+        "At {}: {} in the next 2 days.",
+        deck_core::calendar::clock(view.calendar_read),
+        match count {
+            0 => "nothing".to_string(),
+            1 => "1 event".to_string(),
+            n => format!("{n} events"),
+        }
+    )
+}
+
+fn connect_calendar(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    window.on_set_calendar(move |text| {
+        change_setting(&doing, |s| {
+            s.calendar_link = deck_core::calendar::link(&text)?;
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
+    window.on_read_calendar(move || doing.read_calendar_now());
+}
+
 fn connect_reminders(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_tips(move |on| {

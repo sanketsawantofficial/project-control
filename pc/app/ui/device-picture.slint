@@ -1,0 +1,294 @@
+// Edit for (final design, "Edit keys for every device"): a picture of the device picked,
+// drawn plainly, with the keys it shows in the order it shows them and Panic where that
+// device keeps it. The watch and the mini deck can keep an order of their own; then a
+// list under the picture moves each key, and the keys past its room say they don't fit.
+import { Theme } from "theme.slint";
+import { Button, Caption, Hint, Strong } from "parts.slint";
+import { DevicePreview } from "deck-model.slint";
+
+// One key in the picture: its name on a small key
+component LittleKey inherits Rectangle {
+    in property <string> name;
+    in property <bool> panic;
+    border-radius: Theme.radius-xs;
+    background: root.panic ? Theme.panic : Theme.surface-3;
+    border-width: root.panic ? 0px : 1px;
+    border-color: Theme.line-2;
+    // The picture as a whole is named; its little keys aren't read out one by one
+    Text {
+        accessible-role: AccessibleRole.none;
+        text: root.name;
+        color: root.panic ? Theme.on-solid : Theme.text;
+        font-size: Theme.type-caption;
+        font-weight: 600;
+        overflow: elide;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        width: parent.width - 6px;
+    }
+}
+
+// The keys in rows of `columns`, as many as `slots`, Panic last when `panic-last`
+component LittleKeys inherits Rectangle {
+    in property <[string]> names;
+    in property <int> columns: 3;
+    in property <int> slots: 12;
+    in property <bool> panic-last;
+    in property <length> key-height: 22px;
+    property <int> shown: min(root.names.length, root.slots - (root.panic-last ? 1 : 0));
+    property <length> gap: 4px;
+    property <length> key-width: (root.width - (root.columns - 1) * root.gap) / root.columns;
+    for name[i] in root.names: LittleKey {
+        visible: i < root.shown;
+        x: mod(i, root.columns) * (root.key-width + root.gap);
+        y: floor(i / root.columns) * (root.key-height + root.gap);
+        width: root.key-width;
+        height: root.key-height;
+        name: name;
+    }
+    if root.panic-last: LittleKey {
+        x: mod(root.shown, root.columns) * (root.key-width + root.gap);
+        y: floor(root.shown / root.columns) * (root.key-height + root.gap);
+        width: root.key-width;
+        height: root.key-height;
+        name: "Panic";
+        panic: true;
+    }
+}
+
+export component DevicePicture inherits VerticalLayout {
+    // 0 phone, 1 tablet, 2 mini deck, 3 watch, 4 PC deck
+    in property <int> device;
+    in property <string> name;
+    in property <DevicePreview> preview;
+    callback own-order(bool);
+    callback move(string, int);
+    spacing: Theme.space-2;
+    alignment: start;
+    accessible-role: AccessibleRole.groupbox;
+    accessible-label: "What the " + root.name + " shows";
+    // The tablet, the mini deck, the watch and the PC's deck: the phone's order or their own
+    property <bool> orders: root.device != 0;
+    property <int> room: root.preview.room > 0 ? root.preview.room : root.preview.names.length;
+
+    HorizontalLayout {
+        alignment: start;
+        // The phone: tall, rounded, the bar with Panic along its foot
+        if root.device == 0: Rectangle {
+            width: 150px;
+            height: 270px;
+            border-radius: Theme.radius-sheet;
+            border-width: 2px;
+            border-color: Theme.line-2;
+            background: Theme.surface-1;
+            accessible-role: AccessibleRole.image;
+            accessible-label: "The phone";
+            Rectangle {
+                y: 8px;
+                width: 40px;
+                height: 4px;
+                border-radius: self.height / 2;
+                background: Theme.line-2;
+            }
+            LittleKeys {
+                x: 12px;
+                y: 24px;
+                width: parent.width - 24px;
+                height: 190px;
+                names: root.preview.names;
+                columns: 3;
+                slots: 21;
+            }
+            LittleKey {
+                x: 12px;
+                y: parent.height - 40px;
+                width: parent.width - 24px;
+                height: 26px;
+                name: "Panic";
+                panic: true;
+            }
+        }
+        // The tablet: wide, with more keys to a row
+        if root.device == 1: Rectangle {
+            width: 340px;
+            height: 220px;
+            border-radius: Theme.radius-l;
+            border-width: 2px;
+            border-color: Theme.line-2;
+            background: Theme.surface-1;
+            accessible-role: AccessibleRole.image;
+            accessible-label: "The tablet";
+            LittleKeys {
+                x: 14px;
+                y: 14px;
+                width: parent.width - 28px;
+                height: 150px;
+                names: root.preview.names;
+                columns: 5;
+                slots: 25;
+            }
+            LittleKey {
+                x: 14px;
+                y: parent.height - 42px;
+                width: parent.width - 28px;
+                height: 26px;
+                name: "Panic";
+                panic: true;
+            }
+        }
+        // The mini deck: its small window, two rows of three, Panic its last key
+        if root.device == 2: Rectangle {
+            width: 240px;
+            height: 136px;
+            border-radius: Theme.radius-s;
+            border-width: 2px;
+            border-color: Theme.line-2;
+            background: Theme.surface-1;
+            accessible-role: AccessibleRole.image;
+            accessible-label: "The mini deck";
+            Rectangle {
+                x: 8px;
+                y: 8px;
+                width: parent.width - 16px;
+                height: 16px;
+                Caption {
+                    x: 0;
+                    text: "Mini deck";
+                }
+            }
+            LittleKeys {
+                x: 8px;
+                y: 30px;
+                width: parent.width - 16px;
+                height: 98px;
+                names: root.preview.names;
+                columns: 3;
+                slots: 6;
+                panic-last: true;
+                key-height: 46px;
+            }
+        }
+        // The watch: a round face with its keys, Panic on the crown
+        if root.device == 3: Rectangle {
+            width: 210px;
+            height: 180px;
+            accessible-role: AccessibleRole.image;
+            accessible-label: "The watch: Panic is held on the crown";
+            Rectangle {
+                x: 10px;
+                y: 0;
+                width: 180px;
+                height: 180px;
+                border-radius: self.width / 2;
+                border-width: 2px;
+                border-color: Theme.line-2;
+                background: Theme.surface-1;
+                LittleKeys {
+                    x: 30px;
+                    y: 52px;
+                    width: 120px;
+                    height: 80px;
+                    names: root.preview.names;
+                    columns: 3;
+                    slots: 6;
+                    key-height: 36px;
+                }
+            }
+            // The crown
+            Rectangle {
+                x: 188px;
+                y: 72px;
+                width: 14px;
+                height: 36px;
+                border-radius: Theme.radius-xs;
+                background: Theme.panic;
+            }
+        }
+        // The PC's own deck page: a window frame
+        if root.device == 4: Rectangle {
+            width: 340px;
+            height: 210px;
+            border-radius: Theme.radius-s;
+            border-width: 2px;
+            border-color: Theme.line-2;
+            background: Theme.surface-1;
+            accessible-role: AccessibleRole.image;
+            accessible-label: "The PC's deck page";
+            Rectangle {
+                y: 0;
+                height: 20px;
+                background: Theme.surface-2;
+                border-radius: Theme.radius-s;
+            }
+            LittleKeys {
+                x: 14px;
+                y: 30px;
+                width: parent.width - 28px;
+                height: 170px;
+                names: root.preview.names;
+                columns: 5;
+                slots: 25;
+            }
+        }
+    }
+    if root.preview.names.length > root.room: Hint {
+        property <int> over: root.preview.names.length - root.room;
+        text: (self.over == 1 ? "1 key doesn't fit" : self.over + " keys don't fit") + " on the " + root.name + ". " + (root.preview.own ? "Move the ones you want into the first " + root.room + "." : "Pick an order of its own to choose which show.");
+        wrap: word-wrap;
+    }
+    // Every device but the phone: the phone's order, or one of its own
+    if root.orders: HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+        VerticalLayout { alignment: center; Hint { text: "Order"; } }
+        Button {
+            text: "Same as the phone";
+            compact: true;
+            kind: root.preview.own ? "secondary" : "primary";
+            description: "The " + root.name + " follows the phone's order";
+            clicked => { root.own-order(false); }
+        }
+        Button {
+            text: "Its own";
+            compact: true;
+            kind: root.preview.own ? "primary" : "secondary";
+            description: "The " + root.name + " keeps an order of its own";
+            clicked => { root.own-order(true); }
+        }
+    }
+    if root.orders && root.preview.own: VerticalLayout {
+        spacing: Theme.space-1;
+        for name[i] in root.preview.names: HorizontalLayout {
+            spacing: Theme.space-2;
+            Caption {
+                text: (i + 1) + ".";
+                width: 24px;
+                vertical-alignment: center;
+            }
+            Strong {
+                text: name;
+                overflow: elide;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+            if i >= root.room: Caption {
+                text: "Doesn't fit";
+                vertical-alignment: center;
+            }
+            Button {
+                text: "Earlier";
+                compact: true;
+                enabled: i > 0;
+                description: "Move " + name + " earlier on the " + root.name;
+                clicked => { root.move(root.preview.ids[i], -1); }
+            }
+            Button {
+                text: "Later";
+                compact: true;
+                enabled: i + 1 < root.preview.names.length;
+                description: "Move " + name + " later on the " + root.name;
+                clicked => { root.move(root.preview.ids[i], 1); }
+            }
+        }
+    }
+}

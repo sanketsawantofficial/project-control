@@ -255,6 +255,28 @@ fn short_obs_words(words: &str) -> String {
     short.into()
 }
 
+/// Home's line in Evening mode (final design, Home in Evening): tomorrow's first event
+/// when a calendar is set up, otherwise a quiet line; never OBS's check while not live.
+pub fn evening_line(view: &View, now: DateTime<Local>) -> String {
+    use chrono::TimeZone;
+    if view.settings.calendar_link.is_empty() {
+        return "Your evening. The deck, lights and music are below.".to_string();
+    }
+    let tomorrow = deck_core::calendar::tomorrow(&view.calendar, now);
+    match tomorrow.iter().find(|event| !event.all_day) {
+        Some(first) => {
+            let at = Local
+                .timestamp_opt(first.start, 0)
+                .single()
+                .map(|at| at.format("%H:%M").to_string())
+                .unwrap_or_default();
+            format!("Tomorrow starts with {} at {at}.", first.title)
+        }
+        None if !tomorrow.is_empty() => "Tomorrow has only all-day events.".to_string(),
+        None => "Nothing on your calendar tomorrow.".to_string(),
+    }
+}
+
 /// "Good evening, Riya", by the hour on this PC.
 pub fn greeting(name: &str, hour: u32) -> String {
     let part = match hour {
@@ -370,7 +392,9 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
     let done = view.check.iter().filter(|check| check.ok).count();
     let total = view.check.len();
 
-    let headline = if !uses_obs {
+    let headline = if view.mode.as_deref() == Some("evening") && !live {
+        evening_line(view, now)
+    } else if !uses_obs {
         "Your deck is ready. It doesn't need OBS.".to_string()
     } else if !connected {
         view.obs.words.clone()
@@ -993,7 +1017,7 @@ pub struct KeyTileWords {
     /// every other state as a dot).
     pub words: bool,
     /// Where it shows, in [`deck_core::deck::PLACES`]' order (the key menu's Show on).
-    pub shown: [bool; 5],
+    pub shown: [bool; 6],
     /// Picked for the watch (the key menu's On the watch).
     pub on_watch: bool,
     /// "Kept off the phone and the watch": said on the key in Edit deck; empty when it
@@ -1003,18 +1027,52 @@ pub struct KeyTileWords {
     /// fill and dragged; None for any other key, or while the level can't be read.
     pub level: Option<u8>,
     pub muted: bool,
+    /// A light's warmth bar, drawn in its own colour.
+    pub warmth: bool,
+    /// An up and down bar: a dash, stepped a notch at a time.
+    pub steps: bool,
+    /// A running countdown's time left, 0 to 100, drawn as a bar that empties (final
+    /// design, "Bar keys: every state"); None for any other key.
+    pub timer_fill: Option<u8>,
+    /// A bar's step a wheel notch or drag snap (its Steps option, or 5), and how far a drag
+    /// from bottom to top goes, in hundredths of the key's height (Finger travel).
+    pub bar_step: u8,
+    pub bar_travel: u8,
+    /// What the key does, in a few words, for its menu's quick edit: the action's name, a
+    /// folder, or how many steps.
+    pub does: String,
+}
+
+/// What a key does, in a few words: its action's name, "A folder" or "3 steps".
+pub fn key_does(key: &Key) -> String {
+    if key.is_folder() {
+        return "A folder".into();
+    }
+    match key.steps() {
+        [] => "Nothing yet".into(),
+        [step] => deck_core::actions::action_type(&step.id)
+            .map_or_else(|| step.id.clone(), |kind| kind.label.to_string()),
+        steps => format!("{} steps", steps.len()),
+    }
+}
+
+/// A bar key's finger travel in hundredths of the key's height: Short 60, Normal 100,
+/// Long 160.
+pub fn bar_travel(key: &Key) -> u8 {
+    match deck_core::hub::bar_feel(key)
+        .as_ref()
+        .and_then(|feel| feel["travel"].as_str())
+    {
+        Some("short") => 60,
+        Some("long") => 160,
+        _ => 100,
+    }
 }
 
 /// A slider key's level and mute, as the PC last read them; None for any other key.
 pub fn bar_level(key: &Key, view: &View) -> Option<(u8, bool)> {
     let [step] = key.steps() else { return None };
-    if ![
-        deck_core::hub::SLIDER,
-        deck_core::hub::PC_SLIDER,
-        deck_core::hub::APP_SLIDER,
-    ]
-    .contains(&step.id.as_str())
-    {
+    if !deck_core::hub::is_bar(&step.id) {
         return None;
     }
     let words = &view.state["keyWords"][&key.id];
@@ -1030,6 +1088,7 @@ pub fn place_name(place: &str) -> &'static str {
         "mini" => "Mini deck",
         "watch" => "Watch",
         "pc" => "PC deck",
+        "widgets" => "Widgets",
         _ => "",
     }
 }
@@ -1044,6 +1103,7 @@ pub fn kept_off(key: &Key) -> String {
             "tablet" => "tablets",
             "mini" => "the mini deck",
             "watch" => "the watch",
+            "widgets" => "the phone's widgets",
             _ => "this PC's deck",
         })
         .collect();
@@ -1087,6 +1147,8 @@ pub fn key_state(key: &Key, view: &View) -> (String, &'static str) {
         let tone = match state["keyWords"][&key.id]["tone"].as_str() {
             Some("on") => "ok",
             Some("over") => "live",
+            // Its app isn't open ("Open Teams"): dimmed
+            Some("off") => "off",
             _ => "neutral",
         };
         return (words.to_string(), tone);
@@ -1219,6 +1281,14 @@ pub fn tiles(keys: &[Key], view: &View) -> Vec<KeyTileWords> {
                 kept_off: kept_off(key),
                 level: bar_level(key, view).map(|(level, _)| level),
                 muted: bar_level(key, view).is_some_and(|(_, muted)| muted),
+                warmth: matches!(key.steps(), [step] if step.id.ends_with(".warmth")),
+                steps: matches!(key.steps(), [step] if step.id == deck_core::hub::STEPS_BAR),
+                timer_fill: view.state["keyWords"][&key.id]["timeLeft"]
+                    .as_u64()
+                    .map(|share| share.min(100) as u8),
+                bar_step: deck_core::hub::bar_step(key),
+                bar_travel: bar_travel(key),
+                does: key_does(key),
             }
         })
         .collect()
@@ -1308,6 +1378,30 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                     Vec::new(),
                     "Cut straight away, not the usual transition",
                 ),
+                FieldKind::Private => (
+                    "switch",
+                    Vec::new(),
+                    "Private: phones show Private snippet, never its name",
+                ),
+                // A bar key's options (final design, "Edit deck: a bar key")
+                FieldKind::BarOption => match field.name {
+                    "saved" => ("text", Vec::new(), "Empty for none"),
+                    "letGo" => (
+                        "switch",
+                        Vec::new(),
+                        "Send only when I let go, for an app that can't keep up",
+                    ),
+                    name => (
+                        "choice",
+                        with_value(
+                            deck_core::actions::bar_option_values(name)
+                                .iter()
+                                .map(|value| value.to_string())
+                                .collect(),
+                        ),
+                        "",
+                    ),
+                },
                 FieldKind::Seconds => ("text", Vec::new(), "Seconds, up to 30"),
                 FieldKind::Minutes => ("text", Vec::new(), "Whole minutes, up to 120"),
                 FieldKind::Name => ("text", Vec::new(), ""),
@@ -1344,6 +1438,13 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                 FieldKind::Amount => ("text", Vec::new(), "A number; empty adds 1"),
                 FieldKind::Keys => ("text", Vec::new(), "Like ctrl+shift+m"),
                 FieldKind::Url => ("text", Vec::new(), "A web address"),
+                // A program or file that's gone (final design, Editing a key): said, and
+                // Browse… replaces it
+                FieldKind::Path if deck_core::hub::path_gone(&value) => (
+                    "path",
+                    Vec::new(),
+                    "Not found on this PC any more: replace it with Browse…",
+                ),
                 FieldKind::Path => ("path", Vec::new(), "A program, file or folder on this PC"),
                 FieldKind::File => ("path", Vec::new(), "A sound file on this PC"),
                 FieldKind::Text => ("text", Vec::new(), "The words to type"),
@@ -2136,4 +2237,55 @@ pub fn giveaway(view: &View, search: &str, now: DateTime<Local>) -> GiveawayWord
         })
         .collect();
     words
+}
+
+/// Settings › About's line on the update check (final design): when it last heard from the
+/// website, and "No internet" when the newest try got no answer; nothing while it's off or
+/// before its first try.
+pub fn update_checked_words(
+    on: bool,
+    checked: Option<i64>,
+    unreached: bool,
+    now: chrono::DateTime<chrono::Local>,
+) -> String {
+    use chrono::TimeZone;
+    if !on {
+        return String::new();
+    }
+    let when = checked
+        .and_then(|secs| chrono::Local.timestamp_opt(secs, 0).single())
+        .map(|at| {
+            if at.date_naive() == now.date_naive() {
+                format!("today at {}", at.format("%H:%M"))
+            } else {
+                at.format("%-d %b at %H:%M").to_string()
+            }
+        });
+    match (unreached, when) {
+        (false, Some(when)) => format!("Last checked {when}"),
+        (true, Some(when)) => format!("Couldn't check: no internet. Last checked {when}"),
+        (true, None) => "Couldn't check: no internet. Not checked yet".to_string(),
+        (false, None) => String::new(),
+    }
+}
+
+/// Settings › OBS Studio's test of the connection (final design, "Settings: OBS
+/// connection"): what the app found in OBS, read from OBS's own answers; empty while OBS
+/// isn't connected.
+pub fn obs_found(state: &serde_json::Value, connected: bool) -> String {
+    if !connected {
+        return String::new();
+    }
+    let scenes = state["scenes"].as_array().map_or(0, Vec::len);
+    let scenes = plural(scenes, "scene", "scenes");
+    let mic = match state["micName"].as_str().filter(|name| !name.is_empty()) {
+        Some(name) => format!("your mic is {name}"),
+        None => "no mic found".to_string(),
+    };
+    let replay = match state["replay"].as_bool() {
+        Some(true) => "the replay buffer is on",
+        Some(false) => "the replay buffer is off",
+        None => "no replay buffer set up",
+    };
+    format!("Connected: {scenes}, {mic}, {replay}.")
 }

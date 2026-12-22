@@ -10,7 +10,8 @@ import { DeckPanels, DeckModel } from "deck-model.slint";
 import { KeyGrid, BarRow, PhonePreview } from "deck-keys.slint";
 import { Arrow, Tabs, TabStrip, ExtraTab, MenuBox, MenuLine } from "deck-tabs.slint";
 import { TemplateGrid, KeyEditor, Library } from "deck-editor.slint";
-export { DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck-model.slint";
+import { DevicePicture } from "device-picture.slint";
+export { DeckPanels, DeckModel, DevicePreview, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck-model.slint";
 export { FieldRow } from "deck-editor.slint";
 
 export component DeckScreen inherits Rectangle {
@@ -142,11 +143,22 @@ export component DeckScreen inherits Rectangle {
     // The key menu's Show on and On the watch: which key, and which screen of show-places
     callback key-show-on(int, int);
     callback key-on-watch(int);
+    // Quick edit: a key's new name from its menu, by its place on the page
+    callback key-rename(int, string);
     // Edit keys for every device (final design): the place of show-places being edited for,
     // and the watch taking the phone's first keys
     in-out property <int> edit-device: 0;
+    // A timer key on the PC's deck (final design): a click lists 5 to 120 minutes first,
+    // then Start; which key, its name and the length picked
+    in-out property <string> timer-for;
+    in-out property <string> timer-name;
+    in-out property <int> timer-picked: 5;
+    callback timer-start(string, int);
     callback watch-from-phone();
-    // The screens of Show on, in the order of the key's shown list
+    // Edit for › Watch or Mini deck: an order of its own, or the phone's; a key moved in it
+    callback device-own-order(int, bool);
+    callback device-move(int, string, int);
+    // Edit for's devices, in the order of the key's shown list; Show on adds Widgets, 6th
     property <[string]> show-places: ["Phone", "Tablet", "Mini deck", "Watch", "PC deck"];
     callback undo-edit();
     callback add-page();
@@ -933,7 +945,7 @@ export component DeckScreen inherits Rectangle {
                                         ? root.model.watch-picked + " of 6 keys picked for the watch, from any page. A key's menu has On the watch."
                                         : "The watch shows the first 6 keys of the first page. Pick your own with a key's menu, On the watch, or start from the phone's.")
                                     : root.edit-device == 2
-                                    ? "The mini deck shows 6 keys of one page: " + self.here + " show here" + (self.here > 6 ? ", so " + (self.here - 6) + " don't fit." : ".")
+                                    ? "The mini deck shows 5 keys of one page, then Panic: " + self.here + " show here" + (self.here > 5 ? ", so " + (self.here - 5) + " don't fit." : ".")
                                     : self.here + " of this page's " + root.model.keys.length + " keys show on the " + root.show-places[root.edit-device] + ". A key's menu has Show on.";
                             }
                             if root.edit-device == 3: Button {
@@ -942,6 +954,15 @@ export component DeckScreen inherits Rectangle {
                                 description: "The watch takes the first 6 keys of the first page. Undo puts back what it had";
                                 clicked => { root.watch-from-phone(); }
                             }
+                        }
+                        // A picture of the device picked, with the keys it shows in its order
+                        // (the keys below are the phone's own view, so the phone needs none)
+                        if root.edit-device > 0 && root.edit-device < root.model.device-previews.length: DevicePicture {
+                            device: root.edit-device;
+                            name: root.show-places[root.edit-device];
+                            preview: root.model.device-previews[root.edit-device];
+                            own-order(own) => { root.device-own-order(root.edit-device, own); }
+                            move(id, by) => { root.device-move(root.edit-device, id, by); }
                         }
                     }
                     edit-grid := KeyGrid {
@@ -1469,6 +1490,55 @@ export component DeckScreen inherits Rectangle {
 
     // A key's menu (final design, "Right-click menu and long-press sheet"): the same items
     // in the same order as the phone's long-press sheet. Every one can be undone
+    // The timer's list: a length, then Start (Esc or Cancel closes it)
+    if root.timer-for != "": Rectangle {
+        background: Theme.scrim;
+        TouchArea { clicked => { root.timer-for = ""; } }
+        Rectangle {
+            width: 360px;
+            height: timer-box.preferred-height;
+            border-radius: Theme.radius-card;
+            background: Theme.surface-2;
+            border-width: 1px;
+            border-color: Theme.line-2;
+            accessible-role: AccessibleRole.groupbox;
+            accessible-label: root.timer-name + ": how long?";
+            TouchArea { }
+            timer-box := VerticalLayout {
+                padding: Theme.space-5;
+                spacing: Theme.space-3;
+                Heading { text: root.timer-name + ": how long?"; }
+                for row in 3: HorizontalLayout {
+                    spacing: Theme.space-2;
+                    for column in 3: Button {
+                        property <int> minutes: [5, 10, 15, 20, 30, 45, 60, 90, 120][row * 3 + column];
+                        text: self.minutes + " min";
+                        kind: root.timer-picked == self.minutes ? "primary" : "secondary";
+                        description: self.minutes + " minutes";
+                        clicked => { root.timer-picked = self.minutes; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    alignment: end;
+                    Button {
+                        text: "Cancel";
+                        clicked => { root.timer-for = ""; }
+                    }
+                    Button {
+                        text: "Start";
+                        kind: "primary";
+                        description: "Start the timer for " + root.timer-picked + " minutes";
+                        clicked => {
+                            root.timer-start(root.timer-for, root.timer-picked);
+                            root.timer-for = "";
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     key-menu := PopupWindow {
         x: root.key-menu-x;
         y: root.key-menu-y;
@@ -1478,22 +1548,22 @@ export component DeckScreen inherits Rectangle {
             VerticalLayout {
                 padding: Theme.space-2;
                 spacing: Theme.space-1;
-                MenuLine {
-                    text: "Edit";
-                    icon: Icons.pencil;
-                    clicked => {
-                        key-menu.close();
-                        root.key-clicked(root.key-menu-for);
+                // Quick edit (final design, "Quick edit on a key"): the name changes here,
+                // where the key is, and saves as it's typed; Ctrl+Z puts it back
+                if root.key-menu-for >= 0 && root.key-menu-for < root.model.keys.length: VerticalLayout {
+                    padding-left: Theme.space-2;
+                    padding-right: Theme.space-2;
+                    padding-bottom: Theme.space-1;
+                    spacing: Theme.space-1;
+                    TextField {
+                        label: "Name";
+                        text: root.model.keys[root.key-menu-for].label;
+                        edited(text) => { root.key-rename(root.key-menu-for, text); }
+                        accepted => { key-menu.close(); }
                     }
-                }
-                // Rename (F2): the panel opens on the key's name, ready to type
-                MenuLine {
-                    text: "Rename";
-                    icon: Icons.rename;
-                    clicked => {
-                        key-menu.close();
-                        root.icons-for = "";
-                        root.key-clicked(root.key-menu-for);
+                    Caption {
+                        text: "Does: " + root.model.keys[root.key-menu-for].does;
+                        overflow: elide;
                     }
                 }
                 MenuLine {
@@ -1555,6 +1625,7 @@ export component DeckScreen inherits Rectangle {
                     text: "On the watch";
                     icon: Icons.watch;
                     enabled: self.here && !root.model.keys[root.key-menu-for].folder;
+                    why: "Folders don't go on the watch";
                     switch: self.here && root.model.keys[root.key-menu-for].on-watch ? "on" : "off";
                     clicked => {
                         key-menu.close();
@@ -1573,6 +1644,15 @@ export component DeckScreen inherits Rectangle {
                         key-menu.close();
                         root.key-clicked(root.key-menu-for);
                         root.remove-key();
+                    }
+                }
+                // The full editor on the same key: what it does, its other jobs and the rest
+                MenuLine {
+                    text: "More options";
+                    icon: Icons.pencil;
+                    clicked => {
+                        key-menu.close();
+                        root.key-clicked(root.key-menu-for);
                     }
                 }
             }
@@ -1633,11 +1713,12 @@ export component DeckScreen inherits Rectangle {
                     padding-left: Theme.space-3;
                     Caption { text: "Show on"; }
                 }
-                for place[at] in root.show-places: MenuLine {
+                // The design's order: Widgets (the phone's Four keys widget) before PC deck
+                for at in [0, 1, 2, 3, 5, 4]: MenuLine {
                     property <bool> on: root.key-menu-for >= 0 && root.key-menu-for < root.model.keys.length
                         && at < root.model.keys[root.key-menu-for].shown.length
                         && root.model.keys[root.key-menu-for].shown[at];
-                    text: place;
+                    text: at < root.show-places.length ? root.show-places[at] : "Widgets";
                     icon: self.on ? "M5 12.5L10 17L19 7" : "";
                     checkable: true;
                     checked: self.on;

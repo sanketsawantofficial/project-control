@@ -197,6 +197,8 @@ struct Inner {
     announcer: Mutex<Option<Announcer>>,
     /// Settings shows the mic's level ("Try it"): OBS's meters are asked for meanwhile.
     watching_level: AtomicBool,
+    /// Settings' Read now on the calendar
+    calendar_now: tokio::sync::watch::Sender<bool>,
     /// The Stats page is open: OBS's figures are read every 2 seconds, live or not.
     watching_stats: AtomicBool,
     /// Reads the whole PC for Stats (the processor needs the reading before).
@@ -435,6 +437,7 @@ impl Engine {
                 tasks: Mutex::new(Vec::new()),
                 announcer: Mutex::new(announcer),
                 watching_level: AtomicBool::new(false),
+                calendar_now: tokio::sync::watch::channel(false).0,
                 watching_stats: AtomicBool::new(false),
                 meter: Arc::new(Mutex::new(None)),
                 modes: Mutex::new(deck_core::modes::Modes::new()),
@@ -460,6 +463,8 @@ impl Engine {
             tokio::spawn(engine.clone().follow_stream_stats()),
             tokio::spawn(engine.clone().follow_windows_mic()),
             tokio::spawn(engine.clone().follow_power()),
+            tokio::spawn(engine.clone().follow_lights()),
+            tokio::spawn(engine.clone().follow_calendar()),
             tokio::spawn(engine.clone().ping_phones()),
             tokio::spawn(engine.clone().measure_myself()),
             tokio::spawn(engine.clone().switch_decks_by_themselves()),
@@ -791,6 +796,22 @@ impl Engine {
     }
 
     /// Settings › Download and Home's update card: the website's download page.
+    /// Windows' own notification settings, where Do not disturb is (final design, Before
+    /// you go live): Windows doesn't tell other apps whether it's on, so this is a reminder.
+    pub fn open_windows_notifications(&self) {
+        let engine = self.clone();
+        tokio::spawn(async move {
+            let laptop = engine.inner.laptop.clone();
+            let done =
+                tokio::task::spawn_blocking(move || laptop.open_app("ms-settings:notifications"))
+                    .await
+                    .unwrap_or_else(|_| Err("Windows didn't answer".into()));
+            if done.is_err() {
+                engine.tell(false, "Windows didn't open its notification settings");
+            }
+        });
+    }
+
     pub fn open_download(&self) {
         let engine = self.clone();
         tokio::spawn(async move {
@@ -874,7 +895,10 @@ impl Engine {
             if !wanted {
                 if asked.take().is_some() {
                     self.inner.hub.set_update(None);
-                    self.change_view(|view| view.update = None);
+                    self.change_view(|view| {
+                        view.update = None;
+                        view.update_unreached = false;
+                    });
                 }
             } else if due {
                 asked = Some(std::time::Instant::now());
@@ -902,12 +926,20 @@ impl Engine {
                     })
                     .map(|data| deck_core::hub::update_changes(&data["changes"]))
                     .unwrap_or_default();
-                self.inner
-                    .hub
-                    .set_update(latest.clone().map(|version| (version, changes.clone())));
+                if data.is_some() {
+                    self.inner
+                        .hub
+                        .set_update(latest.clone().map(|version| (version, changes.clone())));
+                }
+                let heard = data.is_some();
                 self.change_view(|view| {
-                    view.update = latest;
-                    view.update_changes = changes;
+                    // No answer (no internet, or the site down): keep what it last knew
+                    if heard {
+                        view.update = latest;
+                        view.update_changes = changes;
+                        view.update_checked = Some(chrono::Local::now().timestamp());
+                    }
+                    view.update_unreached = !heard;
                 });
             }
             tokio::select! {
@@ -1088,9 +1120,28 @@ impl Engine {
         self.send(json!({"type": "level", "key": key, "volume": level}));
     }
 
+    /// One step down (-1) or up (1) of an up and down bar, as a phone's − and + send.
+    pub fn step(&self, key: &str, by: i8) {
+        self.send(json!({"type": "level", "key": key, "step": by}));
+    }
+
+    /// Home's This call: "both" (mic and camera), "hand" or "leave", in the call app open.
+    pub fn call(&self, what: &str) {
+        if what == "both" {
+            self.send(json!({"type": "call_both"}));
+        } else {
+            self.send(json!({"type": "call_step", "what": what}));
+        }
+    }
+
     pub fn press(&self, key: &str) {
         let deck = self.inner.hub.deck_message()["id"].clone();
         self.send(json!({"type": "press", "deck": deck, "key": key}));
+    }
+
+    /// A timer key started from its list on the PC's deck, as a phone's pick does.
+    pub fn timer_pick(&self, key: &str, minutes: u32) {
+        self.send(json!({"type": "timer", "key": key, "minutes": minutes}));
     }
 
     /// Try this key, from the editor: runs it, never counted for favourites.
@@ -1111,6 +1162,11 @@ impl Engine {
     /// The day number for favourites' counts (days since 1970, by the PC's clock).
     fn today() -> i64 {
         now().div_euclid(86_400)
+    }
+
+    /// The same day number, for the window's Suggestions.
+    pub fn day_now() -> i64 {
+        Self::today()
     }
 
     /// A press that worked: counted on this PC, unless Suggest my favourites is off.
@@ -1275,6 +1331,15 @@ impl Engine {
                 checks.push(runner.check_obs(safe.as_deref()).await);
             }
             checks.extend(runner.check_other_apps().await);
+            // Call and chat apps (final design, Settings: other apps): open now or not, from
+            // the programs Windows lists, and only those on this PC or open
+            let laptop = engine.inner.laptop.clone();
+            let (running, installed) = tokio::task::spawn_blocking(move || {
+                (laptop.running_apps(), laptop.installed_apps())
+            })
+            .await
+            .unwrap_or_default();
+            checks.extend(crate::setup::call_app_checks(&running, &installed));
             if checks.is_empty() {
                 checks.push(deck_core::runner::AppCheck {
                     name: "Nothing to check yet".into(),
@@ -1794,6 +1859,11 @@ impl Engine {
     /// After the stream › Make it a key: add the key to the first page of the deck in
     /// use with room for it.
     pub fn make_key(&self, made: &deck_core::recap::Suggestion) {
+        self.add_made_key(made);
+    }
+
+    /// Add a made key; the deck's and the key's ids once it's saved, for Undo.
+    fn add_made_key(&self, made: &deck_core::recap::Suggestion) -> Option<(String, String)> {
         let fields: Vec<(&str, &str)> = made
             .fields
             .iter()
@@ -1810,16 +1880,126 @@ impl Engine {
             .iter_mut()
             .find(|page| page.keys.len() < deck_core::deck::MAX_KEYS_PER_PAGE);
         let Some(page) = room else {
-            return self.toast(
+            self.toast(
                 false,
                 "This deck is full. Make room on the Deck page first.",
             );
+            return None;
         };
         let page_name = page.name.clone();
-        page.keys.push(key);
+        let added = (settings.profiles[active].id.clone(), key.id.clone());
+        let deck_id = added.0.clone();
+        if let Some(page) = settings
+            .profiles
+            .iter_mut()
+            .find(|profile| profile.id == deck_id)
+            .and_then(|profile| {
+                profile
+                    .pages
+                    .iter_mut()
+                    .find(|page| page.keys.len() < deck_core::deck::MAX_KEYS_PER_PAGE)
+            })
+        {
+            page.keys.push(key);
+        }
         match self.save_settings(settings) {
-            Ok(()) => self.toast(true, format!("Added {} to {page_name}.", made.label)),
-            Err(problem) => self.toast(false, problem),
+            Ok(()) => {
+                self.toast(true, format!("Added {} to {page_name}.", made.label));
+                Some(added)
+            }
+            Err(problem) => {
+                self.toast(false, problem);
+                None
+            }
+        }
+    }
+
+    /// Settings › Suggestions (final design, "Suggestions you control"): up to three now.
+    pub fn suggestions(&self) -> Vec<deck_core::suggest::Offer> {
+        let view = self.snapshot();
+        deck_core::suggest::offers(
+            &view.usage,
+            &view.settings,
+            view.recaps.first(),
+            Self::today(),
+            crate::words::live_any(&view.state),
+        )
+    }
+
+    /// Take a suggestion: it does its one thing, which goes at the top of the done list
+    /// with its Undo.
+    pub fn take_suggestion(&self, index: usize) {
+        let Some(offer) = self.suggestions().into_iter().nth(index) else {
+            return;
+        };
+        let done = if let Some(found) = offer.favourites {
+            let view = self.snapshot();
+            let Some(profile) = view.settings.profiles.iter().find(|p| p.id == found.deck) else {
+                return;
+            };
+            let before = deck_core::suggest::first_page_order(profile);
+            let names: Vec<&str> = found.keys.iter().map(|(_, label)| label.as_str()).collect();
+            self.move_favourites();
+            deck_core::suggest::Done {
+                words: format!("Put {} first", names.join(", ")),
+                undo: deck_core::suggest::Undo::Order {
+                    deck: found.deck.clone(),
+                    keys: before,
+                },
+            }
+        } else if let Some(made) = offer.key {
+            let Some((deck, key)) = self.add_made_key(&made) else {
+                return;
+            };
+            deck_core::suggest::Done {
+                words: format!("Added a key for {}", made.label),
+                undo: deck_core::suggest::Undo::Remove { deck, key },
+            }
+        } else {
+            return;
+        };
+        self.change_usage(move |usage| deck_core::suggest::record(usage, done));
+    }
+
+    /// Never: that kind of suggestion doesn't come again.
+    pub fn never_suggest(&self, kind: &str) {
+        if deck_core::suggest::KINDS.contains(&kind) {
+            let kind = kind.to_string();
+            self.change_usage(move |usage| {
+                usage.never.insert(kind);
+            });
+        }
+    }
+
+    /// Undo from the done list: what that suggestion did is put back, and it leaves the list.
+    pub fn undo_suggestion(&self, index: usize) {
+        let Some(done) = self.snapshot().usage.done.get(index).cloned() else {
+            return;
+        };
+        let mut settings = (*self.snapshot().settings).clone();
+        if !deck_core::suggest::undo(&mut settings, &done.undo) {
+            self.toast(
+                false,
+                "That's already gone, so there's nothing to put back.",
+            );
+        } else if let Err(problem) = self.save_settings(settings) {
+            return self.toast(false, problem);
+        } else {
+            self.toast(true, format!("Put back: {}.", done.words));
+        }
+        self.change_usage(move |usage| {
+            if usage.done.get(index) == Some(&done) {
+                usage.done.remove(index);
+            }
+        });
+    }
+
+    /// Learn from how I use the app: off deletes what was learned, and nothing is counted
+    /// until it's on again.
+    pub fn set_learning(&self, on: bool) {
+        self.change_settings(|settings| settings.suggestions_off = !on);
+        if !on {
+            self.forget_counts();
         }
     }
 
@@ -2601,12 +2781,146 @@ impl Engine {
                 .await
                 .unwrap_or_default();
             self.inner.hub.set_call(deck_core::hub::call_app(&running));
+            self.inner.hub.set_running(&running);
             looks += 1;
             tokio::select! {
                 _ = tokio::time::sleep(Duration::from_secs(5)) => {}
                 _ = stop.changed() => return,
             }
         }
+    }
+
+    /// Home's Lights card and light bar keys: while a Home has the card or the deck a
+    /// light bar, and a light is set up, ask the lights how they are every 20 seconds.
+    /// Nothing is asked otherwise.
+    /// The card added or a light set up is read at once, not 20 seconds later.
+    async fn follow_lights(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut seen: Option<(bool, Vec<String>)> = None;
+        let mut read_at: Option<std::time::Instant> = None;
+        loop {
+            let settings = self.inner.hub.settings();
+            let now = (
+                lights_wanted(&settings) || self.inner.hub.has_light_bars(),
+                settings
+                    .connections
+                    .iter()
+                    .filter(|(name, _)| name.starts_with("hue") || name.starts_with("elgato"))
+                    .map(|(name, at)| format!("{name}={at}"))
+                    .collect(),
+            );
+            if seen.as_ref() != Some(&now)
+                || read_at.is_none_or(|at| at.elapsed() >= Duration::from_secs(20))
+            {
+                self.read_lights().await;
+                seen = Some(now);
+                read_at = Some(std::time::Instant::now());
+            }
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(2)) => {}
+                _ = stop.changed() => return,
+            }
+        }
+    }
+
+    async fn read_lights(&self) {
+        // Home's Lights card, or a light bar key on the deck in use
+        let wanted = lights_wanted(&self.inner.hub.settings()) || self.inner.hub.has_light_bars();
+        let lights = if wanted && self.inner.hub.has_lights() {
+            self.inner.hub.lights().await
+        } else {
+            Vec::new()
+        };
+        self.inner.hub.set_lights(lights.clone());
+        if self.snapshot().lights != lights {
+            self.change_view(|view| view.lights = lights);
+        }
+    }
+
+    /// Your calendar (final design: Tomorrow on Home, the next call on a tablet): with a
+    /// link set, read it every 15 minutes and at once when the link changes, on this PC
+    /// only. The next call goes to the phones; nothing else of it does.
+    async fn follow_calendar(self) {
+        let mut stop = self.inner.stop.subscribe();
+        let mut seen: Option<String> = None;
+        let mut read_at: Option<std::time::Instant> = None;
+        let mut asked_now = self.inner.calendar_now.subscribe();
+        loop {
+            let link = self.inner.hub.settings().calendar_link.clone();
+            let due = seen.as_deref() != Some(link.as_str())
+                || read_at.is_none_or(|at| at.elapsed() >= Duration::from_secs(15 * 60))
+                || *asked_now.borrow_and_update();
+            if due {
+                self.read_calendar(&link).await;
+                seen = Some(link);
+                read_at = Some(std::time::Instant::now());
+                self.inner.calendar_now.send_replace(false);
+            }
+            // The next call moves into and out of the 12 hours as time passes
+            let view = self.snapshot();
+            let call =
+                deck_core::calendar::next_call(&view.calendar, chrono::Utc::now().timestamp())
+                    .map(|event| (event.title.clone(), event.start));
+            self.inner.hub.set_next_call(call);
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(5)) => {}
+                _ = asked_now.changed() => {}
+                _ = stop.changed() => return,
+            }
+        }
+    }
+
+    async fn read_calendar(&self, link: &str) {
+        if link.is_empty() {
+            if !self.snapshot().calendar.is_empty() || !self.snapshot().calendar_problem.is_empty()
+            {
+                self.change_view(|view| {
+                    view.calendar.clear();
+                    view.calendar_problem.clear();
+                    view.calendar_read = 0;
+                });
+            }
+            return;
+        }
+        let laptop = self.inner.laptop.clone();
+        let url = link.to_string();
+        let text = tokio::task::spawn_blocking(move || laptop.fetch_text(&url))
+            .await
+            .ok()
+            .flatten();
+        let now = chrono::Utc::now().timestamp();
+        let read = match text {
+            Some(text) => deck_core::calendar::read(&text, now - 3600, now + 2 * 86_400 + 3600),
+            None => {
+                Err("Couldn't read the calendar: check the link and that this PC is online".into())
+            }
+        };
+        self.change_view(|view| match read {
+            Ok(events) => {
+                view.calendar = events;
+                view.calendar_problem.clear();
+                view.calendar_read = now;
+            }
+            // Keep what was read last; say what went wrong
+            Err(problem) => view.calendar_problem = problem,
+        });
+    }
+
+    /// Settings' Read now: read the calendar at once.
+    pub fn read_calendar_now(&self) {
+        self.inner.calendar_now.send_replace(true);
+    }
+
+    /// A press on Home's Lights card: run it, say what the light said, then read the
+    /// lights again so the card shows what they are now.
+    pub fn light(&self, app: &str, room: &str, job: &str) {
+        let engine = self.clone();
+        let (app, room, job) = (app.to_string(), room.to_string(), job.to_string());
+        self.inner.runtime.spawn(async move {
+            let outcome = engine.inner.hub.light(&app, &room, &job).await;
+            engine.tell(outcome.ok, outcome.text);
+            engine.read_lights().await;
+        });
     }
 
     /// While OBS is closed and Mic Guard is on (or its bar is open in Settings), read
@@ -2765,7 +3079,12 @@ impl Engine {
                     .flatten();
                 hub.set_song(song.clone());
                 if self.snapshot().song != song {
-                    self.change_view(|view| view.song = song);
+                    self.change_view(|view| {
+                        if song.is_some() {
+                            view.last_song = song.clone();
+                        }
+                        view.song = song;
+                    });
                 }
             }
             // PC slider keys (plan 9.13): Windows' and programs' volumes, read every 2 s,
@@ -2790,6 +3109,15 @@ impl Engine {
             if let Some(change) = change {
                 self.mode_changed(&settings, change);
             }
+            // A call while live: the mode stays, and the other one is offered once
+            if settings.modes_auto {
+                let offer = lock(&self.inner.modes)
+                    .offer_while_live(&settings.modes, &moment)
+                    .cloned();
+                if let Some(other) = offer {
+                    self.offer_mode(&settings, &other);
+                }
+            }
         }
     }
 
@@ -2809,6 +3137,22 @@ impl Engine {
         if let Some(change) = change {
             self.mode_changed(&settings, change);
         }
+    }
+
+    /// A call program came to the front while live: the mode on stays, the phones' banner
+    /// offers the other one, and the window says so.
+    fn offer_mode(&self, settings: &Settings, other: &deck_core::modes::Mode) {
+        let on = lock(&self.inner.modes)
+            .current()
+            .and_then(|id| settings.modes.iter().find(|mode| mode.id == id))
+            .map(|mode| mode.name.clone())
+            .unwrap_or_default();
+        let why = format!("You're live, so {on} stays on");
+        self.inner.hub.offer_mode(&on, &why, &other.name, &other.id);
+        self.tell(
+            true,
+            format!("You're live, so {on} stays on. Switch to {} from the mode at the top if you want it.", other.name),
+        );
     }
 
     /// A mode came on or went off: the phones' deck, the window's Home and accent, the
@@ -3510,4 +3854,14 @@ pub fn logs_text(log: &[crate::view::LogEntry]) -> String {
 fn home_wants_song(settings: &Settings) -> bool {
     let has = |home: &[deck_core::modes::Widget]| home.iter().any(|widget| widget.kind == "song");
     has(&settings.home) || settings.modes.iter().any(|mode| has(&mode.home))
+}
+
+/// Whether any Home, a mode's or no mode's, has the Lights card.
+fn lights_wanted(settings: &deck_core::deck::Settings) -> bool {
+    settings
+        .modes
+        .iter()
+        .map(|mode| &mode.home)
+        .chain(std::iter::once(&settings.home))
+        .any(|home| home.iter().any(|widget| widget.kind == "lights"))
 }

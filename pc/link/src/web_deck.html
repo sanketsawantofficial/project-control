@@ -57,6 +57,20 @@
   .tip p { margin: 0 0 8px; color: var(--text2); }
   .tip strong { color: var(--text); }
   .key.flash { box-shadow: inset 0 0 0 2px var(--accent); }
+  /* Settings (final design, iPhone settings): Look, Feel, Battery and speed, This iPhone */
+  #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; z-index: 5; }
+  #sheet .box { width: min(560px, 100%); max-height: 88vh; overflow: auto; background: var(--s1); border: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+  #sheet h2 { font-size: 18px; margin: 0 0 6px; }
+  #sheet h3 { font-size: 13px; color: var(--text2); text-transform: none; margin: 18px 0 8px; font-weight: 600; }
+  #sheet .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #sheet .note { color: var(--text2); font-size: 13px; margin: 6px 0 0; }
+  #sheet .chip { min-height: 44px; }
+  body.dark { --bg: #000000; --s1: #0F0F10; --s2: #161618; --s3: #1F1F22; --line: #2A2A2E; --text: #F5F5F7; --text2: #A1A1A8; }
+  body.light { --bg: #F4F4F6; --s1: #FFFFFF; --s2: #FFFFFF; --s3: #EDEDF0; --line: #D9D9DF; --text: #141416; --text2: #55555D; }
+  body.small .grid { grid-template-columns: repeat(auto-fill, minmax(min(24vw, 92px), 1fr)); }
+  body.large .grid { grid-template-columns: repeat(auto-fill, minmax(min(44vw, 160px), 1fr)); }
+  body.still *, body.still *::after { transition: none !important; animation: none !important; }
+  body.still .key:active, body.still .key.down { transform: none; }
 </style>
 </head>
 <body>
@@ -66,7 +80,27 @@
   <select id="profiles" class="hidden" aria-label="Deck"></select>
   <button id="back" class="chip hidden">Back</button>
   <button id="panic" class="panic hidden">Panic</button>
+  <button id="gear" class="chip" aria-label="Settings">Settings</button>
 </header>
+<div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="box">
+    <div class="row"><h2 id="sheetTitle" style="flex:1">Settings</h2><button id="sheetDone" class="chip">Done</button></div>
+    <h3>Look</h3>
+    <div class="row" data-choice="look"><button class="chip" data-value="pc">Same as the PC</button><button class="chip" data-value="light">Light</button><button class="chip" data-value="dark">Dark</button></div>
+    <h3>Feel</h3>
+    <div class="row" data-choice="size"><button class="chip" data-value="small">Small keys</button><button class="chip" data-value="medium">Medium</button><button class="chip" data-value="large">Large</button></div>
+    <div class="row" data-choice="flash" style="margin-top:8px"><button class="chip" data-value="on">Flash on tap</button><button class="chip" data-value="off">No flash</button></div>
+    <p class="note">A browser on an iPhone can't buzz, so a key flashes when you tap it.</p>
+    <h3>Battery and speed</h3>
+    <div class="row" data-choice="motion"><button class="chip" data-value="on">Movement</button><button class="chip" data-value="still">Reduce motion</button></div>
+    <div class="row" data-choice="awake" style="margin-top:8px"><button class="chip" data-value="off">Screen sleeps as usual</button><button class="chip" data-value="on">Keep the screen on</button></div>
+    <p class="note" id="awakeNote">Keep the screen on works while this page is open and the browser allows it.</p>
+    <h3 id="thisDevice">This iPhone</h3>
+    <p class="note" id="deviceLine"></p>
+    <div class="row" style="margin-top:8px"><button id="forget" class="chip">Forget this PC</button></div>
+    <p class="note">Forget signs this browser out. To use the deck again, scan the QR code on the PC.</p>
+  </div>
+</div>
 <div id="homescreen" class="tip hidden" role="note">
   <p><strong>Keep the deck on your home screen</strong></p>
   <p>In Safari, tap Share, then Add to Home Screen. It opens full screen and signs in by itself.</p>
@@ -246,8 +280,12 @@ async function hear(message) {
   }
 }
 
+let lastLook = null;
 function look(colours) {
   if (!colours) return;
+  lastLook = colours;
+  // Light or Dark picked in this browser's Settings: its surfaces stay, the PC's accent comes
+  if (typeof choices !== "undefined" && choices.look !== "pc") { if (/^#[0-9A-Fa-f]{6}$/.test(colours.accent || "")) document.documentElement.style.setProperty("--accent", colours.accent); return; }
   const root = document.documentElement.style;
   const s = colours.surfaces || {};
   const set = (name, value) => { if (/^#[0-9A-Fa-f]{6}$/.test(value || "")) root.setProperty(name, value); };
@@ -404,7 +442,7 @@ function press(key, extra) {
   const el = document.querySelector('[data-key="' + CSS.escape(key.id) + '"]');
   if (el && !extra) el.classList.add("busy");
   // Safari can't buzz: the key flashes instead
-  if (el && !navigator.vibrate) { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 180); }
+  if (el && !navigator.vibrate && choices.flash !== "off") { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 180); }
   send(Object.assign({ type: "press", id: id, key: key.id }, extra || {}));
 }
 
@@ -460,6 +498,59 @@ function wire(el, key) {
   });
   el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); press(key); } });
 }
+
+// Settings: kept in this browser only, never sent to the PC
+const CHOICES = STORE + "-choices";
+let choices = { look: "pc", size: "medium", flash: "on", motion: "on", awake: "off" };
+try { Object.assign(choices, JSON.parse(localStorage.getItem(CHOICES) || "{}")); } catch (e) {}
+let wake = null;
+async function keepAwake() {
+  if (wake) { try { await wake.release(); } catch (e) {} wake = null; }
+  if (choices.awake !== "on" || !navigator.wakeLock) return;
+  try { wake = await navigator.wakeLock.request("screen"); } catch (e) { wake = null; }
+}
+function applyChoices() {
+  const body = document.body.classList;
+  body.toggle("light", choices.look === "light");
+  body.toggle("dark", choices.look === "dark");
+  body.toggle("small", choices.size === "small");
+  body.toggle("large", choices.size === "large");
+  body.toggle("still", choices.motion === "still");
+  for (const row of document.querySelectorAll("[data-choice]")) {
+    for (const b of row.querySelectorAll("button")) b.setAttribute("aria-pressed", String(choices[row.dataset.choice] === b.dataset.value));
+  }
+  $("awakeNote").classList.toggle("hidden", !!navigator.wakeLock);
+  keepAwake();
+}
+for (const row of document.querySelectorAll("[data-choice]")) {
+  row.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    choices[row.dataset.choice] = b.dataset.value;
+    localStorage.setItem(CHOICES, JSON.stringify(choices));
+    // Dark puts the PC's own colours back
+    if (row.dataset.choice === "look" && b.dataset.value === "pc") look(lastLook);
+    applyChoices();
+  });
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
+$("gear").onclick = () => {
+  const ua = navigator.userAgent || "";
+  $("thisDevice").textContent = /iPad/.test(ua) ? "This iPad" : /iPhone|iPod/.test(ua) ? "This iPhone" : "This browser";
+  $("deviceLine").textContent = "Named " + browserName() + (pcName ? " on " + pcName : "") + ". Your choices stay in this browser.";
+  $("sheet").classList.remove("hidden");
+  $("sheetDone").focus();
+};
+$("sheetDone").onclick = () => $("sheet").classList.add("hidden");
+$("sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") $("sheet").classList.add("hidden"); });
+$("forget").onclick = () => {
+  if ($("forget").dataset.sure !== "1") { $("forget").dataset.sure = "1"; $("forget").textContent = "Tap again to forget"; return; }
+  localStorage.removeItem(STORE);
+  stopped = true;
+  if (socket) socket.close();
+  $("sheet").classList.add("hidden");
+  show("Forgotten", "This browser is signed out. Scan the QR code on the PC to use the deck again.");
+};
+applyChoices();
 
 $("back").onclick = () => { path.pop(); page = 0; draw(); };
 $("profiles").onchange = (e) => send({ type: "profile", name: e.target.value });

@@ -10,11 +10,11 @@ Your phone becomes the deck. The app needs Android 6 or newer, and your phone an
 
 ## The first time
 
-Three short cards above the bar show your keys, the bar and Panic. Tap **Next** to read on, or **Skip**; your keys work the whole time. They show once on each phone.
+Three short cards above the bar show your keys, the bar and Panic. The first, **Try a key**, rings the first key on the page and moves on when you tap any key; then **Next** reads on, and **Skip** is always there. Your keys work the whole time. They show once on each phone.
 
 ## PC off?
 
-Open the app while the PC app isn't running, and it says **Not connected**, with what to do. It keeps trying, and connects by itself as soon as the PC app starts. **Try again** looks at once; **Pair again** starts over.
+Open the app while the PC app isn't running, and it says **Not connected**, with what to do. If the phone loses the PC while your deck is up, the deck stays where it was, dimmed and not pressable, under **Can't reach the PC** (your PC may be asleep, or off this Wi-Fi) with **Try again** and **Pair again**; where Panic sits it says **Panic can't reach the PC** and that **Ctrl+Alt+P** on the PC runs Panic too. If a Panic tap can't be sent, or the PC doesn't answer within 5 seconds, Panic's sheet says **Panic didn't reach the PC** in red with **Try again**: nothing was hidden. It keeps trying, and connects by itself as soon as the PC app starts. **Try again** looks at once; **Pair again** starts over.
 
 ## While you're live
 
@@ -31,9 +31,18 @@ On Android 7 and newer, pull down from the top of the screen twice, tap the penc
 - **Mute everywhere**: mutes or unmutes the PC's mic in Windows itself, so calls and games stop hearing it too.
 - **Focus**: starts a 25 minute focus ring on the phone.
 - **Desk sign**: puts up **In a meeting** on the phone; tap again to take it down.
+- **Mark**: marks this moment for After the stream, like a Mark key.
+- **Next song**: the PC's next-track key, for whatever music app is playing.
 
-Panic, Save clip and Mute everywhere need the PC: while the phone isn't connected they say **Not connected** and can't be tapped. Focus and Desk sign are the phone's own and always work. With the app closed, the phone stays connected only while you're live.
+Pick the ones you want in Android's own edit view; three fit the first row. The live notification keeps **Mute**, **Save clip** and **Stop**, as Android shows three buttons there; **Mark** is a tile.
 
-## Home screen widget
+Panic, Save clip, Mute everywhere, Mark and Next song need the PC: while the phone isn't connected they say **Not connected** and can't be tapped. Focus and Desk sign are the phone's own and always work. With the app closed, the phone stays connected only while you're live.
 
-Hold an empty spot on your home screen, tap **Widgets**, and drag the app's widget in. It shows what OBS last confirmed (**On air** or **Off air**, and your mic), or Mic Guard's warning. While the phone is connected it has **Save clip** and **Mute everywhere**; **Open** opens the app. Without the PC it says **Not connected** and shows only Open: it never shows the last thing it knew. Panic is never on it: Panic always asks in the app first.
+## Home screen widgets
+
+Hold an empty spot on your home screen, tap **Widgets**, and drag one of the app's four widgets in. Each shows only what your PC last confirmed. Without the PC each says **Not connected** and offers only **Open**: none shows the last thing it knew. Panic is never on a widget: **Open** takes you to it, where it asks first.
+
+- **Live** (4×2): **On air** with how long you've been live, or **Off air**, and your mic or Mic Guard's warning, with **Save clip**, **Mute everywhere** and **Open**.
+- **Mic** (2×2): **Mic on** or **Mic muted** as OBS says, with **Mute** or **Unmute** and **Open**.
+- **Four keys** (2×2): the first four keys of your deck, page by page, that show on **Widgets**. On the PC, a key's menu has **Show on** › **Widgets**: untick it to keep that key off. Folders, keys you hold to use, bar keys and number keys stay in the app.
+- **Stream health** (4×1): one line: **Stream looks healthy** with a green dot, the stream's own warning with an amber one, or **Off air**. A tap opens the app.

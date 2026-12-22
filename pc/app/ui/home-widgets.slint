@@ -32,6 +32,24 @@ export struct HomeChatLine {
     text: string,
 }
 
+// One light on the Lights card: its app, its Hue room, its name, what it says it is,
+// and whether it answered
+export struct LightRow {
+    app: string,
+    room: string,
+    name: string,
+    words: string,
+    on: bool,
+    answered: bool,
+}
+
+// One of tomorrow's events: its time ("All day" or "9:30 AM") and its title
+export struct DayRow {
+    time: string,
+    title: string,
+    call: bool,
+}
+
 export struct GalleryItem {
     kind: string,
     name: string,
@@ -41,6 +59,11 @@ export struct GalleryItem {
 export struct WidgetsModel {
     // Quick keys: the mini deck's keys
     keys: [KeyTile],
+    // A wide screen (final design): the deck's first page, and which columns are hidden
+    deck-keys: [KeyTile],
+    wide-hide-figures: bool,
+    wide-hide-deck: bool,
+    wide-hide-chat: bool,
     deck-name: string,
     chat: [HomeChatLine],
     chat-note: string,
@@ -49,11 +72,26 @@ export struct WidgetsModel {
     plan-note: string,
     song: string,
     song-note: string,
+    // Something plays now; false shows Play for the last thing played
+    song-playing: bool,
     notes: string,
     week: string,
     week-sub: string,
     // Off air: "Off air" and why the live widgets wait
     scene: string,
+    // Lights: as each says it is; set-up is false when none is set up in Other apps
+    lights: [LightRow],
+    lights-set-up: bool,
+    // Tomorrow: the events, a line when there are none or the calendar couldn't be read,
+    // and whether a calendar link is set
+    tomorrow: [DayRow],
+    // This call (final design, Home in a meeting): the call program open, since when,
+    // and today's calls from the calendar
+    call-app: string,
+    call-line: string,
+    today-calls: [DayRow],
+    tomorrow-note: string,
+    calendar-set: bool,
 }
 
 // The time on air, big, and the scene
@@ -176,6 +214,40 @@ export component KeysCard inherits Card {
     }
 }
 
+// A wide screen's deck column (final design, PC app on a wide screen): the deck's first
+// page, every key, with Panic under it
+export component DeckColumn inherits Card {
+    in property <WidgetsModel> model;
+    callback run(string);
+    callback panic();
+    callback hide();
+    // Panic shows once: here when the figures column (whose Home always holds it) is hidden
+    in property <bool> with-panic: true;
+    property <int> across: 4;
+    CardTitle {
+        text: root.model.deck-name;
+        link: "Hide";
+        link-clicked => { root.hide(); }
+    }
+    for row[r] in Math.ceil(root.model.deck-keys.length / root.across): HorizontalLayout {
+        spacing: Theme.space-2;
+        for column in root.across: Rectangle {
+            property <int> at: r * root.across + column;
+            horizontal-stretch: 1;
+            height: 80px;
+            if self.at < root.model.deck-keys.length: MiniKey {
+                width: parent.width;
+                height: parent.height;
+                key: root.model.deck-keys[parent.at];
+                clicked => { root.run(root.model.deck-keys[parent.at].id); }
+            }
+        }
+    }
+    if root.with-panic: PanicCard {
+        panic => { root.panic(); }
+    }
+}
+
 // The last chat messages, newest last
 export component ChatCard inherits Card {
     in property <WidgetsModel> model;
@@ -244,7 +316,7 @@ export component SongCard inherits Card {
     HorizontalLayout {
         alignment: start;
         Button {
-            text: "Play or pause";
+            text: root.model.song-playing ? "Play or pause" : "Play";
             icon: Icons.sound;
             clicked => { root.play(); }
         }
@@ -283,54 +355,290 @@ export component WeekCard inherits Card {
     }
 }
 
+// Tomorrow (final design, "Home in Evening mode"): tomorrow's events from your calendar,
+// all-day ones first. Without a calendar it shows only while arranging
+export component TomorrowCard inherits Card {
+    in property <WidgetsModel> model;
+    callback set-up();
+    CardTitle { text: "Tomorrow"; }
+    for row in root.model.tomorrow: HorizontalLayout {
+        spacing: Theme.space-3;
+        Caption {
+            text: row.time;
+            width: 64px;
+            vertical-alignment: center;
+        }
+        Strong {
+            text: row.title;
+            overflow: elide;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+        }
+        if row.call: Caption {
+            text: "Call";
+            vertical-alignment: center;
+        }
+    }
+    if root.model.tomorrow-note != "": Muted {
+        text: root.model.tomorrow-note;
+        wrap: word-wrap;
+    }
+    if !root.model.calendar-set: HorizontalLayout {
+        alignment: start;
+        Button {
+            text: "Add your calendar";
+            description: "Opens Settings › Other apps, where your calendar's link goes";
+            clicked => { root.set-up(); }
+        }
+    }
+}
+
+// This call (final design, "Home in a meeting"): the call program open and since when,
+// its mic and camera, raise hand, leave (asked twice), and today's calls
+export component CallCard inherits Card {
+    in property <WidgetsModel> model;
+    callback call(string);
+    property <bool> leaving;
+    CardTitle { text: "This call"; }
+    if root.model.call-app == "": Muted {
+        text: "No call open. When Teams, Zoom or Meet opens on this PC, its buttons show here.";
+        wrap: word-wrap;
+    }
+    if root.model.call-app != "": Strong {
+        text: root.model.call-line;
+        overflow: elide;
+    }
+    if root.model.call-app != "": HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+        Button {
+            text: "Mic and camera";
+            compact: true;
+            description: "Turns both the other way in " + root.model.call-app;
+            clicked => { root.call("both"); }
+        }
+        Button {
+            text: "Raise hand";
+            compact: true;
+            description: "Raises or lowers your hand in " + root.model.call-app;
+            clicked => { root.call("hand"); }
+        }
+        Button {
+            text: root.leaving ? "Leave now" : "Leave";
+            compact: true;
+            kind: root.leaving ? "danger" : "secondary";
+            description: root.leaving ? "Leaves the call" : "Asks before leaving the call";
+            clicked => {
+                if root.leaving {
+                    root.leaving = false;
+                    root.call("leave");
+                } else {
+                    root.leaving = true;
+                }
+            }
+        }
+    }
+    if root.leaving: Muted {
+        text: "Press Leave now to leave the call.";
+        wrap: word-wrap;
+    }
+    if root.model.today-calls.length > 0: Label { text: "Today's calls"; }
+    for row in root.model.today-calls: HorizontalLayout {
+        spacing: Theme.space-3;
+        Caption {
+            text: row.time;
+            width: 52px;
+            vertical-alignment: center;
+        }
+        Strong {
+            text: row.title;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Lights (final design, "Home in Evening mode"): each light set up in Settings › Other
+// apps, on or off only as the light says, with a switch and brighter and dimmer
+export component LightsCard inherits Card {
+    in property <WidgetsModel> model;
+    callback light(string, string, string);
+    callback set-up();
+    CardTitle { text: "Lights"; }
+    if !root.model.lights-set-up: Muted {
+        text: "Connect Philips Hue or an Elgato light in Settings › Other apps, then switch them here.";
+        wrap: word-wrap;
+    }
+    if !root.model.lights-set-up: HorizontalLayout {
+        alignment: start;
+        Button {
+            text: "Set up lights";
+            description: "Opens Settings › Other apps";
+            clicked => { root.set-up(); }
+        }
+    }
+    if root.model.lights-set-up && root.model.lights.length == 0: Muted {
+        text: "Asking your lights how they are…";
+        wrap: word-wrap;
+    }
+    for row in root.model.lights: VerticalLayout {
+        spacing: Theme.space-1;
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            Dot {
+                y: (parent.height - self.height) / 2;
+                tint: !row.answered ? Theme.warn : row.on ? Theme.ok : Theme.text-3;
+            }
+            Strong {
+                text: row.name;
+                overflow: elide;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+            Caption {
+                text: row.words;
+                vertical-alignment: center;
+            }
+        }
+        if !row.answered: Muted {
+            text: "We can't switch it until it answers.";
+            wrap: word-wrap;
+        }
+        if row.answered: HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            Button {
+                text: row.on ? "Turn off" : "Turn on";
+                compact: true;
+                description: (row.on ? "Turn off " : "Turn on ") + row.name;
+                clicked => { root.light(row.app, row.room, "toggle"); }
+            }
+            Button {
+                text: "Dimmer";
+                compact: true;
+                description: "Make " + row.name + " dimmer";
+                clicked => { root.light(row.app, row.room, "dimmer"); }
+            }
+            Button {
+                text: "Brighter";
+                compact: true;
+                description: "Make " + row.name + " brighter";
+                clicked => { root.light(row.app, row.room, "brighter"); }
+            }
+        }
+    }
+}
+
+// Arrange bar's Earlier and Later
+component MoveButtons inherits HorizontalLayout {
+    in property <HomeCell> cell;
+    callback move(int);
+    spacing: Theme.space-2;
+    alignment: start;
+    Button {
+        text: "Earlier";
+        compact: true;
+        enabled: !root.cell.first;
+        description: "Move " + root.cell.name + " earlier";
+        clicked => { root.move(-1); }
+    }
+    Button {
+        text: "Later";
+        compact: true;
+        enabled: !root.cell.last;
+        description: "Move " + root.cell.name + " later";
+        clicked => { root.move(1); }
+    }
+}
+
+// Arrange bar's S, M and L, and Remove (never for Panic)
+component SizeButtons inherits HorizontalLayout {
+    in property <HomeCell> cell;
+    callback size(string);
+    callback remove();
+    spacing: Theme.space-2;
+    alignment: start;
+    for sz[i] in ["s", "m", "l"]: Button {
+        text: ["S", "M", "L"][i];
+        compact: true;
+        kind: root.cell.size == sz ? "primary" : "secondary";
+        description: ["Small: a third of the row", "Medium: two thirds of the row", "Large: the whole row"][i] + ", " + root.cell.name;
+        clicked => { root.size(sz); }
+    }
+    if root.cell.kind != "panic": Button {
+        text: "Remove";
+        compact: true;
+        description: "Remove " + root.cell.name + " from Home";
+        clicked => { root.remove(); }
+    }
+}
+
 // Over a widget while arranging: its name, Earlier and Later, its size, and Remove
 export component ArrangeBar inherits Rectangle {
     in property <HomeCell> cell;
+    // This widget is the one being dragged
+    in property <bool> lifted;
     callback move(int);
     callback size(string);
     callback remove();
+    // Drag to move (final design): the pointer in window coordinates, then the release
+    callback drag-moved(length, length);
+    callback drag-ended(bool);
     border-radius: Theme.radius-l;
     background: Theme.surface-2;
-    border-width: 1px;
+    border-width: root.lifted ? 2px : 1px;
     border-color: Theme.accent;
     accessible-role: AccessibleRole.groupbox;
     accessible-label: "Arrange " + root.cell.name;
-    HorizontalLayout {
+    // As tall as its buttons, whatever the row's height
+    max-height: bar.preferred-height;
+    bar := VerticalLayout {
         padding: Theme.space-2;
         spacing: Theme.space-2;
-        Strong {
-            text: root.cell.name;
-            vertical-alignment: center;
-            overflow: elide;
-            horizontal-stretch: 1;
-            min-width: 40px;
+        // The grip and the name on one line, the buttons under them, so a small widget
+        // keeps every button
+        HorizontalLayout {
+            spacing: Theme.space-2;
+            Button {
+                text: "Drag";
+                icon: "M12 3V21 M3 12H21 M12 3L9 6 M12 3L15 6 M12 21L9 18 M12 21L15 18 M3 12L6 9 M3 12L6 15 M21 12L18 9 M21 12L18 15";
+                compact: true;
+                draggable: true;
+                description: "Drag " + root.cell.name + " onto another widget to put it there. Earlier and Later do the same from the keyboard";
+                drag-moved(x, y) => { root.drag-moved(x, y); }
+                drag-ended(dropped) => { root.drag-ended(dropped); }
+            }
+            Strong {
+                text: root.cell.name;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+                min-width: 40px;
+            }
         }
-        Button {
-            text: "Earlier";
-            compact: true;
-            enabled: !root.cell.first;
-            description: "Move " + root.cell.name + " earlier";
-            clicked => { root.move(-1); }
+        // Earlier, Later, the sizes and Remove: on one line, or on two for a small widget
+        // so every button fits in a third of the row
+        if root.cell.size != "s": HorizontalLayout {
+            spacing: Theme.space-2;
+            alignment: start;
+            MoveButtons {
+                cell: root.cell;
+                move(by) => { root.move(by); }
+            }
+            SizeButtons {
+                cell: root.cell;
+                size(to) => { root.size(to); }
+                remove => { root.remove(); }
+            }
         }
-        Button {
-            text: "Later";
-            compact: true;
-            enabled: !root.cell.last;
-            description: "Move " + root.cell.name + " later";
-            clicked => { root.move(1); }
+        if root.cell.size == "s": MoveButtons {
+            cell: root.cell;
+            move(by) => { root.move(by); }
         }
-        for sz[i] in ["s", "m", "l"]: Button {
-            text: ["S", "M", "L"][i];
-            compact: true;
-            kind: root.cell.size == sz ? "primary" : "secondary";
-            description: ["Small: a third of the row", "Medium: two thirds of the row", "Large: the whole row"][i] + ", " + root.cell.name;
-            clicked => { root.size(sz); }
-        }
-        if root.cell.kind != "panic": Button {
-            text: "Remove";
-            compact: true;
-            description: "Remove " + root.cell.name + " from Home";
-            clicked => { root.remove(); }
+        if root.cell.size == "s": SizeButtons {
+            cell: root.cell;
+            size(to) => { root.size(to); }
+            remove => { root.remove(); }
         }
     }
 }
