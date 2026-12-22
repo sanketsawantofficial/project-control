@@ -65,7 +65,7 @@ class SidewaysTest {
         Page("Looking for your PC", listOf("Cancel")) {
             PairScreen("App", "Looking for your PC…", "On the same Wi-Fi, with App open.", null, {}, "Cancel", {}, busy = true)
         },
-        Page("QR scanner", listOf("Cancel")) { ScanScreen {} },
+        Page("QR scanner", listOf("Cancel")) { ScanScreen({}) },
         Page("Sample deck", listOf("Pair with your PC")) { SampleScreen("App") {} },
         Page("Welcome", listOf("Get started", "See a sample deck first")) { WelcomeScreen("App", {}, {}) },
         Page("Your hand", listOf("Continue", "Skip")) { HandScreen(false, {}, KeySize.Medium, {}, true, {}, ScreenOn.Connected, {}, {}, {}) },

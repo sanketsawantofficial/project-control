@@ -324,7 +324,7 @@ export component SongCard inherits Card {
         alignment: start;
         Button {
             text: root.model.song-playing ? "Play or pause" : "Play";
-            icon: Icons.sound;
+            icon: root.model.song-playing ? Icons.pause : Icons.play;
             clicked => { root.play(); }
         }
     }

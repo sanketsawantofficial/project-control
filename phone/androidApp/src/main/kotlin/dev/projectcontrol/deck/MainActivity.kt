@@ -82,6 +82,19 @@ class MainActivity : ComponentActivity() {
         runCatching { startActivity(android.content.Intent.createChooser(send, null)) }
     }
 
+    /** Report a problem (plan 10.5), through Android's share sheet: the phone's model and
+     *  Android version help to find the cause, and show in the text before it's sent. */
+    private fun shareReport(did: String, happened: String, withLog: Boolean) {
+        val log = if (withLog) phone.log.text(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME) else null
+        val phoneKind = "Android " + android.os.Build.VERSION.RELEASE + ", " + android.os.Build.MODEL
+        val report = dev.projectcontrol.deck.ui.problemReport(did, happened, BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, phoneKind, log)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(android.content.Intent.EXTRA_SUBJECT, BuildConfig.APP_NAME + " problem report")
+            .putExtra(android.content.Intent.EXTRA_TEXT, report)
+        runCatching { startActivity(android.content.Intent.createChooser(send, null)) }
+    }
+
     /**
      * USB tethering (plan 6.91): the phone's own switch that makes a small network over the
      * cable. Opens its settings screen, or the network settings when this phone has none.
@@ -313,7 +326,7 @@ class MainActivity : ComponentActivity() {
             androidx.compose.ui.platform.LocalDensity provides scaled,
             dev.projectcontrol.deck.ui.LocalEffects provides moving,
             dev.projectcontrol.deck.ui.LocalLowBattery provides low,
-            dev.projectcontrol.deck.ui.LocalAbout provides dev.projectcontrol.deck.ui.AboutApp(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, BuildConfig.PUBLISHER, updated.value, ::openWhatsNew, ::updateSeen, ::shareLog),
+            dev.projectcontrol.deck.ui.LocalAbout provides dev.projectcontrol.deck.ui.AboutApp(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, BuildConfig.PUBLISHER, updated.value, ::openWhatsNew, ::updateSeen, ::shareLog, ::shareReport),
             dev.projectcontrol.deck.ui.LocalGuardNow provides dev.projectcontrol.deck.ui.GuardNow(phone.deckPart.guardApp, phone.deckPart.voiceDb, phone.deckPart::quietOnPurpose),
             dev.projectcontrol.deck.ui.LocalChatTrouble provides dev.projectcontrol.deck.chat.troubleLines(phone.chatPart.chatTrouble),
             dev.projectcontrol.deck.ui.LocalModeStay provides phone::stayInMode,

@@ -9,7 +9,7 @@ import "fonts/IBMPlexSans-Medium.ttf";
 import "fonts/IBMPlexSans-SemiBold.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 import "fonts/IBMPlexMono-SemiBold.ttf";
-import { Palette, ScrollView } from "std-widgets.slint";
+import { Palette, ScrollView, TextEdit } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
 import { PageHelp, PageTitle, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
@@ -1887,7 +1887,7 @@ export component AppWindow inherits Window {
     // Help and Panic's panel open beside the page, which makes room for them. On a small
     // window the panel gives up width first, down to 320 px, so the page keeps about 560
     property <length> side-panel: min(min(420px, root.width * 0.42), max(320px, root.width - root.side-width - 560px));
-    property <length> side-taken: root.help-open || root.panel == "panic" ? root.side-panel : 0px;
+    property <length> side-taken: root.help-open || root.panel != "" ? root.side-panel : 0px;
     // First-time tips still to show (plan 6.73), and Got it on one
     in property <[PageTip]> page-tips;
     callback tip-seen(string);
@@ -2022,6 +2022,9 @@ export component AppWindow inherits Window {
     callback open-windows-notifications();
     // Home's error report (plan 10.3)
     callback copy-error-report();
+    // Report a problem: what you did, what happened, and whether what the app noted goes in
+    callback copy-problem-report(string, string, bool);
+    property <bool> report-noted: true;
     callback forget-error-report();
     callback set-log-keep(string);
     callback set-alert-clips(bool);
@@ -2157,7 +2160,7 @@ export component AppWindow inherits Window {
         }
         // Panic's panel belongs to the page it was opened from; beside a new page it would
         // only take its room
-        if (root.panel == "panic") { root.panel = ""; }
+        if (root.panel != "") { root.panel = ""; }
         // The mic's level is read only while Settings shows it
         root.settings-shown(root.page == "settings");
         root.home-shown(root.page == "home");
@@ -2822,7 +2825,14 @@ export component AppWindow inherits Window {
                 app-name: root.app-name;
                 publisher: root.publisher;
                 website: root.website;
-                open-site(what) => { root.open-site(what); }
+                open-site(what) => {
+                    if (what == "report") {
+                        root.help-open = false;
+                        root.panel = "report";
+                    } else {
+                        root.open-site(what);
+                    }
+                }
                 show-own-colour: root.show-own-colour;
                 more <=> root.settings-more;
                 category <=> root.settings-category;
@@ -3022,6 +3032,76 @@ export component AppWindow inherits Window {
             LinkButton {
                 text: "More on the website";
                 clicked => { root.open-guide(); }
+            }
+        }
+    }
+
+    // Report a problem (plan 10.5): the same questions as the phone and GitHub's form
+    if root.panel == "report": SidePanel {
+        width: root.side-panel;
+        x: root.width - self.width;
+        y: Bar.height;
+        height: root.height - Bar.height;
+        kind: "Help";
+        title: "Report a problem";
+        note: "Nothing is sent by itself. You copy it, and paste it where you ask for help.";
+        footer: "done";
+        close => { root.panel = ""; }
+        Strong { text: "What did you do?"; }
+        did := TextEdit {
+            height: 96px;
+            wrap: word-wrap;
+            font-size: Theme.type-body;
+            placeholder-text: "The steps, one per line";
+            accessible-label: "What did you do?";
+        }
+        Strong { text: "What happened?"; }
+        happened := TextEdit {
+            height: 96px;
+            wrap: word-wrap;
+            font-size: Theme.type-body;
+            placeholder-text: "And what you expected instead";
+            accessible-label: "What happened?";
+        }
+        HorizontalLayout {
+            spacing: Theme.space-3;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Strong { text: "Add what the app noted"; wrap: word-wrap; }
+                Hint {
+                    text: "The newest lines of What happened. Phone names and your Windows user name are hidden.";
+                    wrap: word-wrap;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Switch {
+                    label: "Add what the app noted";
+                    on: root.report-noted;
+                    toggled(on) => { root.report-noted = on; }
+                }
+            }
+        }
+        Hint {
+            text: "The versions of this app and OBS always go in. Leave out passwords and stream keys.";
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: Theme.space-2;
+            Button {
+                text: "Copy the report";
+                kind: "primary";
+                icon: Icons.copy;
+                enabled: happened.text != "";
+                description: "Puts the report on the clipboard";
+                clicked => { root.copy-problem-report(did.text, happened.text, root.report-noted); }
+            }
+            Button {
+                text: "Where to ask";
+                description: "Opens Help on the website";
+                clicked => { root.open-site("help"); }
             }
         }
     }

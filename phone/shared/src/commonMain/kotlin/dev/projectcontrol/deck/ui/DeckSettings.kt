@@ -558,6 +558,7 @@ internal fun SettingsBody(
         BasicText(signOff(about.publisher), modifier = Modifier.padding(top = Space.x1), style = TextRole.mutedL)
         // This phone's own log, for a report (plan 6.74): shared only when you choose
         Row(Modifier.padding(top = Space.x3)) { Chip("Share this phone's log", false) { about.onShareLog() } }
+        ReportProblem(about.onReport)
     }
     }
 }

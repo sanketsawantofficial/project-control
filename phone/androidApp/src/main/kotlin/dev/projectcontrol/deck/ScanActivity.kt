@@ -7,9 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.viewinterop.AndroidView
@@ -47,11 +45,10 @@ class ScanActivity : ComponentActivity() {
         val choices = deck.phone.choices
         setContent {
             val density = LocalDensity.current
-            AndroidView({ camera }, Modifier.fillMaxSize())
             CompositionLocalProvider(
                 LocalLanguage provides choices.language,
                 LocalDensity provides Density(density.density, density.fontScale * choices.textSize / 100f),
-            ) { ScanScreen(onCancel = ::finish) }
+            ) { ScanScreen(onCancel = ::finish) { AndroidView({ camera }) } }
         }
     }
 

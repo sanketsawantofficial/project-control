@@ -1059,6 +1059,10 @@ fn connect_help(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_copy_error_report(move || doing.copy_crash_report());
     let doing = engine.clone();
+    window.on_copy_problem_report(move |did, happened, with_log| {
+        doing.copy_problem_report(&did, &happened, with_log);
+    });
+    let doing = engine.clone();
     window.on_forget_error_report(move || doing.forget_crash());
     let doing = engine.clone();
     window.on_open_site(move |what| {

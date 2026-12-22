@@ -39,7 +39,9 @@ const val SCAN_WORDS = "Scan the QR code on your PC: Phones, Add a phone"
 fun scanFrame(shortSide: Int): Int = (shortSide * 0.62f).toInt().coerceAtMost(360)
 
 @Composable
-fun ScanScreen(onCancel: () -> Unit) {
+fun ScanScreen(onCancel: () -> Unit, camera: @Composable () -> Unit = {}) {
+    // The camera's picture fills the screen, under everything
+    Box(Modifier.fillMaxSize(), propagateMinConstraints = true) { camera() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val side = onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())
         val frame = scanFrame(minOf(maxWidth, maxHeight).value.toInt()).dp

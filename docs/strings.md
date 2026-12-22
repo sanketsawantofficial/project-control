@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1055 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
+1067 on the PC, 508 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -16,7 +16,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | about | Guide |  |
 | about | How to set up and use every part |  |
 | about | Report a problem |  |
-| about | Opens the help page; nothing is sent by itself |  |
+| about | Write what happened, and copy it as a report. Nothing is sent by itself |  |
 | about | What it promises |  |
 | about | Private |  |
 | about | Never in the stream's path |  |
@@ -117,6 +117,18 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | How to |  |
 | app | Words on this page |  |
 | app | More on the website |  |
+| app | Report a problem |  |
+| app | What did you do? |  |
+| app | The steps, one per line |  |
+| app | What happened? |  |
+| app | And what you expected instead |  |
+| app | Add what the app noted |  |
+| app | The newest lines of What happened. Phone names and your Windows user name are hidden. |  |
+| app | The versions of this app and OBS always go in. Leave out passwords and stream keys. |  |
+| app | Copy the report |  |
+| app | Puts the report on the clipboard |  |
+| app | Where to ask |  |
+| app | Opens Help on the website |  |
 | app | Panic |  |
 | app | Updated to version  |  |
 | app | Your decks, phones and settings are as they were. See what changed on the website. |  |
@@ -1434,6 +1446,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Your keys show here once the phone is paired. These are an example: they do nothing. | फ़ोन पेयर होने के बाद आपकी कीज़ यहाँ दिखेंगी। ये बस उदाहरण हैं: इनसे कुछ नहीं होता। |  |
 | No Wi-Fi? Use a USB cable: turn on USB tethering | Wi-Fi नहीं? USB केबल लगाएँ: USB टेदरिंग चालू करें |  |
 | Share this phone's log | इस फ़ोन का लॉग भेजें |  |
+| Report a problem | समस्या बताएँ |  |
+| What did you do? | आपने क्या किया? |  |
+| What happened? | क्या हुआ? |  |
+| Add this phone's log | इस फ़ोन का लॉग जोड़ें |  |
+| What the app noted: when it joined and dropped. Never chat or keys. | ऐप ने जो नोट किया: कब जुड़ा और कब छूटा। चैट या कीज़ कभी नहीं। |  |
+| Share the report | रिपोर्ट भेजें |  |
 | Chat comes from Twitch, YouTube or Kick: connect them in the PC app's Settings. | चैट Twitch, YouTube या Kick से आती है: इन्हें PC ऐप की Settings में जोड़ें। |  |
 | Hold a message to pin it at the top or hide it on this phone. | किसी मैसेज को दबाकर रखें, ताकि वह ऊपर पिन हो या इस फ़ोन पर छिप जाए। |  |
 | What's new | नया क्या है |  |

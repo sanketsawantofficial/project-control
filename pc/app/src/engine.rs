@@ -2227,6 +2227,16 @@ impl Engine {
         ))
     }
 
+    /// Report a problem (plan 10.5): the person's words, the versions and, if they want it,
+    /// what the app noted, on the clipboard for the person to send themselves.
+    pub fn copy_problem_report(&self, did: &str, happened: &str, with_log: bool) {
+        let report = crate::report::text(did, happened, with_log, &self.inner.view.borrow());
+        match self.inner.laptop.copy_text(&report) {
+            Ok(()) => self.toast(true, "Report copied. Paste it where you ask for help."),
+            Err(problem) => self.toast(false, problem),
+        }
+    }
+
     /// Home › Copy report (plan 10.3): what went wrong last time and "What happened", phone
     /// names hidden, on the clipboard for the person to send us themselves.
     pub fn copy_crash_report(&self) {
