@@ -12,7 +12,7 @@ import { read } from "./lib.mjs";
 
 const WORKER = read("site", "public", "sw.js");
 const FILES = [
-  "index.html", "lite.html", "offline.html", "404.html", "guide.html", "docs/index.html", "site.css", "design.css", "site.js", "theme.js",
+  "index.html", "lite.html", "offline.html", "404.html", "guide.html", "docs/index.html", "site.css", "design.css", "lite.css", "slow.js", "site.js", "theme.js",
   "offline.js", "logo.svg", "icon-192.png", "manifest.webmanifest", "fonts/a.ttf", "fonts/OFL.txt", "img/deck.jpg", "sw.js", "version.json",
   "downloads/app-setup-1.0.0.exe", ".well-known/security.txt",
 ];

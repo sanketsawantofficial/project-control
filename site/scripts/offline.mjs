@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 /** What every visitor keeps: the home page, its look, and the page for "not saved". */
 const FIRST = [
-  "/index.html", "/lite.html", "/offline.html", "/site.css", "/design.css",
+  "/index.html", "/lite.html", "/offline.html", "/site.css", "/design.css", "/lite.css", "/slow.js",
   "/site.js", "/theme.js", "/offline.js", "/logo.svg", "/icon-192.png", "/manifest.webmanifest",
 ];
 

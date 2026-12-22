@@ -215,13 +215,32 @@
       if (current && links[d].getAttribute('data-page') === current.getAttribute('data-current')) {
         links[d].className = 'on';
       }
+      // Every page shows until something is typed
+      links[d].hidden = false;
     }
     var search = document.getElementById('docsSearch');
-    search.addEventListener('input', function () {
+    // Each page's words come from one file, fetched when the box is first used; until then,
+    // and if it can't be fetched, the pages' names are searched
+    var pageWords = null;
+    var askedWords = false;
+    var wordsOf = function (link) {
+      return link.textContent.toLowerCase() + ' ' + ((pageWords && pageWords[link.getAttribute('data-page')]) || '');
+    };
+    var fetchWords = function () {
+      if (askedWords || !window.fetch) { return; }
+      askedWords = true;
+      fetch('search.json').then(function (answer) {
+        if (!answer.ok) { throw new Error(String(answer.status)); }
+        return answer.json();
+      }).then(function (found) {
+        pageWords = found;
+        if (search.value) { filterDocs(); }
+      }).catch(function () { askedWords = false; });
+    };
+    var filterDocs = function () {
       var words = search.value.toLowerCase().trim();
       for (var k = 0; k < links.length; k++) {
-        var text = links[k].textContent.toLowerCase() + ' ' + links[k].getAttribute('data-text');
-        links[k].hidden = !!words && text.indexOf(words) < 0;
+        links[k].hidden = !!words && wordsOf(links[k]).indexOf(words) < 0;
       }
       // A group heading shows only while one of its pages does.
       var heads = docsNav.querySelectorAll('.docs-group');
@@ -245,7 +264,7 @@
           var parts = words.split(/\s+/).filter(function (w) { return w.length > 2; });
           var scored = [];
           for (var c = 0; c < links.length; c++) {
-            var hay = links[c].textContent.toLowerCase() + ' ' + links[c].getAttribute('data-text');
+            var hay = wordsOf(links[c]);
             var score = 0;
             for (var p = 0; p < parts.length; p++) {
               if (hay.indexOf(parts[p]) >= 0) { score += 2; } else if (hay.indexOf(parts[p].slice(0, 4)) >= 0) { score += 1; }
@@ -265,7 +284,9 @@
           }
         }
       }
-    });
+    };
+    search.addEventListener('focus', fetchWords);
+    search.addEventListener('input', function () { fetchWords(); filterDocs(); });
     // Esc clears the box first
     search.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && search.value) { search.value = ''; search.dispatchEvent(new Event('input')); e.preventDefault(); }

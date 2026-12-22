@@ -122,13 +122,13 @@ h1 { margin: 0 0 18px; font-size: clamp(38px, 5vw, 64px); line-height: 1.04; let
 .dl:hover, .dl:focus-visible { transform: translateY(-2px); border-color: var(--text-2); }
 /* The main Download (owner, 15 Dec): the brand gradient, a lit top edge and a shine
    that sweeps across it every few seconds; still for reduced motion */
-.dl.primary, .on-android #dl-android { position: relative; overflow: hidden; isolation: isolate; background: var(--brand); border-color: transparent; color: var(--on-brand); box-shadow: none; }
+.dl.primary, .on-android #dl-android { position: relative; overflow: hidden; isolation: isolate; background: var(--brand-strong); border-color: transparent; color: var(--on-brand); box-shadow: none; }
 .dl.primary::before, .on-android #dl-android::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 52%; background: linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, 0)); pointer-events: none; }
 .dl.primary::after, .on-android #dl-android::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(105deg, transparent 32%, rgba(255, 255, 255, .6) 47%, transparent 62%); translate: -130% 0; animation: dl-shine 3.4s ease-in-out 1s infinite; pointer-events: none; }
 @keyframes dl-shine { 55%, 100% { translate: 130% 0; } }
 .on-android #dl-windows::before, .on-android #dl-windows::after { content: none; }
 @media (prefers-reduced-motion: reduce) { .dl.primary::after, .on-android #dl-android::after { animation: none; content: none; } }
-.dl.primary small { color: rgba(23, 17, 10, .78); }
+.dl.primary small, .on-android #dl-android small { color: var(--on-brand); opacity: 1; }
 .dl-icon { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .dl-text { display: flex; flex-direction: column; line-height: 1.3; text-align: left; }
 .dl-text b { font-size: 17px; }
@@ -469,6 +469,7 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .top-menu { display: block; }
   .brand span { white-space: nowrap; }
   .top-links { gap: 14px; }
+  .top-menu-list .narrow { display: none; }
   .hero { padding-top: 40px; }
   .dl { width: 100%; }
   .device { width: 230px; }
@@ -476,6 +477,11 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
   .cta { padding: 28px 20px; }
   .carousel-buttons { display: none; }
   .carousel { gap: 18px; }
+}
+/* On most phones Docs has no room beside the name: it waits in Menu, where there is one */
+@media (max-width: 440px) {
+  .top-links:has(.top-menu) > .keep { display: none; }
+  .top-links .top-menu-list .narrow { display: flex; }
 }
 @media (max-width: 360px) {
   .top .brand img { width: 28px; height: 28px; }
@@ -639,6 +645,12 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .try-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: center; margin-top: 36px; text-align: left; }
 .try-note { margin: 20px 0 0; color: var(--text-2); font-size: 14px; }
 /* Try it here's bar (final design): the fill follows the finger; a look picks the deck's colours */
+/* How full a bar key is drawn: a class, as the site's security header blocks style="" */
+.fill-55 { --fill: 55%; }
+.fill-60 { --fill: 60%; }
+.fill-65 { --fill: 65%; }
+.fill-70 { --fill: 70%; }
+.fill-80 { --fill: 80%; }
 .try-bar { overflow: hidden; touch-action: none; cursor: ns-resize; }
 .try-fill { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fill); background: rgba(247, 147, 30, .32); border-top: 2px solid var(--accent); pointer-events: none; }
 .try-bar svg, .try-bar span { position: relative; }
@@ -646,11 +658,11 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .try-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 28px; margin: 24px 0 0; }
 .try-looks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; color: var(--text-2); font-size: 14px; }
 .try-looks button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-1); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
-.try-looks button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.try-looks button[aria-pressed="true"] { border-color: transparent; background: var(--text); color: var(--bg); }
 .try-looks button:focus-visible, .try-bar:focus-visible { outline: 3px solid var(--accent-hi); outline-offset: 2px; }
 .try-phone.look-daylight, .try-phone.look-studio, .try-phone.look-mono { background: var(--k-bg); }
 .try-phone[class*="look-"] .try-key:not(.panic):not(.mic) { background: var(--k-key); color: var(--k-text); box-shadow: var(--k-edge); }
-.try-phone[class*="look-"] .try-key[aria-pressed="true"]:not(.panic):not(.mic) { background: var(--k-lit); color: var(--k-lit-text); }
+.try-phone[class*="look-"] .try-key[data-try="scene"][aria-pressed="true"] { background: var(--k-lit); color: var(--k-lit-text); }
 .try-phone[class*="look-"] .try-deck, .try-phone[class*="look-"] .try-line { color: var(--k-text); }
 .try-phone[class*="look-"] .try-dock { background: transparent; }
 @media (max-width: 760px) { .try-qr { display: none; } }
@@ -683,7 +695,7 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .try-live i, .try-rec i { width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
 .try-micchip { position: absolute; left: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 12px; font-weight: 600; }
 .try-micchip svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.try-stream.muted .try-micchip { background: var(--live); }
+.try-stream.muted .try-micchip { background: #C8333A; }
 .try-meter { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
 .try-meter i { width: 3px; height: 3px; border-radius: 2px; background: #3DD68C; }
 .try-stream.muted .try-meter { display: none; }
@@ -699,7 +711,7 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .try-head { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; min-height: 28px; }
 .try-deck { display: inline-flex; align-items: center; gap: 7px; color: var(--text); font-weight: 700; font-size: 15px; }
 .try-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px rgba(255, 69, 58, .2); }
-.try-pill { padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-hi); font-size: 12px; font-weight: 600; }
+.try-pill { padding: 2px 9px; border-radius: 999px; background: #26262B; color: #F4F4F5; font-size: 12px; font-weight: 600; }
 .try-line { margin-left: auto; color: var(--text-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .try-body { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 8px; }
 .try-keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
@@ -707,20 +719,20 @@ details.docs-menu { border: 0; border-radius: 0; background: none; }
 .try-key svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .try-key:active { transform: scale(.96); }
 .try-key.busy { opacity: .7; }
-.try-key[aria-pressed="true"] { border-color: var(--accent); background: #2A1B0C; }
-.try-key[aria-pressed="true"]::after { content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
-.try-key[data-try="cam"][aria-pressed="true"]::after, .try-key[data-try="scene"][aria-pressed="true"]::after { background: #3DD68C; }
-.try-key[data-try="scene"][aria-pressed="true"]::after { background: var(--live); }
+/* As the app draws them: the scene on air is white, and a line at a key's foot says on air,
+   recording or muted (red), or on (green) */
+.try-key[data-try="scene"][aria-pressed="true"] { background: #F4F4F5; color: #0A0A0B; }
+.try-key[aria-pressed="true"]::after { content: ""; position: absolute; bottom: 5px; left: 50%; width: 22px; height: 4px; margin-left: -11px; border-radius: 2px; background: var(--live); }
+.try-key[data-try="cam"][aria-pressed="true"]::after { background: #33C08A; }
 .try-dock { display: grid; grid-template-rows: 64px minmax(0, 1fr); gap: 8px; padding: 6px; margin: -6px -6px -6px 0; border-radius: 18px; background: #111113; }
 .try-dock .try-key { aspect-ratio: auto; height: 100%; }
-.try-key.mic[aria-pressed="true"] { border-color: var(--live); background: var(--live-soft); }
-.try-key.mic[aria-pressed="true"]::after { display: none; }
-.try-key.panic { background: #E5484D; color: #fff; }
-.try-key.panic[aria-pressed="true"] { background: #2A1B0C; border-color: var(--accent); color: var(--text); }
+.try-key.mic::after { content: ""; position: absolute; bottom: 5px; left: 50%; width: 22px; height: 4px; margin-left: -11px; border-radius: 2px; background: #33C08A; }
+.try-key.panic { background: #C8333A; color: #fff; }
+.try-key.panic[aria-pressed="true"] { background: #F4F4F5; color: #0A0A0B; }
 .try-key.panic[aria-pressed="true"]::after { display: none; }
 .try-key:focus-visible, .try-banner button:focus-visible { outline: 3px solid var(--accent-hi); outline-offset: 2px; }
 .try-banner { position: absolute; z-index: 2; top: 8px; left: 8px; right: 8px; margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 8px 8px 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, .6); background: #2A0F11; border-radius: 12px; border: 1px solid var(--live); color: var(--text); font-size: 14px; }
-.try-banner button { min-height: 44px; margin-left: auto; padding: 0 16px; border-radius: 999px; border: 0; background: var(--live); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.try-banner button { min-height: 44px; margin-left: auto; padding: 0 16px; border-radius: 999px; border: 0; background: #C8333A; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 .try.hidden-all .try-keys { opacity: .5; }
 .try-phone.warn { border-color: #5A1A1E; }
 @media (max-width: 1000px) { .try-stage { grid-template-columns: 1fr; max-width: 720px; margin-left: auto; margin-right: auto; } }

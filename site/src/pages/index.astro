@@ -13,16 +13,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
 <!doctype html>
 <html lang="en">
 <head>
-<script is:inline>
-  // A slow or data-saving connection gets the light version by itself, unless "Full site" was chosen there
-  (function () {
-    try {
-      var net = navigator.connection;
-      var slow = net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ''));
-      if (slow && !localStorage.getItem('kc-full') && location.hash !== '#full') { location.replace('lite.html'); }
-    } catch (e) {}
-  })();
-</script>
+<script is:inline src="slow.js"></script>
 <PageHead title={`${build.name}: phone as PC control deck`} description={`${build.name} turns a spare Android phone into a control deck for your PC: OBS scenes, mute, sounds, clips, app shortcuts, meetings and games. Free during the beta. Works with OBS Studio. No account, no tracking.`}>
 <meta property="og:type" content="website">
 <meta property="og:title" content={`${build.name}: your phone as a control deck`}>
@@ -51,6 +42,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           <a href="#modules">Modules</a>
           <a href="#how">How it works</a>
           <a href="docs/privacy.html">Privacy</a>
+          <a class="narrow" href="docs/index.html">Docs</a>
         </div>
       </details>
       <a class="top-cta" href="#download">Download</a>
@@ -87,7 +79,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
          keys and colours (docs/design/tokens.json), not a picture -->
     <div class="hero-deck look-studio" role="img" aria-label="A deck in the Studio look: Music at 60%, Gameplay on air, Mic (on), Clip, Camera (on), Be right back, Hype, and Panic across the foot">
       <div class="mk-grid">
-        <span class="mk bar" style="--fill:60%"><b>Music</b><span class="bar-fill"></span><em>60%</em></span>
+        <span class="mk bar fill-60"><b>Music</b><span class="bar-fill"></span><em>60%</em></span>
         <span class="mk lit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Gameplay</b><i class="tally red"></i></span>
         <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span>
         <span class="mk accent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span>
@@ -257,7 +249,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         </div>
         <span class="how-num">2</span>
         <h3>Pair your phone</h3>
-        <p>Open the Android app and scan the QR code on the PC. No app? The same code opens the deck in any phone's browser.</p>
+        <p>Open the Android app and scan the QR code on the PC. No app? <b>Use a web browser</b> on the PC shows a code for any phone's browser, iPhone too.</p>
         <span class="how-tag">Android 6 or newer, or any browser</span>
       </li>
       <li class="how-step">
@@ -323,7 +315,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
             <button type="button" class="try-key" data-try="scene" data-scene="chat" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Just chatting</span></button>
             <button type="button" class="try-key" data-try="cam" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/></svg><span>Webcam</span></button>
             <button type="button" class="try-key" data-try="clip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><span>Save a clip</span></button>
-            <button type="button" class="try-key try-bar" data-try="bar" role="slider" aria-label="Music" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" aria-valuetext="60%" style="--fill:60%"><i class="try-fill" aria-hidden="true"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg><span>Music <b id="try-level">60%</b></span></button>
+            <button type="button" class="try-key try-bar fill-60" data-try="bar" role="slider" aria-label="Music" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" aria-valuetext="60%"><i class="try-fill" aria-hidden="true"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg><span>Music <b id="try-level">60%</b></span></button>
             <button type="button" class="try-key" data-try="rec" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><span>Record</span></button>
             <button type="button" class="try-key" data-try="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg><span>Applause</span></button>
             <button type="button" class="try-key" data-try="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg><span>Pretend to talk</span></button>
@@ -356,10 +348,10 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         <p class="section-lead left">Slide a volume, a light or a zoom. Pick a timer from a list. The bar follows your thumb, the number snaps, and each step gives a light tick.</p>
       </div>
       <div class="bar-row" aria-hidden="true">
-        <span class="mk bar tall" style="--fill:80%"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><span class="bar-fill"></span><em>80%</em></span>
-        <span class="mk bar tall" style="--fill:65%"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Game</b><span class="bar-fill"></span><em>65%</em></span>
-        <span class="mk bar tall" style="--fill:70%"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><b>Lamp</b><span class="bar-fill"></span><em>70%</em></span>
-        <span class="mk bar tall warmth" style="--fill:60%"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><b>Warmth</b><span class="bar-fill"></span><em>3200 K</em></span>
+        <span class="mk bar tall fill-80"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><span class="bar-fill"></span><em>80%</em></span>
+        <span class="mk bar tall fill-65"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Game</b><span class="bar-fill"></span><em>65%</em></span>
+        <span class="mk bar tall fill-70"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><b>Lamp</b><span class="bar-fill"></span><em>70%</em></span>
+        <span class="mk bar tall warmth fill-60"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg><b>Warmth</b><span class="bar-fill"></span><em>3200 K</em></span>
         <span class="mk list tall"><b>Timer</b><span>1 min</span><span>5 min</span><span class="on">10 min</span><span>30 min</span><span class="go">Start</span></span>
       </div>
     </div>
@@ -390,7 +382,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           <div class="lp-island"><span><i class="dot red"></i>On air 12:40</span><span><i class="dot green"></i>Mic on</span></div>
           <div class="lp-tabs"><span class="on">Main</span><span>Vertical</span><span>Chat</span><span>Sounds</span></div>
           <div class="mk-grid three">
-            <span class="mk bar tall" style="--fill:55%"><b>Music</b><span class="bar-fill"></span><em>55%</em></span>
+            <span class="mk bar tall fill-55"><b>Music</b><span class="bar-fill"></span><em>55%</em></span>
             <span class="mk lit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Gameplay</b><i class="tally red"></i></span>
             <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span>
             <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span>
@@ -412,7 +404,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           <div class="lp-island"><span><i class="dot red"></i>On air 12:40</span><span><i class="dot green"></i>Mic on</span></div>
           <div class="lp-tabs"><span class="on">Main</span><span>Vertical</span><span>Chat</span><span>Sounds</span></div>
           <div class="mk-grid three">
-            <span class="mk bar tall" style="--fill:55%"><b>Music</b><span class="bar-fill"></span><em>55%</em></span>
+            <span class="mk bar tall fill-55"><b>Music</b><span class="bar-fill"></span><em>55%</em></span>
             <span class="mk lit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Gameplay</b><i class="tally red"></i></span>
             <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span>
             <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span>
@@ -434,7 +426,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           <div class="lp-island"><span><i class="dot red"></i>On air 12:40</span><span><i class="dot green"></i>Mic on</span></div>
           <div class="lp-tabs"><span class="on">Main</span><span>Vertical</span><span>Chat</span><span>Sounds</span></div>
           <div class="mk-grid three">
-            <span class="mk bar tall" style="--fill:55%"><b>Music</b><span class="bar-fill"></span><em>55%</em></span>
+            <span class="mk bar tall fill-55"><b>Music</b><span class="bar-fill"></span><em>55%</em></span>
             <span class="mk lit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Gameplay</b><i class="tally red"></i></span>
             <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span>
             <span class="mk accent"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span>
@@ -456,7 +448,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
           <div class="lp-island"><span><i class="dot red"></i>On air 12:40</span><span><i class="dot green"></i>Mic on</span></div>
           <div class="lp-tabs"><span class="on">Main</span><span>Vertical</span><span>Chat</span><span>Sounds</span></div>
           <div class="mk-grid three">
-            <span class="mk bar tall" style="--fill:55%"><b>Music</b><span class="bar-fill"></span><em>55%</em></span>
+            <span class="mk bar tall fill-55"><b>Music</b><span class="bar-fill"></span><em>55%</em></span>
             <span class="mk lit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13.5h.01"/></svg><b>Gameplay</b><i class="tally red"></i></span>
             <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Mic</b><i class="tally green"></i></span>
             <span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg><b>Clip</b></span>
@@ -670,7 +662,7 @@ const atLeast = (n: number) => (n >= 50 ? Math.floor(n / 10) * 10 : n >= 10 ? Ma
         </details>
         <details>
           <summary>Which phones work?</summary>
-          <ul><li>Android 6 or newer, with our free Android app, on the same Wi-Fi as the PC: an old phone is fine. iPhone isn't ready yet.</li></ul>
+          <ul><li>Android 6 or newer, with our free Android app, on the same Wi-Fi as the PC: an old phone is fine.</li><li>iPhone and iPad work in the browser. An app for them comes later.</li></ul>
         </details>
         <details>
           <summary>Will it slow my stream?</summary>

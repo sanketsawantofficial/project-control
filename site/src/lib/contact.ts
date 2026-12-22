@@ -9,4 +9,4 @@ const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;
 /** The sentence the legal pages show. */
 export const contactLine: string = contactEmail
   ? `Questions, requests or a security problem: <a href="mailto:${escape(contactEmail)}">${escape(contactEmail)}</a>.`
-  : "A contact email will be listed here before the public release. Until then, use the contact details on the download page.";
+  : "A contact email will be listed here before the public release. Until then, ask on the project's <a href=\"https://github.com/sanketsawantofficial/project-control/issues\">GitHub page</a>. Everyone can read what is written there, so leave out anything private.";

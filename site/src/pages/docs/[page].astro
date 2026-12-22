@@ -3,7 +3,7 @@
 import { build } from "../../lib/build";
 import PageHead from "../../components/PageHead.astro";
 import Brand from "../../components/Brand.astro";
-import { PAGES, SUMMARIES, docHtml, plain, summary } from "../../lib/docs";
+import { PAGES, SUMMARIES, docHtml, summary } from "../../lib/docs";
 
 export function getStaticPaths() {
   return PAGES.map(([stem, title], position) => ({ params: { page: stem }, props: { stem, title, position } }));
@@ -46,7 +46,7 @@ const groups = [...new Set(PAGES.map(([, , group]) => group))];
           <Fragment>
             <p class="docs-group">{group}</p>
             {PAGES.filter(([, , g]) => g === group).map(([s, t]) => (
-              <a href={`${s}.html`} aria-current={s === stem ? "page" : undefined} data-page={s} data-text={plain(docHtml(s)).slice(0, 2000)}>{t}</a>
+              <a href={`${s}.html`} aria-current={s === stem ? "page" : undefined} data-page={s}>{t}</a>
             ))}
           </Fragment>
         ))}
