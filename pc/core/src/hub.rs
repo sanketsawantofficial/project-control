@@ -286,6 +286,73 @@ struct WindowsGuard {
     /// The next call on your calendar (final design, "Tablet: Meetings"): its title and
     /// start in unix seconds; None without a calendar or a call in the next 12 hours.
     next_call: Option<(String, i64)>,
+    /// The programs running on this PC, lower case, read every 5 seconds; empty until
+    /// read, so no key is dimmed on a guess.
+    running: Vec<String>,
+}
+
+/// Web browsers: a key for an app in a browser tab (Meet, Slides) is never dimmed, as
+/// the browser running doesn't say the tab is open.
+const BROWSERS: [&str; 6] = [
+    "chrome.exe",
+    "msedge.exe",
+    "firefox.exe",
+    "brave.exe",
+    "opera.exe",
+    "vivaldi.exe",
+];
+
+/// The programs an app's key needs, and the app's name, for "Open Teams" (final design,
+/// the Meetings, Editing and Gaming decks). None for a key that works in whatever is in
+/// front, or for an app in a browser tab.
+pub fn app_needed(id: &str) -> Option<(Vec<&'static str>, &'static str)> {
+    if id.starts_with("discord.") {
+        return Some((vec!["discord.exe"], "Discord"));
+    }
+    let kind = crate::actions::action_type(id)?;
+    if kind.app.is_empty() || kind.focus.is_empty() {
+        return None;
+    }
+    let programs: Vec<&'static str> = kind
+        .focus
+        .iter()
+        .map(|focus| focus.split('|').next().unwrap_or_default())
+        .collect();
+    if programs.iter().any(|program| BROWSERS.contains(program)) {
+        return None;
+    }
+    Some((programs, kind.app))
+}
+
+/// "Open Teams" for a key whose app isn't running, when the programs have been read.
+fn app_closed(id: &str, running: &[String]) -> Option<&'static str> {
+    if running.is_empty() {
+        return None;
+    }
+    let (programs, app) = app_needed(id)?;
+    (!programs
+        .iter()
+        .any(|program| running.iter().any(|r| r == program)))
+    .then_some(app)
+}
+
+/// The apps the deck's keys need that are open now, to tell when that changes.
+fn needed_apps_open<'a>(settings: &crate::deck::Settings, running: &'a [String]) -> Vec<&'a str> {
+    let mut open: Vec<&str> = Vec::new();
+    for key in all_keys(settings.profile()) {
+        let [step] = key.steps() else { continue };
+        if let Some((programs, _)) = app_needed(&step.id) {
+            for program in programs {
+                if let Some(found) = running.iter().find(|r| *r == program) {
+                    if !open.contains(&found.as_str()) {
+                        open.push(found.as_str());
+                    }
+                }
+            }
+        }
+    }
+    open.sort_unstable();
+    open
 }
 
 /// The call programs Mic Guard names when Windows' mic is muted (file names only).
@@ -355,6 +422,7 @@ impl Hub {
                 call: None,
                 call_since: 0,
                 next_call: None,
+                running: Vec::new(),
             },
             guard_paused_until: None,
             now_playing: None,
@@ -1018,6 +1086,31 @@ impl Hub {
             state.windows.call = call;
         }
         self.send_state();
+    }
+
+    /// The programs running on this PC (every 5 seconds): a key for an app that isn't
+    /// open says "Open Teams" and is dimmed, on the phones and the PC's deck.
+    pub fn set_running(&self, running: &[String]) {
+        let running: Vec<String> = running.iter().map(|p| p.to_lowercase()).collect();
+        let changed = {
+            let mut state = self.state();
+            let before: Vec<String> = needed_apps_open(&state.settings, &state.windows.running)
+                .into_iter()
+                .map(str::to_string)
+                .collect();
+            let after: Vec<String> = needed_apps_open(&state.settings, &running)
+                .into_iter()
+                .map(str::to_string)
+                .collect();
+            // The first read always counts: keys may need dimming
+            let first = state.windows.running.is_empty();
+            state.windows.running = running;
+            first || before != after
+        };
+        // Only a change the keys show is sent
+        if changed {
+            self.send_state();
+        }
     }
 
     /// The next call on the calendar, for the tablet's Meetings panel.
@@ -3260,6 +3353,14 @@ fn show_words(state: &State, message: &mut Value) {
     let profile = state.settings.profile();
     for key in all_keys(profile) {
         let [step] = key.steps() else { continue };
+        // Its app isn't open: the key says so and is dimmed, never pressed into nothing
+        if let Some(app) = app_closed(&step.id, &state.windows.running) {
+            words.insert(
+                key.id.clone(),
+                json!({"text": format!("Open {app}"), "tone": "off"}),
+            );
+            continue;
+        }
         let said = match step.id.as_str() {
             "plan.next" => Some(crate::plan::plan_key_words(
                 &state.settings.plan,
@@ -3318,6 +3419,11 @@ fn show_words(state: &State, message: &mut Value) {
                             // A light without white tones: a dash, as the design says
                             None => Some(("—".to_string(), "")),
                         }
+                    }
+                    // No light of that app at all: it isn't set up yet (final design's
+                    // Everyday deck: "the Lamp bar becomes Set up a light")
+                    None if !state.settings.connections.contains_key(app) => {
+                        Some(("Set up a light".to_string(), ""))
                     }
                     None => Some(("No answer".to_string(), "")),
                 }

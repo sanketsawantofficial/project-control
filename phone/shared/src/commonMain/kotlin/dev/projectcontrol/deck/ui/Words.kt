@@ -43,6 +43,8 @@ fun translate(english: String, language: Language): String {
     STAY.matchEntire(english)?.let { return "${it.groupValues[1]} पर रहें" }
     FRONT.matchEntire(english)?.let { return "${it.groupValues[1]} सामने आया" }
     CLOCK.matchEntire(english)?.let { return "${it.groupValues[1]} बज गए" }
+    // A key whose app isn't open on the PC: the app's name stays as it is
+    OPEN_APP.matchEntire(english)?.let { return "${it.groupValues[1]} खोलें" }
     // "On air: Scene": the app's words before the colon, the person's own after it
     val colon = english.indexOf(": ")
     if (colon > 0) HINDI[english.substring(0, colon)]?.let { return it + english.substring(colon) }
@@ -56,6 +58,7 @@ fun t(english: String): String = translate(english, LocalLanguage.current)
 private val STEPS = Regex("(\\d+) steps")
 private val MODE = Regex("(.+) mode")
 private val STAY = Regex("Stay on (.+)")
+private val OPEN_APP = Regex("Open (Teams|Zoom|Discord|DaVinci Resolve|Premiere Pro|Photoshop|CapCut|Audacity|Slack)")
 private val FRONT = Regex("(.+) came to the front")
 private val CLOCK = Regex("It's (\\d{1,2}(?::\\d\\d)? ?(?:[AaPp][Mm]))")
 private val BATTERY = Regex("Phone battery (\\d+)%: plug it in")

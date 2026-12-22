@@ -928,7 +928,13 @@ pub(super) const NO_SCENE: &str = "No scene";
 /// The mic and desktop audio as OBS names them now (or as Mic Guard last knew the mic).
 /// What OBS has, for a template's keys: its scenes and the mic it names.
 pub(super) fn found(view: &View) -> crate::templates::Found {
-    let mic = sound_sources(view).0;
+    let (mic, desktop) = sound_sources(view);
+    // The first light that answered at the last read: its app, and a Hue room
+    let light = view
+        .lights
+        .iter()
+        .find(|light| light.problem.is_empty())
+        .map(|light| (light.app.clone(), light.room.clone()));
     crate::templates::Found {
         scenes: if view.obs.connected {
             view.names.scenes.clone()
@@ -936,6 +942,8 @@ pub(super) fn found(view: &View) -> crate::templates::Found {
             Vec::new()
         },
         mic: (!mic.is_empty()).then_some(mic),
+        desktop: (!desktop.is_empty()).then_some(desktop),
+        light,
     }
 }
 

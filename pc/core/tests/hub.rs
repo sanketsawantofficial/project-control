@@ -3456,3 +3456,64 @@ fn a_transition_length_reads_in_ms_then_seconds() {
     assert_eq!(transition_level(20000), 100);
     assert_eq!(transition_level(10), 0);
 }
+
+#[tokio::test]
+async fn a_light_bar_without_a_light_set_up_says_so() {
+    // Final design's Everyday deck: "No light found: the Lamp bar becomes Set up a light"
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let mut plain = settings();
+    let lamp = Key::new("Lamp", Action::new("elgato.level", &[]));
+    let lamp_id = lamp.id.clone();
+    plain.profiles[0].pages[0].keys.push(lamp);
+    let (hub, _out) = Hub::new(plain, runner);
+    assert_eq!(
+        hub.state_message()["keyWords"][&lamp_id]["text"],
+        "Set up a light"
+    );
+}
+
+#[tokio::test]
+async fn an_apps_keys_say_open_it_while_it_is_closed() {
+    // Final design, the Meetings, Editing and Gaming decks: "Open Teams" on a dimmed key
+    let runner = Arc::new(Runner::new(None, Arc::new(FakeLaptop::new())));
+    let mut plain = settings();
+    let keys = &mut plain.profiles[0].pages[0].keys;
+    let teams = Key::new("Mute", Action::new("teams.mute", &[]));
+    let meet = Key::new("Meet mute", Action::new("meet.mute", &[]));
+    let discord = Key::new("Deafen", Action::new("discord.deafen", &[]));
+    let (teams_id, meet_id, discord_id) = (teams.id.clone(), meet.id.clone(), discord.id.clone());
+    keys.extend([teams, meet, discord]);
+    let (hub, mut out) = Hub::new(plain, runner);
+    let said = |hub: &Hub, id: &str| hub.state_message()["keyWords"][id].clone();
+    // Not read yet: nothing dimmed on a guess
+    assert!(said(&hub, &teams_id).is_null());
+    hub.set_running(&["explorer.exe".into(), "chrome.exe".into()]);
+    assert_eq!(
+        said(&hub, &teams_id),
+        json!({"text": "Open Teams", "tone": "off"})
+    );
+    assert_eq!(said(&hub, &discord_id)["text"], "Open Discord");
+    // Meet runs in a browser tab: the browser running doesn't say the tab is open
+    assert!(said(&hub, &meet_id).is_null());
+    let states = |out: &mut mpsc::UnboundedReceiver<Outgoing>| {
+        messages(out)
+            .into_iter()
+            .filter(|m| m["type"] == "state")
+            .count()
+    };
+    assert!(states(&mut out) > 0, "the phones hear it");
+    hub.set_running(&[
+        "explorer.exe".into(),
+        "chrome.exe".into(),
+        "Teams.exe".into(),
+    ]);
+    assert!(said(&hub, &teams_id).is_null());
+    // The same programs again send nothing new
+    states(&mut out);
+    hub.set_running(&[
+        "explorer.exe".into(),
+        "Teams.exe".into(),
+        "chrome.exe".into(),
+    ]);
+    assert_eq!(states(&mut out), 0);
+}

@@ -1085,6 +1085,8 @@ pub fn key_state(key: &Key, view: &View) -> (String, &'static str) {
         let tone = match state["keyWords"][&key.id]["tone"].as_str() {
             Some("on") => "ok",
             Some("over") => "live",
+            // Its app isn't open ("Open Teams"): dimmed
+            Some("off") => "off",
             _ => "neutral",
         };
         return (words.to_string(), tone);
