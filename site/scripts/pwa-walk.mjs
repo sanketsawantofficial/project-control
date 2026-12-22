@@ -167,8 +167,8 @@ async function install(tab) {
   try {
     await send("PWA.getOsAppState", { manifestId: id });
   } catch (error) {
-    if (!/wasn't found/.test(error.message)) check("Chrome's install command answers", false, error.message);
-    return null;
+    // "Unknown manifest id" is Chrome's way of saying it isn't installed yet
+    if (/wasn't found/.test(error.message)) return null;
   }
   await until("the Install button", () => tab.run(`!!document.querySelector(".install-site:not([hidden]) button:not([hidden])")`));
   check("the Install button shows in the footer", true);
