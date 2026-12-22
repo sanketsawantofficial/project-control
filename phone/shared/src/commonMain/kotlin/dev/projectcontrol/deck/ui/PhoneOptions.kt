@@ -18,6 +18,10 @@ fun dayNow(theme: Theme, phoneIsDark: Boolean): Boolean = when (theme) {
     Theme.Dark -> false
 }
 
+/** What a button in the dock shows (owner, 22 December 2026): each person picks, for Panic
+ *  and for the rest. Screen readers hear the words with every choice. */
+enum class Face(val words: String) { Both("Icon and text"), Words("Text only"), Icon("Icon only") }
+
 data class PhoneOptions(
     /** Buzz when a tap works: a tick when the PC confirms a key, two when it fails (plan 6.86). */
     val buzz: Boolean = false,
@@ -36,9 +40,13 @@ data class PhoneOptions(
     val scenePictures: Boolean = true,
     /** Live levels: the moving voice meter in Mic Guard's warning (its words stay). */
     val liveLevels: Boolean = true,
-    /** Words on the bar: off, the bar shows icons and colours only (the minimal look, owner
-     *  10 December 2026); screen readers hear the words either way. */
-    val barWords: Boolean = false,
+    /** State words on keys ("On air", "Muted"), and the name of a key that shows its icon
+     *  alone; off, icons, indicators and colour say it (the minimal look). */
+    val keyWords: Boolean = false,
+    /** The dock's buttons: icons alone from the start (owner, 10 December 2026). */
+    val barFace: Face = Face.Icon,
+    /** Panic: its icon and its word from the start, so it's found in a hurry. */
+    val panicFace: Face = Face.Both,
     /** Tools in the dock (plan 5.8), from DOCK_TOOLS, at most DOCK_TOOLS_MAX: each opens a
      *  page the phone already has. Never a key that runs a program, shortcut or website. */
     val dockTools: List<String> = emptyList(),
@@ -119,7 +127,9 @@ fun encodeOptions(options: PhoneOptions): String = buildList {
     if (options.holdPopups) add("holdPopups")
     if (!options.scenePictures) add("noPictures")
     if (!options.liveLevels) add("noLevels")
-    if (options.barWords) add("barWords")
+    if (options.keyWords) add("keyWords")
+    if (options.barFace != Face.Icon) add("bar=${options.barFace.name}")
+    if (options.panicFace != Face.Both) add("panic=${options.panicFace.name}")
     if (options.volumePanic) add("volumePanic")
     if (options.dockTools.isNotEmpty()) add("dock=" + options.dockTools.joinToString("+"))
     if (options.theme != Theme.System) add("theme=${options.theme.name}")
@@ -142,6 +152,10 @@ fun decodeOptions(text: String?): PhoneOptions {
     val tick = parts.firstOrNull { it.startsWith("tick=") }?.removePrefix("tick=")
     val hold = parts.firstOrNull { it.startsWith("hold=") }?.removePrefix("hold=")
     val later = parts.firstOrNull { it.startsWith("later=") }?.removePrefix("later=")
+    val bar = parts.firstOrNull { it.startsWith("bar=") }?.removePrefix("bar=")
+    val panic = parts.firstOrNull { it.startsWith("panic=") }?.removePrefix("panic=")
+    // Phones up to 0.91 had one switch for the words on keys and on the bar
+    val oldWords = "barWords" in parts
     return PhoneOptions(
         buzz = "buzz" in parts,
         upright = "upright" in parts,
@@ -150,7 +164,9 @@ fun decodeOptions(text: String?): PhoneOptions {
         holdPopups = "holdPopups" in parts,
         scenePictures = "noPictures" !in parts,
         liveLevels = "noLevels" !in parts,
-        barWords = "barWords" in parts,
+        keyWords = oldWords || "keyWords" in parts,
+        barFace = Face.entries.firstOrNull { it.name == bar } ?: if (oldWords) Face.Both else Face.Icon,
+        panicFace = Face.entries.firstOrNull { it.name == panic } ?: Face.Both,
         volumePanic = "volumePanic" in parts,
         dockTools = DOCK_TOOLS.filter { it in dock }.take(DOCK_TOOLS_MAX),
         screenOn = ScreenOn.entries.firstOrNull { it.name == screen } ?: ScreenOn.Connected,

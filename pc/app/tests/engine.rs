@@ -1138,7 +1138,7 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
         .unwrap();
     let file = shared.join("Air horn.mp3");
     std::fs::write(&file, b"ID3").unwrap();
-    assert_eq!(engine.add_sound(&file).unwrap(), "Air horn");
+    assert_eq!(engine.add_sound(&file, "").unwrap(), "Air horn");
     let view = engine.snapshot();
     let sound = view.sounds[0].clone();
     let id = sound.id;
@@ -1181,7 +1181,7 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
     );
     engine.remove_sound(&id);
     assert!(engine.snapshot().sounds.is_empty());
-    assert!(engine.add_sound(&shared.join("missing.mp3")).is_err());
+    assert!(engine.add_sound(&shared.join("missing.mp3"), "").is_err());
     engine.stop();
 }
 
@@ -1858,12 +1858,12 @@ fn app_logs_hide_phone_names() {
 /// live starts recording; ending the stream stops it and saves the replay
 #[tokio::test]
 async fn the_starter_routines_record_the_stream_and_save_the_replay() {
-    use deck_app::routine_editor::{starter, STARTERS};
+    use deck_app::routine_editor::starter;
     let fake = FakeObs::start().await.unwrap();
     let (folder, shared) = folders();
     std::fs::create_dir_all(&folder).unwrap();
     let mut deck = streaming_deck();
-    deck.routines = (0..STARTERS.len()).filter_map(starter).collect();
+    deck.routines = (0..3).filter_map(starter).collect(); // the three about the stream itself
     store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
     let engine = Engine::start(options(&folder, &shared, at(&fake)))
         .await

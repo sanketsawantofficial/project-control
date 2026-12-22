@@ -124,6 +124,16 @@ fn a_shortcut_that_cant_be_read_is_refused_before_windows_is_asked() {
 }
 
 #[test]
+fn efficiency_mode_goes_on_and_off() {
+    use deck_system::rest;
+    assert!(!rest::is_resting());
+    assert!(rest::set(true), "Windows takes Efficiency mode");
+    assert!(rest::is_resting(), "the lowest priority while resting");
+    assert!(rest::set(false));
+    assert!(!rest::is_resting(), "and full speed again");
+}
+
+#[test]
 fn the_tray_icon_comes_answers_a_click_and_goes() {
     let (chose, heard) = mpsc::channel::<tray::Choice>();
     let chose = Mutex::new(chose);

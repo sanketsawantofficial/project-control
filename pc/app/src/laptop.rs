@@ -88,6 +88,10 @@ mod windows_laptop {
             deck_system::effects::on_battery()
         }
 
+        fn twenty_four_hours(&self) -> Option<bool> {
+            deck_system::clock::twenty_four_hours()
+        }
+
         fn mic_muted(&self) -> Option<bool> {
             deck_system::mic::muted()
         }

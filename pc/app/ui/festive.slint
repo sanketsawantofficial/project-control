@@ -57,7 +57,8 @@ export component FestiveLights inherits Rectangle {
     }
 }
 
-// A small Santa hat, drawn on a 24 grid, for the corner of the mark
+// A small Santa hat, drawn on a 24 grid, tilted so its brim rests on
+// the top corner of the mark
 export component SantaHat inherits Rectangle {
     accessible-role: none;
     Path {
@@ -66,7 +67,7 @@ export component SantaHat inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         fill: Festive.hat;
-        commands: "M4 17C5 10 9 5 14 4.5C17 4.2 19.5 6.5 19.5 11L17.5 11C17 13 18 15 19 17Z";
+        commands: "M5.46 13.63C9.63 7.91 15.51 5.38 20.16 7.28C22.95 8.43 24.08 11.63 21.97 15.6L20.2 14.67C18.82 16.2 18.76 18.43 18.71 20.67Z";
     }
     Path {
         width: 100%;
@@ -74,7 +75,7 @@ export component SantaHat inherits Rectangle {
         viewbox-width: 24;
         viewbox-height: 24;
         fill: Festive.fur;
-        commands: "M4.75 16L18.25 16A2.25 2.25 0 0 1 18.25 20.5L4.75 20.5A2.25 2.25 0 0 1 4.75 16Z M17.3 11.5A2.2 2.2 0 1 0 21.7 11.5A2.2 2.2 0 1 0 17.3 11.5Z";
+        commands: "M6.6 13.09L18.52 19.43A2.25 2.25 0 0 1 16.4 23.41L4.48 17.07A2.25 2.25 0 0 1 6.6 13.09Z M19.79 15.01A2.2 2.2 0 1 0 23.67 17.08A2.2 2.2 0 1 0 19.79 15.01Z";
     }
 }
 

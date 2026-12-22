@@ -280,3 +280,28 @@ async fn a_trimmed_sound_jumps_past_its_start() {
     let last = fake.world().media_actions.last().cloned().unwrap();
     assert_eq!(last.2, "CURSOR 1500");
 }
+
+#[test]
+fn removed_sounds_come_back_in_their_places_until_the_moment_has_passed() {
+    let dir = folder();
+    let mut library = Library::open(&dir);
+    let ids: Vec<String> = ["Horn", "Drum", "Bell"]
+        .iter()
+        .map(|name| library.add(name, "a.mp3", b"ID3 fake").unwrap().id)
+        .collect();
+    let names = |l: &Library| l.sounds.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
+    let taken = library.take(&[ids[0].clone(), ids[2].clone()]).unwrap();
+    assert_eq!(names(&library), ["Drum"]);
+    library.put_back(taken).unwrap();
+    assert_eq!(names(&library), ["Horn", "Drum", "Bell"]);
+    // Kept on disk with their files, so the same keys play them again
+    let mut again = Library::open(&dir);
+    assert_eq!(names(&again), ["Horn", "Drum", "Bell"]);
+    assert_eq!(again.sounds[0].id, ids[0]);
+    // The moment gone, so are the files, and nothing comes back
+    let taken = again.take(&[ids[1].clone()]).unwrap();
+    again.clear_taken();
+    assert!(again.put_back(taken).is_err());
+    assert_eq!(names(&Library::open(&dir)), ["Horn", "Bell"]);
+    assert!(again.take(&["gone".into()]).is_err());
+}

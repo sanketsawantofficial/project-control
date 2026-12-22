@@ -156,6 +156,15 @@ class PhoneShots {
             )
         }
         // The first screen, once, before pairing (plan 6.73)
+        // The scanner's frame, with the page's colour where the camera's picture is
+        shoot("small-scan") { dev.projectcontrol.deck.ui.ScanScreen({}) }
+        shoot("small-sample") { dev.projectcontrol.deck.ui.SampleScreen(app) {} }
+        shoot("small-hand") {
+            dev.projectcontrol.deck.ui.HandScreen(
+                false, {}, dev.projectcontrol.deck.ui.KeySize.Medium, {}, false, {},
+                dev.projectcontrol.deck.ui.ScreenOn.Connected, {}, {}, {},
+            )
+        }
         shoot("small-welcome") { dev.projectcontrol.deck.ui.WelcomeScreen(app, {}, {}) }
         shoot("phone-deck") { DeckScreen(deck, live, onPress = {}, onPanic = {}) }
         // The person's own picture from the PC (plan 5.3), round beside the deck's name

@@ -427,6 +427,8 @@ fn main() {
     editing.open_apps = vec!["resolve.exe".into()];
     editing.front_app = "resolve.exe".into();
     camera.window.invoke_stats_tab_picked(1);
+    // Twice: opening a chart works its line out again for its width, from the real figures
+    camera.shoot("stats-editing", &editing, 1280, 800);
     camera.shoot("stats-editing", &editing, 1280, 800);
     let mut meetings = editing.clone();
     meetings.open_apps = vec!["ms-teams.exe".into()];
@@ -603,7 +605,7 @@ fn main() {
         slint::platform::update_timers_and_animations(); // the editor opens a moment later
         wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
         camera.shoot("routines", &engine.snapshot(), 1280, 1000);
-        camera.window.invoke_routine_cancel();
+        camera.window.invoke_routine_done();
         camera.window.set_page("home".into());
     }
 
@@ -762,7 +764,7 @@ fn main() {
     for name in ["Air horn.mp3", "Drum roll.wav"] {
         let file = data.join(name);
         std::fs::write(&file, b"RIFF").expect("a sound file");
-        engine.add_sound(&file).expect("added");
+        engine.add_sound(&file, "").expect("added");
     }
     camera.window.set_page("sounds".into());
     camera.shoot("sounds", &engine.snapshot(), 1280, 800);

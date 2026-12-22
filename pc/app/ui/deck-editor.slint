@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check } from "controls.slint";
-import { Icon, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Label, Body, StepTrack, StepList } from "parts.slint";
+import { Icon, Dot, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Label, Body, StepTrack, StepList } from "parts.slint";
 import { TemplateCard, FieldItem, DeckModel } from "deck-model.slint";
 
 export component TemplateTile inherits Rectangle {
@@ -294,6 +294,43 @@ export component IconCell {
     }
 }
 
+// One way to press a key (Tap, Hold, Tap twice, Shift): a tab, with a dot once it is set
+component JobTab inherits Rectangle {
+    in property <string> text;
+    in property <bool> chosen;
+    in property <bool> set;
+    callback clicked();
+    border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
+    border-width: root.chosen ? 1px : 0px;
+    border-color: Theme.chosen-line;
+    background: root.chosen ? Theme.chosen-soft : tab-touch.has-hover ? Theme.hover : transparent;
+    accessible-role: tab;
+    accessible-label: root.text + (root.set ? ", does something" : "");
+    accessible-item-selected: root.chosen;
+    accessible-action-default => { root.clicked(); }
+    HorizontalLayout {
+        padding-left: Theme.space-3;
+        padding-right: Theme.space-3;
+        spacing: Theme.space-1;
+        Text {
+            text: root.text;
+            font-size: Theme.type-label;
+            font-weight: root.chosen ? 600 : 500;
+            color: root.chosen ? Theme.text : Theme.text-2;
+            vertical-alignment: center;
+        }
+        if root.set: Dot {
+            y: (parent.height - self.height) / 2;
+            size: 6px;
+            tint: Theme.text-2;
+        }
+    }
+    tab-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
 export component KeyEditor inherits Card {
     in property <DeckModel> model;
     // The icon grid is open
@@ -308,17 +345,13 @@ export component KeyEditor inherits Card {
     callback clear-slot();
     callback set-field(string, string);
     callback change-action();
-    callback move-key(int);
     callback pick-step(int);
     // A step card being dragged, and where it would land
     callback add-step();
     callback drop-step();
     callback shift-step(int);
-    callback make-folder();
-    callback duplicate();
     callback open-folder();
     callback try-key();
-    callback pin();
     callback turn-module(string, bool);
     // The name box shows the key's name when another key is picked, and otherwise keeps
     // what the person is typing
@@ -387,47 +420,56 @@ export component KeyEditor inherits Card {
     if !root.model.key-folder && !root.on-bar: VerticalLayout {
         spacing: Theme.space-2;
         LabelStrong {
-            text: "When it's";
+            text: "When you";
         }
+        // One row of tabs (plan 6.70): the way being changed is the light one, and a dot
+        // marks each other way that does something
         HorizontalLayout {
-            spacing: Theme.space-2;
             alignment: start;
-            Button {
-                compact: true;
-                kind: root.model.slot == "" ? "primary" : "secondary";
-                text: "Tapped";
-                clicked => { root.pick-slot(""); }
-            }
-            if root.model.can-long-press: Button {
-                compact: true;
-                kind: root.model.slot == "long_press" ? "primary" : "secondary";
-                text: "Long pressed";
-                clicked => { root.pick-slot("long_press"); }
-            }
-            Button {
-                compact: true;
-                kind: root.model.slot == "double_tap" ? "primary" : "secondary";
-                text: "Tapped twice";
-                clicked => { root.pick-slot("double_tap"); }
-            }
-        }
-        HorizontalLayout {
-            spacing: Theme.space-2;
-            alignment: start;
-            Button {
-                compact: true;
-                kind: root.model.slot == "shift" ? "primary" : "secondary";
-                text: "On Shift";
-                clicked => { root.pick-slot("shift"); }
+            Rectangle {
+                height: 40px;
+                border-radius: Theme.radius-s;
+                border-width: 1px;
+                border-color: Theme.line-strong;
+                background: Theme.sunken;
+                accessible-role: tab-list;
+                accessible-label: "When you";
+                HorizontalLayout {
+                    padding: Theme.space-1;
+                    spacing: Theme.space-1;
+                    JobTab {
+                        text: "Tap";
+                        chosen: root.model.slot == "" || (root.model.slot != "long_press" && root.model.slot != "double_tap" && root.model.slot != "shift");
+                        clicked => { root.pick-slot(""); }
+                    }
+                    if root.model.can-long-press: JobTab {
+                        text: "Hold";
+                        chosen: root.model.slot == "long_press";
+                        set: root.model.long-set;
+                        clicked => { root.pick-slot("long_press"); }
+                    }
+                    JobTab {
+                        text: "Tap twice";
+                        chosen: root.model.slot == "double_tap";
+                        set: root.model.twice-set;
+                        clicked => { root.pick-slot("double_tap"); }
+                    }
+                    JobTab {
+                        text: "Shift";
+                        chosen: root.model.slot == "shift";
+                        set: root.model.shift-set;
+                        clicked => { root.pick-slot("shift"); }
+                    }
+                }
             }
         }
         Caption {
-            text: root.model.slots-said != "" ? root.model.slots-said : root.model.can-long-press ? "A long press, two taps and Shift can do something else. Two taps make this key wait a moment after a tap." : "This key is held to use, so it has no long press. Two taps and Shift can do something else.";
+            text: root.model.slots-said != "" ? root.model.slots-said : root.model.can-long-press ? "Hold, two taps and Shift can each do something else. With two taps, a single tap waits a moment first." : "This key is held to use, so Hold is taken. Two taps and Shift can each do something else.";
             wrap: word-wrap;
         }
     }
     // Taps that take turns (plan 9.14): each tap runs the next job, then the first again
-    if !root.model.key-folder && root.model.can-long-press: VerticalLayout {
+    if !root.model.key-folder && root.model.can-long-press && root.model.slot != "long_press" && root.model.slot != "double_tap" && root.model.slot != "shift": VerticalLayout {
         property <bool> new-turn: root.model.slot == "turn_" + (root.model.ways + 1);
         spacing: Theme.space-2;
         LabelStrong {
@@ -438,7 +480,7 @@ export component KeyEditor inherits Card {
             alignment: start;
             for way in (root.model.ways > 1 || new-turn ? root.model.ways : 0): Button {
                 compact: true;
-                kind: (way == 0 ? root.model.slot == "" : root.model.slot == "turn_" + (way + 1)) ? "primary" : "secondary";
+                kind: (way == 0 ? root.model.slot == "" : root.model.slot == "turn_" + (way + 1)) ? "chosen" : "secondary";
                 text: "Tap " + (way + 1);
                 clicked => { root.pick-slot(way == 0 ? "" : "turn_" + (way + 1)); }
             }
@@ -685,23 +727,7 @@ export component KeyEditor inherits Card {
         height: 1px;
         background: Theme.line;
     }
-    if !root.on-bar: HorizontalLayout {
-        spacing: Theme.space-2;
-        Button {
-            compact: true;
-            text: "Earlier";
-            icon: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
-            description: "Move this key one place earlier";
-            clicked => { root.move-key(-1); }
-        }
-        Button {
-            compact: true;
-            text: "Later";
-            icon: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
-            description: "Move this key one place later";
-            clicked => { root.move-key(1); }
-        }
-    }
+    // Duplicate, Make it a folder, Pin and moving it are in the panel's ⋯ (plan 6.70)
     if !root.model.key-folder && !root.on-bar: HorizontalLayout {
         spacing: Theme.space-2;
         Button {
@@ -719,23 +745,6 @@ export component KeyEditor inherits Card {
             horizontal-stretch: 1;
         }
         if root.model.can-try: Rectangle { }
-    }
-    // The panel is narrow: the two links get a row of their own
-    if !root.model.key-folder && !root.on-bar: HorizontalLayout {
-        spacing: Theme.space-4;
-        alignment: start;
-        LinkButton {
-            text: "Duplicate";
-            clicked => { root.duplicate(); }
-        }
-        if !root.model.in-folder: LinkButton {
-            text: "Make it a folder";
-            clicked => { root.make-folder(); }
-        }
-        if !root.model.bar-full: LinkButton {
-            text: "Pin to the phone's bar";
-            clicked => { root.pin(); }
-        }
     }
 }
 
@@ -782,9 +791,55 @@ export component Library inherits Card {
             }
         }
     }
+    // The last actions picked, over the types (plan 6.70): two across, one click
+    if !root.typed && root.model.recent.length > 0: VerticalLayout {
+        spacing: Theme.space-2;
+        LabelStrong { text: "Recent"; }
+        for row in ceil(root.model.recent.length / 2): HorizontalLayout {
+            spacing: Theme.space-2;
+            for col in 2: recent := Rectangle {
+                property <int> at: row * 2 + col;
+                horizontal-stretch: 1;
+                min-width: 0;
+                preferred-width: 0;
+                height: 44px;
+                visible: self.at < root.model.recent.length;
+                border-radius: Theme.radius-s;
+                border-width: 1px;
+                border-color: recent-touch.has-hover ? Theme.line-strong : Theme.line;
+                background: recent-touch.has-hover ? Theme.hover : Theme.surface-2;
+                accessible-role: button;
+                accessible-label: root.model.recent[self.at].label + ", " + root.model.recent[self.at].group;
+                accessible-action-default => { root.pick(root.model.recent[self.at].id); }
+                HorizontalLayout {
+                    padding-left: Theme.space-3;
+                    padding-right: Theme.space-2;
+                    spacing: Theme.space-2;
+                    Icon {
+                        y: (parent.height - self.height) / 2;
+                        path: root.model.recent[recent.at].icon;
+                        size: 18px;
+                        color: Theme.text;
+                    }
+                    Label {
+                        text: root.model.recent[recent.at].label;
+                        color: Theme.text;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                recent-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.pick(root.model.recent[recent.at].id); }
+                }
+            }
+        }
+    }
     // 1. The types, two across, each with how many actions it has
     if !root.typed: VerticalLayout {
         spacing: Theme.space-2;
+        if root.model.recent.length > 0: LabelStrong { text: "All kinds"; }
         for row in ceil((root.model.groups.length - 1) / 2): HorizontalLayout {
             spacing: Theme.space-2;
             for col in 2: tile := Rectangle {
@@ -817,6 +872,33 @@ export component Library inherits Card {
                     clicked => { root.group(root.model.groups[tile.at]); }
                 }
             }
+        }
+    }
+    // Ready-made keys of several steps (plan 6.71): one click, then change any part
+    if !root.typed && root.model.ready.length > 0: VerticalLayout {
+        spacing: Theme.space-2;
+        LabelStrong { text: "Ready-made keys"; }
+        for item in root.model.ready: Rectangle {
+            height: 56px;
+            border-radius: Theme.radius-s;
+            border-width: 1px;
+            border-color: ready-touch.has-hover ? Theme.line-strong : Theme.line;
+            background: ready-touch.has-hover ? Theme.hover : Theme.surface-2;
+            accessible-role: button;
+            accessible-label: item.label + ". " + item.group;
+            accessible-action-default => { root.pick(item.id); }
+            VerticalLayout {
+                padding-left: Theme.space-3;
+                padding-right: Theme.space-3;
+                alignment: center;
+                Strong { text: item.label; overflow: elide; }
+                Caption { text: item.group; overflow: elide; }
+            }
+            ready-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.pick(item.id); }
+            }
+            Tooltip { TipBox { text: item.group; } }
         }
     }
     if root.typed: Caption {

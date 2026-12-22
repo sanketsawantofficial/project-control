@@ -12,10 +12,19 @@ class ClockRemindersTest {
         assertEquals(15 * 60 + 30, parseClock("15:30"))
         assertEquals(9 * 60 + 5, parseClock("9:05"))
         assertEquals(9 * 60 + 5, parseClock(" 9.05 "))
+        assertEquals(15 * 60 + 30, parseClock("3:30 PM"))
+        assertEquals(15 * 60, parseClock("3pm"))
+        assertEquals(0, parseClock("12 am"))
+        assertNull(parseClock("13 pm"))
+        assertNull(parseClock("3"))
         assertNull(parseClock("24:00"))
         assertNull(parseClock("9:5"))
         assertNull(parseClock("noon"))
-        assertEquals("9:05", clockWords(545))
+        assertEquals("9:05", clockWords(545, twentyFour = true))
+        assertEquals("9:05 AM", clockWords(545, twentyFour = false))
+        assertEquals("12:00 AM", clockWords(0, twentyFour = false))
+        assertEquals("12:15 PM", clockWords(12 * 60 + 15, twentyFour = false))
+        assertEquals("3:30 PM", clockWords(15 * 60 + 30, twentyFour = false))
     }
 
     @Test

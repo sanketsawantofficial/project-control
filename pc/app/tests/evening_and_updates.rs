@@ -51,7 +51,7 @@ fn the_evening_line_names_tomorrows_first_event() {
     ];
     assert_eq!(
         evening_line(&view, now),
-        "Tomorrow starts with Standup at 09:30."
+        "Tomorrow starts with Standup at 9:30 AM."
     );
 }
 
@@ -70,11 +70,11 @@ fn the_update_line_says_when_it_last_checked_or_that_there_is_no_internet() {
     assert_eq!(update_checked_words(true, None, false, now), "");
     assert_eq!(
         update_checked_words(true, Some(today), false, now),
-        "Last checked today at 09:05"
+        "Last checked today at 9:05 AM"
     );
     assert_eq!(
         update_checked_words(true, Some(before), true, now),
-        "Couldn't check: no internet. Last checked 19 Dec at 18:00"
+        "Couldn't check: no internet. Last checked 19 Dec at 6:00 PM"
     );
     assert_eq!(
         update_checked_words(true, None, true, now),

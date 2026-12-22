@@ -82,6 +82,19 @@ class MainActivity : ComponentActivity() {
         runCatching { startActivity(android.content.Intent.createChooser(send, null)) }
     }
 
+    /** Report a problem (plan 10.5), through Android's share sheet: the phone's model and
+     *  Android version help to find the cause, and show in the text before it's sent. */
+    private fun shareReport(did: String, happened: String, withLog: Boolean) {
+        val log = if (withLog) phone.log.text(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME) else null
+        val phoneKind = "Android " + android.os.Build.VERSION.RELEASE + ", " + android.os.Build.MODEL
+        val report = dev.projectcontrol.deck.ui.problemReport(did, happened, BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, phoneKind, log)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(android.content.Intent.EXTRA_SUBJECT, BuildConfig.APP_NAME + " problem report")
+            .putExtra(android.content.Intent.EXTRA_TEXT, report)
+        runCatching { startActivity(android.content.Intent.createChooser(send, null)) }
+    }
+
     /**
      * USB tethering (plan 6.91): the phone's own switch that makes a small network over the
      * cable. Opens its settings screen, or the network settings when this phone has none.
@@ -100,6 +113,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        dev.projectcontrol.deck.ui.PhoneClock.twentyFour = android.text.format.DateFormat.is24HourFormat(this)
         phone.windowOpened()
         phone.startIfNeeded() // while live the link may still be open from before
         val filter = android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
@@ -275,9 +289,10 @@ class MainActivity : ComponentActivity() {
 
     private fun scan() {
         scanner.launch(
+            // The app's own frame and words over the camera (ScanActivity)
             ScanOptions()
+                .setCaptureActivity(ScanActivity::class.java)
                 .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt(dev.projectcontrol.deck.ui.translate("Scan the QR code on your PC: Phones, Add a phone", phone.choices.language))
                 .setBeepEnabled(false)
                 .setOrientationLocked(false),
         )
@@ -311,7 +326,7 @@ class MainActivity : ComponentActivity() {
             androidx.compose.ui.platform.LocalDensity provides scaled,
             dev.projectcontrol.deck.ui.LocalEffects provides moving,
             dev.projectcontrol.deck.ui.LocalLowBattery provides low,
-            dev.projectcontrol.deck.ui.LocalAbout provides dev.projectcontrol.deck.ui.AboutApp(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, BuildConfig.PUBLISHER, updated.value, ::openWhatsNew, ::updateSeen, ::shareLog),
+            dev.projectcontrol.deck.ui.LocalAbout provides dev.projectcontrol.deck.ui.AboutApp(BuildConfig.APP_NAME, BuildConfig.VERSION_NAME, BuildConfig.PUBLISHER, updated.value, ::openWhatsNew, ::updateSeen, ::shareLog, ::shareReport),
             dev.projectcontrol.deck.ui.LocalGuardNow provides dev.projectcontrol.deck.ui.GuardNow(phone.deckPart.guardApp, phone.deckPart.voiceDb, phone.deckPart::quietOnPurpose),
             dev.projectcontrol.deck.ui.LocalChatTrouble provides dev.projectcontrol.deck.chat.troubleLines(phone.chatPart.chatTrouble),
             dev.projectcontrol.deck.ui.LocalModeStay provides phone::stayInMode,
@@ -386,8 +401,7 @@ class MainActivity : ComponentActivity() {
                 dev.projectcontrol.deck.ui.HandScreen(
                     choices.panicLeft, choices::choosePanicLeft, choices.keySize, choices::chooseKeySize,
                     choices.options.buzz, { choices.chooseOptions(choices.options.copy(buzz = it)) },
-                    choices.options.screenOn == dev.projectcontrol.deck.ui.ScreenOn.Live,
-                    { choices.chooseOptions(choices.options.copy(screenOn = if (it) dev.projectcontrol.deck.ui.ScreenOn.Live else dev.projectcontrol.deck.ui.ScreenOn.Connected)) },
+                    choices.options.screenOn, { choices.chooseOptions(choices.options.copy(screenOn = it)) },
                     onContinue = { phone.welcome() },
                     onSkip = {
                         choices.choosePanicLeft(dev.projectcontrol.deck.ui.HAND_SKIPPED.first)
@@ -404,6 +418,7 @@ class MainActivity : ComponentActivity() {
                 "Pair without the camera", phone::lookForPcs,
                 "Skip for now", phone::skipPairing,
                 link = "No Wi-Fi? Use a USB cable: turn on USB tethering", onLink = ::openTethering,
+                step = if (handStep.value) "Step 3 of 3: pair with your PC" else null,
             )
             Screen.Sample -> SampleScreen(name, phone::backToPairing)
             Screen.Looking -> PairScreen(
@@ -508,9 +523,10 @@ class MainActivity : ComponentActivity() {
 /** Behind the bars on Light where Android can't draw their icons dark (Android 7 and older). */
 private const val BARS_ON_OLD_ANDROID = 0x801B1B1B.toInt()
 
-/** "21:40" on this phone's clock for the PC's seconds since 1970, or null once passed. */
+/** "21:40", or "9:40 PM", on this phone's clock for the PC's seconds since 1970, or null once passed. */
 private fun clockAt(seconds: Long): String? {
     val millis = seconds * 1000
     if (millis <= System.currentTimeMillis()) return null
-    return java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(millis))
+    val at = java.util.Calendar.getInstance().apply { timeInMillis = millis }
+    return dev.projectcontrol.deck.ui.clockWords(at.get(java.util.Calendar.HOUR_OF_DAY) * 60 + at.get(java.util.Calendar.MINUTE))
 }

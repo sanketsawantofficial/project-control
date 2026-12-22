@@ -164,6 +164,26 @@ pub fn set_panic_mute(settings: &mut Settings, source: &str, on: bool) {
     }
 }
 
+/// A ready-made start for Panic (plan 6.71): "all" hides the scene and mutes, "mute" only
+/// mutes, "scene" only cuts to the safe scene. Steps added by hand stay. The safe scene
+/// is the one set, or the one a scene's name suggests; with neither it stays unset.
+pub fn start_panic(
+    settings: &mut Settings,
+    kind: &str,
+    mic: &str,
+    desktop: &str,
+    suggested: Option<&str>,
+) {
+    let mutes = kind != "scene";
+    set_panic_mute(settings, mic, mutes);
+    set_panic_mute(settings, desktop, mutes);
+    if kind == "mute" {
+        set_safe_scene(settings, None);
+    } else if !settings.panic.iter().any(|step| step.id == "scene") {
+        set_safe_scene(settings, suggested);
+    }
+}
+
 /// Panic's other steps, in words, with where they are in the list: the ones the screen's
 /// switches don't cover (hiding a camera, say).
 pub fn other_panic_steps(settings: &Settings, sources: &[&str]) -> Vec<(usize, String)> {

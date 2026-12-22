@@ -38,7 +38,7 @@ class PhoneOptionsTest {
 
     @Test
     fun optionsComeBackAsSaved() {
-        val all = PhoneOptions(buzz = true, upright = true, hideBars = true, screenOn = ScreenOn.Live, dim = true, barWords = true, theme = Theme.Light)
+        val all = PhoneOptions(buzz = true, upright = true, hideBars = true, screenOn = ScreenOn.Live, dim = true, keyWords = true, barFace = Face.Words, panicFace = Face.Icon, theme = Theme.Light)
         assertEquals(all, decodeOptions(encodeOptions(all)))
         assertEquals(PhoneOptions(), decodeOptions(encodeOptions(PhoneOptions())))
         assertEquals(PhoneOptions(), decodeOptions(null), "nothing saved: the first choices")
@@ -46,6 +46,16 @@ class PhoneOptionsTest {
         val studio = PhoneOptions(look = "studio")
         assertEquals(studio, decodeOptions(encodeOptions(studio)), "a look picked on the phone stays")
         assertEquals(FOLLOW_PC, decodeOptions("look=sparkly").look, "an unknown look follows the PC")
+    }
+
+    @Test
+    fun aPhoneWithTheOldWordsSwitchOnKeepsItsWords() {
+        val old = decodeOptions("barWords,screen=Live")
+        assertTrue(old.keyWords)
+        assertEquals(Face.Both, old.barFace)
+        assertEquals(old, decodeOptions(encodeOptions(old)))
+        assertEquals(Face.Icon, decodeOptions("screen=Live").barFace)
+        assertEquals(Face.Both, decodeOptions("panic=Sparkly").panicFace, "an unknown choice is the first one")
     }
 
     @Test

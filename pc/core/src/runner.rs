@@ -2273,6 +2273,6 @@ fn plain_number(value: f64) -> String {
 
 pub fn fill_in(text: &str, now: chrono::DateTime<chrono::Local>) -> String {
     text.replace("{date}", &now.format("%-d %B %Y").to_string())
-        .replace("{time}", &now.format("%-I:%M %p").to_string())
+        .replace("{time}", &crate::times::of(&now))
         .replace("{day}", &now.format("%A").to_string())
 }

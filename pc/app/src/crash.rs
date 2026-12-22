@@ -47,7 +47,7 @@ pub fn describe(message: &str, place: &str, thread: &str) -> String {
 }
 
 /// The person's user folder and name out of the text: they show in file paths.
-fn private(text: &str) -> String {
+pub(crate) fn private(text: &str) -> String {
     let mut text = text.to_string();
     for (name, stand_in) in [
         ("USERPROFILE", "%USERPROFILE%"),

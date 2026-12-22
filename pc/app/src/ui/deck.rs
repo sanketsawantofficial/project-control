@@ -13,17 +13,6 @@ pub(crate) fn colour(rgb: Option<(u8, u8, u8)>) -> slint::Color {
 pub(super) const ALL_GROUPS: &str = "All groups";
 
 /// The Deck screen's model: the live deck, or the editor's working copy.
-/// About how wide the deck tabs, a thin line and the page tabs are on one row, in logical
-/// pixels: each tab's icon and padding, and its name (plan 6.97). Generous, so a row that
-/// is said to fit does.
-pub fn tab_row_width<'a>(
-    decks: impl Iterator<Item = &'a str>,
-    pages: impl Iterator<Item = &'a str>,
-) -> f32 {
-    let tab = |name: &str| 46.0 + 8.0 * name.chars().count() as f32;
-    decks.map(tab).sum::<f32>() + 25.0 + pages.map(tab).sum::<f32>()
-}
-
 /// Where picked keys can go, as the Move to list shows them.
 fn move_choices(desk: &Desk) -> ModelRc<SharedString> {
     let choices = desk
@@ -118,10 +107,9 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         pages: model(pages.iter().map(|p| p.name.as_str().into()).collect()),
         move_choices: move_choices(desk),
         page: page as i32,
-        tab_row: tab_row_width(
-            settings.profiles.iter().map(|p| p.name.as_str()),
-            tab_items.iter().map(|t| t.name.as_str()),
-        ),
+        has_tools: tab_items
+            .iter()
+            .any(|tab| tab.under_more && tab.kind != "line"),
         tabs: model(tab_items),
         tab: tab as i32,
         extra: desk.extra.into(),
@@ -161,6 +149,8 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
         adding: desk.adding,
         adding_step: desk.adding_step,
         library: model(library),
+        recent: model(recent_items(desk, &settings)),
+        ready: model(ready_items(desk, &settings, view)),
         library_off: library_off(desk, &settings).into(),
         groups: model(groups),
         group: if desk.group.is_empty() {
@@ -177,7 +167,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     fill_key(&mut m, key, doing, kind, slot, &settings);
     fill_shortcut(&mut m, profile, key);
     fill_icons(&mut m, key, desk, shown_group);
-    fill_deck_lists(&mut m, &settings);
+    fill_deck_lists(&mut m, desk.editor.as_ref(), &settings);
     fill_editor_counts(&mut m, desk, view, keys.len());
     fill_devices(&mut m, profile, &settings, keys);
     fill_bar(&mut m, profile, &bar_keys, deck_page, desk);
@@ -200,7 +190,8 @@ fn fill_shortcut(m: &mut DeckModel, profile: &Profile, key: Option<&Key>) {
 }
 
 /// The deck tabs and the icons a tab can have.
-fn fill_deck_lists(m: &mut DeckModel, settings: &Settings) {
+fn fill_deck_lists(m: &mut DeckModel, editor: Option<&Editor>, settings: &Settings) {
+    fill_decks(m, editor, settings);
     m.decks = model(
         settings
             .profiles
@@ -221,6 +212,38 @@ fn fill_deck_lists(m: &mut DeckModel, settings: &Settings) {
             .map(|name| IconChoice {
                 name: (*name).into(),
                 path: crate::icons::icon(name).into(),
+            })
+            .collect(),
+    );
+}
+
+/// All your decks: each one's keys and ticks, while editing.
+fn fill_decks(m: &mut DeckModel, editor: Option<&Editor>, settings: &Settings) {
+    let Some(editor) = editor else {
+        return;
+    };
+    let ticks: Vec<bool> = settings
+        .profiles
+        .iter()
+        .map(|deck| editor.is_ticked(&deck.id))
+        .collect();
+    m.ticked = ticks.iter().filter(|on| **on).count() as i32;
+    m.deck_ticks = model(ticks);
+    m.deck_lines = model(
+        settings
+            .profiles
+            .iter()
+            .enumerate()
+            .map(|(at, deck)| {
+                let keys = match deck.every_key().len() {
+                    1 => "1 key".to_string(),
+                    count => format!("{count} keys"),
+                };
+                if at == settings.active {
+                    format!("{keys} · on your phones now").into()
+                } else {
+                    keys.into()
+                }
             })
             .collect(),
     );
@@ -276,6 +299,11 @@ fn fill_key(
     m.slot_empty = slot.is_some() && doing.is_none();
     m.can_long_press = key.is_some_and(|k| !k.is_folder() && !k.holds());
     m.slots_said = key.map(words::slots_said).unwrap_or_default().into();
+    // Each way to press it that does something, for the dot on its tab
+    let set = |name: &str| key.is_some_and(|k| k.job(name).is_some());
+    m.long_set = set(deck_core::deck::LONG_PRESS);
+    m.twice_set = set(deck_core::deck::DOUBLE_TAP);
+    m.shift_set = set(deck_core::deck::SHIFT);
     m.key_pc_only = kind.is_some_and(|k| k.laptop_only);
     m.steps = model(
         doing
@@ -483,14 +511,26 @@ fn tab_items(
     profile: &Profile,
     settings: &Settings,
 ) -> Vec<TabItem> {
+    // Sounds and Chat stay in sight; the phone's tools, and a line with nothing but tools
+    // after it, sit under More outside Edit deck
+    let tool = |tab: &Tab| matches!(tab, Tab::Extra(name) if !matches!(*name, "sounds" | "chat"));
+    let under_more = |at: usize| match &strip[at] {
+        Tab::Line => strip[at + 1..]
+            .iter()
+            .find(|tab| !matches!(tab, Tab::Line))
+            .is_none_or(tool),
+        tab => tool(tab),
+    };
     strip
         .iter()
-        .map(|t| match t {
+        .enumerate()
+        .map(|(at, t)| match t {
             Tab::Page(index) => TabItem {
                 name: pages[*index].name.as_str().into(),
                 kind: "page".into(),
                 hidden: false,
                 icon: crate::icons::tab_icon(&pages[*index].icon).into(),
+                under_more: false,
             },
             Tab::Extra(name) => TabItem {
                 name: tab_name(name).into(),
@@ -498,12 +538,14 @@ fn tab_items(
                 hidden: profile.hide_tabs.iter().any(|h| h == name)
                     || !deck_core::modules::shows_tab(settings, name),
                 icon: tool_icon(name).into(),
+                under_more: under_more(at),
             },
             Tab::Line => TabItem {
                 name: SharedString::new(),
                 kind: "line".into(),
                 hidden: false,
                 icon: SharedString::new(),
+                under_more: under_more(at),
             },
         })
         .collect()
@@ -601,6 +643,16 @@ fn field_items(
 }
 
 /// What a key can do, as the library lists it for the words and the group picked.
+fn library_item(kind: &ActionType) -> LibraryItem {
+    LibraryItem {
+        id: kind.id.into(),
+        label: kind.label.into(),
+        group: editor::pack_name(kind.pack).into(),
+        pc_only: kind.laptop_only,
+        icon: crate::icons::icon(kind.icon).into(),
+    }
+}
+
 fn library_items(desk: &Desk, settings: &Settings) -> Vec<LibraryItem> {
     if desk.library_open {
         let list = if desk.adding_step {
@@ -616,17 +668,56 @@ fn library_items(desk: &Desk, settings: &Settings) -> Vec<LibraryItem> {
                     deck_core::modules::module_of_action(kind.id, kind.pack),
                 )
             })
-            .map(|kind| LibraryItem {
-                id: kind.id.into(),
-                label: kind.label.into(),
-                group: editor::pack_name(kind.pack).into(),
-                pc_only: kind.laptop_only,
-                icon: crate::icons::icon(kind.icon).into(),
-            })
+            .map(library_item)
             .collect()
     } else {
         Vec::new()
     }
+}
+
+/// The last actions picked (plan 6.70), over the types: what still fits here and is on.
+fn recent_items(desk: &Desk, settings: &Settings) -> Vec<LibraryItem> {
+    if !desk.library_open {
+        return Vec::new();
+    }
+    settings
+        .recent_actions
+        .iter()
+        .filter_map(|id| action_type(id))
+        .filter(|kind| {
+            (desk.adding_step || !kind.step_only)
+                && deck_core::modules::is_on(
+                    settings,
+                    deck_core::modules::module_of_action(kind.id, kind.pack),
+                )
+        })
+        .map(library_item)
+        .collect()
+}
+
+/// Ready-made keys of several steps (plan 6.71), while adding a key: those whose steps
+/// all fit the modules that are on.
+fn ready_items(desk: &Desk, settings: &Settings, view: &View) -> Vec<LibraryItem> {
+    if !desk.library_open || !desk.adding || desk.adding_step {
+        return Vec::new();
+    }
+    let found = found(view);
+    crate::templates::READY_KEYS
+        .iter()
+        .filter(|(.., obs)| !obs || deck_core::modules::shows(settings, "obs"))
+        .filter_map(|(id, line, ..)| {
+            let key = crate::templates::ready_key(id, &found)?;
+            deck_core::modules::key_module_off(&key, settings)
+                .is_none()
+                .then(|| LibraryItem {
+                    id: format!("ready:{id}").into(),
+                    label: key.label.as_str().into(),
+                    group: (*line).into(),
+                    pc_only: false,
+                    icon: crate::icons::icon("steps").into(),
+                })
+        })
+        .collect()
 }
 
 /// When the library shows nothing for the words typed, the switched-off modules whose
@@ -787,13 +878,13 @@ fn fill_comes_up(m: &mut DeckModel, profile: &Profile, view: &View) {
     m.auto_start = profile
         .hours
         .as_ref()
-        .map(|h| h.start.as_str())
+        .map(|h| deck_core::times::shown(&h.start))
         .unwrap_or_default()
         .into();
     m.auto_end = profile
         .hours
         .as_ref()
-        .map(|h| h.end.as_str())
+        .map(|h| deck_core::times::shown(&h.end))
         .unwrap_or_default()
         .into();
 }
@@ -1018,20 +1109,23 @@ pub(super) fn template_card(
     keys: Vec<String>,
     obs: bool,
 ) -> TemplateCard {
+    let short = |count: usize| -> Vec<SharedString> {
+        keys.iter()
+            .take(count)
+            .map(|key| {
+                SharedString::from(key.split_once(": ").map_or(key.as_str(), |(_, rest)| rest))
+            })
+            .collect()
+    };
     TemplateCard {
         id: id.into(),
         name: name.into(),
         line: line.into(),
         icon: icon.into(),
         more: keys.len().saturating_sub(3) as i32,
-        chips: model(
-            keys.iter()
-                .take(3)
-                .map(|key| {
-                    SharedString::from(key.split_once(": ").map_or(key.as_str(), |(_, rest)| rest))
-                })
-                .collect(),
-        ),
+        chips: model(short(3)),
+        names: model(short(12)),
+        icons: Default::default(),
         obs,
         at: 0,
         at_no_obs: 0,
@@ -1204,9 +1298,11 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
     connect_find(window, engine);
     connect_key_fields(window, engine);
     connect_key_moves(window);
+    connect_drops(window);
     connect_quick_edit(window);
     connect_devices(window);
     connect_pages_and_decks(window);
+    connect_deck_list(window);
     connect_comes_up(window, engine);
 }
 
@@ -1327,6 +1423,8 @@ fn connect_key_panel(window: &AppWindow) {
             });
             let mut now = window.get_deck();
             now.library = next.library;
+            now.library_off = next.library_off;
+            now.query = next.query;
             window.set_deck(now);
         }
     });
@@ -1344,6 +1442,7 @@ fn connect_key_panel(window: &AppWindow) {
             });
             let mut now = window.get_deck();
             now.library = next.library;
+            now.library_off = next.library_off;
             now.group = next.group;
             window.set_deck(now);
         }
@@ -1356,7 +1455,15 @@ fn connect_key_panel(window: &AppWindow) {
             (desk.adding, desk.adding_step)
         });
         if let Some(window) = weak.upgrade() {
+            let ready = id.strip_prefix("ready:").map(|id| {
+                let found = LATEST.with(|latest| found(&latest.borrow()));
+                crate::templates::ready_key(id, &found)
+            });
             edit(&window, true, |editor| {
+                if let Some(key) = ready {
+                    return editor.add_ready_key(key.ok_or("That key can't be made here")?);
+                }
+                editor.note_recent(&id);
                 if adding {
                     editor.add_key(&id)
                 } else if adding_step {
@@ -1690,6 +1797,61 @@ fn connect_quick_edit(window: &AppWindow) {
     });
 }
 
+/// A dragged key let go on a folder or on a page's tab.
+fn connect_drops(window: &AppWindow) {
+    // A key let go on a folder (plan 6.60): into it; what happened is said, with Undo
+    let weak = window.as_weak();
+    window.on_key_to_folder(move |key, folder| {
+        if let (Some(window), Ok(key), Ok(folder)) = (
+            weak.upgrade(),
+            usize::try_from(key),
+            usize::try_from(folder),
+        ) {
+            let name = |editor: &Editor| {
+                editor
+                    .page()
+                    .keys
+                    .get(folder)
+                    .map_or("Key moved".to_string(), |to| {
+                        format!("Key moved into {}", to.label)
+                    })
+            };
+            edit_with_undo(&window, name, |editor| {
+                editor.move_key_to_folder(key, folder)?;
+                editor.take_note();
+                Ok(())
+            });
+        }
+    });
+    let weak = window.as_weak();
+    window.on_key_to_tab(move |key, tab| {
+        if let (Some(window), Ok(key), Ok(tab)) =
+            (weak.upgrade(), usize::try_from(key), usize::try_from(tab))
+        {
+            edit(&window, true, |editor| {
+                // A folder's tabs are its pages; a deck's tabs mix pages with the phone's
+                // tools and lines, and only a page takes a key
+                let page = if editor.folder.is_some() {
+                    Some(tab)
+                } else {
+                    match editor.profile().tabs().get(tab) {
+                        Some(Tab::Page(page)) => Some(*page),
+                        _ => None,
+                    }
+                };
+                match page {
+                    Some(page) => editor.move_key_to_page(key, page),
+                    None => Err("Only a page takes keys".into()),
+                }
+            });
+            if DESK.with(|desk| desk.borrow().problems.is_empty()) {
+                window.set_undo_note("Key moved".into());
+                window.set_undo_serial(window.get_undo_serial().wrapping_add(1));
+            }
+        }
+    });
+}
+
 fn connect_key_moves(window: &AppWindow) {
     let weak = window.as_weak();
     window.on_move_key(move |by| {
@@ -1774,33 +1936,6 @@ fn connect_key_moves(window: &AppWindow) {
                     }
                 },
             );
-        }
-    });
-    let weak = window.as_weak();
-    window.on_key_to_tab(move |key, tab| {
-        if let (Some(window), Ok(key), Ok(tab)) =
-            (weak.upgrade(), usize::try_from(key), usize::try_from(tab))
-        {
-            edit(&window, true, |editor| {
-                // A folder's tabs are its pages; a deck's tabs mix pages with the phone's
-                // tools and lines, and only a page takes a key
-                let page = if editor.folder.is_some() {
-                    Some(tab)
-                } else {
-                    match editor.profile().tabs().get(tab) {
-                        Some(Tab::Page(page)) => Some(*page),
-                        _ => None,
-                    }
-                };
-                match page {
-                    Some(page) => editor.move_key_to_page(key, page),
-                    None => Err("Only a page takes keys".into()),
-                }
-            });
-            if DESK.with(|desk| desk.borrow().problems.is_empty()) {
-                window.set_undo_note("Key moved".into());
-                window.set_undo_serial(window.get_undo_serial().wrapping_add(1));
-            }
         }
     });
     window.on_remove_key(on(window, |window| {
@@ -2045,6 +2180,37 @@ fn connect_pages_and_decks(window: &AppWindow) {
         }
     });
     window.on_remove_deck(on(window, |window| edit(window, true, Editor::remove_deck)));
+}
+
+/// All your decks (plan 6.59): ticking decks and removing the ticked ones.
+fn connect_deck_list(window: &AppWindow) {
+    let weak = window.as_weak();
+    window.on_deck_tick(move |index| {
+        let id = DESK.with(|desk| {
+            let desk = desk.borrow();
+            let decks = &desk.editor.as_ref()?.settings().profiles;
+            Some(decks.get(usize::try_from(index).ok()?)?.id.clone())
+        });
+        if let (Some(window), Some(id)) = (weak.upgrade(), id) {
+            edit(&window, true, |editor| {
+                editor.tick_deck(&id);
+                Ok(())
+            });
+        }
+    });
+    window.on_decks_remove(on(window, |window| {
+        let words = |editor: &Editor| {
+            let gone: Vec<String> = editor
+                .settings()
+                .profiles
+                .iter()
+                .filter(|deck| editor.is_ticked(&deck.id))
+                .map(|deck| deck.name.clone())
+                .collect();
+            super::bulk::removed_words(&gone, "decks")
+        };
+        edit_with_undo(window, words, Editor::remove_ticked_decks);
+    }));
 }
 
 /// Comes up by itself: when a deck shows on the phones.

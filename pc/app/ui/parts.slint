@@ -267,23 +267,27 @@ component FocusRing inherits Rectangle {
 // Words that act like a link: "Manage", "New"
 export component LinkButton {
     in property <string> text;
+    // For screen readers, when the word alone doesn't say what ("Hide")
+    in property <string> label;
+    // Grey, for a way that's there but isn't the one to take ("Skip setup")
+    in property <bool> quiet;
     // Off: quiet grey and no click (plan 4.10)
     in property <bool> enabled: true;
     callback clicked;
     property <bool> keyboard;
     min-height: 24px;
     accessible-role: button;
-    accessible-label: root.text;
+    accessible-label: root.label != "" ? root.label : root.text;
     accessible-action-default => { root.clicked(); }
     forward-focus: focus;
-    min-width: label.preferred-width;
-    preferred-width: label.preferred-width;
+    min-width: words.preferred-width;
+    preferred-width: words.preferred-width;
     horizontal-stretch: 0;
-    label := Text {
+    words := Text {
         text: root.text;
         font-size: Theme.type-body;
         font-weight: 600;
-        color: !root.enabled ? Theme.text-3 : touch.pressed ? Theme.text-2 : touch.has-hover ? Theme.link-hover : Theme.link;
+        color: !root.enabled ? Theme.text-3 : touch.pressed ? Theme.text-2 : root.quiet ? (touch.has-hover ? Theme.text : Theme.text-2) : touch.has-hover ? Theme.link-hover : Theme.link;
         vertical-alignment: center;
     }
     touch := TouchArea {
@@ -316,6 +320,10 @@ export component CardTitle {
     in property <string> text;
     in property <string> link;
     callback link-clicked;
+    // A second, last link ("Hide"), and what it says to screen readers
+    in property <string> second;
+    in property <string> second-label;
+    callback second-clicked;
     min-height: 24px;
     HorizontalLayout {
         spacing: Theme.space-3;
@@ -329,21 +337,32 @@ export component CardTitle {
             text: root.link;
             clicked => { root.link-clicked(); }
         }
+        if root.second != "": LinkButton {
+            text: root.second;
+            label: root.second-label;
+            clicked => { root.second-clicked(); }
+        }
     }
 }
 
-// A button. "primary" is the one main action on a screen; "danger" is for Panic and
-// ending a stream only; "warn" puts a problem right ("Turn on replay buffer").
+// A button. "primary" is the one main action on a screen; "chosen" is a picked choice
+// among others (white with a tick); "danger" is every Remove, Delete and End: a red
+// outline, with "destructive" (solid red) only in the question that follows; "warn" puts
+// a problem right ("Turn on replay buffer").
 export component Button {
     in property <string> text;
     in property <string> icon;
     in property <string> kind: "secondary";
     in property <bool> enabled: true;
+    // An icon alone: its name for screen readers; `description` shows it on hover
+    in property <string> label;
     // For screen readers: more than the label says ("Ctrl+Alt+P works without the window")
     in property <string> description;
     // Its shortcut, shown as key caps in the tooltip (plan 4.22)
     in property <[string]> shortcut;
     in property <bool> compact;
+    // "chosen" shows a tick, unless there is no room for it
+    in property <bool> tick: true;
     // Arrange Home (final design): a button that can also be dragged. A drag starts after
     // 6 px, so a small wobble stays a click; the pointer goes out in window coordinates
     in property <bool> draggable;
@@ -356,11 +375,12 @@ export component Button {
     // A press that became a drag doesn't click when it's let go
     property <bool> was-dragged;
     // "destructive": Panic red with white words, only in a confirm pop-up (final design)
-    property <brush> ink: root.kind == "primary" ? Theme.on-primary : root.kind == "destructive" ? Theme.on-solid : root.kind == "danger" ? Theme.live-text : root.kind == "warn" ? Theme.warn-text : Theme.text;
+    property <brush> ink: root.kind == "primary" ? Theme.on-primary : root.kind == "chosen" ? Theme.on-chosen : root.kind == "destructive" ? Theme.on-solid : root.kind == "danger" ? Theme.live-text : root.kind == "warn" ? Theme.warn-text : Theme.text;
     min-height: root.compact ? 36px : 40px;
     accessible-role: button;
-    accessible-label: root.text;
+    accessible-label: root.label != "" ? root.label : root.text;
     accessible-description: root.description;
+    accessible-item-selected: root.kind == "chosen";
     accessible-enabled: root.enabled;
     accessible-action-default => {
         if (root.enabled) {
@@ -376,11 +396,11 @@ export component Button {
 
     body := Rectangle {
         border-radius: Theme.radius-button;
-        border-width: root.kind == "primary" || root.kind == "destructive" ? 0px : 1px;
+        border-width: root.kind == "primary" || root.kind == "chosen" || root.kind == "destructive" ? 0px : 1px;
         // Delete is a plain button with red words and a red edge, never a solid red fill:
         // solid red is for live and Panic alone (flow review 33)
         border-color: root.kind == "warn" ? Theme.warn-line : root.kind == "danger" ? Theme.live-line : Theme.line-2;
-        background: root.kind == "primary" ? (touch.has-hover && root.enabled ? Theme.primary-hover : Theme.primary) : root.kind == "destructive" ? (touch.has-hover && root.enabled ? Theme.panic.darker(10%) : Theme.panic) : root.kind == "danger" ? (touch.has-hover && root.enabled ? Theme.danger-hover : Theme.button) : root.kind == "warn" ? Theme.warn-button : (touch.has-hover && root.enabled ? Theme.button-hover : Theme.button);
+        background: root.kind == "primary" ? (touch.has-hover && root.enabled ? Theme.primary-hover : Theme.primary) : root.kind == "chosen" ? Theme.chosen : root.kind == "destructive" ? (touch.has-hover && root.enabled ? Theme.panic.darker(10%) : Theme.panic) : root.kind == "danger" ? (touch.has-hover && root.enabled ? Theme.danger-hover : Theme.button) : root.kind == "warn" ? Theme.warn-button : (touch.has-hover && root.enabled ? Theme.button-hover : Theme.button);
         // Flat: no glow under the main button (final design)
         animate background { duration: Theme.quick; }
         // The pressed look is a look only: the words wait for the answer
@@ -391,13 +411,15 @@ export component Button {
             padding-right: self.padding-left;
             spacing: Theme.space-2;
             alignment: center;
-            if root.icon != "": Icon {
+            // A picked choice carries a tick, so it reads without colour
+            if root.icon != "" || (root.kind == "chosen" && root.tick): Icon {
                 y: (parent.height - self.height) / 2;
-                path: root.icon;
+                path: root.icon != "" ? root.icon : Icons.check;
                 color: root.ink;
-                size: 18px;
+                size: root.icon != "" ? 18px : 14px;
+                stroke: root.icon != "" ? 1.8px : 2.4px;
             }
-            Text {
+            if root.text != "": Text {
                 text: root.text;
                 color: root.ink;
                 font-size: Theme.type-body;
@@ -471,8 +493,6 @@ export component NavItem {
     in property <bool> badge-ok;
     // Something to see to: an amber dot, and said to screen readers
     in property <bool> alert;
-    // On air: a red dot, and said to screen readers (plan 6.108)
-    in property <bool> on-air;
     // A group with pages under it (Streaming): a chevron, open or closed
     in property <bool> expandable;
     in property <bool> expanded;
@@ -482,14 +502,14 @@ export component NavItem {
     property <bool> keyboard;
     height: 40px;
     accessible-role: tab;
-    accessible-label: root.label + (root.badge != "" ? ", " + root.badge + " online" : "") + (root.alert ? ", something to check" : "") + (root.on-air ? ", on air" : "");
+    accessible-label: root.label + (root.badge != "" ? ", " + root.badge + " online" : "") + (root.alert ? ", something to check" : "");
     accessible-item-selected: root.selected;
     accessible-expandable: root.expandable;
     accessible-expanded: root.expanded;
     accessible-action-default => { root.clicked(); }
     forward-focus: focus;
-    // The page open: an accent-tinted pill, its icon in the accent, and a short bar at
-    // the left edge (never colour alone: the bar and the bolder name say it too)
+    // The page open: a lighter row, a white icon and a short white bar at the left edge
+    // (never colour alone: the bar and the bolder name say it too)
     // The thin line that joins a group's pages, under the group's icon
     if root.indent && !root.narrow: Rectangle {
         x: Theme.space-3 + 10px;
@@ -500,7 +520,7 @@ export component NavItem {
         x: root.narrow ? (parent.width - 44px) / 2 : (root.indent ? 24px : 0px);
         width: root.narrow ? 44px : parent.width - (root.indent ? 24px : 0px);
         border-radius: Theme.radius-s;
-        // The page open (final design): the selected row on surface-3, the orange bar at the
+        // The page open (final design): the selected row on surface-3, the bar at the
         // left edge and the bolder name say it, never colour alone
         background: root.selected ? Theme.surface-3 : (touch.has-hover ? Theme.hover : transparent);
         animate background { duration: Theme.quick; }
@@ -510,7 +530,7 @@ export component NavItem {
             width: 3px;
             height: root.selected ? 18px : 0px;
             border-radius: self.width / 2;
-            background: Theme.accent;
+            background: Theme.chosen;
             animate height { duration: Theme.quick; easing: ease-out; }
         }
         HorizontalLayout {
@@ -524,10 +544,10 @@ export component NavItem {
                     path: root.icon;
                     size: 20px;
                     stroke: 1.75px;
-                    color: root.selected ? Theme.link : Theme.text-2;
+                    color: root.selected ? Theme.text : Theme.text-2;
                 }
-                // Folded: the count, the alert or on air as a dot on the icon
-                if root.narrow && (root.alert || root.badge != "" || root.on-air): Rectangle {
+                // Folded: the count or the alert as a dot on the icon
+                if root.narrow && (root.alert || root.badge != ""): Rectangle {
                     x: 15px;
                     y: parent.height / 2 - 12px;
                     width: 8px;
@@ -535,7 +555,7 @@ export component NavItem {
                     border-radius: self.height / 2;
                     border-width: 1.5px;
                     border-color: Theme.bg;
-                    background: root.on-air ? Theme.live : root.alert ? Theme.warn : Theme.ok;
+                    background: root.alert ? Theme.warn : Theme.ok;
                 }
             }
             if !root.narrow: Text {
@@ -553,15 +573,6 @@ export component NavItem {
                     height: 8px;
                     border-radius: self.height / 2;
                     background: Theme.warn;
-                }
-            }
-            if !root.narrow && root.on-air: Rectangle {
-                width: 8px;
-                Rectangle {
-                    width: 8px;
-                    height: 8px;
-                    border-radius: self.height / 2;
-                    background: Theme.live;
                 }
             }
             if !root.narrow && root.expandable: Rectangle {
@@ -1171,10 +1182,88 @@ export component Mark {
     // logo.mjs: end
     // Festive touches (plan 4.34): a Santa hat on the top corner, where the mark asks for it
     if root.hat && Theme.festive: SantaHat {
-        x: root.size * 0.52;
-        y: -root.size * 0.34;
-        width: root.size * 0.66;
+        x: root.size * 0.513;
+        y: -root.size * 0.266;
+        width: root.size * 0.6;
         height: self.width;
+    }
+}
+
+// Several things at once (plan 6.59): the round tick on each thing while picking
+export component PickTick inherits Rectangle {
+    in property <bool> picked;
+    in property <string> name;
+    callback clicked();
+    width: 28px;
+    height: 28px;
+    accessible-role: checkbox;
+    accessible-label: "Pick " + root.name;
+    accessible-checkable: true;
+    accessible-checked: root.picked;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        width: 22px;
+        height: 22px;
+        border-radius: self.height / 2;
+        border-width: root.picked ? 0px : 1.5px;
+        border-color: Theme.text-2;
+        background: root.picked ? Theme.chosen : Theme.surface-1;
+        if root.picked: Icon {
+            path: Icons.check;
+            size: 14px;
+            color: Theme.on-chosen;
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// The bar for everything picked: how many, what the page can do with them, All and Done.
+// It stays at the bottom of the window, over the page
+export component PickBar inherits Rectangle {
+    in property <int> count;
+    // "sounds", "routines", "phones"
+    in property <string> things;
+    callback all();
+    callback done();
+    height: 60px;
+    width: bar-row.preferred-width;
+    border-radius: Theme.radius-m;
+    background: Theme.surface-2;
+    border-width: 1px;
+    border-color: Theme.line-strong;
+    drop-shadow-blur: Theme.light ? 0px : 24px;
+    drop-shadow-color: Theme.shadow;
+    accessible-role: groupbox;
+    accessible-label: root.count == 0 ? "Pick " + root.things : root.count + " " + root.things + " picked";
+    // A click on the bar never reaches the page under it
+    TouchArea { }
+    bar-row := HorizontalLayout {
+        padding: Theme.space-3;
+        padding-left: Theme.space-4;
+        spacing: Theme.space-2;
+        Strong {
+            text: root.count == 0 ? "Pick " + root.things : root.count + " picked";
+            vertical-alignment: center;
+            min-width: 88px;
+            accessible-role: text;
+            accessible-live-region: polite;
+        }
+        @children
+        Rectangle { width: Theme.space-2; }
+        Button {
+            compact: true;
+            text: "Select all";
+            clicked => { root.all(); }
+        }
+        Button {
+            compact: true;
+            kind: "primary";
+            text: "Done";
+            clicked => { root.done(); }
+        }
     }
 }
 
@@ -1230,6 +1319,10 @@ export component SidePanel inherits Rectangle {
     // Esc gives the keyboard back to the page first, with the panel still open (Edit deck:
     // then Ctrl and an arrow moves the picked key); a second Esc on the page closes it
     in property <bool> esc-to-page;
+    // ⋯ beside ×: what else can be done to this thing (duplicate, move…); the page draws
+    // the menu, under where the button is
+    in property <bool> more;
+    callback more-asked(length, length);
     callback to-page();
     callback close();
     callback go-back();
@@ -1309,6 +1402,28 @@ export component SidePanel inherits Rectangle {
                     if root.note != "": Hint {
                         text: root.note;
                         wrap: word-wrap;
+                    }
+                }
+                if root.more: VerticalLayout {
+                    alignment: center;
+                    more-button := Rectangle {
+                        width: 36px;
+                        height: 36px;
+                        border-radius: Theme.radius-s;
+                        background: more-touch.has-hover ? Theme.hover : transparent;
+                        accessible-role: button;
+                        accessible-label: "More for " + root.title;
+                        accessible-action-default => { root.more-asked(self.absolute-position.x + self.width, self.absolute-position.y + self.height); }
+                        Icon {
+                            path: Icons.more;
+                            size: 18px;
+                            color: more-touch.has-hover ? Theme.text : Theme.text-2;
+                        }
+                        more-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.more-asked(more-button.absolute-position.x + more-button.width, more-button.absolute-position.y + more-button.height); }
+                        }
+                        Tooltip { TipBox { text: "Duplicate, move and more"; } }
                     }
                 }
                 VerticalLayout {
@@ -1416,6 +1531,7 @@ export component SidePanel inherits Rectangle {
                     if root.remove-question != "": Button {
                         compact: true;
                         text: "Remove";
+                        kind: "danger";
                         // At once (plan 4.32): Undo (Ctrl+Z) on the page puts it back
                         description: "Removes it now. Undo (Ctrl+Z) puts it back";
                         clicked => { root.remove(); }
@@ -1437,29 +1553,35 @@ export component SidePanel inherits Rectangle {
     }
 }
 
-// Where you are in a form with steps (plan 6.65, from first run's chips): every step
-// named, the one you're on marked in words and outline, done ones ticked. Never colour
-// alone; screen readers hear "Step 2 of 4: Pair your phone, now".
+// Where you are in a form with steps (plan 6.65): a plain line, one length for each step,
+// filled up to the one you're on, with its name under it. It tells and is never pressed,
+// so nothing in it looks like a button. Done ones are ticked and the step you're on is
+// bold, never colour alone; screen readers hear "Step 2 of 4: Pair your phone, now".
 export component StepTrack {
     in property <[string]> steps;
     in property <int> step;
     HorizontalLayout {
-        spacing: Theme.space-3;
+        spacing: Theme.space-2;
         for name[index] in root.steps: Rectangle {
             height: 32px;
-            border-radius: self.height / 2;
-            background: index == root.step ? Theme.accent-soft : transparent;
-            border-width: index == root.step ? 2px : 1px;
-            border-color: index == root.step ? Theme.accent-line : Theme.line-2;
+            horizontal-stretch: 1;
             accessible-role: text;
             accessible-label: "Step " + (index + 1) + " of " + root.steps.length + ": " + name + (index < root.step ? ", done" : index == root.step ? ", now" : "");
+            Rectangle {
+                y: 0px;
+                height: 3px;
+                border-radius: self.height / 2;
+                background: index <= root.step ? Theme.chosen : Theme.line-2;
+            }
             Text {
+                y: 10px;
+                x: 0px;
+                width: parent.width;
                 text: (index < root.step ? "✓ " : "") + name;
                 font-size: Theme.type-caption;
-                font-weight: index == root.step ? 700 : 600;
-                color: index == root.step ? Theme.link : Theme.text-3;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+                font-weight: index == root.step ? 700 : 500;
+                color: index == root.step ? Theme.text : Theme.text-3;
+                overflow: elide;
             }
         }
     }
@@ -1596,18 +1718,17 @@ export component StepList inherits VerticalLayout {
         min-height: 44px;
         border-radius: Theme.radius-s;
         border-width: i == root.picked ? 2px : 1px;
-        border-color: i == root.picked ? Theme.accent-line : Theme.line;
-        background: i == root.picked ? Theme.accent-soft : row-touch.has-hover ? Theme.hover : Theme.surface-2;
-        // The step being dragged fades; a line shows where it would land
+        border-color: i == root.picked ? Theme.chosen : Theme.line;
+        background: i == root.picked ? Theme.chosen-soft : row-touch.has-hover ? Theme.hover : Theme.surface-2;
+        // The step being dragged fades; the dashed box shows where it would land, as for keys
         opacity: i == root.drag-from ? 0.4 : 1;
         accessible-role: button;
         accessible-label: "Step " + (i + 1) + ": " + step + (i == root.picked ? ", being changed" : "");
         accessible-action-default => { root.pick(i); }
-        if root.drag-from >= 0 && root.drag-to == i && i != root.drag-from: Rectangle {
-            y: root.drag-to < root.drag-from ? -6px : parent.height + 4px;
-            height: 2px;
-            border-radius: self.height / 2;
-            background: Theme.link;
+        if root.drag-from >= 0 && root.drag-to == i && i != root.drag-from: LandingBox {
+            width: parent.width;
+            height: parent.height;
+            radius: Theme.radius-s;
         }
         row-touch := TouchArea {
             mouse-cursor: self.pressed && root.drag-from >= 0 ? MouseCursor.grabbing : MouseCursor.pointer;

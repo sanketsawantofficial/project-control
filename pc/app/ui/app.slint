@@ -9,16 +9,16 @@ import "fonts/IBMPlexSans-Medium.ttf";
 import "fonts/IBMPlexSans-SemiBold.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 import "fonts/IBMPlexMono-SemiBold.ttf";
-import { Palette, ScrollView } from "std-widgets.slint";
+import { Palette, ScrollView, TextEdit } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { PageHelp, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
+import { PanicFace } from "deck-keys.slint";
+import { PageHelp, PageTitle, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
 import { MenuBox, MenuLine } from "deck-tabs.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LightRow, DayRow } from "home.slint";
-import { AboutScreen } from "about.slint";
 import { DeckPictureDialog } from "deck-picture.slint";
 import { StatsScreen, StatsModel } from "stats.slint";
-export { StatsModel } from "stats.slint";
+export { StatsModel, ChartRoom } from "stats.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
 import { ShowPlanScreen, ChatScreen, GiveawayScreen, GiveawayModel } from "streaming.slint";
@@ -135,7 +135,7 @@ component CommandPalette inherits Rectangle {
                     }
                 }
                 Caption {
-                    text: "Enter runs the highlighted line. Esc closes.";
+                    text: root.picked >= 0 && root.items.length > 0 ? "Enter runs the highlighted line. Esc closes." : "Use the arrow keys to pick a line. Esc closes.";
                     horizontal-alignment: right;
                 }
             }
@@ -145,12 +145,18 @@ component CommandPalette inherits Rectangle {
 
 // The status in the top bar
 export struct Side {
-    // "On air", "Off air", "No OBS"
+    // "On air", "Off air", "Work" or the mode's name
     chip: string,
     // "live" or "neutral"
     tone: string,
     obs: string,
     obs-ok: bool,
+    // The mic as OBS last said it ("Mic on"), or empty; its dot's tone
+    mic: string,
+    mic-tone: string,
+    // The last part: "Sent 100%" on air, OBS's state off air, or empty; and its dot's tone
+    last: string,
+    last-tone: string,
     phones: string,
     phones-ok: bool,
     phones-online: int,
@@ -190,12 +196,50 @@ component NavGroup inherits Rectangle {
     }
 }
 
-// The status in one line (plan 6.3): on air or not, then OBS and phones as small marks
-// with a dot each; the words stay for screen readers
-// The status island (final design): the one place for on air and its time, OBS and the
-// phones, the same on every page; never repeated in the page
+// A part of the status island after the first: a thin line, then its words
+component IslandPart inherits HorizontalLayout {
+    in property <string> icon;
+    in property <string> text;
+    in property <string> tone;
+    // Little room: the icon and its dot, the words for screen readers only
+    in property <bool> small;
+    spacing: Theme.space-2;
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        width: 1px;
+        height: 14px;
+        background: Theme.line-strong;
+        opacity: 0.6;
+    }
+    if root.icon != "": Icon {
+        y: (parent.height - self.height) / 2;
+        path: root.icon;
+        size: 14px;
+        color: Theme.text-2;
+    }
+    // The state's dot comes before the words, so it never reads as the next part's
+    if root.tone != "": Dot {
+        y: (parent.height - self.height) / 2;
+        size: 6px;
+        tint: root.tone == "ok" ? Theme.ok : root.tone == "warn" ? Theme.warn : Theme.text-3;
+    }
+    if !root.small || root.icon == "": Text {
+        text: root.text;
+        font-size: Theme.type-label;
+        color: Theme.text;
+        vertical-alignment: center;
+        horizontal-stretch: 0;
+        overflow: elide;
+    }
+}
+
+// The status island (final design): the one place for on air and its time, the mic and
+// how much of the stream arrives, or OBS while off air. The same on every page and never
+// repeated in the page; how many phones are online is the sidebar's count
 component StatusCard inherits Rectangle {
     in property <Side> side;
+    // Little room: the mic and OBS are an icon and a dot
+    in property <bool> small;
     // The time on air, while live
     in property <string> clock;
     // Modes are in use (final design): a click opens the menu to switch by hand
@@ -205,12 +249,13 @@ component StatusCard inherits Rectangle {
     border-radius: self.height / 2;
     background: Theme.surface-1;
     accessible-role: AccessibleRole.text;
-    accessible-label: root.side.chip + (root.live && root.clock != "" ? " " + root.clock : "") + ". " + root.side.obs + ". " + root.side.phones + ".";
+    accessible-label: root.side.chip + (root.live && root.clock != "" ? " " + root.clock : "") + ". " + (root.side.mic != "" ? root.side.mic + ". " : "") + (root.live && root.side.last != "" ? root.side.last + ". " : "") + root.side.obs + ". " + root.side.phones + ".";
     accessible-live-region: polite;
     HorizontalLayout {
         padding-left: Theme.space-3;
         padding-right: Theme.space-3;
-        spacing: Theme.space-2;
+        spacing: root.small ? Theme.space-2 : Theme.space-3;
+        alignment: center;
         Dot {
             y: (parent.height - self.height) / 2;
             tint: root.side.tone == "live" ? Theme.live : root.side.tone == "ok" ? Theme.ok : Theme.text-3;
@@ -223,21 +268,22 @@ component StatusCard inherits Rectangle {
             vertical-alignment: center;
             overflow: elide;
         }
-        Label {
-            text: root.live ? root.clock : "";
+        if root.live && root.clock != "": Label {
+            text: root.clock;
             vertical-alignment: center;
             overflow: elide;
-            horizontal-stretch: 1;
         }
-        HorizontalLayout {
-            spacing: Theme.space-1;
-            Icon { y: (parent.height - self.height) / 2; path: Icons.live; size: 14px; color: Theme.text-2; }
-            Dot { y: (parent.height - self.height) / 2; tint: root.side.obs-ok ? Theme.ok : Theme.text-3; }
+        if root.side.mic != "": IslandPart {
+            icon: root.side.mic-tone == "ok" ? Icons.mic : Icons.mic-off;
+            text: root.side.mic;
+            tone: root.side.mic-tone;
+            small: root.small;
         }
-        HorizontalLayout {
-            spacing: Theme.space-1;
-            Icon { y: (parent.height - self.height) / 2; path: Icons.phone; size: 14px; color: Theme.text-2; }
-            Dot { y: (parent.height - self.height) / 2; tint: root.side.phones-ok ? Theme.ok : Theme.text-3; }
+        if root.side.last != "": IslandPart {
+            icon: root.small && !root.live ? Icons.live : "";
+            text: root.side.last;
+            tone: root.side.last-tone;
+            small: root.small;
         }
     }
     if root.menu: TouchArea {
@@ -357,7 +403,6 @@ export global Bar {
     out property <length> height: 48px;
     out property <length> button: 46px;
     out property <length> fold: 40px;
-    out property <length> chip-width: 208px;
     out property <length> search-max: 360px;
 }
 
@@ -402,12 +447,17 @@ component TopBar inherits Rectangle {
     callback open-modes();
     in property <string> app-name;
     in property <bool> narrow;
+    // First run: only the name and the window's own buttons, since nothing else is set up
+    in property <bool> quiet;
     in property <bool> own-bar;
     in property <bool> maximized;
     in property <bool> max-hover;
     in property <length> buttons-x;
     in property <length> search-x;
     in property <length> search-w;
+    // The status island: its width, and its short form in a narrow window
+    in property <length> island-width;
+    in property <bool> island-small;
     // The sidebar's width: its top holds the logo and name (plan 6.22)
     in property <length> side-width;
     in property <length> fold-x;
@@ -441,6 +491,7 @@ component TopBar inherits Rectangle {
     }
     // The sidebar's fold button: folds it to icons, or opens it
     Rectangle {
+        visible: !root.quiet;
         x: root.fold-x;
         y: (parent.height - self.height) / 2;
         width: Bar.fold;
@@ -479,9 +530,9 @@ component TopBar inherits Rectangle {
         }
     }
     // The page's name, after search
-    if root.page-title != "": HorizontalLayout {
+    if root.page-title != "" && !root.quiet: HorizontalLayout {
         x: root.search-x + root.search-w + 16px;
-        width: max(0px, root.buttons-x - 24px - Bar.chip-width - self.x);
+        width: max(0px, root.buttons-x - 24px - root.island-width - self.x);
         height: parent.height;
         spacing: Theme.space-1;
         alignment: start;
@@ -493,6 +544,7 @@ component TopBar inherits Rectangle {
     }
     // Find anything: the command palette, for those who don't know Ctrl+K
     Rectangle {
+        visible: !root.quiet;
         x: root.search-x;
         y: (parent.height - self.height) / 2;
         width: root.search-w;
@@ -527,13 +579,15 @@ component TopBar inherits Rectangle {
             KeyCaps { keys: ["Ctrl", "K"]; }
         }
     }
-    // On air or not, then OBS and phones
+    // On air or not, the mic, and how the stream goes out (or OBS, off air)
     status := StatusCard {
+        visible: !root.quiet;
         x: root.buttons-x - 12px - self.width;
         y: (parent.height - self.height) / 2;
-        width: Bar.chip-width;
+        width: root.island-width;
         height: 32px;
         side: root.side;
+        small: root.island-small;
         clock: root.clock;
         menu: root.modes-shown;
         open-menu => { mode-menu.show(); }
@@ -732,6 +786,93 @@ export struct AppFound {
     use-on: bool,
 }
 
+// First run's live picture: a phone with the deck you have so far, in your own look. It is
+// drawn from the deck's real keys and changes with each pick
+component SetupPhone inherits Rectangle {
+    in property <TemplateCard> deck;
+    width: 288px;
+    height: 560px;
+    border-radius: Theme.radius-l + 16px;
+    border-width: 1px;
+    border-color: Theme.line-2;
+    background: Theme.sunken;
+    accessible-role: image;
+    accessible-label: "Your phone, with the " + root.deck.name + " deck";
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: parent.height - 16px;
+        border-radius: Theme.radius-l + 8px;
+        background: Theme.bg;
+        clip: true;
+        VerticalLayout {
+            padding: Theme.space-3;
+            padding-top: Theme.space-4;
+            spacing: Theme.key-gap;
+            Strong {
+                text: root.deck.name;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            for row in 4: HorizontalLayout {
+                spacing: Theme.key-gap;
+                for column in 3: cell := Rectangle {
+                    property <int> at: row * 3 + column;
+                    property <bool> has: self.at < root.deck.names.length;
+                    horizontal-stretch: 1;
+                    height: 76px;
+                    border-radius: min(Theme.radius-key, 24px);
+                    background: !self.has ? transparent : Theme.key-style == "outline" ? transparent : Theme.key;
+                    border-width: self.has && Theme.key-style == "outline" ? 1px : 0px;
+                    border-color: Theme.line-2;
+                    // Its icon over its name, as the phone draws a key
+                    if cell.has: VerticalLayout {
+                        alignment: center;
+                        padding-left: Theme.space-1;
+                        padding-right: Theme.space-1;
+                        spacing: Theme.space-1;
+                        if root.deck.icons[cell.at] != "": Icon {
+                            x: (parent.width - self.width) / 2;
+                            path: root.deck.icons[cell.at];
+                            size: 18px;
+                            color: Theme.text;
+                        }
+                        Text {
+                            text: root.deck.names[cell.at];
+                            font-size: Theme.type-caption;
+                            font-weight: 500;
+                            color: Theme.text;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                            overflow: elide;
+                            max-height: 34px;
+                        }
+                    }
+                }
+            }
+            Rectangle { vertical-stretch: 1; }
+            // Its bar, the same on every deck: the mic, and Panic
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                Rectangle {
+                    width: 52px;
+                    height: 52px;
+                    border-radius: Theme.radius-m;
+                    background: Theme.surface-2;
+                    Icon { path: Icons.mic; size: 20px; color: Theme.text; }
+                }
+                Rectangle {
+                    height: 52px;
+                    border-radius: Theme.radius-m;
+                    background: Theme.panic;
+                    PanicFace { }
+                }
+            }
+        }
+    }
+}
+
 component FirstRun inherits Rectangle {
     in property <SettingsModel> settings;
     in property <bool> pairing;
@@ -778,37 +919,42 @@ component FirstRun inherits Rectangle {
     callback set-key-spacing(string);
     callback set-text-size(int);
     callback set-reduce-motion(bool);
-    background: Theme.scrim;
+    // A full page (final design), not a pop-up over an app you haven't met yet: the
+    // choices on the left, and beside them a phone drawn from what you've picked so far
+    background: Theme.bg;
     TouchArea { }
+    property <bool> has-room: root.width >= 1040px;
+    property <length> page-edge: (root.width - min(root.width - 2 * Theme.space-7, 1120px)) / 2;
+    // The deck picked, or the first one for your picks
+    in property <TemplateCard> shown-deck;
     Timer {
         interval: 8s;
         running: root.finding;
         triggered => { root.finding = false; }
     }
+    if root.has-room: SetupPhone {
+        x: root.width / 2 + 200px + (min(root.width, 1240px) / 2 - 200px - self.width) / 2;
+        y: max(Theme.space-7, (root.height - self.height) / 2);
+        deck: root.shown-deck;
+    }
     Rectangle {
-        width: min(680px, root.width - 48px);
-        height: min(box.preferred-height, root.height - 48px);
-        border-radius: Theme.radius-l;
-        border-width: 1px;
-        border-color: Theme.line-2;
-        background: Theme.dialog;
-        drop-shadow-offset-y: Theme.light ? 0px : 24px;
-        drop-shadow-blur: Theme.light ? 0px : 48px;
-        drop-shadow-color: Theme.shadow;
+        // With the phone beside it, the page is 1,120 px across; without, the choices alone
+        x: root.has-room ? root.page-edge : (root.width - min(680px, root.width - 48px)) / 2;
+        width: root.has-room ? min(680px, root.width / 2 + 160px - root.page-edge) : min(680px, root.width - 48px);
+        height: root.height;
         accessible-role: groupbox;
         accessible-label: "Step " + (root.step + 1) + " of 6";
-        // The same frame as every pop-up (plan 4.8): a header with where you are and a ×,
-        // content that scrolls, a footer with the ways on
+        // A header with where you are, content that scrolls, a footer with the ways on
         box := VerticalLayout {
             spacing: 0px;
             HorizontalLayout {
-                padding-left: Theme.pad-panel;
-                padding-right: Theme.space-3;
-                padding-top: Theme.space-4;
+                padding-top: Theme.space-6;
                 padding-bottom: Theme.space-4;
                 spacing: Theme.gap-inline;
+                vertical-stretch: 0;
                 VerticalLayout {
                     horizontal-stretch: 1;
+                    alignment: start;
                     spacing: Theme.gap-row;
                     // Where you are: six steps, each named, done ones ticked (plan 6.65)
                     StepTrack {
@@ -817,14 +963,9 @@ component FirstRun inherits Rectangle {
                     }
                     VerticalLayout {
                         spacing: Theme.gap-words;
-                        Caption {
-                            text: "Step " + (root.step + 1) + " of 6";
-                        }
-                        Text {
+                        PageTitle {
                             text: ["Welcome to " + root.app-name, "What will you use it for?", "Apps found on this PC", "Add your phone", "Your look", "Your decks are ready"][root.step];
-                            font-size: Theme.type-title-s;
-                            font-weight: 600;
-                            color: Theme.text;
+                            wrap: word-wrap;
                         }
                         Muted {
                             text: [
@@ -839,20 +980,6 @@ component FirstRun inherits Rectangle {
                         }
                     }
                 }
-                VerticalLayout {
-                    alignment: start;
-                    CloseButton {
-                        what: "setup";
-                        clicked => {
-                            root.hide-pairing();
-                            root.done();
-                        }
-                    }
-                }
-            }
-            Rectangle {
-                height: 1px;
-                background: Theme.line;
             }
             steps-view := ScrollView {
                 vertical-stretch: 1;
@@ -862,9 +989,8 @@ component FirstRun inherits Rectangle {
                 content-height: inside.preferred-height;
                 inside := VerticalLayout {
                     width: steps-view.visible-width;
-                    padding-left: Theme.pad-panel;
-                    padding-right: Theme.pad-panel;
-                    padding-top: Theme.pad-panel;
+                    padding-right: Theme.space-3;
+                    padding-top: Theme.space-3;
                     padding-bottom: Theme.pad-panel;
                     spacing: Theme.gap-group;
                     alignment: start;
@@ -980,7 +1106,7 @@ component FirstRun inherits Rectangle {
                             height: 100px;
                             border-radius: Theme.radius-m;
                             border-width: choice.on ? 2px : 1px;
-                            border-color: choice.on ? Theme.accent : use-touch.has-hover ? Theme.line-strong : Theme.line;
+                            border-color: choice.on ? Theme.chosen : use-touch.has-hover ? Theme.line-strong : Theme.line;
                             background: use-touch.has-hover ? Theme.surface-3 : Theme.surface-2;
                             accessible-role: checkbox;
                             accessible-checked: choice.on;
@@ -1001,7 +1127,7 @@ component FirstRun inherits Rectangle {
                                         y: (parent.height - self.height) / 2;
                                         path: choice.icon;
                                         size: 18px;
-                                        color: choice.on ? Theme.link : Theme.text-2;
+                                        color: choice.on ? Theme.text : Theme.text-2;
                                     }
                                     Strong {
                                         text: choice.name;
@@ -1017,12 +1143,12 @@ component FirstRun inherits Rectangle {
                                         border-radius: Theme.radius-xs;
                                         border-width: choice.on ? 0px : 1.5px;
                                         border-color: Theme.line-strong;
-                                        background: choice.on ? Theme.accent : Theme.sunken;
+                                        background: choice.on ? Theme.chosen : Theme.sunken;
                                         if choice.on: Icon {
                                             path: Icons.check;
                                             size: 14px;
                                             stroke: 2.4px;
-                                            color: Theme.on-accent;
+                                            color: Theme.on-chosen;
                                         }
                                     }
                                 }
@@ -1217,9 +1343,9 @@ component FirstRun inherits Rectangle {
                                 Rectangle {
                                     property <bool> on: card.name == root.deck-now;
                                     border-radius: Theme.radius-m;
-                                    border-width: 1px;
-                                    border-color: self.on ? Theme.link : Theme.line-2;
-                                    background: self.on ? Theme.accent-soft : Theme.surface-1;
+                                    border-width: self.on ? 2px : 1px;
+                                    border-color: self.on ? Theme.chosen : Theme.line-2;
+                                    background: self.on ? Theme.chosen-soft : Theme.surface-1;
                                     accessible-role: button;
                                     accessible-label: card.name + ": " + card.line + (self.on ? ", picked" : "");
                                     accessible-action-default => { root.pick-deck(card.id); }
@@ -1245,7 +1371,7 @@ component FirstRun inherits Rectangle {
                                             text: "✓ Picked";
                                             font-size: Theme.type-caption;
                                             font-weight: 600;
-                                            color: Theme.link;
+                                            color: Theme.text;
                                             vertical-alignment: center;
                                         }
                                     }
@@ -1306,10 +1432,8 @@ component FirstRun inherits Rectangle {
             }
                 // Two buttons at most: Back, and the one way on
                 HorizontalLayout {
-                    padding-left: Theme.pad-panel;
-                    padding-right: Theme.pad-panel;
                     padding-top: Theme.space-4;
-                    padding-bottom: Theme.space-4;
+                    padding-bottom: Theme.space-6;
                     spacing: Theme.gap-inline;
                     if root.step > 0: Button {
                         text: "Back";
@@ -1324,7 +1448,9 @@ component FirstRun inherits Rectangle {
                     }
                     if root.step < 5: VerticalLayout {
                         alignment: center;
+                        // Quiet: it's there for those who know the way, not the way on
                         LinkButton {
+                            quiet: true;
                             text: "Skip setup";
                             clicked => {
                                 root.hide-pairing();
@@ -1433,10 +1559,14 @@ export component AppWindow inherits Window {
         tone: "neutral",
         obs: "Looking for OBS",
         obs-ok: false,
+        last: "OBS not found",
+        last-tone: "neutral",
         phones: "No phone online",
         phones-ok: false,
     };
     in property <HomeModel> home;
+    // The figures from OBS that need a look now, for the Deck page's one line
+    in property <[Stat]> needs-look;
     // Arrange Home (final design): the rows of the Home shown and what its widgets show
     in property <[HomeRow]> home-rows;
     in property <[HomeCell]> home-cells;
@@ -1477,6 +1607,18 @@ export component AppWindow inherits Window {
     callback stats-on-phones(bool);
     in-out property <string> undo-note;
     in-out property <int> undo-serial;
+    // The Undo bar is for something removed on Sounds or Routines, not a change to a deck
+    in-out property <bool> undo-bulk;
+    callback undo-bulk-now();
+    // A ready-made start for Panic: "all", "mute" or "scene"
+    callback panic-start(string);
+    callback undo-gone();
+    // Several things at once (plan 6.59) on Sounds, Routines and Phones
+    in-out property <bool> picking;
+    in property <int> picked-count;
+    callback pick-one(string);
+    // "all", "none", "remove" and what each page adds
+    callback picked-do(string);
     property <bool> undo-shown;
     // Phones
     in property <[PhoneItem]> phones;
@@ -1486,6 +1628,7 @@ export component AppWindow inherits Window {
     // the deck now in use, and how the first tap went
     in-out property <int> first-run-step;
     in property <[TemplateCard]> starting-decks;
+    in property <TemplateCard> starting-shown;
     // First run's "Your apps": the apps found in the Start menu
     in property <[AppFound]> apps-found;
     in property <string> starting-deck;
@@ -1547,11 +1690,14 @@ export component AppWindow inherits Window {
     callback close-window();
     callback drag-window();
     callback window-resized();
+    // Every word of the status island fits beside search and the page's name from here
+    property <bool> island-small: root.width < 1200px * Theme.text-scale;
+    property <length> island-width: (root.island-small ? 244px : 360px) * Theme.text-scale;
     changed width => { root.window-resized(); }
     changed height => { root.window-resized(); }
     // Where the bar's parts are, for Windows to know what is the caption
     out property <length> bar-buttons-x: root.own-bar ? root.width - 3 * Bar.button : root.width;
-    property <length> bar-chip-x: root.bar-buttons-x - 12px - Bar.chip-width;
+    property <length> bar-chip-x: root.bar-buttons-x - 12px - root.island-width;
     property <length> side-width: root.narrow ? 76px : 232px;
     out property <length> bar-fold-x: root.side-width + 8px;
     out property <length> bar-search-x: root.bar-fold-x + Bar.fold + 8px;
@@ -1687,8 +1833,8 @@ export component AppWindow inherits Window {
     callback routine-remove-step();
     callback routine-field(string, string);
     callback routine-browse(string);
-    callback routine-save();
-    callback routine-cancel();
+    callback routine-undo();
+    callback routine-done();
     callback routine-delete();
     callback after-rename(int, string);
     // true: the vertical stream's chapters
@@ -1701,7 +1847,7 @@ export component AppWindow inherits Window {
     callback after-make-key(int);
     callback after-next-time(string);
     callback after-choose(int);
-    callback sound-add();
+    callback sound-add(string);
     callback sound-play(string);
     callback sound-listen(string);
     callback sound-stop();
@@ -1758,7 +1904,7 @@ export component AppWindow inherits Window {
     // Help and Panic's panel open beside the page, which makes room for them. On a small
     // window the panel gives up width first, down to 320 px, so the page keeps about 560
     property <length> side-panel: min(min(420px, root.width * 0.42), max(320px, root.width - root.side-width - 560px));
-    property <length> side-taken: root.help-open || root.panel == "panic" ? root.side-panel : 0px;
+    property <length> side-taken: root.help-open || root.panel != "" ? root.side-panel : 0px;
     // First-time tips still to show (plan 6.73), and Got it on one
     in property <[PageTip]> page-tips;
     callback tip-seen(string);
@@ -1795,6 +1941,7 @@ export component AppWindow inherits Window {
     callback move-key(int);
     callback move-key-to(int, int, int);
     callback key-to-tab(int, int);
+    callback key-to-folder(int, int);
     callback key-pick(int, bool);
     callback keys-pick-all();
     callback keys-pick-none();
@@ -1861,6 +2008,9 @@ export component AppWindow inherits Window {
     callback favourites-move();
     callback favourites-not-now();
     callback remove-deck();
+    // Your decks (plan 6.59): tick one, and what to do with the ticked ones
+    callback deck-tick(int);
+    callback decks-remove();
     // Settings
     callback settings-shown(bool);
     callback home-shown(bool);
@@ -1889,6 +2039,9 @@ export component AppWindow inherits Window {
     callback open-windows-notifications();
     // Home's error report (plan 10.3)
     callback copy-error-report();
+    // Report a problem: what you did, what happened, and whether what the app noted goes in
+    callback copy-problem-report(string, string, bool);
+    property <bool> report-noted: true;
     callback forget-error-report();
     callback set-log-keep(string);
     callback set-alert-clips(bool);
@@ -2024,11 +2177,18 @@ export component AppWindow inherits Window {
         }
         // Panic's panel belongs to the page it was opened from; beside a new page it would
         // only take its room
-        if (root.panel == "panic") { root.panel = ""; }
+        if (root.panel != "") { root.panel = ""; }
         // The mic's level is read only while Settings shows it
         root.settings-shown(root.page == "settings");
         root.home-shown(root.page == "home");
         root.page-shown(root.page);
+        if root.picking { root.picked-do("none"); }
+    }
+    changed undo-shown => {
+        if !root.undo-shown {
+            root.undo-gone();
+            root.undo-bulk = false;
+        }
     }
     changed undo-serial => {
         root.undo-shown = root.undo-note != "";
@@ -2118,6 +2278,7 @@ export component AppWindow inherits Window {
         y: 0;
         width: root.width;
         side: root.side;
+        quiet: root.first-run && root.asking-code == "";
         clock: root.clock;
         app-name: root.app-name;
         narrow: root.narrow;
@@ -2127,6 +2288,8 @@ export component AppWindow inherits Window {
         buttons-x: root.bar-buttons-x;
         search-x: root.bar-search-x;
         search-w: root.bar-search-w;
+            island-width: root.island-width;
+            island-small: root.island-small;
         side-width: root.side-width;
         fold-x: root.bar-fold-x;
         page-title: root.page-title;
@@ -2148,6 +2311,9 @@ export component AppWindow inherits Window {
         drag => { root.drag-window(); }
     }
     HorizontalLayout {
+        // The first start is the whole page: what's behind it can't be reached with Tab or
+        // read by Narrator until it's done
+        visible: !(root.first-run && root.asking-code == "");
         // Placed, so the window's size never comes from what it holds
         x: 0;
         y: Bar.height;
@@ -2189,7 +2355,6 @@ export component AppWindow inherits Window {
                                 badge: row.id == "phones" && root.side.phones-online > 0 ? root.side.phones-online
                                     : row.id == "giveaway" && root.giveaway.open ? root.giveaway.count : "";
                                 badge-ok: true;
-                                on-air: row.id == "streaming" && root.side.tone == "live";
                                 expandable: row.expandable && !root.narrow;
                                 expanded: row.open;
                                 indent: row.parent != "";
@@ -2227,7 +2392,7 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-                // The end of the sidebar (plan 6.3): Settings and About together, then the
+                // The end of the sidebar (plan 6.3): Settings (About is in its list), then the
                 // version; the fold button is in the top bar (plan 6.6)
                 VerticalLayout {
                     spacing: Theme.space-1;
@@ -2235,7 +2400,7 @@ export component AppWindow inherits Window {
                         label: row.label;
                         icon: root.nav-icon(row.icon);
                         narrow: root.narrow;
-                        selected: root.page == row.id;
+                        selected: root.page == row.id || (row.id == "settings" && root.page == "about");
                         clicked => { root.open-page(row.id); }
                     }
                     // You (plan 6.26): your picture and name, opening Profile. Folded, a
@@ -2403,7 +2568,6 @@ export component AppWindow inherits Window {
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.after;
-                back => { root.page = "home"; }
                 choose(index) => {
                     root.after-chosen = index;
                     root.after-choose(index);
@@ -2472,6 +2636,10 @@ export component AppWindow inherits Window {
                 add-phone => { root.open-page("phones"); }
             }
             if root.page == "routines": RoutinesScreen {
+                picking <=> root.picking;
+                picked-count: root.picked-count;
+                pick-one(id) => { root.pick-one(id); }
+                picked-do(what) => { root.picked-do(what); }
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
                 opacity: 0;
                 init => { self.opacity = 1; }
@@ -2499,8 +2667,8 @@ export component AppWindow inherits Window {
                 remove-step => { root.routine-remove-step(); }
                 field(name, value) => { root.routine-field(name, value); }
                 browse(name) => { root.routine-browse(name); }
-                save => { root.routine-save(); }
-                cancel => { root.routine-cancel(); }
+                undo => { root.routine-undo(); }
+                done => { root.routine-done(); }
                 delete => { root.routine-delete(); }
             }
             if root.page == "deck": DeckScreen {
@@ -2513,9 +2681,8 @@ export component AppWindow inherits Window {
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.deck;
-                now: root.home.stats;
+                now: root.needs-look;
                 live: root.home.live;
-                clock: root.clock;
                 home: root.home;
                 sounds: root.panel-sounds;
                 panels: root.deck-panels;
@@ -2569,6 +2736,7 @@ export component AppWindow inherits Window {
                 move-key(by) => { root.move-key(by); }
                 move-key-to(from, to, columns) => { root.move-key-to(from, to, columns); }
                 key-to-tab(key, tab) => { root.key-to-tab(key, tab); }
+                key-to-folder(key, folder) => { root.key-to-folder(key, folder); }
                 key-pick(at, range) => { root.key-pick(at, range); }
                 keys-pick-all => { root.keys-pick-all(); }
                 keys-pick-none => { root.keys-pick-none(); }
@@ -2613,6 +2781,8 @@ export component AppWindow inherits Window {
                 set-auto-apps(text) => { root.set-auto-apps(text); }
                 set-auto-hours(days, start, end) => { root.set-auto-hours(days, start, end); }
                 remove-deck => { root.remove-deck(); }
+                deck-tick(index) => { root.deck-tick(index); }
+                decks-remove => { root.decks-remove(); }
                 pick-step(index) => { root.key-step-pick(index); }
                 add-step => { root.key-step-add(); }
                 drop-step => { root.key-step-drop(); }
@@ -2637,6 +2807,10 @@ export component AppWindow inherits Window {
                 favourites-not-now => { root.favourites-not-now(); }
             }
             if root.page == "phones": PhonesScreen {
+                picking <=> root.picking;
+                picked-count: root.picked-count;
+                pick-one(id) => { root.pick-one(id); }
+                picked-do(what) => { root.picked-do(what); }
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
                 opacity: 0;
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
@@ -2666,7 +2840,19 @@ export component AppWindow inherits Window {
                     root.phones-shown();
                 }
             }
-            if root.page == "settings": SettingsScreen {
+            if root.page == "settings" || root.page == "about": SettingsScreen {
+                about: root.page == "about";
+                app-name: root.app-name;
+                publisher: root.publisher;
+                website: root.website;
+                open-site(what) => {
+                    if (what == "report") {
+                        root.help-open = false;
+                        root.panel = "report";
+                    } else {
+                        root.open-site(what);
+                    }
+                }
                 show-own-colour: root.show-own-colour;
                 more <=> root.settings-more;
                 category <=> root.settings-category;
@@ -2774,17 +2960,21 @@ export component AppWindow inherits Window {
                 save-logs => { root.save-logs(); }
                 file-password <=> root.file-password;
                 remove-backup(index) => { root.remove-backup(index); }
-                open-about => { root.page = "about"; }
                 open-page(id) => { root.open-page(id); }
             }
             if root.page == "sounds": SoundsScreen {
+                picking <=> root.picking;
+                picked-count: root.picked-count;
+                pick-one(id) => { root.pick-one(id); }
+                picked-do(what) => { root.picked-do(what); }
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
                 opacity: 0;
                 init => { self.opacity = 1; }
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.sounds;
-                add => { root.sound-add(); }
+                add => { root.sound-add(""); }
+                add-named(name) => { root.sound-add(name); }
                 play(id) => { root.sound-play(id); }
                 listen(id) => { root.sound-listen(id); }
                 stop => { root.sound-stop(); }
@@ -2814,18 +3004,6 @@ export component AppWindow inherits Window {
                 copy-report => { root.copy-stats(); }
                 tab-picked(tab) => { root.stats-tab-picked(tab); }
                 on-phones(on) => { root.stats-on-phones(on); }
-            }
-            if root.page == "about": AboutScreen {
-                // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
-                opacity: 0;
-                init => { self.opacity = 1; }
-                animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
-                vertical-stretch: 1;
-                app-name: root.app-name;
-                version: root.version;
-                publisher: root.publisher;
-                website: root.website;
-                open(what) => { root.open-site(what); }
             }
         }
         }
@@ -2878,6 +3056,76 @@ export component AppWindow inherits Window {
         }
     }
 
+    // Report a problem (plan 10.5): the same questions as the phone and GitHub's form
+    if root.panel == "report": SidePanel {
+        width: root.side-panel;
+        x: root.width - self.width;
+        y: Bar.height;
+        height: root.height - Bar.height;
+        kind: "Help";
+        title: "Report a problem";
+        note: "Nothing is sent by itself. You copy it, and paste it where you ask for help.";
+        footer: "done";
+        close => { root.panel = ""; }
+        Strong { text: "What did you do?"; }
+        did := TextEdit {
+            height: 96px;
+            wrap: word-wrap;
+            font-size: Theme.type-body;
+            placeholder-text: "The steps, one per line";
+            accessible-label: "What did you do?";
+        }
+        Strong { text: "What happened?"; }
+        happened := TextEdit {
+            height: 96px;
+            wrap: word-wrap;
+            font-size: Theme.type-body;
+            placeholder-text: "And what you expected instead";
+            accessible-label: "What happened?";
+        }
+        HorizontalLayout {
+            spacing: Theme.space-3;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Strong { text: "Add what the app noted"; wrap: word-wrap; }
+                Hint {
+                    text: "The newest lines of What happened. Phone names and your Windows user name are hidden.";
+                    wrap: word-wrap;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Switch {
+                    label: "Add what the app noted";
+                    on: root.report-noted;
+                    toggled(on) => { root.report-noted = on; }
+                }
+            }
+        }
+        Hint {
+            text: "The versions of this app and OBS always go in. Leave out passwords and stream keys.";
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: Theme.space-2;
+            Button {
+                text: "Copy the report";
+                kind: "primary";
+                icon: Icons.copy;
+                enabled: happened.text != "";
+                description: "Puts the report on the clipboard";
+                clicked => { root.copy-problem-report(did.text, happened.text, root.report-noted); }
+            }
+            Button {
+                text: "Where to ask";
+                description: "Opens Help on the website";
+                clicked => { root.open-site("help"); }
+            }
+        }
+    }
+
     if root.panel == "panic": SidePanel {
         width: root.side-panel;
         x: root.width - self.width;
@@ -2893,6 +3141,7 @@ export component AppWindow inherits Window {
         }
         PanicSettings {
             model: root.settings;
+            start-from(kind) => { root.panic-start(kind); }
             set-safe-scene(value) => { root.set-safe-scene(value); }
             set-mute-mic(on) => { root.set-mute-mic(on); }
             set-mute-desktop(on) => { root.set-mute-desktop(on); }
@@ -2903,7 +3152,7 @@ export component AppWindow inherits Window {
         }
     }
 
-    if root.undo-shown && root.page == "deck": Toast {
+    if root.undo-shown && (root.page == "deck" || root.undo-bulk): Toast {
         opacity: 0;
         init => { self.opacity = 1; }
         animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
@@ -2912,8 +3161,8 @@ export component AppWindow inherits Window {
         text: root.undo-note;
         action: "Undo";
         acted => {
+            if root.undo-bulk { root.undo-bulk-now(); } else { root.undo-edit(); }
             root.undo-shown = false;
-            root.undo-edit();
         }
     }
 
@@ -2944,14 +3193,17 @@ export component AppWindow inherits Window {
     }
 
     if root.first-run && root.asking-code == "": FirstRun {
+        // Under the title bar, so the window still moves and closes as any other
+        y: root.own-bar ? Bar.height : 0px;
         width: root.width;
-        height: root.height;
+        height: root.height - self.y;
         step <=> root.first-run-step;
         settings: root.settings;
         pairing: root.pairing;
         qr: root.pair-qr;
         browser-qr: root.pair-browser-qr;
         starting-decks: root.starting-decks;
+        shown-deck: root.starting-shown;
         deck-now: root.starting-deck;
         try-title: root.try-title;
         try-text: root.try-text;

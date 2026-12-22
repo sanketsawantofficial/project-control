@@ -4,6 +4,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Switch, Slider, Segmented } from "controls.slint";
 import { CheckRow, CheckLine } from "home.slint";
+import { AboutScreen } from "about.slint";
 import { FestiveLights } from "festive.slint";
 import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageHeading, Muted } from "parts.slint";
 
@@ -239,6 +240,8 @@ export struct SettingsModel {
     beta-updates: bool,
     // Other apps › Check (plan 9.8): each app's answer, and a check running now
     app-checks: [CheckRow],
+    // What each app with an address answered, shown under its own boxes
+    app-answers: [CheckRow],
     checking-apps: bool,
     // "Version 0.60.0 is ready", or empty
     update: string,
@@ -377,6 +380,38 @@ export component Row {
     }
 }
 
+// An app that's set up: Test asks it something that changes nothing, and its answer shows
+// right here, under its own boxes (plan 6.65)
+component AppAnswer inherits VerticalLayout {
+    in property <string> name;
+    in property <bool> set-up;
+    in property <bool> asking;
+    in property <[CheckRow]> answers;
+    callback test();
+    if root.set-up: HorizontalLayout {
+        padding-bottom: Theme.space-3;
+        spacing: Theme.space-4;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            for answer in root.answers: VerticalLayout {
+                if answer.label == root.name: CheckLine { item: answer; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                compact: true;
+                text: root.asking ? "Testing…" : "Test";
+                enabled: !root.asking;
+                label: "Test " + root.name;
+                description: "Asks it something that changes nothing, and says what it answered";
+                clicked => { root.test(); }
+            }
+        }
+    }
+}
+
 // A promise that can't be switched off
 export component Lock inherits Row {
     in property <string> value: "Always";
@@ -493,11 +528,11 @@ component ModuleTile inherits Rectangle {
                 height: 36px;
                 y: (parent.height - self.height) / 2;
                 border-radius: Theme.radius-s;
-                background: root.card.on && !root.card.locked ? Theme.accent-soft : Theme.surface-3;
+                background: root.card.on && !root.card.locked ? Theme.surface-3 : Theme.surface-2;
                 Icon {
                     path: root.card.icon;
                     size: 20px;
-                    color: root.card.on && !root.card.locked ? Theme.link : Theme.text-2;
+                    color: root.card.on && !root.card.locked ? Theme.text : Theme.text-3;
                 }
             }
             VerticalLayout {
@@ -623,7 +658,7 @@ component LookTile inherits Rectangle {
     height: self.width;
     border-radius: Theme.radius-m;
     border-width: root.picked ? 2px : 1px;
-    border-color: root.picked ? Theme.accent : (touch.has-hover ? Theme.line-strong : Theme.line);
+    border-color: root.picked ? Theme.chosen : (touch.has-hover ? Theme.line-strong : Theme.line);
     background: Theme.surface-2;
     accessible-role: AccessibleRole.radio-button;
     accessible-label: root.look.name;
@@ -697,7 +732,7 @@ component LookTile inherits Rectangle {
             y: (parent.height - self.height) / 2;
             path: Icons.check;
             size: 16px;
-            color: Theme.link;
+            color: Theme.text;
         }
     }
     touch := TouchArea {
@@ -707,7 +742,7 @@ component LookTile inherits Rectangle {
 }
 
 // Look and feel's preview (final design): three keys as the look draws them, one on air,
-// one picked in the accent, one plain, with the keys' own corners and spacing, and Panic
+// one picked, one plain, with the keys' own corners and spacing, and Panic
 component PreviewKey inherits Rectangle {
     in property <string> label;
     in property <string> state;
@@ -715,7 +750,7 @@ component PreviewKey inherits Rectangle {
     height: 52px;
     border-radius: Theme.radius-key * 0.72;
     border-width: root.state == "picked" ? 2px : Theme.key-style == "outline" ? 1px : 0px;
-    border-color: root.state == "picked" ? Theme.accent : Theme.line-2;
+    border-color: root.state == "picked" ? Theme.chosen : Theme.line-2;
     background: root.state == "live" ? Theme.text : Theme.key-style == "outline" ? Theme.surface-1 : Theme.surface-2;
     accessible-role: AccessibleRole.image;
     accessible-label: root.label + (root.state == "live" ? ", on air" : root.state == "picked" ? ", picked" : "");
@@ -918,6 +953,9 @@ component AccentChoice inherits Rectangle {
             height: 30px;
             border-radius: self.height / 2;
             background: root.tint;
+            // An edge, so White shows on a light page
+            border-width: 1px;
+            border-color: Theme.line-2;
             if root.picked: Icon {
                 path: Icons.check;
                 size: 16px;
@@ -986,6 +1024,7 @@ component PanicStepCard inherits Rectangle {
         if !root.fixed: Button {
             compact: true;
             text: "Remove";
+            kind: "danger";
             description: "Remove " + root.words + " from Panic";
             clicked => { root.remove(); }
         }
@@ -1088,10 +1127,42 @@ export component PanicSettings inherits VerticalLayout {
     callback move-step(int, int);
     callback add-step(string, string);
     callback set-ask-first(bool);
+    // A ready-made start: "all", "mute" or "scene"
+    callback start-from(string);
     property <string> add-kind;
     property <string> add-value;
     property <string> add-needs;
     spacing: Theme.space-2;
+    // Ready-made starts (plan 6.71): one click sets the switches under them, which stay
+    // yours to change. The safe scene is never guessed: only the one its name suggests
+    Strong {
+        text: "Start from";
+    }
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+        Button {
+            compact: true;
+            text: "Hide everything";
+            description: "The safe scene, the mic and desktop sound";
+            clicked => { root.start-from("all"); }
+        }
+        Button {
+            compact: true;
+            text: "Only mute";
+            description: "The mic and desktop sound; the scene stays";
+            clicked => { root.start-from("mute"); }
+        }
+        Button {
+            compact: true;
+            text: "Only the scene";
+            description: "Cuts to the safe scene; sound stays on";
+            clicked => { root.start-from("scene"); }
+        }
+    }
+    Rectangle {
+        height: 8px;
+    }
     Strong {
         text: "At once";
     }
@@ -1372,7 +1443,11 @@ export component SettingsScreen inherits Rectangle {
     callback forget-phones();
     callback start-over();
     callback show-tips-again();
-    callback open-about();
+    in property <string> app-name;
+    in property <string> publisher;
+    in property <string> website;
+    // About's buttons: a page of the website
+    callback open-site(string);
     // true: every deck; false: the deck in use
     callback save-decks(bool);
     callback open-decks();
@@ -1411,19 +1486,26 @@ export component SettingsScreen inherits Rectangle {
     property <[int]> group-of: [0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4];
     // A module switched off puts its sections away; an item left empty goes too
     property <[bool]> cat-shown: [true, true, true, true, true, root.model.show-streaming || root.model.show-alerts, root.model.show-games, true, true, true, true, true, true, true, root.model.show-shortcuts, true, true, true, true];
-    // Each section's item, in the order the sections are written
-    property <[int]> cat-of: [4, 8, 0, 3, 5, 5, 7, 10, 10, 5, 5, 6, 14, 1, 2, 12, 17, 18, 11, 13, 15, 15, 9, 16];
     in-out property <int> category: 0;
     // Kept for the window's binding; every setting is now one category away
     in-out property <bool> more;
     property <int> size-step: root.model.text-size <= 90 ? 0 : root.model.text-size <= 100 ? 1 : root.model.text-size <= 110 ? 2 : 3;
     property <bool> side-list: root.width >= 1000px;
+    // About, the last item, is a page of its own shown beside the same list: it's here once,
+    // and not in the side menu too
+    in property <bool> about;
+    property <int> about-item: root.cats.length - 1;
+    property <int> chosen: root.about ? root.about-item : root.category;
     function pick(index: int) {
-        root.category = index;
-        sv.content-y = 0;
-    }
-    public function jump(index: int) {
-        root.pick(root.cat-of[index]);
+        if (index == root.about-item) {
+            root.open-page("about");
+        } else {
+            root.category = index;
+            sv.content-y = 0;
+            if (root.about) {
+                root.open-page("settings");
+            }
+        }
     }
 
     if root.side-list: Rectangle {
@@ -1461,7 +1543,7 @@ export component SettingsScreen inherits Rectangle {
                         accessible-role: none;
                     }
                     Rectangle {
-                        property <bool> here: root.category == index;
+                        property <bool> here: root.chosen == index;
                         // 28 px rows (final design's Settings menu)
                         height: root.cat-shown[index] ? 28px : 0px;
                         visible: root.cat-shown[index];
@@ -1476,7 +1558,7 @@ export component SettingsScreen inherits Rectangle {
                             width: 3px;
                             height: 14px;
                             border-radius: self.width / 2;
-                            background: parent.here ? Theme.accent : transparent;
+                            background: parent.here ? Theme.chosen : transparent;
                         }
                         Text {
                             x: 12px;
@@ -1498,7 +1580,19 @@ export component SettingsScreen inherits Rectangle {
         }
     }
 
+    if root.about: AboutScreen {
+        x: root.side-list ? 208px : 0px;
+        width: root.width - self.x;
+        height: root.height;
+        app-name: root.app-name;
+        version: root.version;
+        publisher: root.publisher;
+        website: root.website;
+        open(what) => { root.open-site(what); }
+    }
+
     sv := ScrollView {
+        visible: !root.about;
         x: root.side-list ? 208px : 0px;
         width: root.width - self.x;
         content-width: self.visible-width;
@@ -1566,8 +1660,8 @@ export component SettingsScreen inherits Rectangle {
                                         width: parent.width - 14px;
                                         text: title;
                                         font-size: Theme.type-label;
-                                        font-weight: root.category == index ? 600 : 400;
-                                        color: root.category == index ? Theme.text : Theme.text-2;
+                                        font-weight: root.chosen == index ? 600 : 400;
+                                        color: root.chosen == index ? Theme.text : Theme.text-2;
                                         vertical-alignment: center;
                                         overflow: elide;
                                     }
@@ -1692,7 +1786,9 @@ export component SettingsScreen inherits Rectangle {
                                 for day[d] in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]: Button {
                                     compact: true;
                                     text: day;
-                                    kind: d < mode.days.length && mode.days[d] ? "primary" : "secondary";
+                                    kind: d < mode.days.length && mode.days[d] ? "chosen" : "secondary";
+                                    // Seven in one row: no room for a tick each
+                                    tick: false;
                                     description: day + (d < mode.days.length && mode.days[d] ? ", on" : ", off");
                                     clicked => { root.mode-set(mode.id, "day", d); }
                                 }
@@ -1704,16 +1800,18 @@ export component SettingsScreen inherits Rectangle {
                             HorizontalLayout {
                                 spacing: Theme.space-2;
                                 TextField {
-                                    width: 90px;
+                                    width: 104px;
                                     text: mode.from;
                                     label: "From";
-                                    edited(text) => { if text.character-count == 5 { root.mode-set(mode.id, "from", text); } }
+                                    accepted(text) => { root.mode-set(mode.id, "from", text); }
+                                    changed has-focus => { if !self.has-focus && self.text != mode.from { root.mode-set(mode.id, "from", self.text); } }
                                 }
                                 TextField {
-                                    width: 90px;
+                                    width: 104px;
                                     text: mode.to;
                                     label: "To";
-                                    edited(text) => { if text.character-count == 5 { root.mode-set(mode.id, "to", text); } }
+                                    accepted(text) => { root.mode-set(mode.id, "to", text); }
+                                    changed has-focus => { if !self.has-focus && self.text != mode.to { root.mode-set(mode.id, "to", self.text); } }
                                 }
                             }
                         }
@@ -1765,7 +1863,7 @@ export component SettingsScreen inherits Rectangle {
                             }
                             Button {
                                 compact: true;
-                                kind: "destructive";
+                                kind: "danger";
                                 text: "Remove";
                                 description: "Remove " + mode.name;
                                 clicked => {
@@ -1864,6 +1962,7 @@ export component SettingsScreen inherits Rectangle {
                         if root.model.has-picture: Button {
                             compact: true;
                             text: "Remove";
+                            kind: "danger";
                             clicked => { root.remove-picture(); }
                         }
                     }
@@ -1933,23 +2032,6 @@ export component SettingsScreen inherits Rectangle {
                                 root.set-module(id, on);
                             }
                         }
-                    }
-                }
-            }
-
-            // Chat moved to its own page (plan 6.108): one line where it was
-            s1 := Section {
-                shown: root.category == 5 && root.model.show-streaming && root.model.show-chat;
-                title: "Chat";
-                icon: Icons.chat;
-                Row {
-                    label: "Chat is now in Streaming › Chat";
-                    hint: "Your Twitch, YouTube and Kick channels, and chat on your screen";
-                    Button {
-                        compact: true;
-                        text: "Open";
-                        description: "Open Streaming › Chat";
-                        clicked => { root.open-page("chat"); }
                     }
                 }
             }
@@ -2113,6 +2195,13 @@ export component SettingsScreen inherits Rectangle {
                         changed has-focus => { if !self.has-focus && self.text != root.model.vmix-safe { root.set-connection("vmix.safe", self.text); } }
                     }
                 }
+                AppAnswer {
+                    name: "vMix";
+                    set-up: root.model.vmix-at != "";
+                    asking: root.model.checking-apps;
+                    answers: root.model.app-answers;
+                    test => { root.check-apps(); }
+                }
                 Line { }
                 Row {
                     label: "Streamlabs Desktop";
@@ -2151,6 +2240,13 @@ export component SettingsScreen inherits Rectangle {
                         changed has-focus => { if !self.has-focus && self.text != root.model.streamlabs-token { root.set-connection("streamlabs.token", self.text); } }
                     }
                 }
+                AppAnswer {
+                    name: "Streamlabs Desktop";
+                    set-up: root.model.streamlabs-at != "";
+                    asking: root.model.checking-apps;
+                    answers: root.model.app-answers;
+                    test => { root.check-apps(); }
+                }
                 Line { }
                 Row {
                     label: "Elgato light";
@@ -2164,6 +2260,13 @@ export component SettingsScreen inherits Rectangle {
                         accepted(text) => { root.set-connection("elgato", text); }
                         changed has-focus => { if !self.has-focus && self.text != root.model.elgato-at { root.set-connection("elgato", self.text); } }
                     }
+                }
+                AppAnswer {
+                    name: "The Elgato light";
+                    set-up: root.model.elgato-at != "";
+                    asking: root.model.checking-apps;
+                    answers: root.model.app-answers;
+                    test => { root.check-apps(); }
                 }
                 Line { }
                 Row {
@@ -2191,6 +2294,13 @@ export component SettingsScreen inherits Rectangle {
                         changed has-focus => { if !self.has-focus && self.text != root.model.homeassistant-token { root.set-connection("homeassistant.token", self.text); } }
                     }
                 }
+                AppAnswer {
+                    name: "Home Assistant";
+                    set-up: root.model.homeassistant-at != "";
+                    asking: root.model.checking-apps;
+                    answers: root.model.app-answers;
+                    test => { root.check-apps(); }
+                }
                 Line { }
                 Row {
                     label: "Philips Hue";
@@ -2216,12 +2326,19 @@ export component SettingsScreen inherits Rectangle {
                         clicked => { root.pair-hue(); }
                     }
                 }
+                AppAnswer {
+                    name: "Philips Hue";
+                    set-up: root.model.hue-at != "";
+                    asking: root.model.checking-apps;
+                    answers: root.model.app-answers;
+                    test => { root.check-apps(); }
+                }
                 // One click asks every app here, and OBS, something that changes
                 // nothing, and says what each answered (plan 9.8)
                 Line { }
                 Row {
                     label: "Check your apps";
-                    hint: "Asks each app something that changes nothing, and says what it answered.";
+                    hint: "Asks OBS and every app above something that changes nothing, and says what each answered.";
                     Button {
                         text: root.model.checking-apps ? "Checking…" : "Check";
                         compact: true;
@@ -2410,23 +2527,6 @@ export component SettingsScreen inherits Rectangle {
                 }
             }
 
-            // The show plan moved to its own page (plan 6.108)
-            s6 := Section {
-                shown: root.category == 5 && root.model.show-streaming && root.model.show-plan;
-                title: "Show plan";
-                icon: Icons.plan;
-                Row {
-                    label: "Show plan is now in Streaming › Show plan";
-                    hint: "The parts of your show, in order";
-                    Button {
-                        compact: true;
-                        text: "Open";
-                        description: "Open Streaming › Show plan";
-                        clicked => { root.open-page("plan"); }
-                    }
-                }
-            }
-
             s9 := Section {
                 shown: root.category == 5 && root.model.show-alerts;
                 title: "Alerts by the clock";
@@ -2499,17 +2599,6 @@ export component SettingsScreen inherits Rectangle {
                         label: "Make the mini deck see-through";
                         on: root.model.mini-see-through;
                         toggled(on) => { root.set-mini-see-through(on); }
-                    }
-                }
-                if root.model.show-streaming && root.model.show-chat: Line { }
-                if root.model.show-streaming && root.model.show-chat: Row {
-                    label: "Chat on screen is now in Streaming › Chat";
-                    hint: "Your stream's chat over your game";
-                    Button {
-                        compact: true;
-                        text: "Open";
-                        description: "Open Streaming › Chat";
-                        clicked => { root.open-page("chat"); }
                     }
                 }
                 Line { }
@@ -3031,7 +3120,7 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Time taps and Panic";
                     info: "While on, each phone times its taps from your touch to OBS's answer, and this PC times Panic until everything is hidden and checks its own CPU and memory every 10 seconds. Kept in memory on this PC only, until you quit.";
-                    hint: "For the speed tests in try-the-app. Off unless you turn it on";
+                    hint: "To see how fast your own taps are. Off unless you turn it on";
                     Switch {
                         label: "Time taps and Panic";
                         on: root.model.report-on;
@@ -3055,7 +3144,7 @@ export component SettingsScreen inherits Rectangle {
                     }
                     Line { }
                     Row {
-                        label: "Paste it into RESULTS.md, or send it to Claude";
+                        label: "Paste it where you ask for help. Nothing is sent by itself";
                         HorizontalLayout {
                             spacing: Theme.space-2;
                             Button {
@@ -3068,20 +3157,6 @@ export component SettingsScreen inherits Rectangle {
                                 clicked => { root.copy-report(); }
                             }
                         }
-                    }
-                }
-            }
-
-            s17 := Section {
-                shown: root.category == 18;
-                title: "About";
-                note: "Version " + root.version;
-                icon: Icons.info;
-                Row {
-                    label: "What this app promises, and what it's made with";
-                    LinkButton {
-                        text: "Open About";
-                        clicked => { root.open-about(); }
                     }
                 }
             }
@@ -3248,6 +3323,7 @@ export component SettingsScreen inherits Rectangle {
                         Button {
                             compact: true;
                             text: "Delete…";
+                            kind: "danger";
                             description: "Deletes this backup from this PC";
                             clicked => { root.asking-delete = index; root.asking-restore = -1; }
                         }
@@ -3471,6 +3547,7 @@ export component SettingsScreen inherits Rectangle {
                     Button {
                         compact: true;
                         text: "Remove all";
+                        kind: "danger";
                         enabled: root.model.phones > 0;
                         clicked => { root.asking-phones = true; }
                     }

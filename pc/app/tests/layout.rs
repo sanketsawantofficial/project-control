@@ -173,26 +173,28 @@ fn first(window: &ui::AppWindow, label: &str) -> Option<Box2> {
         .map(|e| rect(&e))
 }
 
-/// The calm toolbar (plan 6.97): the decks, the pages and the view switch on one row when
-/// they fit (they do on a big monitor), and on two rows otherwise; never a tab cut off.
-fn toolbar_faults(window: &ui::AppWindow, width: f32) -> Vec<String> {
+const VIEW: &str = "Show the keys, or your phone as you hold it";
+
+/// The calm toolbar (plan 6.97 and 4.45): the decks beside the title at every width, the
+/// pages and the view switch on one row under them; never a tab cut off.
+fn toolbar_faults(window: &ui::AppWindow) -> Vec<String> {
     let mut found = Vec::new();
-    let (Some(decks), Some(pages), Some(view)) = (
+    let (Some(decks), Some(pages), Some(view), Some(edit)) = (
         first(window, "Decks"),
         first(window, "Pages on the phone"),
-        first(window, "How the phone is held"),
+        first(window, VIEW),
+        first(window, "Edit deck"),
     ) else {
         return vec!["the decks, the pages or the view switch isn't on the page".into()];
     };
     let middle = |b: &Box2| b.y + b.h / 2.0;
-    let one_row = (middle(&decks) - middle(&pages)).abs() <= 4.0;
     if (middle(&pages) - middle(&view)).abs() > 4.0 {
         found.push("the pages and the view switch aren't on one row".into());
     }
-    if width >= 1920.0 && !one_row {
-        found.push("the decks and the pages aren't on one row on a big monitor".into());
+    if (middle(&decks) - middle(&edit)).abs() > 4.0 {
+        found.push("the decks aren't beside the title".into());
     }
-    if one_row && decks.x + decks.w > pages.x {
+    if decks.y + decks.h > pages.y {
         found.push("the decks run into the pages".into());
     }
     let tabs = window
@@ -211,11 +213,12 @@ fn toolbar_faults(window: &ui::AppWindow, width: f32) -> Vec<String> {
                 rect(&e),
             )
         })
-        // Normal, Upright and Sideways are the view switch's own
-        .filter(|(name, _)| !["Normal", "Upright", "Sideways"].contains(&name.as_str()));
+        // Keys, Phone upright and On its side are the view switch's own
+        .filter(|(name, _)| !["Keys", "Phone upright", "On its side"].contains(&name.as_str()));
     for (name, tab) in tabs {
         let same_row = (middle(&tab) - middle(&view)).abs() <= 4.0;
-        let edge = if same_row { view.x } else { view.x + view.w };
+        // The decks end where Find a key and Edit deck begin
+        let edge = if same_row { view.x } else { edit.x };
         if tab.x + tab.w > edge + 0.5 {
             found.push(format!("the tab \"{name}\" is cut off"));
         }
@@ -232,14 +235,14 @@ fn phone_faults(window: &ui::AppWindow, height: f32, sideways: bool) -> Vec<Stri
     } else {
         "Your deck as a phone shows it, upright"
     };
-    let (Some(phone), Some(decks), Some(view)) = (
+    let (Some(phone), Some(pages), Some(view)) = (
         first(window, name),
-        first(window, "Decks"),
-        first(window, "How the phone is held"),
+        first(window, "Pages on the phone"),
+        first(window, VIEW),
     ) else {
         return vec!["the phone's picture isn't on the page".into()];
     };
-    let left = phone.x - decks.x;
+    let left = phone.x - pages.x;
     let right = view.x + view.w - (phone.x + phone.w);
     if (left - right).abs() > 8.0 {
         found.push(format!(
@@ -323,7 +326,7 @@ fn the_deck_page_fits_every_width() {
         resize(&window, width, height);
         for fault in faults(&window, width, height)
             .into_iter()
-            .chain(toolbar_faults(&window, width))
+            .chain(toolbar_faults(&window))
         {
             all.push(format!("{width} × {height}: {fault}"));
         }

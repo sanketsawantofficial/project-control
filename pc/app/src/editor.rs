@@ -37,6 +37,8 @@ pub struct Editor {
     /// picked (where Shift+click starts a range).
     picked: Vec<usize>,
     last_picked: Option<usize>,
+    /// Decks ticked in All your decks, by id.
+    ticked: Vec<String>,
     /// Keys copied with Ctrl+C (plan 6.71), ready to paste on any page or deck.
     copied: Vec<Key>,
     /// The deck before each change, newest last (plans 6.84 and 4.32): Undo steps back
@@ -193,6 +195,7 @@ impl Editor {
             picked: Vec::new(),
             last_picked: None,
             copied: Vec::new(),
+            ticked: Vec::new(),
             history: Vec::new(),
         }
     }
@@ -1323,6 +1326,52 @@ impl Editor {
         Ok(())
     }
 
+    /// A ready-made key (templates::READY_KEYS) at the end of the page, every part of it
+    /// changeable like any other key's.
+    pub fn add_ready_key(&mut self, key: Key) -> Result<(), String> {
+        if self.page().keys.len() >= MAX_KEYS_PER_PAGE {
+            return Err(format!(
+                "A page holds {MAX_KEYS_PER_PAGE} keys at most. Add a page for more."
+            ));
+        }
+        self.remember(None);
+        self.page_mut().keys.push(key);
+        self.key = Some(self.page().keys.len() - 1);
+        self.pin = None;
+        self.step = 0;
+        Ok(())
+    }
+
+    /// An action was picked in the library: it leads the recent ones (plan 6.70).
+    pub fn note_recent(&mut self, id: &str) {
+        let recent = &mut self.settings.recent_actions;
+        recent.retain(|old| old != id);
+        recent.insert(0, id.to_string());
+        recent.truncate(deck::RECENT_ACTIONS);
+    }
+
+    /// Move one key into a folder on the same page: the way of a drag (plan 6.60); Move to
+    /// does the same for several.
+    pub fn move_key_to_folder(&mut self, key: usize, folder: usize) -> Result<(), String> {
+        let keys = &self.page().keys;
+        if key >= keys.len() || !keys.get(folder).is_some_and(Key::is_folder) || key == folder {
+            return Err("That folder isn't there any more".into());
+        }
+        if keys[key].is_folder() {
+            return Err("A folder can't go inside a folder".into());
+        }
+        if !self.picked.contains(&key) {
+            self.picked = vec![key];
+        }
+        self.picked.sort_unstable();
+        let before = self.page().keys[..folder]
+            .iter()
+            .enumerate()
+            .filter(|(at, key)| key.is_folder() && !self.picked.contains(at))
+            .count();
+        self.move_picked_choice(self.pages().len() + before)
+    }
+
     /// Fill the empty page open with one of PAGE_STARTERS (plan 6.83). A page with keys
     /// keeps them: the sets only start an empty page off.
     pub fn fill_page(&mut self, index: usize) -> Result<(), String> {
@@ -1333,8 +1382,11 @@ impl Editor {
         self.remember(None);
         for (id, fields) in keys {
             let kind = action_type(id).ok_or("That action isn't in the list")?;
-            let mut key = Key::new(kind.label, Action::new(kind.id, &fields));
-            key.icon = kind.icon.to_string();
+            let action = Action::new(kind.id, &fields);
+            let icon = deck_core::actions::icon_of(&action);
+            let name = action.field("key").and_then(deck_core::actions::media_name);
+            let mut key = Key::new(name.unwrap_or(kind.label), action);
+            key.icon = icon.to_string();
             self.page_mut().keys.push(key);
         }
         self.key = None;
@@ -2190,16 +2242,9 @@ impl Editor {
         }
         picked.sort_unstable();
         let clock = |text: &str| -> Result<String, String> {
-            let text = text.trim();
-            let (hour, minute) = text.split_once(':').ok_or("Times look like 09:00")?;
-            let (hour, minute): (u32, u32) = (
-                hour.parse().map_err(|_| "Times look like 09:00")?,
-                minute.parse().map_err(|_| "Times look like 09:00")?,
-            );
-            if hour > 23 || minute > 59 {
-                return Err("Times look like 09:00".into());
-            }
-            Ok(format!("{hour:02}:{minute:02}"))
+            deck_core::times::parse(text)
+                .map(deck_core::times::stored)
+                .ok_or_else(|| format!("Times look like {}", deck_core::times::example()))
         };
         let (start, end) = (clock(start)?, clock(end)?);
         if start == end {
@@ -2228,6 +2273,54 @@ impl Editor {
         self.deck = deck_core::order::follow(self.deck, at, to);
         self.opened = None;
         self.changed = true;
+        Ok(())
+    }
+
+    /// Tick or untick a deck in All your decks (plan 6.59).
+    pub fn tick_deck(&mut self, id: &str) {
+        match self.ticked.iter().position(|ticked| ticked == id) {
+            Some(at) => {
+                self.ticked.remove(at);
+            }
+            None => self.ticked.push(id.to_string()),
+        }
+    }
+
+    /// The ticked decks still there, by their ids: moving one never ticks another.
+    pub fn is_ticked(&self, id: &str) -> bool {
+        self.ticked.iter().any(|ticked| ticked == id)
+    }
+
+    /// Remove every ticked deck; one deck always stays.
+    pub fn remove_ticked_decks(&mut self) -> Result<(), String> {
+        let going = |deck: &Profile, ticked: &[String]| ticked.contains(&deck.id);
+        let count = self
+            .settings
+            .profiles
+            .iter()
+            .filter(|deck| going(deck, &self.ticked))
+            .count();
+        if count == 0 {
+            return Err("Tick some decks first".into());
+        }
+        if count == self.settings.profiles.len() {
+            return Err("You need at least one deck".into());
+        }
+        let open = self.profile().id.clone();
+        let active = self.settings.profiles[self.settings.active].id.clone();
+        let ticked = std::mem::take(&mut self.ticked);
+        self.settings.profiles.retain(|deck| !going(deck, &ticked));
+        let at = |id: &str| {
+            self.settings
+                .profiles
+                .iter()
+                .position(|deck| deck.id == id)
+                .unwrap_or(0)
+        };
+        let (open, active) = (at(&open), at(&active));
+        self.settings.active = active;
+        self.changed = true;
+        self.open_deck(open);
         Ok(())
     }
 

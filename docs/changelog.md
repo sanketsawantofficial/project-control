@@ -14,14 +14,46 @@ How to write an entry:
 ### New
 
 - Website: Install this website, at the foot of each page, puts it on your PC or phone like an app. The guide, the docs and their pictures then all open offline.
+- PC: Go live sits on Home, right under the checks. While something is left to fix, it asks first.
+- PC: ready-made keys that do several things: Be right back, Clip and mark, Clear my desk and Good night.
+- PC: pick several sounds, routines or phones with Select (or Ctrl+click), then change or remove them together.
+- PC: All your decks, in a deck's ⋯ in Edit deck, lists every deck to move, or to remove several at once.
+- PC: drag a sound file from its folder onto the window to add it.
+- PC: Panic has three ready-made starts: Hide everything, Only mute and Only the scene.
+- PC: while its window is hidden, OBS is closed and no phone is connected, the app rests, with the green leaf in Task Manager. It wakes at once.
+- Both apps: Report a problem asks what you did and what happened, and makes a report for you to copy or share. Nothing is sent by itself.
+- PC: a removed sound or routine comes back with Undo, for 10 seconds.
+- Phone: in Settings › Dock, pick what Panic and the other buttons show: icon and text, text only or icon only. Panic starts with both.
+- PC: drag a key onto the middle of a folder to put it inside.
 
 ### Improved
 
+- Both apps: whatever you've chosen is white with a tick, orange is kept for the one main button, and Remove always has a red outline.
+- PC: every time follows your PC's own clock, 9:30 PM or 21:30, and a time box takes either.
+- PC: the bar at the top says on air and for how long, whether your mic is on, and how much of your stream arrives, on every page. Off air it says how OBS is.
+- PC: the Deck page shows a line about your stream only when something needs a look.
+- PC: on the Deck page your decks sit beside the title, the phone's other tabs are under More, and the keys grow with the window.
+- PC: the first start is a full page: your choices on the left, and beside them your phone, which changes with each pick.
+- PC: adding a key starts with the last actions you picked.
+- PC: a routine saves itself as you make it, with Undo. A new one can start from a ready-made routine, one that mutes every mic among them.
+- PC: in Settings › Other apps, each app has Test, and its answer shows right under it.
+- PC: every item in Settings has its own Help, with ? or F1. About is in Settings' list only, and lines that said a page had moved are gone.
+- PC: a music key shows what it does: play, next, or louder.
+- PC: the charts on Stats say what their top and bottom stand for, and figures an app never shares are gone.
+- PC: Tap, Hold, Tap twice and Shift are one row in a key's panel. Its ⋯ has Duplicate, Make it a folder, Pin and moving it.
+- PC on a wide screen: Home's deck has the same keys as the Deck page, volume bars included, and Hide sits in each column's title.
+- PC: Daylight and Studio have a soft edge round the page instead of a dark one.
+- Phone: While live is the second tab in Settings, right after Look.
+- Phone: times follow your phone's own clock, and a reminder's time can be typed as 3:30 PM or 15:30.
 - Website: with no connection it says so, and a page that isn't saved opens by itself once you're back online.
 - PC: every side panel (Help, Panic, Add a phone, + Add and Comes up by itself) opens beside the page, which makes room for it.
 - PC: a box left empty says what to type, under the box and above the keys. A Wait step asks how many seconds to wait.
 - PC: with no home network, or a Wi-Fi Windows calls public, Add a phone says so above the QR code, with what to do.
 - PC: Help for the Deck page and Edit deck says that a click runs a key, and that each change saves itself.
+- Phone: the QR scanner has the app's own frame and words, whichever way you hold the phone.
+- Phone: the sample deck is a real one, three keys across with Panic, and nothing jumps when you tap.
+- Phone: when setting up, you see how long the screen stays on, and pairing says it's step 3 of 3.
+- Phone: with Android's largest text, key names show whole and every key in a row keeps one height.
 - Phone: while it looks for your PC, a line moves and Cancel takes you back.
 - Phone: the hand and key size you pick when setting up are filled in and ticked.
 - Phone: in list view the icon stands beside the name, and the red or green line no longer runs through the words.
@@ -30,6 +62,9 @@ How to write an entry:
 
 ### Fixed
 
+- PC: the first start picks the deck made for what you chose. Everyday used to start with the Work deck.
+- PC: Home no longer waits for OBS when you don't use OBS.
+- PC: the lines on Stats run from one edge of their chart to the other in a window of any size.
 - Phone on its side: Try again and Pair again show beside the words while it reconnects, instead of below the bottom edge.
 - Phone on its side: the first screens, pairing, Clock, Helper and Talk timer had buttons cut off the same way, Helper's Panic among them.
 - Phone on its side: when the PC can't be reached, your deck shows beside the message. Preview keeps On air beside the pictures.

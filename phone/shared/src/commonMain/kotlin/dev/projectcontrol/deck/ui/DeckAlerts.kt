@@ -126,6 +126,9 @@ data class AboutApp(
     val onUpdateSeen: () -> Unit = {},
     /** Share this phone's own log (plan 6.74). */
     val onShareLog: () -> Unit = {},
+    /** Share a report of a problem (plan 10.5): what they did, what happened, and whether
+     *  this phone's log goes with it. */
+    val onReport: (String, String, Boolean) -> Unit = { _, _, _ -> },
 )
 val LocalAbout = compositionLocalOf { AboutApp() }
 

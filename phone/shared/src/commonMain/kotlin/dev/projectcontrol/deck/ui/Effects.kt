@@ -26,6 +26,6 @@ val LocalLowBattery = staticCompositionLocalOf { false }
 /** Effects on or off for everything drawn below it. */
 val LocalEffects = staticCompositionLocalOf { true }
 
-/** Show words: state words on keys and words on the bar (Look › This phone). Off by
+/** Show words: state words on keys (Settings › Look; the dock has its own choice). Off by
  *  default, the minimal look: icons, indicators and colour instead. */
 val LocalShowWords = staticCompositionLocalOf { false }

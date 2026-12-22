@@ -78,6 +78,30 @@ class EverySizeTest {
                 }
             }
             assertTrue(seen > 0, "$said: no key on screen")
+            if (text > 100 && size != KeySize.List) wholeNames(said)
+        }
+    }
+
+    /** Plan 5.27: at the largest text no key's name is cut, and no key outgrows its row. */
+    private fun androidx.compose.ui.test.ComposeUiTest.wholeNames(said: String) {
+        for (label in labels) {
+            for (node in onAllNodes(androidx.compose.ui.test.hasText(label), useUnmergedTree = true).fetchSemanticsNodes()) {
+                val laid = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
+                val name = laid.firstOrNull() ?: continue
+                // (Not hasVisualOverflow: rounding a width down to whole pixels already counts there)
+                assertTrue(!name.didOverflowHeight && !name.isLineEllipsized(name.lineCount - 1), "$said: $label is cut: ${name.lineCount} lines at ${name.layoutInput.style.fontSize}, ${name.size} in ${name.layoutInput.constraints}, wide ${name.didOverflowWidth}, high ${name.didOverflowHeight}, node ${node.size}")
+            }
+        }
+        val keys = onAllNodes(
+            SemanticsMatcher("a key") { node ->
+                node.config.getOrNull(SemanticsProperties.ContentDescription)
+                    ?.any { words -> labels.any { words == it || words.startsWith("$it, ") } } == true
+            },
+        ).fetchSemanticsNodes()
+        for ((top, row) in keys.groupBy { it.positionInRoot.y.toInt() }) {
+            val heights = row.map { it.size.height }
+            assertTrue(heights.max() - heights.min() <= 2, "$said: the row at $top has keys of $heights px")
         }
     }
 

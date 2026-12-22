@@ -235,8 +235,9 @@ fn with_obs_closed_it_says_so_and_waits() {
     let side = words::side(&view);
     assert_eq!(
         (side.chip.as_str(), side.obs.as_str()),
-        ("No OBS", "OBS is closed")
+        ("Off air", "OBS is closed")
     );
+    assert_eq!((side.mic, side.last.as_str()), ("", "OBS is closed"));
     assert!(!side.obs_ok);
 }
 
@@ -253,8 +254,9 @@ fn a_deck_for_work_only_never_talks_about_obs() {
     let side = words::side(&view);
     assert_eq!(
         (side.chip.as_str(), side.obs.as_str()),
-        ("Work", "OBS isn't needed")
+        ("Ready", "OBS isn't needed")
     );
+    assert_eq!(side.last, "", "nothing about OBS in the bar either");
 }
 
 #[test]
@@ -267,6 +269,43 @@ fn the_sidebar_says_on_air_in_words_not_only_red() {
     view.obs.practice = true;
     assert_eq!(words::side(&view).obs, "Practice OBS");
     assert!(words::mode(&view).starts_with("Practice: this is the stand-in OBS"));
+}
+
+#[test]
+fn the_top_bar_says_the_mic_and_what_is_sent() {
+    let mut view = off_air();
+    let side = words::side(&view);
+    assert_eq!((side.mic, side.mic_tone), ("Mic muted", "neutral"));
+    assert_eq!(
+        (side.last.as_str(), side.last_tone),
+        ("OBS connected", "ok")
+    );
+    view.state["live"] = json!(true);
+    // On air, a muted mic is worth a look; before OBS's first figures nothing is made up
+    let side = words::side(&view);
+    assert_eq!((side.mic, side.mic_tone), ("Mic muted", "warn"));
+    assert_eq!(side.last, "");
+    view.state["mic"] = json!("on");
+    view.stream = Some(StreamStats {
+        kbps: 6012,
+        drawn_percent: 100.0,
+        ..Default::default()
+    });
+    let side = words::side(&view);
+    assert_eq!((side.mic, side.mic_tone), ("Mic on", "ok"));
+    assert_eq!((side.last.as_str(), side.last_tone), ("Sent 100%", ""));
+    // A healthy stream repeats nothing on the Deck page
+    let home = words::home(&view, evening());
+    assert!(words::needs_look(&home.stats).is_empty());
+    view.stream.as_mut().unwrap().dropped_percent = 1.5;
+    let side = words::side(&view);
+    assert_eq!((side.last.as_str(), side.last_tone), ("Sent 98.5%", "warn"));
+    let home = words::home(&view, evening());
+    let look: Vec<&str> = words::needs_look(&home.stats)
+        .iter()
+        .map(|stat| stat.label.as_str())
+        .collect();
+    assert_eq!(look, ["Dropped frames"]);
 }
 
 #[test]

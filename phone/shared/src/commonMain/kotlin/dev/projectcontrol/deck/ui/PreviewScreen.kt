@@ -176,9 +176,9 @@ private fun Picture(title: String, image: ImageBitmap?, live: Boolean, pictures:
 private fun Pill(words: String, chosen: Boolean, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.bg else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.onChosen else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium),
         modifier = Modifier
-            .background(if (chosen) Midnight.accent else Midnight.surface3, RoundedCornerShape(20.dp))
+            .background(if (chosen) Midnight.chosenFill else Midnight.surface3, RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = Space.x4, vertical = Space.x3),
     )

@@ -66,6 +66,8 @@ fun PairScreen(
     checks: List<String> = emptyList(),
     /** Something is under way (looking for the PC): a line moves under the words. */
     busy: Boolean = false,
+    /** Where this is in the first set-up: "Step 3 of 3: pair with your PC". */
+    step: String? = null,
 ) {
     val picture: @Composable (Dp) -> Unit = { size ->
         if (icon == "mark") {
@@ -87,6 +89,7 @@ fun PairScreen(
         WordsAndButtons(
             Modifier.safeDrawingPadding().padding(Space.x6),
             buttons = { side ->
+                if (step != null) BasicText(t(step), style = TextRole.caption)
                 if (action != null) Button(action, Midnight.accent, Midnight.onAccent, onAction)
                 if (second != null) Button(second, Midnight.surface2, Midnight.text, onSecond)
                 if (third != null) Button(third, Color.Transparent, Midnight.text2, onThird)

@@ -54,7 +54,7 @@ class SidewaysTest {
         },
         Page("Lost the PC", listOf("Try again", "Pair again")) { LostPc(deck, "Check it's on and on the same Wi-Fi.", {}, {}) },
         Page("Pair", listOf("Scan the QR code", "Pair without the camera", "Skip for now")) {
-            PairScreen("App", "Pair with your PC", "On your PC, open App, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi.", "Scan the QR code", {}, "Pair without the camera", {}, "Skip for now", {}, link = CABLE_LINK)
+            PairScreen("App", "Pair with your PC", "On your PC, open App, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC must be on the same Wi-Fi.", "Scan the QR code", {}, "Pair without the camera", {}, "Skip for now", {}, link = CABLE_LINK, step = "Step 3 of 3: pair with your PC")
         },
         Page("Forget", listOf("Keep it", "Forget and pair again")) {
             PairScreen("App", "Forget this PC?", "You'll need to scan the QR code on your PC again. Your deck stays on the PC.", "Keep it", {}, "Forget and pair again", {}, icon = "studio")
@@ -65,8 +65,10 @@ class SidewaysTest {
         Page("Looking for your PC", listOf("Cancel")) {
             PairScreen("App", "Looking for your PC…", "On the same Wi-Fi, with App open.", null, {}, "Cancel", {}, busy = true)
         },
+        Page("QR scanner", listOf("Cancel")) { ScanScreen({}) },
+        Page("Sample deck", listOf("Pair with your PC")) { SampleScreen("App") {} },
         Page("Welcome", listOf("Get started", "See a sample deck first")) { WelcomeScreen("App", {}, {}) },
-        Page("Your hand", listOf("Continue", "Skip")) { HandScreen(false, {}, KeySize.Medium, {}, true, {}, true, {}, {}, {}) },
+        Page("Your hand", listOf("Continue", "Skip")) { HandScreen(false, {}, KeySize.Medium, {}, true, {}, ScreenOn.Connected, {}, {}, {}) },
         Page("Clock", listOf("Deck")) { ClockScreen(state, null, {}, "Ranked games", "12:05", false) {} },
         Page("Helper", listOf("Undo Panic", "Panic", "Deck")) { HelperScreen(state, mapOf("mic_guard" to "You're talking, but your mic is muted"), true, {}, {}, {}, {}, {}, {}) {} },
         Page("Talk timer", listOf("Start slideshow", "Start timer", "Deck", "60 min")) { TalkScreen {} },

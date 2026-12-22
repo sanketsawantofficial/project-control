@@ -9,6 +9,7 @@ pub(super) fn sounds_model(view: &View) -> SoundsModel {
         .iter()
         .map(|sound| SoundRow {
             id: sound.id.as_str().into(),
+            picked: is_picked(&sound.id),
             name: sound.name.as_str().into(),
             volume: sound.volume as i32,
             group: sound.group.as_str().into(),
@@ -57,22 +58,59 @@ pub(super) fn seconds(ms: u64) -> String {
     format!("{}.{}", ms / 1000, ms % 1000 / 100)
 }
 
-pub(super) fn connect_sounds(window: &AppWindow, engine: &Engine) {
+/// Add one file, under a name of its own when one was asked for, and say how it went.
+fn add_file(engine: &Engine, file: &std::path::Path, named: &str) {
+    match engine.add_sound(file, named) {
+        Ok(name) => engine.tell(true, format!("Added {name}")),
+        Err(problem) => engine.tell(false, problem),
+    }
+}
+
+/// A file dragged onto the window from its folder (plan 6.60): a sound goes on the board,
+/// and the Sounds page shows it. Anything else is left alone, and says why.
+pub fn file_dropped(window: &AppWindow, engine: &Engine, file: &std::path::Path) {
+    let kind = file
+        .extension()
+        .map(|kind| kind.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    if deck_core::sounds::KINDS.contains(&kind.as_str()) {
+        window.set_page("sounds".into());
+        add_file(engine, file, "");
+    } else {
+        engine.tell(false, "Only sound files (MP3, WAV) can be dropped here");
+    }
+}
+
+/// Listen for files dragged onto the window. Only in the running app: tests have no
+/// window of Windows' own.
+pub fn take_dropped_files(window: &AppWindow, engine: &Engine) {
+    use slint::winit_030::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
+    let weak = window.as_weak();
     let doing = engine.clone();
-    window.on_sound_add(move || {
+    window.window().on_winit_window_event(move |_, event| {
+        if let WindowEvent::DroppedFile(file) = event {
+            if let Some(window) = weak.upgrade() {
+                file_dropped(&window, &doing, file);
+            }
+        }
+        EventResult::Propagate
+    });
+}
+
+pub(super) fn connect_sounds(window: &AppWindow, engine: &Engine) {
+    connect_bulk(window, engine);
+    let doing = engine.clone();
+    window.on_sound_add(move |named| {
         // Windows' own file picker; the app never looks through folders by itself
         #[cfg(windows)]
         if let Some(file) = rfd::FileDialog::new()
             .add_filter("Sounds", &deck_core::sounds::KINDS)
             .pick_file()
         {
-            match doing.add_sound(&file) {
-                Ok(name) => doing.tell(true, format!("Added {name}")),
-                Err(problem) => doing.tell(false, problem),
-            }
+            add_file(&doing, &file, &named);
         }
         #[cfg(not(windows))]
-        let _ = &doing;
+        let _ = (&doing, named);
     });
     let doing = engine.clone();
     window.on_sound_play(move |id| doing.play_sound(&id));
@@ -90,8 +128,13 @@ pub(super) fn connect_sounds(window: &AppWindow, engine: &Engine) {
             doing.tell(false, problem);
         }
     });
+    let weak = window.as_weak();
     let doing = engine.clone();
-    window.on_sound_remove(move |id| doing.remove_sound(&id));
+    window.on_sound_remove(move |id| {
+        if let Some(window) = weak.upgrade() {
+            remove_sounds(&window, &doing, &[id.to_string()]);
+        }
+    });
     let doing = engine.clone();
     window.on_sound_move(move |id, to| {
         if let Ok(to) = usize::try_from(to) {

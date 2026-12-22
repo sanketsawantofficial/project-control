@@ -77,13 +77,13 @@ fun StepSlider(stops: List<Int>, value: Int, label: String, words: @Composable (
             val span = maxWidth - thumb
             val step = if (stops.size > 1) span / (stops.size - 1) else span
             Box(Modifier.offset(x = thumb / 2).width(span).height(4.dp).background(Midnight.surface3, RoundedCornerShape(2.dp)))
-            Box(Modifier.offset(x = thumb / 2).width(step * at).height(4.dp).background(Midnight.accent, RoundedCornerShape(2.dp)))
+            Box(Modifier.offset(x = thumb / 2).width(step * at).height(4.dp).background(Midnight.chosenFill, RoundedCornerShape(2.dp)))
             stops.indices.forEach { index ->
                 Box(
                     Modifier
                         .offset(x = thumb / 2 + step * index - 3.dp)
                         .size(6.dp)
-                        .background(if (index <= at) Midnight.accent else Midnight.text3, CircleShape),
+                        .background(if (index <= at) Midnight.chosenFill else Midnight.text3, CircleShape),
                 )
             }
             Box(Modifier.offset(x = step * at).size(thumb).background(Midnight.text, CircleShape))
@@ -99,12 +99,12 @@ fun SquareButton(words: String, label: String, onClick: () -> Unit, chosen: Bool
     Box(
         Modifier
             .size(TapTarget)
-            .background(if (chosen) Midnight.accent else Midnight.surface3, Shapes.s)
+            .background(if (chosen) Midnight.chosenFill else Midnight.surface3, Shapes.s)
             .semantics { contentDescription = said }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(words, style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.onAccent else Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
+        BasicText(words, style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.onChosen else Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -131,11 +131,11 @@ fun SwitchRow(words: String, on: Boolean, line: String? = null, onChange: (Boole
         Box(
             Modifier
                 .size(width = 48.dp, height = 28.dp)
-                .background(if (on) Midnight.accent else Midnight.surface3, CircleShape)
+                .background(if (on) Midnight.chosenFill else Midnight.surface3, CircleShape)
                 .padding(Space.x1),
             contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
-            Box(Modifier.size(20.dp).background(if (on) Midnight.onAccent else Midnight.text2, CircleShape))
+            Box(Modifier.size(20.dp).background(if (on) Midnight.onChosen else Midnight.text2, CircleShape))
         }
     }
 }

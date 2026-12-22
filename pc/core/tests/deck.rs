@@ -1625,3 +1625,17 @@ fn a_wrong_show_on_list_is_refused_with_the_screens_it_takes() {
     ]}]});
     assert!(problems(&bad)[0].contains("true or false"));
 }
+
+#[test]
+fn recent_actions_are_kept_and_unknown_ones_dropped() {
+    let settings = read(&with_key(json!({"do": "replay.save"})));
+    assert!(settings.to_json().get("recentActions").is_none());
+    let mut data = settings.to_json();
+    data["recentActions"] = json!(["replay.save", "gone.action", "scene"]);
+    let kept = read(&data);
+    assert_eq!(kept.recent_actions, ["replay.save", "scene"]);
+    assert_eq!(
+        kept.to_json()["recentActions"],
+        json!(["replay.save", "scene"])
+    );
+}

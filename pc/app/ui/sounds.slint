@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Switch, Slider } from "controls.slint";
-import { Button, Card, PageHeading, Muted, Heading, Label, Icon, TipBox, Strong, LandingBox } from "parts.slint";
+import { Button, Card, PageHeading, Muted, Heading, Label, Icon, TipBox, Strong, LandingBox, PickTick, PickBar } from "parts.slint";
 
 // A square icon button for the view switch and the pad's options
 component IconToggle inherits Rectangle {
@@ -50,6 +50,8 @@ component PadLine inherits Rectangle {
 
 export struct SoundRow {
     id: string,
+    // Ticked, while several are picked at once (plan 6.59)
+    picked: bool,
     name: string,
     volume: int,
     // Its group on the phones' Sounds page, or empty
@@ -85,6 +87,8 @@ export struct SoundsModel {
 export component SoundsScreen inherits Rectangle {
     in property <SoundsModel> model;
     callback add();
+    // Picks a file and gives it this name
+    callback add-named(string);
     callback play(string);
     // Hear it first: only the streamer hears it, never the stream
     callback listen(string);
@@ -106,13 +110,15 @@ export component SoundsScreen inherits Rectangle {
     callback check-cable();
     callback cable-setup();
     callback rename(string, string);
+    // Several at once (plan 6.59)
+    in-out property <bool> picking;
+    in property <int> picked-count;
+    callback pick-one(string);
+    callback picked-do(string);
     // The sound whose More is open
     property <string> open;
     // The pad whose name is being changed, and the pad whose menu is open (plan 6.16)
     property <string> renaming;
-    // Remove asks first (plan 4.8): the sound's id and name while asking
-    property <string> asking-id;
-    property <string> asking-name;
     property <int> menu-for: -1;
     property <length> menu-x;
     property <length> menu-y;
@@ -130,7 +136,7 @@ export component SoundsScreen inherits Rectangle {
             padding-left: Theme.side(sv.visible-width);
             padding-right: Theme.side(sv.visible-width);
             padding-top: Theme.space-7;
-            padding-bottom: Theme.space-7;
+            padding-bottom: root.picking ? Theme.space-7 * 3 : Theme.space-7;
             spacing: Theme.space-6;
             alignment: start;
 
@@ -147,6 +153,15 @@ export component SoundsScreen inherits Rectangle {
                         wrap: word-wrap;
                     }
                 }
+                if root.model.rows.length > 1 && !root.picking: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "Select";
+                        description: "Pick several sounds, then change them together";
+                        enabled: true;
+                        clicked => { root.picking = true; }
+                    }
+                }
                 VerticalLayout {
                     alignment: center;
                     Button {
@@ -154,36 +169,6 @@ export component SoundsScreen inherits Rectangle {
                         kind: "primary";
                         enabled: root.model.can-add;
                         clicked => { root.add(); }
-                    }
-                }
-            }
-            if root.asking-id != "": Rectangle {
-                border-radius: Theme.radius-s;
-                border-width: 1px;
-                border-color: Theme.line-2;
-                background: Theme.surface-2;
-                HorizontalLayout {
-                    padding: Theme.space-3;
-                    spacing: Theme.space-2;
-                    Strong {
-                        text: "Remove " + root.asking-name + " from Sounds? Its keys stop playing it. The file stays on this PC.";
-                        vertical-alignment: center;
-                        horizontal-stretch: 1;
-                        wrap: word-wrap;
-                    }
-                    Button {
-                        compact: true;
-                        text: "Keep it";
-                        clicked => { root.asking-id = ""; }
-                    }
-                    Button {
-                        compact: true;
-                        kind: "destructive";
-                        text: "Remove";
-                        clicked => {
-                            root.remove(root.asking-id);
-                            root.asking-id = "";
-                        }
                     }
                 }
             }
@@ -238,19 +223,19 @@ export component SoundsScreen inherits Rectangle {
                                 spacing: Theme.space-2;
                                 Button {
                                     text: "Stream";
-                                    kind: root.model.place == "stream" ? "primary" : "secondary";
+                                    kind: root.model.place == "stream" ? "chosen" : "secondary";
                                     description: root.model.place == "stream" ? "Picked" : "";
                                     clicked => { root.place("stream"); }
                                 }
                                 Button {
                                     text: "Into my mic";
-                                    kind: root.model.place == "mic" ? "primary" : "secondary";
+                                    kind: root.model.place == "mic" ? "chosen" : "secondary";
                                     description: root.model.place == "mic" ? "Picked" : "";
                                     clicked => { root.place("mic"); }
                                 }
                                 Button {
                                     text: "Only here";
-                                    kind: root.model.place == "here" ? "primary" : "secondary";
+                                    kind: root.model.place == "here" ? "chosen" : "secondary";
                                     description: root.model.place == "here" ? "Picked" : "";
                                     clicked => { root.place("here"); }
                                 }
@@ -351,8 +336,24 @@ export component SoundsScreen inherits Rectangle {
             }
 
             if root.model.rows.length == 0: Muted {
-                text: "No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB).";
+                text: "No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB), or drag it here from its folder.";
                 wrap: word-wrap;
+            }
+            // Named pads to start with (plan 6.71): each asks for your own file; no sounds
+            // come with the app
+            if root.model.rows.length == 0 && root.model.can-add: HorizontalLayout {
+                spacing: Theme.space-2;
+                alignment: start;
+                Label {
+                    text: "Start with:";
+                    vertical-alignment: center;
+                }
+                for name in ["Intro", "Outro", "Win", "Fail", "Drum roll"]: Button {
+                    compact: true;
+                    text: name;
+                    description: "Pick your own file for " + name;
+                    clicked => { root.add-named(name); }
+                }
             }
 
             // Pads: click one to play it. Settings are in the list
@@ -393,20 +394,27 @@ export component SoundsScreen inherits Rectangle {
                     height: root.pad-height;
                     border-radius: Theme.radius-m;
                     background: pad-touch.pressed ? Theme.surface-3 : pad-touch.has-hover ? Theme.surface-2 : Theme.surface-1;
-                    border-width: 1px;
-                    border-color: Theme.line;
+                    border-width: row.picked ? 2px : 1px;
+                    border-color: row.picked ? Theme.chosen : Theme.line;
                     accessible-role: button;
-                    accessible-label: "Play " + row.name;
-                    accessible-action-default => { root.play(row.id); }
+                    accessible-label: root.picking ? row.name + (row.picked ? ", picked" : ", not picked") : "Play " + row.name;
+                    accessible-action-default => { if root.picking { root.pick-one(row.id); } else { root.play(row.id); } }
                     pad-touch := TouchArea {
                         mouse-cursor: self.pressed && pad-grid.from >= 0 ? MouseCursor.grabbing : MouseCursor.pointer;
                         clicked => {
                             // Slint calls clicked before the pointer's Up: a pad dropped where it
                             // was picked up is still being dragged here, and never plays (plan 6.45)
-                            if pad-grid.just-dragged || pad-grid.from >= 0 { pad-grid.just-dragged = false; } else { root.play(row.id); }
+                            if pad-grid.just-dragged || pad-grid.from >= 0 { pad-grid.just-dragged = false; }
+                            else if root.picking || pad-touch.with-ctrl { root.pick-one(row.id); }
+                            else { root.play(row.id); }
                         }
+                        // Ctrl+click starts picking, as in Edit deck
+                        property <bool> with-ctrl;
                         pointer-event(e) => {
-                            if e.kind == PointerEventKind.down { pad-grid.just-dragged = false; }
+                            if e.kind == PointerEventKind.down {
+                                pad-grid.just-dragged = false;
+                                self.with-ctrl = e.modifiers.control;
+                            }
                             // A right-click opens the pad's options, as on a page tab (flow review item 39)
                             if e.kind == PointerEventKind.down && e.button == PointerEventButton.right && root.renaming != row.id {
                                 root.menu-for = index;
@@ -468,6 +476,13 @@ export component SoundsScreen inherits Rectangle {
                             }
                         }
                     }
+                    if root.picking || row.picked: PickTick {
+                        x: 6px;
+                        y: 6px;
+                        picked: row.picked;
+                        name: row.name;
+                        clicked => { root.pick-one(row.id); }
+                    }
                     // The pad's options, always there (owner, 11 December 2026)
                     if root.renaming != row.id: Rectangle {
                         x: parent.width - 34px;
@@ -522,7 +537,7 @@ export component SoundsScreen inherits Rectangle {
                                     root.pads(false);
                                 }
                             }
-                            PadLine { text: "Remove"; danger: true; clicked => { root.asking-id = root.model.rows[root.menu-for].id; root.asking-name = root.model.rows[root.menu-for].name; } }
+                            PadLine { text: "Remove"; danger: true; clicked => { root.remove(root.model.rows[root.menu-for].id); } }
                         }
                     }
                 }
@@ -557,6 +572,14 @@ export component SoundsScreen inherits Rectangle {
                         spacing: Theme.space-3;
                         HorizontalLayout {
                             spacing: Theme.space-3;
+                            if root.picking: VerticalLayout {
+                                alignment: center;
+                                PickTick {
+                                    picked: row.picked;
+                                    name: row.name;
+                                    clicked => { root.pick-one(row.id); }
+                                }
+                            }
                             VerticalLayout {
                                 horizontal-stretch: 1;
                                 alignment: center;
@@ -658,12 +681,46 @@ export component SoundsScreen inherits Rectangle {
                             }
                             HorizontalLayout {
                                 alignment: end;
-                                Button { text: "Remove"; compact: true; description: "Remove " + row.name; clicked => { root.asking-id = row.id; root.asking-name = row.name; } }
+                                Button { text: "Remove"; kind: "danger"; compact: true; description: "Removes " + row.name + " now; Undo puts it back"; clicked => { root.remove(row.id); } }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+    if root.picking: PickBar {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - Theme.space-6;
+        count: root.picked-count;
+        things: "sounds";
+        all => { root.picked-do("all"); }
+        done => { root.picked-do("none"); }
+        if root.picked-count > 0: Button {
+            compact: true;
+            text: "Quieter";
+            description: "Each one 10% quieter";
+            clicked => { root.picked-do("quieter"); }
+        }
+        if root.picked-count > 0: Button {
+            compact: true;
+            text: "Louder";
+            description: "Each one 10% louder";
+            clicked => { root.picked-do("louder"); }
+        }
+        if root.picked-count > 0: TextField {
+            width: 150px;
+            height: 36px;
+            placeholder-text: "Group, then Enter";
+            label: "Put the picked sounds in this group";
+            accepted(text) => { root.picked-do("group:" + text); }
+        }
+        if root.picked-count > 0: Button {
+            compact: true;
+            text: "Remove";
+            kind: "danger";
+            description: "Removes them now; Undo puts them back";
+            clicked => { root.picked-do("remove"); }
         }
     }
 }

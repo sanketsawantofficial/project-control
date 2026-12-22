@@ -114,7 +114,15 @@ fn narrator_can_name_every_control_on_every_page() {
     settle(&window, &engine);
 
     let mut missing = nameless(&window, "first start");
-    for page in ["Home", "Deck", "Sounds", "Routines", "Phones", "About"] {
+    // The first start is the whole page: the app behind it can't be read or reached yet
+    assert!(
+        !ElementHandle::find_by_accessible_label(&window, "Edit deck").any(|e| shown(&e))
+            && !ElementHandle::find_by_accessible_label(&window, "Home").any(|e| shown(&e)),
+        "Narrator reads the app behind the first start"
+    );
+    press(&window, "Skip setup");
+    settle(&window, &engine);
+    for page in ["Home", "Deck", "Sounds", "Routines", "Phones"] {
         press(&window, page);
         settle(&window, &engine);
         missing.extend(nameless(&window, page));

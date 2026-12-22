@@ -286,7 +286,7 @@ export component Select inherits Rectangle {
                         property <bool> chosen: root.current-index >= 0 ? index == root.current-index : item == root.current-value;
                         height: 36px;
                         border-radius: Theme.nested(Theme.radius-m, Theme.space-1);
-                        background: row-touch.has-hover ? Theme.surface-3 : self.chosen ? Theme.accent-soft : transparent;
+                        background: row-touch.has-hover ? Theme.surface-3 : self.chosen ? Theme.chosen-soft : transparent;
                         accessible-role: AccessibleRole.list-item;
                         accessible-label: item;
                         accessible-item-selected: self.chosen;
@@ -308,7 +308,7 @@ export component Select inherits Rectangle {
                                 y: (parent.height - self.height) / 2;
                                 path: Icons.check;
                                 size: 16px;
-                                color: Theme.link;
+                                color: Theme.text;
                             }
                         }
                         row-touch := TouchArea {
@@ -353,18 +353,18 @@ export component Check inherits Rectangle {
             border-radius: Theme.radius-xs;
             border-width: root.checked || root.partial ? 0px : 1.5px;
             border-color: touch.has-hover ? Theme.text-2 : Theme.line-strong;
-            background: root.checked || root.partial ? Theme.accent : Theme.sunken;
+            background: root.checked || root.partial ? Theme.chosen : Theme.sunken;
             if root.checked && !root.partial: Icon {
                 path: Icons.check;
                 size: 14px;
                 stroke: 2.4px;
-                color: Theme.on-accent;
+                color: Theme.on-chosen;
             }
             if root.partial: Rectangle {
                 width: 10px;
                 height: 2px;
                 border-radius: self.height / 2;
-                background: Theme.on-accent;
+                background: Theme.on-chosen;
             }
             Rectangle {
                 x: -3px;
@@ -427,10 +427,10 @@ export component Segmented inherits Rectangle {
             property <bool> on: index == root.picked;
             width: seg-text.preferred-width + 28px;
             border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
-            // The one picked is outlined in the accent, so it stands out at 3:1 (WCAG 1.4.11)
-            background: self.on ? Theme.accent-soft : seg-touch.pressed ? Theme.surface-3 : seg-touch.has-hover ? Theme.hover : transparent;
+            // The one picked is the lighter part, with an edge that stands out at 3:1 (WCAG 1.4.11)
+            background: self.on ? Theme.chosen-soft : seg-touch.pressed ? Theme.surface-3 : seg-touch.has-hover ? Theme.hover : transparent;
             border-width: self.on ? 1px : 0px;
-            border-color: Theme.accent;
+            border-color: Theme.chosen-line;
             accessible-role: tab;
             accessible-label: choice;
             accessible-item-selected: self.on;
@@ -517,9 +517,9 @@ export component Tag inherits Rectangle {
     height: 28px;
     width: tag-row.preferred-width;
     border-radius: self.height / 2;
-    background: Theme.accent-soft;
+    background: Theme.surface-3;
     border-width: 1px;
-    border-color: Theme.accent-line;
+    border-color: Theme.line-2;
     tag-row := HorizontalLayout {
         padding-left: Theme.pad-chip;
         padding-right: root.removable ? Theme.space-1 : Theme.pad-chip;
@@ -528,7 +528,7 @@ export component Tag inherits Rectangle {
             text: root.text;
             font-size: Theme.type-label;
             font-weight: 600;
-            color: Theme.link;
+            color: Theme.text;
             vertical-alignment: center;
         }
         if root.removable: Rectangle {
@@ -538,7 +538,7 @@ export component Tag inherits Rectangle {
             accessible-role: button;
             accessible-label: "Remove " + root.text;
             accessible-action-default => { root.remove(); }
-            Icon { path: Icons.close; size: 12px; color: Theme.link; }
+            Icon { path: Icons.close; size: 12px; color: Theme.text-2; }
             tag-x := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.remove(); }
@@ -582,14 +582,14 @@ export component Switch {
             border-width: root.on ? 0px : 1px;
             // Hover shows a stronger edge (plan 4.10)
             border-color: switch-touch.has-hover ? Theme.text-3 : Theme.line-strong;
-            background: root.on ? Theme.accent : Theme.surface-3;
+            background: root.on ? Theme.chosen : Theme.surface-3;
             Rectangle {
                 width: 18px;
                 height: 18px;
                 y: 3px;
                 x: root.on ? parent.width - self.width - 3px : 3px;
                 border-radius: self.height / 2;
-                background: root.on ? Theme.on-accent : Theme.text-2;
+                background: root.on ? Theme.on-chosen : Theme.text-2;
                 animate x { duration: Theme.light || Theme.still ? 0ms : 120ms; }
             }
             Rectangle {
@@ -621,8 +621,8 @@ export component Switch {
     }
 }
 
-// Our own slider (owner, 11 Dec): the accent colour in every look, where Slint's own stayed
-// blue. Drag or click the track; arrow keys step it. `released` says the value let go on.
+// Our own slider (owner, 11 Dec): white for how much is set, as a switch that is on; the
+// accent stays for the one main action. Drag or click the track; arrow keys step it. `released` says the value let go on.
 export component Slider inherits Rectangle {
     in property <float> minimum: 0;
     in property <float> maximum: 100;
@@ -666,7 +666,7 @@ export component Slider inherits Rectangle {
         width: (parent.width - root.knob) * root.part;
         height: root.track;
         border-radius: self.height / 2;
-        background: Theme.accent;
+        background: Theme.chosen;
     }
     // A dot at each step, like the phone's slider (plan 4.17), so the stops show
     property <int> stops: root.step > 0 && root.span / root.step <= 10 ? round(root.span / root.step) + 1 : 0;
@@ -677,7 +677,7 @@ export component Slider inherits Rectangle {
         width: 6px;
         height: 6px;
         border-radius: self.width / 2;
-        background: self.at <= root.part ? Theme.on-solid : Theme.text-3;
+        background: self.at <= root.part ? Theme.on-chosen : Theme.text-3;
         opacity: 0.9;
     }
     Rectangle {
@@ -686,9 +686,9 @@ export component Slider inherits Rectangle {
         width: root.knob;
         height: root.knob;
         border-radius: self.width / 2;
-        background: Theme.on-solid;
-        border-width: keys.has-focus ? 3px : 2px;
-        border-color: keys.has-focus ? Theme.focus : Theme.accent;
+        background: Theme.chosen;
+        border-width: 3px;
+        border-color: keys.has-focus ? Theme.focus : Theme.surface-3;
     }
     touch := TouchArea {
         mouse-cursor: pointer;
