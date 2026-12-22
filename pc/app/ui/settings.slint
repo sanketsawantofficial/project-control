@@ -1089,10 +1089,42 @@ export component PanicSettings inherits VerticalLayout {
     callback move-step(int, int);
     callback add-step(string, string);
     callback set-ask-first(bool);
+    // A ready-made start: "all", "mute" or "scene"
+    callback start(string);
     property <string> add-kind;
     property <string> add-value;
     property <string> add-needs;
     spacing: Theme.space-2;
+    // Ready-made starts (plan 6.71): one click sets the switches under them, which stay
+    // yours to change. The safe scene is never guessed: only the one its name suggests
+    Strong {
+        text: "Start from";
+    }
+    HorizontalLayout {
+        spacing: Theme.space-2;
+        alignment: start;
+        Button {
+            compact: true;
+            text: "Hide everything";
+            description: "The safe scene, the mic and desktop sound";
+            clicked => { root.start("all"); }
+        }
+        Button {
+            compact: true;
+            text: "Only mute";
+            description: "The mic and desktop sound; the scene stays";
+            clicked => { root.start("mute"); }
+        }
+        Button {
+            compact: true;
+            text: "Only the scene";
+            description: "Cuts to the safe scene; sound stays on";
+            clicked => { root.start("scene"); }
+        }
+    }
+    Rectangle {
+        height: 8px;
+    }
     Strong {
         text: "At once";
     }

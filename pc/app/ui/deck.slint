@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
-import { Icon, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Hint, Heading, Muted, PageHeading, Label, Body, SidePanel, LandingBox } from "parts.slint";
+import { Icon, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Hint, Heading, Muted, PageHeading, Label, Body, SidePanel, LandingBox, PickTick } from "parts.slint";
 import { Stat, HomeModel } from "home.slint";
 import { SoundRow } from "sounds.slint";
 import { DeckPanels, DeckModel } from "deck-model.slint";
@@ -29,6 +29,8 @@ export component DeckScreen inherits Rectangle {
     property <bool> picking-template;
     // Edit deck: "Comes up by itself" opened
     property <bool> auto-open;
+    // Edit deck: the list of every deck opened
+    property <bool> decks-open;
     // "+ Add" on the phone's bar (plan 6.61): picks a key of this deck to link
     in-out property <bool> bar-adding;
     // The working days with day i turned over (-1: as they are), as set-hours reads them
@@ -172,6 +174,8 @@ export component DeckScreen inherits Rectangle {
     callback add-deck();
     callback rename-deck(string);
     callback remove-deck();
+    callback deck-tick(int);
+    callback decks-remove();
     callback set-auto-live(bool);
     callback set-auto-apps(string);
     callback set-auto-hours(string, string, string);
@@ -210,7 +214,7 @@ export component DeckScreen inherits Rectangle {
     property <bool> dock-open: root.model.editing && (root.model.library-open || root.model.selected >= 0 || root.model.pin-selected >= 0);
     // Any panel at the right: the key panel, "+ Add" on the phone's bar, or when the deck
     // comes up by itself. The page makes room for each of them
-    property <bool> side-open: root.dock-open || (root.model.editing && (root.bar-adding || root.auto-open || root.shot-auto));
+    property <bool> side-open: root.dock-open || (root.model.editing && (root.bar-adding || root.auto-open || root.decks-open || root.shot-auto));
     // On a smaller window the panel gives up width (down to 320 px) before it covers the
     // keys and the page tabs (flow review item 39)
     property <length> dock-wide: min(420px, root.width * 0.42);
@@ -386,7 +390,13 @@ export component DeckScreen inherits Rectangle {
                             icon-set(name) => { root.set-deck-icon(name); }
                             remove-asked => { root.remove-deck(); }
                             moved(index, by) => { root.move-deck(index, by); }
+                            list-asked => {
+                                root.key-clicked(-1);
+                                root.auto-open = false;
+                                root.decks-open = true;
+                            }
                             auto-asked => {
+                                root.decks-open = false;
                                 root.key-clicked(-1);
                                 root.look-running();
                                 root.auto-open = true;
@@ -1380,6 +1390,80 @@ export component DeckScreen inherits Rectangle {
                     root.bar-adding = false;
                 }
             }
+        }
+    }
+
+    // Every deck in one list (plan 6.59): move them, or tick several and remove them. Undo
+    // on the page puts them back
+    if root.decks-open && root.model.editing: SidePanel {
+        x: root.width - root.dock-width;
+        y: 0;
+        width: root.dock-width;
+        height: root.height;
+        kind: "Edit deck";
+        title: "All your decks";
+        footer: "done";
+        close => { root.decks-open = false; }
+        for name[i] in root.model.decks: Rectangle {
+            height: 56px;
+            border-radius: Theme.radius-s;
+            background: Theme.surface-2;
+            HorizontalLayout {
+                padding-left: Theme.space-3;
+                padding-right: Theme.space-2;
+                spacing: Theme.space-2;
+                VerticalLayout {
+                    alignment: center;
+                    PickTick {
+                        picked: i < root.model.deck-ticks.length && root.model.deck-ticks[i];
+                        name: name;
+                        clicked => { root.deck-tick(i); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    Strong { text: name; overflow: elide; }
+                    Caption { text: i < root.model.deck-lines.length ? root.model.deck-lines[i] : ""; }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        compact: true;
+                        icon: "M12 19L12 5 M6 11L10.59 6.41Q12 5 13.41 6.41L18 11";
+                        label: "Move " + name + " earlier";
+                        description: "One place earlier";
+                        enabled: i > 0;
+                        clicked => { root.move-deck(i, -1); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        compact: true;
+                        icon: "M12 5L12 19 M6 13L10.59 17.59Q12 19 13.41 17.59L18 13";
+                        label: "Move " + name + " later";
+                        description: "One place later";
+                        enabled: i < root.model.decks.length - 1;
+                        clicked => { root.move-deck(i, 1); }
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                compact: true;
+                kind: "danger";
+                text: root.model.ticked == 0 ? "Remove" : root.model.ticked == 1 ? "Remove 1 deck" : "Remove " + root.model.ticked + " decks";
+                description: "Removes the ticked decks and their keys now; Undo puts them back";
+                enabled: root.model.ticked > 0 && root.model.ticked < root.model.decks.length;
+                clicked => { root.decks-remove(); }
+            }
+        }
+        if root.model.ticked >= root.model.decks.length: Hint {
+            text: "You need at least one deck: untick the one to keep.";
+            wrap: word-wrap;
         }
     }
 

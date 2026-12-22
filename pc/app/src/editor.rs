@@ -37,6 +37,8 @@ pub struct Editor {
     /// picked (where Shift+click starts a range).
     picked: Vec<usize>,
     last_picked: Option<usize>,
+    /// Decks ticked in All your decks, by id.
+    ticked: Vec<String>,
     /// Keys copied with Ctrl+C (plan 6.71), ready to paste on any page or deck.
     copied: Vec<Key>,
     /// The deck before each change, newest last (plans 6.84 and 4.32): Undo steps back
@@ -193,6 +195,7 @@ impl Editor {
             picked: Vec::new(),
             last_picked: None,
             copied: Vec::new(),
+            ticked: Vec::new(),
             history: Vec::new(),
         }
     }
@@ -2267,6 +2270,54 @@ impl Editor {
         self.deck = deck_core::order::follow(self.deck, at, to);
         self.opened = None;
         self.changed = true;
+        Ok(())
+    }
+
+    /// Tick or untick a deck in All your decks (plan 6.59).
+    pub fn tick_deck(&mut self, id: &str) {
+        match self.ticked.iter().position(|ticked| ticked == id) {
+            Some(at) => {
+                self.ticked.remove(at);
+            }
+            None => self.ticked.push(id.to_string()),
+        }
+    }
+
+    /// The ticked decks still there, by their ids: moving one never ticks another.
+    pub fn is_ticked(&self, id: &str) -> bool {
+        self.ticked.iter().any(|ticked| ticked == id)
+    }
+
+    /// Remove every ticked deck; one deck always stays.
+    pub fn remove_ticked_decks(&mut self) -> Result<(), String> {
+        let going = |deck: &Profile, ticked: &[String]| ticked.contains(&deck.id);
+        let count = self
+            .settings
+            .profiles
+            .iter()
+            .filter(|deck| going(deck, &self.ticked))
+            .count();
+        if count == 0 {
+            return Err("Tick some decks first".into());
+        }
+        if count == self.settings.profiles.len() {
+            return Err("You need at least one deck".into());
+        }
+        let open = self.profile().id.clone();
+        let active = self.settings.profiles[self.settings.active].id.clone();
+        let ticked = std::mem::take(&mut self.ticked);
+        self.settings.profiles.retain(|deck| !going(deck, &ticked));
+        let at = |id: &str| {
+            self.settings
+                .profiles
+                .iter()
+                .position(|deck| deck.id == id)
+                .unwrap_or(0)
+        };
+        let (open, active) = (at(&open), at(&active));
+        self.settings.active = active;
+        self.changed = true;
+        self.open_deck(open);
         Ok(())
     }
 

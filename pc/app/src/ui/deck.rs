@@ -167,7 +167,7 @@ pub(super) fn deck_model(view: &View, desk: &mut Desk) -> DeckModel {
     fill_key(&mut m, key, doing, kind, slot, &settings);
     fill_shortcut(&mut m, profile, key);
     fill_icons(&mut m, key, desk, shown_group);
-    fill_deck_lists(&mut m, &settings);
+    fill_deck_lists(&mut m, desk.editor.as_ref(), &settings);
     fill_editor_counts(&mut m, desk, view, keys.len());
     fill_devices(&mut m, profile, &settings, keys);
     fill_bar(&mut m, profile, &bar_keys, deck_page, desk);
@@ -190,7 +190,8 @@ fn fill_shortcut(m: &mut DeckModel, profile: &Profile, key: Option<&Key>) {
 }
 
 /// The deck tabs and the icons a tab can have.
-fn fill_deck_lists(m: &mut DeckModel, settings: &Settings) {
+fn fill_deck_lists(m: &mut DeckModel, editor: Option<&Editor>, settings: &Settings) {
+    fill_decks(m, editor, settings);
     m.decks = model(
         settings
             .profiles
@@ -211,6 +212,38 @@ fn fill_deck_lists(m: &mut DeckModel, settings: &Settings) {
             .map(|name| IconChoice {
                 name: (*name).into(),
                 path: crate::icons::icon(name).into(),
+            })
+            .collect(),
+    );
+}
+
+/// All your decks: each one's keys and ticks, while editing.
+fn fill_decks(m: &mut DeckModel, editor: Option<&Editor>, settings: &Settings) {
+    let Some(editor) = editor else {
+        return;
+    };
+    let ticks: Vec<bool> = settings
+        .profiles
+        .iter()
+        .map(|deck| editor.is_ticked(&deck.id))
+        .collect();
+    m.ticked = ticks.iter().filter(|on| **on).count() as i32;
+    m.deck_ticks = model(ticks);
+    m.deck_lines = model(
+        settings
+            .profiles
+            .iter()
+            .enumerate()
+            .map(|(at, deck)| {
+                let keys = match deck.every_key().len() {
+                    1 => "1 key".to_string(),
+                    count => format!("{count} keys"),
+                };
+                if at == settings.active {
+                    format!("{keys} · on your phones now").into()
+                } else {
+                    keys.into()
+                }
             })
             .collect(),
     );
@@ -1266,6 +1299,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
     connect_quick_edit(window);
     connect_devices(window);
     connect_pages_and_decks(window);
+    connect_deck_list(window);
     connect_comes_up(window, engine);
 }
 
@@ -2143,6 +2177,37 @@ fn connect_pages_and_decks(window: &AppWindow) {
         }
     });
     window.on_remove_deck(on(window, |window| edit(window, true, Editor::remove_deck)));
+}
+
+/// All your decks (plan 6.59): ticking decks and removing the ticked ones.
+fn connect_deck_list(window: &AppWindow) {
+    let weak = window.as_weak();
+    window.on_deck_tick(move |index| {
+        let id = DESK.with(|desk| {
+            let desk = desk.borrow();
+            let decks = &desk.editor.as_ref()?.settings().profiles;
+            Some(decks.get(usize::try_from(index).ok()?)?.id.clone())
+        });
+        if let (Some(window), Some(id)) = (weak.upgrade(), id) {
+            edit(&window, true, |editor| {
+                editor.tick_deck(&id);
+                Ok(())
+            });
+        }
+    });
+    window.on_decks_remove(on(window, |window| {
+        let words = |editor: &Editor| {
+            let gone: Vec<String> = editor
+                .settings()
+                .profiles
+                .iter()
+                .filter(|deck| editor.is_ticked(&deck.id))
+                .map(|deck| deck.name.clone())
+                .collect();
+            super::bulk::removed_words(&gone, "decks")
+        };
+        edit_with_undo(window, words, Editor::remove_ticked_decks);
+    }));
 }
 
 /// Comes up by itself: when a deck shows on the phones.

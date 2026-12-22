@@ -16,6 +16,9 @@ How to write an entry:
 - Website: Install this website, at the foot of each page, puts it on your PC or phone like an app. The guide, the docs and their pictures then all open offline.
 - PC: ready-made keys that do several things: Be right back, Clip and mark, Clear my desk and Good night.
 - PC: pick several sounds, routines or phones with Select (or Ctrl+click), then change or remove them together.
+- PC: All your decks, in a deck's ⋯ in Edit deck, lists every deck to move, or to remove several at once.
+- PC: drag a sound file from its folder onto the window to add it.
+- PC: Panic has three ready-made starts: Hide everything, Only mute and Only the scene.
 - PC: a removed sound or routine comes back with Undo, for 10 seconds.
 - PC: drag a key onto the middle of a folder to put it inside.
 

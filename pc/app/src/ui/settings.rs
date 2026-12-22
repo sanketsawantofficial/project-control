@@ -1349,6 +1349,21 @@ fn connect_panic(window: &AppWindow, engine: &Engine) {
         })
     });
     let doing = engine.clone();
+    window.on_panic_start(move |kind| {
+        let ((mic, desktop), suggested) = LATEST.with(|latest| {
+            let view = latest.borrow();
+            (
+                sound_sources(&view),
+                setup::suggest_safe_scene(&view.names.scenes),
+            )
+        });
+        let mic = if mic.is_empty() { "Mic/Aux" } else { &mic };
+        change_setting(&doing, |s| {
+            setup::start_panic(s, &kind, mic, &desktop, suggested.as_deref());
+            Ok(())
+        })
+    });
+    let doing = engine.clone();
     window.on_set_mute_desktop(move |on| {
         let (_, desktop) = LATEST.with(|latest| sound_sources(&latest.borrow()));
         change_setting(&doing, |s| {

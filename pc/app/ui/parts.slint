@@ -1718,16 +1718,15 @@ export component StepList inherits VerticalLayout {
         border-width: i == root.picked ? 2px : 1px;
         border-color: i == root.picked ? Theme.chosen : Theme.line;
         background: i == root.picked ? Theme.chosen-soft : row-touch.has-hover ? Theme.hover : Theme.surface-2;
-        // The step being dragged fades; a line shows where it would land
+        // The step being dragged fades; the dashed box shows where it would land, as for keys
         opacity: i == root.drag-from ? 0.4 : 1;
         accessible-role: button;
         accessible-label: "Step " + (i + 1) + ": " + step + (i == root.picked ? ", being changed" : "");
         accessible-action-default => { root.pick(i); }
-        if root.drag-from >= 0 && root.drag-to == i && i != root.drag-from: Rectangle {
-            y: root.drag-to < root.drag-from ? -6px : parent.height + 4px;
-            height: 2px;
-            border-radius: self.height / 2;
-            background: Theme.link;
+        if root.drag-from >= 0 && root.drag-to == i && i != root.drag-from: LandingBox {
+            width: parent.width;
+            height: parent.height;
+            radius: Theme.radius-s;
         }
         row-touch := TouchArea {
             mouse-cursor: self.pressed && root.drag-from >= 0 ? MouseCursor.grabbing : MouseCursor.pointer;

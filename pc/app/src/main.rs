@@ -126,6 +126,7 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     };
     ui::connect(&window, &engine);
+    ui::take_dropped_files(&window, &engine);
     if let Some(listener) = running {
         let shown = window.as_weak();
         deck_app::one_copy::answer(listener, move || {

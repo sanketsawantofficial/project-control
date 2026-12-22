@@ -87,6 +87,8 @@ export struct SoundsModel {
 export component SoundsScreen inherits Rectangle {
     in property <SoundsModel> model;
     callback add();
+    // Picks a file and gives it this name
+    callback add-named(string);
     callback play(string);
     // Hear it first: only the streamer hears it, never the stream
     callback listen(string);
@@ -334,8 +336,24 @@ export component SoundsScreen inherits Rectangle {
             }
 
             if root.model.rows.length == 0: Muted {
-                text: "No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB).";
+                text: "No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB), or drag it here from its folder.";
                 wrap: word-wrap;
+            }
+            // Named pads to start with (plan 6.71): each asks for your own file; no sounds
+            // come with the app
+            if root.model.rows.length == 0 && root.model.can-add: HorizontalLayout {
+                spacing: Theme.space-2;
+                alignment: start;
+                Label {
+                    text: "Start with:";
+                    vertical-alignment: center;
+                }
+                for name in ["Intro", "Outro", "Win", "Fail", "Drum roll"]: Button {
+                    compact: true;
+                    text: name;
+                    description: "Pick your own file for " + name;
+                    clicked => { root.add-named(name); }
+                }
             }
 
             // Pads: click one to play it. Settings are in the list

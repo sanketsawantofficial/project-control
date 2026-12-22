@@ -1325,6 +1325,30 @@ fn a_key_let_go_on_a_folder_goes_inside_it() {
 }
 
 #[test]
+fn several_decks_go_at_once_and_one_always_stays() {
+    let mut editor = Editor::new(deck());
+    editor.add_deck().unwrap();
+    let ids: Vec<String> = editor
+        .settings()
+        .profiles
+        .iter()
+        .map(|deck| deck.id.clone())
+        .collect();
+    assert!(editor.remove_ticked_decks().is_err(), "nothing ticked");
+    for id in &ids {
+        editor.tick_deck(id);
+    }
+    assert!(editor.remove_ticked_decks().is_err(), "one deck stays");
+    editor.tick_deck(&ids[1]);
+    editor.remove_ticked_decks().unwrap();
+    assert_eq!(editor.settings().profiles.len(), 1);
+    assert_eq!(editor.profile().name, "Meetings");
+    assert_eq!(editor.settings().active, 0);
+    assert!(!editor.is_ticked(&ids[0]));
+    assert!(editor.check().is_ok());
+}
+
+#[test]
 fn the_last_four_actions_picked_lead_the_recent_ones() {
     let mut editor = Editor::new(deck());
     for id in [

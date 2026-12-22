@@ -155,6 +155,10 @@ export struct DeckModel {
     // Phone, tablet, mini deck, watch and PC deck, in that order
     device-previews: [DevicePreview],
     decks: [string],
+    // Your decks: how many keys each has, and which are ticked (plan 6.59)
+    deck-lines: [string],
+    deck-ticks: [bool],
+    ticked: int,
     // Each deck's own icon (plan 6.30), or empty for the deck icon
     deck-icons: [string],
     // The icons a tab can wear

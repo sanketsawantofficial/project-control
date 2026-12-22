@@ -1531,6 +1531,8 @@ export component AppWindow inherits Window {
     // The Undo bar is for something removed on Sounds or Routines, not a change to a deck
     in-out property <bool> undo-bulk;
     callback undo-bulk-now();
+    // A ready-made start for Panic: "all", "mute" or "scene"
+    callback panic-start(string);
     callback undo-gone();
     // Several things at once (plan 6.59) on Sounds, Routines and Phones
     in-out property <bool> picking;
@@ -1765,7 +1767,7 @@ export component AppWindow inherits Window {
     callback after-make-key(int);
     callback after-next-time(string);
     callback after-choose(int);
-    callback sound-add();
+    callback sound-add(string);
     callback sound-play(string);
     callback sound-listen(string);
     callback sound-stop();
@@ -1926,6 +1928,9 @@ export component AppWindow inherits Window {
     callback favourites-move();
     callback favourites-not-now();
     callback remove-deck();
+    // Your decks (plan 6.59): tick one, and what to do with the ticked ones
+    callback deck-tick(int);
+    callback decks-remove();
     // Settings
     callback settings-shown(bool);
     callback home-shown(bool);
@@ -2690,6 +2695,8 @@ export component AppWindow inherits Window {
                 set-auto-apps(text) => { root.set-auto-apps(text); }
                 set-auto-hours(days, start, end) => { root.set-auto-hours(days, start, end); }
                 remove-deck => { root.remove-deck(); }
+                deck-tick(index) => { root.deck-tick(index); }
+                decks-remove => { root.decks-remove(); }
                 pick-step(index) => { root.key-step-pick(index); }
                 add-step => { root.key-step-add(); }
                 drop-step => { root.key-step-drop(); }
@@ -2869,7 +2876,8 @@ export component AppWindow inherits Window {
                 animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
                 vertical-stretch: 1;
                 model: root.sounds;
-                add => { root.sound-add(); }
+                add => { root.sound-add(""); }
+                add-named(name) => { root.sound-add(name); }
                 play(id) => { root.sound-play(id); }
                 listen(id) => { root.sound-listen(id); }
                 stop => { root.sound-stop(); }
@@ -2978,6 +2986,7 @@ export component AppWindow inherits Window {
         }
         PanicSettings {
             model: root.settings;
+            start(kind) => { root.panic-start(kind); }
             set-safe-scene(value) => { root.set-safe-scene(value); }
             set-mute-mic(on) => { root.set-mute-mic(on); }
             set-mute-desktop(on) => { root.set-mute-desktop(on); }

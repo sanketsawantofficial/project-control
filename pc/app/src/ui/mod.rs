@@ -26,6 +26,7 @@ mod bulk;
 mod deck;
 mod deck_files;
 pub use deck_files::deck_picture_png;
+pub use sounds::take_dropped_files;
 mod giveaway;
 mod home_widgets;
 mod modes;

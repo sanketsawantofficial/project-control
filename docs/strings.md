@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1047 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
+1063 on the PC, 502 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -180,6 +180,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-tabs | Move left |  |
 | deck-tabs | Move right |  |
 | deck-tabs | Comes up by itself… |  |
+| deck-tabs | All your decks… |  |
 | deck-tabs | Remove deck |  |
 | deck-tabs | Pages on the phone |  |
 | deck-tabs | More |  |
@@ -255,6 +256,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Pick a key of this deck (the pin follows it: change the key and the pin changes too), or a new key just for the bar, further down. Folders and keys you hold to use stay on the deck. |  |
 | deck | No key can go on the bar yet. Add a key to a page first. |  |
 | deck | Pin  |  |
+| deck | All your decks |  |
+| deck | Move  |  |
+| deck | One place earlier |  |
+| deck | One place later |  |
+| deck | Removes the ticked decks and their keys now; Undo puts them back |  |
+| deck | You need at least one deck: untick the one to keep. |  |
 | deck | When this deck comes up on the phones by itself. Only a program's file name is read, never what's on screen. A deck you pick by hand stays until something new happens. |  |
 | deck | When you go live (the deck from before comes back after) |  |
 | deck | When these programs are in front |  |
@@ -551,6 +558,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Keys and pages stop moving; colours still change |  |
 | settings | Preview |  |
 | settings | Panic stays red whatever you pick |  |
+| settings | Start from |  |
+| settings | Hide everything |  |
+| settings | The safe scene, the mic and desktop sound |  |
+| settings | Only mute |  |
+| settings | The mic and desktop sound; the scene stays |  |
+| settings | Only the scene |  |
+| settings | Cuts to the safe scene; sound stays on |  |
 | settings | At once |  |
 | settings | Panic does these together, in one go. Undo puts them back. |  |
 | settings | Safe scene |  |
@@ -902,7 +916,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | sounds | Show as a list |  |
 | sounds | Settings |  |
 | sounds | Sound settings: play both, quieter music, where they play |  |
-| sounds | No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB). |  |
+| sounds | No sounds yet. Add an MP3 or WAV file of your own (up to 15 MB), or drag it here from its folder. |  |
+| sounds | Start with: |  |
+| sounds | Pick your own file for  |  |
 | sounds | New name for  |  |
 | sounds | Options for  |  |
 | sounds | Listen (only you hear it) |  |

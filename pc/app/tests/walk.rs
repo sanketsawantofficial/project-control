@@ -498,7 +498,7 @@ fn a_person_walks_through_the_window() {
     for name in ["Air horn.wav", "Drum roll.wav"] {
         let file = folder.join(name);
         std::fs::write(&file, b"RIFF").unwrap();
-        engine.add_sound(&file).unwrap();
+        engine.add_sound(&file, "").unwrap();
     }
     engine.set_sounds_pads(false);
     until("the sounds to be added", || {

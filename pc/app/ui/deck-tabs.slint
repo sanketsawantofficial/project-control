@@ -307,6 +307,8 @@ export component Tabs {
     callback moved(int, int);
     // "Comes up by itself…" (plan 6.64)
     callback auto-asked();
+    // "All your decks…" (plan 6.59): the list, to move or remove several
+    callback list-asked();
     accessible-role: tab-list;
     accessible-label: root.label;
     property <int> menu-for: -1;
@@ -391,6 +393,11 @@ export component Tabs {
                         root.picked(root.menu-for);
                         root.auto-asked();
                     }
+                }
+                MenuLine {
+                    text: "All your decks…";
+                    icon: Icons.view-list;
+                    clicked => { root.list-asked(); }
                 }
                 MenuLine {
                     text: "Remove deck";

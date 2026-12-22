@@ -529,7 +529,8 @@ impl Engine {
     }
 
     /// Add the person's own sound file.
-    pub fn add_sound(&self, file: &std::path::Path) -> Result<String, String> {
+    /// Add a sound file under `named`, or under the file's own name when that is empty.
+    pub fn add_sound(&self, file: &std::path::Path, named: &str) -> Result<String, String> {
         let data = std::fs::read(file).map_err(|_| "Couldn't read that file".to_string())?;
         let original = file
             .file_name()
@@ -538,7 +539,7 @@ impl Engine {
         let added = self
             .inner
             .hub
-            .change_sounds(|library| library.add("", &original, &data))
+            .change_sounds(|library| library.add(named, &original, &data))
             .ok_or("The sound board isn't open")??;
         self.refresh_sounds();
         Ok(added.name)

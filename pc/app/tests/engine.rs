@@ -1138,7 +1138,7 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
         .unwrap();
     let file = shared.join("Air horn.mp3");
     std::fs::write(&file, b"ID3").unwrap();
-    assert_eq!(engine.add_sound(&file).unwrap(), "Air horn");
+    assert_eq!(engine.add_sound(&file, "").unwrap(), "Air horn");
     let view = engine.snapshot();
     let sound = view.sounds[0].clone();
     let id = sound.id;
@@ -1181,7 +1181,7 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
     );
     engine.remove_sound(&id);
     assert!(engine.snapshot().sounds.is_empty());
-    assert!(engine.add_sound(&shared.join("missing.mp3")).is_err());
+    assert!(engine.add_sound(&shared.join("missing.mp3"), "").is_err());
     engine.stop();
 }
 

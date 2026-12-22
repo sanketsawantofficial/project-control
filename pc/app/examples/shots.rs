@@ -762,7 +762,7 @@ fn main() {
     for name in ["Air horn.mp3", "Drum roll.wav"] {
         let file = data.join(name);
         std::fs::write(&file, b"RIFF").expect("a sound file");
-        engine.add_sound(&file).expect("added");
+        engine.add_sound(&file, "").expect("added");
     }
     camera.window.set_page("sounds".into());
     camera.shoot("sounds", &engine.snapshot(), 1280, 800);
