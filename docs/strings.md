@@ -59,7 +59,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | Type a key, scene, routine, sound or page |  |
 | app | Find a command |  |
 | app | Nothing matches. Try fewer letters. |  |
-| app | Enter runs the highlighted line. Esc closes. |  |
 | app | Tip:  |  |
 | app | Got it |  |
 | app | Find anything, Ctrl+K |  |
@@ -203,7 +202,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | You're live, so these changes wait until the stream ends. |  |
 | deck | Apply now |  |
 | deck | Sends the changes to your phones while you're live |  |
-| deck | Live now. Opens Home |  |
+| deck | The stream needs a look. Opens Home |  |
 | deck | Suggestion |  |
 | deck | Put your favourites first? |  |
 | deck | Move them |  |
@@ -311,7 +310,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | float | Clicks on chat go to your game |  |
 | float | Hide chat on screen |  |
 | home-widgets | On air for  |  |
-| home-widgets | OBS confirms every number here. |  |
 | home-widgets | The time on air shows here once OBS says you're live. |  |
 | home-widgets | Go live |  |
 | home-widgets | Panic |  |
@@ -320,7 +318,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home-widgets | Quick keys |  |
 | home-widgets | The first page of  |  |
 | home-widgets | The mini deck's keys, from  |  |
+| home-widgets | Hide the deck column |  |
 | home-widgets | Chat |  |
+| home-widgets | Hide the chat column |  |
 | home-widgets | Show plan |  |
 | home-widgets | Now |  |
 | home-widgets | Next |  |
@@ -390,6 +390,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Home |  |
 | home | Arrange |  |
 | home | Arrange Home: move, size, add and remove widgets |  |
+| home | Hide |  |
+| home | Hide the figures column |  |
 | home | Undo |  |
 | home | Puts back what Panic hid |  |
 | home | Arrange Home |  |
@@ -402,8 +404,6 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Add a widget |  |
 | home | Add  |  |
 | home | Every widget is on this Home. |  |
-| home | Hide chat |  |
-| home | Hide figures |  |
 | home | Show figures |  |
 | home | Show deck |  |
 | home | Show chat |  |

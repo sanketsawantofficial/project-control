@@ -203,7 +203,7 @@ component IslandPart inherits HorizontalLayout {
     in property <string> tone;
     // Little room: the icon and its dot, the words for screen readers only
     in property <bool> small;
-    spacing: 6px;
+    spacing: Theme.space-2;
     Rectangle {
         y: (parent.height - self.height) / 2;
         width: 1px;
@@ -1600,7 +1600,7 @@ export component AppWindow inherits Window {
     callback window-resized();
     // Every word of the status island fits beside search and the page's name from here
     property <bool> island-small: root.width < 1200px * Theme.text-scale;
-    property <length> island-width: (root.island-small ? 236px : 344px) * Theme.text-scale;
+    property <length> island-width: (root.island-small ? 244px : 360px) * Theme.text-scale;
     changed width => { root.window-resized(); }
     changed height => { root.window-resized(); }
     // Where the bar's parts are, for Windows to know what is the caption
