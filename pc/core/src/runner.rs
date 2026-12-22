@@ -1749,6 +1749,7 @@ impl Runner {
     /// no scene change after it, so this waits for the fade to end.
     pub async fn use_transition(&self, name: &str) -> Result<Value, RequestError> {
         self.wait_for_transition().await;
+        tokio::time::sleep(TRANSITION_TAIL).await;
         self.call("SetCurrentSceneTransition", json!({"transitionName": name}))
             .await
     }
