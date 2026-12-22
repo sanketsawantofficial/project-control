@@ -173,6 +173,8 @@ async function install(tab) {
   await until("the Install button", () => tab.run(`!!document.querySelector(".install-site:not([hidden]) button:not([hidden])")`));
   check("the Install button shows in the footer", true);
   await tab.send("PWA.install", { manifestId: id });
+  // Chrome's own box ticks "Open as window"; the command leaves the app in a tab until told
+  await tab.send("PWA.changeAppUserSettings", { manifestId: id, displayMode: "standalone" });
   await send("PWA.launch", { manifestId: id });
   // The launch answers with the window; its page is the one that isn't our tab
   const page = await until("the app's page", async () => {
@@ -180,8 +182,9 @@ async function install(tab) {
     return targetInfos.find((t) => t.type === "page" && t.targetId !== tab.targetId && t.url.startsWith(HOME));
   });
   const app = await attach(page.targetId);
-  await until("the app's window", () => app.run(`document.readyState === "complete" && matchMedia("(display-mode: standalone)").matches`));
-  check("it installs and opens in a window of its own", true);
+  await until("the app to open", () => app.run(`document.readyState === "complete"`));
+  const mode = await app.run(`["standalone", "minimal-ui", "fullscreen", "browser"].find((m) => matchMedia("(display-mode: " + m + ")").matches)`);
+  check("it installs and opens in a window of its own", mode === "standalone", { mode, at: await app.run("location.href") });
   check("with no Install button there", !(await app.run(`!!document.querySelector(".install-site")`)));
   return app;
 }
