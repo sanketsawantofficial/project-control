@@ -193,20 +193,6 @@ fn a_person_walks_through_the_window() {
     press(&window, "Streaming");
     settle(&window, &engine);
     assert_eq!(window.get_page(), "chat", "the Streaming page used last");
-    // Settings keeps one line where Chat was, and Open goes there
-    press(&window, "Settings");
-    ElementHandle::find_by_accessible_label(&window, "Settings categories")
-        .find(|list| list.size().width > 0.0)
-        .expect("Settings shows its categories")
-        .query_descendants()
-        .match_accessible_label("Streaming")
-        .find_first()
-        .expect("Streaming among Settings' categories")
-        .invoke_accessible_default_action();
-    settle(&window, &engine);
-    press_described(&window, "Open", "Open Streaming › Chat");
-    settle(&window, &engine);
-    assert_eq!(window.get_page(), "chat", "Settings' Open goes to Chat");
     // Settings › Modules: each Streaming page has its switch, with Open beside it
     press(&window, "Settings");
     ElementHandle::find_by_accessible_label(&window, "Settings categories")

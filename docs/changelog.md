@@ -14,6 +14,7 @@ How to write an entry:
 ### New
 
 - Website: Install this website, at the foot of each page, puts it on your PC or phone like an app. The guide, the docs and their pictures then all open offline.
+- PC: Go live sits on Home, right under the checks. While something is left to fix, it asks first.
 - PC: ready-made keys that do several things: Be right back, Clip and mark, Clear my desk and Good night.
 - PC: pick several sounds, routines or phones with Select (or Ctrl+click), then change or remove them together.
 - PC: All your decks, in a deck's ⋯ in Edit deck, lists every deck to move, or to remove several at once.

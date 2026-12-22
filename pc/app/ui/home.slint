@@ -239,6 +239,9 @@ export component CheckLine {
 
 export component CheckCard inherits Card {
     in property <HomeModel> model;
+    // On Home, Go live sits right under the checks (owner, 22 December 2026)
+    in property <bool> goes-live;
+    callback go-live();
     callback fix(string);
     // A fix waits for OBS: the button says so until the check changes (plan 6.4)
     property <bool> fixing;
@@ -306,6 +309,25 @@ export component CheckCard inherits Card {
             alignment: start;
             for row in root.model.checks-right: CheckLine {
                 item: row;
+            }
+        }
+    }
+    if root.goes-live && !root.model.live && root.model.obs-connected: HorizontalLayout {
+        spacing: Theme.space-4;
+        Hint {
+            horizontal-stretch: 1;
+            text: root.model.check-done < root.model.check-total ? "Go live asks first while something is left." : "Everything is ready. Viewers see the scene on air first.";
+            wrap: word-wrap;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: "Go live";
+                kind: "primary";
+                icon: Icons.live;
+                description: "Starts your stream in OBS";
+                clicked => { root.go-live(); }
             }
         }
     }
@@ -791,6 +813,8 @@ component HomeWidget inherits VerticalLayout {
     }
     if root.cell.kind == "check": CheckCard {
         model: root.model;
+        goes-live: true;
+        go-live => { root.go-live(); }
         fix(what) => { root.fix(what); }
     }
     if root.cell.kind == "keys": KeysCard {
@@ -994,7 +1018,7 @@ export component HomeScreen inherits Rectangle {
             // Festive touches (plan 4.34): a string of lights over the heading
             if root.model.season != "": FestiveLights { }
 
-            // The heading; Panic and Go live live on the phone, the tray and the Deck page (plan 6.24)
+            // The heading; Panic has its own widget, and Go live sits under the checks
             HorizontalLayout {
                 spacing: Theme.space-4;
                 VerticalLayout {

@@ -35,7 +35,7 @@ pub struct Found {
 
 // A key in a template, as text (final design's decks): an action id; "media:next" for a
 // music key; or "Label|id|field=value" to name it and fill its fields. "$mic" and
-// "$desktop" are OBS's own names, and "$light" the light set up. Steps run in order
+// "$desktop" are OBS's own names, "$break" its break scene, and "$light" the light set up. Steps run in order
 // when joined by "+", as in "Good night|light.off+work.minimize_all+lock".
 
 pub static TEMPLATES: &[Template] = &[
@@ -325,8 +325,8 @@ pub static TEMPLATES: &[Template] = &[
 pub const READY_KEYS: &[(&str, &str, &str, bool)] = &[
     (
         "brb",
-        "Mutes every mic, then puts your break scene on air with a timer",
-        "Be right back|mic.all.mute+break.timer",
+        "Puts your break scene on air and mutes every mic",
+        "Be right back|scene+mic.all.mute|name=$break",
         true,
     ),
     (
@@ -350,9 +350,12 @@ pub const READY_KEYS: &[(&str, &str, &str, bool)] = &[
 ];
 
 /// The ready-made key with this id, and its line; None when it isn't one, or none of it
-/// can be made here.
+/// can be made here. Be right back needs a break scene in OBS: muting alone isn't it.
 pub fn ready_key(id: &str, found: &Found) -> Option<Key> {
     let (_, _, spec, _) = READY_KEYS.iter().find(|(ready, ..)| *ready == id)?;
+    if spec.contains("$break") {
+        crate::setup::suggest_safe_scene(&found.scenes)?;
+    }
     key(spec, found)
 }
 
@@ -445,6 +448,7 @@ fn step(spec: &str, extra: &[(&str, &str)], found: &Found) -> Option<Action> {
         let value = match *value {
             "$mic" => found.mic.clone()?,
             "$desktop" => found.desktop.clone()?,
+            "$break" => crate::setup::suggest_safe_scene(&found.scenes)?,
             other => other.to_string(),
         };
         fields.push((name.to_string(), value));

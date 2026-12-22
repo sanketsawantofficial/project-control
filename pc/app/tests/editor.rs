@@ -1387,13 +1387,21 @@ fn the_last_four_actions_picked_lead_the_recent_ones() {
 fn every_ready_made_key_goes_on_the_page_and_loads() {
     use deck_app::templates::{ready_key, Found, READY_KEYS};
     let mut editor = Editor::new(deck());
+    let found = Found {
+        scenes: vec!["Gameplay".into(), "BRB".into()],
+        ..Found::default()
+    };
     for (id, line, ..) in READY_KEYS {
         assert!(!line.is_empty());
-        let key = ready_key(id, &Found::default()).unwrap_or_else(|| panic!("{id} can't be made"));
+        let key = ready_key(id, &found).unwrap_or_else(|| panic!("{id} can't be made"));
         assert!(key.steps().len() > 1, "{id} runs several steps");
         editor.add_ready_key(key).unwrap();
     }
     assert_eq!(editor.page().keys.len(), 3 + READY_KEYS.len());
     assert!(editor.check().is_ok(), "{:?}", editor.check().err());
-    assert!(ready_key("no-such", &Found::default()).is_none());
+    assert!(ready_key("no-such", &found).is_none());
+    assert!(
+        ready_key("brb", &Found::default()).is_none(),
+        "no break scene in OBS: muting alone isn't Be right back"
+    );
 }
