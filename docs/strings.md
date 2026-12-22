@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1069 on the PC, 509 on the phone (each with its Hindi), 0 flagged.
+1069 on the PC, 514 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -1443,7 +1443,12 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | You went live | आप लाइव हुए |  |
 | Updated | अपडेट हुआ |  |
 | Windows pop-ups: turn on Do not disturb so they don't show on stream. | Windows पॉप-अप: Do not disturb चालू करें, ताकि वे स्ट्रीम पर न दिखें। |  |
-| Show words on keys and the bar | कीज़ और बार पर शब्द दिखाएँ |  |
+| Show state words on keys | कीज़ पर स्थिति के शब्द दिखाएँ |  |
+| The Panic button shows | पैनिक बटन पर दिखे |  |
+| The other buttons show | बाकी बटनों पर दिखे |  |
+| Icon and text | आइकन और शब्द |  |
+| Text only | सिर्फ़ शब्द |  |
+| Icon only | सिर्फ़ आइकन |  |
 | Page | पेज |  |
 | Your keys show here once the phone is paired. These are an example: they do nothing. | फ़ोन पेयर होने के बाद आपकी कीज़ यहाँ दिखेंगी। ये बस उदाहरण हैं: इनसे कुछ नहीं होता। |  |
 | No Wi-Fi? Use a USB cable: turn on USB tethering | Wi-Fi नहीं? USB केबल लगाएँ: USB टेदरिंग चालू करें |  |

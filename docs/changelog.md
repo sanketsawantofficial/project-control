@@ -23,6 +23,7 @@ How to write an entry:
 - PC: while its window is hidden, OBS is closed and no phone is connected, the app rests, with the green leaf in Task Manager. It wakes at once.
 - Both apps: Report a problem asks what you did and what happened, and makes a report for you to copy or share. Nothing is sent by itself.
 - PC: a removed sound or routine comes back with Undo, for 10 seconds.
+- Phone: in Settings › Dock, pick what Panic and the other buttons show: icon and text, text only or icon only. Panic starts with both.
 - PC: drag a key onto the middle of a folder to put it inside.
 
 ### Improved

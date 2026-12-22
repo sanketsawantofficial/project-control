@@ -251,3 +251,4 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 194. **Sample deck and scanner (4.45):** on the phone, clear the app's data and open it. **See a sample deck first** shows three keys across with Panic, and nothing jumps when you tap. **Scan the QR code** shows the app's own frame, upright and on its side, and reads the code.
 195. **Largest text (5.27):** set Android's font size to its largest: every key shows its whole name.
 196. **Report a problem (10.5):** Settings › About › **Report a problem** on the PC, and Settings › This phone on the phone. Copy or share the report and read it: no phone names, no user name.
+197. **Icon, text or both (4.45):** on the phone, the red button says **Panic** beside its icon. Settings › Dock: pick **Text only** or **Icon only** for Panic and for the other buttons, and the dock follows at once.

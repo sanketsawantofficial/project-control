@@ -308,7 +308,7 @@ fun DeckScreen(
     // On its side the bar becomes a rail on the right, Panic still at the bottom corner
     // Whether chat sits beside the keys (a tablet): the sheet's list then leaves it out
     val hasChat = deck.twitch != null || deck.youtube != null || deck.kick != null
-    androidx.compose.runtime.CompositionLocalProvider(LocalShowWords provides options.barWords) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalShowWords provides options.keyWords) {
     Box(Modifier.fillMaxSize().background(Midnight.bg)) {
     // The background glow (plan 5.12): the accent, faint, from the top centre; never a signal
     if (Midnight.glow) {
@@ -392,7 +392,7 @@ fun DeckScreen(
     }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
     // On its side the dock is a rail: on the left when the person chose Panic on the left
-    if (side && panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, onSlot = onSlot, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
+    if (side && panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, onSlot = onSlot, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, face = options.barFace, panicFace = options.panicFace)
     Column(Modifier.weight(1f).fillMaxHeight()) {
         val open = folder
         // The strip: pages with Sounds and Chat among them (a folder: only its pages)
@@ -713,9 +713,9 @@ fun DeckScreen(
         // Always just above the bar, after a page's own controls (Test mode on Sounds), so the
         // dots never move from page to page (plan 6.92)
         if (swipeable && !side) PageDots(swipeTabs.map { tabName(it) }, tabHere) { goToTab(it) }
-        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, onSlot = onSlot, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
+        if (!side) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, onSlot = onSlot, rail = false, panicLeft = panicLeft, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, face = options.barFace, panicFace = options.panicFace)
     }
-    if (side && !panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, onSlot = onSlot, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, showWords = options.barWords)
+    if (side && !panicLeft) BottomBar(deck, state, canUndo, press, onMic, onUndo, onPanic, onSlot = onSlot, rail = true, pins = barKeys(deck, pageLayout, barPage), tools = dockTools, face = options.barFace, panicFace = options.panicFace)
     if (beside) Column(Modifier.width(SIDE_PANEL_WIDTH.dp).fillMaxHeight().background(Midnight.surface1, Shapes.l).padding(Space.x3)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
             if (livePanel) Chip("Live", panel == SidePanel.Live) { panel = SidePanel.Live }

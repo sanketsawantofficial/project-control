@@ -479,7 +479,7 @@ internal fun SettingsBody(
     LookSection("Keys")
     Label("Key size")
     Chips { KeySize.entries.forEach { size -> Chip(size.words, size == keySize) { onKeySize(size) } } }
-    Switch("Show words on keys and the bar", options.barWords) { onOptions(options.copy(barWords = it)) }
+    Switch("Show state words on keys", options.keyWords) { onOptions(options.copy(keyWords = it)) }
 
     // Feel and sound (final design): changes apply at once to the Try me key
     LookSection("Feel and sound")
@@ -506,6 +506,10 @@ internal fun SettingsBody(
         Chip("Left hand", panicLeft) { onPanicLeft(true) }
         Chip("Right hand", !panicLeft) { onPanicLeft(false) }
     }
+    Label("The Panic button shows")
+    Chips { Face.entries.forEach { each -> Chip(each.words, each == options.panicFace, ticked = true) { onOptions(options.copy(panicFace = each)) } } }
+    Label("The other buttons show")
+    Chips { Face.entries.forEach { each -> Chip(each.words, each == options.barFace, ticked = true) { onOptions(options.copy(barFace = each)) } } }
     Label("Bar keys on this phone (up to 2)")
     BarEditor(deck, pageLayout, onPageLayout)
     Label("Tools in the dock (up to 2)")

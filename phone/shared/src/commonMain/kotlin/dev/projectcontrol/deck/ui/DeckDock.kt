@@ -221,7 +221,9 @@ internal fun BottomBar(
     panicLeft: Boolean = false,
     pins: List<Key> = deck.bar.take(2),
     tools: List<DockTool> = emptyList(),
-    showWords: Boolean = false,
+    /** What the buttons show, and what Panic shows (Settings › Dock). */
+    face: Face = Face.Icon,
+    panicFace: Face = Face.Both,
     /** A pinned key's other jobs: push to talk's down and up, a long press, two taps. */
     onSlot: (Key, String) -> Unit = { _, _ -> },
 ) {
@@ -234,23 +236,23 @@ internal fun BottomBar(
     val head = buildList<DockButton> {
         if (connected && micName != null) {
             val said = t(if (micMuted) "Mic muted" else "Mic on")
-            add(1f to { m -> BarButton(said, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic, showWords = showWords) })
+            add(1f to { m -> BarButton(said, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic, face = face) })
         }
     }
     val pinned = pins.map { turned(it, state) }.map { key ->
         val (words, _) = keyState(key, state)
         val said = listOf(key.label, t(words)).filter { it.isNotEmpty() }.joinToString(", ")
         val gestures = pinGestures(key, onPress, onSlot)
-        1f to @Composable { m: Modifier -> BarButton(key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text, m, { onPress(key) }, said, showWords, gestures) }
+        1f to @Composable { m: Modifier -> BarButton(key.label, key.icon.ifEmpty { "app" }, Midnight.surface2, keyColour(key.color) ?: Midnight.text, m, { onPress(key) }, said, face, gestures) }
     }
     val toolButtons = tools.map { tool ->
         val said = tool.words + if (tool.open) ", " + t("open") else ""
-        1f to @Composable { m: Modifier -> BarButton(tool.words, tool.icon, if (tool.open) Midnight.surface3 else Midnight.surface2, Midnight.text, m, tool.onClick, said, showWords) }
+        1f to @Composable { m: Modifier -> BarButton(tool.words, tool.icon, if (tool.open) Midnight.surface3 else Midnight.surface2, Midnight.text, m, tool.onClick, said, face) }
     }
     val tail = buildList<DockButton> {
-        if (canUndo) add(1f to { m -> BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, m, onUndo, t("Undo Panic"), showWords) })
+        if (canUndo) add(1f to { m -> BarButton(t("Undo"), "undo", Midnight.surface3, Midnight.text, m, onUndo, t("Undo Panic"), face) })
         if (deck.hasPanic) {
-            add(2f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.panic, Color.White, m, onPanic, t("Panic: hide the stream"), showWords) })
+            add(2f to { m -> BarButton(t("Panic"), "eyeOff", Midnight.panic, Color.White, m, onPanic, t("Panic: hide the stream"), panicFace) })
         }
     }
     if (head.size + pinned.size + toolButtons.size + tail.size == 0) return
@@ -264,7 +266,7 @@ internal fun BottomBar(
     // one rounded tray, centred under the keys (on its side, at the bottom of the right edge),
     // so the keys get the room. Panic is two squares long (owner, 12 Dec): twice as easy to hit,
     // and it stands out by its size, its red, its icon and its place at the end.
-    val usual = if (showWords) 64 else 52
+    val usual = if (face == Face.Icon) 52 else 64
     val tray = Modifier.background(Midnight.surface1, Shapes.l).padding(Space.x2)
     if (rail) {
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxHeight(), contentAlignment = Alignment.BottomCenter) {
@@ -296,7 +298,7 @@ internal fun BarButton(
     modifier: Modifier,
     onClick: () -> Unit,
     said: String = words,
-    showWords: Boolean = false,
+    face: Face = Face.Icon,
     /** A pinned key's own gestures, in place of a tap (see [pinGestures]). */
     gestures: Modifier? = null,
 ) {
@@ -308,17 +310,29 @@ internal fun BarButton(
             tip = false
         }
     }
-    Column(
+    androidx.compose.foundation.layout.BoxWithConstraints(
         modifier
             .background(back, nested(Radius.l, Space.x2))
             .then(gestures ?: Modifier.combinedClickable(role = Role.Button, onLongClick = { tip = true }, onClick = onClick))
             .semantics { contentDescription = said }
-            .padding(horizontal = Space.x2, vertical = Space.x2),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .padding(horizontal = if (face == Face.Icon) Space.x2 else Space.x1, vertical = Space.x1),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, front, if (showWords) 20.dp else 24.dp)
-        if (showWords) BasicText(words, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.caption, fontWeight = FontWeight.SemiBold))
+        // Panic lying along the dock is long enough for its word beside its icon
+        val along = maxWidth > maxHeight * 1.5f
+        val high = maxHeight
+        when {
+            face == Face.Icon -> Icon(icon, front, 24.dp)
+            face == Face.Words -> KeyLabel(words, centred = true, strong = true, small = true, ink = front, high = high)
+            along -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+                Icon(icon, front, 20.dp)
+                KeyLabel(words, strong = true, small = true, ink = front, high = high)
+            }
+            else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(icon, front, 20.dp)
+                KeyLabel(words, centred = true, strong = true, small = true, ink = front, high = high - 20.dp)
+            }
+        }
         if (tip) TipPopup(words)
     }
 }
