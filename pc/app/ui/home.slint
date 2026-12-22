@@ -970,10 +970,10 @@ export component HomeScreen inherits Rectangle {
     property <int> shown: (root.show-figures ? 1 : 0) + (root.show-deck ? 1 : 0) + (root.show-chat ? 1 : 0);
     property <length> gap: Theme.space-6;
     property <length> column: !root.three ? root.width : min(760px, (root.width - (root.shown + 1) * root.gap) / max(1, root.shown));
-    property <length> start: !root.three ? 0px : (root.width - root.shown * root.column - (root.shown - 1) * root.gap) / 2;
+    property <length> left-at: !root.three ? 0px : (root.width - root.shown * root.column - (root.shown - 1) * root.gap) / 2;
 
     sv := ScrollView {
-        x: root.start;
+        x: root.left-at;
         width: root.column;
         visible: root.show-figures;
         content-width: self.visible-width;
@@ -1287,7 +1287,7 @@ export component HomeScreen inherits Rectangle {
     }
 
     if root.show-deck: ScrollView {
-        x: root.start + (root.show-figures ? root.column + root.gap : 0px);
+        x: root.left-at + (root.show-figures ? root.column + root.gap : 0px);
         y: Theme.space-7;
         width: root.column;
         height: root.height - Theme.space-7;
@@ -1301,7 +1301,7 @@ export component HomeScreen inherits Rectangle {
         }
     }
     if root.show-chat: ScrollView {
-        x: root.start + root.shown * (root.column + root.gap) - root.column - root.gap;
+        x: root.left-at + root.shown * (root.column + root.gap) - root.column - root.gap;
         y: Theme.space-7;
         width: root.column;
         height: root.height - Theme.space-7;
