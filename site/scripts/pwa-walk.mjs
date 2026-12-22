@@ -173,8 +173,13 @@ async function install(tab) {
   await until("the Install button", () => tab.run(`!!document.querySelector(".install-site:not([hidden]) button:not([hidden])")`));
   check("the Install button shows in the footer", true);
   await tab.send("PWA.install", { manifestId: id });
-  const { targetId } = await send("PWA.launch", { manifestId: id });
-  const app = await attach(targetId);
+  await send("PWA.launch", { manifestId: id });
+  // The launch answers with the window; its page is the one that isn't our tab
+  const page = await until("the app's page", async () => {
+    const { targetInfos } = await send("Target.getTargets");
+    return targetInfos.find((t) => t.type === "page" && t.targetId !== tab.targetId && t.url.startsWith(HOME));
+  });
+  const app = await attach(page.targetId);
   await until("the app's window", () => app.run(`document.readyState === "complete" && matchMedia("(display-mode: standalone)").matches`));
   check("it installs and opens in a window of its own", true);
   check("with no Install button there", !(await app.run(`!!document.querySelector(".install-site")`)));
