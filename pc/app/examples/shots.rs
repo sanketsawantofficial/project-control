@@ -427,6 +427,8 @@ fn main() {
     editing.open_apps = vec!["resolve.exe".into()];
     editing.front_app = "resolve.exe".into();
     camera.window.invoke_stats_tab_picked(1);
+    // Twice: opening a chart works its line out again for its width, from the real figures
+    camera.shoot("stats-editing", &editing, 1280, 800);
     camera.shoot("stats-editing", &editing, 1280, 800);
     let mut meetings = editing.clone();
     meetings.open_apps = vec!["ms-teams.exe".into()];

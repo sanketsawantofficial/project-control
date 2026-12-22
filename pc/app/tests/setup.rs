@@ -197,8 +197,10 @@ fn settings_checks_the_call_and_chat_apps_on_this_pc() {
 #[test]
 fn a_ready_made_panic_sets_its_switches_and_keeps_your_own_steps() {
     use deck_app::setup::{panic_mutes, start_panic};
-    let mut settings = Settings::default();
-    settings.panic = vec![Action::new("record.stop", &[])];
+    let mut settings = Settings {
+        panic: vec![Action::new("record.stop", &[])],
+        ..Settings::default()
+    };
     start_panic(&mut settings, "all", "Mic", "Desktop", Some("BRB"));
     let scene = |s: &Settings| {
         s.panic
