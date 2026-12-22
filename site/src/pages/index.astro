@@ -128,7 +128,7 @@ const day = [
   </ol>
   <div class="faq" id="help"><h2>Before you download</h2><div>
     <details class="ask" open><summary>Is it really free?</summary><p>Yes, during the beta. Mic Guard, Panic and the check before you go live stay free after it too.</p></details>
-    <details class="ask"><summary>Why does Windows warn me?</summary><p>This early build isn't signed yet, so Windows may say it protected your PC. Choose <b>More info</b>, then <b>Run anyway</b>. You can also <a href="guide.html#check">check the file</a> first.</p></details>
+    <details class="ask"><summary>Why does Windows warn me?</summary><p>This early build isn't signed yet, so Windows may say it protected your PC. Choose <b>More info</b>, then <b>Run anyway</b>.{build.files.setup.sha256 && <Fragment> You can also <a href="guide.html#check">check the file</a> first.</Fragment>}</p></details>
     <details class="ask"><summary>Do I need OBS Studio?</summary><p>No. {numbers.withoutObs} of the {numbers.actions} actions work without it. <a href="docs/work.html">Use it for work</a></p></details>
     <details class="ask"><summary>Which phones work?</summary><p>Android 6 or newer with the app, so an old phone is fine. iPhone and iPad work in the browser. <a href="docs/connect-phone.html">How</a></p></details>
     <details class="ask"><summary>Will it slow my stream?</summary><p>It only sends commands to OBS, as a click in OBS would. Your video never goes through it, and if the app stops, the stream carries on.</p></details>
