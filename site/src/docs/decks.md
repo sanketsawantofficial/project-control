@@ -8,7 +8,26 @@ A **deck** is a set of pages of keys for one job: streaming, meetings, work, pre
 
 The first time the PC app opens, it offers to bring your decks over from the first {{APP_NAME}} app, if that was on this PC. Otherwise you start with one deck to fill. Moving from another PC? Bring your decks with a file: [Share your decks](share-decks.html).
 
-**Edit deck › New deck** offers ready-made decks: **Streaming** (your OBS scenes; Controls with the mic, clip, record, going live and a mark; and a **Mix** page of bars for the mic, desktop audio, the PC's sound and the transition length, **Mute all** and a countdown), **Meetings** (a page each for Zoom, Teams and Meet, and a **Desk** page with Mute everywhere, **Notes** (the time on a new line in Home's Notes, ready to type after), a 25-minute focus timer, your light, the PC's sound and Lock), **Work** (Shortcuts, Windows, Apps and files, and **Snippets** with today's date and the time to start; add your own with Edit deck › This PC › **Type a text snippet**, and tick **Private** to keep its name off your phones), **Presenting**, **Editing** (DaVinci Resolve's Cut, Colour and Audio pages; Edit deck › Editing also has keys for Premiere Pro, CapCut, Vegas Pro and Filmora, each pressing that app's own default shortcut only while it's in front. Changed a shortcut in the editor? The key still presses the old one, so use **Press a shortcut** for it instead. A mode set to start with an editor brings its deck to your phones), **Gaming** (Game, with a **Game volume** bar for whichever program is in front, usually your game; Discord; and Clips), **Everyday** (Home with your lamp's level and warmth, a 10-minute timer and **Good night**, which turns off a Hue light, hides the windows and locks the PC; Music; Desk) and **Blank**. A light key uses the light set up in **Settings › Other apps**; with none set up, it says **Set up a light**. They show as cards in a grid, by group: each card has an icon, what the deck is for and its first keys (with **+N more**); click anywhere on a card to pick it. The name box and **Only decks that work without OBS** sit in one row above. Each shows the names on its keys before you pick it. Type a name in **Name your deck** first, or it takes the template's name. **Only decks that work without OBS** hides the ones that need OBS; **Start empty** makes a deck with one empty page. A scene key is made only for a scene OBS has, and a mic key only for the mic OBS names. Change anything after: each change saves itself.
+**Edit deck › New deck** offers ready-made decks:
+
+- **Streaming:** your OBS scenes; Controls with the mic, clip, record, going live and a mark; and a **Mix** page of bars for the mic, desktop audio, the PC's sound and the transition length, with **Mute all** and a countdown.
+- **Meetings:** a page each for Zoom, Teams and Meet, and a **Desk** page with Mute everywhere, **Notes** (the time on a new line in Home's Notes, ready to type after), a 25-minute focus timer, your light, the PC's sound and Lock.
+- **Work:** Shortcuts, Windows, Apps and files, and **Snippets** with today's date and the time to start. Add your own with Edit deck › This PC › **Type a text snippet**, and tick **Private** to keep its name off your phones.
+- **Presenting:** start, next, back, black screen and end your slides.
+- **Editing:** DaVinci Resolve's Cut, Colour and Audio pages.
+- **Gaming:** Game, with a **Game volume** bar for whichever program is in front, usually your game; Discord; and Clips.
+- **Everyday:** Home with your lamp's level and warmth, a 10-minute timer and **Good night**, which turns off a Hue light, hides the windows and locks the PC; Music; and Desk.
+- **Blank:** an empty deck.
+
+### Pick one
+
+They show as cards, by group. Each card has an icon, what the deck is for and its first keys (with **+N more**); click anywhere on a card to pick it. Type a name in **Name your deck** first, or it takes the template's name. **Only decks that work without OBS** hides the ones that need OBS, and **Start empty** makes a deck with one empty page.
+
+A scene key is made only for a scene OBS has, and a mic key only for the mic OBS names. A light key uses the light set up in **Settings › Other apps**; with none set up, it says **Set up a light**. Change anything after: each change saves itself.
+
+### Keys for your editor
+
+Edit deck › Editing also has keys for Premiere Pro, CapCut, Vegas Pro and Filmora. Each presses that app's own default shortcut, only while the app is in front. Changed a shortcut in the editor? The key still presses the old one, so use **Press a shortcut** for it instead. A mode set to start with an editor brings its deck to your phones.
 
 ## Switch decks
 

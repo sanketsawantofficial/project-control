@@ -12,8 +12,8 @@ import { read } from "./lib.mjs";
 
 const WORKER = read("site", "public", "sw.js");
 const FILES = [
-  "index.html", "lite.html", "offline.html", "404.html", "guide.html", "docs/index.html", "site.css", "design.css", "lite.css", "slow.js", "site.js", "theme.js",
-  "offline.js", "logo.svg", "icon-192.png", "manifest.webmanifest", "fonts/a.ttf", "fonts/OFL.txt", "img/deck.jpg", "sw.js", "version.json",
+  "index.html", "lite.html", "offline.html", "404.html", "guide.html", "docs/index.html", "site.css", "design.css", "home.css", "lite.css", "slow.js",
+  "home-data.js", "home.js", "site.js", "theme.js", "offline.js", "logo.svg", "icon-192.png", "manifest.webmanifest", "fonts/a.woff2", "fonts/OFL.txt", "img/home/pc.webp", "img/deck.jpg", "sw.js", "version.json",
   "downloads/app-setup-1.0.0.exe", ".well-known/security.txt",
 ];
 
@@ -74,7 +74,7 @@ function worker(copy, stores = new Map()) {
 
 test("the copy holds the site, and never the downloads or the version check", () => {
   const { first, rest } = built();
-  assert.ok(first.includes("/index.html") && first.includes("/offline.html") && first.includes("/fonts/a.ttf"));
+  assert.ok(first.includes("/index.html") && first.includes("/offline.html") && first.includes("/fonts/a.woff2") && first.includes("/img/home/pc.webp"));
   assert.deepEqual(rest, ["/docs/index.html", "/guide.html", "/img/deck.jpg"]);
 });
 

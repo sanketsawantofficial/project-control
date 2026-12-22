@@ -41,7 +41,7 @@ const rules = readFileSync(join(site, "..", "netlify.toml"), "utf8").match(/for 
 for (const [, name, value] of rules.matchAll(/^\s*([\w-]+) = "(.*)"$/gm)) everyPage[name] = value;
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml",
-  ".png": "image/png", ".jpg": "image/jpeg", ".webm": "video/webm", ".ttf": "font/ttf", ".webmanifest": "application/manifest+json",
+  ".png": "image/png", ".jpg": "image/jpeg", ".webm": "video/webm", ".woff2": "font/woff2", ".webp": "image/webp", ".webmanifest": "application/manifest+json",
 };
 let folder = today;
 let server = null;
@@ -147,11 +147,11 @@ async function visitor(tab) {
   await tab.open("guide.html");
   await offline();
   await tab.open("");
-  check("offline, the home page opens", (await tab.run(h1)) === "Your phone becomes a control deck", await tab.run(h1));
+  check("offline, the home page opens", (await tab.run(h1)) === "Your phone is now the control deck for your PC", await tab.run(h1));
   await until("the offline line", () => tab.run(`!!document.querySelector(".offline-line:not([hidden])")`));
   check("and says it's offline", true);
   await tab.open("guide.html");
-  check("a page opened before still opens", (await tab.run(h1)) === "From download to your first tap.", await tab.run(h1));
+  check("a page opened before still opens", (await tab.run(h1)) === "From download to your first tap", await tab.run(h1));
   await tab.open("docs/sounds.html");
   check("a page never opened says it isn't saved", (await tab.run(h1)) === NOT_SAVED, await tab.run(h1));
   await online();

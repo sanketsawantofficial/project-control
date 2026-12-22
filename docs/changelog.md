@@ -13,6 +13,10 @@ How to write an entry:
 
 ### New
 
+- Website: a new look on every page.
+- Website: press the deck on the home page and the PC beside it answers. Then scroll through one day, from the morning call to good night.
+- Website: the wall of 221 keys shows each thing one key can do, by group, with the apps it knows by name.
+- Website: a Decks page, with every ready deck and its keys, the modules you switch on or off, and every screen your deck runs on.
 - Website: Install this website, at the foot of each page, puts it on your PC or phone like an app. The guide, the docs and their pictures then all open offline.
 - PC: Go live sits on Home, right under the checks. While something is left to fix, it asks first.
 - PC: ready-made keys that do several things: Be right back, Clip and mark, Clear my desk and Good night.
@@ -57,7 +61,8 @@ How to write an entry:
 - Phone: while it looks for your PC, a line moves and Cancel takes you back.
 - Phone: the hand and key size you pick when setting up are filled in and ticked.
 - Phone: in list view the icon stands beside the name, and the red or green line no longer runs through the words.
-- Website and docs: the phone pictures show the app as it looks today.
+- Website and docs: the pictures of both apps show them as they look today.
+- Website: the docs have their search and every page's name at the top, not at the side, and the light and dark button is in the bar at the top.
 - Website: Try it here looks like the app today, with white for the scene on air and a red or green line on a key.
 
 ### Fixed
@@ -72,10 +77,6 @@ How to write an entry:
 - Phone: the QR scanner turns with the phone, and on Light the clock and battery stay dark after you turn it.
 - Website: a page left open or opened offline could keep an old version's download links. It now moves to the newest version as soon as there's a connection.
 - Website: the light version has its design back, and Full site on it works.
-- Website: bar keys show how full they are. They were drawn empty.
-- Website: Download for Windows is easy to read in the light look.
-- Website: on a phone, Docs no longer lies over the name at the top; it's in Menu.
-- Website: the docs list shows every page before you search. Three were missing.
 - Website: a slow connection gets the light version by itself, as meant.
 - PC: Sunday is no longer cut off in a deck's Working hours.
 - PC: icons in warnings sit beside their words, not in the corner.

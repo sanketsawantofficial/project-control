@@ -8,8 +8,8 @@ import { fileURLToPath } from "node:url";
 
 /** What every visitor keeps: the home page, its look, and the page for "not saved". */
 const FIRST = [
-  "/index.html", "/lite.html", "/offline.html", "/site.css", "/design.css", "/lite.css", "/slow.js",
-  "/site.js", "/theme.js", "/offline.js", "/logo.svg", "/icon-192.png", "/manifest.webmanifest",
+  "/index.html", "/lite.html", "/offline.html", "/site.css", "/design.css", "/home.css", "/lite.css", "/slow.js",
+  "/home-data.js", "/home.js", "/site.js", "/theme.js", "/offline.js", "/logo.svg", "/icon-192.png", "/manifest.webmanifest",
 ];
 
 /** Never in the copy: the downloads, the version check, the worker itself, the not-found page. */
@@ -35,7 +35,8 @@ export function offlineCopy(folder) {
   }
   const kept = all.filter((path) => !NEVER.some((rule) => rule.test(path)));
   const fonts = kept.filter((path) => path.startsWith("/fonts/"));
-  const first = [...FIRST, ...fonts];
+  const drawings = kept.filter((path) => path.startsWith("/img/home/"));
+  const first = [...FIRST, ...fonts, ...drawings];
   return { build: hash.digest("hex").slice(0, 12), first, rest: kept.filter((path) => !first.includes(path)) };
 }
 

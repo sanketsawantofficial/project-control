@@ -19,6 +19,14 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 22 December 2026: the website's new look (plan 3.12)
+
+- **The moving page** (owner, after three rounds: "Good did best work"). A landing page, not a dashboard: no side menus anywhere, the docs included, no list of times down the side, no slide show, and calm colours: white, warm grey, black and one orange.
+- **Numbers that say what you get**: 221 actions, 84% of them with no OBS Studio, 26 ready decks, 24 apps by name, zero accounts. Small shares like 5% or 6% are left out (owner). Each number is counted from the apps' own code, and a test fails when one is out of date.
+- **Host Grotesk for headings**, on the website only; the apps keep IBM Plex.
+- **The try-it deck and the clip are gone**: the home page's own deck and its Mic Guard and Panic tiles do the same, live.
+- **Written for Chrome 95 and newer**, with no library: one script for the home page, one for every page. With Reduce motion nothing moves by itself, and a slow phone gets the light version.
+
 ## 22 December 2026: both apps finished to one look (plan 4.45)
 
 - **Go live is back on Home, under the checks** (owner). One press runs the checks again; if something is left, it asks "Go live anyway?" first. The 12 December choice had taken it off Home.
