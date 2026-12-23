@@ -7,7 +7,7 @@ The first time it opens, **Get started** asks which hand holds the phone (Panic 
 ## With the QR code
 
 1. In the PC app, open **Phones** and press **Add a phone**. A QR code shows.
-2. On the phone, open the app and tap **Scan the QR code**. Point it at the code.
+2. On the phone, open the app and tap **Scan the QR code**. Point it at the code. If you said no to the camera, the phone says how to allow it, and **Pair without the camera** works too.
 3. Your deck appears.
 
 ![Phones, with the QR code](../img/pc/phones-pair.jpg)
@@ -44,6 +44,8 @@ On an iPhone or iPad, four steps keep it on the home screen, with no App Store:
 The deck shows these steps once, after it pairs, with **Got it**. From the home screen it opens full screen and signs in by itself. Safari can't buzz, so a key flashes when you press it.
 
 The address works once, for 5 minutes. The browser shows under **Phones** as **Browser on iPad** (or iPhone, Windows PC and so on), and **Remove** takes it away like a phone. Keys, pages, folders, pictures, hold and push to talk, long press, double tap, profiles and **Panic** all work; Chat, Tally light and the other phone jobs need the Android app.
+
+Above the keys, **Mic** mutes and unmutes your mic, and after Panic **Undo** puts everything back.
 
 **Settings** at the top of the browser deck keeps its choices in that browser only: **Look** (Same as the PC, Light or Dark), **Feel** (key size, and whether a key flashes on tap, as Safari can't buzz), **Battery and speed** (Reduce motion, and Keep the screen on where the browser allows it) and **This iPhone** (its name on the PC, and **Forget this PC**, which signs the browser out until you scan the QR code again).
 

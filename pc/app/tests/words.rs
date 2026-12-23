@@ -520,6 +520,28 @@ fn a_scene_key_says_on_air_while_live_and_showing_off_air() {
     );
 }
 
+/// Beta.10's hand test: Pause and Studio Mode were keys with no mark while they were on.
+#[test]
+fn pause_and_studio_mode_show_when_they_are_on() {
+    let mut view = off_air();
+    let pause = key("Pause", Action::new("record.pause.toggle", &[]));
+    let record = key("Record", Action::new("record.toggle", &[]));
+    let studio = key("Studio Mode", Action::new("studio.toggle", &[]));
+    let quiet = (String::new(), "neutral");
+    view.state["recording"] = json!(true);
+    view.state["studio"] = json!(false);
+    assert_eq!(words::key_state(&pause, &view), quiet);
+    assert_eq!(words::key_state(&studio, &view), quiet);
+    view.state["recordPaused"] = json!(true);
+    view.state["studio"] = json!(true);
+    assert_eq!(words::key_state(&pause, &view), ("Paused".into(), "live"));
+    assert_eq!(
+        words::key_state(&record, &view),
+        ("Paused".into(), "neutral")
+    );
+    assert_eq!(words::key_state(&studio, &view), ("On".into(), "ok"));
+}
+
 #[test]
 fn a_vertical_scene_key_says_on_air_from_the_vertical_stream() {
     let mut view = off_air();
