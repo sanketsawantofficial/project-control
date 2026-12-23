@@ -1,0 +1,20 @@
+76b98d2 Help names the new ways to start a routine and to search
+error: unnecessary `if let` since only the `Some` variant of the iterator element is used
+    --> core/src/deck.rs:1371:9
+     |
+1371 | /         for key in [&mut self.long_press, &mut self.double_tap, &mut self.shift] {
+1372 | |             if let Some(key) = key {
+1373 | |                 key.each_action(change);
+1374 | |             }
+1375 | |         }
+     | |_________^
+     |
+help: try `.flatten()` and remove the `if let` statement in the for loop
+    --> core/src/deck.rs:1372:13
+     |
+1372 | /             if let Some(key) = key {
+1373 | |                 key.each_action(change);
+--
+error: could not compile `deck-core` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+clippy done
