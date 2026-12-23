@@ -13,7 +13,7 @@ How to write an entry:
 
 ### New
 
-- Website: with animations off on your PC or phone, Turn it on starts the movement here, and Movement off at the foot of every page stops it.
+- Website: with animations off on your PC or phone, Turn movement on starts it here, and Movement off at the foot of every page stops it.
 
 ### Improved
 

@@ -369,16 +369,16 @@
   const hint = $('#hint'),
     pause = $('#pause');
   if (RM) {
-    hint.textContent = 'Press any key. Movement is off, as your device asks.';
-    pause.textContent = 'Turn it on';
+    hint.textContent = 'Movement is off, as your device asks.';
+    pause.textContent = 'Turn movement on';
   }
   document.addEventListener('motionchange', () => location.reload());
   const stop = w => {
     auto = false;
     hint.textContent = w || "You're in control";
-    if (!RM) pause.textContent = 'Play';
+    pause.textContent = 'Play';
   };
-  A.el.addEventListener('mine', () => stop());
+  if (!RM) A.el.addEventListener('mine', () => stop());
   pause.onclick = () => {
     if (RM) setMotion('play');
     else if (auto) stop('Paused. Press any key');

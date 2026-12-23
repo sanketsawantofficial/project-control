@@ -129,7 +129,7 @@ try {
   check("with movement off, each hour of the day has its picture", hours.length === 5 && hours.every(Boolean), hours);
   await tab.run(`document.getElementById("pause").click()`);
   await until("the page to move", () => tab.run(`document.documentElement.dataset.motion === "play" && document.readyState === "complete" && !document.body.classList.contains("still") && !!document.querySelector("#rig2 .pc")`));
-  check("Turn it on turns movement on, for this visitor", true);
+  check("Turn movement on does, for this visitor", true);
   await tab.open("guide.html");
   check("and the other pages follow", (await tab.run("document.documentElement.dataset.motion")) === "play");
   await tab.run(`document.querySelector('.motion-switch [data-choice="still"]').click()`);
