@@ -1,5 +1,5 @@
-# Throwaway: this branch's own build (the hand test's fixes) on clean computers, driven step by step by hand
-# (hand/win/NNN.ps1 and hand/lin/NNN.sh are the steps). Not for develop.
+# Throwaway: the released beta.11 files on clean computers, driven step by step by hand
+# (hand11/win, hand11/lin and hand11/watch hold the steps). Not for develop.
 name: Hand
 on:
   push:
@@ -9,51 +9,54 @@ permissions:
   contents: write
 jobs:
   win:
-    if: ${{ !contains(github.event.head_commit.message, 'only-lin') }}
+    if: ${{ !contains(github.event.head_commit.message, 'no-win') }}
     runs-on: windows-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v5
         with: { ref: test/hand-beta10, fetch-depth: 1 }
-      - name: The released Setup files
+      - name: The released Setup file
         shell: pwsh
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          gh release download v1.0.0-beta.10 --pattern "*-setup-*.exe" --dir C:\t\b10
-      - name: Setup built from this branch
+        run: gh release download v1.0.0-beta.11 --pattern "*-setup-*.exe" --dir C:\t\rel
+      - name: OBS Studio
         shell: pwsh
-        run: |
-          cd pc; cargo build --release --locked -p deck-app; cd ..
-          choco install innosetup -y --no-progress | Out-Null
-          $source = "C:\t\pc-app"; New-Item -ItemType Directory -Force $source | Out-Null
-          Copy-Item pc/target/release/deck-app.exe $source
-          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
-          & $iscc "/DAppName=$(node scripts/product.mjs name)" "/DPublisher=$(node scripts/product.mjs publisher)" "/DAppVersion=$(node scripts/product.mjs version)" "/DFileVersion=$(node scripts/product.mjs file-version)" "/DSourceDir=$source" "/DOutputDir=C:\t\new" "/DOutputName=new-setup" installer\pc-setup.iss
+        run: choco install obs-studio -y --no-progress | Select-Object -Last 3
       - name: Steps
         shell: pwsh
-        run: ./hand/loop.ps1
+        run: ./hand11/loop.ps1
   lin:
-    if: ${{ !contains(github.event.head_commit.message, 'only-win') }}
+    if: ${{ !contains(github.event.head_commit.message, 'no-lin') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v5
         with: { ref: test/hand-beta10, fetch-depth: 1 }
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: "21" }
-      - uses: gradle/actions/setup-gradle@v5
-        with: { gradle-version: "9.9.1" }
-      - name: The phone app and the PC app from this branch
+      - uses: actions/checkout@v5
+        with: { ref: v1.0.0-beta.11, fetch-depth: 1, path: rel }
+      - name: The released phone app, and the PC app from the released code
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "system-images;android-34;google_apis;x86_64" emulator platform-tools > /dev/null
-          mkdir -p /tmp/new; gh release download v1.0.0-beta.10 --pattern "*-android-*.apk" --dir /tmp/new; mv /tmp/new/*.apk /tmp/new/phone.apk
-          sudo apt-get update -qq; sudo apt-get install -y -qq libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev obs-studio xvfb xdotool openbox imagemagick ffmpeg x11-utils at-spi2-core qrencode libxkbcommon-x11-0 > /dev/null 2>&1
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "system-images;android-34;google_apis;x86_64" emulator platform-tools > /dev/null
+          mkdir -p /tmp/new; gh release download v1.0.0-beta.11 --pattern "*-android-*.apk" --dir /tmp/new; mv /tmp/new/*.apk /tmp/new/phone.apk
+          sudo apt-get update -qq; sudo apt-get install -y -qq libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev obs-studio xvfb xdotool openbox imagemagick ffmpeg x11-utils at-spi2-core qrencode libxkbcommon-x11-0 pulseaudio pulseaudio-utils sox > /dev/null 2>&1
           pip3 install -q --break-system-packages grpcio
-          cd pc && cargo build --release --locked -p deck-app
+          cd rel/pc && cargo build --release --locked -p deck-app
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-      - run: bash hand/loop.sh
-# again
-# release check
+      - run: bash hand11/loop.sh lin walk-results/phone
+  watch:
+    if: ${{ !contains(github.event.head_commit.message, 'no-watch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: test/hand-beta10, fetch-depth: 1 }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir -p /tmp/new; gh release download v1.0.0-beta.11 --pattern "*.apk" --dir /tmp/new; ls -l /tmp/new
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator platform-tools > /dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - run: bash hand11/loop.sh watch walk-results/web
