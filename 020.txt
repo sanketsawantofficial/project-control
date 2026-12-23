@@ -1,0 +1,18 @@
+8bdcbb9 The keyboard keeps its place: tiles, tabs and switches change in the lists already on screen
+error: variable does not need to be mutable
+   --> app/tests/stats.rs:200:9
+    |
+200 |     let mut no_stream = View {
+    |         ----^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `-D unused-mut` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(unused_mut)]`
+
+error: could not compile `deck-app` (test "stats") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+
+real	3m7.018s
+user	5m10.725s
+sys	0m30.734s
