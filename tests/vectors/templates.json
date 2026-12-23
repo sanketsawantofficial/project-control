@@ -66,14 +66,14 @@
         "work"
       ],
       "keys": [
-        "Zoom: mute on/off",
-        "Zoom: camera on/off",
-        "Zoom: raise hand",
-        "Zoom: share screen",
-        "Zoom: chat",
-        "Zoom: end or leave (hold)",
-        "Teams: mute on/off",
-        "Teams: camera on/off"
+        "Mute",
+        "Camera",
+        "Raise hand",
+        "Share screen",
+        "Chat",
+        "Leave",
+        "Mute",
+        "Camera"
       ],
       "icons": [
         "mic",
