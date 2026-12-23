@@ -1,0 +1,6 @@
+ac129fd The test report's words are the ones in RESULTS.md
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4m 08s
+
+real	4m10.034s
+user	3m43.522s
+sys	0m47.774s
