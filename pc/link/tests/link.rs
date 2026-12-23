@@ -539,7 +539,7 @@ async fn a_phone_that_vanishes_is_noticed() {
     phone.sign_in(&id, &secret).await.unwrap();
     // While its end is read, it answers the PC's pings by itself and stays
     let _ = tokio::time::timeout(Duration::from_millis(700), phone.next()).await;
-    assert_eq!(link.connected(), [id.clone()]);
+    assert_eq!(link.connected(), std::slice::from_ref(&id));
     while events.try_recv().is_ok() {} // the pairing connection's coming and going
                                        // Nobody reads its end any more: no answer, though the connection is still open
     wait_for(
@@ -566,7 +566,7 @@ async fn a_phone_that_came_back_already_is_not_said_to_leave() {
     }
     drop(old);
     tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(link.connected(), [id.clone()]);
+    assert_eq!(link.connected(), std::slice::from_ref(&id));
     assert!(events.try_recv().is_err(), "nothing said it left");
     drop(new);
     wait_for(&mut events, |e| matches!(e, LinkEvent::Disconnected { .. })).await;
