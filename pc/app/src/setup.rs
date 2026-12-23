@@ -119,21 +119,34 @@ pub fn safe_scene(settings: &Settings) -> Option<String> {
         .map(str::to_string)
 }
 
-/// Cut to this scene on Panic, or no scene at all. The scene step goes first, so the
-/// screen is hidden before anything else.
 /// A scene that looks like a safe one for Panic (plan 6.71): its name says BRB, right
-/// back, starting, break, pause or away. Only suggested; the person picks it.
+/// back, starting, break, pause or away, the surest word first. Whole words, so a
+/// "Breakfast show" is never taken for a break.
 pub fn suggest_safe_scene(scenes: &[String]) -> Option<String> {
-    const WORDS: [&str; 6] = ["brb", "right back", "starting", "break", "pause", "away"];
-    scenes
-        .iter()
-        .find(|scene| {
-            let name = scene.to_lowercase();
-            WORDS.iter().any(|word| name.contains(word))
+    const WORDS: [&str; 5] = ["starting", "break", "pause", "paused", "away"];
+    let words = |scene: &String| {
+        let name = scene.to_lowercase();
+        let words: Vec<&str> = name
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .collect();
+        format!(" {} ", words.join(" "))
+    };
+    let back = scenes.iter().find(|scene| {
+        scene.to_lowercase().contains("brb") || words(scene).contains(" right back ")
+    });
+    back.or_else(|| {
+        WORDS.iter().find_map(|word| {
+            scenes
+                .iter()
+                .find(|scene| words(scene).contains(&format!(" {word} ")))
         })
-        .cloned()
+    })
+    .cloned()
 }
 
+/// Cut to this scene on Panic, or no scene at all. The scene step goes first, so the
+/// screen is hidden before anything else.
 pub fn set_safe_scene(settings: &mut Settings, scene: Option<&str>) {
     settings.panic.retain(|step| step.id != "scene");
     if let Some(scene) = scene.map(str::trim).filter(|scene| !scene.is_empty()) {
@@ -181,6 +194,40 @@ pub fn start_panic(
         set_safe_scene(settings, None);
     } else if !settings.panic.iter().any(|step| step.id == "scene") {
         set_safe_scene(settings, suggested);
+    }
+}
+
+/// Panic's first steps, the first time OBS connects: mute the mic and desktop sound, and
+/// cut to the scene whose name looks safe (BRB, Starting…), if OBS has one. Until the
+/// hand test of beta.10 a new Panic did nothing, and phones had no Panic at all. Only
+/// ever once, and never over steps already there. Gives the words for What happened.
+pub fn first_panic(
+    settings: &mut Settings,
+    scenes: &[String],
+    mic: Option<&str>,
+    desktop: Option<&str>,
+) -> Option<String> {
+    if settings.panic_started {
+        return None;
+    }
+    settings.panic_started = true;
+    if !settings.panic.is_empty() {
+        return None;
+    }
+    let safe = suggest_safe_scene(scenes);
+    start_panic(
+        settings,
+        "all",
+        mic.unwrap_or_default(),
+        desktop.unwrap_or_default(),
+        safe.as_deref(),
+    );
+    let mutes = settings.panic.iter().any(|step| step.id == "mute");
+    match (safe, mutes) {
+        (Some(scene), true) => Some(format!("Cuts to {scene} and mutes your sound")),
+        (Some(scene), false) => Some(format!("Cuts to {scene}")),
+        (None, true) => Some("Mutes your sound. Pick its scene in Deck › Panic".into()),
+        (None, false) => None,
     }
 }
 

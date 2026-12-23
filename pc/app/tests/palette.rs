@@ -213,3 +213,48 @@ fn a_module_switched_off_leaves_the_results_and_marks_its_keys() {
         Some("Streaming")
     );
 }
+
+/// Beta.10's hand test: a setting was one of 17 pages away. Ctrl+K finds each by its own
+/// name and by what people call it, and says which page and row to open.
+#[test]
+fn settings_are_found_by_name_and_by_what_people_call_them() {
+    let v = view(true, false);
+    for (typed, name) in [
+        ("text size", "Text size"),
+        ("font", "Text size"),
+        ("autostart", "Start with Windows"),
+        ("websocket password", "OBS's password"),
+        ("countdown", "Count down first"),
+        ("dark", "Look"),
+    ] {
+        let found = palette::find(&v, typed, &[]);
+        assert!(
+            found.iter().any(|i| i.label == name && i.kind == "Setting"),
+            "{typed} didn't find {name}: {:?}",
+            labels(&found)
+        );
+    }
+    let found = &palette::find(&v, "text size", &[])[0];
+    assert_eq!(palette::setting_of(&found.id), Some((1, "Text size")));
+    assert_eq!(palette::setting_of("panic"), None);
+    // A setting its page hides isn't offered
+    let mut off = view(true, false);
+    Arc::make_mut(&mut off.settings).mic_guard.on = false;
+    assert!(!labels(&palette::everything(&off)).contains(&"Mic to watch"));
+}
+
+/// Each setting is a row or a section of settings.slint, under the category the list says.
+#[test]
+fn every_setting_is_where_the_list_says() {
+    let page = include_str!("../ui/settings.slint");
+    for setting in palette::SETTINGS {
+        let shown = format!("shown: root.category == {}", setting.category);
+        let there = page.split("shown: root.category == ").skip(1).any(|part| {
+            let number: String = part.chars().take_while(char::is_ascii_digit).collect();
+            number == setting.category.to_string()
+                && (part.contains(&format!("label: \"{}\"", setting.name))
+                    || part.contains(&format!("title: \"{}\"", setting.name)))
+        });
+        assert!(there, "{} isn't under {shown}", setting.name);
+    }
+}

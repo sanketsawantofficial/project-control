@@ -1557,6 +1557,32 @@ fn every_plan_template_loads_and_takes_obs_scenes_by_name() {
     let night = from_template("Gaming night", &["BREAK".to_string()]).unwrap();
     assert_eq!(night[2].scene, "BREAK");
     assert!(from_template("Nope", &[]).is_none());
+    // The scenes people really have: each part finds its own, whatever its exact name
+    let mine: Vec<String> = [
+        "Just chatting",
+        "Gameplay",
+        "BRB",
+        "Starting soon",
+        "Weekend",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
+    let scenes = |name: &str| -> Vec<String> {
+        from_template(name, &mine)
+            .unwrap()
+            .into_iter()
+            .map(|part| part.scene)
+            .collect()
+    };
+    assert_eq!(
+        scenes("Gaming night"),
+        ["Starting soon", "Gameplay", "BRB", "Gameplay", ""]
+    );
+    assert_eq!(
+        scenes("Just chatting"),
+        ["Starting soon", "Just chatting", ""]
+    );
 }
 
 #[test]

@@ -20,7 +20,8 @@ class TabletTest {
     @Test
     fun aSmallTabletGetsFiveColumnsAndABigOneSix() {
         assertNull(tabletColumns(599, KeySize.Large))
-        assertEquals(5, tabletColumns(600, KeySize.Large))
+        assertEquals(5, tabletColumns(600, KeySize.Medium))
+        assertEquals(4, tabletColumns(600, KeySize.Large), "Large is one fewer")
         assertEquals(5, tabletColumns(899, KeySize.Medium))
         assertEquals(6, tabletColumns(900, KeySize.Medium))
     }

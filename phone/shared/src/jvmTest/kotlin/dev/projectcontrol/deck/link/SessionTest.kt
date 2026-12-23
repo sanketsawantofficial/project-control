@@ -65,6 +65,8 @@ class SessionTest {
         val refusal = (refused.single() as Event.Refused).refusal
         assertTrue(refusal.pairAgain)
         assertTrue(Refusal("too_fast", "").keepsLink)
+        // A used code can't be tried again: only a new one helps
+        for (kind in listOf("ticket", "declined", "timeout")) assertEquals(false, Refusal(kind, "").canRetry, kind)
         val newer = Session(Start.WithTicket("t", "Phone"), fingerprint).hear(pc("hello") { put("v", 3) })
         assertTrue((newer.single() as Event.Refused).refusal.update)
     }

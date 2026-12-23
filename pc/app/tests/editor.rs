@@ -56,7 +56,10 @@ fn a_key_is_named_coloured_moved_and_removed() {
     editor.set_label("  Desk   mic ").unwrap();
     assert_eq!(editor.selected().unwrap().label, "Desk mic");
     assert!(editor.set_label("   ").unwrap_err().contains("name"));
-    assert!(editor.set_label(&"x".repeat(41)).is_err());
+    // Too long: its first 40 letters, never the old name back (beta.10's hand test)
+    editor.set_label(&"x".repeat(41)).unwrap();
+    assert_eq!(editor.selected().unwrap().label, "x".repeat(40));
+    editor.set_label("Desk mic").unwrap();
     editor.set_color("teal").unwrap();
     assert_eq!(editor.selected().unwrap().color, "teal");
     assert!(

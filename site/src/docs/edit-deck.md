@@ -13,6 +13,8 @@ On the PC app's **Deck** page, your decks are at the top.
 
 ## Keys and pages
 
+Edit deck opens with only what a first deck needs: the keys, the phone's bar and the pages. **More tools** brings the rest of this page: **Edit for** each device, **Select**, the phone's own tabs, and, in a key's panel, holds, second taps, Shift and shortcuts. **Fewer tools** puts them away. The app remembers your choice, and a key that already uses one of these always shows it.
+
 1. Press **Edit deck**.
 2. Click a key to change it: a panel slides in from the right with its **name**, its **colour**, and **what it does**. Scenes and sources come straight from OBS. **Change** picks another action, and **←** at the top goes back to the key. Every change saves itself a moment later and goes to your phones; **Done** at the bottom closes the panel, and **Remove** takes the key off (Undo puts it back).
 3. **Add a key** (the last tile) adds one: type in **Find an action**, or pick a group beside it; each action shows the icon its key will get, and how many match. If nothing matches, **Look in all groups** widens the search. **Earlier** and **Later** move the key you picked.

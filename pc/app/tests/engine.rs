@@ -1137,7 +1137,7 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
         .await
         .unwrap();
     let file = shared.join("Air horn.mp3");
-    std::fs::write(&file, b"ID3").unwrap();
+    std::fs::write(&file, b"RIFF\0\0\0\0WAVEfmt data1").unwrap();
     assert_eq!(engine.add_sound(&file, "").unwrap(), "Air horn");
     let view = engine.snapshot();
     let sound = view.sounds[0].clone();
@@ -1182,6 +1182,30 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
     engine.remove_sound(&id);
     assert!(engine.snapshot().sounds.is_empty());
     assert!(engine.add_sound(&shared.join("missing.mp3"), "").is_err());
+
+    // Two picked at once are both added; a broken one and one already there say so
+    // (beta.10's hand test: a broken file was "Added", and only the first of two came)
+    let made = |name: &str, data: &[u8]| {
+        let path = shared.join(name);
+        std::fs::write(&path, data).unwrap();
+        path
+    };
+    let before = engine.snapshot().sounds.len();
+    let one = made("Drum.wav", b"RIFF\0\0\0\0WAVEfmt data2");
+    let two = made("Clap.wav", b"RIFF\0\0\0\0WAVEfmt data3");
+    deck_app::ui::add_files(&engine, &[one.clone(), two], "");
+    assert_eq!(engine.snapshot().sounds.len(), before + 2);
+    assert_eq!(engine.snapshot().toast.unwrap().text, "Added 2 sounds");
+    let broken = made("Broken.mp3", b"<html>not found</html>");
+    let said = engine.add_sound(&broken, "").unwrap_err();
+    assert!(
+        said.contains("Broken.mp3") && said.contains("broken"),
+        "{said}"
+    );
+    assert!(engine
+        .add_sound(&one, "")
+        .unwrap_err()
+        .contains("on your board already, as Drum"));
     engine.stop();
 }
 
@@ -1631,6 +1655,46 @@ async fn start_with_windows_follows_what_windows_says() {
     engine.stop();
 }
 
+/// The window's thread isn't one of the engine's: beta.10 closed on these seven presses.
+#[tokio::test]
+async fn presses_from_the_windows_own_thread_never_close_the_app() {
+    let (folder, shared) = folders();
+    let laptop = Arc::new(FakeLaptop::new());
+    let mut opts = options(&folder, &shared, ObsChoice::StandIn);
+    opts.laptop = laptop.clone();
+    let engine = Engine::start(opts).await.unwrap();
+    let window = engine.clone();
+    std::thread::spawn(move || {
+        window.open_guide("https://example.com/guide".into());
+        window.open_windows_notifications();
+        window.open_download();
+        window.set_start_with_windows(true);
+        window.set_sounds_where("mic");
+        window.check_cable();
+        window.show_pairing();
+    })
+    .join()
+    .expect("a press outside the engine's threads closed the app");
+    until(&engine, "starts with Windows", |view| {
+        view.starts_with_windows
+    })
+    .await;
+    let mut opened = Vec::new();
+    for _ in 0..50 {
+        opened = laptop
+            .calls()
+            .into_iter()
+            .filter(|(call, _)| call.starts_with("open") || call == "website")
+            .collect();
+        if opened.len() >= 3 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(opened.len() >= 3, "{opened:?}");
+    engine.stop();
+}
+
 #[tokio::test]
 async fn what_happened_is_kept_for_the_days_picked_and_gone_when_until_i_quit() {
     let (folder, shared) = folders();
@@ -1933,5 +1997,55 @@ async fn the_test_report_keeps_nothing_until_turned_on() {
 
     engine.clear_report();
     assert_eq!(*engine.view().borrow().report, Default::default());
+    engine.stop();
+}
+
+/// Beta.10's hand test: after the first setup Panic hid nothing, phones had no Panic, and
+/// the Streaming deck's Scenes page stayed empty, though OBS had scenes.
+#[tokio::test]
+async fn the_first_setup_leaves_panic_and_the_scenes_page_ready() {
+    let (folder, shared) = folders();
+    let fake = FakeObs::start().await.unwrap();
+    let mut settings = deck_core::deck::Settings {
+        use_obs: false,
+        ..Default::default()
+    };
+    deck_core::store::save(&folder.join(deck_core::store::DECK_FILE), &settings).unwrap();
+    let engine = Engine::start(options(
+        &folder,
+        &shared,
+        ObsChoice::At {
+            url: fake.url(),
+            password: None,
+        },
+    ))
+    .await
+    .unwrap();
+    // The deck is made before OBS is there: "OBS later"
+    engine
+        .pick_starting_deck("streaming", &deck_app::templates::Found::default())
+        .unwrap();
+    let view = until(&engine, "the scene keys", |view| {
+        !view.settings.profile().pages[0].keys.is_empty() && !view.names.scenes.is_empty()
+    })
+    .await;
+    let labels: Vec<&str> = view.settings.profile().pages[0]
+        .keys
+        .iter()
+        .map(|key| key.label.as_str())
+        .collect();
+    assert_eq!(labels, view.names.scenes);
+    assert!(view.settings.panic.iter().any(|step| step.id == "mute"));
+    assert!(view.log.iter().any(|line| line.what == "Panic is set up"));
+
+    // Only once: steps taken out by hand stay out when OBS comes back
+    settings = (*view.settings).clone();
+    settings.panic.clear();
+    engine.save_settings(settings.clone()).unwrap();
+    engine.change_settings(|s| s.use_obs = false);
+    until(&engine, "OBS off", |view| !view.obs.connected).await;
+    engine.change_settings(|s| s.use_obs = true);
+    let view = until(&engine, "OBS on", |view| view.obs.connected).await;
+    assert!(view.settings.panic.is_empty());
     engine.stop();
 }

@@ -1271,6 +1271,14 @@ impl Hub {
             .unwrap_or_default()
     }
 
+    /// OBS's own mic and desktop sound, by name, once it's connected.
+    pub fn sound_names(&self) -> (Option<String>, Option<String>) {
+        self.state().live.as_ref().map_or((None, None), |live| {
+            let state = live.state();
+            (state.mic.clone(), state.desktop.clone())
+        })
+    }
+
     /// Why OBS isn't connected, in plain words (empty while it is).
     pub fn obs_problem(&self) -> String {
         let state = self.state();
@@ -3860,7 +3868,8 @@ fn deck_message(state: &State) -> Value {
         "switchesOff": crate::modules::switches_off(settings),
         // The picture by its id only: the phone gets its pixels as a key picture
         "me": {"name": settings.me_name, "color": settings.me_color, "picture": settings.me_picture},
-        "panic": !settings.panic.is_empty(),
+        // With OBS in use Panic is always there, as on the PC: with no steps it says so
+        "panic": settings.use_obs || !settings.panic.is_empty(),
         "panicAskFirst": settings.panic_ask_first,
         "usesObs": settings.use_obs,
         // Channel names only: the phone reads public chat itself, never through the PC
@@ -4206,15 +4215,8 @@ fn key_kind(key: &Key) -> Value {
             if let (Value::Object(info), Value::Object(target)) = (&mut info, target(action)) {
                 info.extend(target);
             }
-            // Only a key as the app made it: a name or icon of your own always shows
-            let own_name = !key.label.is_empty()
-                && action_type(&action.id).is_some_and(|kind| kind.label != key.label);
-            let own_icon = !key.icon.is_empty()
-                && key.icon != crate::actions::icon_of(action)
-                && action_type(&action.id).is_some_and(|kind| kind.icon != key.icon);
-            if icon_alone(action) && !icon.is_empty() && !own_name && !own_icon {
-                info["iconOnly"] = json!(true);
-            }
+            // Every key shows its name (beta.10's hand test: Save a clip, Go live, End stream
+            // and Mark were pictures nobody new could read). One exception:
             // An app key with its program's own icon shows the app's logo alone (plan 7.2);
             // the name stays for screen readers, and Show words brings it back
             if action.id == "app" && crate::pictures::id_of(&key.icon).is_some() {
@@ -4223,45 +4225,6 @@ fn key_kind(key: &Key) -> Value {
             info
         }
     }
-}
-
-/// Actions whose icon everyone reads the same way (plan 5.6): go live, record, clip, mark,
-/// mic, camera, hand, copy, undo… Anything else keeps its name on the key.
-const ICON_SAYS_IT: &[&str] = &[
-    "stream.start",
-    "stream.stop",
-    "record.toggle",
-    "record.start",
-    "record.stop",
-    "record.pause.toggle",
-    "replay.save",
-    "chapter.add",
-    "virtualcam.toggle",
-    "mic.all.toggle",
-    "mic.all.mute",
-    "mic.all.unmute",
-    "work.find",
-    "work.screenshot",
-    "work.snap_left",
-    "work.snap_right",
-    "work.maximize",
-    "present.next",
-    "present.previous",
-];
-const ICON_SAYS_IT_ENDS: &[&str] = &[
-    ".mute", ".camera", ".hand", ".leave", ".deafen", ".play", ".undo", ".redo", ".save",
-    ".marker", ".split", ".copy", ".paste", ".cut",
-];
-
-/// A key whose icon says it all (plan 5.6): a well-known action that needs nothing picked
-/// (no scene, source, app or keys), so its name adds nothing the icon can't say. Phones
-/// still read the name aloud, and Show words brings it back.
-pub fn icon_alone(action: &Action) -> bool {
-    let known = ICON_SAYS_IT.contains(&action.id.as_str())
-        || ICON_SAYS_IT_ENDS.iter().any(|end| action.id.ends_with(end));
-    known
-        && action_type(&action.id)
-            .is_some_and(|kind| kind.fields.iter().all(|field| !field.required))
 }
 
 fn needs_obs(action: &Action) -> bool {

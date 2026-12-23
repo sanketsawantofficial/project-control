@@ -53,7 +53,7 @@ Evening's Home starts with Now playing, your lights, Quick keys, Tomorrow and Th
 
 Tap your picture (or the logo) at the top left of the deck. **Settings** rises from the bottom, one tab at a time: **Look**, **Dock**, **Screen**, **While live** and **This phone**. Tap **✕** or the dimmed part above it to close it.
 
-- **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a phone on its side, five fit across. A tablet shows five across, or six on a big one, with a panel beside the keys: **Chat**, or **Work** (the focus ring and the desk sign).
+- **Key size**: **Large** fits two keys across, **Medium** three (the start), **Small** four, and **List** shows one key a row with its name and state side by side. On a phone on its side, **Large** fits five, **Medium** six and **Small** up to eight. A tablet shows five across, or six on a big one, with a panel beside the keys: **Chat**, or **Work** (the focus ring and the desk sign).
 - **Battery and speed**: **Best look** makes a key travel a little while you press it; **Saver** keeps everything still, which is kinder to an old phone's battery; **Balanced** (the start) saves on a slow phone. Taps, Panic and the mic are never slowed. If you turned off animations in your phone's settings, nothing moves, whatever you pick here. With the battery under 20% and not charging, the phone uses Saver until you charge it, and says so here. On Saver, GIF keys show their first frame.
 - **Text size**: 100% to 200%, on top of your phone's own text size.
 - **Your hand** (in **Dock**): **Right hand** (the start) or **Left hand**. Panic and the mic sit where your thumb rests, upright or on its side.

@@ -312,6 +312,18 @@ async fn studio_mode_the_virtual_camera_and_pausing_say_what_obs_did() {
         r.run(act("record.pause.toggle", &[])).await,
         done("Recording paused")
     );
+    assert_eq!(
+        r.run(act("record.pause.toggle", &[])).await,
+        done("Recording again")
+    );
+    // A recording at Same as stream: OBS says yes and doesn't pause (beta.10's hand test
+    // read "Recording again")
+    r.fake.world().can_pause = false;
+    let said = r.run(act("record.pause.toggle", &[])).await;
+    assert!(
+        !said.ok && said.text.starts_with("OBS can't pause"),
+        "{said:?}"
+    );
     assert_eq!(r.run(act("chapter.add", &[])).await, done("Moment marked"));
     let filter = act(
         "filter.toggle",
@@ -917,7 +929,7 @@ async fn panic_without_steps_says_where_to_add_them() {
     let r = rig().await;
     assert_eq!(
         r.runner.panic(&[]).await,
-        failed("Panic has no steps yet. Add them in Setup.")
+        failed("Panic has no steps, so nothing was hidden. Add them on the PC: Deck › Panic.")
     );
 }
 
@@ -1703,4 +1715,28 @@ async fn light_bars_set_a_lamps_level_and_warmth() {
     // A tap on a light bar on the PC turns it on or off
     let tap = r.runner.run(&act("elgato.level", &[]), false).await;
     assert_eq!(tap, done("Light on, 70%"), "back on at the level it had");
+}
+
+/// Beta.10's hand test: "OBS said no: Replay buffer is not available." told nobody what to do.
+#[tokio::test]
+async fn obs_reasons_people_meet_say_what_to_do() {
+    let r = rig().await;
+    r.fake.world().refusals.insert(
+        "SaveReplayBuffer".into(),
+        (604, "Replay buffer is not available.".into()),
+    );
+    let outcome = r.runner.run(&act("replay.save", &[]), false).await;
+    assert!(!outcome.ok);
+    assert!(
+        outcome.text.contains("Settings › Output › Replay Buffer"),
+        "{}",
+        outcome.text
+    );
+    // A reason we don't know stays in OBS's own words
+    r.fake
+        .world()
+        .refusals
+        .insert("SaveReplayBuffer".into(), (604, "Something new.".into()));
+    let outcome = r.runner.run(&act("replay.save", &[]), false).await;
+    assert_eq!(outcome.text, "OBS said no: Something new.");
 }

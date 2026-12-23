@@ -91,7 +91,14 @@ class Connection(
             override fun onMessage(webSocket: WebSocket, text: String) {
                 val message = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return
                 for (event in session.hear(message)) {
-                    if (event is Event.Send) webSocket.send(event.message.toString()) else onUpdate(LinkUpdate.Heard(event))
+                    if (event is Event.Send) {
+                        webSocket.send(event.message.toString())
+                    } else {
+                        // The PC said why and closes next: that close is no news, and "The PC
+                        // app closed" over a used code was wrong (hand test, 23 Dec)
+                        if (event is Event.Refused && !event.refusal.keepsLink) closed = true
+                        onUpdate(LinkUpdate.Heard(event))
+                    }
                 }
             }
 

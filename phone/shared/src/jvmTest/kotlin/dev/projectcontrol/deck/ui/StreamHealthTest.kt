@@ -83,6 +83,10 @@ class StreamHealthTest {
             "OBS ने 8 सेकंड से कुछ नहीं भेजा। अपना इंटरनेट देखें।",
             translate("OBS has sent nothing for 8 seconds. Check your internet.", Language.Hindi),
         )
+        assertEquals(
+            "OBS ने 15 मिनट से कुछ नहीं भेजा। अपना इंटरनेट देखें।",
+            translate("OBS has sent nothing for 15 minutes. Check your internet.", Language.Hindi),
+        )
     }
 
     @Test

@@ -409,6 +409,13 @@ fn a_person_walks_through_the_window() {
             .any(|phone| phone.name == "Old tablet")
             .then_some(())
     });
+    // The page they're on says so too: it went on waiting in beta.10's hand test
+    settle(&window, &engine);
+    assert!(
+        ElementHandle::find_by_accessible_label(&window, "Old tablet is paired")
+            .any(|words| words.size().width > 0.0),
+        "Add a phone still waits for a phone"
+    );
 
     // Settings › Streaming › Check your apps: OBS and vMix each say what they answered,
     // and vMix is only read (plan 9.8)
@@ -488,7 +495,7 @@ fn a_person_walks_through_the_window() {
     // More (plan 6.100)
     for name in ["Air horn.wav", "Drum roll.wav"] {
         let file = folder.join(name);
-        std::fs::write(&file, b"RIFF").unwrap();
+        std::fs::write(&file, format!("RIFF    WAVEfmt data{name}")).unwrap();
         engine.add_sound(&file, "").unwrap();
     }
     engine.set_sounds_pads(false);

@@ -20,6 +20,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.projectcontrol.deck.model.Deck
 
 /** The key the tour's first card rings, waiting for a real press; null after it. */
 val LocalTourRing = androidx.compose.runtime.compositionLocalOf<String?> { null }
@@ -30,6 +31,11 @@ val TOUR = listOf(
     "The bar" to "Mic, the keys you pin, and Undo stay at the bottom on every page.",
     "Panic" to "Panic hides your stream at once. Undo brings everything back.",
 )
+
+const val NO_KEYS_YET = "No keys yet. Finish setup on your PC and they come here by themselves."
+
+/** Whether no page of the deck has a key: the PC is still in its first setup. */
+fun noKeysYet(deck: Deck): Boolean = deck.pages.none { page -> page.keys.any { it.kind != "none" } }
 
 /** The card after `step`, or null once the tour is over. */
 fun nextTourStep(step: Int): Int? = (step + 1).takeIf { it < TOUR.size }

@@ -23,6 +23,8 @@ export component TemplateTile inherits Rectangle {
         clicked => { root.chosen(); }
     }
     focus := FocusScope {
+        // One click picks: over the touch area, this scope would keep the first click to itself
+        focus-on-click: false;
         key-pressed(event) => {
             if event.text == Key.Return || event.text == " " {
                 root.chosen();
@@ -353,12 +355,20 @@ export component KeyEditor inherits Card {
     callback open-folder();
     callback try-key();
     callback turn-module(string, bool);
+    // More tools: a key's hold, taps and shortcut too, and the page's
+    callback set-all-tools(bool);
+    // Those boxes show when asked for, or when this key uses them
+    property <bool> jobs-used: root.model.slot != "" || root.model.long-set || root.model.twice-set || root.model.shift-set || root.model.ways > 1;
     // The name box shows the key's name when another key is picked, and otherwise keeps
     // what the person is typing
     property <string> shown-key;
     // The key whose icons were asked for from its right-click menu (Change icon): the
     // panel opens on its icons
     in property <string> icons-for;
+    // The keyboard goes to the name as the panel opens, and each time F2 asks for it
+    in property <bool> name-first: true;
+    in property <int> name-asked;
+    changed name-asked => { label-field.focus(); label-field.select-all(); }
     init => { root.picking-icon = root.icons-for != "" && root.icons-for == root.model.key-id; }
     changed icons-for => {
         if (root.icons-for != "" && root.icons-for == root.model.key-id) { root.picking-icon = true; }
@@ -409,15 +419,26 @@ export component KeyEditor inherits Card {
         }
         label-field := TextField {
             // The panel opens on the name (plan 6.63)
-            init => { self.focus(); }
+            init => { if root.name-first { self.focus(); } }
             text: root.model.key-label;
             label: "Name on the key";
-            edited(text) => { root.set-label(text); }
+            error: self.text == "";
+            edited(text) => { if text != "" { root.set-label(text); } }
+        }
+        if label-field.text == "": Caption {
+            text: "A key needs a name. Until you type one it keeps the last.";
+            color: Theme.warn-text;
+            wrap: word-wrap;
+        }
+        if label-field.text.character-count > 40: Caption {
+            text: "A key shows 40 letters at most, so the end is left out.";
+            color: Theme.warn-text;
+            wrap: word-wrap;
         }
     }
     // What the key does comes right after its name (flow review item 35): a step's
     // required Scene or App box is in sight without scrolling; how it looks follows
-    if !root.model.key-folder && !root.on-bar: VerticalLayout {
+    if !root.model.key-folder && !root.on-bar && (root.model.all-tools || root.jobs-used): VerticalLayout {
         spacing: Theme.space-2;
         LabelStrong {
             text: "When you";
@@ -469,7 +490,7 @@ export component KeyEditor inherits Card {
         }
     }
     // Taps that take turns (plan 9.14): each tap runs the next job, then the first again
-    if !root.model.key-folder && root.model.can-long-press && root.model.slot != "long_press" && root.model.slot != "double_tap" && root.model.slot != "shift": VerticalLayout {
+    if (root.model.all-tools || root.jobs-used) && !root.model.key-folder && root.model.can-long-press && root.model.slot != "long_press" && root.model.slot != "double_tap" && root.model.slot != "shift": VerticalLayout {
         property <bool> new-turn: root.model.slot == "turn_" + (root.model.ways + 1);
         spacing: Theme.space-2;
         LabelStrong {
@@ -594,7 +615,7 @@ export component KeyEditor inherits Card {
         background: Theme.line;
     }
     // A shortcut on the PC (plan 9.15): Windows tells the app only when it's pressed
-    if !root.model.key-folder: VerticalLayout {
+    if !root.model.key-folder && (root.model.all-tools || root.model.key-shortcut != "" || root.model.shortcut-wrong): VerticalLayout {
         // The box shows the key's shortcut when another key is picked, as the name does
         property <string> for-key: root.model.key-id;
         changed for-key => {
@@ -726,6 +747,10 @@ export component KeyEditor inherits Card {
     Rectangle {
         height: 1px;
         background: Theme.line;
+    }
+    if !root.model.key-folder && !root.model.all-tools: LinkButton {
+        text: "More for this key: hold, two taps, shortcut";
+        clicked => { root.set-all-tools(true); }
     }
     // Duplicate, Make it a folder, Pin and moving it are in the panel's ⋯ (plan 6.70)
     if !root.model.key-folder && !root.on-bar: HorizontalLayout {

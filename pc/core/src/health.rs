@@ -162,8 +162,8 @@ impl Health {
         let quiet_for = look.at - self.last_sent.unwrap_or(since);
         if look.at - since >= NOTHING_FOR && quiet_for >= NOTHING_FOR {
             let text = format!(
-                "{NOTHING_WORDS} {} seconds. Check your internet.",
-                quiet_for.round() as u64
+                "{NOTHING_WORDS} {}. Check your internet.",
+                crate::precheck::long_words(quiet_for.round() as u64)
             );
             return self.raise(SPEED, text);
         }

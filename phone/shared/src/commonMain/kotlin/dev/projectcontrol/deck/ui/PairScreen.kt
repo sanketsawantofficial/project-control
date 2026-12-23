@@ -130,6 +130,14 @@ fun PairScreen(
     }
 }
 
+/** The camera is off for this app: how to allow it, and pairing without it (hand test, 23 Dec). */
+@Composable
+fun CameraOffScreen(name: String, onAllow: () -> Unit, onWithout: () -> Unit, onCancel: () -> Unit) = PairScreen(
+    name, "The camera is off for this app",
+    "The QR code needs the camera. Tap Allow the camera. If the phone's settings open, pick Permissions, then Camera.",
+    "Allow the camera", onAllow, "Pair without the camera", onWithout, "Cancel", onCancel, icon = "studio",
+)
+
 /** A line with a lit part running along it while the phone is at work. With Light effects or
  *  reduced motion it's a still line; the title says what is under way either way. */
 @Composable

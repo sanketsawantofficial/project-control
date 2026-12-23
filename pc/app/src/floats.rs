@@ -179,6 +179,7 @@ impl Floats {
             window.set_position(slint::PhysicalPosition::new(at.0, at.1));
             self.chat_at.set(at);
         }
+        deck_system::float::no_title_bar(handle(window));
         if !self.chat_quiet.get() {
             // Never the active window, and never in a screen or window capture, so a
             // display capture doesn't put chat on stream
@@ -321,6 +322,7 @@ impl Floats {
             let _ = window.show();
             self.corner.borrow_mut().clear(); // place it again
         }
+        deck_system::float::no_title_bar(handle(window));
         if !self.quiet.get() {
             self.quiet
                 .set(deck_system::float::keep_quiet(handle(window), true));
@@ -343,6 +345,7 @@ impl Floats {
             }
             match quietly(MiniDeck::new) {
                 Ok(made) => {
+                    crate::ui::name_words(&made.global::<crate::ui::KeyWords>());
                     self.connect_mini(&made);
                     *slot = Some(made);
                 }
@@ -427,6 +430,7 @@ impl Floats {
             window.set_position(slint::PhysicalPosition::new(at.0, at.1));
             self.mini_at.set(at);
         }
+        deck_system::float::no_title_bar(handle(window));
         if !self.mini_quiet.get() {
             self.mini_quiet
                 .set(deck_system::float::keep_quiet(handle(window), false));

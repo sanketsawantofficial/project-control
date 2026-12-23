@@ -66,14 +66,9 @@
     show();
   }
 
-  // The docs list opens as soon as something is typed in the search
+  // Docs: the pages that answer what's typed, best first; the full list comes back when
+  // the box is empty
   var docsMenu = document.getElementById('docsMenu');
-  if (docsMenu) {
-    var box = document.getElementById('docsSearch');
-    box.addEventListener('input', function () { docsMenu.open = !!box.value; });
-  }
-
-  // Docs: filter the list of pages as you type.
   var docsNav = document.getElementById('docsNav');
   if (docsNav) {
     var links = docsNav.querySelectorAll('a');
@@ -86,9 +81,6 @@
     // and if it can't be fetched, the pages' names are searched
     var pageWords = null;
     var askedWords = false;
-    var wordsOf = function (link) {
-      return link.textContent.toLowerCase() + ' ' + ((pageWords && pageWords[link.getAttribute('data-page')]) || '');
-    };
     var fetchWords = function () {
       if (askedWords || !window.fetch) { return; }
       askedWords = true;
@@ -96,62 +88,113 @@
         if (!answer.ok) { throw new Error(String(answer.status)); }
         return answer.json();
       }).then(function (found) {
+        // Kept in small letters too, to look through
+        Object.keys(found).forEach(function (page) {
+          found[page].low = found[page].text.toLowerCase();
+          found[page].heads = found[page].heads.toLowerCase();
+        });
         pageWords = found;
         if (search.value) { filterDocs(); }
       }).catch(function () { askedWords = false; });
     };
+    // How well a page answers what was typed: its name first, then its headings, then how
+    // often its words say it. 0: not at all. A word matches from its start ("mic" finds
+    // "mics", never "dynamic")
+    var times = function (text, word) {
+      var count = 0;
+      for (var i = text.indexOf(word); i >= 0 && count < 20; i = text.indexOf(word, i + word.length)) {
+        if (i === 0 || !/[a-z0-9]/.test(text.charAt(i - 1))) { count++; }
+      }
+      return count;
+    };
+    var scoreOf = function (link, parts) {
+      var page = (pageWords && pageWords[link.getAttribute('data-page')]) || {};
+      var name = link.textContent.trim().toLowerCase();
+      var heads = page.heads || '';
+      var text = page.low || '';
+      var score = 0;
+      for (var p = 0; p < parts.length; p++) {
+        var inName = times(name, parts[p]);
+        var inHeads = times(heads, parts[p]);
+        var inText = times(text, parts[p]);
+        if (!inName && !inHeads && !inText) { return 0; }
+        score += (inName ? 100 + (name.indexOf(parts[p]) === 0 ? 40 : 0) : 0) + Math.min(inHeads, 4) * 15 + Math.min(inText, 20);
+      }
+      return score;
+    };
+    // The words around the first match, so a result says why it's there
+    var lineOf = function (link, word) {
+      var page = (pageWords && pageWords[link.getAttribute('data-page')]) || {};
+      var text = page.text || '';
+      // Past the page's own name, which is over the line already
+      var start = text.indexOf(link.textContent.trim()) === 0 ? link.textContent.trim().length : 0;
+      var at = (page.low || '').indexOf(word, start);
+      if (at < 0) { return ''; }
+      var from = at < start + 40 ? start : text.indexOf(' ', at - 40) + 1;
+      return (from > start ? '… ' : '') + text.slice(from, from + 110).trim().replace(/\s+\S*$/, '') + ' …';
+    };
+    var hits = document.createElement('ol');
+    hits.className = 'docs-hits';
+    hits.id = 'docsHits';
+    hits.setAttribute('aria-label', 'Pages found, best first');
+    hits.hidden = true;
+    docsMenu.parentNode.appendChild(hits);
     var filterDocs = function () {
       var words = search.value.toLowerCase().trim();
-      for (var k = 0; k < links.length; k++) {
-        links[k].hidden = !!words && wordsOf(links[k]).indexOf(words) < 0;
-      }
-      // A group heading shows only while one of its pages does.
-      var heads = docsNav.querySelectorAll('.docs-group');
-      for (var h = 0; h < heads.length; h++) {
-        var next = heads[h].nextElementSibling;
-        var any = false;
-        while (next && next.tagName === 'A') {
-          if (!next.hidden) { any = true; }
-          next = next.nextElementSibling;
-        }
-        heads[h].hidden = !any;
-      }
-      // What matched, in words (plan 4.21)
+      var parts = words.split(/\s+/).filter(Boolean);
       var found = document.getElementById('docsFound');
-      if (found) {
-        var shown = 0;
-        for (var s = 0; s < links.length; s++) { if (!links[s].hidden) shown++; }
-        found.textContent = !words ? '' : shown === 0 ? 'Nothing matches' : shown === 1 ? '1 page' : shown + ' pages';
-        // Nothing matched: offer the closest pages, by how many of the words each one holds
-        if (words && shown === 0) {
-          var parts = words.split(/\s+/).filter(function (w) { return w.length > 2; });
-          var scored = [];
-          for (var c = 0; c < links.length; c++) {
-            var hay = wordsOf(links[c]);
-            var score = 0;
-            for (var p = 0; p < parts.length; p++) {
-              if (hay.indexOf(parts[p]) >= 0) { score += 2; } else if (hay.indexOf(parts[p].slice(0, 4)) >= 0) { score += 1; }
-            }
-            if (score > 0) { scored.push({ link: links[c], score: score }); }
+      while (hits.firstChild) { hits.removeChild(hits.firstChild); }
+      hits.hidden = !words;
+      docsMenu.hidden = !!words;
+      if (!words) { found.textContent = ''; return; }
+      var scored = [];
+      for (var k = 0; k < links.length; k++) {
+        var score = scoreOf(links[k], parts);
+        if (score > 0) { scored.push({ link: links[k], score: score, at: k }); }
+      }
+      var closest = false;
+      // Nothing holds every word: the closest pages, by how many of the words each one has
+      if (!scored.length) {
+        closest = true;
+        for (var c = 0; c < links.length; c++) {
+          var near = 0;
+          for (var q = 0; q < parts.length; q++) {
+            if (parts[q].length > 2) { near += scoreOf(links[c], [parts[q]]) ? 2 : scoreOf(links[c], [parts[q].slice(0, 4)]) ? 1 : 0; }
           }
-          scored.sort(function (a, b) { return b.score - a.score; });
-          if (scored.length) {
-            found.appendChild(document.createTextNode('. Closest: '));
-            for (var q = 0; q < Math.min(3, scored.length); q++) {
-              if (q) { found.appendChild(document.createTextNode(', ')); }
-              var near = document.createElement('a');
-              near.href = scored[q].link.getAttribute('href');
-              near.textContent = scored[q].link.textContent.trim();
-              found.appendChild(near);
-            }
-          }
+          if (near > 0) { scored.push({ link: links[c], score: near, at: c }); }
         }
       }
+      scored.sort(function (a, b) { return b.score - a.score || a.at - b.at; });
+      if (closest) { scored = scored.slice(0, 3); }
+      for (var h = 0; h < scored.length; h++) {
+        var row = document.createElement('li');
+        var hit = document.createElement('a');
+        hit.href = scored[h].link.getAttribute('href');
+        var name = document.createElement('b');
+        name.textContent = scored[h].link.textContent.trim();
+        hit.appendChild(name);
+        var line = lineOf(scored[h].link, parts[0]);
+        if (line) {
+          var why = document.createElement('span');
+          why.textContent = line;
+          hit.appendChild(why);
+        }
+        row.appendChild(hit);
+        hits.appendChild(row);
+      }
+      // What matched, in words (plan 4.21), and what Enter opens
+      found.textContent = !scored.length ? 'Nothing matches'
+        : closest ? 'Nothing matches all of it. Closest:'
+        : (scored.length === 1 ? '1 page' : scored.length + ' pages, best first') + '. Enter opens the first.';
     };
     search.addEventListener('focus', fetchWords);
     search.addEventListener('input', function () { fetchWords(); filterDocs(); });
     // Esc clears the box first
+    // Enter opens the best page; Down goes into the list
     search.addEventListener('keydown', function (e) {
+      var first = hits.querySelector('a');
+      if (e.key === 'Enter' && first) { e.preventDefault(); first.click(); return; }
+      if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); return; }
       if (e.key === 'Escape' && search.value) { search.value = ''; search.dispatchEvent(new Event('input')); e.preventDefault(); }
     });
   }

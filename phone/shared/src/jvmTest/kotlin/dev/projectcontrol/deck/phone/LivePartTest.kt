@@ -141,6 +141,25 @@ class LivePartTest {
         assertEquals(emptyList(), live.stillHidden)
     }
 
+    /** Beta.10's fixes tried on Android: after Undo on the PC the phone still said Hidden. */
+    @Test
+    fun undoOnThePcClosesThePhonesSheet() {
+        val items = JsonArray(listOf(JsonObject(mapOf("item" to JsonPrimitive(1), "words" to JsonPrimitive("Cut to BRB"), "ok" to JsonPrimitive(true)))))
+        fun undo(can: Boolean) = JsonObject(mapOf("canUndo" to JsonPrimitive(can)))
+        val outbox = Outbox().also { it.link = link.send }
+        val live = LivePart(outbox, pace, keep)
+        live.heardState(undo(false))
+        live.panic()
+        outbox.ack(link.ack("ok" to true, "items" to items))
+        live.heardState(undo(false))
+        assertTrue(live.panicOpen, "a state from before Panic closed its sheet")
+        live.heardState(undo(true))
+        assertTrue(live.panicOpen)
+        live.heardState(undo(false))
+        assertFalse(live.panicOpen)
+        assertEquals(emptyList(), live.stillHidden)
+    }
+
     @Test
     fun undoAllClearsWhatPanicStillHides() {
         val items = JsonArray(listOf(JsonObject(mapOf("item" to JsonPrimitive(1), "words" to JsonPrimitive("Mic muted"), "ok" to JsonPrimitive(true)))))

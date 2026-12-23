@@ -135,12 +135,15 @@ const val SIDE_PANEL_WIDTH = 300
 /** A tablet 900 wide or more has room for a panel beside the keys. */
 fun hasSidePanel(width: Int): Boolean = width >= 900
 
-/** Tablets: 5 columns from 600 wide, 6 (beside the panel) from 900, at Large and Medium; Small and List keep their own. */
-fun tabletColumns(width: Int, size: KeySize): Int? = when {
-    size != KeySize.Large && size != KeySize.Medium -> null
-    width >= 900 -> 6
-    width >= 600 -> 5
-    else -> null
+/** Tablets: 5 columns from 600 wide, 6 (beside the panel) from 900, at Medium, and one fewer at Large; Small and List keep their own. */
+fun tabletColumns(width: Int, size: KeySize): Int? {
+    val medium = when {
+        size != KeySize.Large && size != KeySize.Medium -> return null
+        width >= 900 -> 6
+        width >= 600 -> 5
+        else -> return null
+    }
+    return if (size == KeySize.Large) medium - 1 else medium
 }
 
 /** A tablet: its short side is 600 dp or more, whichever way it's held. */
@@ -149,19 +152,26 @@ fun isTablet(width: Int, height: Int): Boolean = minOf(width, height) >= 600
 /** Where this screen counts for Show on: "tablet" on a tablet, else "phone". */
 fun screenPlace(width: Int, height: Int): String = if (isTablet(width, height)) "tablet" else "phone"
 
-/** Keys across on its side (owner, 11 Dec): six square keys share the width. */
-const val SIDE_ACROSS = 6
+/** Keys across on its side (owner, 11 Dec): six square keys share the width at Medium;
+ *  Large is one fewer, and Small eight while each keeps 56 dp (hand test, 23 Dec: every
+ *  size looked the same). */
+fun sideColumns(width: Int, size: KeySize): Int = when (size) {
+    KeySize.Large -> 5
+    KeySize.Small -> if (sideKey(width, 8) > 56) 8 else 6
+    else -> 6
+}
 
-/** On its side: six square keys share the width, never under 56 dp. */
-fun sideKey(width: Int): Int = maxOf(56, (width - (SIDE_ACROSS - 1) * KEY_GAP) / SIDE_ACROSS)
+/** On its side: `across` square keys share the width, never under 56 dp. */
+fun sideKey(width: Int, across: Int = 6): Int = maxOf(56, (width - (across - 1) * KEY_GAP) / across)
 
 /**
- * A phone upright (plan 5.6): three keys across at Large and Medium, two only when three
+ * A phone upright (plan 5.6): two keys across at Large, three at Medium, two only when three
  * would be narrower than 96 dp; four at Small (three under 56 dp); List keeps its rows. `width` is inside the margins.
  */
 fun phoneColumns(width: Int, size: KeySize): Int? = when {
     width >= 600 || size == KeySize.List -> null
     size == KeySize.Small -> if ((width - 3 * KEY_GAP) / 4 >= 56) 4 else 3
+    size == KeySize.Large -> 2
     (width - 2 * KEY_GAP) / 3 >= 96 -> 3
     else -> 2
 }
@@ -236,7 +246,7 @@ internal fun BottomBar(
     val head = buildList<DockButton> {
         if (connected && micName != null) {
             val said = t(if (micMuted) "Mic muted" else "Mic on")
-            add(1f to { m -> BarButton(said, if (micMuted) "soundOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic, face = face) })
+            add(1f to { m -> BarButton(said, if (micMuted) "micOff" else "mic", if (micMuted) Midnight.liveLine else Midnight.surface2, Midnight.text, m, onMic, face = face) })
         }
     }
     val pinned = pins.map { turned(it, state) }.map { key ->
