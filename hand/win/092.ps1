@@ -1,0 +1,2 @@
+# limit=300
+Front; Tap "Deck" 1 TabItem; Zz .5; Tap "Streaming" 2 TabItem; Zz .6; Tap "Edit deck" 1 Button; Zz .8; WinShot e; $e=Find "Gameplay" 1 Button; if($e){$r=$e.Current.BoundingRectangle; $x=[int]($r.X+60);$y=[int]($r.Y+60); Click $x $y r; Zz .7; WinShot ctx; Words | Select -Last 22; Keys "{ESC}"; Zz .3; $e=Find "Starting soon" 1 Button; $r=$e.Current.BoundingRectangle; Drag ([int]($r.X+60)) ([int]($r.Y+60)) ($x-264) $y 0.6; Zz .8; WinShot dragged}
