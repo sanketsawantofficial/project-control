@@ -1,0 +1,38 @@
+tapped ip-10 540,502
+pcshot 004-01-ask
+pcshot 004-02-paired
+shot 004-03-paired
+540,378 1080x198 | Viewing full screen
+540,524 1080x94 | To exit, swipe down from the top.
+849,687 242x132 tap | Got it
+NOT FOUND Allow$
+tapped Got it 849,687
+NOT FOUND OK
+NOT FOUND Not now
+shot 004-04-deck
+110,235 132x132 tap | 
+110,235 132x132 | Settings
+110,235 110x110 | Settings
+330,210 265x71 | Streaming
+345,271 295x50 | Off air: Gameplay
+970,235 132x132 tap | Find a key
+196,389 172x132 tap | 
+196,389 84x50 | Main
+448,389 288x132 tap | 
+484,389 128x50 | Sounds
+722,389 166x132 tap | 
+722,389 166x132 | Preview
+904,389 154x132 tap | 
+904,389 154x132 | Plan
+1041,389 77x132 tap | 
+1019,389 33x132 | Levels
+540,578 992x114 | No keys yet. Finish setup on your PC and they come here by themselves.
+540,2026 242x121 | Page 1 / 2
+474,2027 121x132 tap | 
+479,2026 121x121 | Main
+601,2027 132x132 tap | 
+600,2026 121x121 | Sounds
+375,2202 143x143 tap | Mic on
+623,2202 308x143 tap | 
+623,2202 308x143 | Panic: hide the stream
+661,2202 91x47 | Panic
