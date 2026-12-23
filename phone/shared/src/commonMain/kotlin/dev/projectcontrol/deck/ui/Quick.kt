@@ -74,9 +74,9 @@ fun startsBackgroundLink(connected: Boolean, state: JsonObject?): Boolean =
     connected && state != null && (onAir(state, false) || onAir(state, true))
 
 /** When the phone asks for notifications: the deck is open and the PC says nothing is on air,
- *  so the box never lands on the keys and Panic as a stream starts. */
-fun calmToAsk(deckOpen: Boolean, state: JsonObject?): Boolean =
-    deckOpen && state != null && !onAir(state, false) && !onAir(state, true)
+ *  so the box never lands on the keys and Panic as a stream starts, nor on the first look round. */
+fun calmToAsk(deckOpen: Boolean, state: JsonObject?, touring: Boolean = false): Boolean =
+    !touring && deckOpen && state != null && !onAir(state, false) && !onAir(state, true)
 
 /** They end once the PC says the stream is over. A lost link doesn't end them: the phone
  *  keeps trying to reach the PC, and says Not connected meanwhile. */

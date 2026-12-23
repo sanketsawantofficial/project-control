@@ -154,6 +154,30 @@ class StillKeysTest {
         }
     }
 
+    /** Beta.10's fixes tried on Android: Plan, Levels and Stats came in before the first page. */
+    @Test
+    fun theFirstPageStaysFirstInTheRowWhenObsAnswers() {
+        val pages = listOf("Scenes", "Controls", "Camera", "Music", "Lights").mapIndexed { at, name ->
+            """{"id": "p$at", "name": "$name", "keys": [{"id": "k$at", "label": "Key $at", "kind": "wait"}]}"""
+        }.joinToString(",")
+        val five = readDeck(
+            Json.parseToJsonElement(
+                """{"type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming"], "panic": true, "bar": [], "usesObs": true, "pages": [$pages]}""",
+            ).jsonObject,
+        )!!
+        val before = Json.parseToJsonElement("""{"obs": "connecting", "live": "false"}""").jsonObject
+        runDesktopComposeUiTest(390, 844) {
+            var now by mutableStateOf(before)
+            setContent { DeckScreen(five, now, onPress = {}, onPanic = {}) }
+            waitForIdle()
+            fun scenes() = onAllNodesWithText("Scenes")[0].fetchSemanticsNode().positionInRoot.x / density.density
+            val first = scenes()
+            now = state
+            waitForIdle()
+            assertEquals(first, scenes(), 1f, "the first page moved along the row")
+        }
+    }
+
     @Test
     fun theWarningsOwnButtonsStillWork() {
         val heard = mutableListOf<String>()

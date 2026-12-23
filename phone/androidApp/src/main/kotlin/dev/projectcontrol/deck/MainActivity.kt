@@ -395,7 +395,7 @@ class MainActivity : ComponentActivity() {
         // Live: the notification starts, from the window while it's on screen (module 53)
         val background = dev.projectcontrol.deck.ui.startsBackgroundLink(connected, phone.deckPart.state)
         androidx.compose.runtime.LaunchedEffect(background) { if (background) LinkService.start(this@MainActivity) }
-        val calm = dev.projectcontrol.deck.ui.calmToAsk(connected && phone.deckPart.deck != null, phone.deckPart.state) &&
+        val calm = dev.projectcontrol.deck.ui.calmToAsk(connected && phone.deckPart.deck != null, phone.deckPart.state, phone.choices.tourStep != null) &&
             !phone.livePart.checkOpen && !phone.livePart.askingPanic && !phone.livePart.panicOpen
         androidx.compose.runtime.LaunchedEffect(calm) { if (calm) askForNotifications() }
         val forgetAsked = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }

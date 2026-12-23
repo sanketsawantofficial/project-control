@@ -64,6 +64,7 @@ class QuickTest {
         assertTrue(calmToAsk(true, over))
         assertFalse(calmToAsk(true, live))
         assertFalse(calmToAsk(false, over))
+        assertFalse(calmToAsk(true, over, touring = true), "the first look round comes first")
         assertFalse(calmToAsk(true, null), "the PC hasn't said yet")
         assertTrue(endsBackgroundLink(true, over))
         assertFalse(endsBackgroundLink(false, over), "a lost link keeps trying")

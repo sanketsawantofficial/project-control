@@ -303,7 +303,7 @@ impl Editor {
             .iter()
             .take(room)
             .map(|scene| {
-                let label: String = scene.chars().take(MAX_LABEL).collect();
+                let label = deck_core::deck::short_label(scene);
                 Key::new(&label, Action::new("scene", &[("name", scene)]))
             })
             .collect();

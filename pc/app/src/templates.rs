@@ -3,7 +3,7 @@
 //! for the mic OBS names. Nothing here runs a program or opens a website.
 
 use deck_core::actions::action_type;
-use deck_core::deck::{Action, Body, Key, Page, MAX_LABEL};
+use deck_core::deck::{short_label, Action, Body, Key, Page};
 
 /// One template: its id, name, one line on what it's for, and its pages.
 pub struct Template {
@@ -391,7 +391,7 @@ impl Template {
                 let mut keys: Vec<Key> = Vec::new();
                 if self.scenes && index == 0 {
                     for scene in found.scenes.iter().take(8) {
-                        let label: String = scene.chars().take(MAX_LABEL).collect();
+                        let label = short_label(scene);
                         keys.push(Key::new(&label, Action::new("scene", &[("name", scene)])));
                     }
                 }
