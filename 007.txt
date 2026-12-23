@@ -1,0 +1,68 @@
+tapped Allow$ 540,1312
+tapped Not now 603,844
+NOT FOUND Skip
+tapped BRB 540,654
+tapped Controls 461,389
+shot 007-01-controls
+216,389 124x50 | Scenes
+461,389 235x132 tap | 
+461,389 147x50 | Controls
+675,389 148x132 tap | 
+675,389 60x50 | Mix
+903,389 265x132 tap | 
+951,389 128x50 | Sounds
+200,654 312x311 tap | 
+200,654 312x311 | Mic, On
+200,704 70x57 | Mic
+540,654 312x311 tap | 
+540,654 312x311 | Replay buffer, Off
+540,704 256x114 | Replay buffer
+880,654 312x311 tap | 
+880,654 312x311 | Save a clip
+880,704 214x57 | Save a clip
+200,993 312x311 tap | 
+200,993 312x311 | Recording on/off
+200,1043 256x114 | Recording on/⁠off
+540,993 312x311 tap | 
+540,993 312x311 | Go live
+540,1043 138x57 | Go live
+880,993 312x311 tap | End stream (hold), Hold to use
+880,1043 256x114 | End stream (hold)
+200,1332 312x311 tap | 
+200,1332 312x311 | Mark this moment
+200,1382 256x114 | Mark this moment
+540,1332 312x311 tap | 
+540,1332 312x311 | Pause recording on/off
+540,1382 256x94 | Pause recording on/⁠off
+880,1332 312x311 tap | 
+880,1332 312x311 | Last scene, Gameplay
+880,1382 213x57 | Last scene
+200,1671 312x311 tap | 
+200,1671 312x311 | Studio Mode on/off
+200,1721 256x114 | Studio Mode on/⁠off
+540,2026 484x121 | Page 2 / 4
+353,2027 121x132 tap | 
+358,2026 121x121 | Scenes
+474,2027 121x132 tap | 
+479,2026 121x121 | Controls
+595,2027 121x132 tap | 
+600,2026 121x121 | Mix
+722,2027 132x132 tap | 
+721,2026 121x121 | Sounds
+375,2202 143x143 tap | Mic on
+623,2202 308x143 tap | 
+623,2202 308x143 | Panic: hide the stream
+661,2202 91x47 | Panic
+tapped Replay buffer 540,654
+shot 007-02-replay
+tapped Last scene 880,1332
+shot 007-03-last
+tapped Save a clip 880,654
+shot 007-04-clip
+total 5756
+drwxr-xr-x  2 runner runner    4096 Dec 23 18:45 .
+drwxr-x--- 18 runner runner    4096 Dec 23 18:41 ..
+-rw-r--r--  1 runner runner 5883148 Dec 23 18:45 Replay 2026-12-23 18-45-11.mkv
+GetReplayBufferStatus {"outputActive":true}
+GetCurrentProgramScene {"currentProgramSceneName":"Gameplay","currentProgramSceneUuid":"169c84b3-6478-4519-b1a2-0075bb58e623","sceneName":"Gameplay","sceneUuid":"169c84b3-6478-4519-b1a2-0075bb58e623"}
+pcshot 007-05-pc
