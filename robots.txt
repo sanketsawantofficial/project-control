@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://krez-control.netlify.app/sitemap.xml
