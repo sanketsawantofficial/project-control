@@ -1,0 +1,19 @@
+cdbe719 Browser deck: live numbers on their keys, three keys across on an iPhone, the mic's state in words
+yes: standard output: Broken pipe
+Signing with the test key (no release key given)
+5 tests completed, 5 failed
+FAILURE: Build failed with an exception.
+* What went wrong:
+Execution failed for task ':shared:jvmTest'.
+> There were failing tests. See the report at: file:///home/runner/work/project-control/second/phone/shared/build/reports/tests/jvmTest/index.html
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+BUILD FAILED in 1m 20s
+/opt/gradle-9.9.1/bin/gradle stopped with code 1
+real	1m25.136s
+user	0m1.865s
+sys	0m0.236s
+tar: Cowardly refusing to create an empty archive
+Try 'tar --help' or 'tar --usage' for more information.
+ls: cannot access '/tmp/out/phoneshots.tar': No such file or directory
+exit 2
