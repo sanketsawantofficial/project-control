@@ -19,8 +19,8 @@
   /* Google Play's wide picture, 1024 x 500 */
   .feature { background: #0D0D0F; color: #F4F4F5; }
   .feature .mark { position: absolute; left: 56px; top: 52px; width: 84px; border-radius: 20px; }
-  .feature h1 { position: absolute; left: 56px; bottom: 56px; width: 470px; font-size: 68px; }
-  .feature .keys { position: absolute; right: -34px; top: -40px; width: 480px; height: 580px; transform: rotate(-7deg); background-size: 520px auto; background-position: -20px -172px; }
+  .feature h1 { position: absolute; left: 56px; bottom: 60px; width: 520px; font-size: 62px; line-height: 1.06; }
+  .feature .keys { position: absolute; right: -50px; top: -40px; width: 452px; height: 580px; transform: rotate(-7deg); background-size: 480px auto; background-position: -14px -158px; }
   /* What a posted link shows, 1200 x 630 */
   .share .mark { position: absolute; left: 60px; top: 56px; width: 84px; border-radius: 20px; }
   .share h1 { position: absolute; left: 60px; top: 190px; width: 500px; font-size: 74px; }
@@ -46,7 +46,7 @@
     "6-meetings": phone("meetings", "Mute the call without finding the window"),
     "7-work": phone("work", "Your PC's shortcuts under your thumb"),
     "8-pair": phone("pair", "Scan once, and you're paired"),
-    feature: ["feature", `${mark}<h1>Press a key here. Your PC does it.</h1><div class="keys" style="background-image:url(${screen("deck")})"></div>`],
+    feature: ["feature", `${mark}<h1>Press a key here.<br>Your PC does it.</h1><div class="keys" style="background-image:url(${screen("deck")})"></div>`],
     share: ["share", `${mark}<h1>Your phone is the control deck for your PC</h1><img class="pc" src="${raw}pc/home-live.png"><img class="deck" src="${screen("deck")}">`],
     box: ["box", '<img src="../../../site/public/icon-512.png">'],
   };
