@@ -1,0 +1,6 @@
+e713786 Phone: the first frame is light or dark as the phone is; help pages and the change list for this round
+
+real	1m48.119s
+user	0m1.763s
+sys	0m0.216s
+-rw-r--r-- 1 runner runner 2105647 Dec 23 19:30 phone/androidApp/build/outputs/apk/release/androidApp-release.apk
