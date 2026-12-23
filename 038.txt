@@ -1,0 +1,7 @@
+9c3da44
+warning: deck-app@0.0.0:  661 |                     y: (parent.height - self.height) / 2;
+warning: deck-app@0.0.0:      |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    Finished `release` profile [optimized] target(s) in 22m 31s
+built in 1352 s
+deck written C:\Users\runneradmin\AppData\Roaming\project-control\pc
+5784 runs
