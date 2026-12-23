@@ -71,6 +71,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -404,6 +405,8 @@ fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> U
                 .widthIn(max = 640.dp)
                 .heightIn(max = tall)
                 .background(Midnight.surface2, RoundedCornerShape(topStart = Radius.l, topEnd = Radius.l))
+                // A screen reader says the sheet's name as it opens
+                .semantics { paneTitle = title }
                 // Taps on the sheet itself stay on the sheet
                 .pointerInput(Unit) { detectTapGestures { } }
                 // The phone's bars only below and beside: the sheet starts low on the
@@ -413,9 +416,9 @@ fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> U
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = Space.x3).size(width = 36.dp, height = 4.dp).background(Midnight.line2, RoundedCornerShape(2.dp)))
             Row(Modifier.padding(top = Space.x1), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(title, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
+                BasicText(title, modifier = Modifier.weight(1f).semantics { heading() }, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
                 Box(
-                    Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClose).semantics { contentDescription = closeWords },
+                    Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClose).saysOnly(closeWords),
                     contentAlignment = Alignment.Center,
                 ) { BasicText("✕", style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.subtitle)) }
             }

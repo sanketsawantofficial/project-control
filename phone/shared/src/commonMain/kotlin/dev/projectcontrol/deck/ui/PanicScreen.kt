@@ -40,6 +40,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.border
@@ -126,7 +127,8 @@ fun PanicSheet(
             failed == 0 -> t("Hidden")
             else -> t("Some didn't hide")
         }
-        BasicText(title, style = TextRole.pageTitle)
+        // Said by itself as Hiding… turns into Hidden, or into what went wrong
+        BasicText(title, Modifier.semantics { heading(); liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Assertive }, style = TextRole.pageTitle)
         items?.forEach { line ->
             val (mark, colour, status) = when {
                 // Drawn marks, not typed ones (plan 5.21)
@@ -140,13 +142,13 @@ fun PanicSheet(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
                     Icon(mark, colour, 24.dp)
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                         BasicText(t(line.words), style = TextRole.bodyL)
                         BasicText(status, style = TextStyle(fontFamily = AppFonts.sans, color = colour, fontSize = Type.body))
                     }
                     if (line.ok && !line.back) {
                         // A set width: the button fills only it, never the words beside it
-                        Column(Modifier.width(136.dp)) { Button("Bring back", Midnight.surface3, Midnight.text) { onBringBack(line.item) } }
+                        Column(Modifier.width(136.dp)) { Button("Bring back", Midnight.surface3, Midnight.text, says = t("Bring back") + ": " + t(line.words)) { onBringBack(line.item) } }
                     }
                 }
                 if (!line.ok && line.problem != null) {
