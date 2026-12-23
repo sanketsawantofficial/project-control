@@ -1,0 +1,17 @@
+a6edb90 Test vectors: the ready decks as they are now
+
+real	18m57.538s
+user	18m51.148s
+sys	3m1.897s
+test report::tests::every_row_is_one_of_results_md_rows ... FAILED
+failures:
+thread 'report::tests::every_row_is_one_of_results_md_rows' (38831) panicked at core/src/report.rs:196:13:
+failures:
+test result: FAILED. 61 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+error: test failed, to rerun pass `-p deck-core --lib`
+error: 1 target failed:
+passed 951 failed 1
+001.done
+001.txt
+002.txt
+ready.txt
