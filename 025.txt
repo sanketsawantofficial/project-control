@@ -1,0 +1,6 @@
+6ae8da1 Phone: the row opens on the page you're on, not on the deck's name
+
+real	2m5.414s
+user	0m1.641s
+sys	0m0.286s
+-rw-r--r-- 1 runner runner 2105438 Dec 23 18:57 phone/androidApp/build/outputs/apk/release/androidApp-release.apk
