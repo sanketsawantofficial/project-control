@@ -1,0 +1,3 @@
+c2244be
+               total        used        free      shared  buff/cache   available
+Mem:              15           4           2           0           8          10
