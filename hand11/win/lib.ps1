@@ -88,3 +88,5 @@ $rx="C:\t\ring.txt"
 # What holds the keyboard now, as Windows tells a screen reader
 function Fo { $e=$UIA::FocusedElement; $c=$e.Current; $r=$c.BoundingRectangle; "focus: {0} '{1}' help='{2}' at {3},{4} {5}x{6}" -f ($c.ControlType.ProgrammaticName -replace 'ControlType.',''),($c.Name -replace "`n",' / '),$c.HelpText,[int]($r.X),[int]($r.Y),[int]$r.Width,[int]$r.Height }
 function Tabs([int]$n) { 1..$n | % { Keys "{TAB}"; Zz .12; Fo } }
+
+function Front { $w=App; if($w){ $h=[IntPtr](@(Wins $w.Id)[0].Current.NativeWindowHandle); [U]::keybd_event(0x12,0,0,[IntPtr]::Zero); [U]::keybd_event(0x12,0,2,[IntPtr]::Zero); [U]::ShowWindow($h,9)|Out-Null; [U]::SetForegroundWindow($h)|Out-Null; Zz .5; if((FrontName) -notlike "KreZ*"){"(front is $(FrontName))"} } }
