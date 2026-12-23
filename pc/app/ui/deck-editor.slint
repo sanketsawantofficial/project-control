@@ -369,7 +369,12 @@ export component KeyEditor inherits Card {
     in property <bool> name-first: true;
     in property <int> name-asked;
     changed name-asked => { label-field.focus(); label-field.select-all(); }
-    init => { root.picking-icon = root.icons-for != "" && root.icons-for == root.model.key-id; }
+    init => {
+        // This key is shown from the start: without it, the first letter typed was taken
+        // for a new key, and the old name came back over it
+        root.shown-key = root.model.key-id;
+        root.picking-icon = root.icons-for != "" && root.icons-for == root.model.key-id;
+    }
     changed icons-for => {
         if (root.icons-for != "" && root.icons-for == root.model.key-id) { root.picking-icon = true; }
     }

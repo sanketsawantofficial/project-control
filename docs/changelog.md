@@ -44,11 +44,12 @@ How to write an entry:
 - PC: the Scenes page fills with your scenes in the first setup.
 - PC: the mini deck keeps Panic whole beside a long scene name, and no longer shows an old Windows title bar.
 - PC: you can pick from every list with the arrow keys and Enter.
-- PC: Delete removes the key you picked, not a letter of its name, and a name that is too long is cut at 40 letters instead of lost.
+- PC: Delete removes the key you picked, not a letter of its name.
+- PC: a key's new name keeps every letter you type, and one that is too long is cut at 40 letters instead of lost.
 - PC: a new deck opens on the first click of a template.
 - PC: a broken sound file is refused, and picking several files adds them all.
 - PC: Home says so when OBS is skipping frames, and Add a phone says when your phone has paired.
-- PC: the Deck page's mic button shows when the mic is muted, and Pause recording says when OBS can't pause.
+- PC: the Deck page's mic button shows when the mic is muted, and Pause recording says when OBS can't pause, or isn't recording.
 - PC: tips and the search box no longer cover buttons or titles, and Add a step never opens an empty list.
 - PC: the chosen deck stays in view when you have many, with arrows to the rest.
 - Phone: Levels no longer covers your keys.
@@ -56,7 +57,7 @@ How to write an entry:
 - Phone: when the camera isn't allowed, it says how to allow it, and lets you pair without it.
 - Phone: a pairing code that was already used says so, instead of "The PC app closed".
 - Phone: paired while the PC is still in setup, it says your keys are on their way instead of showing tips over an empty page.
-- Phone: Save a clip, Go live, End stream and Mark show their names.
+- Phone: Save a clip, Go live, End stream and Mark show their names, and a long message from the PC shows whole.
 - Both apps: at the largest text, names on keys no longer break in the middle of a word.
 - Website: a pairing code scanned with the phone's own camera opens a page that says what to do.
 - Website: search puts the best match first, and Enter opens it.

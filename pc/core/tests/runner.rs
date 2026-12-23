@@ -321,7 +321,7 @@ async fn studio_mode_the_virtual_camera_and_pausing_say_what_obs_did() {
     r.fake.world().can_pause = false;
     let said = r.run(act("record.pause.toggle", &[])).await;
     assert!(
-        !said.ok && said.text.starts_with("OBS can't pause"),
+        !said.ok && said.text.starts_with("Can't pause: OBS"),
         "{said:?}"
     );
     assert_eq!(r.run(act("chapter.add", &[])).await, done("Moment marked"));

@@ -834,13 +834,8 @@ impl World {
                 Reply::data(json!({"outputPath": "C:/Videos/fake.mkv"})).with(events)
             }
             "ToggleRecordPause" => {
-                if !self.recording {
-                    return Reply::no(
-                        status::OUTPUT_NOT_RUNNING,
-                        "The record output is not running.",
-                    );
-                }
-                if !self.can_pause {
+                // OBS itself says yes with nothing recording, or when it can't pause
+                if !self.recording || !self.can_pause {
                     return Reply::ok(None);
                 }
                 self.record_paused = !self.record_paused;

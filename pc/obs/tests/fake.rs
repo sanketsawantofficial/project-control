@@ -476,7 +476,9 @@ async fn the_virtual_camera_says_what_obs_did() {
 #[tokio::test]
 async fn pausing_and_marking_need_a_recording() {
     let (fake, obs) = connected().await;
-    assert_eq!(refused(&obs, "ToggleRecordPause", Value::Null).await, 501);
+    // OBS says yes to a pause with nothing recording, and nothing pauses (real OBS 32)
+    obs.call("ToggleRecordPause", Value::Null).await.unwrap();
+    assert!(!fake.world().record_paused);
     assert_eq!(refused(&obs, "CreateRecordChapter", Value::Null).await, 501);
     obs.call("StartRecord", Value::Null).await.unwrap();
     let mut heard = Heard::new(&obs, &["RecordStateChanged"]);

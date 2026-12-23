@@ -550,7 +550,8 @@ impl Engine {
             .unwrap_or_default();
         if deck_core::sounds::KINDS.contains(&kind.as_str()) && !deck_core::sounds::is_sound(file) {
             return Err(format!(
-                "Can't play {original}: the file is broken or holds no sound. Save it again as MP3 or WAV"
+                "{} has no sound: save it again as MP3 or WAV",
+                deck_core::sounds::short_name(&original)
             ));
         }
         if let Some(Some(same)) = self
