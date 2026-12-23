@@ -1,0 +1,11 @@
+browser: Check
+-- held while OBS sends news (scenes change twice)
+held: ctrl down: True  f9 down: True
+held on: ctrl down: True  f9 down: True
+let go: ctrl down: False  f9 down: False
+Text 450,850 108x21 | Let go of ctrl+f9
+shot: 050-01-browser.png
+tapped: Deck at 436,229
+shot: 050-02-deck.png
+tapped: Home, something to check at 436,185
+shot: 050-03-home.png
