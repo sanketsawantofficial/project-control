@@ -1,0 +1,28 @@
+cdbe719 Browser deck: live numbers on their keys, three keys across on an iPhone, the mic's state in words
+Home Assistant 2026.12.3
+token 183 letters
+[('light.bed_light', 'off'), ('light.ceiling_lights', 'on'), ('light.kitchen_lights', 'on'), ('light.office_rgbw_lights', 'on'), ('light.living_room_rgbww_lights', 'on'), ('light.entrance_color_white_lights', 'on'), ('media_player.living_room', 'playing'), ('media_player.bedroom', 'playing'), ('media_player.walkman', 'playing'), ('media_player.kitchen', 'playing'), ('media_player.lounge_room', 'playing'), ('media_player.browse', 'playing'), ('media_player.group', 'playing'), ('media_player.search', 'playing')]
+warn: the missing active toolchain `1.97.0-x86_64-unknown-linux-gnu` has been auto-installed
+warn: this might cause rustup commands to take longer time to finish than expected
+info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+    Updating crates.io index
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.33s
+     Running tests/real_ha.rs (target/debug/deps/real_ha-db558d391a001ca9)
+
+running 1 test
+check: true Home Assistant answered
+check: true It took the token
+light.toggle light.bed_light: Ok("light.bed_light is on") in 2 ms
+light.toggle light.bed_light: Ok("light.bed_light is off") in 1 ms
+light.turn_on light.kitchen_lights: Ok("light.kitchen_lights is on") in 1 ms
+switch.toggle switch.decorative_lights: Ok("switch.decorative_lights is off") in 0 ms
+homeassistant.toggle light.ceiling_lights: Ok("light.ceiling_lights is off") in 0 ms
+light.toggle light.nothing_here: Err("Home Assistant has no light.nothing_here") in 1 ms
+nonsense.go light.bed_light: Err("Home Assistant has no nonsense.go for light.bed_light") in 0 ms
+wrong token: Err("Home Assistant didn't take the token: make a new one on its Profile page")
+check, wrong token: true Home Assistant answered
+check, wrong token: false It didn't take the token: make a new one on its Profile page
+test real ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
