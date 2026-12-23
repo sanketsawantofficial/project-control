@@ -1,0 +1,16 @@
+tapped Skip 728,1851
+NOT FOUND BRB
+NOT FOUND Controls
+shot 006-01-controls
+NOT FOUND Replay buffer
+shot 006-02-replay
+NOT FOUND Last scene
+shot 006-03-last
+NOT FOUND Save a clip
+shot 006-04-clip
+total 8
+drwxr-xr-x  2 runner runner 4096 Dec 23 18:41 .
+drwxr-x--- 18 runner runner 4096 Dec 23 18:41 ..
+GetReplayBufferStatus {"outputActive":false}
+GetCurrentProgramScene {"currentProgramSceneName":"Gameplay","currentProgramSceneUuid":"169c84b3-6478-4519-b1a2-0075bb58e623","sceneName":"Gameplay","sceneUuid":"169c84b3-6478-4519-b1a2-0075bb58e623"}
+pcshot 006-05-pc
