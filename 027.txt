@@ -1,0 +1,6 @@
+a97cef8 Phone: a screen reader hears each name once, the page you're on, and the deck with what it's doing in one go
+
+real	2m1.068s
+user	0m1.615s
+sys	0m0.286s
+-rw-r--r-- 1 runner runner 2105437 Dec 23 19:11 phone/androidApp/build/outputs/apk/release/androidApp-release.apk
