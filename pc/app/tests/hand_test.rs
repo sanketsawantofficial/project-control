@@ -231,7 +231,10 @@ fn what_the_hand_test_found_stays_fixed() {
         .find(|e| e.accessible_role() == Some(AccessibleRole::Button))
         .expect("the key");
     click(&window, middle(&tile));
-    tick(&window, Duration::from_millis(50));
+    // The panel has come in; nothing else has redrawn the deck since
+    for _ in 0..30 {
+        tick(&window, Duration::from_millis(16));
+    }
     let name = shown(&window, "Name on the key")
         .into_iter()
         .find(|e| e.accessible_role() == Some(AccessibleRole::TextInput))
