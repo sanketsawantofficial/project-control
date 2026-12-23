@@ -2,6 +2,7 @@
 // The mark and the name (plan 2.6): 32 px in the top bar, 24 px with the version in the footer.
 import { build } from "../lib/build";
 import { PUBLISHER } from "../lib/product";
+import Hat from "./Hat.astro";
 
 interface Props {
   root?: string;
@@ -13,5 +14,5 @@ const size = href ? 32 : 24;
 const src = `${root}logo.svg`;
 ---
 {href
-  ? <a class="brand" href={href}><img src={src} alt="" width={size} height={size}><svg class="festive festive-hat" viewBox="0 0 24 24" aria-hidden="true"><path class="hat" d="M4 17C5 10 9 5 14 4.5C17 4.2 19.5 6.5 19.5 11L17.5 11C17 13 18 15 19 17Z"/><path class="fur" d="M4.75 16L18.25 16A2.25 2.25 0 0 1 18.25 20.5L4.75 20.5A2.25 2.25 0 0 1 4.75 16Z M17.3 11.5A2.2 2.2 0 1 0 21.7 11.5A2.2 2.2 0 1 0 17.3 11.5Z"/></svg><span>{build.name}</span></a>
+  ? <a class="brand" href={href}><img src={src} alt="" width={size} height={size}><Hat /><span>{build.name}</span></a>
   : <div class="brand"><img src={src} alt="" width={size} height={size}><span>{build.name} {build.version}</span><span class="brand-by">by {PUBLISHER}</span></div>}
