@@ -1,0 +1,42 @@
+TEST-dev.projectcontrol.deck.shots.PhoneShots.xml ['java.awt.AWTError: Can\'t connect to X11 window server using \':7\' as the value of the DISPLAY variable." type="java.awt.AWTError">java.awt.AWTError: Can\'t connect to X11 window server using \':7\' as the value of the DISPLAY variable.\n\tat java.desktop/sun.awt.X11GraphicsEnvironment.initDisplay(Native Method)\n\tat java.desktop/sun.awt.X11GraphicsEnvironment$1.run(X11GraphicsEnvironment.java:105)\n\tat ja']
+Caused by: java.lang.ExceptionInInitializerError: Exception java.awt.AWTError: Can't connect to X11 window server using ':7' as the value of the DISPLAY variable. [in thread &quot;Test worker&quot;]
+	at java.desktop/sun.awt.X11GraphicsEnvironment.initDisplay(Native Method)
+	at java.desktop/sun.awt.X11GraphicsEnvironment$1.run(X11GraphicsEnvironment.java:105)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:319)
+	at java.desktop/sun.awt.X11GraphicsEnvironment.initSt
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+Processing triggers for libc-bin (2.43-2ubuntu2.8) ...
+info: syncing channel updates for 1.97.0-x86_64-unknown-linux-gnu
+info: latest update on 2026-07-09 for version 1.97.0 (2d8144b78 2026-07-07)
+info: downloading 5 components
+warn: the missing active toolchain `1.97.0-x86_64-unknown-linux-gnu` has been auto-installed
+warn: this might cause rustup commands to take longer time to finish than expected
+info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+5 tests completed, 5 failed
+FAILURE: Build failed with an exception.
+* What went wrong:
+Execution failed for task ':shared:jvmTest'.
+> There were failing tests. See the report at: file:///home/runner/work/project-control/second/phone/shared/build/reports/tests/jvmTest/index.html
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+BUILD FAILED in 2s
+/opt/gradle-9.9.1/bin/gradle stopped with code 1
+real	0m2.632s
+user	0m1.171s
+sys	0m0.126s
+tar: Cowardly refusing to create an empty archive
+Try 'tar --help' or 'tar --usage' for more information.
+ls: cannot access '/tmp/out/phoneshots.tar': No such file or directory
+exit 2
