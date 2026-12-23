@@ -1,0 +1,5 @@
+shot: 040-01-web1.png
+NOT FOUND: Use a web browser
+shot: 040-02-web2.png
+NOT FOUND: Copy address
+address copied: 0 letters, https: False
