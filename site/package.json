@@ -9,6 +9,7 @@
     "check": "node scripts/prepare.mjs && astro check",
     "build": "node scripts/prepare.mjs && astro build",
     "walk": "node scripts/pwa-walk.mjs",
+    "layout": "node scripts/layout-walk.mjs",
     "preview": "astro preview"
   },
   "engines": {

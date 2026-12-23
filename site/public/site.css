@@ -195,6 +195,10 @@ main.wrap, .page { padding-bottom: 120px; }
 .change-head .ver { font-size: 30px; }
 .change-head .when { color: var(--sub); font: 400 17px var(--font); letter-spacing: 0; }
 .change > .muted { margin-top: 10px; }
+.change > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; margin: -18px -20px; padding: 18px 20px; cursor: pointer; list-style: none; }
+.change > summary::-webkit-details-marker { display: none; }
+.change > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin-right: 6px; border: solid var(--sub); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-3px, -3px); }
+.change[open] > summary::after { transform: rotate(225deg); }
 .change-kind { margin-top: 22px; font: 600 18px var(--font); letter-spacing: 0; }
 .change-group.new .change-kind { color: var(--word); }
 .change li { position: relative; margin: 10px 0 0; padding-left: 24px; line-height: 1.45; }
@@ -274,7 +278,7 @@ main.wrap, .page { padding-bottom: 120px; }
 .foot-band { border-top: 1px solid var(--line); padding: 38px 0 calc(52px + env(safe-area-inset-bottom)); color: var(--sub); font-size: 16px; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 36px; }
 .foot > p { flex: 1 1 420px; max-width: 760px; }
-.foot .brand { color: var(--ink); }
+.foot .brand { flex-wrap: wrap; row-gap: 0; color: var(--ink); }
 .brand-by { color: var(--sub); font-weight: 400; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .foot-links a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
@@ -327,8 +331,12 @@ main.wrap, .page { padding-bottom: 120px; }
   .pair-shots { grid-template-columns: 1fr; }
   .pair-shots .device { width: 220px; }
   .modules li { grid-template-columns: 1fr; }
-  .prose table { display: block; overflow-x: auto; }
-  .prose th, .prose td { min-width: 150px; }
+  /* Tables: a row's name on its own line and its words under it, across the whole width */
+  .prose td { display: block; padding: 4px 0 0; border: 0; }
+  .prose td:first-child { padding-top: 14px; font-weight: 600; }
+  .prose td:last-child { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .prose td:nth-child(3) { color: var(--sub); }
+  .prose thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .change { padding: 24px 22px; }
   .whats-new { margin-inline: auto; }
   .deck { padding: 20px 18px; }
@@ -349,7 +357,11 @@ main.wrap, .page { padding-bottom: 120px; }
 @media (max-width: 560px) {
   .docs-bar { grid-template-columns: 1fr; padding-top: 18px; }
 }
+/* No movement: theme.js says when (the device's setting, or the visitor's own choice in the
+   footer); without a script the device's setting alone */
+:root[data-motion="still"] { scroll-behavior: auto; }
+:root[data-motion="still"] *, :root[data-motion="still"] *::before, :root[data-motion="still"] *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  :root:not([data-motion]) { scroll-behavior: auto; }
+  :root:not([data-motion]) *, :root:not([data-motion]) *::before, :root:not([data-motion]) *::after { animation: none !important; transition: none !important; }
 }

@@ -39,6 +39,7 @@ A Rust workspace. Each crate has one job, and only `system` touches Windows.
 - `public/`: `design.css` (the fonts and tokens), `site.css` and `site.js` (every page), `home.css` and `home.js` (the moving home page), pictures and the Slint badge.
 - `src/lib/actions.ts` and `templates.ts`: the numbers, keys and decks the pages show, read from `tests/vectors/`, which the PC app's tests keep true.
 - `public/sw.js` and `public/offline.js`: the website as an app (install, offline, moving on to a new version). `scripts/offline.mjs` writes the list of files to keep into `sw.js` after each build; `npm run walk` tries it all in a real Chrome.
+- `public/theme.js`: light or dark and movement on or off, by the device's setting or the visitor's choice. `npm run layout` (`scripts/layout-walk.mjs`) opens every page in a real Chrome at laptop and phone sizes, with movement on and off, and fails when words lie over words.
 - `scripts/prepare.mjs` fetches the latest downloads' details and writes What's new from `docs/changelog.md`.
 
 ## Builds: `.github/workflows/`

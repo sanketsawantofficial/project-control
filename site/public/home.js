@@ -5,7 +5,8 @@
 {
   const $ = (s, r = document) => r.querySelector(s),
     $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const RM = matchMedia('(prefers-reduced-motion:reduce)').matches,
+  // Still: the device asks for less movement, or the visitor turned it off (theme.js decides)
+  const RM = document.documentElement.dataset.motion === 'still',
     small = () => innerWidth <= 860,
     clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)),
     mix = (a, b, t) => a + (b - a) * t,
@@ -367,15 +368,20 @@
   const order = ['mute', 'snap', 'type', 'live', 'scene', 'clip', 'lamp', 'mute', 'lamp', 'panic', 'panic'];
   const hint = $('#hint'),
     pause = $('#pause');
-  if (RM) pause.hidden = true;
+  if (RM) {
+    hint.textContent = 'Press any key. Movement is off, as your device asks.';
+    pause.textContent = 'Turn it on';
+  }
+  document.addEventListener('motionchange', () => location.reload());
   const stop = w => {
     auto = false;
     hint.textContent = w || "You're in control";
-    pause.textContent = 'Play';
+    if (!RM) pause.textContent = 'Play';
   };
   A.el.addEventListener('mine', () => stop());
   pause.onclick = () => {
-    if (auto) stop('Paused. Press any key');
+    if (RM) setMotion('play');
+    else if (auto) stop('Paused. Press any key');
     else {
       auto = true;
       hint.textContent = 'Press any key';
@@ -722,7 +728,7 @@
         v = 1 - clamp((Math.abs(d) - 0.32) / 0.14);
       c.style.opacity = v;
       c.style.visibility = v ? 'visible' : 'hidden';
-      c.style.setProperty('--y', `${d * -90}px`);
+      c.style.setProperty('--y', `${d * (d > 0 ? -40 : -90)}px`); // leaving, the words stay under their heading
     });
     const day0 = D ? 0.16 : 1,
       fall = sm(clamp((now - 990) / 90)),
@@ -773,6 +779,7 @@
     clearTimeout(wtm);
     quiet();
     talking = true;
+    if (RM) ws.forEach((e, i) => (e.style.transform = `scaleY(${0.2 + 0.7 * Math.abs(Math.sin(i * 0.55) * Math.sin(i * 0.21))})`));
     wtm = setTimeout(
       () => {
         tG.classList.add('bad');
@@ -953,6 +960,41 @@
     document.body.classList.add('still');
     B.el.remove();
     clk.remove();
+    // Each hour gets its own picture: the phone's keys for it, and what they did on the PC
+    const marks = [
+      { ph: { x: -196, y: 18, z: 120, s: 0.6, ry: 16, rx: 4 }, pc: { x: 66, y: -26, s: 0.74, ry: -12, rx: 3 } },
+      { ph: { x: 236, y: 22, z: 120, s: 0.6, ry: -18, rx: 4 }, pc: { x: -56, y: -26, s: 0.74, ry: 10, rx: 3 } },
+      { ph: { x: 236, y: 22, z: 120, s: 0.6, ry: -18, rx: 4 }, pc: { x: -56, y: -26, s: 0.74, ry: 12, rx: 3 } },
+      { ph: { x: 20, y: 6, z: 140, s: 0.66, ry: -10, rx: 5, rz: 2 }, pc: { x: 60, y: -30, z: -200, s: 0.8, ry: -20, rx: 3, o: 0.35 } },
+      { ph: { x: -196, y: 18, z: 120, s: 0.6, ry: 16, rx: 4 }, pc: { x: 66, y: -26, s: 0.74, ry: -12, rx: 3 } },
+    ];
+    const hours = chs.map((c, i) => {
+      const e = document.createElement('div');
+      e.className = 'rig';
+      e.inert = true;
+      c.append(e);
+      const h = C[i],
+        r = rig(e, h.n, h.k, {});
+      r.m(h.m);
+      if (i === 3) r.scr.classList.add('on');
+      if (i === 4) r.scr.classList.add('snap');
+      r.lit('lamp', i > 1 && i < 4);
+      h.go.forEach(k => r.press(k));
+      if (i === 3) r.ph.classList.add('warned');
+      r.clock(fmt(T[i]));
+      return r;
+    });
+    const place = () =>
+      hours.forEach((r, i) => {
+        const u = Math.min(r.el.clientWidth / 720, r.el.clientHeight / 460);
+        for (const k of ['ph', 'pc']) {
+          const o = { o: 1, ...marks[i][k] };
+          for (const p of ['x', 'y', 'z', 's']) o[p] = (o[p] || 0) * u;
+          put(r[k], o);
+        }
+      });
+    place();
+    addEventListener('resize', place);
     const f = () => {
       wallFrame();
       scrollFrame();
