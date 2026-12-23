@@ -11,7 +11,7 @@ A checklist to review with a lawyer and a chartered accountant before the first 
 | Data | Never collect audio, video, chat, keystrokes or files; the payment provider holds the buyer's email and we hold none; crash reports opt-in | Always |
 | Sounds | Users' own sounds stay on their PC; we never bundle meme sounds; our starter pack is original (paid ElevenLabs plan) or CC0, with a log of how each sound was made | Stage 4 |
 | Payments and tax | A merchant of record sells and handles VAT/GST; prices shown include tax; an accountant for income tax and for GST on payouts from abroad | Stage 6 |
-| Microsoft Store | Listing says "needs OBS Studio" in its first lines; privacy policy link; age rating | Stage 3 |
+| Microsoft Store | Listing says "needs OBS Studio" in its first lines; privacy policy link; age rating | Texts, package and draft answers ready 23 Dec 2026: [stores/microsoft-store.md](stores/microsoft-store.md) |
 | Google Play | Free app with no purchases or payment links inside; data safety form; identity verification; a demo mode so reviewers can try it without a laptop; ask for local-network access on Android 17 and newer | Stage 3 |
 | Other platforms | Twitch Developer Agreement, YouTube API terms and its shared daily quota, Discord only through the user's shortcuts | As each lands |
 

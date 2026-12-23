@@ -34,12 +34,12 @@ Your phone talks only to your PC, on your own Wi-Fi. Every tap is signed with a 
 
 | When | To whom | What they receive |
 | --- | --- | --- |
-| Live chat is set up | Twitch, YouTube or Kick | Requests for your channel's public chat, like any viewer's browser. They see your PC's internet address, as any website does. Their own privacy policies apply |
+| Live chat is set up | Twitch, YouTube or Kick, from your phone. Kick's chat comes through Pusher, the service Kick uses | Requests for your channel's public chat, like any viewer's browser. They see your phone's internet address, as any website does. Their own privacy policies apply |
 | You add your calendar's link | Your calendar's service (Google, Microsoft or another) | A request for your calendar file every 15 minutes, from your PC, like your own calendar app's. They see your PC's internet address. Their own privacy policies apply |
 | Settings › Updates is on | This website | A request for its newest version number, with no information about you or your PC |
 | You click a link (Docs, Privacy, Get it) | The page you open | What any web page receives from your browser |
 
-Nothing else is sent. There are no crash reports, usage reports or "phone home" checks.
+Nothing else is sent. There are no usage reports or "phone home" checks. If something goes wrong, the app can write a report for you to read; it goes nowhere unless you send it yourself.
 
 ## Microphone, camera and keyboard
 
@@ -51,6 +51,10 @@ Nothing else is sent. There are no crash reports, usage reports or "phone home" 
 ## This website
 
 This website is hosted by Netlify and the downloads come from GitHub. Like any web host, they may keep short-lived server logs (such as your internet address and browser type) to run and protect their service, under their own privacy policies. We don't add analytics, trackers or cookies. At the bottom of each help page, **Did this help?** sends that page's name and your Yes or No to Netlify's form service, only when you press one. Netlify keeps the answer with the request's internet address and browser type, as its form service does for every form; we read the totals to fix the help pages. Your browser keeps a copy of the pages you open, on your device, so they open offline; if you install the website or add it to your home screen, it keeps all of its pages. Removing the site's data in your browser deletes the copy.
+
+## App stores
+
+If you get the app from Google Play or the Microsoft Store, Google or Microsoft knows that you installed it and handles updates, under its own privacy policy. We see only their totals, such as how many people installed the app and how often it crashed. The app itself is the same and sends us nothing.
 
 ## Children
 

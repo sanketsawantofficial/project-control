@@ -8,7 +8,7 @@ A Windows app and an Android app that turn a spare Android phone into a control 
 
 - The apps: PC in Rust with Slint (`pc/`), phone in Kotlin with Compose Multiplatform (`phone/`), website in Astro (`site/`). They are the only apps; never call them "new". The old Python apps left on 3 December 2026 (Git history keeps them).
 - The goal is a production app on the level of Elgato's Stream Deck app and Touch Portal (owner, 14 December 2026): test as a person would, on a clean PC first, and fix before adding.
-- Free first: no accounts, licences, payments, pricing or store accounts until the owner has used and tested the free app. Don't raise them. Open decisions are at the top of `docs/decisions.md`; add a line there when a decision changes.
+- Free first: no accounts, licences, payments or pricing until the owner has used and tested the free app. Don't raise them. The store packages and texts are ready since 23 December 2026 (`docs/stores/`); only the owner opens an account, answers for the app or submits it, and only the owner holds the Android signing key (`docs/release-key.md`). Open decisions are at the top of `docs/decisions.md`; add a line there when a decision changes.
 - The owner streams from a low-end Windows laptop with OBS and tests on an old Asus Android phone, about 2 hours a day. Keep explanations short and in plain English.
 
 ## How we work

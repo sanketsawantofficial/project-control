@@ -26,6 +26,8 @@ The owner said yes to the whole rivals plan (23 Dec: "Do all things what we talk
 - **Windows makes the key, not Java.** The old steps needed Java installed and left the password in PowerShell's history. The new ones are lines to paste, with the password typed unseen.
 - **Two secrets, not three.** The build finds the key's own name inside the file.
 - **`ANDROID_CERT` in product.toml remembers which key is ours.** It is the certificate's fingerprint, which every signed app shows anyway. Once it is filled in, no build can fall back to the test key.
+- **The Microsoft Store gets a package, not Setup.exe.** The store signs a package itself; it takes a Setup.exe only with a paid certificate. The store copy keeps its own settings, and the store updates it.
+- **The Compare page names three rivals and says when each is the better pick.** Facts only from their makers' pages, with the day they were read.
 - **Google Play gets our key too**, instead of making its own, so the app from Google Play and the one from the website update each other.
 
 ## 23 December 2026: the hand test's fixes (plan 4.46)

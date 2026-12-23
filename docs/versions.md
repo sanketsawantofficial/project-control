@@ -38,6 +38,8 @@ Order: 1.0.0-alpha.3 < 1.0.0-beta.1 < 1.0.0-beta.2 < 1.0.0-rc.1 < 1.0.0 < 1.0.1.
 - **The phone's build number** (Android's versionCode) rises with every build by itself: it is the number of the GitHub build. Android refuses an update whose build number is not higher, so this keeps updates working.
 - **The Windows file version** is the version as four numbers, because Windows' Properties can't show a label: alpha.N is X.Y.Z.N, beta.N is X.Y.Z.(100+N), rc.N is X.Y.Z.(200+N) and a release is X.Y.Z.1000. So 1.0.0-beta.2 is 1.0.0.102 and 1.0.0 is 1.0.0.1000, and Windows sorts them in the right order.
 
+- **The Microsoft Store's version** is three numbers and a 0, and the third says both the patch and the test version's place: 1.0.0-beta.11 is 1.0.111.0, 1.0.0 is 1.0.1000.0 and 1.0.1 is 1.0.2001.0 (`node scripts/store-package.mjs version`).
+
 ## How to release
 
 1. During work, each pull request into `develop` adds its points under **Unreleased** in [changelog.md](changelog.md) (New, Improved, Fixed).

@@ -20,7 +20,7 @@ export const apps: App[] = [
   {
     name: APP_NAME,
     short: APP_NAME,
-    pick: "You stream, and want something that catches a muted mic or a private window before your viewers do. Or you have an old Android phone in a drawer.",
+    pick: "You stream, and want a deck that tells you when you talk while muted, and hides everything with one key. Or you have an old Android phone in a drawer.",
     sources: [],
   },
   {

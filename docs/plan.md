@@ -19,7 +19,7 @@ The one list of what's being worked on (owner, 14 Dec: "All possible things do i
 
 10.8 help pages and privacy policy; 10.11 a fixed release rhythm; the quality plan's stages C and D; the 12 Dec lists' rest; 9.20 to 9.23; the Later table at the end.
 
-**The owner's** (only they can do these; steps in rows 10.7, 10.16 and 10.10): protect `main` on GitHub; gather 5 to 10 beta testers; a short weekly look at Now.
+**The owner's** (only they can do these; steps in rows 8.8, 10.7, 10.16 to 10.19 and 10.10): make the Android signing key, before the first tester; protect `main` on GitHub; open the two store accounts; gather testers; a short weekly look at Now.
 
 **Order of phases** (for rows not in the lists above): 1, 2, 4, 9, 5, 6, 7; 3 with the next major release; 8 when the owner tries it.
 
@@ -468,7 +468,7 @@ The 16 practices most production apps follow; the owner asked for all of them (1
 | 10.4 | **Settings kept safe across updates:** before a new version changes the deck file, a backup of the old one is kept and named after the version | Done (14 Dec): the deck file copied as it is the first time a new version starts, listed in Settings as Before version X |
 | 10.5 | **Feedback form:** one Report a problem page on the website and in both apps, with the same template | Done in both apps (22 Dec): Report a problem asks what you did and what happened, the questions on GitHub's form (a test holds all three to the same words), adds the versions and, if you want, what the app noted with names hidden, then copies it (PC) or opens Android's share sheet (phone). Nothing is sent by itself. The website's page goes with the new website |
 | 10.6 | **Release checklist:** the same steps every release (docs/release-checklist.md), the automatic ones checked by GitHub | Done (14 Dec) |
-| 10.7 | **Protected main (the owner's):** on GitHub, Settings › Branches › Add rule › `main`: require a pull request and the checks Checks, Apps and Version check to pass. GitHub refused this setting from the cloud before, so it is the owner's | Waits: owner |
+| 10.7 | **Protected main (the owner's):** on GitHub, Settings › Branches › Add rule › `main`: require a pull request and the checks Checks, Apps and Version check to pass. GitHub refused this setting from the cloud before, so it is the owner's | Waits: owner. Still open on 23 Dec; the steps, with the checks' names, are in [being-found.md](being-found.md) |
 | 10.8 | **Help pages:** a short FAQ and first steps on the website, and a privacy policy in plain words | To do |
 | 10.9 | **Issue tracker:** bug, feature and polish labels and two issue templates on GitHub, so bugs and ideas go there, not into chat | Done (14 Dec): labels bug, enhancement, polish and known issue; the problem form links the known issues and takes the error report |
 | 10.10 | **The weekly look (the owner's):** once a week, read Now, move anything from Later that should come next, and nothing else | Waits: owner |
@@ -477,7 +477,10 @@ The 16 practices most production apps follow; the owner asked for all of them (1
 | 10.13 | **Performance limits:** start time, memory and download size checked on every build, failing over a set limit | Done (14 Dec): every Windows build fails if the window takes over 10 s to open, uses over 100 MB, or a download grows over 10% |
 | 10.14 | **Security basics:** pairing only on the home network, libraries checked weekly for known holes | Done in part: both already hold (5.24, 8.18); listed here to keep them |
 | 10.15 | **Design rules:** one style guide for buttons, colours and words, so both apps feel like one product | Done (14 Dec): docs/design/README.md starts with the design rules in reading order: the style guide, tokens, voice, every word, sizes |
-| 10.16 | **Beta testers (the owner's):** 5 to 10 people who stream or present, each sent the beta and the feedback form after each version | Waits: owner |
+| 10.16 | **Beta testers (the owner's):** 5 to 10 people who stream or present, each sent the beta and the feedback form after each version | Waits: owner, after the first release with our own key. Ready (23 Dec): the invite, who to ask and what to write down ([stores/testers.md](stores/testers.md)), and the testers' own page, Test it for 14 days |
+| 10.17 | **Microsoft Store** (owner, 23 Dec: "Do all things what we talk in this chat all"; the rivals plan's second step): the PC app as a store package, which Microsoft signs, so Windows stops warning | Ready for the owner (23 Dec): `scripts/store-package.ps1` packs the same program; builds.yml makes the package with every release; a store copy never looks for updates, and starts with Windows through Windows' own list; the page's texts, pictures and draft answers are in [stores/microsoft-store.md](stores/microsoft-store.md). Waits: the owner's account, the reserved name's two values, and Submit |
+| 10.18 | **Google Play** (owner, 23 Dec, as above): the phone app's bundle, page and closed test | Ready for the owner (23 Dec): builds.yml makes the bundle from the same code, build number and key as the website's app; texts, pictures, permission reasons and draft answers are in [stores/google-play.md](stores/google-play.md). Waits: 8.8, the owner's account ($25), 12 testers for 14 days, and Submit |
+| 10.19 | **Being found** (owner, 23 Dec, as above): the website's Compare page, words for GitHub, a demo video | Done in code (23 Dec): Compare sets us beside Elgato Stream Deck Mobile, Touch Portal and Macro Deck with dated facts from their own pages; every page names itself for search engines and shared links. Waits for the owner: GitHub's settings, a contact email, Google Search and filming the video ([being-found.md](being-found.md)) |
 
 ## Later: not now, but not forgotten
 
@@ -691,3 +694,4 @@ The owner's wishes, oldest first, and the item each became.
 | 22 Dec | Work on both apps next and build the new website last, so nothing is done twice | 4.45 |
 | 23 Dec | Fix all 26 problems from the hand test of beta.10 | 4.46 |
 | 23 Dec | Build the ten "could be better" ideas and the other suggestions too | 4.46 |
+| 23 Dec | "Do all things what we talk in this chat all": the whole rivals plan; its part on trust, stores, testers and being found | 8.8, 10.7, 10.16 to 10.19 |
