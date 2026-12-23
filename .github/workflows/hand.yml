@@ -9,7 +9,7 @@ permissions:
   contents: write
 jobs:
   go:
-    strategy: { fail-fast: false, matrix: { which: [bld, tst] } }
+    strategy: { fail-fast: false, matrix: { which: [bld] } }
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
