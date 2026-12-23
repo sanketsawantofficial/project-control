@@ -250,15 +250,16 @@ fn the_decks_are_in_the_designs_pages_with_their_bars_and_good_night() {
         .find(|key| key.label == "Good night")
         .unwrap();
     let steps: Vec<&str> = night.steps().iter().map(|step| step.id.as_str()).collect();
-    assert_eq!(steps, ["hue.off", "work.minimize_all", "lock"]);
-    // An Elgato light has no "off": Good night hides the windows and locks
+    assert_eq!(steps, ["media", "hue.off", "work.minimize_all", "lock"]);
+    assert_eq!(night.steps()[0].field("key"), Some("stop"));
+    // An Elgato light has no "off": Good night does the rest
     let plain = &template("everyday").unwrap().pages(&Found::default())[0];
     let night = plain
         .keys
         .iter()
         .find(|key| key.label == "Good night")
         .unwrap();
-    assert_eq!(night.steps().len(), 2);
+    assert_eq!(night.steps().len(), 3);
     assert_eq!(
         plain
             .keys

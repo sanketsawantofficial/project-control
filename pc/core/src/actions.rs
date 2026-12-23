@@ -8,8 +8,9 @@ mod table;
 pub use table::ACTIONS;
 
 /// The media keys a "media" action can press.
-pub const MEDIA_KEYS: [&str; 6] = [
+pub const MEDIA_KEYS: [&str; 7] = [
     "play_pause",
+    "stop",
     "next",
     "previous",
     "volume_up",
@@ -219,6 +220,7 @@ pub struct ActionType {
 pub fn media_name(key: &str) -> Option<&'static str> {
     Some(match key {
         "play_pause" => "Play/pause",
+        "stop" => "Stop the music",
         "next" => "Next track",
         "previous" => "Previous track",
         "volume_up" => "Volume up",
@@ -234,6 +236,7 @@ pub fn icon_of(action: &crate::deck::Action) -> &'static str {
     if action.id == "media" {
         match action.field("key").unwrap_or_default() {
             "play_pause" => return "play",
+            "stop" => return "stop",
             "next" => return "skipNext",
             "previous" => return "skipBack",
             "volume_up" | "volume_down" | "volume_mute" => return "sound",

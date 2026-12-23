@@ -45,7 +45,7 @@ pub struct Found {
 // music key; or "Label|id|field=value" to name it and fill its fields. "$mic" and
 // "$desktop" are OBS's own names, "$break" its break scene, "$browser" and "$text" its first
 // browser and text source, and "$light" the light set up. Steps run in order when joined
-// by "+", as in "Good night|light.off+work.minimize_all+lock". "(obs)" in front makes the
+// by "+", as in "Good night|media:stop+light.off+work.minimize_all+lock". "(obs)" in front makes the
 // key only where OBS is used, "(no obs)" only where it isn't.
 
 pub static TEMPLATES: &[Template] = &[
@@ -335,7 +335,7 @@ pub static TEMPLATES: &[Template] = &[
     Template {
         id: "editing",
         name: "Editing",
-        line: "Cut, colour and audio in DaVinci Resolve",
+        line: "Shortcuts for the video editors on this PC, or DaVinci Resolve",
         pages: &[
             (
                 "Cut",
@@ -451,7 +451,7 @@ pub static TEMPLATES: &[Template] = &[
                     "Warmth|light.warmth",
                     "Light|light.toggle",
                     "Timer 10 min|countdown|minutes=10",
-                    "Good night|light.off+work.minimize_all+lock",
+                    "Good night|media:stop+light.off+work.minimize_all+lock",
                 ],
             ),
             (
@@ -529,14 +529,14 @@ pub const READY_KEYS: &[(&str, &str, &str, bool)] = &[
     ),
     (
         "good-night",
-        "Hides all windows, turns a Hue light off and locks this PC",
-        "Good night|light.off+work.minimize_all+lock",
+        "Stops the music, hides all windows, turns a Hue light off and locks this PC",
+        "Good night|media:stop+light.off+work.minimize_all+lock",
         false,
     ),
     (
         "pc-asleep",
-        "Pauses the music, turns a Hue light off and puts this PC to sleep",
-        "Everything off|media+light.off+pc.sleep|key=play_pause",
+        "Stops the music, turns a Hue light off and puts this PC to sleep",
+        "Everything off|media:stop+light.off+pc.sleep",
         false,
     ),
 ];

@@ -2625,6 +2625,7 @@ fn mute_words(source: &str, muted: bool) -> String {
 fn media_words(key: &str) -> &'static str {
     match key {
         "play_pause" => "Play/pause",
+        "stop" => "Stop the music",
         "next" => "Next track",
         "previous" => "Previous track",
         "volume_up" => "Volume up",

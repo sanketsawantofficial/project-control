@@ -116,7 +116,7 @@ mod tests {
 }
 
 /// Windows' virtual-key codes for the names a key's shortcut can use: "ctrl+shift+m", "alt+tab", "f9".
-const NAMED: [(&str, u32); 44] = [
+const NAMED: [(&str, u32); 45] = [
     ("ctrl", 0x11),
     ("control", 0x11),
     ("shift", 0x10),
@@ -156,6 +156,7 @@ const NAMED: [(&str, u32); 44] = [
     ("grave", 0xC0),
     ("quote", 0xDE),
     ("play_pause", 0xB3),
+    ("stop", 0xB2),
     ("next", 0xB0),
     ("previous", 0xB1),
     ("volume_up", 0xAF),
@@ -166,7 +167,8 @@ const NAMED: [(&str, u32); 44] = [
 /// The media keys a "media" action can press, by the names the deck file uses.
 pub fn media_key(name: &str) -> Option<u32> {
     match name {
-        "play_pause" | "next" | "previous" | "volume_up" | "volume_down" | "volume_mute" => NAMED
+        "play_pause" | "stop" | "next" | "previous" | "volume_up" | "volume_down"
+        | "volume_mute" => NAMED
             .iter()
             .find(|(n, _)| *n == name)
             .map(|(_, code)| *code),
@@ -268,6 +270,7 @@ mod press_tests {
     #[test]
     fn media_keys() {
         assert_eq!(media_key("play_pause"), Some(0xB3));
+        assert_eq!(media_key("stop"), Some(0xB2));
         assert_eq!(media_key("volume_mute"), Some(0xAD));
         assert_eq!(media_key("ctrl"), None);
     }
