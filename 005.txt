@@ -1,0 +1,30 @@
+  system-images;android-23;google_apis;x86_64  | 33            | Google APIs Intel x86_64 Atom System Image | system-images/android-23/google_apis/x86_64 
+  system-images;android-24;google_apis;x86_64  | 27            | Google APIs Intel x86_64 Atom System Image | system-images/android-24/google_apis/x86_64 
+  system-images;android-34;android-wear;x86_64 | 1             | Wear OS 5 Intel x86_64 Atom System Image   | system-images/android-34/android-wear/x86_64
+Do you wish to create a custom hardware profile? [no] boot o 24 s
+List of devices attached
+emulator-5554	device
+
+6.0
+Physical size: 480x800
+Physical density: 240
+/tmp/new/KreZ-Control-android-1.0.0-beta.11.apk: 1 file pushed, 0 skipped. 698.1 MB/s (2084916 bytes in 0.003s)
+Performing Push Install
+	pkg: /data/local/tmp/KreZ-Control-android-1.0.0-beta.11.apk
+Success
+ThisTime: 669
+TotalTime: 669
+WaitTime: 721
+shot 005-01-first
+96,86 120x28 | KreZ Control
+84,196 96x96 | Logo
+105,280 139x25 | Merry Christmas
+240,407 408x157 | Your phone, a control deck for your PC
+193,548 314x23 | Step 1 of 3: next, set it up for your hand
+240,620 408x84 tap | 
+240,620 140x35 | Get started
+240,722 408x84 tap | 
+240,722 288x35 | See a sample deck first
+INFO         | setDisplayActiveConfig: id:0, 480x800
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
