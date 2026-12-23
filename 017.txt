@@ -1,0 +1,6 @@
+6a01bd0 Watch: it reaches the PC with the phone's app closed, and says so while it does
+
+real	1m36.627s
+user	0m1.723s
+sys	0m0.210s
+-rw-r--r-- 1 runner runner 2101301 Dec 23 18:13 phone/androidApp/build/outputs/apk/release/androidApp-release.apk
