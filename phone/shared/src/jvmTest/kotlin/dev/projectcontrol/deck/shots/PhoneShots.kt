@@ -177,7 +177,7 @@ class PhoneShots {
         shoot("small-me-picture-side", high = 360, wide = 740) { DeckScreen(withPicture, live, onPress = {}, onPanic = {}) }
         // The journey (plan 3.6): the link lost mid-stream; the phone tries again every 3 s
         shoot("small-lost", high = 640) {
-            dev.projectcontrol.deck.ui.PairScreen(app, "Not connected", "Lost the PC. Your stream carries on; this phone tries again by itself.", "Try again", {}, "Pair again", {}, icon = "studio")
+            dev.projectcontrol.deck.ui.PairScreen(app, "Not connected", "Lost the PC. Your stream carries on.", "Try again", {}, "Pair again", {}, icon = "studio")
         }
         // On its side (plan 4.43): the buttons beside the words, never under the bottom edge
         shoot("small-reconnecting-side", high = 336, wide = 804) {

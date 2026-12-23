@@ -34,6 +34,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.projectcontrol.deck.link.LOST_THE_PC
 import dev.projectcontrol.deck.model.Deck
 
 /** How many of the deck's keys show, dimmed, behind the banner. */
@@ -44,7 +45,7 @@ fun lostKeys(deck: Deck, across: Int = 3): List<List<String>> =
     deck.pages.firstOrNull()?.keys.orEmpty().take(LOST_KEYS).map { it.label }.chunked(across)
 
 @Composable
-fun LostPc(deck: Deck, why: String, onTryAgain: () -> Unit, onPairAgain: () -> Unit) {
+fun LostPc(deck: Deck, why: String, onTryAgain: () -> Unit, onPairAgain: () -> Unit, trying: Boolean = false) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().padding(Space.x4)) {
         if (onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())) {
             // On its side the banner stands beside the deck, so the deck still shows
@@ -53,11 +54,11 @@ fun LostPc(deck: Deck, why: String, onTryAgain: () -> Unit, onPairAgain: () -> U
                     DimmedDeck(deck, 4, Modifier.weight(1f))
                     PanicElsewhere()
                 }
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { LostBanner(why, onTryAgain, onPairAgain) }
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { LostBanner(why, trying, onTryAgain, onPairAgain) }
             }
         } else {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Space.x3)) {
-                LostBanner(why, onTryAgain, onPairAgain)
+                LostBanner(why, trying, onTryAgain, onPairAgain)
                 DimmedDeck(deck, 3, Modifier.weight(1f))
                 PanicElsewhere()
             }
@@ -67,21 +68,21 @@ fun LostPc(deck: Deck, why: String, onTryAgain: () -> Unit, onPairAgain: () -> U
 
 /** What happened, the likely reason, and a way back: the words scroll, never the buttons. */
 @Composable
-private fun LostBanner(why: String, onTryAgain: () -> Unit, onPairAgain: () -> Unit) {
+private fun LostBanner(why: String, trying: Boolean, onTryAgain: () -> Unit, onPairAgain: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().background(Midnight.surface2, Shapes.m).border(1.dp, Midnight.warnText, Shapes.m).padding(Space.x4)
-            .semantics { liveRegion = LiveRegionMode.Polite },
+        Modifier.fillMaxWidth().background(Midnight.surface2, Shapes.m).border(1.dp, Midnight.warnText, Shapes.m).padding(Space.x4),
         verticalArrangement = Arrangement.spacedBy(Space.x2),
     ) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
+        // Read out once, as it comes; not again at each try
+        Column(Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite }.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
             BasicText(t("Can't reach the PC"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.warnText, fontSize = Type.subtitle, fontWeight = FontWeight.Bold))
-            // The link's own words only when they say more than the title does
-            val more = why.takeUnless { it.isBlank() || it.startsWith("Can't reach the PC") }
-            BasicText(t("Your PC may be asleep, or off this Wi-Fi.") + if (more != null) " " + t(more) else "", style = TextRole.bodyL)
+            // What the PC or the link said, where it says more than the title; the likely reason otherwise
+            val said = why.takeUnless { it.isBlank() || it == LOST_THE_PC || it.startsWith("Can't reach the PC") }
+            BasicText(t(said ?: "Your PC may be asleep, or off this Wi-Fi."), style = TextRole.bodyL)
             BasicText(t("Trying again by itself. You don't have to do anything."), style = TextRole.muted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-            Box(Modifier.weight(1f)) { Button("Try again", Midnight.accent, Midnight.onAccent, onTryAgain) }
+            Box(Modifier.weight(1f)) { Button(if (trying) "Trying…" else "Try again", Midnight.accent, Midnight.onAccent, onTryAgain) }
             Box(Modifier.weight(1f)) { Button("Pair again", Midnight.surface3, Midnight.text, onPairAgain) }
         }
     }

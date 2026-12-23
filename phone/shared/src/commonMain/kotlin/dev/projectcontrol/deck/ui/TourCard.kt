@@ -32,7 +32,7 @@ val TOUR = listOf(
     "Panic" to "Panic hides your stream at once. Undo brings everything back.",
 )
 
-const val NO_KEYS_YET = "No keys yet. Finish setup on your PC and they come here by themselves."
+const val NO_KEYS_YET = "No keys yet. Add some on your PC and they come here by themselves."
 
 /** Whether no page of the deck has a key: the PC is still in its first setup. */
 fun noKeysYet(deck: Deck): Boolean = deck.pages.none { page -> page.keys.any { it.kind != "none" } }

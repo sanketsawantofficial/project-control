@@ -67,7 +67,8 @@ class Connection(
             // what proves it's the PC, not a name
             .hostnameVerifier { _, _ -> true }
             .connectTimeout(5, TimeUnit.SECONDS)
-            .pingInterval(15, TimeUnit.SECONDS)
+            // A PC that went to sleep or off the Wi-Fi is noticed in 8 to 16 seconds
+            .pingInterval(8, TimeUnit.SECONDS)
             .build()
     }
     /** Every way to try: each address over the first route, then over the next. */
@@ -124,7 +125,7 @@ class Connection(
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                if (!closed) onUpdate(LinkUpdate.Down("The PC app closed. Your stream carries on; this phone tries again by itself."))
+                if (!closed) onUpdate(LinkUpdate.Down(PC_CLOSED))
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
@@ -134,7 +135,7 @@ class Connection(
                         if (t is javax.net.ssl.SSLHandshakeException || t.cause is CertificateException) stranger = true
                         tryWay(index + 1)
                     }
-                    else -> onUpdate(LinkUpdate.Down("Lost the PC. Your stream carries on; this phone tries again by itself."))
+                    else -> onUpdate(LinkUpdate.Down(LOST_THE_PC))
                 }
             }
         })

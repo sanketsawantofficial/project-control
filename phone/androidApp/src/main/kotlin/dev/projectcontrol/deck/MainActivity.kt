@@ -459,7 +459,7 @@ class MainActivity : ComponentActivity() {
                 "Forget and pair again", { forgetAsked.value = false; phone.pairAgain() }, icon = "studio",
             ) else if (screen.canRetry && deck != null) {
                 // A link that dropped with a deck on screen: the deck stays, dimmed, with a banner
-                dev.projectcontrol.deck.ui.LostPc(deck, screen.words, phone::start) { forgetAsked.value = true }
+                dev.projectcontrol.deck.ui.LostPc(deck, screen.words, phone::start, { forgetAsked.value = true }, screen.trying)
             } else PairScreen(
                 name, if (screen.canRetry) "Reconnecting…" else "Not connected",
                 if (screen.canRetry) screen.words + "\n\n" + t("Trying again by itself. You don't have to do anything.") else screen.words,

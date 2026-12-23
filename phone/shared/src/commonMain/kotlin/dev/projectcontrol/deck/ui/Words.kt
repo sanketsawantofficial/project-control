@@ -5,6 +5,8 @@ package dev.projectcontrol.deck.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.projectcontrol.deck.link.LOST_THE_PC
+import dev.projectcontrol.deck.link.PC_CLOSED
 
 /** A language, named in itself so anyone can find their own. */
 enum class Language(val words: String) {
@@ -52,6 +54,10 @@ fun translate(english: String, language: Language): String {
     FRONT.matchEntire(english)?.let { return "${it.groupValues[1]} सामने आया" }
     CLOCK.matchEntire(english)?.let { return "${it.groupValues[1]} बज गए" }
     // A key whose app isn't open on the PC: the app's name stays as it is
+    // What a long press says a key does
+    SWITCHES.matchEntire(english)?.let { return "${it.groupValues[1]} पर ले जाता है" }
+    MUTES.matchEntire(english)?.let { return "${it.groupValues[1]} को म्यूट या चालू करता है" }
+    RUNS.matchEntire(english)?.let { return "एक के बाद एक ${it.groupValues[1]} चरण चलाता है" }
     OPEN_APP.matchEntire(english)?.let { return "${it.groupValues[1]} खोलें" }
     // "On air: Scene": the app's words before the colon, the person's own after it
     val colon = english.indexOf(": ")
@@ -68,6 +74,9 @@ private val MODE = Regex("(.+) mode")
 private val STAY = Regex("Stay on (.+)")
 private val SWITCH_TO = Regex("Switch to (.+)")
 private val LIVE_STAYS = Regex("You're live, so (.+) stays on")
+private val SWITCHES = Regex("Switches to (.+)")
+private val MUTES = Regex("Mutes or unmutes (.+)")
+private val RUNS = Regex("Runs (\\d+) steps, one after another")
 private val OPEN_APP = Regex("Open (Teams|Zoom|Discord|DaVinci Resolve|Premiere Pro|Photoshop|CapCut|Audacity|Slack)")
 private val FRONT = Regex("(.+) came to the front")
 private val CLOCK = Regex("It's (\\d{1,2}(?::\\d\\d)? ?(?:[AaPp][Mm]))")
@@ -224,7 +233,7 @@ private val HINDI = mapOf(
     "Draw a winner" to "विजेता चुनें",
     "Hold to draw a winner" to "विजेता चुनने के लिए दबाए रखें",
     "Hidden on this phone" to "इस फ़ोन पर छिपाया",
-    "No keys yet. Finish setup on your PC and they come here by themselves." to "अभी कोई key नहीं है। PC पर सेटअप पूरा करें, keys यहाँ अपने आप आ जाएँगी।",
+    "No keys yet. Add some on your PC and they come here by themselves." to "अभी कोई key नहीं है। PC पर कुछ जोड़ें, वे यहाँ अपने आप आ जाएँगी।",
     "Nothing here yet" to "अभी यहाँ कुछ नहीं",
     "Skip" to "छोड़ें",
     "Plan" to "प्लान",
@@ -431,6 +440,17 @@ private val HINDI = mapOf(
     "No new messages for over an hour" to "एक घंटे से ज़्यादा से कोई नया संदेश नहीं",
     "No new messages for {n} minutes" to "{n} मिनट से कोई नया संदेश नहीं",
     "Can't reach the PC" to "PC तक नहीं पहुँच पा रहे",
+    PC_CLOSED to "PC ऐप बंद हो गया। आपकी स्ट्रीम चलती रहेगी।",
+    LOST_THE_PC to "PC से संपर्क टूट गया। आपकी स्ट्रीम चलती रहेगी।",
+    "Can't reach the PC. Check it's on and on the same Wi-Fi." to "PC तक नहीं पहुँच पा रहे। देखें कि वह चालू है और उसी Wi-Fi पर है।",
+    "Trying…" to "कोशिश हो रही है…",
+    "Module off" to "मॉड्यूल बंद है",
+    "Entries are closed." to "नाम लेना बंद है।",
+    "The mic test didn't work." to "माइक की जाँच नहीं हो पाई।",
+    "Merry Christmas" to "क्रिसमस मुबारक",
+    "Your note from last time" to "पिछली बार का आपका नोट",
+    "Does nothing yet: set it up on the PC" to "अभी कुछ नहीं करता: इसे PC पर सेट करें",
+    "Runs 1 step" to "1 चरण चलाता है",
     "Your PC may be asleep, or off this Wi-Fi." to "आपका PC शायद सो रहा है, या इस वाई-फ़ाई पर नहीं है।",
     "Panic can't reach the PC" to "पैनिक PC तक नहीं पहुँच सकता",
     "Next song" to "अगला गाना",

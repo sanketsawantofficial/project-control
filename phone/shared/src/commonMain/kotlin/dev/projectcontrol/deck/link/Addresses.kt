@@ -1,6 +1,10 @@
 // The addresses this phone knows its PC by.
 package dev.projectcontrol.deck.link
 
+/** Why the link ended, in the app's words. The screens add that they try again by themselves. */
+const val PC_CLOSED = "The PC app closed. Your stream carries on."
+const val LOST_THE_PC = "Lost the PC. Your stream carries on."
+
 /** How many are kept: each one tried that nobody answers costs seconds, and a router that
  *  gives the PC a new address now and then would grow the list for ever. */
 const val ADDRESSES_KEPT = 4

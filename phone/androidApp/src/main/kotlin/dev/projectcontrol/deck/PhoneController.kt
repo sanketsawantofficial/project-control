@@ -246,7 +246,10 @@ class PhoneController(
     private fun connect(hosts: List<String>, port: Int, fingerprint: String, start: Start, pcName: String) {
         stop()
         log.step("Connecting to the PC")
-        screen = Screen.Reaching(pcName)
+        // With a deck on screen it stays there while each try runs: a page of its own every
+        // few seconds, and back, read as a fault (hand test, 23 Dec)
+        val lost = (screen as? Screen.Problem)?.takeIf { it.canRetry && deckPart.deck != null }
+        screen = lost?.copy(trying = true) ?: Screen.Reaching(pcName)
         val mine = attempt
         val link = Connection(hosts, port, fingerprint, start, routes()) { update -> pace.later(0) { if (mine == attempt) heard(update) } }
         connection = link
