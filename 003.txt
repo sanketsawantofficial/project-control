@@ -1,0 +1,9 @@
+4ef8c5e Keys for how busy the PC is, and the phone app stays open when the PC's address is IPv6
+   Compiling deck-link v0.0.0 (/home/runner/work/project-control/second/pc/link)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 15s
+
+real	3m17.034s
+user	3m15.330s
+sys	0m24.463s
+-rwxr-xr-x 1 runner runner 534873784 Dec 23 17:42 /tmp/new-deck-app
+-rw-r--r-- 1 runner runner 58728936 Dec 23 17:42 /tmp/out/deck-app.xz
