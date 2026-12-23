@@ -45,7 +45,9 @@ async fn main() {
                     "type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming"],
                     "pages": [{"id": "p1", "name": "Main", "keys": [
                         {"id": "k1", "label": "Gameplay", "icon": "scene", "kind": "scene",
-                         "needsObs": true, "hold": false, "scene": "Gameplay"}]}],
+                         "needsObs": true, "hold": false, "scene": "Gameplay"},
+                        {"id": "k2", "label": "Talk", "icon": "mic", "kind": "hotkey.hold",
+                         "needsObs": false, "hold": false}]}],
                     "bar": [], "panic": true, "usesObs": true,
                 })),
                 Some(LinkEvent::Message { phone, message }) if message["type"] == "press" => {

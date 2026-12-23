@@ -41,6 +41,7 @@ How to write an entry:
 - Close that app and the deck you had comes back.
 - Opening a program never takes your live deck away while you stream.
 - The deck in a web browser presses its keys again. Before, each press said "The deck changed".
+- In a web browser, a held key always lets go when you do.
 - Good night stops the music too.
 - A filter key can turn its filter on, off, or switch it.
 
