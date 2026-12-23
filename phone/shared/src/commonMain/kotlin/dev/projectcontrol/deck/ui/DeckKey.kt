@@ -289,7 +289,7 @@ internal fun KeyTile(
         // The state, only when it means something (plan 5.14): the tally line along the foot,
         // red on air and green when on (TalkBack hears the state, and Show words says it);
         // a scene OBS doesn't have, a warning sign top right
-        if (tone == Tone.Live || tone == Tone.Ok) Box(
+        if (!list && (tone == Tone.Live || tone == Tone.Ok)) Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.4f).height(if (height < 96) 3.dp else 4.dp)
                 .background(if (tone == Tone.Live) Midnight.live else Midnight.ok, CircleShape),
         )
@@ -326,7 +326,11 @@ internal fun KeyTile(
                 if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) Icon(key.icon.ifEmpty { "app" }, if (white) ink else keyColour(key.color) ?: Midnight.text, 20.dp)
             }
             Box(Modifier.weight(1f)) { KeyLabel(key.label, strong = scene, small = height < 96, ink = ink) }
-            if (wordsHere) BasicText(said, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.caption))
+            // A row has room for the state itself: its words, and a dot where a key has its line
+            val on = tone == Tone.Live || tone == Tone.Ok
+            val rowWords = if (wordsHere) said else if (on) t(words) else ""
+            if (rowWords.isNotEmpty()) BasicText(rowWords, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = if (white) ink else Midnight.text2, fontSize = Type.caption))
+            if (on) Box(Modifier.size(8.dp).background(if (tone == Tone.Live) Midnight.live else Midnight.ok, CircleShape))
         } else Column(
             Modifier.align(Alignment.Center).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,

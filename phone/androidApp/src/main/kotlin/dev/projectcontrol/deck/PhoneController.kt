@@ -205,10 +205,7 @@ class PhoneController(
     }
 
     /** The welcome screen shows once, before the first pairing (plan 6.73). */
-    fun welcome(sample: Boolean = false) {
-        choices.welcomeSeen()
-        if (sample) skipPairing()
-    }
+    fun welcome() = choices.welcomeSeen()
 
     /** Skip for now: look at an example deck; Pair with your PC comes back here, and so does
      *  Cancel while looking for the PC. */

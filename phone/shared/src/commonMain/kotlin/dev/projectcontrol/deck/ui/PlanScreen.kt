@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.serialization.json.JsonArray
@@ -196,7 +197,7 @@ private fun PartRow(part: Part, scenes: List<String>, onChange: (Part) -> Unit, 
 private fun PlanButton(words: String, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
     BasicText(
         words,
-        style = TextStyle(fontFamily = AppFonts.sans, color = if (main) Midnight.bg else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (main) Midnight.bg else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
         modifier = modifier
             .heightIn(min = 44.dp)
             .background(if (main) Midnight.accent else Midnight.surface3, Shapes.s)

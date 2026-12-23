@@ -1,6 +1,8 @@
 // The deck's one row: tool and deck chips, page tabs and dots, and the bottom sheet.
 package dev.projectcontrol.deck.ui
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 
 import androidx.compose.foundation.background
@@ -301,7 +303,7 @@ internal fun LoopRow(modifier: Modifier, chosen: Any? = null, content: @Composab
                     val by = intoView(row.localPositionOf(chip, androidx.compose.ui.geometry.Offset.Zero).x, chip.size.width.toFloat(), row.size.width.toFloat(), edge)
                     if (by != 0f) { if (moving) scroll.animateScrollBy(by) else scroll.scrollBy(by) }
                 }
-                Row(Modifier.onGloballyPositioned { view = it }.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                Row(Modifier.onGloballyPositioned { view = it }.fadeRight().horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
                     Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
                     CompositionLocalProvider(LocalRowSpot provides spot) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
@@ -315,6 +317,20 @@ internal fun LoopRow(modifier: Modifier, chosen: Any? = null, content: @Composab
         layout(w, h) { shown.forEach { it.place(0, 0) } }
     }
 }
+
+/** A row that goes on past the edge fades out there: a name cut in half reads as a fault. */
+private fun Modifier.fadeRight(): Modifier = this
+    .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        val wide = 40.dp.toPx()
+        drawRect(
+            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - wide, endX = size.width),
+            topLeft = androidx.compose.ui.geometry.Offset(size.width - wide, 0f),
+            size = androidx.compose.ui.geometry.Size(wide, size.height),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }
 
 /** The gap between the row's groups: a short line. */
 @Composable
@@ -461,7 +477,8 @@ internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Bool
             val fixable = status == "OBS is closed"
             BasicText(
                 t(status) + if (fixable) "  ›" else "",
-                maxLines = 1,
+                // The largest text: which scene is on air still shows, on a second line
+                maxLines = if (LocalDensity.current.fontScale >= 1.3f && !side) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = if (fixable) Modifier.heightIn(min = 24.dp).clickable(role = Role.Button, onClickLabel = t("What to do")) { why = !why } else Modifier,
                 style = TextStyle(fontFamily = AppFonts.sans, color = if (fixable) Midnight.link else Midnight.text2, fontSize = if (side) Type.caption else Type.body),

@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.border
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.serialization.json.JsonArray
@@ -260,7 +261,8 @@ fun HoldToEnd(onEnd: () -> Unit) {
             contentAlignment = Alignment.CenterStart,
         ) {
             Box(Modifier.fillMaxWidth(fill).heightIn(min = 56.dp).background(Midnight.panic, Shapes.m))
-            BasicText(words, Modifier.padding(Space.x4), style = TextRole.heading.copy(color = if (fill > 0.5f) Color.White else Midnight.liveText))
+            // In the middle, as every other button's words
+            BasicText(words, Modifier.fillMaxWidth().padding(Space.x4), style = TextRole.heading.copy(color = if (fill > 0.5f) Color.White else Midnight.liveText, textAlign = TextAlign.Center))
         }
         BasicText(
             t("Keep your finger down until the bar fills. A quick tap does nothing. Panic is free, always."),
