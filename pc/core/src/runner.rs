@@ -140,6 +140,8 @@ pub struct Runner {
     /// The stream's bytes sent and duration (ms) at the last look, by OBS's own count:
     /// sending speed is the change between two looks.
     sent: Mutex<Option<(u64, u64)>>,
+    /// OBS's frame counts as this stream began: how long it had run, then the counts
+    began: Mutex<Option<(u64, [u64; 4])>>,
     /// How long an app key waits for its window, and the bell Panic rings to stop it.
     window_wait: Mutex<Duration>,
     stop_waiting: Notify,
@@ -173,6 +175,35 @@ impl AppCheck {
 /// An app volume bar's program meaning whichever program is in front of the PC.
 pub const FRONT_PROGRAM: &str = "front";
 
+const FRAMES: [&str; 4] = [
+    "renderSkippedFrames",
+    "renderTotalFrames",
+    "outputSkippedFrames",
+    "outputTotalFrames",
+];
+
+/// `general`'s frame counts, less what they were as the stream began.
+fn since(began: &mut Option<(u64, [u64; 4])>, duration: u64, general: &mut Value) {
+    let now = FRAMES.map(|name| general[name].as_u64());
+    if now.contains(&None) {
+        return; // OBS didn't say: the numbers stay dashes
+    }
+    let now = now.map(|count| count.unwrap_or(0));
+    let first = match *began {
+        // The same stream: its clock runs on, and OBS hasn't started counting anew
+        Some((before, first))
+            if duration >= before && now.iter().zip(first).all(|(n, f)| *n >= f) =>
+        {
+            first
+        }
+        _ => now,
+    };
+    *began = Some((duration, first));
+    for ((name, now), first) in FRAMES.into_iter().zip(now).zip(first) {
+        general[name] = json!(now - first);
+    }
+}
+
 impl Runner {
     pub fn new(obs: Option<Arc<Client>>, laptop: Arc<dyn Laptop>) -> Runner {
         Runner::with_timeout(obs, laptop, TIMEOUT)
@@ -197,6 +228,7 @@ impl Runner {
             vertical: Mutex::new(None),
             clip_saved: Arc::new(Notify::new()),
             sent: Mutex::new(None),
+            began: Mutex::new(None),
             window_wait: Mutex::new(WINDOW_WAIT),
             stop_waiting: Notify::new(),
             values: Mutex::new(Default::default()),
@@ -1941,8 +1973,9 @@ impl Runner {
             let wall = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_secs() as i64);
-            let mut numbers = json!({"liveFor": (wall - since).max(0), "vertical": true});
-            self.add_cpu(&mut numbers).await;
+            let live_for = (wall - since).max(0);
+            let mut numbers = json!({"liveFor": live_for, "vertical": true});
+            self.add_cpu(&mut numbers, live_for as u64 * 1000).await;
             return Ok(numbers);
         }
         let duration = status["outputDuration"].as_u64().unwrap_or(0);
@@ -1964,14 +1997,23 @@ impl Runner {
                 _ => *last = Some((bytes, duration)),
             }
         }
-        self.add_cpu(&mut numbers).await;
+        self.add_cpu(&mut numbers, duration).await;
         Ok(numbers)
+    }
+
+    /// OBS counts the frames it missed since OBS was opened, so a slow start hours ago would
+    /// warn all through a stream. This takes off what was there as the stream began (or at
+    /// the first look, when this app was opened during it). `duration`: the stream's own
+    /// clock, in milliseconds.
+    pub fn since_live(&self, duration: u64, general: &mut Value) {
+        since(&mut lock(&self.began), duration, general);
     }
 
     /// OBS's own processor use, and for the phone's Stats its frames a second and the
     /// frames it drew too late of all it drew; each left out (dashes) if OBS doesn't say.
-    async fn add_cpu(&self, numbers: &mut Value) {
-        if let Ok(stats) = self.call("GetStats", Value::Null).await {
+    async fn add_cpu(&self, numbers: &mut Value, duration: u64) {
+        if let Ok(mut stats) = self.call("GetStats", Value::Null).await {
+            self.since_live(duration, &mut stats);
             if let Some(cpu) = stats["cpuUsage"].as_f64().filter(|cpu| cpu.is_finite()) {
                 numbers["cpu"] = json!(cpu.max(0.0).round() as u64);
             }
@@ -2415,8 +2457,6 @@ fn number(value: f64) -> String {
     }
 }
 
-/// A snippet's fill-ins, as the time is when it's typed: {date} "4 December 2026",
-/// {time} "3:05 PM", {day} "Friday". Anything else in braces stays as written.
 /// A value's name as it's kept: trimmed and in lowercase, so Round and round are one.
 fn value_name(action: &Action) -> String {
     action
@@ -2441,8 +2481,43 @@ fn plain_number(value: f64) -> String {
     }
 }
 
+/// A snippet's fill-ins, as the time is when it's typed: {date} "4 December 2026",
+/// {time} "3:05 PM", {day} "Friday". Anything else in braces stays as written.
 pub fn fill_in(text: &str, now: chrono::DateTime<chrono::Local>) -> String {
     text.replace("{date}", &now.format("%-d %B %Y").to_string())
         .replace("{time}", &crate::times::of(&now))
         .replace("{day}", &now.format("%A").to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frame_counts_start_with_the_stream() {
+        let stats = |missed: u64, drawn: u64| {
+            json!({"renderSkippedFrames": missed, "renderTotalFrames": drawn,
+                   "outputSkippedFrames": 2, "outputTotalFrames": drawn})
+        };
+        let mut began = None;
+        let mut look = |duration: u64, missed: u64, drawn: u64| {
+            let mut general = stats(missed, drawn);
+            since(&mut began, duration, &mut general);
+            [
+                &general["renderSkippedFrames"],
+                &general["renderTotalFrames"],
+                &general["outputSkippedFrames"],
+            ]
+            .map(|n| n.as_u64().unwrap())
+        };
+        assert_eq!(look(2_000, 3887, 160_000), [0, 0, 0]);
+        assert_eq!(look(4_000, 3890, 160_060), [3, 60, 0]);
+        // The next stream: its clock starts again, and so do the counts
+        assert_eq!(look(1_000, 3950, 200_000), [0, 0, 0]);
+        // OBS counts anew after its video settings change
+        assert_eq!(look(3_000, 5, 90), [0, 0, 0]);
+        let mut silent = json!({"cpuUsage": 3.0});
+        since(&mut None, 0, &mut silent);
+        assert_eq!(silent, json!({"cpuUsage": 3.0}), "dashes stay dashes");
+    }
 }

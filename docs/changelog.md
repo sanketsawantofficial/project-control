@@ -40,6 +40,7 @@ How to write an entry:
 - PC: a phone that left without a goodbye was shown as connected for minutes.
 - PC: skipping setup left an empty deck. Now there's a ready one.
 - PC: setup without OBS opened the phone on an empty page.
+- Stats: frames OBS missed before you went live no longer count against the stream, so a slow start of OBS doesn't warn all evening.
 - PC: two saves at the same moment could mix.
 - PC: Settings lost the keyboard's place, or a name half typed, when something changed on the page.
 - Both apps and the website: the Christmas hat sits on the logo's corner, tilted, at every size.

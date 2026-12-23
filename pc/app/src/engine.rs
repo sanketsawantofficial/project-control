@@ -3873,12 +3873,14 @@ impl Engine {
                 continue; // the speed needs two readings
             }
             // OBS's processor share and frames drawn in time, for the rings (plan 6.56)
-            let general = self
+            let mut general = self
                 .inner
                 .runner
                 .call_obs("GetStats", Value::Null)
                 .await
                 .unwrap_or_default();
+            let lasted = status["outputDuration"].as_u64().unwrap_or(0);
+            self.inner.runner.since_live(lasted, &mut general);
             let drawn_total = general["renderTotalFrames"].as_f64().unwrap_or(0.0);
             let drawn_late = general["renderSkippedFrames"].as_f64().unwrap_or(0.0);
             let stats = StreamStats {

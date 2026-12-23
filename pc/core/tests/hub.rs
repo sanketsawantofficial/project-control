@@ -1699,16 +1699,22 @@ async fn obs_processor_use_and_clips_saved_are_numbers_too() {
     assert_eq!(r.press("Clips").await.0["toast"], "Not live");
     let (ack, _) = r.ask(json!({"type": "numbers"})).await;
     assert!(ack["numbers"].get("cpu").is_none(), "off: dashes");
+    r.fake.world().missed_frames = 3887; // OBS was slow to open, hours before
     r.fake.set_output("stream", true);
     r.fake.world().stream_started = Some(tokio::time::Instant::now() - Duration::from_secs(5));
     r.settle().await;
     r.drain();
     let (ack, _) = r.ask(json!({"type": "numbers"})).await;
     assert_eq!(ack["numbers"]["cpu"], 3, "OBS's own 3.2%, rounded");
-    // The phone's Stats: OBS's frames a second, and frames drawn late of all drawn
+    // The phone's Stats: OBS's frames a second, and frames drawn late of all drawn, both
+    // since the stream began, not since OBS was opened
     assert_eq!(ack["numbers"]["fps"], 30);
     assert_eq!(ack["numbers"]["missed"], 0);
-    assert_eq!(ack["numbers"]["drawn"], 1000);
+    r.fake.world().missed_frames += 9;
+    r.fake.world().drawn_frames += 1800;
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    assert_eq!(ack["numbers"]["missed"], 9);
+    assert_eq!(ack["numbers"]["drawn"], 1800);
     assert_eq!(ack["numbers"]["clips"], 0);
     assert_eq!(
         r.press("CPU").await.0["toast"],
