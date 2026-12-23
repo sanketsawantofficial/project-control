@@ -638,6 +638,7 @@ private val HINDI = mapOf(
     "Reaching your PC…" to "आपके PC तक पहुँच रहे हैं…",
     "Can't reach your PC. Is it on?" to "आपके PC तक नहीं पहुँच पा रहे। क्या वह चालू है?",
     "Open the app on your phone" to "अपने फ़ोन पर ऐप खोलें",
+    "Tap to unmute" to "अनम्यूट करने के लिए टैप करें",
     "No phone in reach" to "कोई फ़ोन पास नहीं",
     "Hold for Panic" to "पैनिक के लिए दबाए रखें",
     // Stats on the phone (final design, "Phone: Stats screen")

@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Density
 import dev.projectcontrol.deck.chat.ChatLine
@@ -104,6 +105,34 @@ class PhoneShots {
         } finally {
             scene.close()
         }
+    }
+
+    /** The watch (a 227 dp round screen, and the smallest, 192), top of the list and scrolled. */
+    @Test
+    fun watch() {
+        fun key(id: String, label: String, icon: String, words: String = "", tone: dev.projectcontrol.deck.model.Tone = dev.projectcontrol.deck.model.Tone.Neutral, bar: Boolean = false, level: Int? = null) =
+            dev.projectcontrol.deck.watch.WatchKey(id, label, icon, words, tone, bar, level)
+        val on = dev.projectcontrol.deck.watch.WatchDeck(
+            connected = true, live = true, micMuted = false, hasPanic = true, note = null, warning = null,
+            keys = listOf(
+                key("a", "Starting soon", "scene"), key("b", "Gameplay", "gamepad", "On air", dev.projectcontrol.deck.model.Tone.Live),
+                key("c", "Save clip", "scissors"), key("d", "Desktop Audio", "sound", bar = true, level = 80),
+            ),
+        )
+        val waiting = dev.projectcontrol.deck.watch.WatchDeck.Waiting
+        val screens = listOf(
+            Triple("on", on, false), Triple("muted", on.copy(live = false, micMuted = true, warning = "You're talking, but your mic is muted"), false),
+            Triple("hindi", on.copy(language = dev.projectcontrol.deck.ui.Language.Hindi), false),
+            Triple("reaching", waiting, false), Triple("no-pc", waiting.copy(paired = true, trying = false), false), Triple("no-phone", waiting, true),
+        )
+        for (size in listOf(227, 192)) for ((name, deck, noPhone) in screens) {
+            shoot("watch-$name-$size", high = size, wide = size) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.clip(androidx.compose.foundation.shape.CircleShape)) {
+                    dev.projectcontrol.deck.ui.WatchScreen(deck, noPhone) { _, _ -> }
+                }
+            }
+        }
+        shoot("watch-list", high = 560, wide = 227) { dev.projectcontrol.deck.ui.WatchScreen(on, false) { _, _ -> } }
     }
 
     /** Phones, a foldable and a tablet, upright and on their side (plan 4.2), in dp. */
