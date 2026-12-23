@@ -1877,6 +1877,10 @@ legend {
     padding-top: 10px;
     font-size: clamp(38px, 11.4vw, 60px);
   }
+  /* The holiday lights hang 22 px below the bar: the heading starts under them */
+  :root[data-season="festive"] .hero h1 {
+    padding-top: 30px;
+  }
   .hero .pend {
     display: none;
   }
@@ -2119,8 +2123,9 @@ legend {
     left: -104px;
     top: 104px;
   }
+  /* Room for the title, its line and three messages of two lines each */
   .chat {
-    height: 310px;
+    height: 390px;
   }
   .chat ul {
     left: 22px;
@@ -2296,6 +2301,13 @@ legend {
   --fs: var(--sub);
   --tm: var(--clock);
 }
+.still .words {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 56px 48px;
+  max-width: 1240px;
+  margin-inline: auto;
+}
 .still .win,
 .still .stage .pend {
   display: none;
@@ -2303,8 +2315,11 @@ legend {
 .still .ch {
   position: static;
   opacity: 1;
-  width: min(1240px, 100%);
-  margin: 0 auto 56px;
+  width: auto;
+}
+.still .ch h2 {
+  width: auto;
+  font-size: clamp(34px, 3.4vw, 46px);
 }
 .still .att {
   opacity: 1;
