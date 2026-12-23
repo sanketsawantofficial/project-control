@@ -111,6 +111,7 @@ export component KeyTileView {
             background: root.key.timer-fill == 0 ? Theme.live.with-alpha(0.3) : Theme.accent.with-alpha(0.22);
         }
         if root.barring && !root.key.steps: Text {
+            accessible-role: none;
             x: parent.width - self.width - 10px;
             y: 8px;
             text: root.key.muted ? "Muted" : root.shown-level + "";
@@ -237,6 +238,7 @@ export component KeyTileView {
                 }
             }
             if !root.key.divider: Text {
+                accessible-role: none;
                 text: root.key.label;
                 font-size: root.name-size * root.name-fit;
                 font-weight: root.key.scene ? 600 : 500;
@@ -248,6 +250,7 @@ export component KeyTileView {
                 max-height: (root.compact ? 30px : (root.large ? 1.15 : 1) * (root.key.scene ? 44px : 36px)) * max(1, Theme.text-scale);
             }
             if root.key.words: Text {
+                accessible-role: none;
                 text: root.key.state;
                 font-size: Theme.type-caption;
                 font-weight: 600;
@@ -541,6 +544,7 @@ export component KeyGrid {
                 }
             }
             Text {
+                accessible-role: none;
                 text: "Add a key";
                 font-size: Theme.type-body;
                 font-weight: 600;
@@ -616,6 +620,7 @@ export component BarRow inherits HorizontalLayout {
                 color: root.mic == "muted" ? Theme.live-text : Theme.text;
             }
             if root.mic == "muted": Text {
+                accessible-role: none;
                 text: "Muted";
                 font-size: Theme.type-caption;
                 font-weight: 600;
@@ -634,6 +639,7 @@ export component BarRow inherits HorizontalLayout {
         accessible-role: text;
         accessible-label: name + ", on the phone's bar";
         Text {
+            accessible-role: none;
             text: name;
             width: parent.width - 8px;
             font-size: Theme.type-caption;

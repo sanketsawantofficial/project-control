@@ -98,6 +98,7 @@ export component MiniKey {
                 }
             }
             Text {
+                accessible-role: none;
                 text: root.key.label;
                 font-size: root.key.scene ? 12.5px * clamp((root.width - 12px) / max(1px, longest-word.preferred-width), 0.7, 1) : 11.5px;
                 font-weight: root.key.scene ? 600 : 500;
@@ -109,6 +110,7 @@ export component MiniKey {
                 horizontal-alignment: center;
             }
             if root.key.words: Text {
+                accessible-role: none;
                 text: root.key.state;
                 font-size: 12px;
                 font-weight: 600;
@@ -186,6 +188,7 @@ export component MiniDeck inherits Window {
                 accessible-role: button;
                 accessible-label: "Hide the mini deck";
                 Text {
+                    accessible-role: none;
                     text: "×";
                     color: Theme.text-2;
                     font-size: 16px;
@@ -235,6 +238,7 @@ export component MiniDeck inherits Window {
                 accessible-description: "Hides everything at once, as Ctrl+Alt+P does";
                 accessible-action-default => { root.panic(); }
                 Text {
+                    accessible-role: none;
                     text: "Panic";
                     color: Theme.on-solid;
                     font-size: 12px;
@@ -341,6 +345,7 @@ export component ChatOverlay inherits Window {
                 accessible-label: "Hide chat on screen";
                 accessible-action-default => { root.put-away(); }
                 Text {
+                    accessible-role: none;
                     text: "×";
                     color: Theme.text-2;
                     font-size: 16px;
@@ -391,6 +396,7 @@ export component ChatOverlay inherits Window {
                         HorizontalLayout {
                             spacing: 6px;
                             Text {
+                                accessible-role: none;
                                 text: line.name;
                                 color: line.has-color ? line.color : Theme.text;
                                 font-size: root.text-px * 0.86;
@@ -399,6 +405,7 @@ export component ChatOverlay inherits Window {
                                 horizontal-stretch: 0;
                             }
                             Text {
+                                accessible-role: none;
                                 text: line.paid ? line.site + " · Paid" : line.site;
                                 color: Theme.text-2;
                                 font-size: root.text-px * 0.72;
@@ -407,6 +414,7 @@ export component ChatOverlay inherits Window {
                             }
                         }
                         Text {
+                            accessible-role: none;
                             text: line.text;
                             color: Theme.text;
                             font-size: root.text-px;

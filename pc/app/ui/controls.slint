@@ -169,6 +169,7 @@ export component TextField inherits Rectangle {
             accessible-label: root.showing ? "Hide " + root.label : "Show " + root.label;
             accessible-action-default => { root.showing = !root.showing; }
             show-words := Text {
+                accessible-role: none;
                 text: root.showing ? "Hide" : "Show";
                 font-size: Theme.type-label;
                 font-weight: 600;
@@ -236,6 +237,7 @@ export component Select inherits Rectangle {
         padding-right: Theme.pad-field;
         spacing: Theme.gap-inline;
         Body {
+            accessible-role: none;
             horizontal-stretch: 1;
             text: root.current-value != "" ? root.current-value : root.placeholder;
             color: root.current-value != "" ? Theme.text : Theme.text-3;
@@ -440,6 +442,7 @@ export component Check inherits Rectangle {
             }
         }
         if root.text != "": Body {
+            accessible-role: none;
             text: root.text;
             vertical-alignment: center;
             wrap: word-wrap;
@@ -502,6 +505,7 @@ export component Segmented inherits Rectangle {
                 root.pick(index);
             }
             seg-text := Text {
+                accessible-role: none;
                 text: choice;
                 font-size: Theme.type-label;
                 font-weight: parent.on ? 600 : 500;
@@ -561,13 +565,14 @@ export component Stepper inherits Rectangle {
             border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
             background: minus.has-hover ? Theme.hover : transparent;
             opacity: root.value > root.minimum ? 1 : 0.4;
-            Text { text: "−"; font-size: Theme.type-subtitle; color: Theme.text; }
+            Text { accessible-role: none; text: "−"; font-size: Theme.type-subtitle; color: Theme.text; }
             minus := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.changed-to(max(root.minimum, root.value - root.step)); }
             }
         }
         Strong {
+            accessible-role: none;
             horizontal-stretch: 1;
             text: root.value + (root.unit == "" ? "" : " " + root.unit);
             horizontal-alignment: center;
@@ -578,7 +583,7 @@ export component Stepper inherits Rectangle {
             border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
             background: plus.has-hover ? Theme.hover : transparent;
             opacity: root.value < root.maximum ? 1 : 0.4;
-            Text { text: "+"; font-size: Theme.type-subtitle; color: Theme.text; }
+            Text { accessible-role: none; text: "+"; font-size: Theme.type-subtitle; color: Theme.text; }
             plus := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.changed-to(min(root.maximum, root.value + root.step)); }
@@ -658,6 +663,7 @@ export component Switch {
         spacing: Theme.space-3;
         alignment: end;
         Text {
+            accessible-role: none;
             text: root.on ? "On" : "Off";
             font-size: Theme.type-label;
             font-weight: 600;

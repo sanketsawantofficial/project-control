@@ -155,6 +155,7 @@ export component PanicCard inherits Card {
                 spacing: Theme.space-2;
                 Icon { y: (parent.height - self.height) / 2; path: Icons.hide; size: 24px; color: Theme.on-solid; }
                 Text {
+                    accessible-role: none;
                     text: "Panic";
                     font-size: Theme.type-body-l;
                     font-weight: 600;

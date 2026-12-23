@@ -123,12 +123,14 @@ component CommandPalette inherits Rectangle {
                         padding-right: Theme.space-3;
                         spacing: Theme.space-3;
                         Body {
+                            accessible-role: none;
                             text: line.label;
                             vertical-alignment: center;
                             overflow: elide;
                             horizontal-stretch: 1;
                         }
                         Caption {
+                            accessible-role: none;
                             text: line.kind;
                             vertical-alignment: center;
                         }
@@ -584,6 +586,7 @@ component TopBar inherits Rectangle {
                 color: Theme.text-3;
             }
             if root.search-w > 40px: Hint {
+                accessible-role: none;
                 text: "Find anything";
                 vertical-alignment: center;
                 horizontal-stretch: 1;
@@ -837,6 +840,7 @@ component SetupPhone inherits Rectangle {
             padding-top: Theme.space-4;
             spacing: Theme.key-gap;
             Strong {
+                accessible-role: none;
                 text: root.deck.name;
                 horizontal-alignment: center;
                 overflow: elide;
@@ -875,6 +879,7 @@ component SetupPhone inherits Rectangle {
                             color: Theme.text;
                         }
                         Text {
+                            accessible-role: none;
                             text: root.deck.names[cell.at];
                             font-size: Theme.type-caption * min(1, (cell.width - 2 * Theme.space-1) / max(1px, longest-word.preferred-width));
                             font-weight: 500;
@@ -1122,15 +1127,18 @@ component FirstRun inherits Rectangle {
                                     alignment: center;
                                     horizontal-stretch: 1;
                                     Strong {
+                                        accessible-role: none;
                                         text: item.name;
                                         overflow: elide;
                                     }
                                     Caption {
+                                        accessible-role: none;
                                         text: item.line;
                                         overflow: elide;
                                     }
                                 }
                                 Caption {
+                                    accessible-role: none;
                                     text: "Always on";
                                     vertical-alignment: center;
                                 }
@@ -1176,6 +1184,7 @@ component FirstRun inherits Rectangle {
                                         color: choice.on ? Theme.text : Theme.text-2;
                                     }
                                     Strong {
+                                        accessible-role: none;
                                         text: choice.name;
                                         overflow: elide;
                                         vertical-alignment: center;
@@ -1199,6 +1208,7 @@ component FirstRun inherits Rectangle {
                                     }
                                 }
                                 Text {
+                                    accessible-role: none;
                                     text: choice.line;
                                     font-size: Theme.type-caption;
                                     color: Theme.text-2;
@@ -1451,14 +1461,17 @@ component FirstRun inherits Rectangle {
                                             spacing: Theme.space-1;
                                             horizontal-stretch: 1;
                                             Strong {
+                                                accessible-role: none;
                                                 text: card.name;
                                             }
                                             Label {
+                                                accessible-role: none;
                                                 text: card.line;
                                                 wrap: word-wrap;
                                             }
                                         }
                                         if parent.on: Text {
+                                            accessible-role: none;
                                             text: "✓ Picked";
                                             font-size: Theme.type-caption;
                                             font-weight: 600;
@@ -2562,10 +2575,12 @@ export component AppWindow inherits Window {
                                 alignment: center;
                                 horizontal-stretch: 1;
                                 Strong {
+                                    accessible-role: none;
                                     text: root.settings.name != "" ? root.settings.name : "Your profile";
                                     overflow: elide;
                                 }
                                 Caption {
+                                    accessible-role: none;
                                     text: "Version " + root.version;
                                 }
                             }

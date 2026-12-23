@@ -43,6 +43,7 @@ component MenuLine inherits Rectangle {
     accessible-label: root.text;
     accessible-action-default => { root.clicked(); }
     Text {
+        accessible-role: none;
         x: 12px;
         text: root.text;
         font-size: Theme.type-label;
@@ -541,6 +542,7 @@ component PairPanel inherits Rectangle {
             HorizontalLayout {
                 spacing: Theme.space-2;
                 Text {
+                    accessible-role: none;
                     text: "Phone can't find this PC?";
                     font-size: Theme.type-body;
                     font-weight: 600;

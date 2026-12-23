@@ -57,15 +57,18 @@ export component TemplateTile inherits Rectangle {
                 alignment: center;
                 spacing: Theme.space-1;
                 Strong {
+                    accessible-role: none;
                     text: root.card.name;
                     overflow: elide;
                 }
                 if root.card.obs: Caption {
+                    accessible-role: none;
                     text: "Needs OBS Studio";
                 }
             }
         }
         Label {
+            accessible-role: none;
             text: root.card.line;
             wrap: word-wrap;
             overflow: elide;
@@ -97,6 +100,7 @@ export component TemplateTile inherits Rectangle {
                     padding-left: Theme.space-2;
                     padding-right: Theme.space-2;
                     Caption {
+                        accessible-role: none;
                         text: chip;
                         vertical-alignment: center;
                     }
@@ -111,6 +115,7 @@ export component TemplateTile inherits Rectangle {
                 }
             }
             if root.card.more > 0: Caption {
+                accessible-role: none;
                 text: "+" + root.card.more + " more";
                 vertical-alignment: center;
             }
@@ -213,6 +218,7 @@ export component FieldRow {
                 color: Theme.warn-text;
             }
             Text {
+                accessible-role: none;
                 text: root.wrong;
                 font-size: Theme.type-label;
                 color: Theme.warn-text;
@@ -287,6 +293,7 @@ export component IconCell {
         border-color: root.picked ? Theme.text : touch.has-hover ? Theme.line-2 : Theme.line;
         background: root.picked ? Theme.surface-2 : transparent;
         if root.name == "": Text {
+            accessible-role: none;
             text: "Auto";
             font-size: Theme.type-caption;
             font-weight: 600;
@@ -332,6 +339,7 @@ component JobTab inherits Rectangle {
         padding-right: Theme.space-3;
         spacing: Theme.space-1;
         Text {
+            accessible-role: none;
             text: root.text;
             font-size: Theme.type-label;
             font-weight: root.chosen ? 600 : 500;
@@ -876,6 +884,7 @@ export component Library inherits Card {
                         color: Theme.text;
                     }
                     Label {
+                        accessible-role: none;
                         text: root.model.recent[recent.at].label;
                         color: Theme.text;
                         horizontal-stretch: 1;
@@ -919,10 +928,12 @@ export component Library inherits Card {
                     padding-left: Theme.space-3;
                     alignment: center;
                     Strong {
+                        accessible-role: none;
                         text: root.model.groups[tile.at];
                         overflow: elide;
                     }
                     Caption {
+                        accessible-role: none;
                         text: root.model.group-counts[tile.at] == 1 ? "1 action" : root.model.group-counts[tile.at] + " actions";
                     }
                 }
@@ -955,8 +966,8 @@ export component Library inherits Card {
                 padding-left: Theme.space-3;
                 padding-right: Theme.space-3;
                 alignment: center;
-                Strong { text: item.label; overflow: elide; }
-                Caption { text: item.group; overflow: elide; }
+                Strong { accessible-role: none; text: item.label; overflow: elide; }
+                Caption { accessible-role: none; text: item.group; overflow: elide; }
             }
             ready-touch := TouchArea {
                 mouse-cursor: pointer;
@@ -1028,10 +1039,12 @@ export component Library inherits Card {
                         alignment: center;
                         horizontal-stretch: 1;
                         Strong {
+                            accessible-role: none;
                             text: item.label;
                             overflow: elide;
                         }
                         Caption {
+                            accessible-role: none;
                             text: item.group;
                         }
                     }

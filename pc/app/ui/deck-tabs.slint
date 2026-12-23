@@ -72,6 +72,7 @@ export component MenuLine inherits Rectangle {
             color: !root.enabled ? Theme.text-3 : (root.danger ? Theme.live-text : Theme.text-2);
         }
         Text {
+            accessible-role: none;
             horizontal-stretch: 1;
             text: root.text;
             font-size: Theme.type-label;
@@ -79,6 +80,7 @@ export component MenuLine inherits Rectangle {
             vertical-alignment: center;
         }
         if !root.enabled && root.why != "" && line-touch.has-hover: Text {
+            accessible-role: none;
             text: root.why;
             font-size: Theme.type-caption;
             color: Theme.text-2;

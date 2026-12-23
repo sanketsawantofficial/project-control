@@ -1362,6 +1362,7 @@ export component DeckScreen inherits Rectangle {
                                         padding-right: root.model.editing ? Theme.space-1 : Theme.space-3;
                                         spacing: Theme.space-1;
                                         Text {
+                                            accessible-role: none;
                                             text: name;
                                             font-size: Theme.type-label;
                                             font-weight: 500;
@@ -1465,6 +1466,7 @@ export component DeckScreen inherits Rectangle {
                 color: root.model.bar-full ? Theme.text-3 : Theme.text;
             }
             Text {
+                accessible-role: none;
                 text: drop-zone.said;
                 font-size: Theme.type-body;
                 font-weight: 600;
@@ -1508,8 +1510,8 @@ export component DeckScreen inherits Rectangle {
             VerticalLayout {
                 padding-left: Theme.space-3;
                 alignment: center;
-                Strong { text: choice.label; overflow: elide; }
-                Caption { text: choice.place; }
+                Strong { accessible-role: none; text: choice.label; overflow: elide; }
+                Caption { accessible-role: none; text: choice.place; }
             }
             choice-touch := TouchArea {
                 mouse-cursor: pointer;

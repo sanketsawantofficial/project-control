@@ -344,6 +344,7 @@ export component LinkButton {
     preferred-width: words.preferred-width;
     horizontal-stretch: 0;
     words := Text {
+        accessible-role: none;
         text: root.text;
         font-size: Theme.type-body;
         font-weight: 600;
@@ -480,6 +481,7 @@ export component Button {
                 stroke: root.icon != "" ? 1.8px : 2.4px;
             }
             if root.text != "": Text {
+                accessible-role: none;
                 text: root.text;
                 color: root.ink;
                 font-size: Theme.type-body;
@@ -619,6 +621,7 @@ export component NavItem {
                 }
             }
             if !root.narrow: Text {
+                accessible-role: none;
                 text: root.label;
                 font-size: Theme.type-body;
                 font-weight: root.selected ? 600 : 500;
@@ -651,6 +654,7 @@ export component NavItem {
                 border-radius: self.height / 2;
                 background: root.badge-ok ? Theme.ok-soft : Theme.surface-2;
                 count := Text {
+                    accessible-role: none;
                     text: root.badge;
                     font-size: Theme.type-caption;
                     font-weight: 600;
@@ -737,6 +741,7 @@ export component Ring {
         stroke-line-cap: round;
     }
     Strong {
+        accessible-role: none;
         text: root.done + "/" + root.total;
         font-family: Theme.mono;
         horizontal-alignment: center;
@@ -796,6 +801,7 @@ export component Toast inherits Rectangle {
             accessible-label: root.action;
             accessible-action-default => { root.acted(); }
             act := Text {
+                accessible-role: none;
                 text: root.action;
                 color: root.ok ? Theme.bg : Theme.link;
                 font-size: Theme.type-body;
@@ -1649,6 +1655,7 @@ export component StepTrack {
                 background: index <= root.step ? Theme.chosen : Theme.line-2;
             }
             Text {
+                accessible-role: none;
                 y: 10px;
                 x: 0px;
                 width: parent.width;
@@ -1715,6 +1722,7 @@ export component HelpButton inherits Rectangle {
     accessible-description: "F1";
     accessible-action-default => { PageHelp.open(); }
     Text {
+        accessible-role: none;
         text: "?";
         font-size: Theme.type-body;
         font-weight: 700;
@@ -1841,16 +1849,19 @@ export component StepList inherits VerticalLayout {
             padding-bottom: Theme.space-1;
             spacing: Theme.space-2;
             Strong {
+                accessible-role: none;
                 text: (i + 1) + ".";
                 vertical-alignment: center;
             }
             Body {
+                accessible-role: none;
                 text: step;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
                 overflow: elide;
             }
             if i == root.picked: Caption {
+                accessible-role: none;
                 text: "Changing";
                 vertical-alignment: center;
             }

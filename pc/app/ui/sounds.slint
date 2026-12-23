@@ -42,6 +42,7 @@ component PadLine inherits Rectangle {
     accessible-label: root.text;
     accessible-action-default => { root.clicked(); }
     Text {
+        accessible-role: none;
         x: 12px;
         text: root.text;
         font-size: Theme.type-label;
@@ -466,6 +467,7 @@ export component SoundsScreen inherits Rectangle {
                         spacing: Theme.space-1;
                         alignment: center;
                         Heading {
+                            accessible-role: none;
                             text: row.name;
                             horizontal-alignment: center;
                             wrap: word-wrap;
@@ -474,6 +476,7 @@ export component SoundsScreen inherits Rectangle {
                         }
                         // Only what's worth saying: its group, and its volume when it isn't the usual
                         if row.group != "" || row.volume != 100: Label {
+                            accessible-role: none;
                             text: (row.group != "" ? row.group : "") + (row.group != "" && row.volume != 100 ? " · " : "") + (row.volume != 100 ? "Volume " + row.volume + "%" : "");
                             horizontal-alignment: center;
                             overflow: elide;
