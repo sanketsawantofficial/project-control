@@ -50,7 +50,7 @@ class SidewaysTest {
 
     private val pages = listOf(
         Page("Reconnecting", listOf("Try again", "Pair again")) {
-            PairScreen("App", "Reconnecting…", "Can't reach the PC. Check it's on and on the same Wi-Fi.\n\nTrying again every 3 seconds.", "Try again", {}, "Pair again", {}, icon = "studio", link = CABLE_LINK, checks = NOT_CONNECTED_CHECKS)
+            PairScreen("App", "Reconnecting…", "Can't reach the PC. Check it's on and on the same Wi-Fi.\n\nTrying again by itself. You don't have to do anything.", "Try again", {}, "Pair again", {}, icon = "studio", link = CABLE_LINK, checks = NOT_CONNECTED_CHECKS)
         },
         Page("Lost the PC", listOf("Try again", "Pair again")) { LostPc(deck, "Check it's on and on the same Wi-Fi.", {}, {}) },
         Page("Pair", listOf("Scan the QR code", "Pair without the camera", "Skip for now")) {

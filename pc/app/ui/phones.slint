@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select } from "controls.slint";
-import { Icon, LeadIcon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Strong, Label, Subheading, Muted, Hint, PageHeading, SidePanel, PickTick, PickBar } from "parts.slint";
+import { Icon, LeadIcon, Chip, Card, Button, LinkButton, Heading, Caption, LabelStrong, Strong, Label, Subheading, Muted, Hint, PageHeading, SidePanel, PickTick, PickBar, TabStop } from "parts.slint";
 
 export struct PhoneItem {
     id: string,
@@ -50,6 +50,11 @@ component MenuLine inherits Rectangle {
         vertical-alignment: center;
     }
     ml-touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    TabStop {
+        radius: root.border-radius;
+        inside: true;
+        pressed => { root.clicked(); }
+    }
 }
 
 component PhoneCard inherits Card {
@@ -127,6 +132,10 @@ component PhoneCard inherits Card {
                 dots-touch := TouchArea {
                     mouse-cursor: pointer;
                     clicked => { phone-menu.show(); }
+                }
+                TabStop {
+                    radius: parent.border-radius;
+                    pressed => { phone-menu.show(); }
                 }
                 phone-menu := PopupWindow {
                     x: parent.width - 220px;
@@ -549,6 +558,10 @@ component PairPanel inherits Rectangle {
             help-touch := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.help-open = !root.help-open; }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.help-open = !root.help-open; }
             }
         }
         if root.help-open && !for-browser: VerticalLayout {

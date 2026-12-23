@@ -3,7 +3,7 @@
 // moved, never removed.
 import { TextEdit } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Dot, Card, CardTitle, Button, Label, Caption, Strong, Muted, Hint, Heading } from "parts.slint";
+import { Icon, Dot, Card, CardTitle, Button, Label, Caption, Strong, Muted, Hint, Heading, TabStop } from "parts.slint";
 import { KeyTile } from "deck-model.slint";
 import { MiniKey } from "float.slint";
 import { KeyTileView } from "deck-keys.slint";
@@ -165,6 +165,10 @@ export component PanicCard inherits Card {
             touch := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.panic(); }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.panic(); }
             }
         }
         Caption {

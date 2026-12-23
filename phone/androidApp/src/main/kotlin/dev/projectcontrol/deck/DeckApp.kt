@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class DeckApp : Application() {
-    val phone: PhoneController by lazy { PhoneController(PairingStore(this), PcFinder(this), ::buzz, ::about, ::answerBuzz) }
+    val phone: PhoneController by lazy { PhoneController(PairingStore(this), PcFinder(this), ::buzz, ::about, ::answerBuzz, ::routes) }
 
     /** What this phone says about itself to its own PC (module 67): battery, how it's
      *  connected, Android's and the app's versions, and whether it's a slow phone. Only to
@@ -44,8 +44,37 @@ class DeckApp : Application() {
         }
     }
 
+    /**
+     * The networks to reach the PC by, first to last. Android sends everything over mobile
+     * data while the Wi-Fi has no internet (a router that's offline, the PC's own hotspot),
+     * and the PC isn't there: then the Wi-Fi goes first, by name. Otherwise Android's pick.
+     */
+    @Suppress("DEPRECATION")
+    private fun routes(): List<javax.net.SocketFactory?> = runCatching {
+        val net = getSystemService(android.net.ConnectivityManager::class.java)
+        fun wifi(network: android.net.Network?) =
+            net.getNetworkCapabilities(network)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) == true
+        if (wifi(net.activeNetwork)) listOf(null) else listOfNotNull(net.allNetworks.firstOrNull(::wifi)?.socketFactory) + null
+    }.getOrDefault(listOf(null))
+
+    /** Told by Android the moment a Wi-Fi is there again. */
+    private fun followWifi() {
+        val net = getSystemService(android.net.ConnectivityManager::class.java) ?: return
+        val wifi = android.net.NetworkRequest.Builder().addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI).build()
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        runCatching {
+            net.registerNetworkCallback(wifi, object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) {
+                    // A moment for the address to settle
+                    main.postDelayed({ phone.networkBack() }, 300)
+                }
+            })
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        followWifi()
         // The home screen widget follows what the PC confirms: redrawn only when its words
         // change, and at once when the app starts (a killed app leaves its last picture)
         Widgets.refreshAll(this)

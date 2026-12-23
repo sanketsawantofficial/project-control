@@ -1,0 +1,15 @@
+// The addresses this phone knows its PC by.
+package dev.projectcontrol.deck.link
+
+/** How many are kept: each one tried that nobody answers costs seconds, and a router that
+ *  gives the PC a new address now and then would grow the list for ever. */
+const val ADDRESSES_KEPT = 4
+
+/** The addresses to keep once the PC was found at `found`: that one first, then the newest known. */
+fun addressesNow(found: String, known: List<String>): List<String> =
+    (listOf(found) + known).distinct().take(ADDRESSES_KEPT)
+
+/** An IPv4 address as text, or null: the PC listens on IPv4 only, and an IPv6 one from the
+ *  network's own list ("fe80::1%wlan0") isn't something to connect to. */
+fun homeAddress(text: String?): String? =
+    text?.takeIf { it.split('.').let { parts -> parts.size == 4 && parts.all { part -> part.toIntOrNull() in 0..255 } } }

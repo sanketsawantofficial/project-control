@@ -4,7 +4,7 @@
 // list on a raised panel with the row under the mouse lit, and every state in words or
 // shape as well as colour.
 import { Theme, Icons } from "theme.slint";
-import { Icon, Body, Strong, TipBox, KeyCaps, Hint } from "parts.slint";
+import { Icon, Body, Strong, TipBox, KeyCaps, Hint, TabStop } from "parts.slint";
 
 // The field's look, shared by the text box and the drop-down
 component FieldBox inherits Rectangle {
@@ -178,6 +178,9 @@ export component TextField inherits Rectangle {
             show-touch := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.showing = !root.showing; }
+            }
+            TabStop {
+                pressed => { root.showing = !root.showing; }
             }
         }
     }
@@ -512,6 +515,21 @@ export component Segmented inherits Rectangle {
                     root.pick(index);
                 }
             }
+            TabStop {
+                radius: parent.border-radius;
+                inside: true;
+                enabled: root.enabled;
+                one-of: true;
+                chosen: parent.on || (index == 0 && (root.picked < 0 || root.picked >= root.choices.length));
+                pressed => {
+                    root.picked = index;
+                    root.pick(index);
+                }
+                moved(by) => {
+                    root.picked = clamp(index + by, 0, root.choices.length - 1);
+                    root.pick(root.picked);
+                }
+            }
         }
     }
 }
@@ -567,6 +585,14 @@ export component Stepper inherits Rectangle {
             }
         }
     }
+    // The arrow keys: left and down for less, right and up for more
+    TabStop {
+        radius: root.border-radius;
+        one-of: true;
+        chosen: true;
+        up-is-more: true;
+        moved(by) => { root.changed-to(clamp(root.value + by * root.step, root.minimum, root.maximum)); }
+    }
 }
 
 // A tag: a short word on a coloured chip, with × to take it off
@@ -602,6 +628,10 @@ export component Tag inherits Rectangle {
             tag-x := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.remove(); }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.remove(); }
             }
             Tooltip {
                 TipBox { text: "Remove " + root.text; }

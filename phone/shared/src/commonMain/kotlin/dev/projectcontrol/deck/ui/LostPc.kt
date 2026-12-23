@@ -76,7 +76,7 @@ private fun LostBanner(why: String, onTryAgain: () -> Unit, onPairAgain: () -> U
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.x2)) {
             BasicText(t("Can't reach the PC"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.warnText, fontSize = Type.subtitle, fontWeight = FontWeight.Bold))
             BasicText(t("Your PC may be asleep, or off this Wi-Fi.") + if (why.isNotBlank()) " " + why else "", style = TextRole.bodyL)
-            BasicText(t("Trying again every 3 seconds."), style = TextRole.muted)
+            BasicText(t("Trying again by itself. You don't have to do anything."), style = TextRole.muted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
             Box(Modifier.weight(1f)) { Button("Try again", Midnight.accent, Midnight.onAccent, onTryAgain) }

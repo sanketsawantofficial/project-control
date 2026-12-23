@@ -14,13 +14,13 @@ use futures_util::stream::{SplitSink, SplitStream};
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{mpsc, oneshot, Notify, OwnedSemaphorePermit, Semaphore};
 use tokio::task::JoinHandle;
 use tokio::time::{timeout, Instant};
 use tokio_rustls::server::TlsStream;
 use tokio_rustls::TlsAcceptor;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
-use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::tungstenite::{self, Message};
 use tokio_tungstenite::WebSocketStream;
 
 use crate::identity::Identity;
@@ -38,6 +38,9 @@ pub const LINK_VERSION: u64 = 2;
 pub const MAX_MESSAGE: usize = 64 * 1024;
 /// Messages a phone may send in one second: far more than a person taps.
 pub const MESSAGES_PER_SECOND: usize = 40;
+/// Connections that may be in the middle of saying hello at once. A home has a few phones;
+/// anything past this is noise from the network, and is dropped before it costs anything.
+pub const MAX_KNOCKING: usize = 32;
 /// How long a QR code's ticket works.
 pub const TICKET_LIFE: Duration = Duration::from_secs(300);
 
@@ -48,6 +51,12 @@ pub struct Timing {
     pub first_message: Duration,
     /// For a whole pairing by matching numbers, the person's Yes included.
     pub pairing: Duration,
+    /// How often a signed-in phone is asked whether it's still there (a WebSocket ping,
+    /// which every phone and browser answers by itself).
+    pub beat: Duration,
+    /// A phone that says nothing at all for this long is gone: out of Wi-Fi range, asleep,
+    /// or this PC slept. Without it the PC would go on showing it as connected.
+    pub quiet: Duration,
 }
 
 impl Default for Timing {
@@ -55,6 +64,8 @@ impl Default for Timing {
         Timing {
             first_message: Duration::from_secs(10),
             pairing: Duration::from_secs(120),
+            beat: Duration::from_secs(10),
+            quiet: Duration::from_secs(35),
         }
     }
 }
@@ -94,6 +105,8 @@ type Socket = WebSocketStream<Replay<TlsStream<TcpStream>>>;
 struct Session {
     phone: String,
     out: mpsc::UnboundedSender<Message>,
+    /// Told when the phone is unpaired or the link stops: nothing more it says is heard.
+    leave: Arc<Notify>,
 }
 
 struct Shared {
@@ -163,10 +176,21 @@ impl Link {
         let accepting = shared.clone();
         let accept = tokio::spawn(async move {
             let mut next = 0u64;
-            while let Ok((tcp, _)) = listener.accept().await {
+            let knocking = Arc::new(Semaphore::new(MAX_KNOCKING));
+            loop {
+                // A failed accept is one caller's trouble (it hung up, or the network went
+                // away while the PC slept), never the end of listening: phones could then
+                // not come back until the app was started again
+                let Ok((tcp, _)) = listener.accept().await else {
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                    continue;
+                };
+                let Ok(place) = knocking.clone().try_acquire_owned() else {
+                    continue;
+                };
                 next += 1;
                 let _ = tcp.set_nodelay(true); // a tap should never wait for a full packet
-                tokio::spawn(serve(accepting.clone(), acceptor.clone(), tcp, next));
+                tokio::spawn(serve(accepting.clone(), acceptor.clone(), tcp, next, place));
             }
         });
         Ok((
@@ -307,6 +331,7 @@ impl Link {
         {
             let _ = session.out.send(Message::text(refusal.to_string()));
             let _ = session.out.send(Message::Close(None));
+            session.leave.notify_one();
         }
         gone
     }
@@ -316,6 +341,7 @@ impl Link {
         self.accept.abort();
         for session in lock(&self.shared.sessions).values() {
             let _ = session.out.send(Message::Close(None));
+            session.leave.notify_one();
         }
     }
 }
@@ -362,7 +388,13 @@ impl Refusal {
     }
 }
 
-async fn serve(shared: Arc<Shared>, acceptor: TlsAcceptor, tcp: TcpStream, session_id: u64) {
+async fn serve(
+    shared: Arc<Shared>,
+    acceptor: TlsAcceptor,
+    tcp: TcpStream,
+    session_id: u64,
+    knocking: OwnedSemaphorePermit,
+) {
     let wait = shared.timing.first_message;
     let Ok(Ok(mut tls)) = timeout(wait, acceptor.accept(tcp)).await else {
         return; // not TLS, or not ours: nothing to say
@@ -414,22 +446,30 @@ async fn serve(shared: Arc<Shared>, acceptor: TlsAcceptor, tcp: TcpStream, sessi
         }
     };
 
+    drop(knocking); // in: its place at the door is free
     let (out, mut to_send) = mpsc::unbounded_channel::<Message>();
     let welcome =
         json!({"type": "welcome", "v": LINK_VERSION, "phone": phone.id, "name": phone.name});
     let _ = out.send(Message::text(welcome.to_string()));
-    lock(&shared.sessions).insert(
-        session_id,
-        Session {
+    let leave = Arc::new(Notify::new());
+    {
+        // Told under the lock, here and at the end: the app hears of coming and going in the
+        // order it happened, also when one phone's connections overlap
+        let mut sessions = lock(&shared.sessions);
+        sessions.insert(
+            session_id,
+            Session {
+                phone: phone.id.clone(),
+                out: out.clone(),
+                leave: leave.clone(),
+            },
+        );
+        let _ = shared.events.send(LinkEvent::Connected {
             phone: phone.id.clone(),
-            out: out.clone(),
-        },
-    );
-    let _ = shared.events.send(LinkEvent::Connected {
-        phone: phone.id.clone(),
-        name: phone.name.clone(),
-    });
-    let writer = tokio::spawn(async move {
+            name: phone.name.clone(),
+        });
+    }
+    let mut writer = tokio::spawn(async move {
         while let Some(message) = to_send.recv().await {
             let closing = matches!(message, Message::Close(_));
             if sink.send(message).await.is_err() || closing {
@@ -440,39 +480,92 @@ async fn serve(shared: Arc<Shared>, acceptor: TlsAcceptor, tcp: TcpStream, sessi
     });
 
     let mut recent: Vec<Instant> = Vec::new();
-    while let Some(message) = next_message(&mut stream).await {
+    let mut warned = false;
+    let mut beat = tokio::time::interval(shared.timing.beat);
+    let mut heard = Instant::now();
+    loop {
+        let frame = tokio::select! {
+            frame = stream.next() => frame,
+            _ = leave.notified() => break,
+            _ = beat.tick() => {
+                if heard.elapsed() >= shared.timing.quiet {
+                    break;
+                }
+                let _ = out.send(Message::Ping(Default::default()));
+                continue;
+            }
+        };
         let now = Instant::now();
+        heard = now;
+        let message = match read_frame(frame) {
+            Frame::Said(message) => message,
+            Frame::Nothing => continue,
+            Frame::Gone => break,
+        };
         recent.retain(|moment| now.duration_since(*moment) < Duration::from_secs(1));
         if recent.len() >= MESSAGES_PER_SECOND {
-            let skipped = refused("too_fast", "Too many taps at once; that one was skipped.");
-            let _ = out.send(Message::text(skipped.to_string()));
+            // Said once a burst: an answer to each would only add to the flood
+            if !std::mem::replace(&mut warned, true) {
+                let skipped = refused("too_fast", "Too many taps at once; that one was skipped.");
+                let _ = out.send(Message::text(skipped.to_string()));
+            }
             continue;
         }
+        warned = false;
         recent.push(now);
         let _ = shared.events.send(LinkEvent::Message {
             phone: phone.id.clone(),
             message,
         });
     }
-    lock(&shared.sessions).remove(&session_id);
+    {
+        let mut sessions = lock(&shared.sessions);
+        sessions.remove(&session_id);
+        // It came back on a new connection before this old one was given up: it never left
+        if !sessions.values().any(|session| session.phone == phone.id) {
+            let _ = shared
+                .events
+                .send(LinkEvent::Disconnected { phone: phone.id });
+        }
+    }
     drop(out);
-    let _ = writer.await;
-    let _ = shared
-        .events
-        .send(LinkEvent::Disconnected { phone: phone.id });
+    // What was waiting goes out, but a phone that vanished never takes it
+    if timeout(LAST_WORDS, &mut writer).await.is_err() {
+        writer.abort();
+    }
 }
 
-/// The next JSON object with a "type" from the phone; `None` when the link ends. A
-/// message that isn't one is answered with a refusal and skipped.
+/// How long the last messages to a phone may take once its connection is over.
+const LAST_WORDS: Duration = Duration::from_secs(2);
+
+/// One frame from a phone.
+enum Frame {
+    /// A JSON object with a "type".
+    Said(Value),
+    /// Something that isn't: a ping, a pong, or not one of our messages. Skipped.
+    Nothing,
+    /// The connection is over.
+    Gone,
+}
+
+fn read_frame(frame: Option<tungstenite::Result<Message>>) -> Frame {
+    match frame {
+        Some(Ok(Message::Text(text))) => match serde_json::from_str::<Value>(text.as_str()) {
+            Ok(message) if message["type"].is_string() => Frame::Said(message),
+            _ => Frame::Nothing,
+        },
+        Some(Ok(Message::Close(_)) | Err(_)) | None => Frame::Gone,
+        Some(Ok(_)) => Frame::Nothing,
+    }
+}
+
+/// The next message from a phone that isn't signed in yet; `None` when the link ends.
 async fn next_message(stream: &mut SplitStream<Socket>) -> Option<Value> {
     loop {
-        match stream.next().await? {
-            Ok(Message::Text(text)) => match serde_json::from_str::<Value>(text.as_str()) {
-                Ok(message) if message["type"].is_string() => return Some(message),
-                _ => continue,
-            },
-            Ok(Message::Close(_)) | Err(_) => return None,
-            Ok(_) => continue,
+        match read_frame(stream.next().await) {
+            Frame::Said(message) => return Some(message),
+            Frame::Nothing => continue,
+            Frame::Gone => return None,
         }
     }
 }

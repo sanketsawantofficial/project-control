@@ -2,7 +2,7 @@
 
 import { Theme, Icons } from "theme.slint";
 import { TextField } from "controls.slint";
-import { Icon, Button, TipBox, Subheading, Hint, Muted } from "parts.slint";
+import { Icon, Button, TipBox, Subheading, Hint, Muted, TabStop } from "parts.slint";
 import { IconChoice, TabItem, DeckModel } from "deck-model.slint";
 
 export component Arrow {
@@ -113,6 +113,12 @@ export component MenuLine inherits Rectangle {
         mouse-cursor: root.enabled ? pointer : default;
         clicked => { if root.enabled { root.clicked(); } }
     }
+    TabStop {
+        radius: root.border-radius;
+        inside: true;
+        enabled: root.enabled;
+        pressed => { root.clicked(); }
+    }
 }
 
 // The menu's box
@@ -144,6 +150,8 @@ export component EditTab inherits Rectangle {
     callback rename-done;
     // Dragged sideways while editing (plan 7.1): how far, when let go
     callback dropped(length);
+    // The arrow keys: the tab before or after
+    callback moved(int);
     // A key from the deck is dragged over this page's tab (flow review item 8)
     in property <bool> key-over;
     property <bool> dragging;
@@ -175,6 +183,15 @@ export component EditTab inherits Rectangle {
         moved => {
             if root.editing && !root.renaming && !root.dragging && abs(self.mouse-x - self.pressed-x) > 12px { root.dragging = true; }
         }
+    }
+    TabStop {
+        radius: root.border-radius;
+        inside: true;
+        enabled: root.visible && !root.renaming;
+        one-of: true;
+        chosen: root.chosen;
+        pressed => { root.picked(); }
+        moved(by) => { root.moved(by); }
     }
     HorizontalLayout {
         padding-left: root.renaming ? Theme.space-1 : Theme.space-3;
@@ -242,6 +259,11 @@ export component EditTab inherits Rectangle {
                 mouse-cursor: pointer;
                 clicked => { root.menu-asked(parent.absolute-position.x, parent.absolute-position.y + parent.height); }
             }
+            TabStop {
+                enabled: root.chosen;
+                radius: parent.border-radius;
+                pressed => { root.menu-asked(parent.absolute-position.x, parent.absolute-position.y + parent.height); }
+            }
             Tooltip {
                 TipBox { text: root.menu-label; }
             }
@@ -278,6 +300,11 @@ export component TabIconGrid inherits Rectangle {
                 accessible-action-default => { root.chosen(choice.name); }
                 Icon { path: choice.path; size: 20px; color: Theme.text; }
                 icon-touch := TouchArea { mouse-cursor: pointer; clicked => { root.chosen(choice.name); } }
+                TabStop {
+                    radius: parent.border-radius;
+                    inside: true;
+                    pressed => { root.chosen(choice.name); }
+                }
                 Tooltip {
                     TipBox { text: choice.name; }
                 }
@@ -340,6 +367,7 @@ export component Tabs {
             accessible-item-selected: index == root.current;
             accessible-action-default => { root.picked(index); }
             picked => { root.picked(index); }
+            moved(by) => { if index + by >= 0 && index + by < root.items.length { root.picked(index + by); } }
             renamed(text) => { root.renamed(text); }
             rename-done => { root.renaming = false; }
             menu-asked(x, y) => {
@@ -488,6 +516,7 @@ export component TabStrip {
             accessible-item-selected: index == root.current;
             accessible-action-default => { root.picked(index); }
             picked => { root.picked(index); }
+            moved(by) => { if index + by >= 0 && index + by < root.items.length { root.picked(index + by); } }
             dropped(dx) => {
                 if item.kind != "line" { root.moved(index, round(dx / (self.width + 4px))); }
             }

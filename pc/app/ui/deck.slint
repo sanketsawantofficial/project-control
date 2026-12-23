@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
-import { Icon, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Hint, Heading, Muted, PageHeading, Label, Body, SidePanel, LandingBox, PickTick } from "parts.slint";
+import { Icon, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Hint, Heading, Muted, PageHeading, Label, Body, SidePanel, LandingBox, PickTick, TabStop } from "parts.slint";
 import { Stat, HomeModel } from "home.slint";
 import { SoundRow } from "sounds.slint";
 import { DeckPanels, DeckModel } from "deck-model.slint";
@@ -616,6 +616,10 @@ export component DeckScreen inherits Rectangle {
                 live-touch := TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.go("home"); }
+                }
+                TabStop {
+                    radius: parent.border-radius;
+                    pressed => { root.go("home"); }
                 }
                 HorizontalLayout {
                     padding-left: Theme.space-4;
@@ -1330,6 +1334,10 @@ export component DeckScreen inherits Rectangle {
                                             }
                                         }
                                     }
+                                    TabStop {
+                                        radius: Theme.nested(Theme.radius-l, Theme.space-2);
+                                        pressed => { root.open-pin(index); }
+                                    }
                                     // The pin's face follows the pointer while it's dragged
                                     Rectangle {
                                         x: parent.dragged ? root.pin-dx : 0px;
@@ -1377,6 +1385,9 @@ export component DeckScreen inherits Rectangle {
                                     add-touch := TouchArea {
                                         mouse-cursor: pointer;
                                         clicked => { root.bar-adding = true; }
+                                    }
+                                    TabStop {
+                                        pressed => { root.bar-adding = true; }
                                     }
                                     Tooltip {
                                         TipBox { text: "Add a key to the phone's bar"; }
@@ -1499,6 +1510,13 @@ export component DeckScreen inherits Rectangle {
             choice-touch := TouchArea {
                 mouse-cursor: pointer;
                 clicked => {
+                    root.bar-link(choice.id);
+                    root.bar-adding = false;
+                }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => {
                     root.bar-link(choice.id);
                     root.bar-adding = false;
                 }

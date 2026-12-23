@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check } from "controls.slint";
-import { Icon, Dot, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Label, Body, StepTrack, StepList } from "parts.slint";
+import { Icon, Dot, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Label, Body, StepTrack, StepList, TabStop } from "parts.slint";
 import { TemplateCard, FieldItem, DeckModel } from "deck-model.slint";
 
 export component TemplateTile inherits Rectangle {
@@ -21,6 +21,10 @@ export component TemplateTile inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.chosen(); }
+    }
+    TabStop {
+        radius: root.border-radius;
+        pressed => { root.chosen(); }
     }
     focus := FocusScope {
         // One click picks: over the touch area, this scope would keep the first click to itself
@@ -250,6 +254,10 @@ export component Swatch {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+    TabStop {
+        radius: self.height / 2;
+        pressed => { root.clicked(); }
+    }
     Tooltip {
         TipBox { text: root.none ? "No colour" : root.name; }
     }
@@ -261,6 +269,8 @@ export component IconCell {
     in property <string> path;
     in property <bool> picked;
     callback clicked;
+    // The arrow keys: the icon before or after this one
+    callback moved(int);
     width: 44px;
     height: 44px;
     accessible-role: radio-button;
@@ -293,6 +303,13 @@ export component IconCell {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+    }
+    TabStop {
+        inside: true;
+        one-of: true;
+        chosen: root.picked;
+        pressed => { root.clicked(); }
+        moved(by) => { root.moved(by); }
     }
 }
 
@@ -330,6 +347,11 @@ component JobTab inherits Rectangle {
     tab-touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+    }
+    TabStop {
+        radius: root.border-radius;
+        inside: true;
+        pressed => { root.clicked(); }
     }
 }
 
@@ -738,6 +760,7 @@ export component KeyEditor inherits Card {
                 name: "";
                 picked: root.model.key-icon == "";
                 clicked => { root.set-icon(""); }
+                moved(by) => { if by > 0 { root.set-icon(root.model.icons[0].name); } }
             }
             for choice[index] in root.model.icons: IconCell {
                 x: mod(index + 1, icon-grid.columns) * 44px;
@@ -746,6 +769,7 @@ export component KeyEditor inherits Card {
                 path: choice.path;
                 picked: root.model.key-icon == choice.name;
                 clicked => { root.set-icon(choice.name); }
+                moved(by) => { root.set-icon(index + by < 0 ? "" : root.model.icons[min(index + by, root.model.icons.length - 1)].name); }
             }
         }
     }
@@ -863,6 +887,11 @@ export component Library inherits Card {
                     mouse-cursor: pointer;
                     clicked => { root.pick(root.model.recent[recent.at].id); }
                 }
+                TabStop {
+                    radius: parent.border-radius;
+                    enabled: recent.visible;
+                    pressed => { root.pick(root.model.recent[recent.at].id); }
+                }
             }
         }
     }
@@ -901,6 +930,11 @@ export component Library inherits Card {
                     mouse-cursor: pointer;
                     clicked => { root.group(root.model.groups[tile.at]); }
                 }
+                TabStop {
+                    radius: parent.border-radius;
+                    enabled: tile.visible;
+                    pressed => { root.group(root.model.groups[tile.at]); }
+                }
             }
         }
     }
@@ -927,6 +961,10 @@ export component Library inherits Card {
             ready-touch := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.pick(item.id); }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.pick(item.id); }
             }
             Tooltip { TipBox { text: item.group; } }
         }
@@ -1009,6 +1047,10 @@ export component Library inherits Card {
                 item-touch := TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.pick(item.id); }
+                }
+                TabStop {
+                    radius: parent.border-radius;
+                    pressed => { root.pick(item.id); }
                 }
             }
         }

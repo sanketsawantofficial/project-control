@@ -10,8 +10,10 @@ import androidx.compose.runtime.setValue
 import dev.projectcontrol.deck.link.Connection
 import dev.projectcontrol.deck.link.Event
 import dev.projectcontrol.deck.link.LinkUpdate
+import dev.projectcontrol.deck.link.NOT_YOUR_PC
 import dev.projectcontrol.deck.link.Start
 import dev.projectcontrol.deck.link.ToPc
+import dev.projectcontrol.deck.link.addressesNow
 import dev.projectcontrol.deck.link.readInvite
 import dev.projectcontrol.deck.model.readDeck
 import dev.projectcontrol.deck.phone.ChatPart
@@ -41,6 +43,8 @@ class PhoneController(
     private val about: () -> JsonObject = { JsonObject(emptyMap()) },
     /** Look › Buzz when I tap, on the PC's answer to a key (plan 6.86): true when it worked. */
     private val answered: (Boolean) -> Unit = {},
+    /** Which of the phone's networks to reach the PC by, first to last (DeckApp). */
+    private val routes: () -> List<javax.net.SocketFactory?> = { listOf(null) },
 ) {
     private val pace: Pace = MainPace()
     private val outbox: Outbox = Outbox { deckPart.note("Waiting for PC") }
@@ -90,6 +94,9 @@ class PhoneController(
 
     // Snapshot state, so the home screen widget hears when the link goes
     private var connection: Connection? by mutableStateOf(null)
+    /** Counts connections, so an answer that comes late (the PC found again, say) can't
+     *  close the one that is up by then. */
+    private var attempt = 0
     private var healthSentAt = 0L
     private var pendingHosts: Pair<List<String>, Int>? = null
     private var pairingWith = ""
@@ -229,15 +236,22 @@ class PhoneController(
         outbox.linkGone()
         livePart.linkGone()
         outbox.link = null
+        attempt++
         connection?.close()
         connection = null
+    }
+
+    /** The Wi-Fi is back: try the PC now, not at the next turn. */
+    fun networkBack() {
+        if (connection != null && (screen as? Screen.Problem)?.canRetry == true) start()
     }
 
     private fun connect(hosts: List<String>, port: Int, fingerprint: String, start: Start, pcName: String) {
         stop()
         log.step("Connecting to the PC")
         screen = Screen.Reaching(pcName)
-        val link = Connection(hosts, port, fingerprint, start) { update -> pace.later(0) { heard(update) } }
+        val mine = attempt
+        val link = Connection(hosts, port, fingerprint, start, routes()) { update -> pace.later(0) { if (mine == attempt) heard(update) } }
         connection = link
         outbox.link = link::send
         link.open()
@@ -276,20 +290,24 @@ class PhoneController(
     private fun linkDown(reason: String) {
         if (leaving) return left()
         val saved = store.load()
-        val pairAgain = reason.startsWith("This isn't your PC")
+        val stranger = reason == NOT_YOUR_PC
         log.step("Link down: $reason")
         // Not paired yet: nothing here tries again by itself, so it doesn't say so
-        val words = if (saved == null && !pairAgain && !reason.startsWith("Can't reach")) NOT_PAIRED_YET else reason
-        screen = Screen.Problem(words, canRetry = saved != null && !pairAgain, paired = saved != null)
-        if (saved == null || pairAgain) return
-        // The router may have given the PC a new address: look it up by its
-        // fingerprint, keep the new address, and try again; otherwise every 3 s
-        val search = finder ?: return pace.later(3000) { start() }
+        val words = if (saved == null && !stranger && !reason.startsWith("Can't reach")) NOT_PAIRED_YET else reason
+        screen = Screen.Problem(words, canRetry = saved != null && !stranger, paired = saved != null)
+        if (saved == null) return
+        // The router may have given the PC a new address (and its old one to another PC with
+        // this app): look it up by its fingerprint. Found, wherever it is: it's on, so try at
+        // once. Not found: again in 3 s, unless another PC answered in its place
+        val mine = attempt
+        val search = finder ?: return if (stranger) Unit else pace.later(3000) { start() }
         search.find(saved.pairing.fingerprint) { found ->
-            if (found != null && (found.first !in saved.hosts || found.second != saved.port)) {
-                store.save(saved.copy(hosts = listOf(found.first) + saved.hosts, port = found.second))
-                start()
-            } else {
+            if (mine != attempt) return@find
+            if (found != null) {
+                store.save(saved.copy(hosts = addressesNow(found.first, saved.hosts), port = found.second))
+                // A PC that is there but turned this phone away just now gets a moment
+                pace.later(if (found.first in saved.hosts.take(1)) 1000 else 0) { start() }
+            } else if (!stranger) {
                 pace.later(3000) { start() }
             }
         }

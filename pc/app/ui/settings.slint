@@ -6,7 +6,7 @@ import { TextField, Select, Switch, Slider, Segmented } from "controls.slint";
 import { CheckRow, CheckLine } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { FestiveLights } from "festive.slint";
-import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageHeading, Muted } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageHeading, Muted, TabStop } from "parts.slint";
 
 // Suggestions you control (final design): one suggestion, and one thing a suggestion did
 export struct OfferRow {
@@ -682,6 +682,8 @@ component LookTile inherits Rectangle {
     in property <LookCard> day;
     in property <bool> picked;
     callback pick();
+    // The arrow keys: the one before or after
+    callback moved(int);
     // A square (owner, 12 Dec): the grid sets the width, the height follows
     height: self.width;
     border-radius: Theme.radius-m;
@@ -766,6 +768,13 @@ component LookTile inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.pick(); }
+    }
+    TabStop {
+        radius: root.border-radius;
+        one-of: true;
+        chosen: root.picked;
+        pressed => { root.pick(); }
+        moved(by) => { root.moved(by); }
     }
 }
 
@@ -872,6 +881,10 @@ component OwnColour inherits VerticalLayout {
                     mouse-cursor: pointer;
                     clicked => { root.set-shade(parent.cell.hue, parent.cell.light); }
                 }
+                TabStop {
+                    radius: parent.border-radius;
+                    pressed => { root.set-shade(parent.cell.hue, parent.cell.light); }
+                }
             }
         }
     }
@@ -898,6 +911,10 @@ component OwnColour inherits VerticalLayout {
             TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.set-hue(175 + i * 160 / (root.model.own-colours.length - 1)); }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.set-hue(175 + i * 160 / (root.model.own-colours.length - 1)); }
             }
         }
     }
@@ -963,6 +980,8 @@ component AccentChoice inherits Rectangle {
     in property <brush> tint;
     in property <bool> picked;
     callback pick();
+    // The arrow keys: the one before or after
+    callback moved(int);
     width: 44px;
     height: 44px;
     accessible-role: AccessibleRole.radio-button;
@@ -994,6 +1013,13 @@ component AccentChoice inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.pick(); }
+    }
+    TabStop {
+        radius: root.border-radius;
+        one-of: true;
+        chosen: root.picked;
+        pressed => { root.pick(); }
+        moved(by) => { root.moved(by); }
     }
     Tooltip {
         TipBox { text: root.name; }
@@ -1086,6 +1112,7 @@ export component FirstLook inherits VerticalLayout {
             day: root.model.look-cards[2];
             picked: look.name == root.model.look;
             pick => { root.set-look(look.name); }
+            moved(by) => { root.set-look(root.model.look-cards[clamp(index + by, 0, root.model.look-cards.length - 1)].name); }
         }
     }
     Row {
@@ -1094,11 +1121,12 @@ export component FirstLook inherits VerticalLayout {
         HorizontalLayout {
             spacing: Theme.space-1;
             alignment: end;
-            for dot in root.model.accent-dots: AccentChoice {
+            for dot[index] in root.model.accent-dots: AccentChoice {
                 name: dot.name;
                 tint: dot.tint;
                 picked: dot.name == root.model.accent;
                 pick => { root.set-accent(dot.name); }
+                moved(by) => { root.set-accent(root.model.accent-dots[clamp(index + by, 0, root.model.accent-dots.length - 1)].name); }
             }
         }
     }
@@ -1536,6 +1564,14 @@ export component SettingsScreen inherits Rectangle {
         }
     }
 
+    // The page at `at`, or the next one that way that is shown; past the ends, the one here
+    pure function shown-from(at: int, by: int) -> int {
+        return at < 0 || at >= root.cats.length ? root.chosen
+            : root.cat-shown[at] ? at
+            : at + by >= 0 && at + by < root.cats.length && root.cat-shown[at + by] ? at + by
+            : at + 2 * by >= 0 && at + 2 * by < root.cats.length ? at + 2 * by : root.chosen;
+    }
+
     if root.side-list: Rectangle {
         x: 0px;
         width: 208px;
@@ -1601,6 +1637,14 @@ export component SettingsScreen inherits Rectangle {
                         jump-touch := TouchArea {
                             mouse-cursor: pointer;
                             clicked => { root.pick(index); }
+                        }
+                        TabStop {
+                            radius: parent.border-radius;
+                            enabled: root.cat-shown[index];
+                            one-of: true;
+                            chosen: parent.here;
+                            pressed => { root.pick(index); }
+                            moved(by) => { root.pick(root.shown-from(index + by, by)); }
                         }
                     }
                 }
@@ -1703,6 +1747,11 @@ export component SettingsScreen inherits Rectangle {
                                     menu-touch := TouchArea {
                                         mouse-cursor: pointer;
                                         clicked => { root.pick(index); }
+                                    }
+                                    TabStop {
+                                        radius: parent.border-radius;
+                                        enabled: root.cat-shown[index];
+                                        pressed => { root.pick(index); }
                                     }
                                 }
                             }
@@ -2030,6 +2079,10 @@ export component SettingsScreen inherits Rectangle {
                             ready-touch := TouchArea {
                                 mouse-cursor: pointer;
                                 clicked => { root.pick-ready(ready.id); }
+                            }
+                            TabStop {
+                                radius: parent.border-radius;
+                                pressed => { root.pick-ready(ready.id); }
                             }
                             ready-focus := FocusScope {
                                 focus-on-click: false; // one click picks
@@ -2721,6 +2774,7 @@ export component SettingsScreen inherits Rectangle {
                         day: root.model.look-cards[2];
                         picked: look.name == root.model.look;
                         pick => { root.set-look(look.name); }
+                        moved(by) => { root.set-look(root.model.look-cards[clamp(index + by, 0, root.model.look-cards.length - 1)].name); }
                     }
                 }
                 Rectangle { height: 12px; }
@@ -2731,11 +2785,12 @@ export component SettingsScreen inherits Rectangle {
                     HorizontalLayout {
                         spacing: Theme.space-1;
                         alignment: end;
-                        for dot in root.model.accent-dots: AccentChoice {
+                        for dot[index] in root.model.accent-dots: AccentChoice {
                             name: dot.name;
                             tint: dot.tint;
                             picked: dot.name == root.model.accent;
                             pick => { root.set-accent(dot.name); }
+                            moved(by) => { root.set-accent(root.model.accent-dots[clamp(index + by, 0, root.model.accent-dots.length - 1)].name); }
                         }
                         AccentChoice {
                             name: "Your own";
@@ -2746,6 +2801,7 @@ export component SettingsScreen inherits Rectangle {
                                 root.set-accent("Your own");
                                 own-pop.show();
                             }
+                            moved(by) => { if by < 0 { root.set-accent(root.model.accent-dots[root.model.accent-dots.length - 1].name); } }
                         }
                     }
                     own-pop := PopupWindow {

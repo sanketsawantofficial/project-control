@@ -1,7 +1,7 @@
 // The keys: one key, the grid of keys, the phone's bar and the phone's picture.
 
 import { Theme, Icons, KeyWords } from "theme.slint";
-import { Icon, TipBox, Strong, Hint, LandingBox } from "parts.slint";
+import { Icon, TipBox, Strong, Hint, LandingBox, TabStop } from "parts.slint";
 import { KeyTile } from "deck-model.slint";
 
 // One key, as the phone draws it (plan 4.4): a soft square, the icon over the name, centred.
@@ -15,6 +15,8 @@ export component KeyTileView {
     // A phone-sized key (the phone preview): smaller words and icon, as the phone shrinks
     // names before they wrap
     in property <bool> compact;
+    // Off where a key is only a picture of one (the phone preview while setting up)
+    in property <bool> reachable: true;
     // A big key (a large window): its icon and name grow with it
     property <bool> large: !root.compact && root.height >= 172px;
     // Its name at full size, and as small as its longest word needs to stay whole
@@ -299,6 +301,24 @@ export component KeyTileView {
             }
         }
     }
+    // A key works from the keyboard as with the pointer; a bar moves with the arrow keys
+    TabStop {
+        radius: root.compact ? Theme.radius-key * 0.72 : Theme.radius-key;
+        enabled: root.visible && !root.key.divider && root.reachable;
+        one-of: root.barring;
+        chosen: true;
+        up-is-more: true;
+        pressed => {
+            root.ctrl = false;
+            root.shift = false;
+            root.press();
+            root.clicked();
+            root.release();
+        }
+        moved(by) => {
+            root.set-level(root.key.steps ? (by > 0 ? 101 : -1) : clamp(root.key.level + by * max(1, root.key.bar-step), 0, 100));
+        }
+    }
 }
 
 // The keys of a page in rows, as many across as fit
@@ -532,6 +552,10 @@ export component KeyGrid {
             mouse-cursor: pointer;
             clicked => { root.add(); }
         }
+        TabStop {
+            radius: parent.border-radius;
+            pressed => { root.add(); }
+        }
     }
 }
 
@@ -633,6 +657,10 @@ export component BarRow inherits HorizontalLayout {
         panic-touch := TouchArea {
             mouse-cursor: pointer;
             clicked => { root.panic(); }
+        }
+        TabStop {
+            radius: parent.border-radius;
+            pressed => { root.panic(); }
         }
         if panic-touch.has-hover: Tooltip {
             TipBox { text: "Change what Panic does"; }

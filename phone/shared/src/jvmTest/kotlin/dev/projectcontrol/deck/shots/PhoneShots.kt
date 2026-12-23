@@ -182,7 +182,7 @@ class PhoneShots {
         // On its side (plan 4.43): the buttons beside the words, never under the bottom edge
         shoot("small-reconnecting-side", high = 336, wide = 804) {
             dev.projectcontrol.deck.ui.PairScreen(
-                app, "Reconnecting…", "Can't reach the PC. Check it's on and on the same Wi-Fi.\n\nTrying again every 3 seconds.", "Try again", {}, "Pair again", {}, icon = "studio",
+                app, "Reconnecting…", "Can't reach the PC. Check it's on and on the same Wi-Fi.\n\nTrying again by itself. You don't have to do anything.", "Try again", {}, "Pair again", {}, icon = "studio",
                 link = dev.projectcontrol.deck.ui.CABLE_LINK, checks = dev.projectcontrol.deck.ui.NOT_CONNECTED_CHECKS,
             )
         }

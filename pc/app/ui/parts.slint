@@ -264,6 +264,66 @@ component FocusRing inherits Rectangle {
     border-color: Theme.focus;
 }
 
+// The arrow keys are moving a choice along: the one they reach takes the keyboard (TabStop)
+global Arrows {
+    in-out property <bool> moving;
+}
+
+// Puts something that isn't one of the controls here (a tile, a row, a key) in Tab's way:
+// Enter and Space press it, and a ring shows where the keyboard is. Goes in the thing itself,
+// over all of it. `one-of`: one of several to choose from (looks, tabs, a list of pages) is
+// one stop for all of them, at the chosen one, and the arrow keys move the choice.
+export component TabStop inherits Rectangle {
+    in property <bool> enabled: true;
+    in property <length> radius: 8px;
+    // For a thing at the edge of a box that cuts off what stands out: the ring inside it
+    in property <bool> inside;
+    in property <bool> one-of;
+    in property <bool> chosen;
+    // For an amount: up is more, not the one before
+    in property <bool> up-is-more;
+    callback pressed;
+    // The arrow keys: -1 for left and up, 1 for right and down
+    callback moved(int);
+    property <bool> keyboard;
+    width: 100%;
+    height: 100%;
+    changed chosen => {
+        if (root.one-of && root.chosen && Arrows.moving) {
+            Arrows.moving = false;
+            focus.focus();
+        }
+    }
+    focus := FocusScope {
+        enabled: root.enabled && (root.chosen || !root.one-of);
+        focus-on-click: false;
+        focus-gained(reason) => {
+            root.keyboard = reason == FocusReason.tab-navigation || (root.one-of && reason == FocusReason.programmatic);
+        }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.pressed();
+                return accept;
+            }
+            if (root.one-of && (event.text == Key.LeftArrow || event.text == Key.UpArrow || event.text == Key.RightArrow || event.text == Key.DownArrow)) {
+                Arrows.moving = !root.up-is-more;
+                root.moved(event.text == Key.RightArrow || event.text == (root.up-is-more ? Key.UpArrow : Key.DownArrow) ? 1 : -1);
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        shown: focus.has-focus && root.keyboard;
+        radius: root.inside ? root.radius - 5px : root.radius;
+        x: root.inside ? 2px : -3px;
+        y: root.inside ? 2px : -3px;
+        around-width: root.inside ? root.width - 10px : root.width;
+        around-height: root.inside ? root.height - 10px : root.height;
+    }
+}
+
 // Words that act like a link: "Manage", "New"
 export component LinkButton {
     in property <string> text;
@@ -742,6 +802,10 @@ export component Toast inherits Rectangle {
                 mouse-cursor: pointer;
                 clicked => { root.acted(); }
             }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.acted(); }
+            }
         }
     }
 }
@@ -1218,6 +1282,9 @@ export component PickTick inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+    TabStop {
+        pressed => { root.clicked(); }
+    }
 }
 
 // The bar for everything picked: how many, what the page can do with them, All and Done.
@@ -1422,6 +1489,10 @@ export component SidePanel inherits Rectangle {
                         more-touch := TouchArea {
                             mouse-cursor: pointer;
                             clicked => { root.more-asked(more-button.absolute-position.x + more-button.width, more-button.absolute-position.y + more-button.height); }
+                        }
+                        TabStop {
+                            radius: parent.border-radius;
+                            pressed => { root.more-asked(more-button.absolute-position.x + more-button.width, more-button.absolute-position.y + more-button.height); }
                         }
                         Tooltip { TipBox { text: "Duplicate, move and more"; } }
                     }
@@ -1651,6 +1722,10 @@ export component HelpButton inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { PageHelp.open(); }
     }
+    TabStop {
+        radius: root.border-radius;
+        pressed => { PageHelp.open(); }
+    }
     Tooltip {
         TipBox {
             text: "Help for this page";
@@ -1750,6 +1825,10 @@ export component StepList inherits VerticalLayout {
                     root.drag-to = clamp(i + round((self.mouse-y - self.pressed-y) / (parent.height + Theme.space-2)), 0, root.steps.length - 1);
                 }
             }
+        }
+        TabStop {
+            radius: parent.border-radius;
+            pressed => { root.pick(i); }
         }
         HorizontalLayout {
             padding-left: Theme.space-3;

@@ -13,7 +13,7 @@ import { Palette, ScrollView, TextEdit } from "std-widgets.slint";
 import { Theme, Icons, KeyWords } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
 import { PanicFace } from "deck-keys.slint";
-import { PageHelp, PageTitle, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
+import { PageHelp, PageTitle, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack, TabStop } from "parts.slint";
 import { MenuBox, MenuLine } from "deck-tabs.slint";
 import { HomeScreen, HomeModel, Stat, HealthRing, CheckRow, CheckLine, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, HomeCell, HomeRow, HomeChatLine, GalleryItem, WidgetsModel, LightRow, DayRow } from "home.slint";
 import { DeckPictureDialog } from "deck-picture.slint";
@@ -510,6 +510,11 @@ component TopBar inherits Rectangle {
             mouse-cursor: pointer;
             clicked => { root.fold(); }
         }
+        TabStop {
+            radius: parent.border-radius;
+            enabled: !root.quiet;
+            pressed => { root.fold(); }
+        }
         Tooltip {
             TipBox { text: root.narrow ? "Open the sidebar" : "Fold the sidebar to icons"; }
         }
@@ -559,6 +564,11 @@ component TopBar inherits Rectangle {
         find-touch := TouchArea {
             mouse-cursor: pointer;
             clicked => { root.find(); }
+        }
+        TabStop {
+            radius: parent.border-radius;
+            enabled: !root.quiet;
+            pressed => { root.find(); }
         }
         if root.search-w <= 40px: Tooltip {
             TipBox { text: "Find anything (Ctrl+K)"; }
@@ -1134,6 +1144,11 @@ component FirstRun inherits Rectangle {
                                 mouse-cursor: pointer;
                                 clicked => { root.toggle-use(choice.id); }
                             }
+                            TabStop {
+                                radius: parent.border-radius;
+                                enabled: parent.slot >= 0;
+                                pressed => { root.toggle-use(choice.id); }
+                            }
                             VerticalLayout {
                                 padding: Theme.space-4;
                                 spacing: Theme.space-2;
@@ -1407,6 +1422,10 @@ component FirstRun inherits Rectangle {
                                     TouchArea {
                                         mouse-cursor: pointer;
                                         clicked => { root.pick-deck(card.id); }
+                                    }
+                                    TabStop {
+                                        radius: parent.border-radius;
+                                        pressed => { root.pick-deck(card.id); }
                                     }
                                     HorizontalLayout {
                                         padding: Theme.space-4;
@@ -2521,6 +2540,13 @@ export component AppWindow inherits Window {
                         me-touch := TouchArea {
                             mouse-cursor: pointer;
                             clicked => {
+                                root.settings-category = 0;
+                                root.page = "settings";
+                            }
+                        }
+                        TabStop {
+                            radius: parent.border-radius;
+                            pressed => {
                                 root.settings-category = 0;
                                 root.page = "settings";
                             }

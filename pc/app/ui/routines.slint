@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { Button, Card, CardTitle, Chip, Icon, Strong, Label, Body, Caption, LabelStrong, Hint, Muted, PageHeading, StepList, PickTick, PickBar } from "parts.slint";
+import { Button, Card, CardTitle, Chip, Icon, Strong, Label, Body, Caption, LabelStrong, Hint, Muted, PageHeading, StepList, PickTick, PickBar, TabStop } from "parts.slint";
 import { FieldItem, FieldRow } from "deck.slint";
 
 
@@ -72,6 +72,11 @@ component RoutineLine inherits Rectangle {
         clicked => {
             if root.picking || self.with-ctrl { root.pick(); } else { root.edit(); }
         }
+    }
+    TabStop {
+        radius: root.border-radius;
+        enabled: !root.picking;
+        pressed => { root.edit(); }
     }
     HorizontalLayout {
         padding: Theme.space-3;

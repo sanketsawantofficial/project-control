@@ -458,7 +458,7 @@ class MainActivity : ComponentActivity() {
                 dev.projectcontrol.deck.ui.LostPc(deck, screen.words, phone::start) { forgetAsked.value = true }
             } else PairScreen(
                 name, if (screen.canRetry) "Reconnecting…" else "Not connected",
-                if (screen.canRetry) screen.words + "\n\n" + t("Trying again every 3 seconds.") else screen.words,
+                if (screen.canRetry) screen.words + "\n\n" + t("Trying again by itself. You don't have to do anything.") else screen.words,
                 if (screen.canRetry) "Try again" else "Scan the QR code", if (screen.canRetry) phone::start else ::scan,
                 if (screen.paired) "Pair again" else "Pair without the camera", if (screen.paired) ({ forgetAsked.value = true }) else phone::lookForPcs, icon = "studio",
                 // Plan 5.22: what to check, and the cable, while it can't reach the PC
