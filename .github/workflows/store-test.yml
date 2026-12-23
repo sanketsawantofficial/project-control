@@ -1,0 +1,57 @@
+name: Store test
+on:
+  push:
+    branches: ["test/store-package"]
+permissions:
+  contents: write
+jobs:
+  store:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo build --release --locked -p deck-app -p deck-system --example store_start --bins
+        working-directory: pc
+      - run: Get-ChildItem pc/target/release/*.exe, pc/target/release/examples/*.exe
+        shell: powershell
+      - name: Outside the package
+        shell: powershell
+        run: |
+          & pc/target/release/examples/store_start.exe "$env:RUNNER_TEMP\outside.txt"; Get-Content "$env:RUNNER_TEMP\outside.txt"
+      - name: Pack, install, open, remove
+        id: try
+        shell: powershell
+        run: ./scripts/store-package.ps1 -Program pc/target/release -Out dist/store -Try
+      - name: The switch, inside the package
+        if: always()
+        shell: powershell
+        run: |
+          reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
+          node scripts/store-package.mjs pc/target/release "$env:RUNNER_TEMP\loose"
+          Copy-Item pc/store/Assets/StoreLogo.scale-100.png "$env:RUNNER_TEMP\loose\Assets\StoreLogo.png"
+          Copy-Item pc/store/Assets/Square44x44Logo.scale-100.png "$env:RUNNER_TEMP\loose\Assets\Square44x44Logo.png"
+          Copy-Item pc/store/Assets/Square150x150Logo.scale-100.png "$env:RUNNER_TEMP\loose\Assets\Square150x150Logo.png"
+          Copy-Item pc/target/release/examples/store_start.exe "$env:RUNNER_TEMP\loose"
+          Add-AppxPackage -Register "$env:RUNNER_TEMP\loose\AppxManifest.xml"
+          $p = Get-AppxPackage -Name Imarjja.TestOnly
+          $p.PackageFamilyName
+          Start-Process "shell:AppsFolder\$($p.PackageFamilyName)!App"; Start-Sleep 8; Stop-Process -Name deck-app -Force
+          Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId App -Command "$env:RUNNER_TEMP\loose\store_start.exe" -Args "$env:RUNNER_TEMP\inside.txt"
+          Start-Sleep 5
+          Get-Content "$env:RUNNER_TEMP\inside.txt"
+          Remove-AppxPackage $p
+      - name: Microsoft's own certification kit
+        if: always()
+        shell: powershell
+        timeout-minutes: 20
+        run: |
+          $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+          Test-Path $kit
+          $msix = (Get-Item dist/store/*.msix).FullName
+          & $kit reset
+          & $kit test -appxpackagepath $msix -reportoutputpath "$env:RUNNER_TEMP\wack.xml"
+          if (Test-Path "$env:RUNNER_TEMP\wack.xml") {
+            [xml]$r = Get-Content "$env:RUNNER_TEMP\wack.xml"
+            "Overall: $($r.REPORT.OVERALL_RESULT)"
+            $r.REPORT.REQUIREMENTS.REQUIREMENT | ForEach-Object { $_.TEST | ForEach-Object { "$($_.RESULT.InnerText) optional=$($_.OPTIONAL) $($_.NAME): $(($_.MESSAGES.MESSAGE | ForEach-Object TEXT) -join ' / ')" } }
+          }
