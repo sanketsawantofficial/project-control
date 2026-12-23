@@ -26,7 +26,7 @@ while ($clock.Elapsed.TotalMinutes -lt 335) {
     if ($f.Name -eq "lib.ps1" -or $done[$f.Name]) { continue }
     $done[$f.Name] = $true
     $n = $f.BaseName; $env:STEP = $n
-    Copy-Item $f.FullName "C:\t\step.ps1" -Force; Copy-Item "$in/hand/win/lib.ps1" "C:\t\lib.ps1" -Force
+    Copy-Item $f.FullName "C:\t\step.ps1" -Force; Copy-Item "$in/hand/win/lib.ps1" "C:\t\lib.ps1" -Force; Copy-Item "$in/hand/win/obs.js" "C:\t\obs.js" -Force
     $limit = 240; if ((Get-Content $f.FullName -First 1) -match 'limit=(\d+)') { $limit = [int]$Matches[1] }
     $p = Start-Process pwsh -ArgumentList "-NoProfile","-Command",". C:\t\lib.ps1; . C:\t\step.ps1" -PassThru -NoNewWindow -RedirectStandardOutput "$out/$n.txt" -RedirectStandardError "$out/$n.err.txt" -WorkingDirectory C:\t
     if (-not $p.WaitForExit($limit * 1000)) { $p.Kill(); Add-Content "$out/$n.txt" "STEP TIMED OUT after $limit s" }
