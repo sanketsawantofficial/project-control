@@ -273,5 +273,5 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 216. **A game's clip without OBS:** turn on Settings › Gaming › Captures › **Record what happened** in Windows. In a game, press **Game clip**: the clip is in Videos › Captures.
 217. **Sound keys:** add **Play a random sound** and **Stop all sounds**: a different sound each time, then silence.
 218. **An app's deck:** New deck › pick one for an app you have, like CapCut. Open that app: its deck comes up on the phone. Close it or switch away: tell me if you'd rather it went back by itself.
-219. **Routines:** on an empty Routines page, pick **When my break scene goes on air, mute every mic**. Put your break scene on air: OBS's mics go red.
+219. **Routines:** on an empty Routines page, pick **When my break scene goes on air, mute every mic**. Put your break scene on air: Windows shows your mic as muted, and the PC app's Recent runs says so.
 220. **YouTube from across the room:** New deck › **Browser and YouTube**. Play a video in Chrome and press **Play/pause**, **10 seconds back** and **Captions**.
