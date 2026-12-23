@@ -1,0 +1,14 @@
+pcshot 003-01-uses
+pcshot 003-02-ticked
+pcshot 003-03-apps
+pcshot 003-04-phone
+tapped Get started 540,1944
+tapped Continue 540,1944
+tapped Pair without 540,1944
+190,230 248x57 | KreZ Control
+400,342 669x100 | Which PC is yours?
+540,502 948x154 tap | 
+540,502 356x65 | ip-10-0-141-34
+NOT FOUND runner
+pcshot 003-05-ask
+shot 003-06-code
