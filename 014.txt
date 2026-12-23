@@ -1,0 +1,21 @@
+[Bigger] NOT FOUND 
+shot: 014-01-magnified.png
+[Magnifier off] NOT FOUND 
+Magnifier closed
+[Quick settings] NOT FOUND 
+shot: 014-02-quick.png
+[Notifications] NOT FOUND 
+shot: 014-03-notif.png
+[Second screen] NOT FOUND 
+shot: 014-04-second.png
+[Task Manager] NOT FOUND 
+shot: 014-05-taskmgr.png
+[Narrator] NOT FOUND 
+shot: 014-06-narrator.png
+[Narrator] NOT FOUND 
+Narrator closed
+[Record screen] NOT FOUND 
+shot: 014-07-record.png
+[Captions] NOT FOUND 
+[Voice typing] NOT FOUND 
+shot: 014-08-voice.png
