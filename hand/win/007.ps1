@@ -1,0 +1,2 @@
+Tap "Done" 1 Button; Zz .7; $null=Tap "Sounds" 1 TabItem; Zz .7; Words | sls "Sett|mic|Mic"; Tap "Settings" 2; Zz .8; WinShot a; Words | sls "mic|Mic"; Tap "Into my mic" 1 Button; Zz 3; "app running: $([bool](App))"; WinShot mic; Words | sls "mic|cable"
+$null=Tap "Settings"; Zz .7; $null=Tap "About" 1 Button; Zz .7; Tap "Guide"; Zz 4; Shot guide; Get-Process msedge,chrome,firefox -EA SilentlyContinue | Select ProcessName,MainWindowTitle | Out-String
