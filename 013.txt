@@ -1,0 +1,13 @@
+4ef8c5e Keys for how busy the PC is, and the phone app stays open when the PC's address is IPv6
+yes: standard output: Broken pipe
+temurin-11-jdk-amd64
+temurin-17-jdk-amd64
+temurin-21-jdk-amd64
+temurin-25-jdk-amd64
+/usr/lib/jvm/temurin-21-jdk-amd64
+Signing with the test key (no release key given)
+
+real	3m57.018s
+user	0m2.585s
+sys	0m0.490s
+-rw-r--r-- 1 runner runner 2101301 Dec 23 17:42 phone/androidApp/build/outputs/apk/release/androidApp-release.apk
