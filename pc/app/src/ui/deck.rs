@@ -1147,6 +1147,7 @@ pub(super) fn template_card(
         obs,
         at: 0,
         at_no_obs: 0,
+        first: false,
     }
 }
 

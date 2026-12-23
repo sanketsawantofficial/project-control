@@ -1102,7 +1102,7 @@ export component FirstLook inherits VerticalLayout {
     callback set-text-size(int);
     callback set-reduce-motion(bool);
     property <int> size-step: root.model.text-size <= 90 ? 0 : root.model.text-size <= 100 ? 1 : root.model.text-size <= 110 ? 2 : 3;
-    // Each row has room of its own: with none between them, all six fit an 800 px window
+    // Each row has room of its own: with none between them, all five fit an 800 px window
     spacing: 0px;
     looks := Rectangle {
         property <int> across: max(2, min(root.model.look-cards.length, 5));
@@ -1172,11 +1172,7 @@ export component FirstLook inherits VerticalLayout {
             toggled(on) => { root.set-reduce-motion(on); }
         }
     }
-    Row {
-        label: "Preview";
-        hint: "Panic stays red whatever you pick";
-        LookPreview { }
-    }
+    // No preview row: the phone beside it wears each pick at once
 }
 
 export component PanicSettings inherits VerticalLayout {

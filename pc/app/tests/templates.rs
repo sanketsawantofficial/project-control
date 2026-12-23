@@ -129,6 +129,26 @@ fn the_first_run_offers_the_decks_for_what_you_picked_first() {
 }
 
 #[test]
+fn the_first_run_makes_a_deck_for_each_pick_and_never_one_that_needs_obs_unasked() {
+    let made = |uses: &[&str]| -> Vec<&str> {
+        let uses: Vec<String> = uses.iter().map(|u| u.to_string()).collect();
+        deck_app::templates::for_picks(&uses)
+            .iter()
+            .map(|t| t.id)
+            .collect()
+    };
+    assert_eq!(made(&["streaming"]), ["streaming"]);
+    assert_eq!(made(&["streaming", "gaming"]), ["streaming", "gaming"]);
+    assert_eq!(
+        made(&["work", "everyday"]),
+        ["meetings", "work", "everyday"]
+    );
+    // Sounds has a page of its own, not a deck: everyday keys beside it
+    assert_eq!(made(&["sounds"]), ["everyday"]);
+    assert_eq!(made(&[]), ["everyday"]);
+}
+
+#[test]
 fn music_keys_in_a_template_have_their_key_and_name() {
     let everyday = template("everyday").unwrap();
     let pages = everyday.pages(&Found::default());

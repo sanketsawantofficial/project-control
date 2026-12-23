@@ -190,6 +190,8 @@ struct Inner {
     answers: Mutex<HashMap<u64, oneshot::Sender<Value>>>,
     next_id: AtomicU64,
     toasts: AtomicU64,
+    /// The decks first run made for your picks, to take back when the picks change.
+    started: Mutex<Vec<String>>,
     /// The QR code's ticket shown now, and when it was made.
     pairing: Mutex<Option<(String, Instant)>>,
     /// Favourites' counts: kept here, and in the view for the window to show.
@@ -288,6 +290,38 @@ pub mod routines_words {
     /// Why a routine ran when the person pressed Try it now or picked it in the palette.
     pub const TRIED: &str = "You ran it";
     pub const WAITING: &str = "Waiting: you're live. It runs when the stream ends.";
+}
+
+/// A template's deck among yours, and where it is: the one you have of that name, else in
+/// the place of an empty one, else next to the rest. What its keys need is switched on.
+fn put_deck(
+    settings: &mut Settings,
+    template: &crate::templates::Template,
+    found: &crate::templates::Found,
+) -> Result<usize, String> {
+    use deck_core::deck::{Profile, MAX_PROFILES};
+    let empty = |deck: &Profile| deck.pages.iter().all(|page| page.keys.is_empty());
+    let named = (settings.profiles.iter()).position(|p| p.name.eq_ignore_ascii_case(template.name));
+    let at = if let Some(at) = named.filter(|at| !empty(&settings.profiles[*at])) {
+        at // picked before: keep what's there
+    } else if let Some(at) = named.or_else(|| settings.profiles.iter().position(empty)) {
+        settings.profiles[at] = Profile::new(template.name, template.pages(found));
+        at
+    } else if settings.profiles.len() >= MAX_PROFILES {
+        return Err(format!("{MAX_PROFILES} decks at most"));
+    } else {
+        settings
+            .profiles
+            .push(Profile::new(template.name, template.pages(found)));
+        settings.profiles.len() - 1
+    };
+    // The deck picked works as it shows: no key starts out saying Module off
+    let profile = settings.profiles[at].clone();
+    deck_core::modules::switch_on_for(settings, &profile);
+    if template.obs {
+        settings.use_obs = true; // its keys run through OBS
+    }
+    Ok(at)
 }
 
 fn now() -> i64 {
@@ -435,6 +469,7 @@ impl Engine {
                 answers: Mutex::new(HashMap::new()),
                 next_id: AtomicU64::new(0),
                 toasts: AtomicU64::new(0),
+                started: Mutex::new(Vec::new()),
                 pairing: Mutex::new(None),
                 usage,
                 tasks: Mutex::new(Vec::new()),
@@ -1613,28 +1648,7 @@ impl Engine {
     ) -> Result<String, String> {
         let template = crate::templates::template(id).ok_or("That deck isn't in the list")?;
         let mut settings = self.inner.hub.settings();
-        let empty = |profile: &deck_core::deck::Profile| {
-            profile.pages.iter().all(|page| page.keys.is_empty())
-        };
-        let named = settings
-            .profiles
-            .iter()
-            .position(|p| p.name.eq_ignore_ascii_case(template.name));
-        let at = if let Some(at) = named.filter(|at| !empty(&settings.profiles[*at])) {
-            at // picked before: keep what's there
-        } else if let Some(at) = named.or_else(|| settings.profiles.iter().position(empty)) {
-            settings.profiles[at] =
-                deck_core::deck::Profile::new(template.name, template.pages(found));
-            at
-        } else if settings.profiles.len() >= deck_core::deck::MAX_PROFILES {
-            return Err(format!("{} decks at most", deck_core::deck::MAX_PROFILES));
-        } else {
-            settings.profiles.push(deck_core::deck::Profile::new(
-                template.name,
-                template.pages(found),
-            ));
-            settings.profiles.len() - 1
-        };
+        let at = put_deck(&mut settings, template, found)?;
         settings.active = at;
         // Made before OBS's list was here: its scene keys come when OBS does
         settings.deck_waits_for_obs = if template.obs && found.scenes.is_empty() {
@@ -1642,16 +1656,60 @@ impl Engine {
         } else {
             String::new()
         };
-        // The deck picked works as it shows: no key starts out saying Module off
-        let profile = settings.profiles[at].clone();
-        deck_core::modules::switch_on_for(&mut settings, &profile);
-        if template.obs {
-            settings.use_obs = true; // its keys run through OBS
-        }
         let name = settings.profiles[at].name.clone();
         self.save_settings(settings)?;
         self.change_view(|view| view.first_tap = None);
         Ok(name)
+    }
+
+    /// First run, on the way to Your phone: a deck for each pick, the first one in use, so a
+    /// phone paired there opens on keys. Picks changed on a way back: the decks made here
+    /// for the old ones go.
+    pub fn make_starting_decks(
+        &self,
+        uses: &[String],
+        found: &crate::templates::Found,
+    ) -> Result<(), String> {
+        let wanted = crate::templates::for_picks(uses);
+        let mut settings = self.inner.hub.settings();
+        let filled = |settings: &Settings| -> Vec<String> {
+            (settings.profiles.iter())
+                .filter(|deck| deck.pages.iter().any(|page| !page.keys.is_empty()))
+                .map(|deck| deck.id.clone())
+                .collect()
+        };
+        let before = filled(&settings);
+        for template in &wanted {
+            put_deck(&mut settings, template, found)?;
+        }
+        let mut started = lock(&self.inner.started);
+        started.extend(
+            filled(&settings)
+                .into_iter()
+                .filter(|id| !before.contains(id)),
+        );
+        let named = |deck: &deck_core::deck::Profile| {
+            (wanted.iter()).any(|template| deck.name.eq_ignore_ascii_case(template.name))
+        };
+        settings
+            .profiles
+            .retain(|deck| named(deck) || !started.contains(&deck.id));
+        drop(started);
+        settings.active = (settings.profiles.iter())
+            .position(|deck| deck.name.eq_ignore_ascii_case(wanted[0].name))
+            .unwrap_or_default();
+        // As pick_starting_deck: scene keys come when OBS does
+        settings.deck_waits_for_obs = (wanted.iter())
+            .find(|template| template.obs && found.scenes.is_empty())
+            .and_then(|template| {
+                (settings.profiles.iter())
+                    .find(|deck| deck.name.eq_ignore_ascii_case(template.name))
+            })
+            .map(|deck| deck.id.clone())
+            .unwrap_or_default();
+        self.save_settings(settings)?;
+        self.change_view(|view| view.first_tap = None);
+        Ok(())
     }
 
     fn for_window(&self, message: Value) {

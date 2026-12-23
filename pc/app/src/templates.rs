@@ -370,14 +370,29 @@ pub fn ready_key(id: &str, found: &Found) -> Option<Key> {
 /// the rest, each in its own order.
 pub fn for_uses(uses: &[String]) -> Vec<&'static Template> {
     let picked = |of: &&str| uses.iter().any(|one| one.as_str() == *of);
+    // Sounds alone has no deck of its own: everyday keys, never one that needs OBS
+    let nothing_fits = !(TEMPLATES.iter())
+        .any(|template| !template.uses.is_empty() && template.uses.iter().all(&picked));
     let place = |template: &Template| match template.uses {
         [] => 2,
         own if own.iter().all(&picked) => 0,
         own if own.iter().any(&picked) => 1,
+        _ if template.id == "everyday" && nothing_fits => 0,
         _ => 2,
     };
     let mut list: Vec<&'static Template> = TEMPLATES.iter().collect();
     list.sort_by_key(|template| place(template)); // a stable sort: their own order stays
+    list
+}
+
+/// The decks first run makes: every one your picks cover, or everyday keys when none is.
+pub fn for_picks(uses: &[String]) -> Vec<&'static Template> {
+    let mut list = for_uses(uses);
+    let picked = |of: &&str| uses.iter().any(|one| one.as_str() == *of);
+    let covered = (list.iter())
+        .filter(|template| !template.uses.is_empty() && template.uses.iter().all(&picked))
+        .count();
+    list.truncate(covered.max(1));
     list
 }
 

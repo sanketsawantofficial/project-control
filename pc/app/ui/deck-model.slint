@@ -83,6 +83,8 @@ export struct TemplateCard {
     icons: [string],
     // Needs OBS Studio to be any use
     obs: bool,
+    // First run: one of the decks for your picks, shown before See all
+    first: bool,
     // Its place in its group's grid; with "Only decks that work without OBS", -1 when hidden
     at: int,
     at-no-obs: int,

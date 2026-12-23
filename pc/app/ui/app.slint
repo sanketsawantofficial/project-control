@@ -781,7 +781,7 @@ component SetupCard inherits Rectangle {
                     path: root.ok ? Icons.check : root.picture != "" ? root.picture : root.waiting ? Icons.info : Icons.alert;
                     color: root.ok ? #0A0912 : Theme.link;
                     size: 16px;
-                    stroke: root.picture != "" ? 1.8px : 2.4px;
+                    stroke: root.picture != "" || (root.waiting && !root.ok) ? 1.8px : 2.4px;
                 }
             }
         }
@@ -948,6 +948,7 @@ component FirstRun inherits Rectangle {
     callback show-pairing();
     callback hide-pairing();
     callback pick-deck(string);
+    callback make-decks();
     callback go(string);
     callback done();
     callback open-decks();
@@ -1014,7 +1015,7 @@ component FirstRun inherits Rectangle {
                                 "What each one adds. Only the names in your Start menu are read, on this PC. Nothing is sent.",
                                 "Any Android phone with Android 6 or newer.",
                                 "Change anything later in Settings › Look and feel.",
-                                "Pick the deck for your phone, then press a key to try it.",
+                                "The picked one is on your phone. Press a key to try it.",
                             ][root.step];
                             wrap: word-wrap;
                         }
@@ -1423,8 +1424,8 @@ component FirstRun inherits Rectangle {
                     // 6. Your decks: the one for your phone, from your picks
                     if root.step == 5: VerticalLayout {
                         spacing: 0px;
-                        for card[index] in root.starting-decks: VerticalLayout {
-                            if root.all-decks || index < 3 || card.name == root.deck-now: VerticalLayout {
+                        for card in root.starting-decks: VerticalLayout {
+                            if root.all-decks || card.first || card.name == root.deck-now: VerticalLayout {
                                 padding-bottom: Theme.space-3;
                                 Rectangle {
                                     property <bool> on: card.name == root.deck-now;
@@ -1468,7 +1469,7 @@ component FirstRun inherits Rectangle {
                                 }
                             }
                         }
-                        if !root.all-decks && root.starting-decks.length > 3: HorizontalLayout {
+                        if !root.all-decks: HorizontalLayout {
                             alignment: start;
                             LinkButton {
                                 text: "See all " + root.starting-decks.length + " decks";
@@ -1567,13 +1568,16 @@ component FirstRun inherits Rectangle {
                             : "Next: your decks";
                         clicked => {
                             root.step += 1;
+                            // Before the phone comes in, so it opens on keys
+                            if root.step == 3 {
+                                root.make-decks();
+                            }
                             if root.step == 3 && root.settings.phones == 0 {
                                 root.show-pairing();
                             } else {
                                 root.hide-pairing();
                             }
-                            // Your decks: the first one for your picks is made at once, so
-                            // there's a key to try (another can be picked)
+                            // A deck to try, whatever became of the ones made for your picks
                             if root.step == 5 && root.deck-now == "" && root.starting-decks.length > 0 {
                                 root.pick-deck(root.starting-decks[0].id);
                             }
@@ -1732,6 +1736,7 @@ export component AppWindow inherits Window {
     in property <string> try-text;
     in property <bool> tried;
     in property <bool> tried-ok;
+    callback make-starting-decks();
     callback pick-starting-deck(string);
     in property <string> pair-where;
     // The phone that just paired, while Add a phone is open
@@ -2389,7 +2394,7 @@ export component AppWindow inherits Window {
         y: 0;
         width: root.width;
         side: root.side;
-        quiet: root.first-run && root.asking-code == "";
+        quiet: root.first-run;
         clock: root.clock;
         app-name: root.app-name;
         narrow: root.narrow;
@@ -2424,7 +2429,7 @@ export component AppWindow inherits Window {
     HorizontalLayout {
         // The first start is the whole page: what's behind it can't be reached with Tab or
         // read by Narrator until it's done
-        visible: !(root.first-run && root.asking-code == "");
+        visible: !root.first-run;
         // Placed, so the window's size never comes from what it holds
         x: 0;
         y: Bar.height;
@@ -3313,7 +3318,8 @@ export component AppWindow inherits Window {
         }
     }
 
-    if root.first-run && root.asking-code == "": FirstRun {
+    // Stays under a phone's pairing question: setup goes on where it was
+    if root.first-run: FirstRun {
         // Under the title bar, so the window still moves and closes as any other
         y: root.own-bar ? Bar.height : 0px;
         width: root.width;
@@ -3340,6 +3346,7 @@ export component AppWindow inherits Window {
         show-pairing => { root.add-phone(); }
         hide-pairing => { root.close-pairing(); }
         pick-deck(id) => { root.pick-starting-deck(id); }
+        make-decks => { root.make-starting-decks(); }
         go(page) => {
             root.page = page;
             root.first-run-done();

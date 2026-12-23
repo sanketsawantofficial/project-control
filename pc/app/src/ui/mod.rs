@@ -757,6 +757,8 @@ fn show_phones(window: &AppWindow, view: &View) {
 /// First run: the starting decks and the first tap to try.
 fn show_first_run(window: &AppWindow, view: &View) {
     let found = found(view);
+    // The decks for your picks, made on the way to Your phone; the rest behind See all
+    let yours = crate::templates::for_picks(&view.settings.uses).len();
     let decks: Vec<TemplateCard> = crate::templates::for_uses(&view.settings.uses)
         .into_iter()
         .filter(|template| template.id != "blank")
@@ -777,6 +779,11 @@ fn show_first_run(window: &AppWindow, view: &View) {
                 template.first_page(&found),
                 template.obs,
             )
+        })
+        .enumerate()
+        .map(|(at, card)| TemplateCard {
+            first: at < yours,
+            ..card
         })
         .collect();
     // The phone's picture: the deck picked, or the first one for your picks. A deck counts
@@ -993,6 +1000,16 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
             settings.welcomed = true;
             Ok(())
         });
+    });
+    let doing = engine.clone();
+    window.on_make_starting_decks(move || {
+        let (uses, found) = LATEST.with(|latest| {
+            let latest = latest.borrow();
+            (latest.settings.uses.clone(), found(&latest))
+        });
+        if let Err(problem) = doing.make_starting_decks(&uses, &found) {
+            doing.tell(false, problem);
+        }
     });
     let doing = engine.clone();
     window.on_pick_starting_deck(move |id| {
