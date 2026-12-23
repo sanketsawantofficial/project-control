@@ -1,0 +1,34 @@
+4ef8c5e Keys for how busy the PC is, and the phone app stays open when the PC's address is IPv6
+CLAUDE.md
+androidApp
+build.gradle.kts
+gradle
+gradle.properties
+settings.gradle.kts
+shared
+test-signing.p12
+wearApp
+openjdk version "25.0.5.1" 2026-11-17 LTS
+/tmp/step.sh: line 2: ./gradlew: No such file or directory
+
+real	0m0.001s
+user	0m0.000s
+sys	0m0.000s
+ls: cannot access 'androidApp/build/outputs/apk/release/*.apk': No such file or directory
+total 44
+drwxr-xr-x  6 runner runner 4096 Dec 23 17:37 .
+drwxr-xr-x 13 runner runner 4096 Dec 23 17:37 ..
+-rw-r--r--  1 runner runner  216 Dec 23 17:37 CLAUDE.md
+drwxr-xr-x  3 runner runner 4096 Dec 23 17:37 androidApp
+-rw-r--r--  1 runner runner  311 Dec 23 17:37 build.gradle.kts
+drwxr-xr-x  2 runner runner 4096 Dec 23 17:37 gradle
+-rw-r--r--  1 runner runner  135 Dec 23 17:37 gradle.properties
+-rw-r--r--  1 runner runner 1041 Dec 23 17:37 settings.gradle.kts
+drwxr-xr-x  3 runner runner 4096 Dec 23 17:37 shared
+-rw-r--r--  1 runner runner 2564 Dec 23 17:37 test-signing.p12
+drwxr-xr-x  3 runner runner 4096 Dec 23 17:37 wearApp
+cp: missing destination file operand after '/tmp/out/phone-new.apk'
+Try 'cp --help' for more information.
+cp: missing destination file operand after '/tmp/new/phone-new.apk'
+Try 'cp --help' for more information.
+exit 1
