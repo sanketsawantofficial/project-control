@@ -44,7 +44,8 @@ How to write an entry:
 - PC: the Scenes page fills with your scenes in the first setup.
 - PC: the mini deck keeps Panic whole beside a long scene name, and no longer shows an old Windows title bar.
 - PC: you can pick from every list with the arrow keys and Enter.
-- PC: Delete removes the key you picked, not a letter of its name, a new name keeps every letter you type, and one that is too long is cut at 40 letters instead of lost.
+- PC: Delete removes the key you picked, not a letter of its name.
+- PC: a key's new name keeps every letter you type, and one that is too long is cut at 40 letters instead of lost.
 - PC: a new deck opens on the first click of a template.
 - PC: a broken sound file is refused, and picking several files adds them all.
 - PC: Home says so when OBS is skipping frames, and Add a phone says when your phone has paired.
