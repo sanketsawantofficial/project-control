@@ -22,6 +22,12 @@ jobs:
       - name: OBS Studio
         shell: pwsh
         run: choco install obs-studio -y --no-progress | Select-Object -Last 3
+      - name: The new PC app
+        shell: pwsh
+        run: |
+          git clone -q --depth 1 -b feature/second-round "https://github.com/$env:GITHUB_REPOSITORY" C:\second
+          cd C:\second\pc; cargo build --release --locked -p deck-app --config profile.release.lto=false --config profile.release.codegen-units=16 2>&1 | Select-Object -Last 3
+          (Get-Item target\release\deck-app.exe).Length
       - name: Steps
         shell: pwsh
         run: ./hand11/loop.ps1
