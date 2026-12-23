@@ -1,0 +1,30 @@
+browser: Check
+-- OBS page: BRB, then Last scene
+scene: GetCurrentProgramScene {"currentProgramSceneName":"BRB","currentProgramSceneUuid":"60dbf89a-424e-4b05-8155-13b504203282","sceneName":"BRB","sceneUuid":"60dbf89a-424e-4b05-8155-13b504203282"}
+Text 450,850 108x21 | Switched to BRB
+scene: GetCurrentProgramScene {"currentProgramSceneName":"Gameplay","currentProgramSceneUuid":"c94a7edf-9c2e-4fe7-ac5f-be95f3691e52","sceneName":"Gameplay","sceneUuid":"c94a7edf-9c2e-4fe7-ac5f-be95f3691e52"}
+Text 450,850 148x21 | Switched to Gameplay
+-- PC page
+before: ctrl down: False  f9 down: False
+held 1 s: ctrl down: True  f9 down: True
+shot: 047-01-held.png
+held 4 s: ctrl down: True  f9 down: True
+let go: ctrl down: False  f9 down: False
+Text 450,850 108x21 | Let go of ctrl+f9
+-- shut down: held, then held again
+shot: 047-02-off1.png
+Text 450,850 342x21 | Shutting down in 15 seconds. Press again to stop it.
+shot: 047-03-off2.png
+Text 450,850 166x21 | Stopped: the PC stays on
+Unable to abort the system shutdown because no shutdown was in progress.(1116)
+still here: 22:47:07
+-- stop sounds
+Text 450,850 56x21 | Stopped
+shot: 047-04-apps.png
+-- an app's deck
+shot: 047-05-notepad.png
+ComboBox 670,106 88x39 | Deck [=Check]
+ComboBox 670,106 88x39 | Deck [=Check]
+shot: 047-06-after.png
+warning: deck-app@0.0.0:  661 |                     y: (parent.height - self.height) / 2;
+warning: deck-app@0.0.0:      |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
