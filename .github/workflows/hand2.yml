@@ -1,0 +1,52 @@
+# Throwaway: feature/better-keys built and driven by hand on a clean Windows PC and on
+# Linux with an Android emulator (feat/win, feat/lin hold the steps). Not for develop.
+name: Hand features, apps
+on:
+  push:
+    branches: ["test/features"]
+    paths: [".github/workflows/hand2.yml"]
+permissions:
+  contents: write
+jobs:
+  win:
+    runs-on: windows-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: test/features, fetch-depth: 1 }
+      - uses: actions/checkout@v5
+        with: { ref: feature/better-keys, fetch-depth: 1, path: app }
+      - name: OBS Studio and the PC app
+        shell: pwsh
+        run: |
+          $j = Start-Job { choco install obs-studio -y --no-progress | Select-Object -Last 3 }
+          Push-Location app/pc; cargo build --release --locked -p deck-app; Pop-Location
+          Receive-Job $j -Wait
+          New-Item -ItemType Directory -Force C:\t\rel | Out-Null; Copy-Item app/pc/target/release/deck-app.exe C:\t\rel\
+      - name: Steps
+        shell: pwsh
+        run: ./feat/loop.ps1
+  lin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: test/features, fetch-depth: 1 }
+      - uses: actions/checkout@v5
+        with: { ref: feature/better-keys, fetch-depth: 1, path: rel }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v5
+        with: { gradle-version: "9.9.1" }
+      - name: Tools, the PC app and the phone app
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "system-images;android-34;google_apis;x86_64" emulator platform-tools > /dev/null
+          sudo apt-get update -qq; sudo apt-get install -y -qq libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev obs-studio xvfb xdotool openbox imagemagick ffmpeg x11-utils at-spi2-core qrencode libxkbcommon-x11-0 pulseaudio pulseaudio-utils sox > /dev/null 2>&1
+          pip3 install -q --break-system-packages grpcio
+          (cd rel/pc && cargo build --release --locked -p deck-app)
+          gradle -p rel/phone :androidApp:assembleRelease --no-daemon -q
+          mkdir -p /tmp/new; cp rel/phone/androidApp/build/outputs/apk/release/*.apk /tmp/new/; ls -l /tmp/new
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - run: bash feat/loop.sh lin walk-results/feat-lin
