@@ -758,6 +758,8 @@ component SetupCard inherits Rectangle {
     in property <string> text;
     in property <bool> ok;
     in property <bool> waiting;
+    // Something to know, not a state: its own picture, and no green or amber
+    in property <string> picture;
     border-radius: Theme.radius-m;
     border-width: 1px;
     border-color: root.ok ? Theme.ok-line : Theme.line-2;
@@ -774,12 +776,12 @@ component SetupCard inherits Rectangle {
                 width: 28px;
                 height: 28px;
                 border-radius: Theme.radius-m;
-                background: root.ok ? Theme.ok : Theme.accent-soft;
+                background: root.ok ? Theme.ok : root.picture != "" ? Theme.surface-2 : Theme.accent-soft;
                 Icon {
-                    path: root.ok ? Icons.check : root.waiting ? Icons.info : Icons.alert;
+                    path: root.ok ? Icons.check : root.picture != "" ? root.picture : root.waiting ? Icons.info : Icons.alert;
                     color: root.ok ? #0A0912 : Theme.link;
                     size: 16px;
-                    stroke: 2.4px;
+                    stroke: root.picture != "" ? 1.8px : 2.4px;
                 }
             }
         }
@@ -1037,11 +1039,11 @@ component FirstRun inherits Rectangle {
                     if root.step == 0 && root.settings.incoming.length == 0: VerticalLayout {
                         spacing: Theme.space-3;
                         for item in [
-                            { title: "No account", text: "It works over your own Wi-Fi, between your phone and this PC." },
-                            { title: "Panic and Mic Guard are always on", text: "One press hides the stream; a warning if you talk while muted." },
-                            { title: "You can change everything", text: "Decks, keys, looks and modules, any time, in Settings." },
+                            { picture: Icons.phone, title: "No account", text: "It works over your own Wi-Fi, between your phone and this PC." },
+                            { picture: Icons.shield, title: "Panic and Mic Guard are free, always", text: "One press hides the stream; a warning if you talk while muted." },
+                            { picture: Icons.pencil, title: "You can change everything", text: "Decks, keys, looks and modules, any time, in Settings." },
                         ]: SetupCard {
-                            ok: true;
+                            picture: item.picture;
                             title: item.title;
                             text: item.text;
                         }

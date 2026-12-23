@@ -982,6 +982,20 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         });
     });
     window.on_first_run_done(move || {
+        // Setup skipped before a deck was picked: a ready one all the same, never an empty
+        // page (hand test: the phone then said to finish a setup that had gone)
+        let (bare, found) = LATEST.with(|latest| {
+            let latest = latest.borrow();
+            let bare = (latest.settings.profiles.iter())
+                .all(|deck| deck.pages.iter().all(|page| page.keys.is_empty()));
+            (bare, found(&latest))
+        });
+        if bare {
+            let id = first_deck(&found);
+            if let Err(problem) = doing.pick_starting_deck(id, &found) {
+                doing.tell(false, problem);
+            }
+        }
         change_setting(&doing, |settings| {
             settings.welcomed = true;
             Ok(())
@@ -1004,6 +1018,15 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     connect_settings(window, engine);
     modes::connect(window, engine);
     home_widgets::connect(window, engine);
+}
+
+/// The deck for who skipped setup: their scenes where OBS is open, everyday keys elsewhere.
+fn first_deck(found: &crate::templates::Found) -> &'static str {
+    if found.scenes.is_empty() {
+        "everyday"
+    } else {
+        "streaming"
+    }
 }
 
 /// Phones and Add a phone.

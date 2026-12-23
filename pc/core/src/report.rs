@@ -13,7 +13,7 @@
 /// report pastes straight in. A test checks each is there.
 pub const TAPS_TIMED: &str = "Taps timed";
 pub const TAP_MIDDLE: &str = "Tap to OBS, the middle tap (ms)";
-pub const TAP_95: &str = "Tap to OBS, the 95th-fastest of every 100 (ms)";
+pub const TAP_95: &str = "Tap to OBS, 95 in 100 are faster than this (ms)";
 pub const PANIC: &str = "Panic until all hidden, the middle and the slowest (ms)";
 pub const CPU: &str = "This app's CPU, the middle and the highest (% of the whole PC)";
 pub const MEMORY: &str = "This app's memory, the highest (MB)";

@@ -495,6 +495,8 @@ export component Section inherits VerticalLayout {
     in property <string> note;
     in property <string> icon;
     in property <bool> shown: true;
+    // The page has this name at its top: the card starts with its line, not the name again
+    in property <bool> plain;
     padding-bottom: root.shown ? Theme.space-6 : 0px;
     height: root.shown ? card.preferred-height + Theme.space-6 : 0px;
     card := Rectangle {
@@ -511,14 +513,14 @@ export component Section inherits VerticalLayout {
         HorizontalLayout {
             spacing: Theme.space-3;
             padding-bottom: Theme.space-2;
-            Icon {
+            if !root.plain: Icon {
                 // On the title's middle, not the row's: the row has room under it
                 y: (parent.height - Theme.space-2 - self.height) / 2;
                 path: root.icon;
                 size: 20px;
                 color: Theme.text-2;
             }
-            Subheading {
+            if !root.plain: Subheading {
                 text: root.title;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
@@ -526,6 +528,7 @@ export component Section inherits VerticalLayout {
             if root.note != "": Caption {
                 text: root.note;
                 vertical-alignment: center;
+                horizontal-stretch: root.plain ? 1 : 0;
             }
         }
         @children
@@ -658,12 +661,14 @@ component ModuleTile inherits Rectangle {
                         overflow: elide;
                     }
                 }
-                if switch.page != "": Button {
-                    y: (parent.height - self.height) / 2;
-                    compact: true;
-                    text: "Open";
-                    description: "Open " + root.card.name + " › " + switch.name;
-                    clicked => { root.open(switch.page); }
+                if switch.page != "": VerticalLayout {
+                    alignment: center;
+                    Button {
+                        compact: true;
+                        text: "Open";
+                        description: "Open " + root.card.name + " › " + switch.name;
+                        clicked => { root.open(switch.page); }
+                    }
                 }
                 Switch {
                     y: (parent.height - self.height) / 2;
@@ -848,7 +853,6 @@ component OwnColour inherits VerticalLayout {
             horizontal-stretch: 1;
         }
         Segmented {
-            width: 220px;
             label: "How to pick";
             choices: ["Grid", "Spectrum"];
             picked: root.way;
@@ -1767,6 +1771,7 @@ export component SettingsScreen inherits Rectangle {
             smodes := Section {
                 shown: root.category == 4;
                 title: "Modes";
+                plain: true;
                 note: "Kept on this PC";
                 icon: "M12 3V5 M12 19V21 M5.6 5.6L7 7 M17 17L18.4 18.4 M3 12H5 M19 12H21 M5.6 18.4L7 17 M17 7L18.4 5.6 M12 8A4 4 0 1 0 12 16A4 4 0 0 0 12 8Z";
                 Row {
@@ -1988,6 +1993,7 @@ export component SettingsScreen inherits Rectangle {
             sp := Section {
                 shown: root.category == 8;
                 title: "Phones and devices";
+                plain: true;
                 icon: Icons.phone;
                 Row {
                     label: "Phones, tablets, watches and browsers";
@@ -2004,6 +2010,7 @@ export component SettingsScreen inherits Rectangle {
             s0 := Section {
                 shown: root.category == 0;
                 title: "Profile";
+                plain: true;
                 note: "Shown on your phones";
                 icon: "M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12Z M4 21A8 8 0 0 1 20 21";
                 Row {
@@ -2104,6 +2111,7 @@ export component SettingsScreen inherits Rectangle {
             sm := Section {
                 shown: root.category == 3;
                 title: "Modules";
+                plain: true;
                 note: "Turn off what you don't use. It is hidden, never deleted";
                 icon: Icons.deck;
                 VerticalLayout {
@@ -2257,6 +2265,7 @@ export component SettingsScreen inherits Rectangle {
             sx := Section {
                 shown: root.category == 7;
                 title: "Other apps";
+                plain: true;
                 note: "On this PC or your home network, never the internet";
                 icon: "M6 6L18 6Q20 6 20 8L20 14Q20 16 18 16L6 16Q4 16 4 14L4 8Q4 6 6 6Z M8 20L16 20 M12 16L12 20";
                 Row {
@@ -2722,6 +2731,7 @@ export component SettingsScreen inherits Rectangle {
             s11 := Section {
                 shown: root.category == 14 && root.model.show-shortcuts;
                 title: "Shortcuts";
+                plain: true;
                 note: "Only these keys: the app never watches your keyboard";
                 icon: "M5 6L19 6Q21 6 21 8L21 16Q21 18 19 18L5 18Q3 18 3 16L3 8Q3 6 5 6Z M7 10L7.01 10 M11 10L11.01 10 M15 10L15.01 10 M7 14L17 14";
                 for hotkey in root.model.hotkeys: Row {
@@ -2845,6 +2855,12 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
+                    label: "Preview";
+                    hint: "Your keys with this look";
+                    LookPreview { }
+                }
+                Line { }
+                Row {
                     label: "From my channel art";
                     hint: "Takes the main colour of your picture in Profile. Put your channel art there first";
                     Button {
@@ -2946,12 +2962,6 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
-                    label: "Preview";
-                    hint: "Your keys with this look";
-                    LookPreview { }
-                }
-                Line { }
-                Row {
                     label: "Background glow";
                     hint: "A soft glow of your accent behind each page, for depth";
                     Switch {
@@ -2968,7 +2978,6 @@ export component SettingsScreen inherits Rectangle {
                         ? "Christmas lights, a little snow and a Santa hat, until 6 January"
                         : "Christmas lights, a little snow and a Santa hat, from 1 December to 6 January";
                     Segmented {
-                        width: 220px;
                         label: "Festive touches";
                         choices: ["Off", "Calm", "Full"];
                         picked: root.model.festive-level == "Off" ? 0 : root.model.festive-level == "Calm" ? 1 : 2;
@@ -3006,6 +3015,7 @@ export component SettingsScreen inherits Rectangle {
             Section {
                 shown: root.category == 2;
                 title: "Tips and reminders";
+                plain: true;
                 note: "Nothing repeats until it annoys. Problems with the stream always show";
                 icon: "M18 8A6 6 0 0 0 6 8C6 15 3 17 3 17L21 17S18 15 18 8Z M13.73 21A2 2 0 0 1 10.27 21";
                 Row {
@@ -3210,6 +3220,7 @@ export component SettingsScreen inherits Rectangle {
             Section {
                 shown: root.category == 17;
                 title: "Test report";
+                plain: true;
                 note: "Times taps and Panic on this PC only. Nothing leaves it";
                 icon: "M12 4A9 9 0 1 0 12.01 4Z M12 8L12 11.2Q12 13 13.5 14L15 15";
                 Row {
@@ -3259,6 +3270,7 @@ export component SettingsScreen inherits Rectangle {
             s7 := Section {
                 shown: root.category == 11;
                 title: "Security";
+                plain: true;
                 icon: "M7 11L7 8A5 5 0 0 1 17 8L17 11 M6 11L18 11A1 1 0 0 1 19 12L19 20A1 1 0 0 1 18 21L6 21A1 1 0 0 1 5 20L5 12A1 1 0 0 1 6 11Z";
                 Lock {
                     label: "Encrypted link";
@@ -3519,6 +3531,7 @@ export component SettingsScreen inherits Rectangle {
             s13 := Section {
                 shown: root.category == 15;
                 title: "Starting and updates";
+                plain: true;
                 note: "Both off until you turn them on";
                 icon: "M12 3L12 12 M7 7A7 7 0 1 0 17 7";
                 Row {
@@ -3569,6 +3582,7 @@ export component SettingsScreen inherits Rectangle {
             s14 := Section {
                 shown: root.category == 9;
                 title: "Battery and speed";
+                plain: true;
                 note: "Saver is kinder to an old PC";
                 icon: "M12 3L12 6 M12 18L12 21 M3 12L6 12 M18 12L21 12 M5.6 5.6L7.7 7.7 M16.3 16.3L18.4 18.4 M5.6 18.4L7.7 16.3 M16.3 7.7L18.4 5.6";
                 Row {
@@ -3634,6 +3648,7 @@ export component SettingsScreen inherits Rectangle {
             s18 := Section {
                 shown: root.category == 16;
                 title: "Remove and reset";
+                plain: true;
                 note: "Asks before it does anything";
                 icon: "M20 11A8 8 0 1 0 17.7 16.7 M20 4L20 9Q20 11 18 11L13 11";
                 if !root.asking-phones: Row {

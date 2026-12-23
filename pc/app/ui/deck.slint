@@ -389,14 +389,14 @@ export component DeckScreen inherits Rectangle {
                     property <bool> tight: deck-row.preferred-width > self.width + 1px;
                     function show-chosen() {
                         // The chosen deck is never hidden beside the title (hand test, 23 Dec)
-                        if deck-tabs.chosen-x + deck-flick.viewport-x < 0px {
-                            deck-flick.viewport-x = max(deck-flick.width - deck-flick.content-width, min(0px, -deck-tabs.chosen-x));
-                        } else if deck-tabs.chosen-x + deck-tabs.chosen-width + deck-flick.viewport-x > deck-flick.width {
-                            deck-flick.viewport-x = min(0px, deck-flick.width - deck-tabs.chosen-x - deck-tabs.chosen-width);
+                        if deck-tabs.chosen-x + deck-flick.content-x < 0px {
+                            deck-flick.content-x = max(deck-flick.width - deck-flick.content-width, min(0px, -deck-tabs.chosen-x));
+                        } else if deck-tabs.chosen-x + deck-tabs.chosen-width + deck-flick.content-x > deck-flick.width {
+                            deck-flick.content-x = min(0px, deck-flick.width - deck-tabs.chosen-x - deck-tabs.chosen-width);
                         }
                     }
                     function along(by: length) {
-                        deck-flick.viewport-x = max(deck-flick.width - deck-flick.content-width, min(0px, deck-flick.viewport-x + by));
+                        deck-flick.content-x = max(deck-flick.width - deck-flick.content-width, min(0px, deck-flick.content-x + by));
                     }
                     deck-flick := Flickable {
                         x: 0;
@@ -504,7 +504,9 @@ export component DeckScreen inherits Rectangle {
                 if root.model.editing: VerticalLayout {
                     alignment: center;
                     Button {
-                        text: "Undo";
+                        // Beside the key panel the decks need the room more than the word
+                        text: root.side-open ? "" : "Undo";
+                        label: "Undo";
                         icon: "M9 14L4 9L9 4 M4 9L15 9A5 5 0 0 1 15 19L12 19";
                         enabled: root.model.can-undo;
                         description: "Puts back the last change";
@@ -730,7 +732,9 @@ export component DeckScreen inherits Rectangle {
                     alignment: center;
                     Button {
                         compact: true;
-                        text: "New page";
+                        text: root.side-open ? "" : "New page";
+                        label: "New page";
+                        description: "Adds a page to this deck";
                         icon: "M12 5L12 19 M5 12L19 12";
                         clicked => { root.add-page(); }
                     }
