@@ -1,0 +1,66 @@
+name: Store pictures
+on:
+  push:
+    branches: ["test/store-pictures"]
+permissions:
+  contents: write
+concurrency:
+  group: pictures
+  cancel-in-progress: false
+jobs:
+  site:
+    if: ${{ !contains(github.event.head_commit.message, 'raw only') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22.23.5"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --no-audit --no-fund && npm run check && npm run build
+        working-directory: site
+        env:
+          URL: https://krez-control.netlify.app
+      - run: |
+          (cd site/dist && python3 -m http.server 4000 >/dev/null 2>&1 &) ; sleep 1
+          mkdir -p /tmp/keep
+          for j in handshots/*.json; do node handshots/shoot.mjs $j /tmp/keep; done
+          cp site/dist/compare.html /tmp/keep/
+          cd /tmp/keep && git init -q -b walk-results/stores
+          git -c user.name=walk -c user.email=walk@users.noreply.github.com add -A
+          git -c user.name=walk -c user.email=walk@users.noreply.github.com commit -qm "Pictures of ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:walk-results/stores
+  raw:
+    if: contains(github.event.head_commit.message, 'raw')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "9.9.1"
+      - run: |
+          (yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null) || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core libfontconfig1-dev > /dev/null
+          mkdir -p /tmp/keep/phone /tmp/keep/pc
+      - name: The phone's screens, three pixels to a point
+        run: |
+          sed -i 's/ImageComposeScene(wide \* 2, high \* 2, Density(2f)/ImageComposeScene(wide * 3, high * 3, Density(3f)/' phone/shared/src/jvmTest/kotlin/dev/projectcontrol/deck/shots/PhoneShots.kt
+          gradle -q -p phone :shared:jvmTest --tests "*PhoneShots*" --rerun -Ddeck.shots=/tmp/keep/phone
+          rm -f /tmp/keep/phone/small-*
+      - name: The PC's window at 1920 wide
+        working-directory: pc
+        run: cargo run -q -p deck-app --example shots -- /tmp/keep/pc 1.5
+      - run: |
+          cd /tmp/keep && ls -la phone pc | head -150
+          cd pc && ls | grep -vE '^(home-live|home-check|home-wide|deck|deck-edit|deck-large|deck-new|routines|phones-pair|after|sounds|settings-look|stats-live|streaming-chat|deck-steps|look-daylight)\.png$' | xargs rm -f; cd ..
+          git init -q -b walk-results/stores-raw
+          git -c user.name=walk -c user.email=walk@users.noreply.github.com add -A
+          git -c user.name=walk -c user.email=walk@users.noreply.github.com commit -qm "Raw pictures of ${{ github.sha }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:walk-results/stores-raw
