@@ -1,0 +1,27 @@
+emulator-5554	device
+
+31852
+shot 020-01-deck
+pcshot 020-02-routines
+pcshot 020-03-tried
+shot 020-04-message
+110,235 132x132 tap | 
+110,235 132x132 | Settings
+110,235 110x110 | Settings
+330,210 265x71 | Streaming
+345,271 295x50 | Off air: Gameplay
+970,235 132x132 tap | Find a key
+27,389 55x132 tap | 
+49,389 11x132 | Preview
+154,389 154x132 tap | 
+154,389 154x132 | Plan
+330,389 154x132 tap | 
+330,389 154x132 | Levels
+506,389 154x132 tap | 
+506,389 154x132 | Stats
+800,389 340x132 tap [on] | 
+836,389 180x50 | Streaming
+1036,389 88x132 tap | 
+200,654 312x311 tap | 
+200,654 312x311 | A scene with a really very long name th…
+200,655 256x94 | A scene with a really very long name th…
