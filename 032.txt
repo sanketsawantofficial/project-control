@@ -1,0 +1,52 @@
+(front is Narrator updates)
+tapped: Edit deck at 1500,201
+NOT FOUND: New deck
+shot: 032-01-newdeck.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+Button 436,851 208x52 | Your profile: Sam
+Button 672,201 32x32 | Help for this page
+Button 1409,201 40x40 | Find a key
+Button 1500,201 119x40 | Edit deck
+Button 1100,265 83x40 | More
+Button 660,385 152x152 | Bigger [=]
+Button 824,385 152x152 | Smaller [=]
+Button 989,385 152x152 | Magnifier off [=]
+Button 1154,385 152x152 | Quick settings [=]
+Button 1318,385 152x152 | Notifications [=]
+Button 1483,385 152x152 | Task Manager [=]
+Button 660,549 152x152 | Second screen [=]
+Button 824,549 152x152 | Record screen [=]
+Button 989,549 152x152 | Screenshot [=]
+Button 1154,549 152x152 | Captions [=]
+Button 1318,549 152x152 | Voice typing [=]
+Button 1483,549 152x152 | Narrator [=]
+Button 804,670 120x56 | Panic: hides the stream. Open to change what it does
+NOT FOUND: Editing
+shot: 032-02-editing.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+Button 436,851 208x52 | Your profile: Sam
+Button 672,201 32x32 | Help for this page
+Button 1409,201 40x40 | Find a key
+Button 1500,201 119x40 | Edit deck
+Button 1100,265 83x40 | More
+Button 660,385 152x152 | Bigger [=]
+Button 824,385 152x152 | Smaller [=]
+Button 989,385 152x152 | Magnifier off [=]
+Button 1154,385 152x152 | Quick settings [=]
+Button 1318,385 152x152 | Notifications [=]
+Button 1483,385 152x152 | Task Manager [=]
+Button 660,549 152x152 | Second screen [=]
+Button 824,549 152x152 | Record screen [=]
+Button 989,549 152x152 | Screenshot [=]
+Button 1154,549 152x152 | Captions [=]
+Button 1318,549 152x152 | Voice typing [=]
+Button 1483,549 152x152 | Narrator [=]
+Button 804,670 120x56 | Panic: hides the stream. Open to change what it does
