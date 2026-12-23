@@ -1,0 +1,73 @@
+tapped:  at 1500,201
+tapped: Close new deck at 1238,201
+shot: 035-01-newdeck.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+Button 436,851 208x52 | Your profile: Sam
+Button 726,201 32x32 | Help for this page
+Button 852,199 28x28 | Options for the deck Check
+Button 979,199 28x28 | Options for the deck Second
+Button 1252,201 94x40 | Close new deck
+Button 1331,201 40x40 | Find a key
+Button 1410,201 93x40 | Undo (off)
+Button 1514,201 92x40 | Done
+Button 646,263 28x28 | Options for OBS
+Button 720,263 28x28 | Options for PC
+Button 835,263 28x28 | Options for Windows
+Button 925,263 28x28 | Options for Apps
+Button 1052,263 28x28 | Options for Sounds
+Button 1161,263 28x28 | Options for Chat
+Button 1244,265 83x40 | More
+Button 1502,265 115x36 | New page
+Button 1490,347 101x36 | Start empty
+Edit 787,401 342x40 | Name your deck [=]
+CheckBox 1263,397 554x32 | Only decks that work without OBS [Off]
+CheckBox 1263,437 554x32 | Show an app's deck when I use that app [On]
+Button 756,576 304x156 | Streaming: Your scenes, mic, clip, record, going live and a Mix page of bars
+Button 1072,576 304x156 | Recording videos: Your scenes, record, pause, mark a good take and a picture for the thumbnail
+Button 1388,576 304x156 | Meetings: One set of call keys for Zoom, Teams, Meet and Discord, and your desk
+Button 756,744 304x156 | Work: Shortcuts, windows, files and your mic everywhere
+Button 1072,744 304x156 | Study: Focus and break timers, captions, voice typing and video lessons
+Button 1388,744 304x156 | Coding: Run, terminal, find and tidy in VS Code or Cursor, and your windows
+Button 756,912 304x156 | Browser and YouTube: Tabs, back and forward, and YouTube from across the room
+Button 1072,912 304x156 | Presenting: Start, next, back, black screen and end your slides
+Button 1388,912 304x156 | Editing: Shortcuts for the video editors on this PC, or DaVinci Resolve
+tapped: Editing: Shortcuts for the video editors on this PC, or DaVinci Resolve at 1388,912
+shot: 035-02-editing.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+Button 436,851 208x52 | Your profile: Sam
+Button 726,201 32x32 | Help for this page
+Button 852,199 28x28 | Options for the deck Check
+Button 979,199 28x28 | Options for the deck Second
+Button 1252,201 94x40 | Close new deck
+Button 1331,201 40x40 | Find a key
+Button 1410,201 93x40 | Undo (off)
+Button 1514,201 92x40 | Done
+Button 646,263 28x28 | Options for OBS
+Button 720,263 28x28 | Options for PC
+Button 835,263 28x28 | Options for Windows
+Button 925,263 28x28 | Options for Apps
+Button 1052,263 28x28 | Options for Sounds
+Button 1161,263 28x28 | Options for Chat
+Button 1244,265 83x40 | More
+Button 1502,265 115x36 | New page
+Button 1490,347 101x36 | Start empty
+Edit 787,401 342x40 | Name your deck [=]
+CheckBox 1263,397 554x32 | Only decks that work without OBS [Off]
+CheckBox 1263,437 554x32 | Show an app's deck when I use that app [On]
+Button 756,576 304x156 | Streaming: Your scenes, mic, clip, record, going live and a Mix page of bars
+Button 1072,576 304x156 | Recording videos: Your scenes, record, pause, mark a good take and a picture for the thumbnail
+Button 1388,576 304x156 | Meetings: One set of call keys for Zoom, Teams, Meet and Discord, and your desk
+Button 756,744 304x156 | Work: Shortcuts, windows, files and your mic everywhere
+Button 1072,744 304x156 | Study: Focus and break timers, captions, voice typing and video lessons
+Button 1388,744 304x156 | Coding: Run, terminal, find and tidy in VS Code or Cursor, and your windows
+Button 756,912 304x156 | Browser and YouTube: Tabs, back and forward, and YouTube from across the room
+Button 1072,912 304x156 | Presenting: Start, next, back, black screen and end your slides
+Button 1388,912 304x156 | Editing: Shortcuts for the video editors on this PC, or DaVinci Resolve
