@@ -1,0 +1,24 @@
+browser: Check
+shot: 044-01-pc.png
+before: ctrl down: False  f9 down: False
+held 1 s: ctrl down: False  f9 down: False
+shot: 044-02-held.png
+held 3 s: ctrl down: False  f9 down: False
+let go: ctrl down: False  f9 down: False
+-- shut down, once then again
+shot: 044-03-off1.png
+Text 394,15 721x16 | Check
+Text 332,53 599x16 | You're using an unsupported command-line flag: --ignore-certificate-errors. This poses stability and security risks.
+Text 329,105 576x22 | Check
+Button 522,408 133x133 | Shut down
+Text 450,850 100x21 | Keep holding…
+shot: 044-04-off2.png
+Text 394,15 721x16 | Check
+Text 332,53 599x16 | You're using an unsupported command-line flag: --ignore-certificate-errors. This poses stability and security risks.
+Text 329,105 576x22 | Check
+Button 522,408 133x133 | Shut down
+Text 450,850 100x21 | Keep holding…
+Unable to abort the system shutdown because no shutdown was in progress.(1116)
+still here: 19:25:44
+-- stop sounds
+shot: 044-05-apps.png
