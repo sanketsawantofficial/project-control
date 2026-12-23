@@ -1,0 +1,1 @@
+curl -s https://krez-control.netlify.app/pair | grep -oE 'https://github.com/[^"]+\.apk' | sort -u | tee /tmp/u; curl -sL -o /tmp/b11.apk $(head -1 /tmp/u); sha256sum /tmp/b11.apk; adb install -r /tmp/b11.apk; adb shell dumpsys package $PKG | grep -E "versionCode|versionName"; go 5; P first; W; KS pc
