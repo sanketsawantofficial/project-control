@@ -1,0 +1,63 @@
+tapped See a sample deck first 240,722
+shot 010-01-sample
+96,86 120x28 | KreZ Control
+171,133 271x55 | A look around
+98,257 124x144 tap | 
+98,257 124x144 | Starting soon
+98,257 94x60 | Starting soon
+240,257 124x144 tap | 
+240,257 124x144 | Gameplay, On air
+240,257 93x27 | Gameplay
+382,257 124x144 tap | 
+382,257 124x144 | Just chatting
+382,257 94x64 | Just chatting
+98,384 124x75 tap | 
+98,384 124x75 | Mic, On
+240,384 124x75 tap | 
+240,384 124x75 | Clip
+382,384 124x75 tap | 
+382,384 124x75 | Mark
+150,503 78x78 tap | Mic on
+285,503 168x78 tap | 
+285,503 168x78 | Panic: hide the stream
+306,503 49x25 | Panic
+240,620 408x84 | Your keys show here once the phone is paired. These are an example: they do nothing
+240,722 408x84 tap | 
+240,722 213x35 | Pair with your PC
+shot 010-02-back
+NOT FOUND Get started
+shot 010-03-s2
+240,400 468x524 tap | 
+240,269 234x262 | Analog clock
+240,269 210x238 tap | 17:06
+64,596 117x131 tap | Camera / Camera
+240,87 480x102 | Google App
+240,84 456x72 tap | 
+207,84 390x72 tap | Search
+435,84 66x72 tap | 
+426,84 36x36 tap | Voice Search
+240,683 36x18 | Home screen 1 of 2, Settings
+64,746 88x108 tap | Phone / Phone
+152,746 88x108 tap | Contacts / Contacts
+240,746 88x108 tap | Apps
+328,746 88x108 tap | Messaging / Messaging
+416,746 88x108 tap | Browser / Browser
+NOT FOUND Continue
+shot 010-04-s3
+240,400 468x524 tap | 
+240,269 234x262 | Analog clock
+240,269 210x238 tap | 17:06
+64,596 117x131 tap | Camera / Camera
+240,87 480x102 | Google App
+240,84 456x72 tap | 
+207,84 390x72 tap | Search
+435,84 66x72 tap | 
+426,84 36x36 tap | Voice Search
+240,683 36x18 | Home screen 1 of 2, Settings
+64,746 88x108 tap | Phone / Phone
+152,746 88x108 tap | Contacts / Contacts
+240,746 88x108 tap | Apps
+328,746 88x108 tap | Messaging / Messaging
+416,746 88x108 tap | Browser / Browser
+        TOTAL    24838    10932    10660        0    24354    19157     5196
+               TOTAL:    24838      TOTAL SWAP (KB):        0
