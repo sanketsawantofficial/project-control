@@ -34,7 +34,7 @@ The store copy and the Setup.exe copy keep their settings apart. To move from on
 
 `scripts/store-package.ps1` packs the same `deck-app.exe` that Setup.exe installs. `builds.yml` makes the package with every release and keeps it for 30 days. The version is turned into the store's form: 1.0.0-beta.11 is 1.0.111.0 ([versions.md](../versions.md)). Until `STORE_IDENTITY` is filled in, the package has a test identity that the store refuses.
 
-{{TESTED}}
+**Not finished yet:** the package was being tried on a Windows computer on GitHub when the work paused on 23 December 2026 (install, open, Start with Windows, remove, and Microsoft's own certification kit). Finish that before the first upload.
 
 ## Texts to paste
 
