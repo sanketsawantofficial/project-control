@@ -2657,6 +2657,14 @@ impl Hub {
         Outcome::done(format!("Desk sign: {sign}"))
     }
 
+    /// The app is closing: Windows would keep a shortcut held down for ever.
+    pub fn let_shortcuts_go(&self) {
+        let held = std::mem::take(&mut self.state().holding);
+        for (_, _, keys) in held {
+            self.inner.runner.hold_keys(&keys, false);
+        }
+    }
+
     /// A phone's link dropped: if it was holding push to talk, the mic mutes now, and a
     /// shortcut it held down comes up.
     pub fn phone_gone(&self, phone: &str) {

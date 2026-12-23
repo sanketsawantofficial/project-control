@@ -275,7 +275,8 @@ impl Runner {
     /// Pick at random: one of the names, or a number of the range. Kept as the value it
     /// names, or under its own list when it names none, so the key can show it.
     fn pick_at_random(&self, action: &Action) -> Outcome {
-        let choices = choices(action.field("from").unwrap_or_default());
+        let from = action.field("from").unwrap_or_default();
+        let (range, choices) = (number_range(from), choices(from));
         if choices.len() < 2 {
             return Outcome::failed("Give it two or more to pick from, like Heads, Tails");
         }
@@ -283,7 +284,15 @@ impl Runner {
         if getrandom::fill(&mut bytes).is_err() {
             return Outcome::failed("This PC gave no random number. Try again.");
         }
-        let picked = &choices[crate::giveaway::pick(u64::from_le_bytes(bytes), choices.len())];
+        let random = u64::from_le_bytes(bytes);
+        let picked = match range {
+            // Any range, however long: "1 to 5000" can come up 4999
+            Some((low, high)) => {
+                let span = high.abs_diff(low).saturating_add(1);
+                low.saturating_add_unsigned(random % span).to_string()
+            }
+            None => choices[crate::giveaway::pick(random, choices.len())].clone(),
+        };
         lock(&self.values).insert(random_name(action), picked.clone());
         Outcome::done(match action.field("name").map(str::trim) {
             Some(name) if !name.is_empty() => format!("{name}: {picked}"),
@@ -2723,17 +2732,21 @@ pub fn random_name(action: &Action) -> String {
     }
 }
 
-/// What Pick at random picks from: "Riya, Arjun, Dev", or every number of "1 to 6". At
-/// most 1000 numbers.
+/// "1 to 6" as its lowest and highest number; None when it's a list of names.
+fn number_range(from: &str) -> Option<(i64, i64)> {
+    let (first, last) = from.split_once(" to ")?;
+    let (first, last) = (first.trim().parse().ok()?, last.trim().parse().ok()?);
+    Some((std::cmp::min(first, last), std::cmp::max(first, last)))
+}
+
+/// What Pick at random picks from: "Riya, Arjun, Dev", or the numbers of "1 to 6" (the
+/// first 1000 of a longer range).
 pub fn choices(from: &str) -> Vec<String> {
-    if let Some((first, last)) = from.split_once(" to ") {
-        if let (Ok(first), Ok(last)) = (first.trim().parse::<i64>(), last.trim().parse::<i64>()) {
-            let (low, high) = (first.min(last), first.max(last));
-            return (low..=high)
-                .take(1000)
-                .map(|number| number.to_string())
-                .collect();
-        }
+    if let Some((low, high)) = number_range(from) {
+        return (low..=high)
+            .take(1000)
+            .map(|number| number.to_string())
+            .collect();
     }
     from.split(',')
         .map(str::trim)

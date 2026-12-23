@@ -662,3 +662,31 @@ fn keys_and_routines_follow_a_decks_new_name() {
     assert_eq!(said.matches("\"Play\"").count(), 1, "another deck's stays");
     assert!(!said.contains("\"Work\""));
 }
+
+#[tokio::test]
+async fn a_long_range_can_come_up_high() {
+    let mut d = desk(vec![key(
+        "Ticket",
+        "value.random",
+        &[("from", "1001 to 9000")],
+    )])
+    .await;
+    let mut high = 0;
+    for _ in 0..40 {
+        let (ok, words) = d.press("Ticket", None).await;
+        let number: i64 = words.parse().unwrap();
+        assert!(ok && (1001..=9000).contains(&number), "{words}");
+        high = high.max(number);
+    }
+    assert!(high > 2100, "the highest of 40 was {high}");
+}
+
+#[tokio::test]
+async fn closing_the_app_lets_a_held_shortcut_go() {
+    let mut d = desk(vec![key("Talk", "hotkey.hold", &[("keys", "ctrl+space")])]).await;
+    d.press("Talk", Some("down")).await;
+    d.hub.let_shortcuts_go();
+    assert_eq!(calls(&d.laptop, "keys_up"), ["ctrl+space"]);
+    d.hub.let_shortcuts_go();
+    assert_eq!(calls(&d.laptop, "keys_up").len(), 1, "once only");
+}

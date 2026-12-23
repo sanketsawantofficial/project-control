@@ -780,6 +780,7 @@ impl Engine {
     /// Stop: the phones are let go and OBS is left as it is. The stream carries on.
     pub fn stop(&self) {
         let _ = self.inner.stop.send(true);
+        self.inner.hub.let_shortcuts_go();
         lock(&self.inner.announcer).take(); // goodbye to the home network
         self.inner.link.stop();
         for task in lock(&self.inner.tasks).drain(..) {
