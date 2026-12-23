@@ -1,0 +1,2 @@
+b89463e Shut down never closes programs by force; ready-made routines in one list; each use's own deck first
+23 test files passed
