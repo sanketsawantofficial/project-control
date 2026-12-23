@@ -1324,7 +1324,7 @@ impl Editor {
                 "A page holds {MAX_KEYS_PER_PAGE} keys at most. Add a page for more."
             ));
         }
-        let key = Key::new(kind.label, Action::new(kind.id, &[]));
+        let key = Key::new(&key_name(kind.label), Action::new(kind.id, &[]));
         // Cancel takes a new key away again
         self.remember(None);
         let page = self.page_mut();
@@ -1394,7 +1394,7 @@ impl Editor {
             let action = Action::new(kind.id, &fields);
             let icon = deck_core::actions::icon_of(&action);
             let name = action.field("key").and_then(deck_core::actions::media_name);
-            let mut key = Key::new(name.unwrap_or(kind.label), action);
+            let mut key = Key::new(name.unwrap_or(&key_name(kind.label)), action);
             key.icon = icon.to_string();
             self.page_mut().keys.push(key);
         }
@@ -1491,7 +1491,7 @@ impl Editor {
                 "The phone's bar holds {MAX_BAR_KEYS} keys. Unpin one first."
             ));
         }
-        let mut key = Key::new(action.label, Action::new(action.id, &[]));
+        let mut key = Key::new(&key_name(action.label), Action::new(action.id, &[]));
         key.icon = action.icon.to_string();
         self.pins_mut().push(deck::Pin::Key(key));
         Ok(())
@@ -2402,6 +2402,19 @@ fn actions_matching(words: &str, pack: &str, steps: bool) -> Vec<&'static Action
                 || kind.app.to_lowercase().contains(&words)
         })
         .collect()
+}
+
+/// The name a new key starts with: its action's, without the list's "Number: " and "PC's ",
+/// so the key says "Processor" over its number.
+pub fn key_name(label: &str) -> String {
+    let Some(short) = label.strip_prefix("Number: ") else {
+        return label.to_string();
+    };
+    let short = short.strip_prefix("PC's ").unwrap_or(short);
+    let mut letters = short.chars();
+    letters.next().map_or_else(String::new, |first| {
+        first.to_uppercase().chain(letters).collect()
+    })
 }
 
 /// One step in words, for its card (plan 6.70): the action and what it's set to, like

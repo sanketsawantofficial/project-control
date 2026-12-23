@@ -340,7 +340,10 @@ internal fun KeyTile(
             val large = height >= LARGE_KEY
             // A key whose icon says it all shows it alone, a size up (plan 5.6)
             val alone = key.iconOnly && key.icon.isNotEmpty() && !showWords && !wordsHere
-            if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) {
+            // A number key with a long name leaves its icon out: the name's two lines and the
+            // number fill the key, which stays as high as the ones beside it
+            val drawn = !scene && (key.icon.isNotEmpty() || key.color.isNotEmpty()) && !(big && key.label.length > 14)
+            if (drawn) {
                 // An app's own logo (plan 7.2) shows bigger than a line icon: it is the whole key
                 val logo = alone && key.icon.startsWith("picture:")
                 val size = when {
@@ -353,7 +356,7 @@ internal fun KeyTile(
             }
             // What the icon leaves for the name, so a two-line name keeps the row's height
             // (plan 5.27). With words under it a key may grow instead: nothing is cut there
-            val icon = if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) (if (large) 40 else if (height >= 96) 28 else 20) + 8 else 0
+            val icon = if (drawn) (if (large) 40 else if (height >= 96) 28 else 20) + 8 else 0
             val room = if (wordsHere) null else (height - 2 * (if (height < 96) 6 else 10) - icon).dp
             if (!alone) KeyLabel(key.label, centred = true, strong = scene, small = height < 96, ink = ink, high = room, big = large)
             if (wordsHere) BasicText(

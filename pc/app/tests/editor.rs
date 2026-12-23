@@ -1408,3 +1408,16 @@ fn every_ready_made_key_goes_on_the_page_and_loads() {
         "no break scene in OBS: muting alone isn't Be right back"
     );
 }
+
+#[test]
+fn a_new_number_key_is_named_for_what_it_shows() {
+    use deck_app::editor::key_name;
+    assert_eq!(key_name("Number: PC's processor"), "Processor");
+    assert_eq!(key_name("Number: PC's graphics card"), "Graphics card");
+    assert_eq!(key_name("Number: time live"), "Time live");
+    assert_eq!(
+        key_name("Number: OBS's processor use"),
+        "OBS's processor use"
+    );
+    assert_eq!(key_name("Save clip"), "Save clip");
+}
