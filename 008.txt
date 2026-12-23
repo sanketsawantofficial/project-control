@@ -1,0 +1,12 @@
+C:\Users\runneradmin\AppData\Roaming\project-control\deck.json 5989
+C:\Users\runneradmin\AppData\Roaming\project-control\pc\deck.json 510
+C:\Users\runneradmin\AppData\Roaming\project-control\pc\last-version.txt 13
+C:\Users\runneradmin\AppData\Roaming\project-control\pc\panel.key 43
+C:\Users\runneradmin\AppData\Roaming\project-control\pc\pc-certificate.pem 548
+C:\Users\runneradmin\AppData\Roaming\project-control\pc\pc-key.pem 246
+C:\Users\runneradmin\AppData\Roaming\project-control\pc\seen-version.txt 13
+C:\Users\runneradmin\AppData\Roaming\project-control\pc\what-happened.json 148
+== last-version.txt
+1.0.0-beta.11
+== seen-version.txt
+1.0.0-beta.11
