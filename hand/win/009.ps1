@@ -1,0 +1,6 @@
+# limit=300
+function Btn($n){ $p=Get-Process | ? { $_.MainWindowTitle -like "*Setup*" } | Select -First 1; if(!$p){"no setup window";return}; [U]::SetForegroundWindow($p.MainWindowHandle)|Out-Null; $e=All $p.Id | ? { ($_.Current.Name -replace '&','') -eq $n } | Select -First 1; if(!$e){"no $n"; Words $p.Id; return}; $r=$e.Current.BoundingRectangle; Click ([int]($r.X+$r.Width/2)) ([int]($r.Y+$r.Height/2)); "setup: $n" }
+Btn "Next"; Zz 1.5; Shot ready; Btn "Install"; Zz 15; Shot installed; Btn "Finish"; Zz 7; if(!(App)){"app not open after Finish"; Start-Process "$APPDIR\deck-app.exe" -WorkingDirectory $APPDIR; Zz 6}
+"app: $((App).Id) $((Get-Process deck-app | measure).Count) copies"; Front; Zz 1; WinShot b11; Words | sls "beta|new|Close|pdate"
+$k=(gc $DATA\pc\deck.json -Raw | ConvertFrom-Json); $k.profiles | % { "$($_.name): $(($_.pages | % { "$($_.name)=$(@($_.keys).label -join ',')" }) -join ' | ')" }; $o=(gc C:\t\deck-b10.json -Raw | ConvertFrom-Json); "profiles same: $(($k.profiles|ConvertTo-Json -Depth 20) -eq ($o.profiles|ConvertTo-Json -Depth 20))"
+"-- What's new"; Tap "What's new" 1 Button; Zz 7; "app after What's new: $((App).Id)"; Shot whatsnew; Get-Process | ? MainWindowTitle | % { "$($_.ProcessName): $($_.MainWindowTitle)" }
