@@ -1,0 +1,79 @@
+---
+// How we compare with three well-known apps that do the same job: dated facts from their
+// makers' own pages (src/lib/rivals.ts), and what we can't do yet.
+import { build, niceDate } from "../lib/build";
+import { APP_NAME } from "../lib/product";
+import { CHECKED, apps, facts, missing, safety } from "../lib/rivals";
+import PageHead from "../components/PageHead.astro";
+import Top from "../components/Top.astro";
+import Foot from "../components/Foot.astro";
+
+const issues = "https://github.com/sanketsawantofficial/project-control/issues";
+---
+<!doctype html>
+<html lang="en">
+<head>
+<PageHead title={`${APP_NAME}, Elgato Stream Deck Mobile, Touch Portal and Macro Deck compared`} description="Four apps that turn a phone into a control deck for your computer: what each costs, which phones and computers it runs on, and which one fits you." />
+</head>
+<body>
+<Top here="compare.html" />
+<main class="page">
+<div class="wrap page-head">
+  <h1>Which phone deck fits you?</h1>
+  <p>Four apps turn a phone into keys for your computer. Here is what each costs, what it runs on, and when another one is the better pick.</p>
+</div>
+
+<section class="wrap" aria-label="Which one to pick">
+  <div class="cards picks-for">
+    {apps.map((app, i) => <article class={`card${i === 0 ? " own" : ""}`}><h2>{app.name}</h2><p>{app.pick}</p></article>)}
+  </div>
+</section>
+
+<section class="wrap section" id="facts">
+  <h2>Side by side</h2>
+  <p>From each maker's own pages, read on <time datetime={CHECKED}>{niceDate(CHECKED)}</time>. Prices are for the USA and can differ where you live.</p>
+  <table class="versus" role="table" aria-label="Four apps side by side">
+    <thead role="rowgroup"><tr role="row"><td role="cell"></td>{apps.map((app, i) => <th scope="col" role="columnheader" class={i === 0 ? "own" : undefined}>{app.short}</th>)}</tr></thead>
+    <tbody role="rowgroup">
+      {facts.map((fact) => (
+        <tr role="row"><th scope="row" role="rowheader">{fact.topic}</th>{fact.answers.map((answer, i) => <td role="cell" data-app={apps[i].short} class={i === 0 ? "own" : undefined}>{answer}</td>)}</tr>
+      ))}
+    </tbody>
+  </table>
+</section>
+
+<section class="wrap section" id="safety">
+  <h2>What {APP_NAME} is built around</h2>
+  <p>Catching mistakes on air. These three come with the free app and stay free, forever.</p>
+  <ul class="modules">
+    {safety.map((part) => <li><h3><a href={part.href}>{part.name}</a></h3><div><p>{part.line}</p></div></li>)}
+  </ul>
+</section>
+
+<section class="wrap section" id="missing">
+  <h2>What it can't do yet</h2>
+  <ul class="plain-points">{missing.map((point) => <li>{point}</li>)}</ul>
+</section>
+
+<section class="wrap section">
+  <h2>Try it tonight</h2>
+  <p>It's free during the beta, with no account.</p>
+  <div class="btns deck-get">
+    <a class="btn" href="index.html#download">Download</a>
+    <a class="btn quiet" href="guide.html">See the set-up</a>
+  </div>
+</section>
+
+<section class="wrap section sources" id="sources">
+  <h2>Where the facts come from</h2>
+  {apps.filter((app) => app.sources.length > 0).map((app) => (
+    <div><h3>{app.name}</h3><ul>{app.sources.map((source) => <li><a href={source.url} rel="noopener">{source.name}</a></li>)}</ul></div>
+  ))}
+  <p>Something wrong or out of date? <a href={issues}>Tell us on GitHub</a> and we'll fix it.</p>
+  <p>Stream Deck is a trademark of Corsair Memory, Inc. Touch Portal and Macro Deck belong to their makers. We are not affiliated with any of them.</p>
+</section>
+</main>
+<Foot />
+<script is:inline src="site.js"></script>
+</body>
+</html>
