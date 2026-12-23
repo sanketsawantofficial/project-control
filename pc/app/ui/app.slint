@@ -10,7 +10,7 @@ import "fonts/IBMPlexSans-SemiBold.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette, ScrollView, TextEdit } from "std-widgets.slint";
-import { Theme, Icons } from "theme.slint";
+import { Theme, Icons, KeyWords } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
 import { PanicFace } from "deck-keys.slint";
 import { PageHelp, PageTitle, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
@@ -24,7 +24,7 @@ import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, L
 import { ShowPlanScreen, ChatScreen, GiveawayScreen, GiveawayModel } from "streaming.slint";
 import { SettingsScreen, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, PanicSettings, ModeRow, FirstLook } from "settings.slint";
 
-export { HomeModel, Stat, HealthRing, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
+export { HomeModel, Stat, HealthRing, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme, KeyWords }
 
 // One line of the command palette (pc/app/src/palette.rs)
 export struct PaletteItem {
@@ -829,6 +829,13 @@ component SetupPhone inherits Rectangle {
                     background: !self.has ? transparent : Theme.key-style == "outline" ? transparent : Theme.key;
                     border-width: self.has && Theme.key-style == "outline" ? 1px : 0px;
                     border-color: Theme.line-2;
+                    longest-word := Text {
+                        visible: false;
+                        text: cell.has ? KeyWords.longest(root.deck.names[cell.at]) : "";
+                        font-size: Theme.type-caption;
+                        font-weight: 500;
+                        accessible-role: none;
+                    }
                     // Its icon over its name, as the phone draws a key
                     if cell.has: VerticalLayout {
                         alignment: center;
@@ -843,7 +850,7 @@ component SetupPhone inherits Rectangle {
                         }
                         Text {
                             text: root.deck.names[cell.at];
-                            font-size: Theme.type-caption;
+                            font-size: Theme.type-caption * min(1, (cell.width - 2 * Theme.space-1) / max(1px, longest-word.preferred-width));
                             font-weight: 500;
                             color: Theme.text;
                             horizontal-alignment: center;
@@ -1654,6 +1661,8 @@ export component AppWindow inherits Window {
     in property <bool> tried-ok;
     callback pick-starting-deck(string);
     in property <string> pair-where;
+    // The phone that just paired, while Add a phone is open
+    in property <string> pair-done;
     in property <string> pair-warning;
     in-out property <bool> pair-help-open;
     in property <string> pair-browser-link;
@@ -2838,6 +2847,7 @@ export component AppWindow inherits Window {
                 qr: root.pair-qr;
                 app-name: root.app-name;
                 where: root.pair-where;
+                paired: root.pair-done;
                 warning: root.pair-warning;
                 help-open <=> root.pair-help-open;
                 browser-link: root.pair-browser-link;

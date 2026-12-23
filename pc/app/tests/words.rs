@@ -216,9 +216,27 @@ fn home_never_says_all_fine_over_a_figure_that_is_not() {
     let home = words::home(&view, evening());
     assert!(home.check_summary.starts_with("All fine"));
     for (stream, says) in [
-        (StreamStats { drawn_percent: 71.0, ..good.clone() }, "skipping frames"),
-        (StreamStats { dropped_percent: 4.0, ..good.clone() }, "Check your internet"),
-        (StreamStats { cpu: 91.0, ..good.clone() }, "most of this PC"),
+        (
+            StreamStats {
+                drawn_percent: 71.0,
+                ..good.clone()
+            },
+            "skipping frames",
+        ),
+        (
+            StreamStats {
+                dropped_percent: 4.0,
+                ..good.clone()
+            },
+            "Check your internet",
+        ),
+        (
+            StreamStats {
+                cpu: 91.0,
+                ..good.clone()
+            },
+            "most of this PC",
+        ),
     ] {
         view.stream = Some(stream);
         let home = words::home(&view, evening());

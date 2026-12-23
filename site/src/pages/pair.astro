@@ -1,0 +1,35 @@
+---
+// Where the PC's pairing code leads when the phone's own camera reads it instead of the app
+// (pc/link's pair_link). The code itself stays on the phone: it's all after the "#", which
+// a browser never sends, and nothing on this page reads it.
+import { build } from "../lib/build";
+import PageHead from "../components/PageHead.astro";
+import Top from "../components/Top.astro";
+import Foot from "../components/Foot.astro";
+const { apk } = build.files;
+---
+<!doctype html>
+<html lang="en">
+<head>
+<PageHead title={`Pair your phone · ${build.name}`} description="Scan this code from inside the app to pair your phone with your PC." />
+</head>
+<body>
+<Top root="" />
+<main class="wrap lost pair">
+  <h1>Scan this code inside the app</h1>
+  <p>Your camera opened the website. To pair, the app has to read the code itself.</p>
+  <ol>
+    <li><b>Get the Android app</b>, if it isn't on this phone yet.</li>
+    <li><b>Open it</b> and tap Scan the QR code.</li>
+    <li><b>Point it at the code</b> on your PC. Then choose Yes there.</li>
+  </ol>
+  <div class="btns">
+    <a class="btn" href={apk.url} download>Get the Android app</a>
+    <a class="btn quiet" href="docs/connect-phone.html">Help with pairing</a>
+  </div>
+  <p class="quiet-note">On an iPhone or a tablet? On the PC, choose Use a web browser instead and scan that code.</p>
+</main>
+<Foot root="" />
+<script is:inline src="site.js"></script>
+</body>
+</html>

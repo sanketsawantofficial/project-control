@@ -136,6 +136,28 @@ const NOT_SAVED = "This page isn't saved yet.";
 const active = `navigator.serviceWorker.ready.then((r) => r.active?.state === "activated" && !!navigator.serviceWorker.controller)`;
 const kept = `caches.open("x").then(() => caches.keys()).then(async (names) => { await caches.delete("x"); return names.filter((n) => n !== "x"); })`;
 
+/** The pairing code read by a phone's own camera, and the docs search (hand test, 23 Dec). */
+async function pairAndSearch(tab) {
+  await tab.open("pair#v=2&h=192.168.1.20&p=8780");
+  check("the pairing code's address opens its own page", (await tab.run(h1)) === "Scan this code inside the app", await tab.run(h1));
+  await tab.open("docs/index.html");
+  const type = (words) => tab.run(`(() => { const box = document.getElementById("docsSearch"); box.focus(); box.value = ${JSON.stringify(words)}; box.dispatchEvent(new Event("input")); })()`);
+  const names = `[...document.querySelectorAll("#docsHits a b")].map((b) => b.textContent)`;
+  for (const [words, page] of [["panic", "Panic and Undo"], ["sounds", "Sound board"], ["mic guard", "Mic Guard"]]) {
+    await type(words);
+    await until("the search's words", () => tab.run(`document.querySelectorAll("#docsHits span").length > 0`));
+    const found = await tab.run(names);
+    check(`searching "${words}" puts ${page} first`, found[0]?.toLowerCase() === page.toLowerCase(), found);
+  }
+  await tab.run(`document.getElementById("docsSearch").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))`);
+  await until("Enter to open it", () => tab.run(`/mic-guard/.test(location.pathname) && document.readyState === "complete"`));
+  check("and Enter opens it", true);
+  await type("zebra crossing");
+  check("nothing found says so", /^Nothing matches/.test(await tab.run(`document.getElementById("docsFound").textContent`)));
+  await type("");
+  check("an empty box brings the list of pages back", await tab.run(`!document.getElementById("docsMenu").hidden && document.getElementById("docsHits").hidden`));
+}
+
 async function visitor(tab) {
   await tab.open("");
   await until("the offline copy", () => tab.run(active));
@@ -238,6 +260,7 @@ try {
   const tab = await attach(targetId);
   console.log((await send("Browser.getVersion")).product);
   await visitor(tab);
+  await pairAndSearch(tab);
   const app = await install(tab);
   if (!app) console.log("skip installing: this Chrome has no install command");
   await wholeSite(app ?? tab, !!app);

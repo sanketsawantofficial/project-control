@@ -1137,7 +1137,7 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
         .await
         .unwrap();
     let file = shared.join("Air horn.mp3");
-    std::fs::write(&file, b"ID3").unwrap();
+    std::fs::write(&file, b"RIFF\0\0\0\0WAVEfmt data1").unwrap();
     assert_eq!(engine.add_sound(&file, "").unwrap(), "Air horn");
     let view = engine.snapshot();
     let sound = view.sounds[0].clone();
@@ -1182,6 +1182,30 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
     engine.remove_sound(&id);
     assert!(engine.snapshot().sounds.is_empty());
     assert!(engine.add_sound(&shared.join("missing.mp3"), "").is_err());
+
+    // Two picked at once are both added; a broken one and one already there say so
+    // (beta.10's hand test: a broken file was "Added", and only the first of two came)
+    let made = |name: &str, data: &[u8]| {
+        let path = shared.join(name);
+        std::fs::write(&path, data).unwrap();
+        path
+    };
+    let before = engine.snapshot().sounds.len();
+    let one = made("Drum.wav", b"RIFF\0\0\0\0WAVEfmt data2");
+    let two = made("Clap.wav", b"RIFF\0\0\0\0WAVEfmt data3");
+    deck_app::ui::add_files(&engine, &[one.clone(), two], "");
+    assert_eq!(engine.snapshot().sounds.len(), before + 2);
+    assert_eq!(engine.snapshot().toast.unwrap().text, "Added 2 sounds");
+    let broken = made("Broken.mp3", b"<html>not found</html>");
+    let said = engine.add_sound(&broken, "").unwrap_err();
+    assert!(
+        said.contains("Broken.mp3") && said.contains("broken"),
+        "{said}"
+    );
+    assert!(engine
+        .add_sound(&one, "")
+        .unwrap_err()
+        .contains("on your board already, as Drum"));
     engine.stop();
 }
 

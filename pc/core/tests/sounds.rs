@@ -305,3 +305,40 @@ fn removed_sounds_come_back_in_their_places_until_the_moment_has_passed() {
     assert_eq!(names(&Library::open(&dir)), ["Horn", "Bell"]);
     assert!(again.take(&["gone".into()]).is_err());
 }
+
+/// Told apart by what's inside, not by the name.
+#[test]
+fn a_broken_file_is_not_a_sound() {
+    use deck_core::sounds::is_sound;
+    let dir = folder();
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = |name: &str, data: &[u8]| {
+        let path = dir.join(name);
+        std::fs::write(&path, data).unwrap();
+        path
+    };
+    // MPEG 1 layer 3, 128 kbps, 44.1 kHz: frames of 417 bytes
+    let mut frame = vec![0u8; 417];
+    frame[..4].copy_from_slice(&[0xFF, 0xFB, 0x90, 0x00]);
+    let mp3 = [frame.clone(), frame.clone(), frame].concat();
+    assert!(is_sound(&file("good.mp3", &mp3)));
+    // The same behind a tag with a picture larger than what is read at once
+    let size = 300_000usize;
+    let mut tagged = b"ID3\x04\0\0".to_vec();
+    tagged.extend([21, 14, 7, 0].map(|shift| (size >> shift & 0x7F) as u8));
+    tagged.extend(vec![0u8; size]);
+    tagged.extend(&mp3);
+    assert!(is_sound(&file("tagged.mp3", &tagged)));
+    assert!(is_sound(&file("good.wav", b"RIFF\0\0\0\0WAVEfmt data")));
+    assert!(is_sound(&file("good.ogg", b"OggS\0")));
+    assert!(is_sound(&file("good.flac", b"fLaC\0")));
+    assert!(is_sound(&file("good.m4a", b"\0\0\0\x20ftypM4A ")));
+    assert!(!is_sound(&file(
+        "page.mp3",
+        b"<!doctype html><title>404</title>"
+    )));
+    assert!(!is_sound(&file("empty.wav", b"")));
+    assert!(!is_sound(&file("noise.mp3", &[0xFF; 4000])));
+    assert!(!is_sound(&dir.join("missing.mp3")));
+    let _ = std::fs::remove_dir_all(&dir);
+}

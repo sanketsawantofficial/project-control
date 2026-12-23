@@ -38,6 +38,9 @@ pub struct View {
     /// The same ticket as an address a web browser opens (plan 9.19), while the QR
     /// code shows; none when this PC has no home network address.
     pub browser_pairing: Option<String>,
+    /// The phone that just paired while Add a phone is open, for its last line; empty
+    /// before the first one.
+    pub just_paired: String,
     /// A phone asks to pair by matching numbers: show its code and ask Yes or No.
     pub asking: Option<Asking>,
     /// The decks and settings in use.

@@ -1308,6 +1308,15 @@ pub fn is_divider(label: &str) -> bool {
         && label.chars().all(|c| line(c) || c.is_whitespace())
 }
 
+/// The longest part of a name that is drawn on one line: a name wraps at spaces, and after
+/// "/" and "-" ("on/off").
+pub fn longest_word(name: &str) -> &str {
+    name.split_inclusive(|c: char| c.is_whitespace() || c == '/' || c == '-')
+        .map(str::trim)
+        .max_by_key(|word| word.chars().count())
+        .unwrap_or_default()
+}
+
 /// A long label shrinks a step before it ends in … (plan 5.15).
 pub fn is_long(label: &str) -> bool {
     label.chars().count() > 16

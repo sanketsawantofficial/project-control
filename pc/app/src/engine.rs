@@ -544,6 +544,22 @@ impl Engine {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
+        let kind = file
+            .extension()
+            .map(|kind| kind.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        if deck_core::sounds::KINDS.contains(&kind.as_str()) && !deck_core::sounds::is_sound(file) {
+            return Err(format!(
+                "Can't play {original}: the file is broken or holds no sound. Save it again as MP3 or WAV"
+            ));
+        }
+        if let Some(Some(same)) = self
+            .inner
+            .hub
+            .change_sounds(|library| library.same_as(&data).map(|sound| sound.name.clone()))
+        {
+            return Err(format!("{original} is on your board already, as {same}"));
+        }
         let added = self
             .inner
             .hub
@@ -2425,7 +2441,12 @@ impl Engine {
     pub fn show_pairing(&self) -> String {
         let link = self.new_ticket();
         self.change_view(|view| view.pairing = Some(link.clone()));
-        // Is Windows hiding this PC from phones? Asked aside: it takes Windows a moment
+        self.check_network();
+        link
+    }
+
+    /// Is Windows hiding this PC from phones? Asked aside: it takes Windows a moment.
+    fn check_network(&self) {
         let engine = self.clone();
         self.inner.runtime.spawn(async move {
             let laptop = engine.inner.laptop.clone();
@@ -2438,7 +2459,6 @@ impl Engine {
                 engine.change_view(|view| view.link.public_network = public);
             }
         });
-        link
     }
 
     /// The QR code is put away: its ticket stops being renewed (and runs out by itself).
@@ -2447,6 +2467,7 @@ impl Engine {
         self.change_view(|view| {
             view.pairing = None;
             view.browser_pairing = None;
+            view.just_paired.clear();
         });
     }
 
@@ -2827,6 +2848,7 @@ impl Engine {
                     // The ticket on the screen was just used: the next phone gets a new one
                     if lock(&self.inner.pairing).is_some() {
                         self.show_pairing();
+                        self.change_view(|view| view.just_paired = name);
                     }
                 }
                 LinkEvent::Message { phone, message } => self.about_the_phone(&phone, &message),
@@ -3282,8 +3304,9 @@ impl Engine {
     async fn keep_ticket_fresh(self) {
         let mut stop = self.inner.stop.subscribe();
         loop {
+            let shown = lock(&self.inner.pairing).is_some();
             tokio::select! {
-                _ = tokio::time::sleep(Duration::from_secs(15)) => {}
+                _ = tokio::time::sleep(Duration::from_secs(if shown { 5 } else { 15 })) => {}
                 _ = stop.changed() => return,
             }
             let stale = lock(&self.inner.pairing)
@@ -3291,6 +3314,9 @@ impl Engine {
                 .is_some_and(|(_, made)| made.elapsed() >= TICKET_REFRESH);
             if stale {
                 self.show_pairing();
+            } else if shown {
+                // Made private while the code shows: the warning goes by itself
+                self.check_network();
             }
         }
     }

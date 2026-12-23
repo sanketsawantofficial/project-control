@@ -26,7 +26,7 @@ mod bulk;
 mod deck;
 mod deck_files;
 pub use deck_files::deck_picture_png;
-pub use sounds::take_dropped_files;
+pub use sounds::{add_files, take_dropped_files};
 mod giveaway;
 mod home_widgets;
 mod modes;
@@ -387,7 +387,13 @@ pub fn window() -> Result<AppWindow, slint::PlatformError> {
     window.set_website(SharedString::from(
         deck_core::WEBSITE.trim_start_matches("https://"),
     ));
+    name_words(&window.global::<KeyWords>());
     Ok(window)
+}
+
+/// Key names measure their longest word, so a larger text size never breaks one in two.
+pub fn name_words(words: &KeyWords) {
+    words.on_longest(|name| crate::words::longest_word(&name).into());
 }
 
 thread_local! {
@@ -740,6 +746,7 @@ fn show_phones(window: &AppWindow, view: &View) {
             window.set_pair_browser_open(false);
         }
     }
+    window.set_pair_done(view.just_paired.as_str().into());
     window.set_pair_where(words::pair_where(view).into());
     window.set_pair_warning(words::pair_warning(view).into());
     match &view.asking {

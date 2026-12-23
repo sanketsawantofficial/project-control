@@ -1,6 +1,6 @@
 // The keys: one key, the grid of keys, the phone's bar and the phone's picture.
 
-import { Theme, Icons } from "theme.slint";
+import { Theme, Icons, KeyWords } from "theme.slint";
 import { Icon, TipBox, Strong, Hint, LandingBox } from "parts.slint";
 import { KeyTile } from "deck-model.slint";
 
@@ -17,6 +17,17 @@ export component KeyTileView {
     in property <bool> compact;
     // A big key (a large window): its icon and name grow with it
     property <bool> large: !root.compact && root.height >= 172px;
+    // Its name at full size, and as small as its longest word needs to stay whole
+    property <length> name-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : (root.large ? 1.15 : 1) * (root.key.scene ? 14.5px : 13px) * Theme.text-scale);
+    property <length> name-room: root.width - 2 * (root.compact ? Theme.space-2 : Theme.space-3);
+    property <float> name-fit: longest-word.preferred-width > root.name-room ? max(0.6, root.name-room / longest-word.preferred-width) : 1;
+    longest-word := Text {
+        visible: false;
+        text: KeyWords.longest(root.key.label);
+        font-size: root.name-size;
+        font-weight: root.key.scene ? 600 : 500;
+        accessible-role: none;
+    }
     // While editing, a key can be dragged (plan 7.1): the grid draws the drag
     in property <bool> draggable;
     // Several keys at once (plan 6.59): a round tick box shows in select mode
@@ -225,13 +236,14 @@ export component KeyTileView {
             }
             if !root.key.divider: Text {
                 text: root.key.label;
-                font-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : (root.large ? 1.15 : 1) * (root.key.scene ? 14.5px : 13px) * Theme.text-scale);
+                font-size: root.name-size * root.name-fit;
                 font-weight: root.key.scene ? 600 : 500;
                 color: root.white ? Theme.bg : root.off ? Theme.text-2 : Theme.text;
                 horizontal-alignment: center;
                 wrap: word-wrap;
                 overflow: elide;
-                max-height: root.compact ? 30px : (root.large ? 1.15 : 1) * (root.key.scene ? 44px : 36px);
+                // Two whole lines at any text size (three for a scene on a big key)
+                max-height: (root.compact ? 30px : (root.large ? 1.15 : 1) * (root.key.scene ? 44px : 36px)) * max(1, Theme.text-scale);
             }
             if root.key.words: Text {
                 text: root.key.state;

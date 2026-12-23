@@ -763,7 +763,7 @@ fn main() {
     // Sounds: the board with two of the person's own sounds
     for name in ["Air horn.mp3", "Drum roll.wav"] {
         let file = data.join(name);
-        std::fs::write(&file, b"RIFF").expect("a sound file");
+        std::fs::write(&file, format!("RIFF    WAVEfmt data{name}")).expect("a sound file");
         engine.add_sound(&file, "").expect("added");
     }
     camera.window.set_page("sounds".into());
