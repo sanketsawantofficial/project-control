@@ -1,0 +1,35 @@
+NOT FOUND: Edit deck
+shot: 006-01-edit.png
+NOT FOUND: New deck
+shot: 006-02-newdeck.png
+Text 1414,759 36x52 | Panic
+Group 740,525 680x752 | Step 1 of 6
+Text 453,189 106x32 | Step 1 of 6: Welcome, now
+Text 453,191 106x16 | Welcome
+Text 567,189 106x32 | Step 2 of 6: What it's for
+Text 567,191 106x16 | What it's for
+Text 682,189 106x32 | Step 3 of 6: Your apps
+Text 682,191 106x16 | Your apps
+Text 797,189 106x32 | Step 4 of 6: Your phone
+Text 797,191 106x16 | Your phone
+Text 911,189 106x32 | Step 5 of 6: Your look
+Text 911,191 106x16 | Your look
+Text 1026,189 106x32 | Step 6 of 6: Try it
+Text 1026,191 106x16 | Try it
+Text 740,236 680x37 | Welcome to KreZ Control
+Text 740,268 680x19 | Your phone becomes a deck of keys for your PC.
+Text 734,337 668x64 | No account. It works over your own Wi-Fi, between your phone and this PC.
+Text 754,326 604x19 | No account
+Text 754,348 604x17 | It works over your own Wi-Fi, between your phone and this PC.
+Text 734,413 668x64 | Panic and Mic Guard are always on. One press hides the stream; a warning if you talk while muted.
+Text 754,402 604x19 | Panic and Mic Guard are always on
+Text 754,424 604x17 | One press hides the stream; a warning if you talk while muted.
+Text 734,489 668x64 | You can change everything. Decks, keys, looks and modules, any time, in Settings.
+Text 754,478 604x19 | You can change everything
+Text 754,500 604x17 | Decks, keys, looks and modules, any time, in Settings.
+Button 478,545 155x24 | I have a deck to bring in
+Text 478,544 155x19 | I have a deck to bring in
+Button 434,857 69x24 | Skip setup
+Text 434,856 69x19 | Skip setup
+Button 1027,857 106x40 | Get started
+Text 1027,857 74x40 | Get started
