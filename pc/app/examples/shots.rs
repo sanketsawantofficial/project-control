@@ -310,6 +310,9 @@ fn main() {
     camera.window.set_palette_picked(-1);
     camera.window.set_palette_open(true);
     camera.shoot("palette", &engine.snapshot(), 1280, 800);
+    // Settings are found too, by the words people use (plan 4.46)
+    camera.window.invoke_palette_find("start with".into());
+    camera.shoot("palette-settings", &engine.snapshot(), 1280, 800);
     camera.window.set_palette_open(false);
 
     // Off air, after three weeks with the deck: the favourites suggestion (never while live)
@@ -629,6 +632,15 @@ fn main() {
     let mut folded = engine.snapshot();
     std::sync::Arc::make_mut(&mut folded.settings).sidebar_folded = true;
     camera.shoot("deck-folded", &folded, 1280, 800);
+    // After Panic the way back is right above the keys (plan 4.46)
+    let was = engine.snapshot().state["scene"].clone();
+    engine.panic();
+    wait(&engine, "Panic", |view| view.state["canUndo"] == true);
+    camera.shoot("deck-undo-panic", &engine.snapshot(), 1280, 800);
+    engine.undo();
+    wait(&engine, "Undo", |view| {
+        view.state["canUndo"] != true && view.state["scene"] == was
+    });
     // Panic's side panel, opened from the Deck page (plan 6.7)
     camera.window.set_panel("panic".into());
     camera.shoot("deck-panic-panel", &engine.snapshot(), 1280, 800);
@@ -672,6 +684,10 @@ fn main() {
     camera.window.set_deck_edit_device(0);
     camera.window.invoke_key_clicked(1);
     camera.shoot("deck-edit", &engine.snapshot(), 1280, 800);
+    // The same for someone new: More tools brings the rest (plan 4.46)
+    camera.window.invoke_set_all_tools(false);
+    camera.shoot("deck-edit-simple", &engine.snapshot(), 1280, 800);
+    camera.window.invoke_set_all_tools(true);
     camera.window.invoke_change_action();
     camera.shoot("deck-library", &engine.snapshot(), 1280, 800);
     camera.window.invoke_library_close();
