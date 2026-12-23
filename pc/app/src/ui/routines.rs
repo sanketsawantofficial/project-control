@@ -292,24 +292,8 @@ pub(super) fn open_routine(window: &AppWindow, engine: &Engine, editor: RoutineE
     });
 }
 
-pub(super) fn connect_routines(window: &AppWindow, engine: &Engine) {
-    window.set_routine_steps(model(
-        step_choices()
-            .into_iter()
-            .map(|(words, _)| words.into())
-            .collect(),
-    ));
-    let weak = window.as_weak();
-    window.on_routine_find_steps(move |words| {
-        if let Some(window) = weak.upgrade() {
-            window.set_routine_steps(model(
-                step_choices_for(words.trim())
-                    .into_iter()
-                    .map(|(words, _)| words.into())
-                    .collect(),
-            ));
-        }
-    });
+/// The ready-made sets: a page's keys, and the routines an empty Routines page offers.
+fn connect_starters(window: &AppWindow, engine: &Engine) {
     window.set_page_starters(model(
         crate::editor::PAGE_STARTERS
             .iter()
@@ -332,6 +316,27 @@ pub(super) fn connect_routines(window: &AppWindow, engine: &Engine) {
             doing.change_settings(|s| s.routines.push(routine));
         }
     });
+}
+
+pub(super) fn connect_routines(window: &AppWindow, engine: &Engine) {
+    window.set_routine_steps(model(
+        step_choices()
+            .into_iter()
+            .map(|(words, _)| words.into())
+            .collect(),
+    ));
+    let weak = window.as_weak();
+    window.on_routine_find_steps(move |words| {
+        if let Some(window) = weak.upgrade() {
+            window.set_routine_steps(model(
+                step_choices_for(words.trim())
+                    .into_iter()
+                    .map(|(words, _)| words.into())
+                    .collect(),
+            ));
+        }
+    });
+    connect_starters(window, engine);
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_routine_new(move || {
