@@ -1,0 +1,2 @@
+# limit=3000
+Get-Process deck-app | Stop-Process -Force; $r=(Get-ChildItem D:\a -Recurse -Depth 3 -Directory -Filter pc | Select -First 1).FullName; cd $r; Select-String -Path app\ui\deck-editor.slint -Pattern "shown-key = root.model.key-id" | % { "$_" }; cargo build --release --locked -p deck-app 2>&1 | Select -Last 1 | % { "$_" }; Copy-Item target\release\deck-app.exe "$APPDIR\deck-app.exe" -Force; Start-Process "$APPDIR\deck-app.exe"; Zz 6; Front; Shot up
