@@ -36,7 +36,7 @@ Turn on Settings › Test report on the PC first. The phone times each tap from 
 | --- | --- |
 | Taps timed | |
 | Tap to OBS, the middle tap (ms) | |
-| Tap to OBS, the 95th-fastest of every 100 (ms) | |
+| Tap to OBS, 95 in 100 are faster than this (ms) | |
 | Panic until all hidden, the middle and the slowest (ms) | |
 | This app's CPU, the middle and the highest (% of the whole PC) | |
 | This app's memory, the highest (MB) | |
@@ -48,7 +48,7 @@ Turn on Settings › Test report on the PC first. The phone times each tap from 
 | --- | --- |
 | Taps timed | |
 | Tap to OBS, the middle tap (ms) | |
-| Tap to OBS, the 95th-fastest of every 100 (ms) | |
+| Tap to OBS, 95 in 100 are faster than this (ms) | |
 | Panic until all hidden, the middle and the slowest (ms) | |
 | This app's CPU, the middle and the highest (% of the whole PC) | |
 | This app's memory, the highest (MB) | |

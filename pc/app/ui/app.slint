@@ -1049,6 +1049,8 @@ component FirstRun inherits Rectangle {
                         }
                         HorizontalLayout {
                             alignment: start;
+                            // Room for the ring at the edge of what scrolls
+                            padding-left: 3px;
                             LinkButton {
                                 text: "I have a deck to bring in";
                                 clicked => { root.open-decks(); }
