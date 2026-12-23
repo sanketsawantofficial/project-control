@@ -84,6 +84,7 @@ fn said(ok: bool, words: &str) -> (bool, String) {
 #[tokio::test]
 async fn the_replay_buffer_key_makes_save_a_clip_ready() {
     let r = rig().await;
+    r.fake.world().replay_buffer = false;
     let (ok, words) = r.run("replay.save", &[]).await;
     assert!(!ok);
     assert!(words.contains("A Replay buffer key turns it on"), "{words}");
@@ -603,7 +604,7 @@ async fn a_key_says_what_it_waits_for_before_anyone_presses_it() {
     assert_eq!(d.face("Mute"), "Open a call app");
     d.hub.set_running(&["Discord.exe".into()]);
     assert_eq!(d.face("Mute"), "");
-    assert_eq!(d.face("Buffer"), "Off");
+    assert_eq!(d.face("Buffer"), "On", "as OBS says");
     assert!(!d.face("Clock").is_empty());
     assert_eq!(d.face("Dice"), "", "nothing rolled yet");
 }

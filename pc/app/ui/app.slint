@@ -2046,7 +2046,7 @@ export component AppWindow inherits Window {
     callback set-deck-icon(string);
     callback remove-page();
     callback add-deck();
-    callback add-deck-from(string, string);
+    callback add-deck-from(string, string, bool);
     callback rename-deck(string);
     callback set-auto-live(bool);
     callback set-auto-apps(string);
@@ -2847,7 +2847,7 @@ export component AppWindow inherits Window {
                 set-deck-icon(name) => { root.set-deck-icon(name); }
                 remove-page => { root.remove-page(); }
                 add-deck => { root.add-deck(); }
-                add-deck-from(id, name) => { root.add-deck-from(id, name); }
+                add-deck-from(id, name, with-app) => { root.add-deck-from(id, name, with-app); }
                 rename-deck(name) => { root.rename-deck(name); }
                 set-auto-live(on) => { root.set-auto-live(on); }
                 set-auto-apps(text) => { root.set-auto-apps(text); }

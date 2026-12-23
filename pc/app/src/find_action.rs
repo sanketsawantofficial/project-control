@@ -9,6 +9,14 @@ use deck_core::actions::ActionType;
 /// starts so.
 const ALSO: &[(&str, &[&str])] = &[
     (
+        "zoom bigger larger eyesight accessibility",
+        &["work.magnify", "work.magnify_less", "work.magnify_off"],
+    ),
+    (
+        "screen reader blind read aloud accessibility",
+        &["work.narrator"],
+    ),
+    (
         "hotkey keybind keyboard keystroke key combo press",
         &[
             "hotkey",

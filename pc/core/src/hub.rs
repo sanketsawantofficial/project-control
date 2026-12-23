@@ -351,7 +351,7 @@ struct WindowsGuard {
 
 /// Web browsers: a key for an app in a browser tab (Meet, Slides) is never dimmed, as
 /// the browser running doesn't say the tab is open.
-const BROWSERS: [&str; 6] = [
+pub const BROWSERS: [&str; 6] = [
     "chrome.exe",
     "msedge.exe",
     "firefox.exe",

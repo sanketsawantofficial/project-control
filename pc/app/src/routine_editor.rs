@@ -201,7 +201,7 @@ impl RoutineEditor {
         if self.draft.steps.len() >= MAX_STEPS {
             return Err(format!("A routine runs {MAX_STEPS} steps at most"));
         }
-        self.draft.steps.push(Action::new(kind.id, &[]));
+        self.draft.steps.push(crate::editor::new_action(kind));
         self.step = self.draft.steps.len() - 1;
         Ok(())
     }
@@ -346,10 +346,11 @@ fn step_words(problem: &str, words: &str) -> String {
 }
 
 /// Ready-made routines the empty Routines page offers, added in one click (plan 6.83)
-pub const STARTERS: [&str; 7] = [
+pub const STARTERS: [&str; 8] = [
     "When I go live, start recording",
-    "When I go live, turn the replay buffer on",
     "When the stream ends, stop recording",
+    "When I go live, turn the replay buffer on",
+    "When the stream ends, save the replay",
     "When the stream ends, mute every mic",
     "When Zoom opens, set the PC's volume to 50",
     "When my break scene goes on air, mute every mic",
@@ -363,21 +364,22 @@ pub fn starter(index: usize, scenes: &[String]) -> Option<Routine> {
     let step = |id: &str| Action::new(id, &[]);
     let (when, step) = match index {
         0 => (When::GoLive, step("record.start")),
-        1 => (
+        1 => (When::StreamEnds, step("record.stop")),
+        2 => (
             When::GoLive,
             Action::new("replay.toggle", &[("turn", "on")]),
         ),
-        2 => (When::StreamEnds, step("record.stop")),
-        3 => (When::StreamEnds, step("mic.all.mute")),
-        4 => (
+        3 => (When::StreamEnds, step("replay.save")),
+        4 => (When::StreamEnds, step("mic.all.mute")),
+        5 => (
             When::AppOpens("zoom.exe".into()),
             Action::new("pc.volume.set", &[("level", "50")]),
         ),
-        5 => (
+        6 => (
             When::SceneOnAir(crate::setup::suggest_safe_scene(scenes).unwrap_or("BRB".into())),
             step("mic.all.mute"),
         ),
-        6 => (
+        7 => (
             When::Every(60),
             Action::new(
                 "message.show",
@@ -393,6 +395,6 @@ pub fn starter(index: usize, scenes: &[String]) -> Option<Routine> {
         when,
         steps: vec![step],
         // Nobody wants the stretch reminder in the middle of a stream
-        waits_while_live: index == 6,
+        waits_while_live: index == 7,
     })
 }

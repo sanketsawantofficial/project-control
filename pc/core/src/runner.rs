@@ -2577,7 +2577,7 @@ fn refusal(action: &Action, code: u64, comment: Option<&str>) -> String {
             "Studio Mode is off in OBS. Turn it on first.".into()
         }
         ("replay.save", status::OUTPUT_NOT_RUNNING) => {
-            "The replay buffer is off. A Replay buffer key turns it on.".into()
+            "Replay buffer is off. A Replay buffer key turns it on.".into()
         }
         _ => comment.map_or_else(
             || "OBS couldn't do that, and gave no reason.".to_string(),

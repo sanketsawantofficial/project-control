@@ -7,7 +7,8 @@ fn found() -> Found {
         scenes: vec!["Starting soon".into(), "Gameplay".into(), "BRB".into()],
         mic: Some("Mic/Aux".into()),
         desktop: Some("Desktop Audio".into()),
-        light: None,
+        obs: true,
+        ..Found::default()
     }
 }
 
@@ -84,7 +85,7 @@ fn a_deck_from_a_template_is_added_named_and_opened() {
         .collect();
     assert_eq!(names, ["Streaming", "Meetings", "Meetings 2"]);
     assert_eq!(editor.deck, 2);
-    assert_eq!(editor.pages()[0].name, "Zoom");
+    assert_eq!(editor.pages()[0].name, "Call");
     assert!(editor.add_deck_from("nope", "", &found()).is_err());
 }
 
@@ -105,7 +106,7 @@ fn a_new_deck_takes_the_name_typed_and_only_streaming_needs_obs() {
         .filter(|t| t.obs)
         .map(|t| t.id)
         .collect();
-    assert_eq!(need, ["streaming"]);
+    assert_eq!(need, ["streaming", "recording"]);
 }
 
 #[test]
@@ -126,6 +127,85 @@ fn the_first_run_offers_the_decks_for_what_you_picked_first() {
     assert_eq!(ids(&["everyday"])[..2], ["everyday", "work"]);
     assert_eq!(ids(&["work"])[0], "meetings");
     assert_eq!(ids(&[]).len(), TEMPLATES.len(), "every deck, none lost");
+}
+
+#[test]
+fn the_editing_deck_is_for_the_editors_on_this_pc() {
+    let editing = template("editing").unwrap();
+    let names = |apps: &[&'static str]| -> Vec<String> {
+        let found = Found {
+            apps: apps.to_vec(),
+            ..Found::default()
+        };
+        let pages = editing.pages(&found);
+        assert!(pages.iter().all(|page| !page.keys.is_empty()));
+        pages.into_iter().map(|page| page.name).collect()
+    };
+    assert_eq!(names(&[]), ["Cut", "Colour", "Audio"], "none found");
+    assert_eq!(names(&["CapCut", "Discord"]), ["CapCut"]);
+    assert_eq!(
+        names(&["Premiere Pro", "DaVinci Resolve"]),
+        ["Cut", "Colour", "Audio", "Premiere Pro"]
+    );
+}
+
+#[test]
+fn a_gaming_deck_without_obs_saves_clips_with_windows_itself() {
+    let gaming = template("gaming").unwrap();
+    let clips = |found: &Found| -> Vec<String> {
+        let page = gaming.pages(found).pop().unwrap();
+        let ids = page.keys.iter().map(|key| key.steps()[0].id.clone());
+        ids.collect()
+    };
+    let without = clips(&Found::default());
+    assert!(without.iter().all(|id| id.starts_with("gamebar.")));
+    let with = clips(&found());
+    assert_eq!(with[..2], ["replay.toggle", "replay.save"]);
+}
+
+#[test]
+fn keys_for_a_source_come_only_when_obs_has_one() {
+    let has = |id: &str, label: &str, found: &Found| {
+        let pages = template(id).unwrap().pages(found);
+        pages
+            .iter()
+            .flat_map(|page| &page.keys)
+            .any(|key| key.label == label)
+    };
+    assert!(!has("streaming", "Refresh overlay", &found()));
+    assert!(!has("scores", "Round on stream", &found()));
+    let more = Found {
+        browser: Some("Alerts".into()),
+        text: Some("Score".into()),
+        ..found()
+    };
+    assert!(has("streaming", "Refresh overlay", &more));
+    assert!(has("scores", "Round on stream", &more));
+}
+
+#[test]
+fn an_apps_deck_comes_up_with_its_app_and_no_other_deck_does() {
+    use deck_app::templates::programs_for;
+    let apps = |id: &str| {
+        let mut editor = Editor::new(Settings::default());
+        editor.add_deck_from(id, "", &found()).unwrap();
+        editor.follow_its_app();
+        editor.settings().profiles.last().unwrap().apps.clone()
+    };
+    assert_eq!(apps("gallery:premiere"), ["adobe premiere pro.exe"]);
+    assert_eq!(apps("gallery:zoom"), ["zoom.exe"]);
+    assert!(apps("coding").contains(&"code.exe".to_string()));
+    for id in ["meetings", "browser", "gaming", "work", "gallery:meet"] {
+        assert!(apps(id).is_empty(), "{id}: {:?}", apps(id));
+    }
+    // A second deck for the same app leaves the first one its place
+    let mut editor = Editor::new(Settings::default());
+    for _ in 0..2 {
+        editor.add_deck_from("gallery:zoom", "", &found()).unwrap();
+        editor.follow_its_app();
+    }
+    assert!(editor.settings().profiles.last().unwrap().apps.is_empty());
+    assert!(programs_for(&[]).is_empty());
 }
 
 #[test]

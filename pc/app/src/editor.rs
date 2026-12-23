@@ -1262,7 +1262,7 @@ impl Editor {
             {
                 return Err("That one works on a key of its own".into());
             }
-            steps.push(Action::new(kind.id, &[]));
+            steps.push(new_action(kind));
             last = steps.len() - 1;
             Ok(())
         })?;
@@ -1324,7 +1324,7 @@ impl Editor {
                 "A page holds {MAX_KEYS_PER_PAGE} keys at most. Add a page for more."
             ));
         }
-        let key = Key::new(kind.label, Action::new(kind.id, &[]));
+        let key = Key::new(kind.label, new_action(kind));
         // Cancel takes a new key away again
         self.remember(None);
         let page = self.page_mut();
@@ -1730,7 +1730,7 @@ impl Editor {
                         kind.label
                     ));
                 }
-                let job = Key::new(kind.label, Action::new(kind.id, &[]));
+                let job = Key::new(kind.label, new_action(kind));
                 if job.holds() && slot == DOUBLE_TAP {
                     return Err(
                         "Something you hold to use, like Stop stream, can't be two taps".into(),
@@ -1970,7 +1970,16 @@ pub(crate) fn set_field_of(
 }
 
 /// Ready-made sets an empty deck page offers, added in one click (plan 6.83)
-pub const PAGE_STARTERS: [&str; 3] = ["Streaming keys", "Work keys", "Music keys"];
+pub const PAGE_STARTERS: [&str; 8] = [
+    "Streaming keys",
+    "Work keys",
+    "Music keys",
+    "Call keys",
+    "PC keys",
+    "Browser keys",
+    "Game clip keys",
+    "Timers and scores",
+];
 
 /// One ready-made key: its action, and the action's fields
 pub type StarterKey = (&'static str, Vec<(&'static str, &'static str)>);
@@ -2003,6 +2012,46 @@ pub fn page_starter(index: usize) -> Option<Vec<StarterKey>> {
             media("volume_down"),
             media("volume_mute"),
             media("volume_up"),
+        ],
+        3 => vec![
+            ("call.mute", none()),
+            ("call.camera", none()),
+            ("call.hand", none()),
+            ("call.share", none()),
+            ("call.chat", none()),
+            ("call.leave", none()),
+        ],
+        4 => vec![
+            ("pc.volume.slider", none()),
+            ("work.screenshot", none()),
+            ("work.quick_settings", none()),
+            ("lock", none()),
+            ("pc.sleep", none()),
+            ("pc.shutdown", none()),
+        ],
+        5 => vec![
+            ("browser.back", none()),
+            ("browser.forward", none()),
+            ("browser.reload", none()),
+            ("browser.previous_tab", none()),
+            ("browser.next_tab", none()),
+            ("work.new_tab", none()),
+        ],
+        6 => vec![
+            ("gamebar.clip", none()),
+            ("gamebar.record", none()),
+            ("gamebar.picture", none()),
+            ("discord.mute", none()),
+            ("discord.deafen", none()),
+            ("app.volume.slider", vec![("program", "front")]),
+        ],
+        7 => vec![
+            ("counter", none()),
+            ("countdown", vec![("minutes", "10")]),
+            ("stopwatch", none()),
+            ("value.random", vec![("from", "1 to 6")]),
+            ("value.random", vec![("from", "Heads, Tails")]),
+            ("clock.now", none()),
         ],
         _ => return None,
     })
@@ -2183,6 +2232,20 @@ impl Editor {
         self.changed = true;
         self.open_deck(self.settings.profiles.len() - 1);
         Ok(())
+    }
+
+    /// The deck open comes up by itself when an app its keys are for is in front, unless
+    /// another deck already does.
+    pub fn follow_its_app(&mut self) {
+        let taken: Vec<String> = self
+            .settings
+            .profiles
+            .iter()
+            .flat_map(|profile| profile.apps.clone())
+            .collect();
+        let mut programs = crate::templates::programs_for(self.pages());
+        programs.retain(|program| !taken.contains(program));
+        self.profile_mut().apps = programs;
     }
 
     /// Each deck's name is used once: a phone picks decks by name.
@@ -2381,6 +2444,17 @@ impl Editor {
                 .collect()),
         }
     }
+}
+
+/// An action as it's added: its boxes empty, but for one that has a usual answer, so the
+/// key works before anyone types. A dice, and a volume in the middle.
+pub fn new_action(kind: &ActionType) -> Action {
+    let filled: &[(&str, &str)] = match kind.id {
+        "value.random" => &[("from", "1 to 6")],
+        id if id.ends_with("volume.set") => &[("level", "50")],
+        _ => &[],
+    };
+    Action::new(kind.id, filled)
 }
 
 /// Every action matching the words (in its name or group), in one group or all ("").
