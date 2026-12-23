@@ -33,6 +33,7 @@ Order: 1.0.0-alpha.3 < 1.0.0-beta.1 < 1.0.0-beta.2 < 1.0.0-rc.1 < 1.0.0 < 1.0.1.
 ## Rules that always hold
 
 - **A number is never used twice.** Once a version is on the website, the next build has a new number, even if it only fixes a typo.
+- **A change to the website alone keeps the version** (24 December 2026): the apps are the same, so no new number, no build and no update notice. A pull request to `main` that touches only `site/`, `docs/`, `tests/`, `scripts/`, `.github/` and `netlify.toml` passes the Version check as it is, the Builds workflow leaves the downloads alone, and Netlify serves the ones there are.
 - **Every version has an entry** in [changelog.md](changelog.md), with its date. The Version check fails without one.
 - **Every version has a tag and a release on GitHub**: tag `v1.0.0-beta.1`, release "KreZ Control 1.0.0-beta.1", with that version's notes and its downloads. Test versions (with a dash) are marked as pre-releases.
 - **The phone's build number** (Android's versionCode) rises with every build by itself: it is the number of the GitHub build. Android refuses an update whose build number is not higher, so this keeps updates working.

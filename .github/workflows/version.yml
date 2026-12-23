@@ -23,4 +23,4 @@ jobs:
       - name: This change raises the version
         run: |
           git fetch --no-tags origin main
-          node scripts/version-check.mjs "$(git show origin/main:product.toml)"
+          CHANGED="$(git diff --name-only origin/main...HEAD)" node scripts/version-check.mjs "$(git show origin/main:product.toml)"

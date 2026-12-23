@@ -37,7 +37,7 @@ Clicks on the chat go straight to your game, and it never takes the focus from i
 
 ## How it works
 
-| | How |
+| Site | How |
 | --- | --- |
 | **Twitch** | The phone reads your channel's chat the way anyone can watch it, with no account. Each viewer's own colour shows |
 | **YouTube** | The phone reads your stream's public chat page, the same page anyone can open, with no account and no key. With your channel (`@name`), it looks as soon as OBS goes live (main or vertical stream), then every 15 seconds until YouTube lists it; a vertical stream is found on your channel's Live tab. With your stream's link, at once. Super Chats show with their amount |

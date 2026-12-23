@@ -19,6 +19,12 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 24 December 2026: the website without animations
+
+- **Less movement is respected, and offered back.** Windows' Animation effects switch is often turned off for speed, so the still page says movement is off and has one button for it. The choice is kept on that device and applies to every page.
+- **The still page is a design of its own**, not the moving one with parts missing: every hour of the day gets its picture.
+- **A change to the website alone needs no new version**, so a fix like this one doesn't wait for the apps, and nobody is told to update an app that hasn't changed (docs/versions.md).
+
 ## 23 December 2026: the hand test's fixes (plan 4.46)
 
 The owner asked for all 26 problems, the ten ideas and the smaller points of beta.10's hand test (23 Dec: "Yes, fix all 26", "Also do cloud be better").

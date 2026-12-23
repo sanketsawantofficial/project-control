@@ -4,7 +4,9 @@
 //
 // Run by .github/workflows/version.yml on each pull request to main, with product.toml
 // as it is on main as its argument. Exits 1, with the reason, if this branch's version
-// isn't higher, or docs/changelog.md has no entry for it.
+// isn't higher, or docs/changelog.md has no entry for it. A change to the website alone
+// keeps the version: the apps are the same, so nobody is told to update (CHANGED holds the
+// changed files, one to a line).
 import { readFileSync } from "node:fs";
 import { ROOT, isMain, product } from "./product.mjs";
 import { entries } from "./changelog.mjs";
@@ -17,6 +19,11 @@ export function versionIn(text) {
   const found = text.match(/^(?:VERSION|__version__) = "([^"]+)"/m);
   if (!found) throw new Error("No VERSION in product.toml");
   return found[1];
+}
+
+/** True when a change touches the website and its papers alone, nothing the apps are built from. */
+export function websiteAlone(files) {
+  return files.some((file) => file.startsWith("site/")) && files.every((file) => /^(site|docs|tests|scripts|\.github)\/|^netlify\.toml$/.test(file));
 }
 
 /** The check: 0 when this branch's version is higher than main's and has its own entry
@@ -52,6 +59,11 @@ if (isMain(import.meta.url)) {
     onMain = parse(given) && given;
   } catch {
     onMain = versionIn(given);
+  }
+  const changed = (process.env.CHANGED ?? "").split("\n").filter(Boolean);
+  if (product("VERSION") === onMain && websiteAlone(changed)) {
+    console.log(`Only the website changes: the version stays ${onMain}`);
+    process.exit(0);
   }
   process.exit(check(onMain));
 }
