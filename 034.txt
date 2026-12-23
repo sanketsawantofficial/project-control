@@ -1,0 +1,17 @@
+tapped:  at 816,263
+shot: 034-01-apps.png
+[Next tab] A web browser isn't open
+[Call mute] No call is open on the PC
+[Code run] VS Code isn't open
+[Clip game] Game clip: last 30 seconds
+[Random sound] No sounds yet: add some on the Sounds page
+[Stop sounds] OBS didn't stop it: OBS refused TriggerMediaInputAction (code 600): No source was found by the name of `KreZ Control sounds` within the canvas `Main`.
+[Next tab] Browser: next tab
+front: Page two and 1 more page - Profile 1 - Microsoft​ Edge
+[Next tab] 
+front: Page one and 1 more page - Profile 1 - Microsoft​ Edge
+[Reload] Browser: reload
+front: Page one and 1 more page - Profile 1 - Microsoft​ Edge
+[YT play] YouTube isn't open
+front: KreZ Control
+shot: 034-02-yt.png
