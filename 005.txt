@@ -1,0 +1,34 @@
+a626f0f Keys and routines follow a deck's or a sound's new name
+---- an_empty_page_starts_with_a_ready_made_set stdout ----
+
+thread 'an_empty_page_starts_with_a_ready_made_set' (15579) panicked at app/tests/editor.rs:1088:10:
+the last set has Play/pause
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+test result: FAILED. 63 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+error: test failed, to rerun pass `-p deck-app --test editor`
+---- what_the_hand_test_found_stays_fixed stdout ----
+
+thread 'what_the_hand_test_found_stays_fixed' (15624) panicked at app/tests/hand_test.rs:279:5:
+assertion `left != right` failed: the arrow keys and Enter picked nothing
+  left: "Only when I run it"
+ right: "Only when I run it"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.83s
+error: test failed, to rerun pass `-p deck-app --test hand_test`
+---- the_first_run_offers_the_decks_for_what_you_picked_first stdout ----
+
+thread 'the_first_run_offers_the_decks_for_what_you_picked_first' (15752) panicked at app/tests/templates.rs:122:5:
+assertion `left == right` failed
+  left: ["study", "browser", "editing"]
+ right: ["editing", "everyday", "work"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+error: test failed, to rerun pass `-p deck-app --test templates`
+error: 3 targets failed:
+20 test files passed
