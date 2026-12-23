@@ -1,0 +1,4 @@
+# limit=230
+Front; $e=(All (App).Id | ? { $_.Current.ControlType.ProgrammaticName -like "*Edit" -and !$_.Current.IsOffscreen }); $e | % { "$($_.Current.Name) $($_.Current.BoundingRectangle)" }
+$r=($e | ? { $_.Current.Name -like "Name*" } | Select -First 1).Current.BoundingRectangle; Click ([int]($r.X+$r.Width/2)) ([int]($r.Y+$r.Height/2)); Keys "^a"; Keys "This name is much longer than the forty letters that a key can hold"; Zz .5; WinShot typing; Keys "{ENTER}"; Zz 1; WinShot longname; (gc $DATA\pc\deck.json -Raw | ConvertFrom-Json).profiles[0].pages[0].keys | % { "$($_.label) [$($_.label.Length)]" }
+"-- Delete"; Tap "Starting soon" 1 Button; Zz .8; WinShot pick2; Keys "{DEL}"; Zz 1; WinShot deleted; (gc $DATA\pc\deck.json -Raw | ConvertFrom-Json).profiles[0].pages[0].keys | % { "$($_.label)" }; Words | select -last 6; Tap "Undo" 1 Button; Zz 1; (gc $DATA\pc\deck.json -Raw | ConvertFrom-Json).profiles[0].pages[0].keys | % { "after undo: $($_.label)" }
