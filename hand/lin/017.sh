@@ -1,0 +1,2 @@
+pgrep -fa qemu-system | cut -c1-80; tail -5 /tmp/emu.log; adb devices; free -g | head -2; dmesg 2>/dev/null | tail -3; if ! pgrep qemu-system >/dev/null; then setsid nohup emulator -avd p -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -no-audio -no-metrics -camera-back virtualscene -grpc 8554 > /tmp/emu.log 2>&1 < /dev/null & fi
+for i in $(seq 40); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; adb devices; go 5; P now; W; KS pc
