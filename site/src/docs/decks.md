@@ -58,11 +58,11 @@ A deck can come onto your phone by itself: Meetings when Teams or Zoom comes to 
 1. In the PC app, **Deck › Edit deck**, then the deck tab's **⋯** › **Comes up by itself…**. A panel opens on the right.
 2. In it:
    - tick **When you go live** for your streaming deck: it comes up when the stream starts, and the deck you had comes back when it ends. One deck can be the live deck;
-   - type a program that brings it up (`zoom.exe`) and press **Add** or Enter; **Remove** takes one off;
+   - type a program that brings it up (`zoom.exe`) and press **Add** or Enter; **Remove** takes one off. The deck you had comes back once the program is closed, not just behind another window (Teams and Zoom often stay open in the tray);
    - pick the days under **Working hours** (a tick shows the days that are on), type the start and end (`09:00`, `17:30`) and press **Set times**. The deck comes up when they start and the deck you had comes back when they end. Times past midnight work too (22:00 to 02:00).
 3. It saves itself; press **Done** to close Edit deck.
 
-Being live wins: working hours never take the phone away while you stream. The app reacts when the program in front *changes*, so a deck you pick yourself stays until something new happens. Each time, the PC app says why ("Meetings deck: Zoom is in front").
+Being live wins: neither working hours nor a program takes your live deck away while you stream. The app reacts when the program in front *changes*, so a deck you pick yourself stays until something new happens. Each time, the PC app says why ("Meetings deck: Zoom is in front").
 
 Only the file name of the program in front is read (like `zoom.exe`): never a window's title or anything on your screen, and it never leaves your PC. Works on Windows. Browser tabs (Google Meet, Slides) can't bring a deck up by themselves, since that would mean reading the tab's title.
 

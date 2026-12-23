@@ -27,7 +27,7 @@ Decisions up to 22 November 2026, from the first app, are in [decisions-archive.
 - **No key turns only the screens off.** On many newer laptops Windows then goes to sleep, and a stream would end.
 - **Clips of a game without OBS use Windows' own Game Bar shortcuts.** They need one Windows setting, which the key's help names.
 - **Browser and VS Code keys press the apps' own shortcuts**, like the editing keys: no plugin, no account.
-- **An app's deck comes up with its app, on from the start** for a deck made for one app, with a tick to turn it off. A browser or a chat app that's always open never does it.
+- **An app's deck comes up with its app, on from the start** for a deck made for one app, with a tick to turn it off. A browser or a chat app that's always open never does it. The deck from before comes back when the app closes, and a stream keeps its live deck.
 - **Bigger ideas left to the owner**, each needing an account, an app registration, or a change to a rule: a Twitch marker and clip, Discord's own mute state on the key, plugins, sharing decks online, the iPhone app.
 
 ## 23 December 2026: the hand test's fixes (plan 4.46)

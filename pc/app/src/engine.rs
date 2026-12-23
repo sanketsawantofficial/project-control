@@ -3150,6 +3150,14 @@ impl Engine {
             if switch.is_none() && deck_core::autoswitch::AutoSwitch::watches_apps(&settings) {
                 switch = auto.front_changed(&settings, &front);
             }
+            // The open programs, every 5 s and only while a program's deck is up
+            if switch.is_none() && auto.waits_for_a_close() && ticks.is_multiple_of(5) {
+                let laptop = self.inner.laptop.clone();
+                let running = tokio::task::spawn_blocking(move || laptop.running_apps())
+                    .await
+                    .unwrap_or_default();
+                switch = auto.open_now(&settings, &running);
+            }
             // Routines (module 76). The running programs are read every 2 s, and only
             // when a routine waits for one to open: it costs more than the front one.
             ticks += 1;

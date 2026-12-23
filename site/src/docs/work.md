@@ -40,7 +40,7 @@ One key can do several things in order, with waits between: open Slack, wait a s
 
 ## Decks that switch by themselves
 
-Let the Meetings deck come up when Teams or Zoom comes to the front, and go back afterwards. See [Decks for every job](decks.html).
+Let the Meetings deck come up when Teams or Zoom comes to the front, and the deck you had come back when you quit it. See [Decks for every job](decks.html).
 
 ## Focus ring
 

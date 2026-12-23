@@ -37,7 +37,8 @@ How to write an entry:
 - The Meetings deck has one page of call keys, not the same keys on three pages.
 - The Editing deck has a page for each editor on your PC.
 - The Gaming deck's clips work without OBS too.
-- A deck made for one app comes up by itself when you use that app. You can turn this off when you add the deck.
+- A deck made for one app comes up by itself when you use that app, and the deck you had comes back when you close it. You can turn this off when you add the deck.
+- Opening a program never takes your live deck away while you stream.
 - Good night stops the music too.
 - A filter key can turn its filter on, off, or switch it.
 
