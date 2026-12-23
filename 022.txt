@@ -1,0 +1,26 @@
+[BRB] Gameplay [=]  ||  BRB, Showing [=]  ||  Last scene, Gameplay [=]  ||  Switched to BRB
+[Last scene] Gameplay, Showing [=]  ||  BRB [=]  ||  Last scene, BRB [=]  ||  Switched to Gameplay
+GetCurrentProgramScene {"currentProgramSceneName":"Gameplay","currentProgramSceneUuid":"c94a7edf-9c2e-4fe7-ac5f-be95f3691e52","sceneName":"Gameplay","sceneUuid":"c94a7edf-9c2e-4fe7-ac5f-be95f3691e52"}
+[Mic at 30] 
+GetInputVolume {"inputVolumeDb":-37.59789276123047,"inputVolumeMul":0.013185766525566578}
+[Use Cut] Use Cut, In use [=]  ||  Use Fade [=]  ||  Transition: Cut
+GetCurrentSceneTransition {"transitionConfigurable":false,"transitionDuration":null,"transitionFixed":true,"transitionKind":"cut_transition","transitionName":"Cut","transitionSettings":null,"transitionUuid":"2876b486-1c74-4904-a4bb-ab5fad14b0f4"}
+[Use Fade] Use Cut [=]  ||  Use Fade, In use [=]  ||  Transition: Fade
+GetCurrentSceneTransition {"transitionConfigurable":false,"transitionDuration":300,"transitionFixed":false,"transitionKind":"fade_transition","transitionName":"Fade","transitionSettings":null,"transitionUuid":"15807949-f66c-47f2-9b46-4f3af6808530"}
+[Add a round] 
+[Add a round] Round: 2
+[Round on stream] Score: Round 2
+GetInputSettings {"inputKind":"text_gdiplus_v3","inputSettings":{"text":"Round 2"}}
+[Refresh alerts] 
+[Picture] Saved in Pictures › KreZ Control
+C:\Users\runneradmin\Pictures\KreZ Control\2026-12-23 18-50-25.png 21271
+GetReplayBufferStatus {"outputActive":false}
+[Save a clip] Replay buffer is off. A Replay buffer key turns it on.
+[Replay buffer] Replay buffer, On [=]  ||  On  ||  Replay buffer on: Save a clip is ready
+GetReplayBufferStatus {"outputActive":true}
+[Save a clip] Clip saved
+Replay 2026-12-23 18-50-37.mkv 5557775
+shot: 022-01-obs.png
+[Replay buffer] Replay buffer, Off [=]  ||  Off
+GetReplayBufferStatus {"outputActive":false}
+[Zzz none] NOT FOUND 
