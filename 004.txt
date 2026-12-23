@@ -1,0 +1,6 @@
+
+real	14m54.046s
+user	23m0.734s
+sys	1m38.838s
+-rw-r--r-- 1 runner runner 20459140 Dec 23 17:57 /tmp/out/deck-app-release.xz
+-rw-r--r-- 1 runner runner 58728936 Dec 23 17:42 /tmp/out/deck-app.xz
