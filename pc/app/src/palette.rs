@@ -280,7 +280,13 @@ pub fn find(view: &View, typed: &str, recent: &[String]) -> Vec<Item> {
     all.into_iter()
         .filter(|item| {
             let said = format!("{} {} {}", item.label, item.kind, also(&item.id)).to_lowercase();
-            words.iter().all(|word| said.contains(word.as_str()))
+            if setting_of(&item.id).is_none() {
+                return words.iter().all(|word| said.contains(word.as_str()));
+            }
+            // There are many settings, each with other words for it: a word finds one from
+            // its start only, so "air" finds a sound and not "unpair"
+            let said = format!(" {said}");
+            words.iter().all(|word| said.contains(&format!(" {word}")))
         })
         .take(SHOWN)
         .collect()
