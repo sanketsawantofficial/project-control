@@ -79,6 +79,20 @@ class ConnectionTest {
         again.close()
     }
 
+    /** Hand test, 23 Dec: a used code said "The PC app closed" with the app open. */
+    @Test
+    fun aUsedCodeSaysSoAndNothingAfterIt() {
+        val (first, heard) = connect(Start.WithTicket(ticket, "Asus ZenFone"))
+        heard.until<Event.Paired>()
+        first.close()
+        val (second, heardSecond) = connect(Start.WithTicket(ticket, "Pixel 8"))
+        val refusal = heardSecond.until<Event.Refused>().refusal
+        assertEquals("ticket", refusal.kind)
+        assertTrue(refusal.text.startsWith("That QR code has been used"), refusal.text)
+        assertEquals(null, heardSecond.poll(2, TimeUnit.SECONDS), "the close after it said something else")
+        second.close()
+    }
+
     @Test
     fun anotherCertificateIsRefused() {
         val stranger = encode64(ByteArray(32))

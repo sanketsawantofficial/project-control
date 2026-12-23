@@ -386,6 +386,8 @@ component PairPanel inherits Rectangle {
     in property <image> qr;
     in property <string> app-name;
     in property <string> where;
+    // The phone that just paired, or empty
+    in property <string> paired;
     // Windows hides this PC from phones (plan 6.47): what to do, or empty
     in property <string> warning;
     in-out property <bool> help-open;
@@ -406,7 +408,7 @@ component PairPanel inherits Rectangle {
         Muted {
             text: for-browser
                 ? "On a tablet, an iPhone or another computer on this Wi-Fi: scan this code with its camera, or copy the address and open it in its browser."
-                : "Open the " + root.app-name + " app on your phone, tap Pair, and point it at this code.";
+                : "Open the " + root.app-name + " app on your phone, tap Scan the QR code, and point it at this code. No app yet? Point the phone's own camera at it: the page it opens has the app.";
             wrap: word-wrap;
         }
         // What stops a phone from getting in comes before the code it would scan
@@ -487,20 +489,35 @@ component PairPanel inherits Rectangle {
         HorizontalLayout {
             spacing: Theme.space-2;
             alignment: center;
-            Rectangle {
+            if root.paired == "": Rectangle {
                 width: 8px;
                 height: 8px;
                 y: (parent.height - self.height) / 2;
                 border-radius: self.height / 2;
                 background: Theme.link;
             }
+            if root.paired != "": Icon {
+                y: (parent.height - self.height) / 2;
+                path: Icons.check;
+                size: 18px;
+                stroke: 2.4px;
+                color: Theme.ok-text;
+            }
             Text {
-                text: "Waiting for a phone…";
+                // After one paired, it says so (beta.10's hand test: it went on waiting)
+                text: root.paired == "" ? "Waiting for a phone…" : root.paired + " is paired";
                 font-size: Theme.type-body;
                 font-weight: 600;
-                color: Theme.link;
+                color: root.paired == "" ? Theme.link : Theme.ok-text;
+                overflow: elide;
                 accessible-role: AccessibleRole.text;
+                accessible-live-region: polite;
             }
+        }
+        if root.paired != "": Hint {
+            text: "You can close this. To add another phone, scan the new code above with it.";
+            horizontal-alignment: center;
+            wrap: word-wrap;
         }
         // The usual reasons a phone can't find the PC, in the order to try them (plan 6.47)
         if !for-browser: Rectangle {
@@ -588,6 +605,8 @@ export component PhonesScreen inherits Rectangle {
     in property <image> qr;
     in property <string> app-name;
     in property <string> where;
+    // The phone that just paired, or empty
+    in property <string> paired;
     in property <string> warning;
     in-out property <bool> help-open;
     in property <string> browser-link;
@@ -749,6 +768,7 @@ export component PhonesScreen inherits Rectangle {
             qr: root.qr;
             app-name: root.app-name;
             where: root.where;
+            paired: root.paired;
             warning: root.warning;
             help-open <=> root.help-open;
             browser-link: root.browser-link;

@@ -30,13 +30,15 @@ class Choices(
     private val outbox: Outbox,
     /** The phone's own name ("Pixel 8"), until it gives itself another. */
     private val phoneName: String,
+    /** The language the phone itself is set to ("hi"), used until one is picked here. */
+    phoneSpeaks: String = "",
     /** Effects changed: the PC hears it with the phone's health. */
     private val effectsChanged: () -> Unit = {},
 ) {
     var keySize: KeySize by mutableStateOf(KeySize.entries.firstOrNull { it.name == keep.keySize } ?: KeySize.Medium)
         private set
     /** Look › Language: the words this phone shows. */
-    var language: Language by mutableStateOf(Language.entries.firstOrNull { it.name == keep.language } ?: Language.English)
+    var language: Language by mutableStateOf(Language.entries.firstOrNull { it.name == keep.language } ?: Language.of(phoneSpeaks))
         private set
     /** Look › Effects: Auto, Full or Light. */
     var effects: Effects by mutableStateOf(Effects.entries.firstOrNull { it.name == keep.effects } ?: Effects.Auto)

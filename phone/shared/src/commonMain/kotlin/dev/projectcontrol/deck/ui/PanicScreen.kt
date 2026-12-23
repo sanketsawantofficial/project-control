@@ -8,6 +8,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.LaunchedEffect
@@ -116,11 +118,8 @@ fun PanicSheet(
         PanicUnreached(onResend, onDone)
         return
     }
-    Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6),
-        verticalArrangement = Arrangement.spacedBy(Space.x3),
-    ) {
-        val failed = items?.count { !it.ok } ?: 0
+    val failed = items?.count { !it.ok } ?: 0
+    val hidden: @Composable () -> Unit = {
         val title = when {
             items == null -> t("Hiding…")
             failed == 0 -> t("Hidden")
@@ -154,21 +153,35 @@ fun PanicSheet(
                 }
             }
         }
+    }
+    var sure by remember { mutableStateOf(false) }
+    val buttons: @Composable () -> Unit = {
         if (failed > 0) Button("Try again", Midnight.panic, Color.White, onTryAgain)
         // Done keeps everything hidden, so it's the main button. Undo all puts it all back on
-        // stream at once, so it asks first, in place: a second tap brings it back.
-        Button("Done", Midnight.accent, Midnight.onAccent, onDone)
-        if (items != null && items.any { it.ok && !it.back }) {
-            var sure by remember { mutableStateOf(false) }
-            if (sure) {
-                BasicText(t("Put everything back on stream now?"), style = TextRole.bodyL)
-                Button("Yes, undo all", Midnight.surface3, Midnight.text) { sure = false; onUndoAll() }
-                Button("Keep it hidden", Midnight.surface2, Midnight.text) { sure = false }
-            } else {
-                Button("Undo all", Midnight.surface2, Midnight.text) { sure = true }
-            }
+        // stream at once, so it asks first, in place of the buttons: a second tap brings it back.
+        val canUndo = items != null && items.any { it.ok && !it.back }
+        if (canUndo && sure) {
+            BasicText(t("Put everything back on stream now?"), style = TextRole.bodyL)
+            Button("Yes, undo all", Midnight.accent, Midnight.onAccent) { sure = false; onUndoAll() }
+            Button("Keep it hidden", Midnight.surface2, Midnight.text) { sure = false }
+        } else {
+            Button("Done", Midnight.accent, Midnight.onAccent, onDone)
+            if (canUndo) Button("Undo all", Midnight.surface2, Midnight.text) { sure = true }
         }
         if (live) HoldToEnd(onEndStream)
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding()) {
+        val gap = Arrangement.spacedBy(Space.x3)
+        if (onItsSide(maxWidth.value.toInt(), maxHeight.value.toInt())) {
+            // On its side the buttons stand beside the list, so none is below the edge (hand
+            // test, 23 Dec: the Yes was)
+            Row(Modifier.fillMaxSize().padding(horizontal = Space.x6), horizontalArrangement = Arrangement.spacedBy(Space.x6)) {
+                Column(Modifier.weight(3f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = Space.x4), verticalArrangement = gap) { hidden() }
+                Column(Modifier.weight(2f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = Space.x4), verticalArrangement = gap) { buttons() }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Space.x6), verticalArrangement = gap) { hidden(); buttons() }
+        }
     }
 }
 

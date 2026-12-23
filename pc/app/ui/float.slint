@@ -1,6 +1,6 @@
 // Windows that float on top (module 77). They never take the focus: see
 // pc/app/src/floats.rs and pc/system/src/float.rs.
-import { Theme } from "theme.slint";
+import { Theme, KeyWords } from "theme.slint";
 import { Icon } from "parts.slint";
 import { KeyTile } from "deck-model.slint";
 
@@ -52,6 +52,13 @@ export component MiniKey {
     property <bool> live: root.key.tone == "live";
     property <bool> lit: root.live || root.key.tone == "ok";
     property <bool> marked: root.key.state != "" && root.key.tone != "neutral";
+    longest-word := Text {
+        visible: false;
+        text: KeyWords.longest(root.key.label);
+        font-size: 12.5px;
+        font-weight: 600;
+        accessible-role: none;
+    }
     accessible-role: button;
     accessible-label: root.key.label + (root.key.state != "" ? ", " + root.key.state : "") + (root.key.hold ? ", hold to use" : "");
     accessible-action-default => { root.clicked(); }
@@ -96,9 +103,12 @@ export component MiniKey {
             }
             Text {
                 text: root.key.label;
-                font-size: root.key.scene ? 12.5px : 11.5px;
+                font-size: root.key.scene ? 12.5px * clamp((root.width - 12px) / max(1px, longest-word.preferred-width), 0.7, 1) : 11.5px;
                 font-weight: root.key.scene ? 600 : 500;
                 color: root.key.scene ? Theme.text : Theme.text-2;
+                // A long scene's name takes a second line before it's cut
+                wrap: root.key.scene ? word-wrap : no-wrap;
+                max-height: root.key.scene ? 36px : 18px;
                 overflow: elide;
                 horizontal-alignment: center;
             }
@@ -199,19 +209,29 @@ export component MiniDeck inherits Window {
             vertical-alignment: center;
             horizontal-alignment: center;
         }
-        GridLayout {
-            spacing: 6px;
+        // Three equal columns, exactly where Windows is told the keys are (mini_deck.rs's
+        // shape): a long name never makes its key wide and Panic thin (beta.10's hand test)
+        area := Rectangle {
+            vertical-stretch: 1;
+            property <int> count: root.keys.length + 1;
+            property <int> rows: ceil(self.count / 3);
+            property <length> key-w: (self.width - 12px) / 3;
+            property <length> key-h: (self.height - (self.rows - 1) * 6px) / self.rows;
+            visible: root.keys.length > 0;
             for key[index] in root.keys: MiniKey {
-                col: mod(index, 3);
-                row: floor(index / 3);
+                x: mod(index, 3) * (area.key-w + 6px);
+                y: floor(index / 3) * (area.key-h + 6px);
+                width: area.key-w;
+                height: area.key-h;
                 key: key;
                 clicked => { root.clicked(key.id); }
             }
             // Panic, last: a click hides everything, as Ctrl+Alt+P does
             Rectangle {
-                col: mod(root.keys.length, 3);
-                row: floor(root.keys.length / 3);
-                min-height: 44px;
+                x: mod(root.keys.length, 3) * (area.key-w + 6px);
+                y: floor(root.keys.length / 3) * (area.key-h + 6px);
+                width: area.key-w;
+                height: area.key-h;
                 border-radius: Theme.radius-s;
                 background: panic-touch.has-hover ? Theme.panic.darker(10%) : Theme.panic;
                 accessible-role: button;

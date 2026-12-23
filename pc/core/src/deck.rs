@@ -22,6 +22,15 @@ pub const RECENT_ACTIONS: usize = 4;
 /// 3: version 2 with an id on every deck, page and key.
 pub const VERSION: u64 = 3;
 pub const MAX_LABEL: usize = 40;
+
+/// A name from elsewhere (a scene, say) as a key's: one too long to keep ends in dots.
+pub fn short_label(text: &str) -> String {
+    if text.chars().count() <= MAX_LABEL {
+        return text.to_string();
+    }
+    let kept: String = text.chars().take(MAX_LABEL - 1).collect();
+    format!("{}…", kept.trim_end())
+}
 pub const MAX_PAGES: usize = 50;
 pub const MAX_KEYS_PER_PAGE: usize = 48;
 pub const MAX_PROFILES: usize = 20;
@@ -1126,6 +1135,15 @@ pub struct Settings {
     pub giveaway_mode: String,
     pub giveaway_spin: u32,
     pub giveaway_ticks: bool,
+    /// Edit deck shows every tool (More tools): the devices to edit for, Select, the phone's
+    /// other tabs, and a key's hold, taps and shortcut. Off, only what a first deck needs.
+    pub edit_all_tools: bool,
+    /// Panic was given its first steps when OBS first connected (or by hand before that):
+    /// only ever once, so steps taken out stay out.
+    pub panic_started: bool,
+    /// The deck (by its id) the first run made before OBS was there: its scene, mic and
+    /// sound keys come with OBS's first list. Empty once they did.
+    pub deck_waits_for_obs: String,
     /// Settings › Privacy › Suggest my favourites turned off: no presses are counted.
     pub suggestions_off: bool,
     /// Settings › Tips and reminders (final design): page tips turned off, Quiet mode
@@ -1305,6 +1323,9 @@ impl Default for Settings {
             giveaway_mode: "first".into(),
             giveaway_spin: 6,
             giveaway_ticks: true,
+            edit_all_tools: false,
+            panic_started: false,
+            deck_waits_for_obs: String::new(),
             suggestions_off: false,
             tips_off: false,
             quiet_mode: false,
@@ -1460,6 +1481,15 @@ impl Settings {
         }
         if self.chat_overlay_text != "medium" {
             data.insert("chatOverlayText".into(), json!(self.chat_overlay_text));
+        }
+        if self.edit_all_tools {
+            data.insert("editAllTools".into(), json!(true));
+        }
+        if self.panic_started {
+            data.insert("panicStarted".into(), json!(true));
+        }
+        if !self.deck_waits_for_obs.is_empty() {
+            data.insert("deckWaitsForObs".into(), json!(self.deck_waits_for_obs));
         }
         if self.suggestions_off {
             data.insert("suggestionsOff".into(), json!(true));
@@ -2127,6 +2157,13 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             Some(size @ ("small" | "large")) => size.to_string(),
             _ => "medium".to_string(),
         },
+        edit_all_tools: data.get("editAllTools") == Some(&json!(true)),
+        panic_started: data.get("panicStarted") == Some(&json!(true)),
+        deck_waits_for_obs: data
+            .get("deckWaitsForObs")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string(),
         suggestions_off: data.get("suggestionsOff") == Some(&json!(true)),
         tips_off: data.get("tipsOff") == Some(&json!(true)),
         quiet_mode: data.get("quietMode") == Some(&json!(true)),

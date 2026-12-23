@@ -18,6 +18,11 @@ data class Pairing(val phoneId: String, val secret: String, val pcName: String, 
 data class Refusal(val kind: String, val text: String) {
     /** Pairing again is the only way back: the PC forgot this phone, or the proof failed. */
     val pairAgain: Boolean get() = kind == "unknown_phone" || kind == "bad_proof"
+    /** Pairing itself didn't work (a used or old code, No on the PC, no answer): nothing to
+     *  reach again, only a new code. */
+    val startOver: Boolean get() = kind in setOf("ticket", "declined", "timeout", "busy", "malformed")
+    /** Trying the same thing again may work by itself. */
+    val canRetry: Boolean get() = !pairAgain && !update && !startOver
     /** The PC needs a newer phone app. */
     val update: Boolean get() = kind == "version"
     /** Only a warning: the link stays open. */

@@ -309,6 +309,9 @@ export component Tabs {
     callback auto-asked();
     // "All your decks…" (plan 6.59): the list, to move or remove several
     callback list-asked();
+    // Where the chosen tab stands in the row, so the page can scroll it into view
+    out property <length> chosen-x;
+    out property <length> chosen-width;
     accessible-role: tab-list;
     accessible-label: root.label;
     property <int> menu-for: -1;
@@ -321,6 +324,14 @@ export component Tabs {
             name: item;
             icon: index < root.icons.length && root.icons[index] != "" ? root.icons[index] : Icons.deck;
             chosen: index == root.current;
+            // The chosen tab says where it is, now and whenever it moves
+            property <length> chosen-at: self.chosen ? self.x : -1px;
+            property <length> chosen-wide: self.chosen ? self.width : -1px;
+            init => {
+                if self.chosen { root.chosen-x = self.x; root.chosen-width = self.width; }
+            }
+            changed chosen-at => { if self.chosen-at >= 0px { root.chosen-x = self.chosen-at; } }
+            changed chosen-wide => { if self.chosen-wide >= 0px { root.chosen-width = self.chosen-wide; } }
             editing: root.editing;
             renaming: root.renaming && index == root.current;
             menu-label: "Options for the deck " + item;

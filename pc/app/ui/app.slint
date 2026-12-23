@@ -10,7 +10,7 @@ import "fonts/IBMPlexSans-SemiBold.ttf";
 import "fonts/IBMPlexMono-Medium.ttf";
 import "fonts/IBMPlexMono-SemiBold.ttf";
 import { Palette, ScrollView, TextEdit } from "std-widgets.slint";
-import { Theme, Icons } from "theme.slint";
+import { Theme, Icons, KeyWords } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
 import { PanicFace } from "deck-keys.slint";
 import { PageHelp, PageTitle, KeyCaps, Icon, Dot, Chip, Button, LinkButton, NavItem, Toast, ModeStrip, Dialog, CloseButton, TipBox, Mark, Label, Body, Caption, Subheading, Heading, Hint, Strong, Muted, SidePanel, StepTrack } from "parts.slint";
@@ -22,9 +22,9 @@ export { StatsModel, ChartRoom } from "stats.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
 import { ShowPlanScreen, ChatScreen, GiveawayScreen, GiveawayModel } from "streaming.slint";
-import { SettingsScreen, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, PanicSettings, ModeRow, FirstLook } from "settings.slint";
+import { SettingsScreen, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, PanicSettings, ModeRow, FirstLook, FoundSetting } from "settings.slint";
 
-export { HomeModel, Stat, HealthRing, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme }
+export { HomeModel, Stat, HealthRing, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme, KeyWords, FoundSetting }
 
 // One line of the command palette (pc/app/src/palette.rs)
 export struct PaletteItem {
@@ -89,7 +89,7 @@ component CommandPalette inherits Rectangle {
                 padding: Theme.space-3;
                 spacing: Theme.space-1;
                 typed := TextField {
-                    placeholder-text: "Type a key, scene, routine, sound or page";
+                    placeholder-text: "Type a key, scene, sound, page or setting";
                     label: "Find a command";
                     search: true;
                     matched: self.text != "" && root.items.length == 0 ? "Nothing matches" : "";
@@ -560,6 +560,9 @@ component TopBar inherits Rectangle {
             mouse-cursor: pointer;
             clicked => { root.find(); }
         }
+        if root.search-w <= 40px: Tooltip {
+            TipBox { text: "Find anything (Ctrl+K)"; }
+        }
         HorizontalLayout {
             padding-left: Theme.space-3;
             padding-right: Theme.space-2;
@@ -570,13 +573,13 @@ component TopBar inherits Rectangle {
                 size: 16px;
                 color: Theme.text-3;
             }
-            Hint {
+            if root.search-w > 40px: Hint {
                 text: "Find anything";
                 vertical-alignment: center;
                 horizontal-stretch: 1;
                 overflow: elide;
             }
-            KeyCaps { keys: ["Ctrl", "K"]; }
+            if root.search-w > 210px * Theme.text-scale: KeyCaps { keys: ["Ctrl", "K"]; }
         }
     }
     // On air or not, the mic, and how the stream goes out (or OBS, off air)
@@ -820,12 +823,22 @@ component SetupPhone inherits Rectangle {
                 for column in 3: cell := Rectangle {
                     property <int> at: row * 3 + column;
                     property <bool> has: self.at < root.deck.names.length;
+                    // Three equal keys a row, however long their names are
                     horizontal-stretch: 1;
+                    min-width: 0px;
+                    preferred-width: 0px;
                     height: 76px;
                     border-radius: min(Theme.radius-key, 24px);
                     background: !self.has ? transparent : Theme.key-style == "outline" ? transparent : Theme.key;
                     border-width: self.has && Theme.key-style == "outline" ? 1px : 0px;
                     border-color: Theme.line-2;
+                    longest-word := Text {
+                        visible: false;
+                        text: cell.has ? KeyWords.longest(root.deck.names[cell.at]) : "";
+                        font-size: Theme.type-caption;
+                        font-weight: 500;
+                        accessible-role: none;
+                    }
                     // Its icon over its name, as the phone draws a key
                     if cell.has: VerticalLayout {
                         alignment: center;
@@ -840,12 +853,13 @@ component SetupPhone inherits Rectangle {
                         }
                         Text {
                             text: root.deck.names[cell.at];
-                            font-size: Theme.type-caption;
+                            font-size: Theme.type-caption * min(1, (cell.width - 2 * Theme.space-1) / max(1px, longest-word.preferred-width));
                             font-weight: 500;
                             color: Theme.text;
                             horizontal-alignment: center;
                             wrap: word-wrap;
                             overflow: elide;
+                            min-height: 16px;
                             max-height: 34px;
                         }
                     }
@@ -889,6 +903,9 @@ component FirstRun inherits Rectangle {
     // The apps found in the Start menu, with what each adds and the use it goes with
     in property <[AppFound]> apps-found;
     in property <string> app-name;
+    // The website, as people type it, and what stops phones from finding this PC, or empty
+    in property <string> website;
+    in property <string> pair-warning;
     // Final design's six steps: 0 welcome, 1 what it's for, 2 your apps (and OBS), 3 your
     // phone, 4 your look, 5 your decks and a key to try
     in-out property <int> step;
@@ -1221,13 +1238,16 @@ component FirstRun inherits Rectangle {
                             if root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
                                 alignment: center;
                                 LinkButton {
+                                    visible: !root.tried-finding || root.finding;
                                     text: root.by-hand ? "Hide the steps" : "Do it by hand";
                                     clicked => { root.by-hand = !root.by-hand; }
                                 }
                             }
                             Rectangle { }
                         }
-                        if root.by-hand && root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
+                        // The steps and the password's box open by themselves once Find it
+                        // for me didn't work: the words above point at them
+                        if (root.by-hand || (root.tried-finding && !root.finding)) && root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
                             spacing: Theme.space-2;
                             for line[index] in [
                                 "In OBS, open Tools › WebSocket Server Settings.",
@@ -1269,19 +1289,32 @@ component FirstRun inherits Rectangle {
                                 Rectangle { }
                             }
                         }
-                        // Panic's scene, once OBS's list is here
-                        if root.settings.uses-obs && root.settings.obs-connected && root.settings.scenes.length > 1: HorizontalLayout {
-                            spacing: Theme.space-3;
-                            Body {
-                                text: "Panic cuts to";
-                                vertical-alignment: center;
+                        // Panic's scene, once OBS's list is here: the one whose name looks
+                        // safe is picked already; with none, it says what Panic can't do yet
+                        if root.settings.uses-obs && root.settings.obs-connected && root.settings.scenes.length > 1: panic-scene := VerticalLayout {
+                            property <bool> no-scene: root.settings.safe-scene == root.settings.scenes[0];
+                            spacing: Theme.space-2;
+                            HorizontalLayout {
+                                spacing: Theme.space-3;
+                                Body {
+                                    text: "Panic cuts to";
+                                    vertical-alignment: center;
+                                }
+                                Select {
+                                    label: "Panic cuts to";
+                                    horizontal-stretch: 1;
+                                    model: root.settings.scenes;
+                                    current-value: root.settings.safe-scene;
+                                    selected(value) => { root.set-safe-scene(value); }
+                                }
                             }
-                            Select {
-                                label: "Panic cuts to";
-                                horizontal-stretch: 1;
-                                model: root.settings.scenes;
-                                current-value: root.settings.safe-scene;
-                                selected(value) => { root.set-safe-scene(value); }
+                            if panic-scene.no-scene: SetupCard {
+                                title: "Panic can't hide your picture yet";
+                                text: "Pick a scene that shows nothing private, like Be right back. Made one in OBS just now? It's in the list.";
+                            }
+                            if !panic-scene.no-scene: Caption {
+                                text: "One press puts this scene on air" + (root.settings.mute-mic ? " and mutes your mic." : ".") + " Change it any time in Deck › Panic.";
+                                wrap: word-wrap;
                             }
                         }
                     }
@@ -1312,11 +1345,33 @@ component FirstRun inherits Rectangle {
                                 title: root.settings.phones > 0 ? (root.settings.phones == 1 ? "1 phone is paired" : root.settings.phones + " phones are paired") : "Waiting for your phone";
                                 text: root.settings.phones > 0 ? "Add another any time under Phones." : "This code changes every few minutes.";
                             }
-                            if root.settings.phones == 0: Label {
-                                text: root.by-browser
-                                    ? "On an iPhone, a tablet or another computer on this Wi-Fi, scan this code with the camera. The deck opens in its browser, with nothing to install. Don't show the code on stream."
-                                    : "Open the Android app and tap Pair, then point the phone at this code. It joins over your own Wi-Fi. Don't show the code on stream.";
+                            // Windows hides this PC from phones: said before the code is tried
+                            if root.settings.phones == 0 && root.pair-warning != "": SetupCard {
+                                title: "Phones can't see this PC yet";
+                                text: root.pair-warning;
+                            }
+                            if root.settings.phones == 0 && root.by-browser: Label {
+                                text: "On an iPhone, a tablet or another computer on this Wi-Fi, scan this code with the camera. The deck opens in its browser, with nothing to install. Don't show the code on stream.";
                                 wrap: word-wrap;
+                            }
+                            // The app without searching for it: the same code, read by the
+                            // phone's own camera, opens the page that has it
+                            if root.settings.phones == 0 && !root.by-browser: VerticalLayout {
+                                spacing: Theme.space-2;
+                                for line[index] in [
+                                    "No app yet? Point the phone's camera at this code. It opens a page with the Android app.",
+                                    "Open the app and tap Scan the QR code.",
+                                    "Point the phone at this code again. It joins over your own Wi-Fi.",
+                                ]: Text {
+                                    text: (index + 1) + ". " + line;
+                                    font-size: Theme.type-label;
+                                    color: Theme.text;
+                                    wrap: word-wrap;
+                                }
+                                Caption {
+                                    text: "The camera won't open it? Go to " + root.website + " on the phone. Don't show the code on stream.";
+                                    wrap: word-wrap;
+                                }
                             }
                             if root.settings.phones == 0 && root.pairing: LinkButton {
                                 text: root.by-browser ? "Back to the Android app" : "iPhone or tablet? Use its browser";
@@ -1432,6 +1487,7 @@ component FirstRun inherits Rectangle {
             }
                 // Two buttons at most: Back, and the one way on
                 HorizontalLayout {
+                    vertical-stretch: 0;
                     padding-top: Theme.space-4;
                     padding-bottom: Theme.space-6;
                     spacing: Theme.gap-inline;
@@ -1458,7 +1514,12 @@ component FirstRun inherits Rectangle {
                             }
                         }
                     }
-                    Rectangle { }
+                    Rectangle { horizontal-stretch: 1; }
+                    // Why the way on is grey
+                    if root.step == 1 && !root.picked: Label {
+                        text: "Pick at least one to go on.";
+                        vertical-alignment: center;
+                    }
                     if root.step < 5: Button {
                         // Pairing and OBS can wait: the way on says so instead of a second button
                         property <bool> later: (root.step == 2 && !root.obs-ok) || (root.step == 3 && root.settings.phones == 0);
@@ -1638,6 +1699,8 @@ export component AppWindow inherits Window {
     in property <bool> tried-ok;
     callback pick-starting-deck(string);
     in property <string> pair-where;
+    // The phone that just paired, while Add a phone is open
+    in property <string> pair-done;
     in property <string> pair-warning;
     in-out property <bool> pair-help-open;
     in property <string> pair-browser-link;
@@ -1702,7 +1765,9 @@ export component AppWindow inherits Window {
     out property <length> bar-fold-x: root.side-width + 8px;
     out property <length> bar-search-x: root.bar-fold-x + Bar.fold + 8px;
     // Room is kept for the page's name between search and the chip
-    out property <length> bar-search-w: max(0px, min(Bar.search-max, root.bar-chip-x - root.bar-search-x - 180px));
+    property <length> bar-search-room: min(Bar.search-max, root.bar-chip-x - root.bar-search-x - 180px);
+    // Too narrow for its words, search is its magnifier alone: it never reaches the page's name
+    out property <length> bar-search-w: root.bar-search-room < 150px * Theme.text-scale ? 40px : root.bar-search-room;
     property <string> page-title: root.page-name(root.page);
     // The sidebar's icon for a page's icon name
     pure function nav-icon(name: string) -> string {
@@ -2007,6 +2072,7 @@ export component AppWindow inherits Window {
     callback find-pick(int);
     callback favourites-move();
     callback favourites-not-now();
+    callback set-all-tools(bool);
     callback remove-deck();
     // Your decks (plan 6.59): tick one, and what to do with the ticked ones
     callback deck-tick(int);
@@ -2684,6 +2750,8 @@ export component AppWindow inherits Window {
                 now: root.needs-look;
                 live: root.home.live;
                 home: root.home;
+                undo-panic => { root.undo(); }
+                set-all-tools(on) => { root.set-all-tools(on); }
                 sounds: root.panel-sounds;
                 panels: root.deck-panels;
                 set-panel(name, on) => { root.set-deck-panel(name, on); }
@@ -2820,6 +2888,7 @@ export component AppWindow inherits Window {
                 qr: root.pair-qr;
                 app-name: root.app-name;
                 where: root.pair-where;
+                paired: root.pair-done;
                 warning: root.pair-warning;
                 help-open <=> root.pair-help-open;
                 browser-link: root.pair-browser-link;
@@ -3202,6 +3271,8 @@ export component AppWindow inherits Window {
         pairing: root.pairing;
         qr: root.pair-qr;
         browser-qr: root.pair-browser-qr;
+        website: root.website;
+        pair-warning: root.pair-warning;
         starting-decks: root.starting-decks;
         shown-deck: root.starting-shown;
         deck-now: root.starting-deck;
@@ -3277,9 +3348,15 @@ export component AppWindow inherits Window {
         }
     }
 
-    // One tip at a time, only on its own page, never over a panel, a pop-up or first run
+    // One tip at a time, only on its own page, never over a panel, a pop-up or first run,
+    // nor over what you're in the middle of: adding a phone, a routine, picking several
+    property <bool> busy-now: root.pairing || root.routines.draft.open || root.picking || root.deck.editing || root.help-open || root.panel != "";
+    // A panel that closed leaves the keyboard with the window, so Ctrl+K and F1 go on working
+    changed busy-now => {
+        if !root.busy-now { window-keys.focus(); }
+    }
     for tip in root.page-tips: FirstTip {
-        visible: tip.page == root.page && !root.help-open && root.panel == "" && !root.first-run && !root.closing && !root.asking && root.asking-code == "";
+        visible: tip.page == root.page && !root.busy-now && !root.first-run && !root.closing && !root.asking && root.asking-code == "";
         x: root.width - self.width - Theme.space-6;
         y: root.height - self.height - Theme.space-6;
         tip: tip;
@@ -3287,7 +3364,7 @@ export component AppWindow inherits Window {
         help => { root.open-help(); }
     }
     // What's new, once after an update (plan 6.94); never while live
-    if root.updated != "" && !root.home.live && !root.first-run && !root.closing: FirstTip {
+    if root.updated != "" && !root.home.live && !root.first-run && !root.closing && !root.busy-now: FirstTip {
         x: root.width - self.width - Theme.space-6;
         y: root.height - self.height - Theme.space-6;
         news: true;

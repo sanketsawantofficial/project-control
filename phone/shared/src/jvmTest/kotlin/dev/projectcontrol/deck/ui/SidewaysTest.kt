@@ -66,6 +66,7 @@ class SidewaysTest {
             PairScreen("App", "Looking for your PC…", "On the same Wi-Fi, with App open.", null, {}, "Cancel", {}, busy = true)
         },
         Page("QR scanner", listOf("Cancel")) { ScanScreen({}) },
+        Page("Camera off", listOf("Allow the camera", "Pair without the camera", "Cancel")) { CameraOffScreen("App", {}, {}, {}) },
         Page("Sample deck", listOf("Pair with your PC")) { SampleScreen("App") {} },
         Page("Welcome", listOf("Get started", "See a sample deck first")) { WelcomeScreen("App", {}, {}) },
         Page("Your hand", listOf("Continue", "Skip")) { HandScreen(false, {}, KeySize.Medium, {}, true, {}, ScreenOn.Connected, {}, {}, {}) },
@@ -127,6 +128,25 @@ class SidewaysTest {
     @Test
     fun everyButtonIsReachedWithBigText() {
         for (page in pages) for ((width, height) in sizes) check(page, width, height, 200, Language.English, whole = false)
+    }
+
+    /** Hand test, 23 Dec: on its side the Yes for undoing Panic was below the screen's edge. */
+    @Test
+    fun undoingPanicKeepsItsYesInSight() {
+        val hidden = listOf(PanicItem(0, "Cut to BRB", true), PanicItem(1, "Muted Mic/Aux", true), PanicItem(2, "Hid Camera", true))
+        for ((width, height) in sizes.filter { (w, h) -> onItsSide(w, h) }) runDesktopComposeUiTest(width, height) {
+            setContent { PanicSheet(hidden, {}, {}, {}, {}) }
+            fun whole(words: String) {
+                val node = onNode(hasText(words) and hasClickAction()).fetchSemanticsNode(words)
+                assertTrue(node.boundsInRoot.height >= node.size.height - 0.5f, "$words is cut off at $width x $height")
+            }
+            whole("Done")
+            whole("Undo all")
+            onNode(hasText("Undo all") and hasClickAction()).performClick()
+            waitForIdle()
+            whole("Yes, undo all")
+            whole("Keep it hidden")
+        }
     }
 
     /** On its side Preview keeps On air beside the pictures. */

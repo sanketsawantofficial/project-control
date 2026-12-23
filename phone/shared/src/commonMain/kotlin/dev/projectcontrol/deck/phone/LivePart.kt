@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 
 /** One line of the check before going live, as the PC sends it (pc/core/src/precheck.rs). */
@@ -135,7 +136,16 @@ class LivePart(
     /** On air only once OBS says the stream started: the check closes by itself. */
     fun heardState(state: JsonObject) {
         if ((goLive == GoLive.Starting || goLive == GoLive.Slow) && onAir(state, vertical())) closeCheck()
+        // Undone from the PC, the panel or another phone: nothing is hidden, so nothing says it is
+        val undo = (state["canUndo"] as? JsonPrimitive)?.booleanOrNull == true
+        if (couldUndo && !undo) {
+            if (panicItems != null) closePanic()
+            stillHidden = emptyList()
+        }
+        couldUndo = undo
     }
+
+    private var couldUndo = false
 
     /** Panic's sheet: open from the tap; `panicItems` is null until the PC answers. */
     var panicOpen by mutableStateOf(false)

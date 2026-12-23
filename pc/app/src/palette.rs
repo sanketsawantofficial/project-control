@@ -1,6 +1,6 @@
 //! The command palette (module 72): Ctrl+K inside the window, never system-wide. One
 //! box finds pages, Panic, Undo, Go live, decks, keys (apps, snippets and work keys by
-//! name), scenes, routines and sounds; Enter runs the first. A snippet is copied, not
+//! name), scenes, routines, sounds and settings; Enter runs the first. A snippet is copied, not
 //! typed: the palette's own window is in front, so typing would land in it. Only what the app already offers elsewhere: the palette is a shortcut, not a
 //! new way in.
 
@@ -28,6 +28,115 @@ fn item(label: impl Into<String>, kind: &'static str, id: impl Into<String>) -> 
         kind,
         id: id.into(),
     }
+}
+
+/// A setting to find: its name as Settings shows it, the category it is in (its place in
+/// settings.slint's list), other words people type for it, and what must be on for it to show.
+pub struct Setting {
+    pub name: &'static str,
+    pub category: usize,
+    pub also: &'static str,
+    pub needs: &'static str,
+}
+
+const fn setting(
+    name: &'static str,
+    category: usize,
+    also: &'static str,
+    needs: &'static str,
+) -> Setting {
+    Setting {
+        name,
+        category,
+        also,
+        needs,
+    }
+}
+
+/// Every setting Ctrl+K finds (beta.10's hand test: 17 pages to hunt through). A test
+/// checks each against settings.slint, so a renamed or moved row can't be left behind.
+pub const SETTINGS: &[Setting] = &[
+    setting("Your name", 0, "profile greeting", ""),
+    setting("Your picture", 0, "profile photo avatar", ""),
+    setting("Accent", 1, "colour color orange theme", ""),
+    setting(
+        "Look",
+        1,
+        "theme dark light daylight midnight mode colours colors",
+        "",
+    ),
+    setting("Text size", 1, "bigger larger font letters", ""),
+    setting("Contrast", 1, "easier to read", ""),
+    setting("Keys", 1, "key style solid outline soft", ""),
+    setting("Key shape", 1, "round square corners", ""),
+    setting("Spacing", 1, "gap between keys", ""),
+    setting("Background glow", 1, "light", ""),
+    setting("Festive touches", 1, "christmas snow lights", ""),
+    setting("Motion", 1, "animation movement reduce", ""),
+    setting("Use on phones too", 1, "same look phone", ""),
+    setting("Quiet mode", 2, "tips pop-ups notifications off", ""),
+    setting("Page tips", 2, "help cards hints", ""),
+    setting("Learn from how I use the app", 2, "suggestions", ""),
+    setting("Modules", 3, "turn on off parts features hide", ""),
+    setting("Switch by themselves", 4, "modes automatic game work", ""),
+    setting("Use OBS", 5, "streaming off", "streaming"),
+    setting("Connection", 5, "obs websocket server connect", "obs"),
+    setting("Panel inside OBS", 5, "dock browser", "obs"),
+    setting("OBS's password", 5, "websocket server", "obs"),
+    setting("OBS stops answering", 5, "alert warning", "alerts"),
+    setting("OBS saves a clip", 5, "alert replay", "alerts"),
+    setting("Mini deck", 6, "overlay on top game", "games"),
+    setting("See-through", 6, "transparent mini deck", "games"),
+    setting("Show the mic light", 6, "overlay muted", "games"),
+    setting("Corner", 6, "mic light place", "games"),
+    setting("Calendar link", 7, "meetings next call google outlook", ""),
+    setting("vMix", 7, "app", ""),
+    setting("Streamlabs Desktop", 7, "app", ""),
+    setting("Elgato light", 7, "key light lamp", ""),
+    setting("Home Assistant", 7, "lights smart home", ""),
+    setting("Philips Hue", 7, "lights bridge lamp", ""),
+    setting("Battery and speed", 9, "saver slow fast laptop", ""),
+    setting("Saver on battery", 9, "laptop power", ""),
+    setting("Scene pictures on keys", 9, "preview thumbnails", ""),
+    setting("Tones on this PC", 9, "sound beep", ""),
+    setting("Mic Guard", 10, "talking while muted warning", "guard"),
+    setting("Mic to watch", 10, "mic guard", "guard"),
+    setting("Talking while muted for", 10, "mic guard seconds", "guard"),
+    setting("Silent while live for", 10, "mic guard", "guard"),
+    setting("Count down first", 10, "go live countdown 3 2 1", "obs"),
+    setting("Windows pop-ups", 10, "notifications do not disturb", "obs"),
+    setting("What happened list", 12, "log history privacy", ""),
+    setting("Forget the counts", 12, "privacy", ""),
+    setting("Save decks to a file", 13, "export share", ""),
+    setting("Add decks from a file", 13, "import", ""),
+    setting("Backups", 13, "restore", ""),
+    setting("Save app logs", 13, "problem report", ""),
+    setting("Shortcuts", 14, "hotkeys keyboard ctrl alt", "shortcuts"),
+    setting("When you close the window", 15, "tray quit exit", ""),
+    setting("Use Windows' title bar", 15, "window", ""),
+    setting("Start with Windows", 15, "autostart boot open", ""),
+    setting("Check for updates", 15, "new version", ""),
+    setting("Beta versions", 15, "updates early", ""),
+    setting("Remove every phone", 16, "unpair reset", ""),
+    setting("Start over", 16, "reset factory delete everything", ""),
+    setting("Time taps and Panic", 17, "test report speed", ""),
+];
+
+/// Whether what a setting needs is on now: Settings hides its row when it isn't.
+fn setting_shows(settings: &deck_core::deck::Settings, needs: &str) -> bool {
+    match needs {
+        "" => true,
+        "streaming" => deck_core::modules::is_on(settings, "streaming"),
+        "obs" => settings.use_obs && deck_core::modules::is_on(settings, "streaming"),
+        "guard" => settings.mic_guard.on,
+        module => deck_core::modules::shows(settings, module),
+    }
+}
+
+/// The category and row of a "setting:<category>:<name>" pick.
+pub fn setting_of(id: &str) -> Option<(i32, &str)> {
+    let (category, name) = id.strip_prefix("setting:")?.split_once(':')?;
+    Some((category.parse().ok()?, name))
 }
 
 /// Everything the palette can do now, in the order it lists them.
@@ -122,7 +231,23 @@ pub fn everything(view: &View) -> Vec<Item> {
             format!("sound:{id}"),
         ));
     }
+    for each in SETTINGS {
+        if setting_shows(settings, each.needs) {
+            items.push(item(
+                each.name,
+                "Setting",
+                format!("setting:{}:{}", each.category, each.name),
+            ));
+        }
+    }
     items
+}
+
+/// The other words people type for a setting; "" for anything else.
+fn also(id: &str) -> &'static str {
+    setting_of(id)
+        .and_then(|(_, name)| SETTINGS.iter().find(|s| s.name == name))
+        .map_or("", |s| s.also)
 }
 
 /// The lines matching what was typed: every word, in any order, ignoring case. Nothing
@@ -154,8 +279,14 @@ pub fn find(view: &View, typed: &str, recent: &[String]) -> Vec<Item> {
     }
     all.into_iter()
         .filter(|item| {
-            let said = format!("{} {}", item.label, item.kind).to_lowercase();
-            words.iter().all(|word| said.contains(word.as_str()))
+            let said = format!("{} {} {}", item.label, item.kind, also(&item.id)).to_lowercase();
+            if setting_of(&item.id).is_none() {
+                return words.iter().all(|word| said.contains(word.as_str()));
+            }
+            // There are many settings, each with other words for it: a word finds one from
+            // its start only, so "air" finds a sound and not "unpair"
+            let said = format!(" {said}");
+            words.iter().all(|word| said.contains(&format!(" {word}")))
         })
         .take(SHOWN)
         .collect()

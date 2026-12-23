@@ -9,6 +9,60 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## 1.0.0-beta.11 · 23 December 2026
+
+### New
+
+- PC: setup shows where to get the Android app, with the steps to pair, so nobody has to search for it.
+- PC: Find anything (Ctrl+K) finds settings too, by their name or by what people call them, and takes you to the row.
+- PC: after Panic, the Deck page has an Undo Panic button right above the keys.
+- PC: a show plan's ready-made starts pick the scenes in your OBS that match.
+- PC: Edit deck starts simple. More tools brings back the rest: keys for the tablet, watch and mini deck, several keys at once, holds, second taps and shortcuts.
+- Browser deck: buttons for the mic and Undo, and it says what Panic did.
+
+### Improved
+
+- PC: when setup can hide your stream, Panic's first steps are set for you, so Panic works from the first minute.
+- Phone: Levels is a page of its own. Tap any page's name to go back to your keys.
+- Phone: Preview, Plan, Levels and Stats show their names under their pictures.
+- Phone: in Daylight, the choices you can pick have an outline.
+- Phone: Large keys are two across, with bigger pictures and names.
+- Phone: after Panic, or the check before going live, you're back on the page you were on.
+- Phone: the app asks about notifications once your deck is open, not when you go live.
+- Phone: it speaks Hindi by itself when the phone is set to Hindi.
+- PC: when OBS says no, the app says what to do, for example how to turn on the replay buffer.
+- PC: Home's checks stand in two equal columns, and setup says to pick at least one when Next is grey.
+- PC: the keys for Pause recording and Studio Mode show when they are on.
+- PC: backups show the time on your own clock, and a long sound name ends in dots.
+- PC: uninstalling says where your decks and settings are kept, and how to remove them.
+- Website: on a phone, the download comes before the keys to try.
+
+### Fixed
+
+- PC: Download opens the website. In beta.10 it closes the app, so get this version from the website yourself.
+- PC: What's new, Guide, More on the website, Start with Windows, Open Windows settings and Into my mic no longer close the app.
+- PC: after setup, Panic hides your scene and the phone shows its Panic button.
+- PC: the Scenes page fills with your scenes in the first setup.
+- PC: the mini deck keeps Panic whole beside a long scene name, and no longer shows an old Windows title bar.
+- PC: you can pick from every list with the arrow keys and Enter.
+- PC: Delete removes the key you picked, not a letter of its name.
+- PC: a key's new name keeps every letter you type, and one that is too long is cut at 40 letters instead of lost.
+- PC: a new deck opens on the first click of a template.
+- PC: a broken sound file is refused, and picking several files adds them all.
+- PC: Home says so when OBS is skipping frames, and Add a phone says when your phone has paired.
+- PC: the Deck page's mic button shows when the mic is muted, and Pause recording says when OBS can't pause, or isn't recording.
+- PC: tips and the search box no longer cover buttons or titles, and Add a step never opens an empty list.
+- PC: the chosen deck stays in view when you have many, with arrows to the rest.
+- Phone: Levels no longer covers your keys.
+- Phone: turned on its side, the Yes for undoing Panic is always on the screen.
+- Phone: when the camera isn't allowed, it says how to allow it, and lets you pair without it.
+- Phone: a pairing code that was already used says so, instead of "The PC app closed".
+- Phone: paired while the PC is still in setup, it says your keys are on their way instead of showing tips over an empty page.
+- Phone: Save a clip, Go live, End stream and Mark show their names, and a long message from the PC shows whole.
+- Both apps: at the largest text, names on keys no longer break in the middle of a word.
+- Website: a pairing code scanned with the phone's own camera opens a page that says what to do.
+- Website: search puts the best match first, and Enter opens it.
+
 ## 1.0.0-beta.10 · 22 December 2026
 
 ### New

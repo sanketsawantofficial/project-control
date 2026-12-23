@@ -1,6 +1,6 @@
 // The keys: one key, the grid of keys, the phone's bar and the phone's picture.
 
-import { Theme, Icons } from "theme.slint";
+import { Theme, Icons, KeyWords } from "theme.slint";
 import { Icon, TipBox, Strong, Hint, LandingBox } from "parts.slint";
 import { KeyTile } from "deck-model.slint";
 
@@ -17,6 +17,17 @@ export component KeyTileView {
     in property <bool> compact;
     // A big key (a large window): its icon and name grow with it
     property <bool> large: !root.compact && root.height >= 172px;
+    // Its name at full size, and as small as its longest word needs to stay whole
+    property <length> name-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : (root.large ? 1.15 : 1) * (root.key.scene ? 14.5px : 13px) * Theme.text-scale);
+    property <length> name-room: root.width - 2 * (root.compact ? Theme.space-2 : Theme.space-3);
+    property <float> name-fit: longest-word.preferred-width > root.name-room ? max(0.6, root.name-room / longest-word.preferred-width) : 1;
+    longest-word := Text {
+        visible: false;
+        text: KeyWords.longest(root.key.label);
+        font-size: root.name-size;
+        font-weight: root.key.scene ? 600 : 500;
+        accessible-role: none;
+    }
     // While editing, a key can be dragged (plan 7.1): the grid draws the drag
     in property <bool> draggable;
     // Several keys at once (plan 6.59): a round tick box shows in select mode
@@ -225,13 +236,14 @@ export component KeyTileView {
             }
             if !root.key.divider: Text {
                 text: root.key.label;
-                font-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : (root.large ? 1.15 : 1) * (root.key.scene ? 14.5px : 13px) * Theme.text-scale);
+                font-size: root.name-size * root.name-fit;
                 font-weight: root.key.scene ? 600 : 500;
                 color: root.white ? Theme.bg : root.off ? Theme.text-2 : Theme.text;
                 horizontal-alignment: center;
                 wrap: word-wrap;
                 overflow: elide;
-                max-height: root.compact ? 30px : (root.large ? 1.15 : 1) * (root.key.scene ? 44px : 36px);
+                // Two whole lines at any text size (three for a scene on a big key)
+                max-height: (root.compact ? 30px : (root.large ? 1.15 : 1) * (root.key.scene ? 44px : 36px)) * max(1, Theme.text-scale);
             }
             if root.key.words: Text {
                 text: root.key.state;
@@ -551,6 +563,8 @@ export component PanicFace inherits HorizontalLayout {
 // side panel, where what it does is set (plan 6.89).
 export component BarRow inherits HorizontalLayout {
     in property <[string]> bar;
+    // OBS's mic now, as the phone's bar shows it: "on", "muted" or "none"
+    in property <string> mic;
     callback panic();
     spacing: Theme.space-2;
     alignment: start;
@@ -565,10 +579,26 @@ export component BarRow inherits HorizontalLayout {
         border-radius: Theme.radius-m;
         background: Theme.surface-2;
         border-width: 1px;
-        border-color: Theme.line;
+        border-color: root.mic == "muted" ? Theme.live : Theme.line;
         accessible-role: text;
-        accessible-label: "Mic, on the phone's bar";
-        Icon { path: Icons.mic; size: 20px; color: Theme.text; }
+        accessible-label: (root.mic == "muted" ? "Mic, muted" : "Mic") + ", on the phone's bar";
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.space-1;
+            Icon {
+                x: (parent.width - self.width) / 2;
+                path: root.mic == "muted" ? Icons.mic-off : Icons.mic;
+                size: 20px;
+                color: root.mic == "muted" ? Theme.live-text : Theme.text;
+            }
+            if root.mic == "muted": Text {
+                text: "Muted";
+                font-size: Theme.type-caption;
+                font-weight: 600;
+                color: Theme.live-text;
+                horizontal-alignment: center;
+            }
+        }
     }
     for name in root.bar: Rectangle {
         width: 56px;
@@ -616,6 +646,8 @@ export component PhonePreview {
     in property <int> page;
     in property <string> deck-name;
     in property <[string]> bar;
+    // OBS's mic now: "on", "muted" or "none"
+    in property <string> mic;
     in property <bool> sideways;
     // Bigger on a big window (plan 6.97)
     in property <float> scale: 1;
@@ -756,7 +788,7 @@ export component PhonePreview {
             border-radius: Theme.radius-m;
             background: Theme.surface-1;
             accessible-role: list;
-            accessible-label: "The dock: the mic, " + (root.bar.length > 0 ? root.bar.length + " pinned keys, " : "") + "Panic";
+            accessible-label: "The dock: the mic" + (root.mic == "muted" ? ", muted, " : ", ") + (root.bar.length > 0 ? root.bar.length + " pinned keys, " : "") + "Panic";
             for item[index] in root.bar.length + 2: Rectangle {
                 x: root.sideways ? 6px : 6px + index * (parent.square + 6px);
                 y: root.sideways ? 6px + index * (parent.square + 6px) : 6px;
@@ -766,7 +798,11 @@ export component PhonePreview {
                 height: root.sideways ? self.long : parent.square;
                 border-radius: Theme.nested(Theme.radius-m, 6px);
                 background: self.panic ? Theme.panic : Theme.surface-3;
-                if index == 0: Icon { path: Icons.mic; size: 18px; color: Theme.text; }
+                if index == 0: Icon {
+                    path: root.mic == "muted" ? Icons.mic-off : Icons.mic;
+                    size: 18px;
+                    color: root.mic == "muted" ? Theme.live-text : Theme.text;
+                }
                 if self.panic && !root.sideways: PanicFace {
                     width: parent.width;
                     height: parent.height;

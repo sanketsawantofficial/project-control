@@ -3,7 +3,7 @@
 //! for the mic OBS names. Nothing here runs a program or opens a website.
 
 use deck_core::actions::action_type;
-use deck_core::deck::{Action, Body, Key, Page, MAX_LABEL};
+use deck_core::deck::{short_label, Action, Body, Key, Page};
 
 /// One template: its id, name, one line on what it's for, and its pages.
 pub struct Template {
@@ -391,7 +391,7 @@ impl Template {
                 let mut keys: Vec<Key> = Vec::new();
                 if self.scenes && index == 0 {
                     for scene in found.scenes.iter().take(8) {
-                        let label: String = scene.chars().take(MAX_LABEL).collect();
+                        let label = short_label(scene);
                         keys.push(Key::new(&label, Action::new("scene", &[("name", scene)])));
                     }
                 }
@@ -420,6 +420,53 @@ impl Template {
                 })
             })
             .collect()
+    }
+}
+
+/// The deck the first run made before OBS was there gets what OBS has now. Untouched since,
+/// it's made again whole (its mic and sound keys too); changed by hand, only its empty
+/// scenes page is filled.
+pub fn fill_from_obs(
+    settings: &mut deck_core::deck::Settings,
+    scenes: &[String],
+    mic: Option<String>,
+    desktop: Option<String>,
+) {
+    if settings.deck_waits_for_obs.is_empty() || scenes.is_empty() {
+        return;
+    }
+    let id = std::mem::take(&mut settings.deck_waits_for_obs);
+    let Some(profile) = settings.profiles.iter_mut().find(|p| p.id == id) else {
+        return;
+    };
+    let Some(template) = TEMPLATES
+        .iter()
+        .find(|t| t.obs && t.name.eq_ignore_ascii_case(&profile.name))
+    else {
+        return;
+    };
+    let shape = |pages: &[Page]| -> Vec<(String, Vec<String>)> {
+        pages
+            .iter()
+            .map(|page| {
+                let labels = page.keys.iter().map(|key| key.label.clone()).collect();
+                (page.name.clone(), labels)
+            })
+            .collect()
+    };
+    let full = template.pages(&Found {
+        scenes: scenes.to_vec(),
+        mic,
+        desktop,
+        light: None,
+    });
+    if shape(&profile.pages) == shape(&template.pages(&Found::default())) {
+        profile.pages = full;
+    } else if let (Some(first), Some(filled)) = (profile.pages.first_mut(), full.into_iter().next())
+    {
+        if first.keys.is_empty() && first.name == filled.name {
+            first.keys = filled.keys;
+        }
     }
 }
 

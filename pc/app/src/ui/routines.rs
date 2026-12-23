@@ -261,6 +261,9 @@ pub(super) fn open_routine(window: &AppWindow, engine: &Engine, editor: RoutineE
                           // The one open before keeps its last change
     let _ = save_now(engine);
     ROUTINE.with(|routine| *routine.borrow_mut() = None);
+    // Find a step starts empty, so its list is whole again: words typed the last time
+    // left it empty until the app was opened again (beta.10's hand test)
+    window.invoke_routine_find_steps(SharedString::new());
     redraw_routines(window);
     let weak = window.as_weak();
     slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {

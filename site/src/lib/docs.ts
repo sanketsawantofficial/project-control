@@ -96,9 +96,9 @@ function unescape(text: string): string {
     .replace(/&amp;/g, "&");
 }
 
-/** Words only, for the search box. */
+/** Words only, as written, for the search box: site.js finds them in any case. */
 export function plain(markup: string): string {
-  return unescape(markup.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim().toLowerCase();
+  return unescape(markup.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
 }
 
 /** The page's first sentence: what a docs card says the page is about. */

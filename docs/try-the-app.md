@@ -253,3 +253,12 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 196. **Report a problem (10.5):** Settings › About › **Report a problem** on the PC, and Settings › This phone on the phone. Copy or share the report and read it: no phone names, no user name.
 197. **Icon, text or both (4.45):** on the phone, the red button says **Panic** beside its icon. Settings › Dock: pick **Text only** or **Icon only** for Panic and for the other buttons, and the dock follows at once.
 198. **The website's new look (3.12):** open it on your PC and your phone. Press the keys on the drawn phone: the drawn PC answers each one. Scroll through the day from 09:30 to 23:30. Press every tile under Now you try. Then the light and dark button at the top, **Decks** with a use picked, and a search in **Docs**.
+**New in 1.0.0-beta.11**
+
+199. **The buttons that closed the app (4.46):** press **What's new** (also on the card after an update), **Guide** and **More on the website** in Settings › About, **Start with Windows** and **Open Windows settings** in Settings, and **Into my mic** in Sounds. The app stays open each time.
+200. **Panic from the first minute (4.46):** Settings › Remove and reset › **Start over** (save your decks to a file first). Finish setup with OBS open, then press **Ctrl+Alt+P**: OBS cuts to the scene setup named, the mic is muted, and the phone shows Panic. On the PC's Deck page press **Undo Panic**.
+201. **Levels (4.46):** on the phone tap **Levels**, then a page's name: your keys are back, with nothing over them.
+202. **Pairing (4.46):** scan the PC's QR code with the phone's normal camera: a page says what to do. In the app, refuse the camera once: it says how to allow it.
+203. **Find a setting (4.46):** press **Ctrl+K** on the PC and type "text size", then Enter: Settings opens at that row.
+204. **Edit deck (4.46):** it opens with few things on it. **More tools** shows the rest, **Fewer tools** puts them away.
+205. **Large keys (4.46):** Settings › Look on the phone, key size **Large**: two keys across, with bigger names.

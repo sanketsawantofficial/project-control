@@ -29,6 +29,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
+/** The link went before pairing was done. */
+private const val NOT_PAIRED_YET = "The PC closed the link before pairing was done. Scan the QR code again."
+
 class PhoneController(
     private val store: PairingStore,
     private val finder: PcFinder? = null,
@@ -54,7 +57,7 @@ class PhoneController(
             it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE)
         }
     }
-    val choices: Choices = Choices(store, outbox, phoneName(), ::sendHealth)
+    val choices: Choices = Choices(store, outbox, phoneName(), java.util.Locale.getDefault().language, ::sendHealth)
 
     /** A timer key's list (final design): its countdown for the length picked. */
     fun startTimer(key: String, minutes: Int) {
@@ -154,7 +157,7 @@ class PhoneController(
     /** The QR code's text, from the scanner. */
     fun scanned(text: String) {
         val invite = readInvite(text)
-            ?: return run { screen = Screen.Problem("That QR code isn't from your PC app. Open Phones, Add a phone on the PC and scan that.", false) }
+            ?: return run { screen = Screen.Problem("That QR code isn't from your PC app. Open Phones, Add a phone on the PC and scan that.", false, store.load() != null) }
         pendingHosts = invite.hosts to invite.port
         connect(invite.hosts, invite.port, invite.fingerprint, Start.WithTicket(invite.ticket, phoneName()), invite.pcName)
     }
@@ -259,7 +262,10 @@ class PhoneController(
                     val refusal = event.refusal
                     log.step("The PC said no: ${refusal.text}")
                     if (refusal.pairAgain) store.forget()
-                    if (!refusal.keepsLink) screen = Screen.Problem(refusal.text, canRetry = !refusal.pairAgain && !refusal.update)
+                    if (!refusal.keepsLink) {
+                        val paired = store.load() != null
+                        screen = Screen.Problem(refusal.text, canRetry = paired && refusal.canRetry, paired = paired, answered = true)
+                    }
                 }
                 is Event.FromPc -> fromPc(event.message)
                 is Event.Send -> Unit
@@ -272,7 +278,9 @@ class PhoneController(
         val saved = store.load()
         val pairAgain = reason.startsWith("This isn't your PC")
         log.step("Link down: $reason")
-        screen = Screen.Problem(reason, canRetry = saved != null && !pairAgain)
+        // Not paired yet: nothing here tries again by itself, so it doesn't say so
+        val words = if (saved == null && !pairAgain && !reason.startsWith("Can't reach")) NOT_PAIRED_YET else reason
+        screen = Screen.Problem(words, canRetry = saved != null && !pairAgain, paired = saved != null)
         if (saved == null || pairAgain) return
         // The router may have given the PC a new address: look it up by its
         // fingerprint, keep the new address, and try again; otherwise every 3 s

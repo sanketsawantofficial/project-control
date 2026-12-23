@@ -12,7 +12,9 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -102,30 +104,48 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.contentOrNull
 
-/** A tool in the one row: its icon alone, its name for screen readers; chosen is a fill and an edge. */
+/** A tool in the one row: its icon with its name under it (hand test, 23 Dec); chosen is a fill and an edge. */
 @Composable
 internal fun ToolChip(icon: String, words: String, chosen: Boolean, onClick: () -> Unit) {
     val said = t(words)
-    // A long press shows its name for a moment (plan 4.9), as Android does for icon buttons
-    var tip by remember { mutableStateOf(false) }
-    LaunchedEffect(tip) {
-        if (tip) {
-            kotlinx.coroutines.delay(1500)
-            tip = false
-        }
-    }
-    Box(
+    Column(
         Modifier
-            .size(44.dp)
+            .markChosen(chosen)
+            .heightIn(min = ROW_CHIP)
+            .widthIn(min = 56.dp)
             .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
             .then(if (chosen) Modifier.border(1.dp, Midnight.line2, Shapes.s) else Modifier)
-            .combinedClickable(role = Role.Button, onLongClick = { tip = true }, onClick = onClick)
-            .semantics { contentDescription = said; selected = chosen },
-        contentAlignment = Alignment.Center,
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = said; selected = chosen }
+            .padding(horizontal = Space.x2, vertical = Space.x1),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, if (chosen) Midnight.text else Midnight.text2, 20.dp)
-        if (tip) TipPopup(said)
+        val ink = if (chosen) Midnight.text else Midnight.text2
+        Icon(icon, ink, 20.dp)
+        BasicText(said, maxLines = 1, modifier = Modifier.clearAndSetSemantics {}, style = TextStyle(fontFamily = AppFonts.sans, color = ink, fontSize = Type.caption, fontWeight = FontWeight.Medium))
     }
+}
+
+/** Every chip in the one row is this tall, so tools, pages and decks line up. */
+private val ROW_CHIP = 48.dp
+
+/** Where the chosen chip is, so a row wider than the screen can bring it into sight. */
+internal class RowSpot { var chip: androidx.compose.ui.layout.LayoutCoordinates? = null }
+
+private val LocalRowSpot = compositionLocalOf<RowSpot?> { null }
+
+@Composable
+private fun Modifier.markChosen(chosen: Boolean): Modifier {
+    val spot = LocalRowSpot.current ?: return this
+    return if (chosen) onGloballyPositioned { spot.chip = it } else this
+}
+
+/** How far to scroll so a chip `width` long that starts at `x` shows whole in `view`: 0 when it does. */
+fun intoView(x: Float, width: Float, view: Float, edge: Float): Float = when {
+    x < edge -> x - edge
+    x + width > view - edge -> minOf(x + width - view + edge, x - edge)
+    else -> 0f
 }
 
 /** A deck in the one row: its name, with a small deck mark so it reads apart from the pages. */
@@ -133,7 +153,8 @@ internal fun ToolChip(icon: String, words: String, chosen: Boolean, onClick: () 
 internal fun DeckChip(name: String, chosen: Boolean, icon: String = "", onClick: () -> Unit) {
     Row(
         Modifier
-            .heightIn(min = 44.dp)
+            .markChosen(chosen)
+            .heightIn(min = ROW_CHIP)
             .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
             .then(if (chosen) Modifier.border(1.dp, Midnight.line2, Shapes.s) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
@@ -240,7 +261,7 @@ internal fun PageDots(names: List<String>, current: Int, onPick: (Int) -> Unit) 
  * copies on either side are hidden from screen readers, which hear every chip once.
  */
 @Composable
-internal fun LoopRow(modifier: Modifier, content: @Composable () -> Unit) {
+internal fun LoopRow(modifier: Modifier, chosen: Any? = null, content: @Composable () -> Unit) {
     val gap = 8.dp
     androidx.compose.ui.layout.SubcomposeLayout(modifier) { constraints ->
         val once = subcompose("measure") {
@@ -254,16 +275,37 @@ internal fun LoopRow(modifier: Modifier, content: @Composable () -> Unit) {
             } else {
                 val lap = wide + gap.roundToPx()
                 val scroll = rememberScrollState(lap)
-                // Keep to the middle copy: a lap either way lands on the same chips
+                // Keep to the middle copy: a lap either way lands on the same chips. A row that
+                // grows (OBS's tools join it as the PC answers) keeps showing the chips it did
+                val before = remember { intArrayOf(lap) }
                 LaunchedEffect(lap) {
+                    if (before[0] != lap) {
+                        androidx.compose.runtime.withFrameNanos { }
+                        scroll.dispatchRawDelta((lap - before[0]).toFloat())
+                        before[0] = lap
+                    }
                     androidx.compose.runtime.snapshotFlow { scroll.value }.collect { at ->
                         if (at < lap / 2) scroll.dispatchRawDelta(lap.toFloat())
                         else if (at > lap * 3 / 2) scroll.dispatchRawDelta(-lap.toFloat())
                     }
                 }
-                Row(Modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                // The chosen chip comes into sight when it changes, and when the row itself does
+                val spot = remember { RowSpot() }
+                var view by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+                val moving = LocalEffects.current
+                val edge = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
+                LaunchedEffect(chosen, lap) {
+                    repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+                    val row = view?.takeIf { it.isAttached } ?: return@LaunchedEffect
+                    val chip = spot.chip?.takeIf { it.isAttached } ?: return@LaunchedEffect
+                    val by = intoView(row.localPositionOf(chip, androidx.compose.ui.geometry.Offset.Zero).x, chip.size.width.toFloat(), row.size.width.toFloat(), edge)
+                    if (by != 0f) { if (moving) scroll.animateScrollBy(by) else scroll.scrollBy(by) }
+                }
+                Row(Modifier.onGloballyPositioned { view = it }.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
                     Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
+                    CompositionLocalProvider(LocalRowSpot provides spot) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
+                    }
                     Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
                 }
             }
@@ -284,7 +326,8 @@ internal fun TabChip(tab: Tab, chosen: Boolean, onClick: () -> Unit) {
     val name = tabName(tab)
     Row(
         Modifier
-            .heightIn(min = 44.dp)
+            .markChosen(chosen)
+            .heightIn(min = ROW_CHIP)
             .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
             .then(if (chosen) Modifier.border(1.dp, Midnight.line2, Shapes.s) else Modifier)
             .clickable(role = Role.Tab, onClick = onClick)
@@ -387,7 +430,10 @@ internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Bool
         modifier.heightIn(min = 44.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        BasicText(deck.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.subtitle else Type.titleS, fontWeight = FontWeight.SemiBold))
+        // A note too long for its line has the name's line too while it shows: "Can't pause:
+        // OBS records at…" was cut before the part that says what to change
+        var twoLines by remember(note) { mutableStateOf(false) }
+        if (!twoLines) BasicText(deck.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.subtitle else Type.titleS, fontWeight = FontWeight.SemiBold))
         // A note takes the status line for a moment (plan 5.5): never over the keys, and
         // nothing moves; screen readers hear it as it comes
         val call = callNow(state)
@@ -430,7 +476,8 @@ internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Bool
         } else {
             val said = t(note)
             BasicText(
-                said, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                said, maxLines = if (twoLines) 2 else 1, overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (it.hasVisualOverflow) twoLines = true },
                 modifier = Modifier.semantics { contentDescription = said; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
                 style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.caption else Type.body, fontWeight = FontWeight.Medium),
             )

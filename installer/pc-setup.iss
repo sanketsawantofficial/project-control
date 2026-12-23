@@ -124,4 +124,9 @@ begin
     RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run',
       '{#AppName}');
   end;
+  { What stays behind, said once: a quiet uninstall says nothing }
+  if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
+    MsgBox('Your decks, sounds and settings are kept on this PC, in case you install {#Shown} again.'
+      + #13#10#13#10 + 'To remove them too, delete this folder:' + #13#10
+      + ExpandConstant('{userappdata}\project-control'), mbInformation, MB_OK);
 end;
