@@ -1,0 +1,38 @@
+b5a0e08 Browser deck: a key under a finger is never drawn again, so letting go always counts
+   Compiling deck-link v0.0.0 (/home/runner/work/project-control/app/pc/link)
+    Finished `dev` profile [unoptimized] target(s) in 0.63s
+(node:45892) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ok   GET / gives the page
+ok   page has a strict CSP
+ok   other paths are 404
+ok   ticket taken out of the address bar
+ok   pairs with the ticket as Browser on iPad
+ok   keeps the secret for next time
+ok   an iPad in Safari is shown how to keep it on the home screen
+ok   Got it puts the tip away for good
+ok   dot shows connected
+ok   draws the Gameplay key
+ok   title set: Streaming
+ok   one press of k1 on its deck sent: [{"type":"press","id":1,"deck":"d1","key":"k1"}]
+ok   toast shows the PC's answer: Pressed k1
+ok   a held key stays under the finger: down
+ok   letting go is sent once: down up
+ok   the news that waited is drawn then
+ok   Space holds it from a keyboard: down up down up
+ok   panic sent
+ok   the mic and undo sent
+ok   second load signs in with its proof
+ok   second load does not pair again
+ok   second load draws the deck
+ok   a used address says so: Not connected That address has been used or is too old. On the PC, open Add a phone again and use the new address.
+ok   a used address keeps the earlier pairing
+ok   no script errors
+all passed
+-- the page as it was, which must fail now
+FAIL one press of k1 on its deck sent: [{"type":"press","id":1,"key":"k1"}]
+FAIL toast shows the PC's answer: The deck changed. Try again.
+FAIL a held key stays under the finger: 
+FAIL letting go is sent once: 
+FAIL Space holds it from a keyboard:   
+5 failed
