@@ -1,0 +1,7 @@
+tapped: Phones at 436,665
+tapped:  at 1490,211
+NOT FOUND: Use a web browser
+NOT FOUND: Copy address
+shot: 039-01-web.png
+address copied: 0 letters, https: False
+shot: 039-02-browser.png
