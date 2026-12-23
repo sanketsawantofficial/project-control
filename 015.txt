@@ -1,0 +1,20 @@
+shot: 015-01-apps.png
+[Next tab] NOT FOUND 
+[Call mute] NOT FOUND 
+[Code run] NOT FOUND 
+[Clip game] NOT FOUND 
+[Random sound] NOT FOUND 
+[Stop sounds] NOT FOUND 
+shot: 015-02-edge.png
+[Next tab] NOT FOUND 
+front: KreZ Control
+[Next tab] NOT FOUND 
+front: KreZ Control
+[Reload] NOT FOUND 
+front: KreZ Control
+[YT play] NOT FOUND 
+front: KreZ Control
+[Browser back] NOT FOUND 
+front: KreZ Control
+shot: 015-03-end.png
+[Edge at 20] NOT FOUND 
