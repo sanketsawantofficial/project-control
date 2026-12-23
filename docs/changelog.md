@@ -11,8 +11,37 @@ How to write an entry:
 
 ## Unreleased
 
+### New
+
+- Keys that show how busy your PC is: Processor, Graphics card and Memory, live on the phone. Find them in Edit deck under This PC.
+- PC: the whole app works with the keyboard alone: Tab reaches every tile, tab, key and choice, a ring shows where you are, and Enter or Space presses it.
+- PC: setup makes a deck for each thing you pick, before your phone pairs, so the phone opens on your keys at once.
+- Phone: home screen widgets, Quick Settings tiles and the watch work with the app closed: a press reaches the PC first.
+- Phone: the widgets show what they look like in the phone's widget list.
+
+### Improved
+
+- Phone: the app opens on your deck at once, dimmed until the PC answers, instead of a waiting page.
+- Phone: when the PC drops out, the deck stays on screen while the phone looks for it, and it's back sooner.
+- Phone: Android's screen reader says each key's name once, which page you're on, and what Panic did as it happens.
+- Phone: the row of pages starts with a whole name, and names fade at the edge instead of being cut.
+- Phone: in the list view, each key says its state at the end of its row.
+- Phone: after your PC was set up again, the phone says so in plain words and offers to pair.
+- Watch: when it can't reach your PC or phone, it says so in the middle of the screen, with Try again.
+- Watch: when you talk while muted, the button to unmute comes right under the warning.
+- PC: setup says once that OBS is ready, with your scenes and mic, and goes on with Enter.
+- PC: one name per page in Settings, and the look's preview sits beside its choices.
+- PC: a new number key is named for what it shows, like Memory.
+- Website: tables, the pages on a narrow phone and What's new are shorter and easier to read.
+
 ### Fixed
 
+- Phone: the app closed by itself, every time, once the PC's address was of the newer kind (IPv6), and only clearing its data helped.
+- PC: a phone that left without a goodbye was shown as connected for minutes.
+- PC: skipping setup left an empty deck. Now there's a ready one.
+- PC: setup without OBS opened the phone on an empty page.
+- PC: two saves at the same moment could mix.
+- PC: Settings lost the keyboard's place, or a name half typed, when something changed on the page.
 - Both apps and the website: the Christmas hat sits on the logo's corner, tilted, at every size.
 - Website: on a narrow phone, KreZ Control in the top bar stays close together and lines up with the logo.
 

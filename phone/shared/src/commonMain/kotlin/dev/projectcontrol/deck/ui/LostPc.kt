@@ -73,7 +73,7 @@ fun LostPc(deck: Deck, why: String, onTryAgain: () -> Unit, onPairAgain: () -> U
 @Composable
 fun ReachingDeck(words: String, deck: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().background(Midnight.bg)) {
-        Box(Modifier.alpha(0.6f).clearAndSetSemantics { }) { deck() }
+        Box(Modifier.alpha(0.75f).clearAndSetSemantics { }) { deck() }
         Box(
             Modifier.fillMaxSize()
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
