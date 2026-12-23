@@ -512,7 +512,8 @@ export component Section inherits VerticalLayout {
             spacing: Theme.space-3;
             padding-bottom: Theme.space-2;
             Icon {
-                y: (parent.height - self.height) / 2;
+                // On the title's middle, not the row's: the row has room under it
+                y: (parent.height - Theme.space-2 - self.height) / 2;
                 path: root.icon;
                 size: 20px;
                 color: Theme.text-2;
@@ -1097,7 +1098,8 @@ export component FirstLook inherits VerticalLayout {
     callback set-text-size(int);
     callback set-reduce-motion(bool);
     property <int> size-step: root.model.text-size <= 90 ? 0 : root.model.text-size <= 100 ? 1 : root.model.text-size <= 110 ? 2 : 3;
-    spacing: Theme.space-3;
+    // Each row has room of its own: with none between them, all six fit an 800 px window
+    spacing: 0px;
     looks := Rectangle {
         property <int> across: max(2, min(root.model.look-cards.length, 5));
         property <length> tile: min(116px, (self.width - (self.across - 1) * Theme.gap-row) / self.across);

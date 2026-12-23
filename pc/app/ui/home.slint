@@ -353,7 +353,7 @@ export component MicCard inherits Card {
         }
     }
     Label {
-        text: root.model.mic == "none" ? (root.model.obs-connected ? "OBS has no mic set up." : "Windows' mic, while OBS is closed") : root.model.mic-name;
+        text: root.model.mic == "none" ? (root.model.obs-connected ? "OBS has no mic set up." : root.model.uses-obs ? "Windows' mic, while OBS is closed" : "Windows' mic") : root.model.mic-name;
         overflow: elide;
     }
     // The mic's level: a number only, read while Home is open

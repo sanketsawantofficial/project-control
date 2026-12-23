@@ -43,15 +43,16 @@ export component MicLight inherits Window {
     }
 }
 
-// One key of the mini deck, drawn like the Deck page's (plan 4.4): the icon over the name, a
-// scene key's name alone, and the state as a dot (red with a red frame on air, green for on,
-// a hollow ring for off). Numbers and clocks keep their words.
+// One key of the mini deck, drawn as the Deck page draws it (final design): flat, the icon
+// over the name, a scene key's name alone; the scene on air is a white key, and a line along
+// the foot is red on air and green for on. Numbers and clocks keep their words.
 export component MiniKey {
     in property <KeyTile> key;
     callback clicked;
     property <bool> live: root.key.tone == "live";
     property <bool> lit: root.live || root.key.tone == "ok";
-    property <bool> marked: root.key.state != "" && root.key.tone != "neutral";
+    property <bool> white: root.live && root.key.scene;
+    property <bool> off: root.key.tone == "off";
     longest-word := Text {
         visible: false;
         text: KeyWords.longest(root.key.label);
@@ -65,29 +66,24 @@ export component MiniKey {
     Rectangle {
         property <bool> outline: Theme.key-style == "outline";
         border-radius: Theme.radius-s;
-        border-width: root.live ? 2px : self.outline ? 1px : 0px;
-        border-color: root.live ? Theme.live : Theme.line-2;
-        background: touch.pressed ? Theme.surface-3 : self.outline ? Theme.surface-1 : Theme.surface-2;
-        opacity: root.key.tone == "off" ? 0.6 : 1.0;
+        border-width: self.outline && !root.white ? 1px : 0px;
+        border-color: Theme.line-2;
+        background: root.white ? Theme.text : root.off ? Theme.sunken : self.outline ? (touch.has-hover ? Theme.hover : Theme.surface-1) : touch.has-hover ? Theme.key-hover : Theme.key;
         clip: true;
-        if Theme.key-style == "soft": Rectangle {
-            background: root.key.has-color
-                ? @linear-gradient(160deg, root.key.color.with-alpha(0.26) 0%, root.key.color.with-alpha(0.06) 100%)
-                : @linear-gradient(180deg, #FFFFFF12 0%, #FFFFFF00 100%);
+        if Theme.key-style == "solid" && root.key.has-color && !root.white: Rectangle {
+            background: root.key.color.with-alpha(0.22);
         }
         // Pressed: a brief tint over the key (Material 3's pressed state layer)
         if touch.pressed: Rectangle {
-            background: Theme.day ? #0000001F : #FFFFFF1F;
+            background: Theme.day || root.white ? #0000001F : #FFFFFF1F;
         }
-        if root.marked: Rectangle {
-            x: parent.width - 14px;
-            y: 8px;
-            width: 6px;
-            height: 6px;
+        if root.lit: Rectangle {
+            x: parent.width * 0.3;
+            y: parent.height - self.height - 5px;
+            width: parent.width * 0.4;
+            height: 3px;
             border-radius: self.height / 2;
-            background: root.lit ? (root.live ? Theme.live : Theme.ok) : transparent;
-            border-width: root.lit ? 0px : 1.5px;
-            border-color: Theme.text-3;
+            background: root.live ? Theme.live : Theme.ok;
         }
         VerticalLayout {
             padding: 6px;
@@ -98,14 +94,14 @@ export component MiniKey {
                 Icon {
                     path: root.key.icon;
                     size: 18px;
-                    color: root.key.has-color ? root.key.color : Theme.text;
+                    color: root.white ? Theme.bg : root.off ? Theme.text-3 : root.key.has-color ? root.key.color : Theme.text;
                 }
             }
             Text {
                 text: root.key.label;
                 font-size: root.key.scene ? 12.5px * clamp((root.width - 12px) / max(1px, longest-word.preferred-width), 0.7, 1) : 11.5px;
                 font-weight: root.key.scene ? 600 : 500;
-                color: root.key.scene ? Theme.text : Theme.text-2;
+                color: root.white ? Theme.bg : root.off || !root.key.scene ? Theme.text-2 : Theme.text;
                 // A long scene's name takes a second line before it's cut
                 wrap: root.key.scene ? word-wrap : no-wrap;
                 max-height: root.key.scene ? 36px : 18px;
@@ -116,7 +112,7 @@ export component MiniKey {
                 text: root.key.state;
                 font-size: 12px;
                 font-weight: 600;
-                color: root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-2;
+                color: root.white ? Theme.bg : root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-2;
                 overflow: elide;
                 horizontal-alignment: center;
             }

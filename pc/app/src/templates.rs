@@ -84,27 +84,33 @@ pub static TEMPLATES: &[Template] = &[
             (
                 "Zoom",
                 &[
-                    "zoom.mute",
-                    "zoom.camera",
-                    "zoom.hand",
-                    "zoom.share",
-                    "zoom.chat",
-                    "zoom.leave",
+                    // The page is Zoom's, so its keys don't say Zoom again
+                    "Mute|zoom.mute",
+                    "Camera|zoom.camera",
+                    "Raise hand|zoom.hand",
+                    "Share screen|zoom.share",
+                    "Chat|zoom.chat",
+                    "Leave|zoom.leave",
                 ],
             ),
             (
                 "Teams",
                 &[
-                    "teams.mute",
-                    "teams.camera",
-                    "teams.hand",
-                    "teams.share",
-                    "teams.leave",
+                    "Mute|teams.mute",
+                    "Camera|teams.camera",
+                    "Raise hand|teams.hand",
+                    "Share screen|teams.share",
+                    "Leave|teams.leave",
                 ],
             ),
             (
                 "Meet",
-                &["meet.mute", "meet.camera", "meet.hand", "meet.chat"],
+                &[
+                    "Mute|meet.mute",
+                    "Camera|meet.camera",
+                    "Raise hand|meet.hand",
+                    "Chat|meet.chat",
+                ],
             ),
             (
                 "Desk",
@@ -406,6 +412,17 @@ impl Template {
         self.pages(found)
             .iter()
             .flat_map(|page| page.keys.iter().map(|key| key.label.clone()))
+            .collect()
+    }
+
+    /// The names on its first page's keys: what the phone shows when the deck opens.
+    pub fn first_page(&self, found: &Found) -> Vec<String> {
+        let pages = self.pages(found);
+        let first = pages.first().map(|page| page.keys.as_slice());
+        first
+            .unwrap_or_default()
+            .iter()
+            .map(|key| key.label.clone())
             .collect()
     }
 

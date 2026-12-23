@@ -781,14 +781,18 @@ fn show_first_run(window: &AppWindow, view: &View) {
                 template.name,
                 template.line,
                 template_icon(template.id),
-                template.preview(&found),
+                template.first_page(&found),
                 template.obs,
             )
         })
         .collect();
-    // The phone's picture: the deck picked, or the first one for your picks
-    let name = view.settings.profile().name.as_str();
-    let shown = decks.iter().find(|deck| deck.name == name);
+    // The phone's picture: the deck picked, or the first one for your picks. A deck counts
+    // as picked once it has keys: the empty one an app starts with has a name too
+    let deck = view.settings.profile();
+    let filled = deck.pages.iter().any(|page| !page.keys.is_empty());
+    let shown = decks
+        .iter()
+        .find(|card| filled && card.name == deck.name.as_str());
     window.set_starting_shown(shown.or(decks.first()).cloned().unwrap_or_default());
     window.set_starting_decks(model(decks));
     // Your apps: those found in the Start menu, each with its use picked or not
@@ -803,9 +807,6 @@ fn show_first_run(window: &AppWindow, view: &View) {
             })
             .collect(),
     ));
-    // A deck counts as picked once it has keys
-    let deck = view.settings.profile();
-    let filled = deck.pages.iter().any(|page| !page.keys.is_empty());
     window.set_starting_deck(if filled {
         deck.name.as_str().into()
     } else {

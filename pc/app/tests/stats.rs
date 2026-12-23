@@ -195,6 +195,20 @@ fn busy_pc() -> View {
 fn it_opens_on_what_you_are_doing_now() {
     let mut view = View::default();
     assert_eq!(opens_on(&view), 0, "nothing going on: Streaming");
+    let mut no_stream = View::default();
+    no_stream.settings = std::sync::Arc::new({
+        let mut settings = (*view.settings).clone();
+        settings.use_obs = false;
+        settings
+    });
+    assert_eq!(opens_on(&no_stream), 3, "doesn't stream: This PC");
+    let words = stats(&no_stream, chrono::Local::now());
+    assert!(words.note.starts_with("Streaming is off"), "{}", words.note);
+    assert_eq!(label(&words, "Frames per second").sub, "Streaming is off");
+    assert!(
+        pc_tab(&no_stream, 3, chrono::Local::now()).side.is_empty(),
+        "nothing about OBS"
+    );
     view.open_apps = vec!["zoom.exe".into()];
     assert_eq!(opens_on(&view), 2, "a call app open: Meetings");
     view.open_apps.push("Resolve.exe".into());

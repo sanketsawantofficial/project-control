@@ -683,17 +683,28 @@ component GoLiveDialog inherits Dialog {
     in property <HomeModel> model;
     callback cancel();
     callback go();
+    callback fix(string);
     property <int> open: root.model.check-total - root.model.check-done;
-    title: root.open == 1 ? "Go live with 1 thing to check?" : "Go live with " + root.open + " things to check?";
-    note: "Going live anyway is your call";
+    title: root.open == 0 ? "Ready to go live" : root.open == 1 ? "Go live with 1 thing to check?" : "Go live with " + root.open + " things to check?";
+    note: root.open == 0 ? "Everything is ready now" : "Going live anyway is your call";
     quiet-text: "Not now";
-    main-text: "Go live anyway";
+    main-text: root.open == 0 ? "Go live" : "Go live anyway";
     main-icon: Icons.live;
     close => { root.cancel(); }
     quiet => { root.cancel(); }
     main => { root.go(); }
     for row in root.model.problems: CheckLine {
         item: row;
+    }
+    // What the app can put right is one press away here too, not only on Home behind this
+    if root.model.fix != "": HorizontalLayout {
+        alignment: start;
+        Button {
+            compact: true;
+            kind: "warn";
+            text: root.model.fix-words;
+            clicked => { root.fix(root.model.fix); }
+        }
     }
 }
 
@@ -1564,7 +1575,7 @@ component FirstRun inherits Rectangle {
                         }
                     }
                     if root.step == 5: Button {
-                        kind: root.tried ? "primary" : "secondary";
+                        kind: "primary";
                         text: "Open my deck";
                         clicked => { root.go("deck"); }
                     }
@@ -1774,7 +1785,15 @@ export component AppWindow inherits Window {
     callback window-resized();
     // Every word of the status island fits beside search and the page's name from here
     property <bool> island-small: root.width < 1200px * Theme.text-scale;
-    property <length> island-width: (root.island-small ? 244px : 360px) * Theme.text-scale;
+    // A mode's name (Evening mode) is longer than Off air: it gets the room it needs
+    property <length> island-width: (root.island-small ? 244px : 360px + max(0px, min(120px, island-chip.preferred-width - 48px))) * Theme.text-scale;
+    island-chip := Text {
+        visible: false;
+        text: root.side.chip;
+        font-size: Theme.type-label;
+        font-weight: 600;
+        accessible-role: none;
+    }
     changed width => { root.window-resized(); }
     changed height => { root.window-resized(); }
     // Where the bar's parts are, for Windows to know what is the caption
@@ -3345,6 +3364,7 @@ export component AppWindow inherits Window {
         height: root.height;
         model: root.home;
         cancel => { root.asking = false; }
+        fix(what) => { root.fix(what); }
         go => {
             root.asking = false;
             root.start-live();

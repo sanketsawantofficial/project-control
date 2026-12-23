@@ -222,7 +222,11 @@ fn main() {
         port: Some(0),
         laptop: Arc::new(FakeLaptop::new()),
         pc_name: "Streaming PC".into(),
-        timing: Timing::default(),
+        // The stand-in phones don't read while the pictures are drawn, so they answer no ping
+        timing: Timing {
+            quiet: Duration::from_secs(3600),
+            ..Timing::default()
+        },
         retry: Duration::from_millis(200),
         stats_every: Duration::from_millis(500),
         announce: false,

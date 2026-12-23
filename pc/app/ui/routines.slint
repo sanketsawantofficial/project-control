@@ -418,16 +418,22 @@ export component RoutinesScreen inherits Rectangle {
                         wrap: word-wrap;
                     }
                 }
-                if root.model.routines.length > 1 && !root.picking: Button {
-                    text: "Select";
-                    description: "Pick several routines, then turn them on, off or remove them together";
-                    clicked => { root.picking = true; }
+                if root.model.routines.length > 1 && !root.picking: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "Select";
+                        description: "Pick several routines, then turn them on, off or remove them together";
+                        clicked => { root.picking = true; }
+                    }
                 }
-                Button {
-                    text: "New routine";
-                    kind: "primary";
-                    icon: "M12 5L12 19 M5 12L19 12";
-                    clicked => { root.new-routine(); }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "New routine";
+                        kind: "primary";
+                        icon: "M12 5L12 19 M5 12L19 12";
+                        clicked => { root.new-routine(); }
+                    }
                 }
             }
 
