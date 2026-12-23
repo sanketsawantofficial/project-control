@@ -1,0 +1,108 @@
+=== Streaming
+tapped: Streaming at 436,317
+shot: 017-01-card-Streaming.png
+NOT FOUND: Use this deck
+shot: 017-02-deck-Streaming.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+TabItem 436,185 208x40 | Home, something to check
+TabItem 436,229 208x40 | Deck
+TabItem 436,273 208x40 | Sounds
+TabItem 436,317 208x40 | Streaming
+TabItem 436,361 208x40 | Show plan
+TabItem 436,405 208x40 | Chat
+TabItem 436,449 208x40 | Giveaway
+TabItem 436,493 208x40 | Chapters
+TabItem 436,537 208x40 | Stats
+TabItem 436,581 208x40 | Routines
+TabItem 436,665 208x40 | Phones
+TabItem 436,801 208x40 | Settings
+Button 436,851 208x52 | Your profile: Sam
+Button 723,199 32x32 | Help for this page
+Button 1548,716 40x40 | Close tip
+Button 1298,847 115x24 | Help for this page
+Button 1522,847 60x36 | Got it
+=== Meetings
+NOT FOUND: Meetings
+shot: 017-03-card-Meetings.png
+NOT FOUND: Use this deck
+shot: 017-04-deck-Meetings.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+TabItem 436,185 208x40 | Home, something to check
+TabItem 436,229 208x40 | Deck
+TabItem 436,273 208x40 | Sounds
+TabItem 436,317 208x40 | Streaming
+TabItem 436,361 208x40 | Show plan
+TabItem 436,405 208x40 | Chat
+TabItem 436,449 208x40 | Giveaway
+TabItem 436,493 208x40 | Chapters
+TabItem 436,537 208x40 | Stats
+TabItem 436,581 208x40 | Routines
+TabItem 436,665 208x40 | Phones
+TabItem 436,801 208x40 | Settings
+Button 436,851 208x52 | Your profile: Sam
+Button 723,199 32x32 | Help for this page
+Button 1548,716 40x40 | Close tip
+Button 1298,847 115x24 | Help for this page
+Button 1522,847 60x36 | Got it
+=== Gaming
+NOT FOUND: Gaming
+shot: 017-05-card-Gaming.png
+NOT FOUND: Use this deck
+shot: 017-06-deck-Gaming.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+TabItem 436,185 208x40 | Home, something to check
+TabItem 436,229 208x40 | Deck
+TabItem 436,273 208x40 | Sounds
+TabItem 436,317 208x40 | Streaming
+TabItem 436,361 208x40 | Show plan
+TabItem 436,405 208x40 | Chat
+TabItem 436,449 208x40 | Giveaway
+TabItem 436,493 208x40 | Chapters
+TabItem 436,537 208x40 | Stats
+TabItem 436,581 208x40 | Routines
+TabItem 436,665 208x40 | Phones
+TabItem 436,801 208x40 | Settings
+Button 436,851 208x52 | Your profile: Sam
+Button 723,199 32x32 | Help for this page
+Button 1548,716 40x40 | Close tip
+Button 1298,847 115x24 | Help for this page
+Button 1522,847 60x36 | Got it
+=== Study
+NOT FOUND: Study
+shot: 017-07-card-Study.png
+NOT FOUND: Use this deck
+shot: 017-08-deck-Study.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+TabItem 436,185 208x40 | Home, something to check
+TabItem 436,229 208x40 | Deck
+TabItem 436,273 208x40 | Sounds
+TabItem 436,317 208x40 | Streaming
+TabItem 436,361 208x40 | Show plan
+TabItem 436,405 208x40 | Chat
+TabItem 436,449 208x40 | Giveaway
+TabItem 436,493 208x40 | Chapters
+TabItem 436,537 208x40 | Stats
+TabItem 436,581 208x40 | Routines
+TabItem 436,665 208x40 | Phones
+TabItem 436,801 208x40 | Settings
+Button 436,851 208x52 | Your profile: Sam
+Button 723,199 32x32 | Help for this page
+Button 1548,716 40x40 | Close tip
+Button 1298,847 115x24 | Help for this page
+Button 1522,847 60x36 | Got it
