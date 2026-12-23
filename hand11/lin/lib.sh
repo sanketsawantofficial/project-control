@@ -23,3 +23,7 @@ KS() { S=$((S+1)); import -window root -crop ${2:-1280x800+0+0} +repage $OUT/$ST
 C() { xdotool mousemove $1 $2; sleep .1; xdotool click ${3:-1}; sleep ${4:-.6}; }
 QR() { # x y size on screen -> poster
  import -window root -crop $3x$3+$1+$2 +repage /tmp/q.png; convert -size 1000x1000 xc:white \( /tmp/q.png -filter point -resize 700x700 \) -geometry +150+20 -composite /tmp/p$RANDOM$RANDOM.png; f=$(ls -t /tmp/p[0-9]*.png | head -1); adb emu virtualscene-image wall $f; adb emu virtualscene-image table $f; python3 $R/pose.py -2.15 0.58 1.9 0 -150 0; }
+# Connection tests: up = the phone is signed in to the PC; seconds until it is (or isn't)
+up() { ss -Htn state established "sport = :8780" | grep -q 192.168.77; }
+now() { date +%s.%N; }
+till() { local t0=$(now) n=${2:-90}; while :; do if [ $1 = up ]; then up && break; elif [ $1 = down ]; then up || break; elif [ $1 = obs ]; then ss -Htn state established "dport = :4455" | grep -q . && break; fi; [ $(echo "$(now)-$t0>$n" | bc) = 1 ] && { echo "$1: not after $n s"; return 1; }; sleep .1; done; printf '%s after %.1f s\n' $1 $(echo "$(now)-$t0" | bc); }
