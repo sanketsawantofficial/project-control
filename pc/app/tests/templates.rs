@@ -191,6 +191,45 @@ fn the_decks_are_in_the_designs_pages_with_their_bars_and_good_night() {
     );
 }
 
+/// Hand test, 23 Dec: set up with OBS closed, the phone opened on an empty page.
+#[test]
+fn without_obs_the_deck_opens_on_keys_and_the_scenes_come_when_it_does() {
+    use deck_app::templates::fill_from_obs;
+    let names = |pages: &[deck_core::deck::Page]| -> Vec<String> {
+        pages.iter().map(|page| page.name.clone()).collect()
+    };
+    let streaming = template("streaming").unwrap();
+    let pages = streaming.pages(&Found::default());
+    assert_eq!(names(&pages), ["Controls", "Mix", "Scenes"]);
+    assert!(!streaming.first_page(&Found::default()).is_empty());
+
+    let waiting = || {
+        let mut settings = Settings::default();
+        settings.profiles = vec![deck_core::deck::Profile::new(
+            "Streaming",
+            streaming.pages(&Found::default()),
+        )];
+        settings.deck_waits_for_obs = settings.profiles[0].id.clone();
+        settings
+    };
+    let scenes = ["Gameplay".to_string(), "BRB".to_string()];
+    // Untouched: made again whole, its scenes first
+    let mut settings = waiting();
+    fill_from_obs(&mut settings, &scenes, Some("Mic".into()), None);
+    assert_eq!(
+        names(&settings.profiles[0].pages),
+        ["Scenes", "Controls", "Mix"]
+    );
+    // Changed by hand: the pages stay in their places, and the waiting one gets its scenes
+    let mut settings = waiting();
+    settings.profiles[0].pages[0].keys.pop();
+    fill_from_obs(&mut settings, &scenes, Some("Mic".into()), None);
+    let pages = &settings.profiles[0].pages;
+    assert_eq!(names(pages), ["Controls", "Mix", "Scenes"]);
+    let labels: Vec<&str> = pages[2].keys.iter().map(|key| key.label.as_str()).collect();
+    assert_eq!(labels, ["Gameplay", "BRB"]);
+}
+
 #[test]
 fn a_starting_deck_picked_in_first_run_has_no_key_switched_off() {
     use deck_core::deck::toggle_use;

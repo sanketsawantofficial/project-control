@@ -34,6 +34,9 @@ val TOUR = listOf(
 
 const val NO_KEYS_YET = "No keys yet. Add some on your PC and they come here by themselves."
 
+/** One page with nothing on it, in a deck that has keys elsewhere. */
+const val PAGE_EMPTY = "Nothing on this page yet. Add keys to it on your PC."
+
 /** Whether no page of the deck has a key: the PC is still in its first setup. */
 fun noKeysYet(deck: Deck): Boolean = deck.pages.none { page -> page.keys.any { it.kind != "none" } }
 

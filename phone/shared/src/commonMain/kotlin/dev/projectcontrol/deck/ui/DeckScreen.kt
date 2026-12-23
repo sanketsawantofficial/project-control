@@ -642,6 +642,8 @@ fun DeckScreen(
                 // A new PC still in its setup: no page has a key, so say where they come from
                 if (noKeysYet(deck)) item(span = { GridItemSpan(maxLineSpan) }) {
                     BasicText(t(NO_KEYS_YET), modifier = Modifier.padding(vertical = Space.x2), style = TextRole.mutedL)
+                } else if (pageKeys.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                    BasicText(t(PAGE_EMPTY), modifier = Modifier.padding(vertical = Space.x2), style = TextRole.mutedL)
                 }
                 items(pageKeys, key = { it.id }) { key -> tile(key, keyHeight) }
             }

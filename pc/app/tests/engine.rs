@@ -2026,7 +2026,8 @@ async fn the_first_setup_leaves_panic_and_the_scenes_page_ready() {
         .pick_starting_deck("streaming", &deck_app::templates::Found::default())
         .unwrap();
     let view = until(&engine, "the scene keys", |view| {
-        !view.settings.profile().pages[0].keys.is_empty() && !view.names.scenes.is_empty()
+        let first = &view.settings.profile().pages[0];
+        first.name == "Scenes" && !first.keys.is_empty() && !view.names.scenes.is_empty()
     })
     .await;
     let labels: Vec<&str> = view.settings.profile().pages[0]

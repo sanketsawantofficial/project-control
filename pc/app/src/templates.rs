@@ -389,8 +389,11 @@ pub fn template(id: &str) -> Option<&'static Template> {
 impl Template {
     /// Its pages, with keys for what OBS has. An action whose required fields can't be
     /// filled (a mic key with no mic found) is left out rather than left broken.
+    /// Before OBS's scenes are known their page goes last: the deck opens on keys, not on an
+    /// empty page.
     pub fn pages(&self, found: &Found) -> Vec<Page> {
-        self.pages
+        let mut pages: Vec<Page> = self
+            .pages
             .iter()
             .enumerate()
             .map(|(index, (name, ids))| {
@@ -404,7 +407,11 @@ impl Template {
                 keys.extend(ids.iter().filter_map(|id| key(id, found)));
                 Page::new(name, keys)
             })
-            .collect()
+            .collect();
+        if self.scenes && pages.len() > 1 && pages[0].keys.is_empty() {
+            pages.rotate_left(1);
+        }
+        pages
     }
 
     /// The names on its keys, for the card's preview.
@@ -479,10 +486,11 @@ pub fn fill_from_obs(
     });
     if shape(&profile.pages) == shape(&template.pages(&Found::default())) {
         profile.pages = full;
-    } else if let (Some(first), Some(filled)) = (profile.pages.first_mut(), full.into_iter().next())
-    {
-        if first.keys.is_empty() && first.name == filled.name {
-            first.keys = filled.keys;
+    } else if let Some(filled) = full.into_iter().next() {
+        // It waits at the end until now; the pages stay in the order the person left them
+        let waiting = |page: &&mut Page| page.keys.is_empty() && page.name == filled.name;
+        if let Some(page) = profile.pages.iter_mut().find(waiting) {
+            page.keys = filled.keys;
         }
     }
 }
