@@ -1,0 +1,6 @@
+SetCurrentProgramScene {}
+GetInputMute {"inputMuted":false}
+pcshot 013-01-ran
+shot 013-02-brb
+SetCurrentProgramScene {}
+SetInputMute {}
