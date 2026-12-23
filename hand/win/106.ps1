@@ -1,0 +1,2 @@
+# limit=300
+Front; Tap "Streaming" 1 CheckBox; Zz .4; if((Words | sls "Next: your apps \(off\)")){Click 275 317; Zz .4}; foreach($i in 1..4){ $b=Words | sls "^Button (\d+),(\d+) .*\| (Next.*|Finish.*|Open.*|Done.*|Start.*|Go.*)$" | select -last 1; "$b"; if(!$b){break}; Click ([int]$b.Matches[0].Groups[1].Value) ([int]$b.Matches[0].Groups[2].Value); Zz 1.8; WinShot "n$i" }; Words | sls "^Button|Text .*,753"
