@@ -49,7 +49,7 @@ export const SUMMARIES: Record<string, string> = {
   "mic-guard": "A warning when you talk while muted, or when your mic goes silent.",
   "after-the-stream": "Marks for good moments, and chapters for YouTube for a horizontal stream, a vertical one or both.",
   stats: "Is the stream healthy, and if not, why: the figures OBS gives, every 2 seconds.",
-  "routines": "Steps that run by themselves: at a time, when an app opens, or when you go live.",
+  "routines": "Steps that run by themselves: at a time, when an app opens or closes, or when you go live.",
   "live-chat": "Read your stream's chat on the phone, and how it stays private.",
   giveaway: "Viewers type a keyword in chat to enter, and the app draws a fair winner.",
   "sounds": "Add your own sounds, set them up, and play them from your phone.",

@@ -264,7 +264,10 @@ pub fn find(
     if typed.is_empty() {
         return kinds;
     }
-    let words: Vec<&str> = typed.split_whitespace().collect();
+    let mut words: Vec<&str> = typed.split_whitespace().collect();
+    if words.iter().any(|word| !SMALL.contains(word)) {
+        words.retain(|word| !SMALL.contains(word)); // "clip that" is about a clip
+    }
     let mut found: Vec<(u8, &'static ActionType)> = kinds
         .iter()
         .filter_map(|kind| Some((place(kind, group_of(kind.pack), &typed, &words)?, *kind)))
@@ -281,6 +284,11 @@ pub fn find(
     found.sort_by_key(|(place, _)| *place); // a stable sort: the table's order stays
     found.into_iter().map(|(_, kind)| kind).collect()
 }
+
+/// Words that say nothing about which key is meant.
+const SMALL: [&str; 12] = [
+    "a", "an", "the", "that", "this", "my", "your", "to", "of", "i", "please", "make",
+];
 
 #[cfg(test)]
 mod tests {
@@ -307,6 +315,9 @@ mod tests {
             ("subtitles", "work.live_captions"),
             ("reminder", "message.show"),
             ("refresh alerts", "source.refresh"),
+            ("clip that", "replay.save"),
+            ("turn off my PC", "pc.shutdown"),
+            ("bigger text", "work.magnify"),
         ] {
             assert_eq!(first(typed), wanted, "{typed}");
         }
