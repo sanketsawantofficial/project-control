@@ -9,7 +9,7 @@ use deck_core::actions::ActionType;
 /// starts so.
 const ALSO: &[(&str, &[&str])] = &[
     (
-        "zoom bigger larger eyesight accessibility",
+        "zoom bigger larger text eyesight accessibility",
         &["work.magnify", "work.magnify_less", "work.magnify_off"],
     ),
     (
@@ -41,8 +41,8 @@ const ALSO: &[(&str, &[&str])] = &[
         &["board.play", "board.random", "board.stop", "sound"],
     ),
     (
-        "spotify youtube music song track player pause play skip",
-        &["media", "media.now", "media.source", "app.volume.*"],
+        "spotify youtube music song track player pause play skip next stop",
+        &["media", "media.now", "media.source", "app.volume.*", "app"],
     ),
     (
         "louder quieter sound level loudness mixer",
@@ -125,7 +125,20 @@ const ALSO: &[(&str, &[&str])] = &[
     ),
     ("speakers headphones output device", &["work.sound_output"]),
     ("frozen stuck kill slow cpu ram", &["work.task_manager"]),
-    ("lamp bulb led ring", &["elgato.*", "hue.*"]),
+    (
+        "lamp bulb led ring light turn off on",
+        &[
+            "elgato.toggle",
+            "hue.toggle",
+            "hue.off",
+            "elgato.*",
+            "hue.*",
+        ],
+    ),
+    (
+        "timer alarm clock time",
+        &["countdown", "stopwatch", "clock.now", "break.timer"],
+    ),
     (
         "smart home plug fan ac switch",
         &["homeassistant.service", "web.request", "hue.*"],
@@ -141,7 +154,11 @@ const ALSO: &[(&str, &[&str])] = &[
         "paste phrase email address canned reply signature template",
         &["text"],
     ),
-    ("dice roll coin flip choose who", &["value.random"]),
+    ("dice roll coin flip choose who name", &["value.random"]),
+    (
+        "bitrate fps frames stats health",
+        &["number.speed", "number.dropped", "number.live"],
+    ),
     (
         "raffle wheel lucky winner",
         &["giveaway.draw", "value.random"],
@@ -218,46 +235,58 @@ fn names(entry: &str, id: &str) -> bool {
 
 /// How well an action matches what's typed: 0 is best, None is no match. Its own name
 /// comes before its group or app, and those before a word people use for it.
-fn place(kind: &ActionType, group: &str, typed: &str, words: &[&str]) -> Option<u8> {
+fn place(kind: &ActionType, group: &str, typed: &str, words: &[&str]) -> Option<(u8, usize)> {
     let label = kind.label.to_lowercase();
     if label.starts_with(typed) {
-        return Some(0);
+        return Some((0, 0));
     }
     if label.contains(typed) {
-        return Some(1);
+        return Some((1, 0));
     }
     let starts_a_word = |text: &str, word: &str| {
         text.split(|c: char| !c.is_alphanumeric())
             .any(|one| one.starts_with(word))
     };
     if words.iter().all(|word| starts_a_word(&label, word)) {
-        return Some(2);
+        return Some((2, 0));
     }
-    let own = format!(
-        "{label} {} {}",
-        group.to_lowercase(),
-        kind.app.to_lowercase()
-    );
+    let own = format!("{label} {}", kind.app.to_lowercase());
     if own.contains(typed) || words.iter().all(|word| starts_a_word(&own, word)) {
-        return Some(3);
+        return Some((3, 0));
     }
     // "shutdown" is Shut down, and "play pause" is Play/pause
     let letters = |text: &str| -> String { text.chars().filter(|c| c.is_alphanumeric()).collect() };
     let together = letters(typed);
     if together.len() > 3 && letters(&label).contains(&together) {
-        return Some(3);
+        return Some((3, 0));
     }
-    // A letter or two of a word people use would match nearly everything
+    // How far down a word's own list this action is: the likeliest is first there. A
+    // letter or two of a word people use would match nearly everything
     let also = |word: &str| {
-        word.len() > 2
-            && ALSO.iter().any(|(said, actions)| {
-                starts_a_word(said, word) && actions.iter().any(|entry| names(entry, kind.id))
-            })
+        if word.len() < 3 {
+            return None;
+        }
+        ALSO.iter()
+            .filter(|(said, _)| starts_a_word(said, word))
+            .filter_map(|(_, actions)| actions.iter().position(|entry| names(entry, kind.id)))
+            .min()
     };
+    let far: Option<usize> = words
+        .iter()
+        .map(|word| match starts_a_word(&own, word) {
+            true => Some(0),
+            false => also(word),
+        })
+        .sum();
+    if let Some(far) = far {
+        return Some((4, far));
+    }
+    // Last, everything in a group of that name
+    let grouped = format!("{own} {}", group.to_lowercase());
     words
         .iter()
-        .all(|word| starts_a_word(&own, word) || also(word))
-        .then_some(4)
+        .all(|word| starts_a_word(&grouped, word) || also(word).is_some())
+        .then_some((5, 0))
 }
 
 /// The actions that match what's typed, best first; all of them, as they came, for
@@ -275,7 +304,7 @@ pub fn find(
     if words.iter().any(|word| !SMALL.contains(word)) {
         words.retain(|word| !SMALL.contains(word)); // "clip that" is about a clip
     }
-    let mut found: Vec<(u8, &'static ActionType)> = kinds
+    let mut found: Vec<((u8, usize), &'static ActionType)> = kinds
         .iter()
         .filter_map(|kind| Some((place(kind, group_of(kind.pack), &typed, &words)?, *kind)))
         .collect();
@@ -325,6 +354,15 @@ mod tests {
             ("clip that", "replay.save"),
             ("turn off my PC", "pc.shutdown"),
             ("bigger text", "work.magnify"),
+            ("stop music", "media"),
+            ("next song", "media"),
+            ("turn off light", "elgato.toggle"),
+            ("timer", "break.timer"),
+            ("open spotify", "app"),
+            ("random name", "value.random"),
+            ("bitrate", "number.speed"),
+            ("mute zoom", "zoom.mute"),
+            ("music", "media"),
         ] {
             assert_eq!(first(typed), wanted, "{typed}");
         }
