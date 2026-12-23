@@ -179,6 +179,7 @@ impl Floats {
             window.set_position(slint::PhysicalPosition::new(at.0, at.1));
             self.chat_at.set(at);
         }
+        deck_system::float::no_title_bar(handle(window));
         if !self.chat_quiet.get() {
             // Never the active window, and never in a screen or window capture, so a
             // display capture doesn't put chat on stream
@@ -187,7 +188,6 @@ impl Floats {
             self.chat_quiet.set(quiet && off_capture);
             self.chat_through.set(None);
         }
-        deck_system::float::no_title_bar(handle(window));
         if !self.chat_watch.running() {
             self.watch_chat(chat);
         }
@@ -322,11 +322,11 @@ impl Floats {
             let _ = window.show();
             self.corner.borrow_mut().clear(); // place it again
         }
+        deck_system::float::no_title_bar(handle(window));
         if !self.quiet.get() {
             self.quiet
                 .set(deck_system::float::keep_quiet(handle(window), true));
         }
-        deck_system::float::no_title_bar(handle(window));
         let corner = &view.settings.mic_light_at;
         if *self.corner.borrow() != *corner {
             let area = deck_system::float::work_area().unwrap_or((0, 0, 1280, 720));
@@ -430,11 +430,11 @@ impl Floats {
             window.set_position(slint::PhysicalPosition::new(at.0, at.1));
             self.mini_at.set(at);
         }
+        deck_system::float::no_title_bar(handle(window));
         if !self.mini_quiet.get() {
             self.mini_quiet
                 .set(deck_system::float::keep_quiet(handle(window), false));
         }
-        deck_system::float::no_title_bar(handle(window));
         // Clicks go through the gaps between keys; See-through lets the game show
         let scale = window.scale_factor();
         let now = (
