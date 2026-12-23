@@ -9,7 +9,7 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
-## Unreleased
+## 1.0.0-beta.11 · 23 December 2026
 
 ### New
 
@@ -39,6 +39,7 @@ How to write an entry:
 
 ### Fixed
 
+- PC: Download opens the website. In beta.10 it closes the app, so get this version from the website yourself.
 - PC: What's new, Guide, More on the website, Start with Windows, Open Windows settings and Into my mic no longer close the app.
 - PC: after setup, Panic hides your scene and the phone shows its Panic button.
 - PC: the Scenes page fills with your scenes in the first setup.
