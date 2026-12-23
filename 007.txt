@@ -1,0 +1,44 @@
+=== Streaming
+tapped: Streaming at 1370,278
+shot: 007-01-card-Streaming.png
+NOT FOUND: Use this deck
+shot: 007-02-deck-Streaming.png
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+Button 478,545 155x24 | I have a deck to bring in
+Button 434,857 69x24 | Skip setup
+Button 1027,857 106x40 | Get started
+=== Meetings
+NOT FOUND: Meetings
+shot: 007-03-card-Meetings.png
+NOT FOUND: Use this deck
+shot: 007-04-deck-Meetings.png
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+Button 478,545 155x24 | I have a deck to bring in
+Button 434,857 69x24 | Skip setup
+Button 1027,857 106x40 | Get started
+=== Gaming
+NOT FOUND: Gaming
+shot: 007-05-card-Gaming.png
+NOT FOUND: Use this deck
+shot: 007-06-deck-Gaming.png
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+Button 478,545 155x24 | I have a deck to bring in
+Button 434,857 69x24 | Skip setup
+Button 1027,857 106x40 | Get started
+=== Study
+NOT FOUND: Study
+shot: 007-07-card-Study.png
+NOT FOUND: Use this deck
+shot: 007-08-deck-Study.png
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+Button 478,545 155x24 | I have a deck to bring in
+Button 434,857 69x24 | Skip setup
+Button 1027,857 106x40 | Get started
