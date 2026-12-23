@@ -143,12 +143,10 @@ private fun Modifier.markChosen(chosen: Boolean): Modifier {
     return if (chosen) onGloballyPositioned { spot.chip = it } else this
 }
 
-/** How far to scroll so a chip `width` long that starts at `x` shows whole in `view`: 0 when it does. */
-fun intoView(x: Float, width: Float, view: Float, edge: Float): Float = when {
-    x < edge -> x - edge
-    x + width > view - edge -> minOf(x + width - view + edge, x - edge)
-    else -> 0f
-}
+/** How far to scroll a chip `width` long that starts at `x`: 0 when it shows whole, clear of
+ *  the faded `edge`. Otherwise it comes to the start of `view`, in line with the keys, so no
+ *  half of another chip stands before it. */
+fun intoView(x: Float, width: Float, view: Float, edge: Float): Float = if (x >= 0 && x + width <= view - edge) 0f else x
 
 /** A deck in the one row: its name, with a small deck mark so it reads apart from the pages. */
 @Composable
@@ -295,7 +293,7 @@ internal fun LoopRow(modifier: Modifier, chosen: Any? = null, content: @Composab
                 val spot = remember { RowSpot() }
                 var view by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
                 val moving = LocalEffects.current
-                val edge = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
+                val edge = with(androidx.compose.ui.platform.LocalDensity.current) { ROW_FADE.toPx() }
                 LaunchedEffect(chosen, lap) {
                     repeat(2) { androidx.compose.runtime.withFrameNanos { } }
                     val row = view?.takeIf { it.isAttached } ?: return@LaunchedEffect
@@ -323,7 +321,7 @@ private fun Modifier.fadeRight(): Modifier = this
     .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
     .drawWithContent {
         drawContent()
-        val wide = 40.dp.toPx()
+        val wide = ROW_FADE.toPx()
         drawRect(
             brush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - wide, endX = size.width),
             topLeft = androidx.compose.ui.geometry.Offset(size.width - wide, 0f),
@@ -331,6 +329,8 @@ private fun Modifier.fadeRight(): Modifier = this
             blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
         )
     }
+
+private val ROW_FADE = 40.dp
 
 /** The gap between the row's groups: a short line. */
 @Composable
