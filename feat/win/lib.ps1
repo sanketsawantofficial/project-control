@@ -88,3 +88,11 @@ $rx="C:\t\ring.txt"
 # What holds the keyboard now, as Windows tells a screen reader
 function Fo { $e=$UIA::FocusedElement; $c=$e.Current; $r=$c.BoundingRectangle; "focus: {0} '{1}' help='{2}' at {3},{4} {5}x{6}" -f ($c.ControlType.ProgrammaticName -replace 'ControlType.',''),($c.Name -replace "`n",' / '),$c.HelpText,[int]($r.X),[int]($r.Y),[int]$r.Width,[int]$r.Height }
 function Tabs([int]$n) { 1..$n | % { Keys "{TAB}"; Zz .12; Fo } }
+
+# Press a key on the Deck page and say what's new on the screen after it
+function Try-Key([string]$label,[double]$wait=1.2) {
+  $was=@{}; Words | % { $was[($_ -split ' \| ',2)[1]]=1 }
+  $t=Tap $label 1 Button; Zz $wait
+  $new=@(Words | % { ($_ -split ' \| ',2)[1] } | ? { !$was[$_] } | Select -Unique -First 6)
+  "[$label] " + $(if($t -like "NOT*"){"NOT FOUND "}) + ($new -join '  ||  ')
+}
