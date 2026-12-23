@@ -271,7 +271,7 @@ export component CheckCard inherits Card {
             Text {
                 text: root.model.check-summary;
                 font-size: Theme.type-body;
-                color: root.model.check-done >= root.model.check-total ? Theme.ok-text : Theme.text-2;
+                color: root.model.check-title == "Needs a look" ? Theme.warn-text : root.model.check-done >= root.model.check-total ? Theme.ok-text : Theme.text-2;
                 wrap: word-wrap;
             }
         }
@@ -295,16 +295,20 @@ export component CheckCard inherits Card {
     }
     HorizontalLayout {
         spacing: Theme.space-4;
+        // Two equal columns, whatever their words (beta.10's hand test: one was 84 px)
         VerticalLayout {
             horizontal-stretch: 1;
+            preferred-width: 0px;
             spacing: Theme.space-2;
             alignment: start;
             for row in root.model.checks-left: CheckLine {
                 item: row;
             }
         }
+        // Two equal columns, whatever their words (beta.10's hand test: one was 84 px)
         VerticalLayout {
             horizontal-stretch: 1;
+            preferred-width: 0px;
             spacing: Theme.space-2;
             alignment: start;
             for row in root.model.checks-right: CheckLine {

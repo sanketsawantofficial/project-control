@@ -2122,61 +2122,29 @@ async fn a_press_is_counted_after_its_answer_and_scenes_never() {
     );
 }
 
-#[test]
-fn a_key_that_needs_nothing_picked_shows_its_icon_alone() {
-    use deck_core::hub::icon_alone;
-    let alone = |id: &str| icon_alone(&Action::new(id, &[]));
-    // Clear on their own: they need nothing picked
-    for id in [
-        "stream.start",
-        "record.toggle",
-        "replay.save",
-        "chapter.add",
-        "work.copy",
-        "zoom.mute",
-    ] {
-        assert!(alone(id), "{id} should show its icon alone");
-    }
-    // Their name says which one: a scene, a source, an app, keys, or what a number counts
-    for id in [
-        "scene",
-        "mute.toggle",
-        "app",
-        "website",
-        "hotkey",
-        "text",
-        "number.live",
-        "sound",
-    ] {
-        assert!(!alone(id), "{id} keeps its name");
-    }
-}
-
+/// Beta.10's hand test: Save a clip, Go live, End stream and Mark were pictures alone.
 #[tokio::test]
-async fn only_a_key_as_the_app_made_it_and_alone_with_its_icon_shows_the_icon_alone() {
+async fn every_key_goes_to_the_phone_with_its_name_shown() {
+    use deck_core::actions::action_type;
     let mut r = rig().await;
     let mut settings = r.hub.settings();
-    let mut own_icon = key("Save a clip", Action::new("replay.save", &[]));
-    own_icon.icon = "star".into();
-    settings.profiles[0].pages[0].keys = vec![
-        key("Go live", Action::new("stream.start", &[])),
-        key("Clip for TikTok", Action::new("replay.save", &[])),
-        own_icon,
-        key("Teams: mute on/off", Action::new("teams.mute", &[])),
-        key("Zoom: mute on/off", Action::new("zoom.mute", &[])),
-    ];
+    settings.profiles[0].pages[0].keys = [
+        "replay.save",
+        "stream.start",
+        "stream.stop",
+        "chapter.add",
+        "record.toggle",
+    ]
+    .iter()
+    .map(|id| key(action_type(id).unwrap().label, Action::new(id, &[])))
+    .collect();
     r.hub.change_settings(settings);
     r.drain();
     let deck = r.hub.deck_message();
-    let keys = deck["pages"][0]["keys"].as_array().unwrap();
-    let alone = |i: usize| keys[i]["iconOnly"] == true;
-    assert!(alone(0), "Go live, as the app made it");
-    assert!(!alone(1), "a name of your own shows");
-    assert!(!alone(2), "an icon of your own keeps its name");
-    assert!(
-        !alone(3) && !alone(4),
-        "two mic keys on one page keep their names"
-    );
+    for key in deck["pages"][0]["keys"].as_array().unwrap() {
+        assert_ne!(key["iconOnly"], true, "{key}");
+        assert!(!key["label"].as_str().unwrap().is_empty());
+    }
 }
 
 #[tokio::test]
@@ -3776,4 +3744,12 @@ fn an_app_key_whose_program_is_gone_says_not_found() {
     let (hub, _out) = Hub::new(plain, runner);
     let said = hub.state_message()["keyWords"][&id].clone();
     assert_eq!(said["text"], "Not found", "{said}");
+}
+
+#[test]
+fn a_long_silence_is_said_in_minutes() {
+    use deck_core::precheck::long_words;
+    assert_eq!(long_words(45), "45 seconds");
+    assert_eq!(long_words(908), "15 minutes");
+    assert_eq!(long_words(9000), "2 hours");
 }

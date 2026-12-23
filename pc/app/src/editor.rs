@@ -156,12 +156,9 @@ fn clean(text: &str, what: &str) -> Result<String, String> {
     if text.is_empty() {
         return Err(format!("Give the {what} a name"));
     }
-    if text.chars().count() > MAX_LABEL {
-        return Err(format!(
-            "A {what}'s name can be {MAX_LABEL} letters at most"
-        ));
-    }
-    Ok(text)
+    // Too long: its first letters, never nothing (beta.10's hand test lost all that was typed)
+    let cut: String = text.chars().take(MAX_LABEL).collect();
+    Ok(cut.trim_end().to_string())
 }
 
 /// A name not used yet among `taken`: "Page 2", "Page 3"…

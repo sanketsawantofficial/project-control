@@ -361,6 +361,10 @@ export component KeyEditor inherits Card {
     // The key whose icons were asked for from its right-click menu (Change icon): the
     // panel opens on its icons
     in property <string> icons-for;
+    // The keyboard goes to the name as the panel opens, and each time F2 asks for it
+    in property <bool> name-first: true;
+    in property <int> name-asked;
+    changed name-asked => { label-field.focus(); label-field.select-all(); }
     init => { root.picking-icon = root.icons-for != "" && root.icons-for == root.model.key-id; }
     changed icons-for => {
         if (root.icons-for != "" && root.icons-for == root.model.key-id) { root.picking-icon = true; }
@@ -411,10 +415,21 @@ export component KeyEditor inherits Card {
         }
         label-field := TextField {
             // The panel opens on the name (plan 6.63)
-            init => { self.focus(); }
+            init => { if root.name-first { self.focus(); } }
             text: root.model.key-label;
             label: "Name on the key";
-            edited(text) => { root.set-label(text); }
+            error: self.text == "";
+            edited(text) => { if text != "" { root.set-label(text); } }
+        }
+        if label-field.text == "": Caption {
+            text: "A key needs a name. Until you type one it keeps the last.";
+            color: Theme.warn-text;
+            wrap: word-wrap;
+        }
+        if label-field.text.character-count > 40: Caption {
+            text: "A key shows 40 letters at most, so the end is left out.";
+            color: Theme.warn-text;
+            wrap: word-wrap;
         }
     }
     // What the key does comes right after its name (flow review item 35): a step's

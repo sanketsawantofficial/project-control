@@ -231,6 +231,11 @@ export component DeckScreen inherits Rectangle {
     property <int> key-menu-for: -1;
     // Change icon from a key's menu: that key's panel opens on its icons
     property <string> icons-for;
+    // The panel opens on the key's name for a new key or F2. A key picked with the mouse
+    // leaves the keyboard on the deck, so Delete, Ctrl+D and Ctrl+arrow work on that key
+    // (beta.10's hand test: Delete took a letter off its name)
+    property <bool> name-first: true;
+    property <int> name-asked;
     property <length> key-menu-x;
     property <length> key-menu-y;
     property <length> drag-px;
@@ -291,7 +296,9 @@ export component DeckScreen inherits Rectangle {
             // F2: rename the picked key, its panel open on the name (final design, the key menu)
             if (root.model.editing && root.model.selected >= 0 && event.text == Key.F2) {
                 root.icons-for = "";
+                root.name-first = true;
                 root.key-clicked(root.model.selected);
+                root.name-asked += 1;
                 return accept;
             }
             // Ctrl and an arrow moves the picked key one place, or a row up or down
@@ -874,6 +881,7 @@ export component DeckScreen inherits Rectangle {
                         // keys and Panic; Panic opens its side panel like a key (plan 6.89)
                         BarRow {
                             bar: root.model.bar;
+                            mic: root.home.mic;
                             panic => { root.go("panic"); }
                         }
                     }
@@ -886,6 +894,7 @@ export component DeckScreen inherits Rectangle {
                             page: root.model.page;
                             deck-name: root.model.deck-name;
                             bar: root.model.bar;
+                            mic: root.home.mic;
                             sideways: root.sideways;
                             // Bigger when the window has room for it, never past the window's height
                             scale: clamp(min(root.width / 1100px, (root.height - 380px) / (root.sideways ? 320px : 540px)), 1, 1.25);
@@ -987,7 +996,9 @@ export component DeckScreen inherits Rectangle {
                         watch-picked: root.model.watch-picked > 0;
                         clicked(index) => {
                             root.icons-for = "";
+                            root.name-first = false;
                             root.key-clicked(index);
+                            keys-scope.focus();
                         }
                         menu(index, x, y) => {
                             root.key-menu-for = index;
@@ -999,7 +1010,7 @@ export component DeckScreen inherits Rectangle {
                             root.selecting = true;
                             root.key-pick(index, range);
                         }
-                        add => { root.add-key(); }
+                        add => { root.name-first = true; root.add-key(); }
                         dropped(from, to) => { root.move-key-to(from, to, self.columns); }
                         over-bar: root.over-drop;
                         over-tab: page-tabs.drop-at >= 0;
@@ -1914,6 +1925,8 @@ export component DeckScreen inherits Rectangle {
             flat: true;
             model: root.model;
             icons-for: root.icons-for;
+            name-first: root.name-first;
+            name-asked: root.name-asked;
             turn-module(id, on) => { root.turn-module(id, on); }
             set-label(text) => { root.set-label(text); }
             set-shortcut(text) => { root.set-shortcut(text); }

@@ -312,6 +312,15 @@ async fn studio_mode_the_virtual_camera_and_pausing_say_what_obs_did() {
         r.run(act("record.pause.toggle", &[])).await,
         done("Recording paused")
     );
+    assert_eq!(
+        r.run(act("record.pause.toggle", &[])).await,
+        done("Recording again")
+    );
+    // A recording at Same as stream: OBS says yes and doesn't pause (beta.10's hand test
+    // read "Recording again")
+    r.fake.world().can_pause = false;
+    let said = r.run(act("record.pause.toggle", &[])).await;
+    assert!(!said.ok && said.text.starts_with("OBS can't pause"), "{said:?}");
     assert_eq!(r.run(act("chapter.add", &[])).await, done("Moment marked"));
     let filter = act(
         "filter.toggle",

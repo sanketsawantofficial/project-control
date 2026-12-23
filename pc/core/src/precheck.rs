@@ -14,6 +14,16 @@ use crate::live::Live;
 /// No sound from the mic for this long, while unmuted, is worth a word.
 pub const QUIET_SECONDS: f64 = 30.0;
 
+/// A length of time as a person says it: "45 seconds", "15 minutes", "2 hours" (beta.10's
+/// hand test: Home said "908 seconds").
+pub fn long_words(seconds: u64) -> String {
+    match seconds {
+        0..=119 => format!("{seconds} seconds"),
+        120..=7199 => format!("{} minutes", seconds / 60),
+        _ => format!("{} hours", seconds / 3600),
+    }
+}
+
 /// How long the check's mic test listens (flow review item 44).
 pub const MIC_TEST_SECONDS: u64 = 5;
 /// Below this, the test heard nothing.
@@ -153,8 +163,8 @@ pub fn before_live(
                 checks.push(Check::problem(
                     "sound",
                     format!(
-                        "No sound from your mic for {} seconds. Is it plugged in?",
-                        quiet as u64
+                        "No sound from your mic for {}. Is it plugged in?",
+                        long_words(quiet as u64)
                     ),
                 ));
             }
