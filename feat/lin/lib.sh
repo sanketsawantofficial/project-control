@@ -1,7 +1,7 @@
 export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
 export PATH=$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin
 export DISPLAY=:7 LC_ALL=C.UTF-8
-PKG=$(grep -oP 'APP_ID = "\K[^"]+' /home/runner/work/project-control/project-control/rel/product.toml)
+R0=$HOME/work/project-control/project-control/rel; PKG=$(grep -oP 'APP_ID = "\K[^"]+' $R0/product.toml)
 S=0
 P() { S=$((S+1)); adb exec-out screencap -p > $OUT/$STEP-$(printf %02d $S)-$1.png; echo "shot $STEP-$(printf %02d $S)-$1"; }
 W() { adb shell rm -f /sdcard/u.xml; for i in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml 2>&1 | grep -q dumped && break; done; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; python3 -I /tmp/uw.py /tmp/u.xml; }
@@ -30,5 +30,5 @@ till() { local t0=$(now) n=${2:-90}; while :; do if [ $1 = up ]; then up && brea
 O=$HOME/work/project-control/project-control
 Take() { # branch file to -> a build made on another runner
  git -C $O fetch -q --depth 1 origin $1 && git -C $O show FETCH_HEAD:$2 > $3 && ls -la $3; }
-New=/tmp/newpc/deck-app
+New=$R0/pc/target/release/deck-app
 Pc() { setsid nohup $New > /tmp/app.log 2>&1 < /dev/null & }
