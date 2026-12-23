@@ -9,6 +9,6 @@ const deck={version:2,activeProfile:"Check",welcomed:true,checkUpdates:false,sou
  p("Windows",k("Bigger","work.magnify"),k("Smaller","work.magnify_less"),k("Magnifier off","work.magnify_off"),k("Quick settings","work.quick_settings"),k("Notifications","work.notifications"),k("Task Manager","work.task_manager"),k("Second screen","work.second_screen"),k("Record screen","work.record_screen"),k("Screenshot","work.screenshot"),k("Captions","work.live_captions"),k("Voice typing","work.voice_typing"),k("Narrator","work.narrator")),
  p("Apps",k("Next tab","browser.next_tab"),k("Reload","browser.reload"),k("Browser back","browser.back"),k("YT play","youtube.play"),k("Call mute","call.mute"),k("Call hand","call.hand"),k("Code run","code.run"),k("Clip game","gamebar.clip"),k("Random sound","board.random"),k("Stop sounds","board.stop")),
 ]},
-{name:"Second",pages:[p("Main",k("Back to Check","deck.open",{name:"Check"}))]},
+{name:"Second",switch:{apps:["notepad.exe"]},pages:[p("Main",k("Back to Check","deck.open",{name:"Check"}))]},
 ]};
 fs.writeFileSync(path.join(dir,"deck.json"),JSON.stringify(deck,null,1));console.log("deck written",dir);
