@@ -294,15 +294,17 @@ component RoutineEditorCard inherits Card {
                 edited(text) => { root.find-steps(text); }
             }
         }
-        Select {
+        if root.library-words.length == 0: Hint {
+            text: "No step matches. Try another word, like scene, mute or sound.";
+            wrap: word-wrap;
+        }
+        if root.library-words.length > 0: Select {
             label: "Add a step";
-            placeholder: root.library-words.length == 0 ? "No step matches" : "";
             model: root.library-words;
-            current-value: root.adding;
+            current-value <=> root.adding;
             selected(value) => {
                 root.add-step(value);
                 root.adding = "Add a step…";
-                self.current-value = root.adding;
             }
         }
         if root.draft.missing != "": Hint {

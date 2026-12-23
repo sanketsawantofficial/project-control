@@ -23,6 +23,8 @@ export component TemplateTile inherits Rectangle {
         clicked => { root.chosen(); }
     }
     focus := FocusScope {
+        // One click picks: over the touch area, this scope would keep the first click to itself
+        focus-on-click: false;
         key-pressed(event) => {
             if event.text == Key.Return || event.text == " " {
                 root.chosen();

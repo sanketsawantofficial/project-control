@@ -1271,6 +1271,14 @@ impl Hub {
             .unwrap_or_default()
     }
 
+    /// OBS's own mic and desktop sound, by name, once it's connected.
+    pub fn sound_names(&self) -> (Option<String>, Option<String>) {
+        self.state().live.as_ref().map_or((None, None), |live| {
+            let state = live.state();
+            (state.mic.clone(), state.desktop.clone())
+        })
+    }
+
     /// Why OBS isn't connected, in plain words (empty while it is).
     pub fn obs_problem(&self) -> String {
         let state = self.state();
@@ -3860,7 +3868,8 @@ fn deck_message(state: &State) -> Value {
         "switchesOff": crate::modules::switches_off(settings),
         // The picture by its id only: the phone gets its pixels as a key picture
         "me": {"name": settings.me_name, "color": settings.me_color, "picture": settings.me_picture},
-        "panic": !settings.panic.is_empty(),
+        // With OBS in use Panic is always there, as on the PC: with no steps it says so
+        "panic": settings.use_obs || !settings.panic.is_empty(),
         "panicAskFirst": settings.panic_ask_first,
         "usesObs": settings.use_obs,
         // Channel names only: the phone reads public chat itself, never through the PC

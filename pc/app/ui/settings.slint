@@ -1997,6 +1997,7 @@ export component SettingsScreen inherits Rectangle {
                                 clicked => { root.pick-ready(ready.id); }
                             }
                             ready-focus := FocusScope {
+                                focus-on-click: false; // one click picks
                                 key-pressed(event) => {
                                     if event.text == " " || event.text == "\n" {
                                         root.pick-ready(ready.id);

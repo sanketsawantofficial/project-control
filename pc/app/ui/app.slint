@@ -560,6 +560,9 @@ component TopBar inherits Rectangle {
             mouse-cursor: pointer;
             clicked => { root.find(); }
         }
+        if root.search-w <= 40px: Tooltip {
+            TipBox { text: "Find anything (Ctrl+K)"; }
+        }
         HorizontalLayout {
             padding-left: Theme.space-3;
             padding-right: Theme.space-2;
@@ -570,13 +573,13 @@ component TopBar inherits Rectangle {
                 size: 16px;
                 color: Theme.text-3;
             }
-            Hint {
+            if root.search-w > 40px: Hint {
                 text: "Find anything";
                 vertical-alignment: center;
                 horizontal-stretch: 1;
                 overflow: elide;
             }
-            KeyCaps { keys: ["Ctrl", "K"]; }
+            if root.search-w > 210px * Theme.text-scale: KeyCaps { keys: ["Ctrl", "K"]; }
         }
     }
     // On air or not, the mic, and how the stream goes out (or OBS, off air)
@@ -1269,19 +1272,32 @@ component FirstRun inherits Rectangle {
                                 Rectangle { }
                             }
                         }
-                        // Panic's scene, once OBS's list is here
-                        if root.settings.uses-obs && root.settings.obs-connected && root.settings.scenes.length > 1: HorizontalLayout {
-                            spacing: Theme.space-3;
-                            Body {
-                                text: "Panic cuts to";
-                                vertical-alignment: center;
+                        // Panic's scene, once OBS's list is here: the one whose name looks
+                        // safe is picked already; with none, it says what Panic can't do yet
+                        if root.settings.uses-obs && root.settings.obs-connected && root.settings.scenes.length > 1: panic-scene := VerticalLayout {
+                            property <bool> no-scene: root.settings.safe-scene == root.settings.scenes[0];
+                            spacing: Theme.space-2;
+                            HorizontalLayout {
+                                spacing: Theme.space-3;
+                                Body {
+                                    text: "Panic cuts to";
+                                    vertical-alignment: center;
+                                }
+                                Select {
+                                    label: "Panic cuts to";
+                                    horizontal-stretch: 1;
+                                    model: root.settings.scenes;
+                                    current-value: root.settings.safe-scene;
+                                    selected(value) => { root.set-safe-scene(value); }
+                                }
                             }
-                            Select {
-                                label: "Panic cuts to";
-                                horizontal-stretch: 1;
-                                model: root.settings.scenes;
-                                current-value: root.settings.safe-scene;
-                                selected(value) => { root.set-safe-scene(value); }
+                            if panic-scene.no-scene: SetupCard {
+                                title: "Panic can't hide your picture yet";
+                                text: "Pick a scene that shows nothing private, like Be right back. Made one in OBS just now? It's in the list.";
+                            }
+                            if !panic-scene.no-scene: Caption {
+                                text: "One press puts this scene on air" + (root.settings.mute-mic ? " and mutes your mic." : ".") + " Change it any time in Deck › Panic.";
+                                wrap: word-wrap;
                             }
                         }
                     }
@@ -1702,7 +1718,9 @@ export component AppWindow inherits Window {
     out property <length> bar-fold-x: root.side-width + 8px;
     out property <length> bar-search-x: root.bar-fold-x + Bar.fold + 8px;
     // Room is kept for the page's name between search and the chip
-    out property <length> bar-search-w: max(0px, min(Bar.search-max, root.bar-chip-x - root.bar-search-x - 180px));
+    property <length> bar-search-room: min(Bar.search-max, root.bar-chip-x - root.bar-search-x - 180px);
+    // Too narrow for its words, search is its magnifier alone: it never reaches the page's name
+    out property <length> bar-search-w: root.bar-search-room < 150px * Theme.text-scale ? 40px : root.bar-search-room;
     property <string> page-title: root.page-name(root.page);
     // The sidebar's icon for a page's icon name
     pure function nav-icon(name: string) -> string {
@@ -3277,9 +3295,15 @@ export component AppWindow inherits Window {
         }
     }
 
-    // One tip at a time, only on its own page, never over a panel, a pop-up or first run
+    // One tip at a time, only on its own page, never over a panel, a pop-up or first run,
+    // nor over what you're in the middle of: adding a phone, a routine, picking several
+    property <bool> busy-now: root.pairing || root.routines.draft.open || root.picking || root.deck.editing || root.help-open || root.panel != "";
+    // A panel that closed leaves the keyboard with the window, so Ctrl+K and F1 go on working
+    changed busy-now => {
+        if !root.busy-now { window-keys.focus(); }
+    }
     for tip in root.page-tips: FirstTip {
-        visible: tip.page == root.page && !root.help-open && root.panel == "" && !root.first-run && !root.closing && !root.asking && root.asking-code == "";
+        visible: tip.page == root.page && !root.busy-now && !root.first-run && !root.closing && !root.asking && root.asking-code == "";
         x: root.width - self.width - Theme.space-6;
         y: root.height - self.height - Theme.space-6;
         tip: tip;
@@ -3287,7 +3311,7 @@ export component AppWindow inherits Window {
         help => { root.open-help(); }
     }
     // What's new, once after an update (plan 6.94); never while live
-    if root.updated != "" && !root.home.live && !root.first-run && !root.closing: FirstTip {
+    if root.updated != "" && !root.home.live && !root.first-run && !root.closing && !root.busy-now: FirstTip {
         x: root.width - self.width - Theme.space-6;
         y: root.height - self.height - Theme.space-6;
         news: true;

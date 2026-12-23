@@ -1438,7 +1438,7 @@ impl Runner {
             return self.panic_elsewhere().await;
         }
         if steps.is_empty() {
-            return Outcome::failed("Panic has no steps yet. Add them in Setup.");
+            return Outcome::failed("Panic has no steps, so nothing was hidden. Add them on the PC: Deck › Panic.");
         }
         // Hiding comes first, in one quick batch with its Undo; anything else Panic was
         // given (plan 6.34: a vertical scene, stopping a recording…) runs right after
