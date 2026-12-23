@@ -1,0 +1,25 @@
+shot: 023-01-pc.png
+[PC at 40] No speakers on this PC
+[PC at 80] 
+[Dice] Dice, 3 [=]  ||  3
+[Dice] 
+[Who starts] Who starts, Chen [=]  ||  Chen
+[Message] Drink some water
+shot: 023-02-message.png
+[Edge at 20] msedge.exe isn't playing sound
+[Hold Ctrl] Clock, 6:51 PM [=]  ||  6:51 PM  ||  Pressed ctrl+f9
+[Stop music] Stop the music
+== shut down by a tap
+[Shut down] 
+shot: 023-03-down.png
+[Shut down] 
+leftover: 
+deck-app | KreZ Control
+msedge | Page one and 3 more pages - Profile 1 - Microsoft​ Edge
+obs64 | OBS 33.0.3 - Profile: Untitled - Scenes: Untitled
+WindowsTerminal | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+== other deck
+[Other deck] Back to Check [=]  ||  Back to Check  ||  Showing Second
+shot: 023-04-other.png
+[Back to Check] OBS  ||  PC  ||  Windows
+shot: 023-05-back.png
