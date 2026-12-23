@@ -1,0 +1,7 @@
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+NotoSansDevanagari-Regular.ttf: "Noto Sans Devanagari" "Regular"
+  ocs/design/phone/watch-reaching-227.jpg: 11.9% different
+real	0m13.938s
+user	0m5.172s
+sys	0m1.396s
+-rw-r--r-- 1 runner runner 194560 Dec 23 23:59 /tmp/out/phoneshots2.tar
