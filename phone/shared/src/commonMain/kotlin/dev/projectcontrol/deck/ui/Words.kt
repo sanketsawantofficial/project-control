@@ -441,6 +441,7 @@ private val HINDI = mapOf(
     "No new messages for over an hour" to "एक घंटे से ज़्यादा से कोई नया संदेश नहीं",
     "No new messages for {n} minutes" to "{n} मिनट से कोई नया संदेश नहीं",
     "Can't reach the PC" to "PC तक नहीं पहुँच पा रहे",
+    TILE_READY to "दबाकर चलाएँ",
     TAP_REACHES to "दबाने पर आपके PC तक पहुँचता है",
     "Not connected now" to "अभी जुड़ा नहीं है",
     "Open the app once to get your keys" to "अपनी keys पाने के लिए ऐप एक बार खोलें",

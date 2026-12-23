@@ -34,7 +34,7 @@ fun tileLook(tile: Tile, connected: Boolean, focusRunning: Boolean, deskSign: St
     // These need the PC: with no link they say so, never the last thing they knew
     Tile.Panic, Tile.Clip, Tile.MuteEverywhere, Tile.Mark, Tile.NextSong ->
         if (connected) TileLook(tile.words, if (tile == Tile.Panic) "Asks first" else "", usable = true, on = false)
-        else if (paired) TileLook(tile.words, if (tile == Tile.Panic) "Asks first" else TAP_REACHES, usable = true, on = false)
+        else if (paired) TileLook(tile.words, if (tile == Tile.Panic) "Asks first" else TILE_READY, usable = true, on = false)
         else TileLook(tile.words, "Not connected", usable = false, on = false)
     // These are the phone's own: they work without the PC
     Tile.Focus -> TileLook(tile.words, if (focusRunning) "Running" else "$TILE_FOCUS min", usable = true, on = focusRunning)
@@ -74,6 +74,9 @@ fun micMuted(state: JsonObject?): Boolean? {
 
 /** A widget or a tile with the app closed: the link is closed too, and a tap opens it. */
 const val TAP_REACHES = "A tap reaches your PC"
+
+/** The same on a tile, whose line has room for two or three short words. */
+const val TILE_READY = "Tap to use"
 
 /** How long a tap from outside the app waits for the PC, and how long the link then stays:
  *  long enough to press again (Mute, then Unmute), short enough to cost no battery. */

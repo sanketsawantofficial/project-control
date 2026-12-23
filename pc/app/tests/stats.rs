@@ -197,7 +197,7 @@ fn it_opens_on_what_you_are_doing_now() {
     assert_eq!(opens_on(&view), 0, "nothing going on: Streaming");
     let mut without = (*view.settings).clone();
     without.use_obs = false;
-    let mut no_stream = View {
+    let no_stream = View {
         settings: std::sync::Arc::new(without),
         ..View::default()
     };

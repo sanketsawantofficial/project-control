@@ -141,7 +141,7 @@ class QuickTest {
     @Test
     fun withAPcToReachWidgetsAndTilesStayUsable() {
         for (tile in listOf(Tile.Clip, Tile.MuteEverywhere, Tile.Mark, Tile.NextSong)) {
-            assertEquals(TileLook(tile.words, TAP_REACHES, usable = true, on = false), tileLook(tile, false, false, null, paired = true))
+            assertEquals(TileLook(tile.words, TILE_READY, usable = true, on = false), tileLook(tile, false, false, null, paired = true))
         }
         assertEquals("Asks first", tileLook(Tile.Panic, false, false, null, paired = true).subtitle)
         assertTrue(widgetLook(false, null, paired = true).buttons)
