@@ -1324,7 +1324,7 @@ impl Editor {
                 "A page holds {MAX_KEYS_PER_PAGE} keys at most. Add a page for more."
             ));
         }
-        let key = Key::new(kind.label, new_action(kind));
+        let key = Key::new(kind.key_name(), new_action(kind));
         // Cancel takes a new key away again
         self.remember(None);
         let page = self.page_mut();
@@ -1394,7 +1394,7 @@ impl Editor {
             let action = Action::new(kind.id, &fields);
             let icon = deck_core::actions::icon_of(&action);
             let name = action.field("key").and_then(deck_core::actions::media_name);
-            let mut key = Key::new(name.unwrap_or(kind.label), action);
+            let mut key = Key::new(name.unwrap_or(kind.key_name()), action);
             key.icon = icon.to_string();
             self.page_mut().keys.push(key);
         }
@@ -1730,7 +1730,7 @@ impl Editor {
                         kind.label
                     ));
                 }
-                let job = Key::new(kind.label, new_action(kind));
+                let job = Key::new(kind.key_name(), new_action(kind));
                 if job.holds() && slot == DOUBLE_TAP {
                     return Err(
                         "Something you hold to use, like Stop stream, can't be two taps".into(),
@@ -1818,7 +1818,7 @@ impl Editor {
             .steps()
             .first()
             .and_then(|step| action_type(&step.id))
-            .is_some_and(|kind| kind.label == key.label);
+            .is_some_and(|kind| kind.named(&key.label));
         if named_after_action && key.steps().len() == 1 {
             key.label = stem;
         }
@@ -1874,7 +1874,7 @@ pub(crate) fn set_field_of(
 ) -> Result<(), String> {
     // For naming the key after what it does (plan 6.71): the action, the field's kind
     // and what it was before
-    let mut named_from: Option<(&'static str, FieldKind, String)> = None;
+    let mut named_from: Option<(&'static ActionType, FieldKind, String)> = None;
     {
         let one_step = matches!(&key.body, Body::Steps(steps) if steps.len() == 1);
         let Body::Steps(steps) = &mut key.body else {
@@ -1890,7 +1890,7 @@ pub(crate) fn set_field_of(
         if let Some(field) = kind.fields.iter().find(|field| field.name == name) {
             if one_step && action.id != "vertical.scene" {
                 let before = action.field(name).unwrap_or_default().to_string();
-                named_from = Some((kind.label, field.kind, before));
+                named_from = Some((kind, field.kind, before));
             }
         }
         // What an app key does: the editor shows words, the deck keeps the id
@@ -1929,7 +1929,7 @@ pub(crate) fn set_field_of(
     // A key named after what it does (plan 6.71): while its name is still the action's
     // own, or what it was set to before, picking a scene, source or sound names it.
     // A name you typed stays
-    if let Some((action_label, field_kind, before)) = named_from {
+    if let Some((kind, field_kind, before)) = named_from {
         let shown = |text: &str| match field_kind {
             FieldKind::File => std::path::Path::new(text.trim())
                 .file_stem()
@@ -1947,7 +1947,7 @@ pub(crate) fn set_field_of(
                 | FieldKind::Deck
         );
         let still_ours =
-            key.label == action_label || (!before.is_empty() && key.label == shown(&before));
+            kind.named(&key.label) || (!before.is_empty() && key.label == shown(&before));
         let new_name = shown(value);
         if names && still_ours && !new_name.is_empty() {
             key.label = new_name.chars().take(deck_core::deck::MAX_LABEL).collect();
@@ -1958,7 +1958,7 @@ pub(crate) fn set_field_of(
     if name == "name" && !value.trim().is_empty() {
         if let Some(kind) = action_type("vertical.scene") {
             let vertical = matches!(&key.body, Body::Steps(steps) if steps.len() == 1 && steps[0].id == "vertical.scene");
-            if vertical && (key.label == kind.label || key.label.starts_with("V: ")) {
+            if vertical && (kind.named(&key.label) || key.label.starts_with("V: ")) {
                 key.label = format!("V: {}", value.trim())
                     .chars()
                     .take(deck_core::deck::MAX_LABEL)

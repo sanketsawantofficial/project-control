@@ -216,6 +216,21 @@ pub struct ActionType {
     pub step_only: bool,
 }
 
+impl ActionType {
+    /// What a new key for it is called: its own words, without "on/off" and "(hold)". The
+    /// key lights up when it's on and shows a hand when it's held, and the shorter name
+    /// fits a phone whole.
+    pub fn key_name(&self) -> &'static str {
+        let name = self.label.trim_end_matches(" (hold)");
+        name.trim_end_matches(" on/off")
+    }
+
+    /// The key still has the name this gave it, now or in an older version.
+    pub fn named(&self, label: &str) -> bool {
+        label == self.key_name() || label == self.label
+    }
+}
+
 /// What a music key is called: "Play/pause", "Next track".
 pub fn media_name(key: &str) -> Option<&'static str> {
     Some(match key {

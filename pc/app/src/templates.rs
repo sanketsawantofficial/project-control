@@ -833,7 +833,7 @@ fn key(spec: &str, found: &Found) -> Option<Key> {
         (Some(label), _, _) => label,
         (None, "mute.toggle", _) => "Mic",
         (None, "media", Some(key)) => deck_core::actions::media_name(key)?,
-        (None, id, _) => action_type(id)?.label,
+        (None, id, _) => action_type(id)?.key_name(),
     };
     let mut key = Key::new(label, first);
     if actions.len() > 1 {

@@ -240,6 +240,12 @@ fn place(kind: &ActionType, group: &str, typed: &str, words: &[&str]) -> Option<
     if own.contains(typed) || words.iter().all(|word| starts_a_word(&own, word)) {
         return Some(3);
     }
+    // "shutdown" is Shut down, and "play pause" is Play/pause
+    let letters = |text: &str| -> String { text.chars().filter(|c| c.is_alphanumeric()).collect() };
+    let together = letters(typed);
+    if together.len() > 3 && letters(&label).contains(&together) {
+        return Some(3);
+    }
     // A letter or two of a word people use would match nearly everything
     let also = |word: &str| {
         word.len() > 2

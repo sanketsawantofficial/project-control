@@ -39,7 +39,7 @@ fn a_new_key_does_what_was_picked_and_is_named_after_it() {
     editor.add_key("record.toggle").unwrap();
     assert!(editor.changed());
     let key = editor.selected().unwrap();
-    assert_eq!(key.label, "Recording on/off");
+    assert_eq!(key.label, "Recording");
     assert_eq!(key.steps()[0].id, "record.toggle");
     assert_eq!(editor.key, Some(3));
     assert!(editor.add_key("nonsense").is_err());
@@ -553,7 +553,7 @@ fn find_a_key_looks_in_every_deck_page_and_folder() {
     editor.close_folder();
     let found = deck_app::editor::find(editor.settings(), "record");
     assert_eq!(found.len(), 1);
-    assert_eq!(found[0].words, "Streaming › Main › Clip › Recording on/off");
+    assert_eq!(found[0].words, "Streaming › Main › Clip › Recording");
     let found = deck_app::editor::find(editor.settings(), "gameplay");
     assert_eq!(found[0].words, "Streaming › Main › Gameplay");
     assert!(deck_app::editor::find(editor.settings(), " ").is_empty());
@@ -563,7 +563,7 @@ fn find_a_key_looks_in_every_deck_page_and_folder() {
     let spot = deck_app::editor::find(editor.settings(), "record")[0].clone();
     other.go_to(&spot);
     assert_eq!(other.folder_name(), Some("Clip"));
-    assert_eq!(other.selected().unwrap().label, "Recording on/off");
+    assert_eq!(other.selected().unwrap().label, "Recording");
 }
 
 #[test]
