@@ -1,1 +1,0 @@
-Front; Words | sls "public network|works for|expired"; QRW | Out-Null; PGo; PShot a; & $adb shell input tap 540 1757; Zz 7; PShot scan; python C:\t\pose.py -1.4 0.32 4.2 0 -150 0; Zz 3; PShot scan2; PWords

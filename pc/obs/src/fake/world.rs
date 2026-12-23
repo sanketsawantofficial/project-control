@@ -179,6 +179,9 @@ pub struct World {
     pub bytes_per_second: u64,
     pub recording: bool,
     pub record_paused: bool,
+    /// False: a recording at "Same as stream" quality, which OBS says yes to pausing and
+    /// then doesn't.
+    pub can_pause: bool,
     pub chapters: Vec<String>,
     /// Chapters need recording as Hybrid MP4 (OBS 30.2 and newer).
     pub hybrid_mp4: bool,
@@ -273,6 +276,7 @@ impl World {
             bytes_per_second: 750_000,
             recording: false,
             record_paused: false,
+            can_pause: true,
             chapters: Vec::new(),
             hybrid_mp4: true,
             replay_buffer: true,
@@ -835,6 +839,9 @@ impl World {
                         status::OUTPUT_NOT_RUNNING,
                         "The record output is not running.",
                     );
+                }
+                if !self.can_pause {
+                    return Reply::ok(None);
                 }
                 self.record_paused = !self.record_paused;
                 let state = if self.record_paused {

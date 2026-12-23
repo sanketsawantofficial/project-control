@@ -66,6 +66,37 @@ fn add_file(engine: &Engine, file: &std::path::Path, named: &str) {
     }
 }
 
+/// Every file picked in one go: each is added, and one line says how many and what wasn't.
+/// A name typed first goes to a single file only.
+pub fn add_files(engine: &Engine, files: &[std::path::PathBuf], named: &str) {
+    if let [file] = files {
+        return add_file(engine, file, named);
+    }
+    let mut added = 0;
+    let mut problems = Vec::new();
+    for file in files {
+        match engine.add_sound(file, "") {
+            Ok(_) => added += 1,
+            Err(problem) => problems.push(problem),
+        }
+    }
+    let sounds = |n: usize| {
+        if n == 1 {
+            "1 sound".to_string()
+        } else {
+            format!("{n} sounds")
+        }
+    };
+    match problems.first() {
+        None if added == 0 => {}
+        None => engine.tell(true, format!("Added {}", sounds(added))),
+        Some(first) => engine.tell(
+            false,
+            format!("Added {} of {}. {first}", added, sounds(files.len())),
+        ),
+    }
+}
+
 /// A file dragged onto the window from its folder (plan 6.60): a sound goes on the board,
 /// and the Sounds page shows it. Anything else is left alone, and says why.
 pub fn file_dropped(window: &AppWindow, engine: &Engine, file: &std::path::Path) {
@@ -103,11 +134,11 @@ pub(super) fn connect_sounds(window: &AppWindow, engine: &Engine) {
     window.on_sound_add(move |named| {
         // Windows' own file picker; the app never looks through folders by itself
         #[cfg(windows)]
-        if let Some(file) = rfd::FileDialog::new()
+        if let Some(files) = rfd::FileDialog::new()
             .add_filter("Sounds", &deck_core::sounds::KINDS)
-            .pick_file()
+            .pick_files()
         {
-            add_file(&doing, &file, &named);
+            add_files(&doing, &files, &named);
         }
         #[cfg(not(windows))]
         let _ = (&doing, named);

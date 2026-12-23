@@ -6,7 +6,8 @@ sealed interface Screen {
     /** Skip for now: an example deck before pairing. */
     data object Sample : Screen
     data class Reaching(val pcName: String) : Screen
-    data class Problem(val words: String, val canRetry: Boolean) : Screen
+    /** `paired`: this phone still knows a PC. Without one there is nothing to forget. */
+    data class Problem(val words: String, val canRetry: Boolean, val paired: Boolean = true) : Screen
     data object Live : Screen
     data object Looking : Screen
     data class Choosing(val pcs: List<FoundPc>) : Screen

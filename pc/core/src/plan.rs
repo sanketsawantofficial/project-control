@@ -65,7 +65,6 @@ pub fn read(raw: Option<&Value>) -> Vec<Part> {
         .unwrap_or_default()
 }
 
-/// Add a part at the end: "Part 3", 5 minutes, no scene.
 /// Ready-made plans (plan 6.71): parts with minutes. One tap, then editable.
 pub const TEMPLATES: [(&str, &[(&str, u32)]); 3] = [
     ("Just chatting", &[("Intro", 5), ("Chat", 40), ("Outro", 5)]),
@@ -91,7 +90,58 @@ pub const TEMPLATES: [(&str, &[(&str, u32)]); 3] = [
     ),
 ];
 
-/// A ready-made plan, each part with a scene when OBS has one by that name.
+/// The words that say a scene is for this part, the surest first.
+fn words_for(part: &str) -> &'static [&'static str] {
+    match part {
+        "Intro" | "Starting soon" => &["starting", "intro", "start", "soon", "countdown"],
+        "Break" => &["brb", "right back", "break", "pause", "away"],
+        "Outro" => &["outro", "ending", "end", "bye", "goodbye", "thanks"],
+        "Game" => &["gameplay", "game", "gaming", "play"],
+        "Chat" => &[
+            "chatting", "chat", "talk", "talking", "cam", "camera", "facecam",
+        ],
+        "Topic one" | "Topic two" | "Questions" => &[
+            "podcast",
+            "interview",
+            "guest",
+            "talk",
+            "talking",
+            "chatting",
+            "cam",
+            "camera",
+        ],
+        _ => &[],
+    }
+}
+
+/// OBS's scene for a part of a ready-made plan: the one with its name, else the first whose
+/// name has one of the part's words, whole ("Game" finds "Gameplay", never "Weekend" for
+/// "end"). Empty when none fits: the person picks it.
+fn scene_for(part: &str, scenes: &[String]) -> String {
+    let words = |scene: &str| {
+        let lower = scene.to_lowercase();
+        let split: Vec<&str> = lower
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|word| !word.is_empty())
+            .collect();
+        format!(" {} ", split.join(" "))
+    };
+    scenes
+        .iter()
+        .find(|scene| scene.eq_ignore_ascii_case(part))
+        .or_else(|| {
+            words_for(part).iter().find_map(|word| {
+                scenes
+                    .iter()
+                    .find(|scene| words(scene).contains(&format!(" {word} ")))
+            })
+        })
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// A ready-made plan, each part with the scene OBS has for it (beta.10's hand test: every
+/// part said "No scene" with the scenes right there).
 pub fn from_template(name: &str, scenes: &[String]) -> Option<Vec<Part>> {
     let (_, parts) = TEMPLATES.iter().find(|(each, _)| *each == name)?;
     Some(
@@ -100,16 +150,13 @@ pub fn from_template(name: &str, scenes: &[String]) -> Option<Vec<Part>> {
             .map(|(part, minutes)| Part {
                 name: part.to_string(),
                 minutes: *minutes,
-                scene: scenes
-                    .iter()
-                    .find(|scene| scene.eq_ignore_ascii_case(part))
-                    .cloned()
-                    .unwrap_or_default(),
+                scene: scene_for(part, scenes),
             })
             .collect(),
     )
 }
 
+/// Add a part at the end: "Part 3", 5 minutes, no scene.
 pub fn add_part(plan: &mut Vec<Part>) -> Result<(), String> {
     if plan.len() >= MAX_PARTS {
         return Err(format!("A plan has {MAX_PARTS} parts at most"));

@@ -56,8 +56,10 @@ fun TopNotes(
     effects: Effects,
     onEffects: (Effects) -> Unit,
     modifier: Modifier = Modifier,
+    /** The first cards are up (Try a key): the other notes wait, so they never cover it. */
+    touring: Boolean = false,
 ) {
-    val live = liveAny(state)
+    val live = liveAny(state) || touring
     val about = LocalAbout.current
     var slow by remember { mutableStateOf(false) }
     // Suggest Saver once (final design): the first second of frames, while nothing asked yet

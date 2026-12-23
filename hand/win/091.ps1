@@ -1,2 +1,0 @@
-# limit=300
-Front; WinShot n; Tap "Undo" 1 Button; Zz .5; Tap "Done" 1 Button; Zz .5; $w=(App).MainWindowHandle; [U]::MoveWindow($w,60,60,400,300,$true)|Out-Null; Zz 1; WinShot tiny; [U]::MoveWindow($w,60,60,800,600,$true)|Out-Null; Zz 1; WinShot small; Tap "Home"; Zz .6; WinShot smallhome; Tap "Settings"; Zz .6; WinShot smallset; [U]::MoveWindow($w,0,0,1920,1040,$true)|Out-Null; Zz 1; WinShot bigset; Tap "Home"; Zz .7; WinShot bighome; [U]::MoveWindow($w,0,0,1280,800,$true)|Out-Null

@@ -13,6 +13,101 @@ use serde_json::{json, Value};
 
 use crate::store::write_whole_file;
 
+/// Whether this file holds a sound at all, from its first bytes: MP3, WAV, OGG, FLAC, M4A
+/// or AAC, whatever its name says. A broken download says so when it's added, rather than
+/// "Playing" with no sound (beta.10's hand test).
+pub fn is_sound(path: &Path) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(mut file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let mut head = [0u8; 10];
+    let mut at = 0u64;
+    // An MP3's tag (its name and picture) can be large: the sound starts after it
+    if file.read_exact(&mut head).is_ok() && head.starts_with(b"ID3") {
+        let size = head[6..10]
+            .iter()
+            .fold(0u64, |all, byte| all << 7 | u64::from(byte & 0x7F));
+        at = 10 + size;
+    }
+    let mut data = Vec::new();
+    if file.seek(SeekFrom::Start(at)).is_err()
+        || file.take(128 * 1024).read_to_end(&mut data).is_err()
+    {
+        return false;
+    }
+    starts_a_sound(&data)
+}
+
+fn starts_a_sound(data: &[u8]) -> bool {
+    let at = |from: usize, word: &[u8]| data.get(from..from + word.len()) == Some(word);
+    if at(0, b"RIFF") && at(8, b"WAVE") {
+        return data.windows(4).any(|w| w == b"data");
+    }
+    if at(0, b"OggS") || at(0, b"fLaC") || at(4, b"ftyp") || at(0, &[0x1A, 0x45, 0xDF, 0xA3]) {
+        return true;
+    }
+    // MP3 has no name of its own: two frames in a row, each where the one before ends
+    (0..data.len().saturating_sub(4)).any(|start| {
+        mpeg_frame(&data[start..])
+            .and_then(|length| data.get(start + length..))
+            .is_some_and(|next| mpeg_frame(next).is_some() || next.is_empty())
+    })
+}
+
+/// The length of the MP3 or AAC frame that starts here, if one does.
+fn mpeg_frame(data: &[u8]) -> Option<usize> {
+    let &[a, b, c, d, ..] = data else {
+        return None;
+    };
+    if a != 0xFF || b & 0xE0 != 0xE0 {
+        return None;
+    }
+    // AAC on its own (ADTS)
+    if b & 0xF6 == 0xF0 {
+        let length = (usize::from(d & 3) << 11)
+            | (usize::from(*data.get(4)?) << 3)
+            | (usize::from(*data.get(5)?) >> 5);
+        return (length > 7).then_some(length);
+    }
+    let (version, layer) = (b >> 3 & 3, b >> 1 & 3);
+    let (rate, sampling, padding) = (usize::from(c >> 4), c >> 2 & 3, usize::from(c >> 1 & 1));
+    if version == 1 || layer == 0 || rate == 0 || rate == 15 || sampling == 3 {
+        return None;
+    }
+    const ONE: [[usize; 15]; 3] = [
+        [
+            0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320,
+        ], // layer 3
+        [
+            0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384,
+        ], // layer 2
+        [
+            0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448,
+        ], // layer 1
+    ];
+    const TWO: [[usize; 15]; 3] = [
+        [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+        [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+        [
+            0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256,
+        ],
+    ];
+    let first = version == 3;
+    let kbps = if first { ONE } else { TWO }[usize::from(layer) - 1][rate];
+    let hz = [44_100, 48_000, 32_000][usize::from(sampling)]
+        >> match version {
+            3 => 0,
+            2 => 1,
+            _ => 2,
+        };
+    Some(match layer {
+        3 => (12_000 * kbps / hz + padding) * 4,
+        1 if !first => 72_000 * kbps / hz + padding,
+        _ => 144_000 * kbps / hz + padding,
+    })
+}
+
 /// Kinds of sound file the board takes.
 pub const KINDS: [&str; 5] = ["mp3", "wav", "ogg", "m4a", "flac"];
 pub const MAX_BYTES: usize = 15 * 1024 * 1024;
@@ -109,7 +204,25 @@ pub fn clean_name(text: &str) -> String {
         .chars()
         .filter(|c| !c.is_control())
         .take(MAX_NAME)
-        .collect()
+        .collect::<String>()
+        .trim_end()
+        .to_string()
+}
+
+/// A file's own name as a sound's: one too long to keep ends in dots, at a word where it
+/// can, so it doesn't read as a name that broke off.
+fn short_name(text: &str) -> String {
+    let name = clean_name(text);
+    let whole = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if whole.chars().count() <= MAX_NAME {
+        return name;
+    }
+    let kept: String = name.chars().take(MAX_NAME - 1).collect();
+    let kept = match kept.rfind([' ', '-', '_']) {
+        Some(at) if kept[..at].chars().count() >= MAX_NAME / 2 => &kept[..at],
+        _ => kept.as_str(),
+    };
+    format!("{}…", kept.trim_end_matches([' ', '-', '_']))
 }
 
 /// A volume in percent, 0 to 100, on a step of 5.
@@ -207,6 +320,15 @@ impl Library {
         self.sounds.iter().find(|s| s.id == id)
     }
 
+    /// The sound already here with the very same file, if one is.
+    pub fn same_as(&self, data: &[u8]) -> Option<&Sound> {
+        self.sounds.iter().find(|sound| {
+            let path = self.path(sound);
+            std::fs::metadata(&path).is_ok_and(|file| file.len() == data.len() as u64)
+                && std::fs::read(&path).is_ok_and(|kept| kept == data)
+        })
+    }
+
     fn save(&self) -> std::io::Result<()> {
         std::fs::create_dir_all(&self.folder)?;
         let sounds: Vec<Value> = self
@@ -278,7 +400,7 @@ impl Library {
         getrandom::fill(&mut bytes).map_err(|e| e.to_string())?;
         let id: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
         let name = match clean_name(name) {
-            n if n.is_empty() => clean_name(
+            n if n.is_empty() => short_name(
                 Path::new(original)
                     .file_stem()
                     .map(|s| s.to_string_lossy())

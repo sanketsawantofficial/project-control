@@ -1,5 +1,8 @@
 package dev.projectcontrol.deck.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -7,6 +10,11 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -91,7 +99,7 @@ class StillKeysTest {
     }
 
     @Test
-    fun keysStayPutUnderAnAlertAndLevels() {
+    fun keysStayPutUnderAnAlert() {
         val plain = look(emptyMap(), null).where
         assertEquals(labels.toSet(), plain.keys, "every key is on the screen")
         val underAlert = look(alert, null).where
@@ -99,8 +107,51 @@ class StillKeysTest {
         assertTrue("Starting soon" !in underAlert, "TalkBack still reads a key under the alert")
         assertTrue("Break" in underAlert, "a key mostly below the alert left TalkBack")
         assertTrue(underAlert.values.all { it.y > plain.values.minOf { o -> o.y } }, "a top-row key is still read under the alert")
-        stillPut(plain, look(emptyMap(), "levels").where, "Levels")
-        stillPut(plain, look(alert, "levels").where, "an alert and Levels")
+    }
+
+    /** Hand test, 23 Dec: Levels lay over the scene keys, and stayed there after a tap on Scenes. */
+    @Test
+    fun levelsTakesThePagesPlaceAndAPagesTabClosesIt() {
+        val two = readDeck(
+            Json.parseToJsonElement(
+                """{"type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming"], "panic": true, "bar": [],
+                    "pages": [{"id": "p1", "name": "Scenes", "keys": [{"id": "k1", "label": "Gameplay", "icon": "scene", "kind": "scene", "scene": "Gameplay", "needsObs": true}]},
+                              {"id": "p2", "name": "Controls", "keys": [{"id": "k2", "label": "Record", "icon": "record", "kind": "record.toggle", "needsObs": true}]}]}""",
+            ).jsonObject,
+        )!!
+        val place = DeckPlace()
+        runDesktopComposeUiTest(390, 844) {
+            var away by mutableStateOf(false)
+            setContent { if (!away) DeckScreen(two, state, onPress = {}, onPanic = {}, place = place) }
+            waitForIdle()
+            fun key(name: String) = onAllNodes(
+                SemanticsMatcher("the key $name") { node ->
+                    node.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it == name || it.startsWith("$name, ") } == true
+                },
+            ).fetchSemanticsNodes().size
+            assertEquals(1, key("Gameplay"))
+            onAllNodesWithContentDescription("Levels")[0].performSemanticsAction(SemanticsActions.OnClick)
+            waitForIdle()
+            assertEquals(0, key("Gameplay"), "the keys are still under Levels")
+            onNodeWithText("Desktop Audio").assertExists()
+            // One tool at a time
+            onAllNodesWithContentDescription("Plan")[0].performSemanticsAction(SemanticsActions.OnClick)
+            waitForIdle()
+            onNodeWithText("Desktop Audio").assertDoesNotExist()
+            onAllNodesWithContentDescription("Levels")[0].performSemanticsAction(SemanticsActions.OnClick)
+            waitForIdle()
+            onAllNodesWithText("Scenes")[0].performSemanticsAction(SemanticsActions.OnClick)
+            waitForIdle()
+            assertEquals(1, key("Gameplay"), "a tap on Scenes left Levels over the keys")
+            // Panic's sheet over the deck, then closed: the same page, not the first
+            onAllNodesWithText("Controls")[0].performSemanticsAction(SemanticsActions.OnClick)
+            waitForIdle()
+            away = true
+            waitForIdle()
+            away = false
+            waitForIdle()
+            assertEquals(1, key("Record"), "the deck came back on another page")
+        }
     }
 
     @Test
@@ -115,17 +166,18 @@ class StillKeysTest {
                 )
             }
             waitForIdle()
-            onAllNodesWithText("Unmute")[0].performClick()
+            // The warning's own Unmute, not the one in Levels under it
+            onNode(hasText("Unmute") and hasAnyAncestor(hasTestTag("deck-cover"))).performClick()
             onNodeWithText("Keep it muted").performClick()
             onNodeWithText("Pause 10 min").performClick()
             onAllNodesWithContentDescription("Louder")[0].performClick()
             onAllNodesWithText("Mute")[0].performClick()
             waitForIdle()
-            // Every Levels card in full: the sheet grows to fit them, nothing cut off
-            val sheet = onNodeWithTag("deck-cover").fetchSemanticsNode().boundsInRoot
+            // Every Levels card starts below the warning, none under it
+            val warning = onNodeWithTag("deck-cover").fetchSemanticsNode().boundsInRoot
             for (name in listOf("Mic/Aux", "Desktop Audio")) {
                 val card = onNodeWithText(name).fetchSemanticsNode().boundsInRoot
-                assertTrue(card.bottom <= sheet.bottom, "$name is cut off")
+                assertTrue(card.top >= warning.bottom, "$name is under the warning")
             }
         }
         assertEquals(listOf("unmute", "meant", "pause", "volume mic", "mute desktop"), heard)

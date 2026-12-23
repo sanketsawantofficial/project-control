@@ -187,6 +187,7 @@ impl Floats {
             self.chat_quiet.set(quiet && off_capture);
             self.chat_through.set(None);
         }
+        deck_system::float::no_title_bar(handle(window));
         if !self.chat_watch.running() {
             self.watch_chat(chat);
         }
@@ -325,6 +326,7 @@ impl Floats {
             self.quiet
                 .set(deck_system::float::keep_quiet(handle(window), true));
         }
+        deck_system::float::no_title_bar(handle(window));
         let corner = &view.settings.mic_light_at;
         if *self.corner.borrow() != *corner {
             let area = deck_system::float::work_area().unwrap_or((0, 0, 1280, 720));
@@ -343,6 +345,7 @@ impl Floats {
             }
             match quietly(MiniDeck::new) {
                 Ok(made) => {
+                    crate::ui::name_words(&made.global::<crate::ui::KeyWords>());
                     self.connect_mini(&made);
                     *slot = Some(made);
                 }
@@ -431,6 +434,7 @@ impl Floats {
             self.mini_quiet
                 .set(deck_system::float::keep_quiet(handle(window), false));
         }
+        deck_system::float::no_title_bar(handle(window));
         // Clicks go through the gaps between keys; See-through lets the game show
         let scale = window.scale_factor();
         let now = (

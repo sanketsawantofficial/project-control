@@ -272,7 +272,8 @@ internal fun KeyTile(
             .heightIn(min = height.dp)
             .fillMaxWidth()
             .onGloballyPositioned { middle = it.positionInRoot().y + it.size.height / 2f }
-            .graphicsLayer { translationY = travel * 4.dp.toPx() }
+            // OBS closed: a key that needs it is dimmed, so it doesn't look ready to press
+            .graphicsLayer { translationY = travel * 4.dp.toPx(); alpha = if (words == "OBS is closed") 0.5f else 1f }
             .background(fill, shape)
             .clip(shape)
             .then(bar.modifier)
@@ -331,6 +332,8 @@ internal fun KeyTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Space.x2),
         ) {
+            // Large keys (Look, Key size) carry a larger icon and name, or they'd only be emptier
+            val large = height >= LARGE_KEY
             // A key whose icon says it all shows it alone, a size up (plan 5.6)
             val alone = key.iconOnly && key.icon.isNotEmpty() && !showWords && !wordsHere
             if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) {
@@ -339,15 +342,16 @@ internal fun KeyTile(
                 val size = when {
                     logo -> if (height >= 96) 52.dp else 36.dp
                     alone -> if (height >= 96) 36.dp else 26.dp
+                    large -> 40.dp
                     else -> if (height >= 96) 28.dp else 20.dp
                 }
                 Icon(key.icon.ifEmpty { "app" }, if (white) ink else keyColour(key.color) ?: Midnight.text, size)
             }
             // What the icon leaves for the name, so a two-line name keeps the row's height
             // (plan 5.27). With words under it a key may grow instead: nothing is cut there
-            val icon = if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) (if (height >= 96) 28 else 20) + 8 else 0
+            val icon = if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) (if (large) 40 else if (height >= 96) 28 else 20) + 8 else 0
             val room = if (wordsHere) null else (height - 2 * (if (height < 96) 6 else 10) - icon).dp
-            if (!alone) KeyLabel(key.label, centred = true, strong = scene, small = height < 96, ink = ink, high = room)
+            if (!alone) KeyLabel(key.label, centred = true, strong = scene, small = height < 96, ink = ink, high = room, big = large)
             if (wordsHere) BasicText(
                 said, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = if (big) TextRole.headingS else TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.caption, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
@@ -389,8 +393,38 @@ const val CHANGE_ON_PC = "Change it on your PC, in Edit deck"
 /** What a plain tap on a hold key says (plan 5.21). */
 const val HOLD_TIP = "Press and hold this key to use it"
 
+/** A key this tall is a Large one: its icon and name grow with it. */
+const val LARGE_KEY = 124
+
 /** A name like "Mic/Aux" stays on one line (plan 5.21): no break after a slash. */
 fun keepTogether(label: String): String = label.replace("/", "/\u2060")
+
+/** Whether a name fits its key at one size: each word on one line, and all of it in two. */
+data class LabelFit(val word: Boolean, val whole: Boolean)
+
+/**
+ * The size a key's name is drawn at, and whether it is shown on two lines (else one, ending
+ * in "…"). Each size is measured, never worked out from another: Android grows large text by
+ * its own curve, and a size worked out by proportion broke "Gameplay" into "Gamepla y"
+ * (hand test, 23 Dec). A word never breaks inside: below [least] only one long word goes
+ * smaller, down to [wordLeast].
+ */
+fun fitLabel(label: String, base: Float, least: Float, wordLeast: Float, fits: (String, Float) -> LabelFit): Pair<Float, Boolean> {
+    val words = keepTogether(label)
+    var size = base
+    while (size >= least) {
+        val now = fits(words, size)
+        if (now.word && now.whole) return size to true
+        size -= 0.5f
+    }
+    if (!fits(words, least).word) while (size >= wordLeast) {
+        val now = fits(words, size)
+        if (now.word && now.whole) return size to true
+        size -= 0.5f
+    }
+    // Too long even so: two lines if no word breaks, else one, ending in "…"
+    return least to fits(words, least).word
+}
 
 /** Only dashes, lines and spaces, with at least two dashes: a divider (plan 5.15). */
 fun isDividerLabel(label: String): Boolean =
@@ -480,7 +514,7 @@ internal fun slotWords(key: Key): String = listOfNotNull(
  * narrow phone) makes the label smaller, down to 11 sp, rather than break inside the word.
  */
 @Composable
-internal fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = false, small: Boolean = false, ink: Color = Midnight.text, high: androidx.compose.ui.unit.Dp? = null) {
+internal fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean = false, small: Boolean = false, ink: Color = Midnight.text, high: androidx.compose.ui.unit.Dp? = null, big: Boolean = false) {
     // Small keys (the phone's default, owner 10 December 2026) start at 13 sp and may go to
     // 12, never smaller (plan 6.48): Material 3's smallest reading size is 11 sp, and a key
     // is read at arm's length while live. A longer name ends in "…" and TalkBack says it whole
@@ -489,13 +523,15 @@ internal fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean =
         Box(Modifier.fillMaxWidth(0.6f).height(2.dp).background(Midnight.line2, CircleShape))
         return
     }
-    val base = if (small) 13f else 16f
+    val base = if (small) 13f else if (big) 20f else 16f
     // With Android's largest text a name shrinks before it is cut (plan 5.27), and never
     // under the size it has at the usual text size: "Starting soon" whole at 14 dp reads
     // better than "Start…" at 26
     val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     // (At a larger text a small key may go to 11 dp, Material 3's smallest, before a cut)
     val least = if (small) (if (scale > 1f) 11f / scale else 12f) else minOf(13f, 14f / scale)
+    // One long word may go a little smaller still, before it is cut
+    val wordLeast = minOf(least, 11f / scale)
     androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = if (centred) Alignment.Center else Alignment.TopStart) {
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         val style = TextStyle(fontFamily = AppFonts.sans,
@@ -507,19 +543,16 @@ internal fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean =
         val room = constraints.maxWidth
         val tall = high?.let { with(androidx.compose.ui.platform.LocalDensity.current) { it.roundToPx() } }
         val (size, fits) = remember(label, room, tall, scale) {
-            val longest = label.split(' ').maxByOrNull { it.length }.orEmpty()
-            val wide = measurer.measure(longest, style, maxLines = 1, softWrap = false).size.width
-            var needed = if (wide <= room || wide == 0) base else base * room / wide * 0.98f // a hair under: widths are rounded
-            // Two lines have to fit the key's height too: smaller, a step at a time
-            if (tall != null) while (needed > least) {
+            fitLabel(label, base, least, wordLeast) { words, at ->
                 val name = measurer.measure(
-                    keepTogether(label), style.copy(fontSize = needed.sp), maxLines = 2,
+                    words, style.copy(fontSize = at.sp), maxLines = 2,
                     constraints = androidx.compose.ui.unit.Constraints(maxWidth = room),
                 )
-                if (!name.didOverflowHeight && name.size.height <= tall) break
-                needed -= 0.5f
+                LabelFit(
+                    word = name.multiParagraph.intrinsics.minIntrinsicWidth <= room,
+                    whole = !name.didOverflowHeight && (tall == null || name.size.height <= tall),
+                )
             }
-            needed.coerceAtLeast(least) to (needed >= least)
         }
         // Still too long at the least size: one line ending in "…", never a word cut in two
         BasicText(
@@ -533,7 +566,7 @@ internal fun KeyLabel(label: String, centred: Boolean = false, strong: Boolean =
 }
 
 
-/** Under the Sounds page: Test mode, a word when there are none yet, and what's playing. */
+/** Under the Sounds page: Test mode, and what's playing. */
 @Composable
 internal fun SoundsFooter(
     state: JsonObject?,
@@ -556,13 +589,6 @@ internal fun SoundsFooter(
         }
     } else if (sounds.isNotEmpty()) {
         Row(Modifier.padding(top = Space.x2)) { Chip("Test mode", false) { onSoundTest(true) } }
-    }
-    if (sounds.isEmpty()) {
-        BasicText(
-            t("No sounds yet. Add them on your PC: Sounds, Add a sound."),
-            modifier = Modifier.padding(vertical = Space.x2),
-            style = TextRole.mutedL,
-        )
     }
     if (playing != null) {
         Row(Modifier.padding(vertical = Space.x2), verticalAlignment = Alignment.CenterVertically) {

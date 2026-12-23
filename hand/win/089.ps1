@@ -1,2 +1,0 @@
-# limit=300
-Front; Tap "Options for the deck Blank"; Zz .5; Tap "Remove deck"; Zz .8; WinShot rem; Words | select -last 6; Tap "Undo" 1 Button; Zz .6; WinShot und; Tap "Streaming" 1 TabItem; Zz .2; Tap "Options for the deck Streaming" ; Zz .4; WinShot smenu; Keys "{ESC}"; $e=Find "Options for the deck Streaming"; $r=$e.Current.BoundingRectangle; Click ([int]($r.X-60)) ([int]($r.Y+12)); Zz .7; WinShot str

@@ -1,2 +1,0 @@
-Front; Obs SetCurrentProgramScene '{"sceneName":"Gameplay"}'; Chord 0x11 0x12 0x50; Zz 1.5; WinShot nothing; Words | sls "Text .*,753|Undo"; Obs GetCurrentProgramScene '{}'
-Tap "Hide everything"; Zz 1; WinShot set; Words | sls "Safe scene|Mute the mic|BRB"; Tap "Done"; Zz .5; Chord 0x11 0x12 0x50; Zz 1.2; WinShot panicked; Obs GetCurrentProgramScene '{}'; Words | sls "Undo|Panic|Hidden|Text .*,753"

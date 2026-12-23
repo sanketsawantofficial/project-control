@@ -423,6 +423,53 @@ impl Template {
     }
 }
 
+/// The deck the first run made before OBS was there gets what OBS has now. Untouched since,
+/// it's made again whole (its mic and sound keys too); changed by hand, only its empty
+/// scenes page is filled.
+pub fn fill_from_obs(
+    settings: &mut deck_core::deck::Settings,
+    scenes: &[String],
+    mic: Option<String>,
+    desktop: Option<String>,
+) {
+    if settings.deck_waits_for_obs.is_empty() || scenes.is_empty() {
+        return;
+    }
+    let id = std::mem::take(&mut settings.deck_waits_for_obs);
+    let Some(profile) = settings.profiles.iter_mut().find(|p| p.id == id) else {
+        return;
+    };
+    let Some(template) = TEMPLATES
+        .iter()
+        .find(|t| t.obs && t.name.eq_ignore_ascii_case(&profile.name))
+    else {
+        return;
+    };
+    let shape = |pages: &[Page]| -> Vec<(String, Vec<String>)> {
+        pages
+            .iter()
+            .map(|page| {
+                let labels = page.keys.iter().map(|key| key.label.clone()).collect();
+                (page.name.clone(), labels)
+            })
+            .collect()
+    };
+    let full = template.pages(&Found {
+        scenes: scenes.to_vec(),
+        mic,
+        desktop,
+        light: None,
+    });
+    if shape(&profile.pages) == shape(&template.pages(&Found::default())) {
+        profile.pages = full;
+    } else if let (Some(first), Some(filled)) = (profile.pages.first_mut(), full.into_iter().next())
+    {
+        if first.keys.is_empty() && first.name == filled.name {
+            first.keys = filled.keys;
+        }
+    }
+}
+
 /// The light keys' own actions for the light set up: an Elgato light, or a Hue room.
 /// With none set up, the Elgato's, which say Set up a light until one is.
 fn light_action(what: &str, found: &Found) -> (String, Vec<(String, String)>) {

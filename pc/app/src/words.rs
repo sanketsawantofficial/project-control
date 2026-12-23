@@ -290,6 +290,26 @@ pub fn needs_look(stats: &[StatWords]) -> Vec<&StatWords> {
         .collect()
 }
 
+/// What is wrong with the stream going out now, by the same limits as Stream health's own
+/// figures; None while all three are good.
+pub fn stream_worry(stream: &crate::view::StreamStats) -> Option<&'static str> {
+    let part = |kind: &str| {
+        stream_rings(stream)
+            .iter()
+            .find(|ring| ring.kind == kind)
+            .map_or(100, |ring| ring.part)
+    };
+    if part("drawn") < 99 {
+        Some("OBS is skipping frames: this PC is working too hard. Close what you don't need.")
+    } else if part("sent") < 99 {
+        Some("Some frames aren't reaching the server. Check your internet.")
+    } else if part("cpu") >= 80 {
+        Some("OBS is using most of this PC. Close what you don't need.")
+    } else {
+        None
+    }
+}
+
 /// OBS's state in the few words the island has room for.
 fn island_obs_words(short: &str) -> &str {
     match short {
@@ -484,10 +504,16 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
             "The check runs as soon as OBS is open.".to_string(),
         )
     } else if live {
-        (
-            "Watching for problems".to_string(),
-            "All fine. Problems show here the moment OBS reports them.".to_string(),
-        )
+        // Never "All fine" over a figure or a check that isn't (beta.10's hand test)
+        let worry = view.stream.as_ref().and_then(stream_worry);
+        match (worry, problems.first()) {
+            (Some(worry), _) => ("Needs a look".to_string(), worry.to_string()),
+            (None, Some(first)) => ("Needs a look".to_string(), first.words.clone()),
+            (None, None) => (
+                "Watching for problems".to_string(),
+                "All fine. Problems show here the moment OBS reports them.".to_string(),
+            ),
+        }
     } else if let Some(first) = problems.first() {
         (
             "Ready to go live?".to_string(),
@@ -1254,8 +1280,14 @@ pub fn key_state(key: &Key, view: &View) -> (String, &'static str) {
             None => said("", "neutral"),
         },
         "record.start" | "record.stop" | "record.toggle" if state["recording"] == true => {
-            said("Recording", "live")
+            if state["recordPaused"] == true {
+                said("Paused", "neutral")
+            } else {
+                said("Recording", "live")
+            }
         }
+        "record.pause.toggle" if state["recordPaused"] == true => said("Paused", "live"),
+        "studio.toggle" if state["studio"] == true => said("On", "ok"),
         "stream.start" | "stream.stop" if live => said("Live", "live"),
         _ => said("", "neutral"),
     }
@@ -1280,6 +1312,15 @@ pub fn is_divider(label: &str) -> bool {
     let line = |c: char| matches!(c, '-' | '—' | '–' | '_' | '=');
     label.chars().filter(|c| line(*c)).count() >= 2
         && label.chars().all(|c| line(c) || c.is_whitespace())
+}
+
+/// The longest part of a name that is drawn on one line: a name wraps at spaces, and after
+/// "/" and "-" ("on/off").
+pub fn longest_word(name: &str) -> &str {
+    name.split_inclusive(|c: char| c.is_whitespace() || c == '/' || c == '-')
+        .map(str::trim)
+        .max_by_key(|word| word.chars().count())
+        .unwrap_or_default()
 }
 
 /// A long label shrinks a step before it ends in … (plan 5.15).

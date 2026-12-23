@@ -1,6 +1,9 @@
 // Levels and the Settings sheet: sliders, tabs, chips and this phone's own choices.
 package dev.projectcontrol.deck.ui
 
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 
 import androidx.compose.foundation.background
@@ -193,17 +196,28 @@ internal val SETTINGS_TABS = listOf("Look", "While live", "Dock", "Screen", "Thi
 @Composable
 internal fun SheetTabs(options: List<String>, chosen: String, onPick: (String) -> Unit) {
     val corner = 16.dp
+    // The open tab is whole in sight: a cut "Th" said nothing (hand test, 23 Dec)
+    val scroll = rememberScrollState()
+    val spots = remember { androidx.compose.runtime.mutableStateMapOf<String, Pair<Float, Float>>() }
+    var view by remember { mutableStateOf(0f) }
+    val spot = spots[chosen]
+    LaunchedEffect(chosen, spot, view) {
+        val (x, width) = spot ?: return@LaunchedEffect
+        if (view > 0f) scroll.animateScrollTo((scroll.value + intoView(x - scroll.value, width, view, 0f)).toInt())
+    }
     Row(
         Modifier
             .padding(bottom = Space.x3)
             .fillMaxWidth()
             .background(Midnight.surface1, RoundedCornerShape(topStart = corner, topEnd = corner))
-            .horizontalScroll(rememberScrollState()),
+            .onSizeChanged { view = it.width.toFloat() }
+            .horizontalScroll(scroll),
     ) {
         options.forEach { option ->
             val on = option == chosen
             Column(
                 Modifier
+                    .onPlaced { spots[option] = it.positionInParent().x to it.size.width.toFloat() }
                     .width(androidx.compose.foundation.layout.IntrinsicSize.Max)
                     .heightIn(min = 52.dp)
                     .background(if (on) Midnight.surface2 else Color.Transparent, RoundedCornerShape(topStart = corner, topEnd = corner))
@@ -352,7 +366,12 @@ internal fun Chip(words: String, chosen: Boolean, own: Boolean = false, ticked: 
         Modifier
             .heightIn(min = 44.dp)
             .background(fill, Shapes.s)
-            .then(if (removes && !chosen) Modifier.border(1.dp, Midnight.liveLine, Shapes.s) else Modifier)
+            .then(
+                if (removes && !chosen) Modifier.border(1.dp, Midnight.liveLine, Shapes.s)
+                // Daylight: white on white, so a line says it's a choice (hand test, 23 Dec)
+                else if (Midnight.day && !chosen) Modifier.border(1.dp, Midnight.choiceEdge, Shapes.s)
+                else Modifier,
+            )
             .clickable(role = if (several) Role.Checkbox else if (ticked) Role.RadioButton else Role.Button, onClick = onClick)
             .then(if (ticked) Modifier.semantics { selected = chosen } else Modifier)
             .padding(horizontal = Space.x4, vertical = Space.x3),
@@ -426,6 +445,37 @@ internal fun LevelRow(
                 .clickable(role = Role.Button) { onMute(level.which, !level.muted) }
                 .padding(vertical = Space.x3),
         )
+    }
+}
+
+/**
+ * Levels, in the page's place like the other tools (hand test, 23 Dec: laid over the keys it
+ * hid the scenes, and stayed there after a tap on Scenes).
+ */
+@Composable
+internal fun LevelsPage(
+    state: JsonObject?,
+    dialStep: DialStep,
+    onDialStep: (DialStep) -> Unit,
+    modifier: Modifier,
+    onVolume: (String, Int) -> Unit,
+    onMute: (String, Boolean) -> Unit,
+    onTick: () -> Unit,
+    onStep: (String, Int) -> Unit,
+) {
+    val levels = levelsOf(state)
+    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        if (levels.isEmpty()) {
+            val closed = (state?.get("obs") as? JsonPrimitive)?.contentOrNull != "connected"
+            BasicText(t(if (closed) "OBS is closed" else "No sound found in OBS"), style = TextRole.heading)
+            if (closed) BasicText(t(obsClosedHelp), modifier = Modifier.padding(top = Space.x2), style = TextRole.muted)
+            return@Column
+        }
+        BasicText(t("Each step of the dial"), modifier = Modifier.padding(bottom = Space.x1), style = TextRole.label)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
+            DialStep.entries.forEach { each -> Chip(each.words, each == dialStep, ticked = true) { onDialStep(each) } }
+        }
+        for (level in levels) LevelRow(level, onVolume, onMute, dialStep.step, onTick, onStep)
     }
 }
 

@@ -1,1 +1,0 @@
-Front; foreach($s in "Phones and devices","Battery and speed","Safety","Security","Privacy and data","Backups","Shortcuts","Starting and updates","Remove and reset","Test report","About"){ Tap $s 1 Button; Zz .9; WinShot ($s -replace '\W') }

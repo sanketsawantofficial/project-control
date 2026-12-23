@@ -97,6 +97,9 @@ fn main() -> Result<(), slint::PlatformError> {
         .enable_all()
         .build()
         .map_err(|error| slint::PlatformError::Other(error.to_string()))?;
+    // The window's thread can start work on them too: a press that does never closes the
+    // app (beta.10's hand test: seven buttons did)
+    let _inside = runtime.enter();
     let started = asked().and_then(|asked| {
         #[cfg(windows)]
         let laptop: Arc<dyn deck_core::laptop::Laptop> = Arc::new(deck_app::laptop::WindowsLaptop);

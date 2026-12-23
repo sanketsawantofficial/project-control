@@ -197,6 +197,14 @@ export component Select inherits Rectangle {
     in property <bool> enabled: true;
     callback selected(string);
     property <bool> keyboard;
+    // The row the arrow keys are on while the list is open; -1 until they are used
+    property <int> lit: -1;
+    property <bool> by-keys;
+    function open-list(keys: bool) {
+        root.by-keys = keys;
+        root.lit = -1; // the chosen row lights itself as the list opens
+        list.show();
+    }
     function choose(index: int) {
         if index < 0 || index >= root.model.length { return; }
         root.current-index = index;
@@ -242,21 +250,18 @@ export component Select inherits Rectangle {
         mouse-cursor: pointer;
         clicked => {
             keys.focus();
-            list.show();
+            root.open-list(false);
         }
     }
     keys := FocusScope {
         enabled: root.enabled;
         focus-on-click: false;
-        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation; }
+        // Back from its own list, the ring stays for someone using the keys
+        focus-gained(reason) => { root.keyboard = reason == FocusReason.tab-navigation || (reason == FocusReason.popup-activation && root.by-keys); }
         focus-lost => { root.keyboard = false; }
         key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " {
-                list.show();
-                return accept;
-            }
-            if event.text == Key.DownArrow || event.text == Key.UpArrow {
-                list.show();
+            if event.text == Key.Return || event.text == " " || event.text == Key.DownArrow || event.text == Key.UpArrow {
+                root.open-list(true);
                 return accept;
             }
             return reject;
@@ -277,7 +282,51 @@ export component Select inherits Rectangle {
             drop-shadow-color: Theme.shadow;
             clip: true;
             accessible-role: AccessibleRole.list;
-            Flickable {
+            // Up, Down, Home and End move through the rows; Enter or Space picks, Tab and
+            // Esc close the list as it was
+            FocusScope {
+                focus-on-click: false;
+                init => { self.focus(); }
+                key-pressed(event) => {
+                    if event.text == Key.DownArrow {
+                        root.by-keys = true;
+                        root.lit = min(root.lit + 1, root.model.length - 1);
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        root.by-keys = true;
+                        root.lit = max(root.lit - 1, 0);
+                        return accept;
+                    }
+                    if event.text == Key.Home || event.text == Key.PageUp {
+                        root.lit = 0;
+                        return accept;
+                    }
+                    if event.text == Key.End || event.text == Key.PageDown {
+                        root.lit = root.model.length - 1;
+                        return accept;
+                    }
+                    if event.text == Key.Return || event.text == " " {
+                        root.choose(root.lit);
+                        list.close();
+                        return accept;
+                    }
+                    if event.text == Key.Escape || event.text == Key.Tab {
+                        list.close();
+                        return accept;
+                    }
+                    return reject;
+                }
+            flick := Flickable {
+                property <length> row-top: Theme.space-1 + root.lit * (36px + Theme.space-1);
+                // The row the keys are on stays in sight
+                changed row-top => {
+                    if root.lit >= 0 && self.row-top + self.content-y < 0px {
+                        self.content-y = -self.row-top + Theme.space-1;
+                    } else if root.lit >= 0 && self.row-top + 36px + self.content-y > self.height {
+                        self.content-y = self.height - self.row-top - 36px - Theme.space-1;
+                    }
+                }
                 content-height: rows.preferred-height;
                 rows := VerticalLayout {
                     padding: Theme.space-1;
@@ -286,7 +335,14 @@ export component Select inherits Rectangle {
                         property <bool> chosen: root.current-index >= 0 ? index == root.current-index : item == root.current-value;
                         height: 36px;
                         border-radius: Theme.nested(Theme.radius-m, Theme.space-1);
-                        background: row-touch.has-hover ? Theme.surface-3 : self.chosen ? Theme.chosen-soft : transparent;
+                        background: row-touch.has-hover || root.lit == index ? Theme.surface-3 : self.chosen ? Theme.chosen-soft : transparent;
+                        border-width: root.lit == index ? 2px : 0px;
+                        border-color: Theme.focus;
+                        init => {
+                            if root.by-keys && self.chosen {
+                                root.lit = index;
+                            }
+                        }
                         accessible-role: AccessibleRole.list-item;
                         accessible-label: item;
                         accessible-item-selected: self.chosen;
@@ -317,6 +373,7 @@ export component Select inherits Rectangle {
                         }
                     }
                 }
+            }
             }
         }
     }
@@ -708,6 +765,8 @@ export component Slider inherits Rectangle {
         }
     }
     keys := FocusScope {
+        // The track takes the click (and the focus): over it, this scope would eat the first one
+        focus-on-click: false;
         key-pressed(event) => {
             let by = root.step > 0 ? root.step : root.span / 20;
             if event.text == Key.RightArrow || event.text == Key.UpArrow {

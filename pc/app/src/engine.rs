@@ -544,6 +544,22 @@ impl Engine {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
+        let kind = file
+            .extension()
+            .map(|kind| kind.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        if deck_core::sounds::KINDS.contains(&kind.as_str()) && !deck_core::sounds::is_sound(file) {
+            return Err(format!(
+                "Can't play {original}: the file is broken or holds no sound. Save it again as MP3 or WAV"
+            ));
+        }
+        if let Some(Some(same)) = self
+            .inner
+            .hub
+            .change_sounds(|library| library.same_as(&data).map(|sound| sound.name.clone()))
+        {
+            return Err(format!("{original} is on your board already, as {same}"));
+        }
         let added = self
             .inner
             .hub
@@ -779,7 +795,7 @@ impl Engine {
     pub fn set_start_with_windows(&self, on: bool) {
         self.inner.start_switched.store(true, Ordering::SeqCst);
         let engine = self.clone();
-        tokio::spawn(async move {
+        self.inner.runtime.spawn(async move {
             let laptop = engine.inner.laptop.clone();
             let (done, now) = tokio::task::spawn_blocking(move || {
                 let done = laptop.set_start_with_windows(on);
@@ -811,7 +827,7 @@ impl Engine {
     /// Look for a free virtual cable among the sound outputs OBS lists.
     pub fn check_cable(&self) {
         let engine = self.clone();
-        tokio::spawn(async move {
+        self.inner.runtime.spawn(async move {
             let found = engine
                 .inner
                 .hub
@@ -825,7 +841,7 @@ impl Engine {
     /// Help's "More on the website" (plan 6.66): the page's guide, in the browser.
     pub fn open_guide(&self, url: String) {
         let engine = self.clone();
-        tokio::spawn(async move {
+        self.inner.runtime.spawn(async move {
             let laptop = engine.inner.laptop.clone();
             let done = tokio::task::spawn_blocking(move || laptop.open_website(&url))
                 .await
@@ -836,12 +852,11 @@ impl Engine {
         });
     }
 
-    /// Settings › Download and Home's update card: the website's download page.
     /// Windows' own notification settings, where Do not disturb is (final design, Before
     /// you go live): Windows doesn't tell other apps whether it's on, so this is a reminder.
     pub fn open_windows_notifications(&self) {
         let engine = self.clone();
-        tokio::spawn(async move {
+        self.inner.runtime.spawn(async move {
             let laptop = engine.inner.laptop.clone();
             let done =
                 tokio::task::spawn_blocking(move || laptop.open_app("ms-settings:notifications"))
@@ -853,9 +868,10 @@ impl Engine {
         });
     }
 
+    /// Settings › Download and Home's update card: the website's download page.
     pub fn open_download(&self) {
         let engine = self.clone();
-        tokio::spawn(async move {
+        self.inner.runtime.spawn(async move {
             let laptop = engine.inner.laptop.clone();
             let url = format!("{}/#download", deck_core::WEBSITE);
             let done = tokio::task::spawn_blocking(move || laptop.open_website(&url))
@@ -1331,28 +1347,51 @@ impl Engine {
     /// nothing is guessed). The view has them a moment later.
     pub fn fetch_names(&self) {
         let engine = self.clone();
-        self.inner.runtime.spawn(async move {
-            let scenes = engine.inner.hub.scenes();
-            let sources = match engine
-                .inner
-                .runner
-                .call_obs("GetInputList", Value::Null)
-                .await
-            {
-                Ok(answer) => answer["inputs"]
-                    .as_array()
-                    .map(|inputs| {
-                        inputs
-                            .iter()
-                            .filter_map(|input| input["inputName"].as_str())
-                            .map(str::to_string)
-                            .collect()
-                    })
-                    .unwrap_or_default(),
-                Err(_) => Vec::new(),
-            };
-            engine.change_view(|view| view.names = crate::view::ObsNames { scenes, sources });
-        });
+        self.inner
+            .runtime
+            .spawn(async move { engine.read_names().await });
+    }
+
+    async fn read_names(&self) {
+        let scenes = self.inner.hub.scenes();
+        let sources = match self
+            .inner
+            .runner
+            .call_obs("GetInputList", Value::Null)
+            .await
+        {
+            Ok(answer) => answer["inputs"]
+                .as_array()
+                .map(|inputs| {
+                    inputs
+                        .iter()
+                        .filter_map(|input| input["inputName"].as_str())
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default(),
+            Err(_) => Vec::new(),
+        };
+        self.change_view(|view| view.names = crate::view::ObsNames { scenes, sources });
+    }
+
+    /// OBS is here for the first time (the user's own, not the practice one): Panic gets
+    /// its first steps, and a deck made before OBS was there gets its scene, mic and sound
+    /// keys (beta.10's hand test: both stayed empty after the first setup).
+    fn set_up_from_obs(&self) {
+        let before = self.inner.hub.settings();
+        let mut settings = before.clone();
+        let scenes = self.inner.hub.scenes();
+        let (mic, desktop) = self.inner.hub.sound_names();
+        let words =
+            crate::setup::first_panic(&mut settings, &scenes, mic.as_deref(), desktop.as_deref());
+        crate::templates::fill_from_obs(&mut settings, &scenes, mic, desktop);
+        if settings == before || self.save_settings(settings).is_err() {
+            return;
+        }
+        if let Some(words) = words {
+            self.log("Panic is set up", words, "ok");
+        }
     }
 
     /// Settings › Other apps › Check (plan 9.8): OBS when it's in use, then every other
@@ -1596,6 +1635,12 @@ impl Engine {
             settings.profiles.len() - 1
         };
         settings.active = at;
+        // Made before OBS's list was here: its scene keys come when OBS does
+        settings.deck_waits_for_obs = if template.obs && found.scenes.is_empty() {
+            settings.profiles[at].id.clone()
+        } else {
+            String::new()
+        };
         // The deck picked works as it shows: no key starts out saying Module off
         let profile = settings.profiles[at].clone();
         deck_core::modules::switch_on_for(&mut settings, &profile);
@@ -2396,22 +2441,24 @@ impl Engine {
     pub fn show_pairing(&self) -> String {
         let link = self.new_ticket();
         self.change_view(|view| view.pairing = Some(link.clone()));
-        // Is Windows hiding this PC from phones? Asked aside: it takes Windows a moment
-        let engine = self.clone();
-        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
-            runtime.spawn(async move {
-                let laptop = engine.inner.laptop.clone();
-                let public = tokio::task::spawn_blocking(move || laptop.network_is_public())
-                    .await
-                    .ok()
-                    .flatten()
-                    .unwrap_or(false);
-                if engine.inner.view.borrow().link.public_network != public {
-                    engine.change_view(|view| view.link.public_network = public);
-                }
-            });
-        }
+        self.check_network();
         link
+    }
+
+    /// Is Windows hiding this PC from phones? Asked aside: it takes Windows a moment.
+    fn check_network(&self) {
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            let laptop = engine.inner.laptop.clone();
+            let public = tokio::task::spawn_blocking(move || laptop.network_is_public())
+                .await
+                .ok()
+                .flatten()
+                .unwrap_or(false);
+            if engine.inner.view.borrow().link.public_network != public {
+                engine.change_view(|view| view.link.public_network = public);
+            }
+        });
     }
 
     /// The QR code is put away: its ticket stops being renewed (and runs out by itself).
@@ -2420,6 +2467,7 @@ impl Engine {
         self.change_view(|view| {
             view.pairing = None;
             view.browser_pairing = None;
+            view.just_paired.clear();
         });
     }
 
@@ -2512,6 +2560,9 @@ impl Engine {
             self.change_view(|view| view.usage = Arc::new(deck_core::usage::Usage::default()));
         }
         self.log("Started over", "A fresh deck, and no phones", "neutral");
+        if self.inner.stand_in.is_none() && self.inner.view.borrow().obs.connected {
+            self.set_up_from_obs(); // OBS is here already: Panic starts with its steps again
+        }
         Ok(())
     }
 
@@ -2797,6 +2848,7 @@ impl Engine {
                     // The ticket on the screen was just used: the next phone gets a new one
                     if lock(&self.inner.pairing).is_some() {
                         self.show_pairing();
+                        self.change_view(|view| view.just_paired = name);
                     }
                 }
                 LinkEvent::Message { phone, message } => self.about_the_phone(&phone, &message),
@@ -3252,8 +3304,9 @@ impl Engine {
     async fn keep_ticket_fresh(self) {
         let mut stop = self.inner.stop.subscribe();
         loop {
+            let shown = lock(&self.inner.pairing).is_some();
             tokio::select! {
-                _ = tokio::time::sleep(Duration::from_secs(15)) => {}
+                _ = tokio::time::sleep(Duration::from_secs(if shown { 5 } else { 15 })) => {}
                 _ = stop.changed() => return,
             }
             let stale = lock(&self.inner.pairing)
@@ -3261,6 +3314,9 @@ impl Engine {
                 .is_some_and(|(_, made)| made.elapsed() >= TICKET_REFRESH);
             if stale {
                 self.show_pairing();
+            } else if shown {
+                // Made private while the code shows: the warning goes by itself
+                self.check_network();
             }
         }
     }
@@ -3610,6 +3666,11 @@ impl Engine {
                     version,
                 }
             });
+            if !practice {
+                self.set_up_from_obs();
+            }
+            // Its scenes and sources, for every list that offers them
+            self.fetch_names();
             // Into my mic: look for the cable each time OBS opens, as it may be new
             if self.snapshot().settings.sounds_into_mic {
                 self.check_cable();
@@ -3617,7 +3678,20 @@ impl Engine {
             let words = loop {
                 tokio::select! {
                     event = events.recv() => match event {
-                        Ok(event) => self.inner.hub.obs_event(&event),
+                        Ok(event) => {
+                            self.inner.hub.obs_event(&event);
+                            // A scene or source made, named or removed in OBS: the lists follow
+                            if matches!(
+                                event.kind.as_str(),
+                                "SceneListChanged"
+                                    | "SceneNameChanged"
+                                    | "InputCreated"
+                                    | "InputRemoved"
+                                    | "InputNameChanged"
+                            ) {
+                                self.fetch_names();
+                            }
+                        }
                         Err(RecvError::Lagged(_)) => {
                             // Fell behind OBS: ask it for everything again
                             if let Some(live) = self.obs_live(&client).await {

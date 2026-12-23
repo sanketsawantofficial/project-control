@@ -26,7 +26,7 @@ mod bulk;
 mod deck;
 mod deck_files;
 pub use deck_files::deck_picture_png;
-pub use sounds::take_dropped_files;
+pub use sounds::{add_files, take_dropped_files};
 mod giveaway;
 mod home_widgets;
 mod modes;
@@ -387,7 +387,13 @@ pub fn window() -> Result<AppWindow, slint::PlatformError> {
     window.set_website(SharedString::from(
         deck_core::WEBSITE.trim_start_matches("https://"),
     ));
+    name_words(&window.global::<KeyWords>());
     Ok(window)
+}
+
+/// Key names measure their longest word, so a larger text size never breaks one in two.
+pub fn name_words(words: &KeyWords) {
+    words.on_longest(|name| crate::words::longest_word(&name).into());
 }
 
 thread_local! {
@@ -740,6 +746,7 @@ fn show_phones(window: &AppWindow, view: &View) {
             window.set_pair_browser_open(false);
         }
     }
+    window.set_pair_done(view.just_paired.as_str().into());
     window.set_pair_where(words::pair_where(view).into());
     window.set_pair_warning(words::pair_warning(view).into());
     match &view.asking {
@@ -937,6 +944,9 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     });
     // A palette pick goes only to a page that shows now
     window.on_page_of(|id| {
+        if crate::palette::setting_of(&id).is_some() {
+            return "settings".into();
+        }
         LATEST
             .with(|latest| deck_core::pages::picked(&latest.borrow().settings, &id))
             .map_or("", |page| page.id)
@@ -983,6 +993,20 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
             doing.tell(false, problem);
         }
     });
+    connect_phones(window, engine);
+    connect_deck(window, engine);
+    connect_help(window, engine);
+    connect_sounds(window, engine);
+    connect_after(window, engine);
+    connect_giveaway(window, engine);
+    connect_routines(window, engine);
+    connect_settings(window, engine);
+    modes::connect(window, engine);
+    home_widgets::connect(window, engine);
+}
+
+/// Phones and Add a phone.
+fn connect_phones(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_add_phone(move || {
         doing.show_pairing();
@@ -1029,15 +1053,6 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
             doing.tell(false, problem);
         }
     });
-    connect_deck(window, engine);
-    connect_help(window, engine);
-    connect_sounds(window, engine);
-    connect_after(window, engine);
-    connect_giveaway(window, engine);
-    connect_routines(window, engine);
-    connect_settings(window, engine);
-    modes::connect(window, engine);
-    home_widgets::connect(window, engine);
 }
 
 thread_local! {

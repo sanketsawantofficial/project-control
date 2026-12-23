@@ -271,7 +271,7 @@ export component CheckCard inherits Card {
             Text {
                 text: root.model.check-summary;
                 font-size: Theme.type-body;
-                color: root.model.check-done >= root.model.check-total ? Theme.ok-text : Theme.text-2;
+                color: root.model.check-title == "Needs a look" ? Theme.warn-text : root.model.check-done >= root.model.check-total ? Theme.ok-text : Theme.text-2;
                 wrap: word-wrap;
             }
         }
@@ -295,16 +295,20 @@ export component CheckCard inherits Card {
     }
     HorizontalLayout {
         spacing: Theme.space-4;
+        // Two equal columns, whatever their words (beta.10's hand test: one was 84 px)
         VerticalLayout {
             horizontal-stretch: 1;
+            preferred-width: 0px;
             spacing: Theme.space-2;
             alignment: start;
             for row in root.model.checks-left: CheckLine {
                 item: row;
             }
         }
+        // Two equal columns, whatever their words (beta.10's hand test: one was 84 px)
         VerticalLayout {
             horizontal-stretch: 1;
+            preferred-width: 0px;
             spacing: Theme.space-2;
             alignment: start;
             for row in root.model.checks-right: CheckLine {
@@ -1115,7 +1119,7 @@ export component HomeScreen inherits Rectangle {
                     text: "Each mode keeps its own Home. Drag a widget by Drag, or use Earlier and Later, to move it. S, M and L set its size. Drag from Add a widget to put one in a place. Panic can be moved, never removed.";
                     wrap: word-wrap;
                 }
-                HorizontalLayout {
+                if root.arrange-names.length > 1: HorizontalLayout {
                     spacing: Theme.space-2;
                     alignment: start;
                     Label {

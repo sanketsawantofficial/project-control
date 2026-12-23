@@ -1,1 +1,0 @@
-Front; WinShot b4; Words | sls "public network|works for|expired|New code"; QRW | Out-Null; python C:\t\pose.py -2.45 0.32 1.65 0 -150 0; Zz 5; PShot scan; Zz 2; PShot s2; PWords; WinShot after; Words | Select -Skip 44

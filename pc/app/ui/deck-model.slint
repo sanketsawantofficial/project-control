@@ -155,6 +155,8 @@ export struct DeckModel {
     // Edit keys for every device (final design): this page's keys showing on each place of
     // Show on (phone, tablet, mini deck, watch, PC deck), and the deck's keys picked for the watch
     device-counts: [int],
+    // Edit deck shows every tool (More tools), or only what a first deck needs
+    all-tools: bool,
     watch-picked: int,
     // Phone, tablet, mini deck, watch and PC deck, in that order
     device-previews: [DevicePreview],

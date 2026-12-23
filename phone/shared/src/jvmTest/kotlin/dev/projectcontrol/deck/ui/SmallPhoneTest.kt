@@ -23,13 +23,28 @@ class SmallPhoneTest {
 
 class ThreeAcrossTest {
     @Test
-    fun anUprightPhoneShowsThreeKeysAcrossAtLargeAndMedium() {
+    fun anUprightPhoneShowsTwoKeysAcrossAtLargeAndThreeAtMedium() {
         val inside = 360 - 2 * 16
-        assertEquals(3, phoneColumns(inside, KeySize.Large))
+        assertEquals(2, phoneColumns(inside, KeySize.Large))
         assertEquals(3, phoneColumns(inside, KeySize.Medium))
         // Small and List keep their own; tablets have theirs
         assertEquals(4, phoneColumns(inside, KeySize.Small))
         assertEquals(null, phoneColumns(700, KeySize.Large))
+    }
+
+    /** Hand test, 23 Dec: Large looked just like Medium. */
+    @Test
+    fun everyKeySizeLooksDifferentUprightAndOnItsSide() {
+        for (inside in listOf(328, 360, 380)) {
+            val across = listOf(KeySize.Large, KeySize.Medium, KeySize.Small).map { phoneColumns(inside, it)!! }
+            assertEquals(across.sorted().distinct(), across, "upright, $inside wide: $across")
+        }
+        for (inside in listOf(560, 640, 720, 800)) {
+            val across = listOf(KeySize.Large, KeySize.Medium, KeySize.Small).map { sideColumns(inside, it) }
+            assertEquals(across.sorted().distinct(), across, "on its side, $inside wide: $across")
+            for (each in across) assertTrue(sideKey(inside, each) >= 56)
+        }
+        for (wide in listOf(600, 800, 1000, 1280)) assertTrue(tabletColumns(wide, KeySize.Large)!! < tabletColumns(wide, KeySize.Medium)!!)
     }
 
     @Test

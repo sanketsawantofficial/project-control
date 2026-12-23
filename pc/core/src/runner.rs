@@ -1133,21 +1133,32 @@ impl Runner {
                     if on { "on" } else { "off" }
                 )))
             }
-            "record.pause.toggle" => match self.call("ToggleRecordPause", Value::Null).await {
-                Ok(_) => {
-                    let paused =
-                        self.call("GetRecordStatus", Value::Null).await?["outputPaused"] == true;
-                    Ok(Outcome::done(if paused {
-                        "Recording paused"
-                    } else {
-                        "Recording again"
-                    }))
+            "record.pause.toggle" => {
+                let paused = |said: &Value| said["outputPaused"] == true;
+                let before = paused(&self.call("GetRecordStatus", Value::Null).await?);
+                match self.call("ToggleRecordPause", Value::Null).await {
+                    Ok(_) => {}
+                    Err(error) if refused_as(&error, status::OUTPUT_NOT_RUNNING) => {
+                        return Ok(Outcome::failed("You're not recording"));
+                    }
+                    Err(error) => return Err(error.into()),
                 }
-                Err(error) if refused_as(&error, status::OUTPUT_NOT_RUNNING) => {
-                    Ok(Outcome::failed("You're not recording"))
+                // OBS says yes even when it can't pause (a recording that shares the
+                // stream's encoder), so only its own word on the change counts
+                for _ in 0..10 {
+                    if paused(&self.call("GetRecordStatus", Value::Null).await?) != before {
+                        return Ok(Outcome::done(if before {
+                            "Recording again"
+                        } else {
+                            "Recording paused"
+                        }));
+                    }
+                    tokio::time::sleep(Duration::from_millis(50)).await;
                 }
-                Err(error) => Err(error.into()),
-            },
+                Ok(Outcome::failed(
+                    "OBS can't pause this recording: its quality is Same as stream (OBS Settings › Output)",
+                ))
+            }
             "chapter.add" => match self.call("CreateRecordChapter", Value::Null).await {
                 Ok(_) => Ok(Outcome::done("Moment marked")),
                 Err(error) if refused_as(&error, status::OUTPUT_NOT_RUNNING) => {
@@ -1438,7 +1449,9 @@ impl Runner {
             return self.panic_elsewhere().await;
         }
         if steps.is_empty() {
-            return Outcome::failed("Panic has no steps yet. Add them in Setup.");
+            return Outcome::failed(
+                "Panic has no steps, so nothing was hidden. Add them on the PC: Deck › Panic.",
+            );
         }
         // Hiding comes first, in one quick batch with its Undo; anything else Panic was
         // given (plan 6.34: a vertical scene, stopping a recording…) runs right after
@@ -2254,11 +2267,40 @@ fn refusal(action: &Action, code: u64, comment: Option<&str>) -> String {
         (record, status::OUTPUT_NOT_RUNNING) if record.starts_with("record") => {
             "Not recording".into()
         }
+        (_, status::STUDIO_MODE_NOT_ACTIVE) => {
+            "Studio Mode is off in OBS. Turn it on first.".into()
+        }
         ("replay.save", status::OUTPUT_NOT_RUNNING) => {
             "Replay buffer is off. Start it in OBS's Controls panel.".into()
         }
-        _ => format!("OBS said no: {}", comment.unwrap_or("no reason given")),
+        _ => comment.map_or_else(
+            || "OBS couldn't do that, and gave no reason.".to_string(),
+            plain_refusal,
+        ),
     }
+}
+
+/// OBS's own reasons that people meet, as what to do (beta.10's hand test: "OBS said no:
+/// Replay buffer is not available" helped nobody). One we don't know stays in OBS's words.
+fn plain_refusal(comment: &str) -> String {
+    let said = comment.to_lowercase();
+    let known = [
+        (
+            "replay buffer is not available",
+            "OBS has no replay buffer yet. In OBS: Settings › Output › Replay Buffer, tick Enable, then start it.",
+        ),
+        (
+            "virtualcam is not available",
+            "OBS has no virtual camera on this PC. Installing OBS again puts it back.",
+        ),
+    ];
+    known
+        .iter()
+        .find(|(theirs, _)| said.contains(theirs))
+        .map_or_else(
+            || format!("OBS said no: {comment}"),
+            |(_, ours)| (*ours).to_string(),
+        )
 }
 
 fn mute_words(source: &str, muted: bool) -> String {

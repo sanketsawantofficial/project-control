@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1069 on the PC, 514 on the phone (each with its Hindi), 0 flagged.
+1090 on the PC, 522 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -55,12 +55,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | after | Note for next time |  |
 | after | Keep |  |
 | app | Command palette |  |
-| app | Type a key, scene, routine, sound or page |  |
+| app | Type a key, scene, sound, page or setting |  |
 | app | Find a command |  |
 | app | Nothing matches. Try fewer letters. |  |
 | app | Tip:  |  |
 | app | Got it |  |
 | app | Find anything, Ctrl+K |  |
+| app | Find anything (Ctrl+K) |  |
 | app | Find anything |  |
 | app | Switch mode |  |
 | app | Mode |  |
@@ -98,7 +99,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | OBS's password |  |
 | app | Use it |  |
 | app | Panic cuts to |  |
+| app | Panic can't hide your picture yet |  |
+| app | Pick a scene that shows nothing private, like Be right back. Made one in OBS just now? It's in the list. |  |
+| app | One press puts this scene on air |  |
 | app | QR code to pair a phone with this PC |  |
+| app | Phones can't see this PC yet |  |
+| app | On an iPhone, a tablet or another computer on this Wi-Fi, scan this code with the camera. The deck opens in its browser, with nothing to install. Don't show the code on stream. |  |
+| app | The camera won't open it? Go to  |  |
 | app | ✓ Picked |  |
 | app | See all  |  |
 | app | Next, if you like |  |
@@ -106,6 +113,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | app | Add your first sound |  |
 | app | Back |  |
 | app | Skip setup |  |
+| app | Pick at least one to go on. |  |
 | app | Open my deck |  |
 | app | Pair  |  |
 | app | No, don't pair |  |
@@ -142,6 +150,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Turn it on to use this key. Nothing was deleted. |  |
 | deck-editor | Turn on |  |
 | deck-editor | Name on the key |  |
+| deck-editor | A key needs a name. Until you type one it keeps the last. |  |
+| deck-editor | A key shows 40 letters at most, so the end is left out. |  |
 | deck-editor | When you |  |
 | deck-editor | Tap |  |
 | deck-editor | Hold |  |
@@ -158,6 +168,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | Icon |  |
 | deck-editor | Icon group |  |
 | deck-editor | Your own picture… |  |
+| deck-editor | More for this key: hold, two taps, shortcut |  |
 | deck-editor | Try this key |  |
 | deck-editor | Runs it now, as a phone would |  |
 | deck-editor | Try it once this change has saved, a moment from now |  |
@@ -172,11 +183,11 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-keys | Add a key |  |
 | deck-keys | Panic |  |
 | deck-keys | Phone's bar |  |
-| deck-keys | Mic, on the phone's bar |  |
+| deck-keys | Muted |  |
 | deck-keys | Panic: hides the stream. Open to change what it does |  |
 | deck-keys | Change what Panic does |  |
 | deck-keys | Your deck as a phone shows it |  |
-| deck-keys | The dock: the mic,  |  |
+| deck-keys | The dock: the mic |  |
 | deck-picture | A picture of your deck |  |
 | deck-picture | Close |  |
 | deck-picture | Save picture… |  |
@@ -204,6 +215,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-tabs | Remove page |  |
 | deck-tabs | Drag a tab, or right-click it for its options. Phones get the new order a moment later. |  |
 | deck | Decks |  |
+| deck | Earlier decks |  |
+| deck | More decks |  |
 | deck | Find a key |  |
 | deck | Find a key, Ctrl+F |  |
 | deck | Edit deck |  |
@@ -229,6 +242,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Name your deck (or keep the template's name) |  |
 | deck | Name your deck |  |
 | deck | Only decks that work without OBS |  |
+| deck | Panic hid your stream. |  |
+| deck | Undo Panic |  |
+| deck | Puts back what Panic hid |  |
 | deck | This deck isn't on your phones now. |  |
 | deck | Use this deck |  |
 | deck | Remove  |  |
@@ -239,11 +255,15 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | No keys on this page yet. Edit deck to add some. |  |
 | deck | Start this page with: |  |
 | deck | Add six ready-made keys to this empty page |  |
+| deck | Pick a key to change it, or drag it to move it. Each change saves by itself and goes to your phones. |  |
+| deck | More tools |  |
+| deck | More tools: keys for the tablet, watch and mini deck, several keys at once, holds, second taps and shortcuts |  |
 | deck | Edit for |  |
+| deck | Fewer tools |  |
+| deck | Fewer tools: only what a deck needs. Nothing on your keys changes |  |
 | deck | Copy the phone's first keys |  |
 | deck | The watch takes the first 6 keys of the first page. Undo puts back what it had |  |
 | deck | These keys switch to a scene OBS doesn't have any more:  |  |
-| deck | Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Each change saves itself and goes to your phones. |  |
 | deck | One key for each scene in OBS that isn't on a key yet |  |
 | deck | Paste here |  |
 | deck | Select |  |
@@ -478,7 +498,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | phones | Keep it |  |
 | phones | Copy address |  |
 | phones | Don't show this on stream. Anyone who scans it in the next 5 minutes can pair. |  |
-| phones | Waiting for a phone… |  |
+| phones | You can close this. To add another phone, scan the new code above with it. |  |
 | phones | Phone can't find this PC? |  |
 | phones | 1. Both on the same Wi-Fi: your main one, not a guest Wi-Fi. |  |
 | phones | 2. Windows asked to allow  |  |
@@ -522,6 +542,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | No steps yet. Each step waits for OBS to say it's done before the next. |  |
 | routines | Find a step, like scene or mute |  |
 | routines | Find a step |  |
+| routines | No step matches. Try another word, like scene, mute or sound. |  |
 | routines | Add a step |  |
 | routines | Saves itself once it's whole.  |  |
 | routines | Remove |  |
@@ -1096,6 +1117,14 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Buzz when a tap works | टैप काम करे तो कंपन |  |
 | Get started | शुरू करें |  |
 | See a sample deck first | पहले एक नमूना डेक देखें |  |
+| The camera is off for this app | इस ऐप के लिए कैमरा बंद है |  |
+| Allow the camera | कैमरे की अनुमति दें |  |
+| The PC closed the link before pairing was done. Scan the QR code again. | जोड़ना पूरा होने से पहले PC ने कनेक्शन बंद कर दिया। QR कोड फिर से स्कैन करें। |  |
+| That QR code has been used or is too old. Show a new one on the PC. | यह QR कोड इस्तेमाल हो चुका है या पुराना है। PC पर नया कोड दिखाएँ। |  |
+| The PC said no. | PC पर No दबाया गया। |  |
+| No answer on the PC. Try pairing again. | PC पर कोई जवाब नहीं मिला। फिर से जोड़ने की कोशिश करें। |  |
+| The PC is pairing another phone. Try again in a moment. | PC अभी दूसरा फ़ोन जोड़ रहा है। थोड़ी देर में फिर कोशिश करें। |  |
+| No sound found in OBS | OBS में कोई आवाज़ नहीं मिली |  |
 | On air | ऑन एयर |  |
 | Off air | ऑफ़ एयर |  |
 | On | चालू |  |

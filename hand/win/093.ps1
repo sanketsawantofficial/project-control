@@ -1,2 +1,0 @@
-# limit=300
-Front; Tap "Select" 1 Button; Zz .4; Tap "BRB"; Tap "Just chatting" 1 Button; Zz .4; WinShot sel; Words | select -last 10; Keys "{ESC}"; Zz .4; $e=Find "Gameplay" 1 Button;$r=$e.Current.BoundingRectangle; Drag ([int]($r.X+60)) ([int]($r.Y+60)) 160 113 0.6; Zz .7; WinShot totab; Tap "Undo" 1 Button; Zz .5; Tap "Gameplay" 1 Button; Zz .6; Keys "{DEL}"; Zz .5; WinShot deleted; Words | select -last 5

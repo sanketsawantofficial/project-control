@@ -60,6 +60,11 @@ class QuickTest {
         assertTrue(startsBackgroundLink(true, live))
         assertFalse(startsBackgroundLink(true, over))
         assertFalse(startsBackgroundLink(false, live))
+        // Android's notification question: never as a stream starts, over the keys and Panic
+        assertTrue(calmToAsk(true, over))
+        assertFalse(calmToAsk(true, live))
+        assertFalse(calmToAsk(false, over))
+        assertFalse(calmToAsk(true, null), "the PC hasn't said yet")
         assertTrue(endsBackgroundLink(true, over))
         assertFalse(endsBackgroundLink(false, over), "a lost link keeps trying")
         assertFalse(endsBackgroundLink(true, live))

@@ -138,5 +138,15 @@ class PhoneStatesTest {
     @Test
     fun micAuxStaysOnOneLine() {
         assertEquals("Mic/⁠Aux", keepTogether("Mic/Aux"))
+        // Android's large text grows by its own curve: a name's size is measured, so no word
+        // breaks inside ("Gamepla y" at the largest text, hand test, 23 Dec)
+        val curved = { words: String, at: Float ->
+            val wide = words.split(' ').maxOf { it.length } * (if (at > 12f) 0.62f * at else 0.75f * at)
+            LabelFit(word = wide <= 85f, whole = words.length <= 22)
+        }
+        for (name in listOf("Gameplay", "Starting soon", "Just chatting", "Intermission")) {
+            val (size, two) = fitLabel(name, 16f, 13f, 9f, curved)
+            assertTrue(two && curved(name, size).word, "$name breaks at $size")
+        }
     }
 }

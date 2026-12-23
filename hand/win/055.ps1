@@ -1,1 +1,0 @@
-Front; Tap "Not now"; Tap "Settings"; Zz .6; Tap "About" 1 Button; Zz .7; Words | sls "What's new|Guide|Report a|Copy"; Tap "What's new" 1 Button; Zz 1.5; if(App){"still running"; WinShot wn}else{"APP GONE"; gc $DATA\pc\crash.txt}

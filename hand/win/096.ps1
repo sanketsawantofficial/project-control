@@ -1,2 +1,0 @@
-# limit=300
-Front; Tap "Settings"; Zz .4; Tap "Midnight" 1 RadioButton; Tap "Text size" 1 Slider; Zz .3; Keys "{LEFT}{LEFT}"; Zz .5; WinShot n; Keys "^%k"; Zz 1.2; Shot mini; Keys "^%k"; Zz .6; Keys "^%c"; Zz 1; Shot chatsc; Keys "^%c"; $r=(Wins (App).Id | ? { $_.Current.Name -like "KreZ*" } | Select -First 1).Current.BoundingRectangle; Click ([int]($r.X+$r.Width-24)) ([int]($r.Y+24)); Zz 1.2; WinShot closeask; Words | Select -last 14

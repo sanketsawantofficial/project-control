@@ -858,6 +858,7 @@ export component Dialog inherits Rectangle {
         clicked => { if root.closable { root.close(); } }
     }
     keys := FocusScope {
+        focus-on-click: false; // one click outside closes
         key-pressed(event) => {
             if event.text == Key.Escape && root.closable {
                 root.close();

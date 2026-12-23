@@ -167,6 +167,11 @@ fn live_shows_obs_figures_or_says_it_waits_for_them() {
     let mut view = off_air();
     let since = evening().timestamp() - 3802;
     view.state = json!({"type": "state", "obs": "connected", "live": true, "liveSince": since, "scene": "Gameplay", "mic": "on", "canUndo": false});
+    // A check that isn't fine is said while live too, never "All fine" over it
+    let muted = words::home(&view, evening());
+    assert_eq!(muted.check_title, "Needs a look");
+    assert_eq!(muted.check_summary, "Your mic is muted.");
+    view.check.retain(|check| check.ok);
     let home = words::home(&view, evening());
     assert_eq!(
         home.headline,
@@ -197,6 +202,52 @@ fn live_shows_obs_figures_or_says_it_waits_for_them() {
     assert_eq!(home.stats[1].tone, "warn");
     assert_eq!(home.stats[2].value, "6,012 kbps");
     assert_eq!(home.stats[2].tone, "ok");
+}
+
+/// Beta.10's hand test: "All fine" stood under "OBS is skipping frames".
+#[test]
+fn home_never_says_all_fine_over_a_figure_that_is_not() {
+    let mut view = off_air();
+    view.check.iter_mut().for_each(|check| check.ok = true);
+    view.state = json!({"type": "state", "obs": "connected", "live": true, "scene": "Gameplay", "mic": "on"});
+    let good = StreamStats {
+        kbps: 6000,
+        dropped_percent: 0.0,
+        cpu: 12.0,
+        drawn_percent: 100.0,
+        ..Default::default()
+    };
+    view.stream = Some(good.clone());
+    let home = words::home(&view, evening());
+    assert!(home.check_summary.starts_with("All fine"));
+    for (stream, says) in [
+        (
+            StreamStats {
+                drawn_percent: 71.0,
+                ..good.clone()
+            },
+            "skipping frames",
+        ),
+        (
+            StreamStats {
+                dropped_percent: 4.0,
+                ..good.clone()
+            },
+            "Check your internet",
+        ),
+        (
+            StreamStats {
+                cpu: 91.0,
+                ..good.clone()
+            },
+            "most of this PC",
+        ),
+    ] {
+        view.stream = Some(stream);
+        let home = words::home(&view, evening());
+        assert_eq!(home.check_title, "Needs a look");
+        assert!(home.check_summary.contains(says), "{}", home.check_summary);
+    }
 }
 
 #[test]

@@ -1,2 +1,0 @@
-Front; Tap "Controls" 1 TabItem; Zz .5; Tap "Recording on/off"; Zz 2; WinShot rec; Words | sls "record|Rec|Text .*,753"; Obs GetRecordStatus '{}'; Tap "Pause recording on/off"; Zz 1.5; WinShot paused; Tap "Recording on/off"; Zz 2; Obs GetRecordStatus '{}'; Words | sls "Text .*,753"
-Tap "Save a clip"; Zz 1; WinShot clip; Words | sls "Text .*,753"; Tap "Studio Mode on/off"; Zz 1; WinShot studio; Tap "Mark this moment"; Zz 1; WinShot mark;  Words | sls "Text .*,753"; Tap "Studio Mode on/off"

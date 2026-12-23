@@ -1,2 +1,0 @@
-# limit=420
-adb shell input tap 110 235; sleep 1;  T Look 1 .8; T Medium 1 .6; P setmed; W | sed -n 25,45p; adb shell input keyevent 4; sleep .8; T Controls 1 1; P medstate; adb shell input tap 110 235; sleep 1; T Look 1 .8; T "Show state words" 1 .5; T Large 1 .6; adb shell input keyevent 4; sleep .8; P largenostate; T Scenes 1 1; P largescenes;  adb shell input tap 110 235; sleep 1; T Look 1 .8; T Medium 1 .6;  adb shell input swipe 540 2000 540 900 300; sleep .6; P lookdown; W | tail -25; adb shell input keyevent 4; sleep .6; P med; 

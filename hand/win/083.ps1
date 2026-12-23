@@ -1,3 +1,0 @@
-# limit=300
-Front; Tap "Edit deck" 1 Button; Zz .8; Tap "New deck" 1 Button; Zz .8; Tap "Blank" 1 Button; Zz 1.5; $n=@(Words | sls "Options for the deck").Count; "after click: decks $n"; $e=Find "Blank" 1 Button; if($e){"card still there"; $r=$e.Current.BoundingRectangle; Click ([int]($r.X+100)) ([int]($r.Y+60)); Zz 1.5; $n=@(Words | sls "Options for the deck").Count; "after click 2: decks $n"; WinShot c2; Click ([int]($r.X+100)) ([int]($r.Y+60)) "l" 2; Zz 1; "dbl: $(@(Words | sls 'Options for the deck').Count)"}
-Tap "Work" 1 Button; Zz 1.5; WinShot work; Words | sls "Options for the deck|Use this|sure|Add"

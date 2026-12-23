@@ -296,7 +296,13 @@ private fun actionState(key: Key, state: JsonObject): Pair<String, Tone> {
             null -> "" to Tone.Neutral
         }
         "record.start", "record.stop", "record.toggle" ->
-            if (state.flag("recording")) "Recording" to Tone.Live else "" to Tone.Neutral
+            when {
+                !state.flag("recording") -> "" to Tone.Neutral
+                state.flag("recordPaused") -> "Paused" to Tone.Neutral
+                else -> "Recording" to Tone.Live
+            }
+        "record.pause.toggle" -> if (state.flag("recordPaused")) "Paused" to Tone.Live else "" to Tone.Neutral
+        "studio.toggle" -> if (state.flag("studio")) "On" to Tone.Ok else "" to Tone.Neutral
         "stream.start", "stream.stop" -> if (live) "Live" to Tone.Live else "" to Tone.Neutral
         else -> "" to Tone.Neutral
     }

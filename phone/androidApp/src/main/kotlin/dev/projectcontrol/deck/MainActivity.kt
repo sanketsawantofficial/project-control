@@ -26,7 +26,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var phone: PhoneController
 
     private val scanner = registerForActivityResult(ScanContract()) { result ->
-        result.contents?.let { phone.scanned(it) }
+        val typed = result.contents
+        if (typed != null) phone.scanned(typed)
+        // No camera: the scanner's own screen offers pairing by numbers instead
+        else if (result.originalIntent?.getBooleanExtra(ScanActivity.WITHOUT_CAMERA, false) == true) phone.lookForPcs()
     }
 
     /** IBM Plex, the same type as the PC app and the website (plan 4.19) */
@@ -55,6 +58,9 @@ class MainActivity : ComponentActivity() {
         if (store.seenVersion == null) store.seenVersion = BuildConfig.VERSION_NAME
         setContent { PhoneApp() }
     }
+
+    /** Where you are on the deck, kept while Panic's sheet or the check is over it. */
+    private val place = dev.projectcontrol.deck.ui.DeckPlace()
 
     private val updated = androidx.compose.runtime.mutableStateOf<String?>(null)
 
@@ -139,7 +145,9 @@ class MainActivity : ComponentActivity() {
     private fun reducedMotion(): Boolean =
         android.provider.Settings.Global.getFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
-    /** Android 13 and newer ask before the live notification shows; asked once, in context. */
+    /** Android 13 and newer ask before the live notification shows. Asked once, with the deck
+     *  just open and nothing on air: at Go live its box covered the keys and Panic (hand
+     *  test, 23 Dec). */
     private fun askForNotifications() {
         if (android.os.Build.VERSION.SDK_INT < 33 || deck.askedNotifications) return
         deck.askedNotifications = true
@@ -386,12 +394,10 @@ class MainActivity : ComponentActivity() {
         ThisPhone(options, connected, live)
         // Live: the notification starts, from the window while it's on screen (module 53)
         val background = dev.projectcontrol.deck.ui.startsBackgroundLink(connected, phone.deckPart.state)
-        androidx.compose.runtime.LaunchedEffect(background) {
-            if (background) {
-                askForNotifications()
-                LinkService.start(this@MainActivity)
-            }
-        }
+        androidx.compose.runtime.LaunchedEffect(background) { if (background) LinkService.start(this@MainActivity) }
+        val calm = dev.projectcontrol.deck.ui.calmToAsk(connected && phone.deckPart.deck != null, phone.deckPart.state) &&
+            !phone.livePart.checkOpen && !phone.livePart.askingPanic && !phone.livePart.panicOpen
+        androidx.compose.runtime.LaunchedEffect(calm) { if (calm) askForNotifications() }
         val forgetAsked = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
         val handStep = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
         when (val screen = phone.screen) {
@@ -454,7 +460,7 @@ class MainActivity : ComponentActivity() {
                 name, if (screen.canRetry) "Reconnecting…" else "Not connected",
                 if (screen.canRetry) screen.words + "\n\n" + t("Trying again every 3 seconds.") else screen.words,
                 if (screen.canRetry) "Try again" else "Scan the QR code", if (screen.canRetry) phone::start else ::scan,
-                "Pair again", { forgetAsked.value = true }, icon = "studio",
+                if (screen.paired) "Pair again" else "Pair without the camera", if (screen.paired) ({ forgetAsked.value = true }) else phone::lookForPcs, icon = "studio",
                 // Plan 5.22: what to check, and the cable, while it can't reach the PC
                 link = dev.projectcontrol.deck.ui.CABLE_LINK, onLink = ::openTethering,
                 checks = dev.projectcontrol.deck.ui.NOT_CONNECTED_CHECKS,
@@ -475,7 +481,7 @@ class MainActivity : ComponentActivity() {
                 PairScreen(name, "Connected", "Waiting for your deck…", null, {})
             } else {
                 DeckScreen(
-                    deck, phone.deckPart.state,
+                    deck, phone.deckPart.state, place = place,
                     onPress = { phone.deckPart.press(it) }, onSlot = { key, slot -> phone.deckPart.press(key, slot) },
                     onPanic = { tapped(); phone.livePart.panicTapped() }, onUndo = { tapped(); phone.deckPart.undo() }, toast = phone.deckPart.toast, toastHoldable = phone.deckPart.toast != null && phone.deckPart.toast == phone.deckPart.holdableToast,
                     alerts = phone.deckPart.alerts, onMeantIt = phone.deckPart::meantIt,

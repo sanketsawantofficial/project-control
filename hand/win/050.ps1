@@ -1,1 +1,0 @@
-Front; foreach($s in "Look and feel","Tips and reminders","Modules","Modes","Streaming","Other apps"){ if($s -eq "Streaming"){Click 344 321}else{Tap $s 1 Button}; Zz .9; WinShot ($s -replace '\W'); "=== $s"; Words | Select -Skip 86 }

@@ -1,1 +1,0 @@
-Front; Tap "Close Add a phone"; Zz .5; Tap "Add a phone"; Zz 1.5; Words | sls "public network"; QRW | Out-Null; python C:\t\pose.py -2.15 0.58 1.9 0 -150 0; Zz 4; PShot scan; Zz 2; PShot s2; PWords; WinShot after; Words | Select -Skip 52

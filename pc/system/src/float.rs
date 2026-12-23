@@ -15,6 +15,19 @@ pub fn keep_quiet(window: isize, click_through: bool) -> bool {
     }
 }
 
+/// Take Windows' own frame off this window for good. The window is made without one, yet
+/// keeps the title bar's style bits, and Windows drew an old grey title bar over the mini
+/// deck after a click (beta.10's hand test). Cheap to call again: it changes nothing once
+/// the bits are gone.
+pub fn no_title_bar(window: isize) -> bool {
+    #[cfg(windows)]
+    return on_windows::no_title_bar(window);
+    #[cfg(not(windows))]
+    {
+        window != 0
+    }
+}
+
 /// Let clicks through everywhere but these parts of the window (x, y, width, height, in
 /// physical pixels from its top-left corner); Windows draws only them, so the game shows
 /// in the gaps. False if the window isn't one yet.
@@ -102,10 +115,12 @@ mod on_windows {
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
     use windows::Win32::UI::WindowsAndMessaging::{
         GetCursorPos, GetWindowLongPtrW, IsWindow, SetLayeredWindowAttributes,
-        SetWindowDisplayAffinity, SetWindowLongPtrW, ShowWindow, SystemParametersInfoW,
-        GWL_EXSTYLE, LWA_ALPHA, SPI_GETWORKAREA, SW_HIDE, SW_SHOWNOACTIVATE,
-        SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WDA_EXCLUDEFROMCAPTURE, WS_EX_LAYERED,
-        WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+        SetWindowDisplayAffinity, SetWindowLongPtrW, SetWindowPos, ShowWindow,
+        SystemParametersInfoW, GWL_EXSTYLE, GWL_STYLE, LWA_ALPHA, SPI_GETWORKAREA,
+        SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE,
+        SW_SHOWNOACTIVATE, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WDA_EXCLUDEFROMCAPTURE, WS_CAPTION,
+        WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT, WS_MAXIMIZEBOX,
+        WS_MINIMIZEBOX, WS_POPUP, WS_SYSMENU, WS_THICKFRAME,
     };
 
     /// How see-through a click-through window is: 235 of 255.
@@ -137,6 +152,40 @@ mod on_windows {
             let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
         }
         true
+    }
+
+    pub fn no_title_bar(window: isize) -> bool {
+        if window == 0 {
+            return false;
+        }
+        let hwnd = HWND(window as *mut _);
+        // SAFETY: a window handle Slint's own winit window gave us, checked with IsWindow;
+        // only its frame's style bits change, and Windows is told to look at them again.
+        unsafe {
+            if !IsWindow(Some(hwnd)).as_bool() {
+                return false;
+            }
+            let frame = (WS_CAPTION.0
+                | WS_THICKFRAME.0
+                | WS_SYSMENU.0
+                | WS_MINIMIZEBOX.0
+                | WS_MAXIMIZEBOX.0) as isize;
+            let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+            if style & frame == 0 {
+                return true;
+            }
+            SetWindowLongPtrW(hwnd, GWL_STYLE, (style & !frame) | WS_POPUP.0 as isize);
+            SetWindowPos(
+                hwnd,
+                None,
+                0,
+                0,
+                0,
+                0,
+                SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+            )
+            .is_ok()
+        }
     }
 
     pub fn shape(window: isize, parts: &[(i32, i32, i32, i32)]) -> bool {

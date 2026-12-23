@@ -1,4 +1,4 @@
-# Throwaway: the released beta.10 files on clean computers, driven step by step by hand
+# Throwaway: this branch's own build (the hand test's fixes) on clean computers, driven step by step by hand
 # (hand/win/NNN.ps1 and hand/lin/NNN.sh are the steps). Not for develop.
 name: Hand
 on:
@@ -19,9 +19,16 @@ jobs:
         shell: pwsh
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release download v1.0.0-beta.10 --pattern "*-setup-*.exe" --dir C:\t\b10
           gh release download v1.0.0-beta.9 --pattern "*-setup-*.exe" --dir C:\t\b9
-          gh release download v1.0.0-beta.10 --pattern "*android*.apk" --dir C:\t\apk
+      - name: Setup built from this branch
+        shell: pwsh
+        run: |
+          cd pc; cargo build --release --locked -p deck-app; cd ..
+          choco install innosetup -y --no-progress | Out-Null
+          $source = "C:\t\pc-app"; New-Item -ItemType Directory -Force $source | Out-Null
+          Copy-Item pc/target/release/deck-app.exe $source
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppName=$(node scripts/product.mjs name)" "/DPublisher=$(node scripts/product.mjs publisher)" "/DAppVersion=$(node scripts/product.mjs version)" "/DFileVersion=$(node scripts/product.mjs file-version)" "/DSourceDir=$source" "/DOutputDir=C:\t\new" "/DOutputName=new-setup" installer\pc-setup.iss
       - name: Steps
         shell: pwsh
         run: ./hand/loop.ps1
@@ -32,11 +39,18 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { ref: test/hand-beta10, fetch-depth: 1 }
-      - name: The released phone apps
-        env: { GH_TOKEN: "${{ github.token }}" }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v5
+        with: { gradle-version: "9.9.1" }
+      - name: The phone app and the PC app from this branch
         run: |
-          gh release download v1.0.0-beta.10 --pattern "*.apk" --dir /tmp/b10
-          gh release download v1.0.0-beta.9 --pattern "*android*.apk" --dir /tmp/b9
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "system-images;android-34;google_apis;x86_64" emulator platform-tools > /dev/null
+          gradle -p phone :androidApp:assembleRelease --no-daemon
+          mkdir -p /tmp/new; cp $(ls phone/androidApp/build/outputs/apk/release/*.apk | head -1) /tmp/new/phone.apk
+          sudo apt-get update -qq; sudo apt-get install -y -qq libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev obs-studio xvfb xdotool openbox imagemagick ffmpeg x11-utils at-spi2-core qrencode libxkbcommon-x11-0 > /dev/null 2>&1
+          pip3 install -q --break-system-packages grpcio
+          cd pc && cargo build --release --locked -p deck-app
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
