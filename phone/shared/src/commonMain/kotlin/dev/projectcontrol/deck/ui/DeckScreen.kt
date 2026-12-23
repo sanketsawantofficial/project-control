@@ -542,7 +542,7 @@ fun DeckScreen(
         CompositionLocalProvider(LocalCoverBottom provides if (covered) coverBottom else 0f, LocalTourRing provides ringed) {
         // Keys never move under a warning; a tool's page starts below it, so its own buttons
         // (the mic's Unmute in Levels) aren't hidden
-        val below = if (covered && toolOver && !showSounds) with(androidx.compose.ui.platform.LocalDensity.current) { coverHigh.toDp() } else 0.dp
+        val below = if (covered && toolOver && (!showSounds || sounds.isEmpty())) with(androidx.compose.ui.platform.LocalDensity.current) { coverHigh.toDp() } else 0.dp
         Column(Modifier.fillMaxSize().padding(top = below)) {
         if (focusHere) {
             FocusPage(
