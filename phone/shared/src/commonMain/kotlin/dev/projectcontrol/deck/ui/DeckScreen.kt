@@ -639,6 +639,10 @@ fun DeckScreen(
                     }
                 }
             } else {
+                // A new PC still in its setup: no page has a key, so say where they come from
+                if (noKeysYet(deck)) item(span = { GridItemSpan(maxLineSpan) }) {
+                    BasicText(t(NO_KEYS_YET), modifier = Modifier.padding(vertical = Space.x2), style = TextRole.mutedL)
+                }
                 items(pageKeys, key = { it.id }) { key -> tile(key, keyHeight) }
             }
         }
@@ -675,7 +679,8 @@ fun DeckScreen(
         if (battery != null) {
             BasicText(t(battery), modifier = Modifier.padding(bottom = Space.x1), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.warnText, fontSize = Type.body))
         }
-        if (tourStep != null) TourCard(tourStep, onTourNext, onTourSkip)
+        // The tour starts with a key to try, so it waits for the first one
+        if (tourStep != null && !noKeysYet(deck)) TourCard(tourStep, onTourNext, onTourSkip)
         // What's new, once after an update; never while live, never over the tour (plan 6.94)
         val aboutApp = LocalAbout.current
         if (tourStep == null && aboutApp.updatedFrom != null && !liveAny(state)) {

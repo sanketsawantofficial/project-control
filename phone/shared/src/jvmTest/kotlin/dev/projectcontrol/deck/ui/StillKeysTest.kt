@@ -178,6 +178,27 @@ class StillKeysTest {
         }
     }
 
+    /** Beta.10's fixes tried on Android: paired in the PC's setup, the tour said "Tap the ringed key" over an empty page. */
+    @Test
+    fun theTourWaitsForTheFirstKey() {
+        fun deckWith(keys: String) = readDeck(
+            Json.parseToJsonElement(
+                """{"type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming"], "panic": true, "bar": [], "pages": [{"id": "p1", "name": "Main", "keys": [$keys]}]}""",
+            ).jsonObject,
+        )!!
+        runDesktopComposeUiTest(390, 844) {
+            var now by mutableStateOf(deckWith(""))
+            setContent { DeckScreen(now, state, onPress = {}, onPanic = {}, tourStep = 0) }
+            waitForIdle()
+            assertEquals(0, onAllNodesWithText(TOUR[0].second).fetchSemanticsNodes().size)
+            assertEquals(1, onAllNodesWithText(NO_KEYS_YET).fetchSemanticsNodes().size)
+            now = deckWith("""{"id": "k1", "label": "BRB", "kind": "wait"}""")
+            waitForIdle()
+            assertEquals(1, onAllNodesWithText(TOUR[0].second).fetchSemanticsNodes().size)
+            assertEquals(0, onAllNodesWithText(NO_KEYS_YET).fetchSemanticsNodes().size)
+        }
+    }
+
     @Test
     fun theWarningsOwnButtonsStillWork() {
         val heard = mutableListOf<String>()

@@ -16,6 +16,7 @@ class TourTest {
 
     @Test
     fun everyCardSpeaksHindi() {
+        assertTrue(translate(NO_KEYS_YET, Language.Hindi) != NO_KEYS_YET)
         for ((title, words) in TOUR) {
             assertTrue(translate(title, Language.Hindi) != title || title == "Panic", title)
             assertTrue(translate(words, Language.Hindi) != words, words)
