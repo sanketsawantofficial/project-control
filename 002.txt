@@ -1,0 +1,24 @@
+[BRB] NOT FOUND 
+[Last scene] NOT FOUND 
+GetCurrentProgramScene {"currentProgramSceneName":"Gameplay","currentProgramSceneUuid":"c94a7edf-9c2e-4fe7-ac5f-be95f3691e52","sceneName":"Gameplay","sceneUuid":"c94a7edf-9c2e-4fe7-ac5f-be95f3691e52"}
+[Mic at 30] NOT FOUND 
+GetInputVolume {"inputVolumeDb":0,"inputVolumeMul":1}
+[Use Cut] NOT FOUND 
+GetCurrentSceneTransition {"transitionConfigurable":false,"transitionDuration":300,"transitionFixed":false,"transitionKind":"fade_transition","transitionName":"Fade","transitionSettings":null,"transitionUuid":"15807949-f66c-47f2-9b46-4f3af6808530"}
+[Use Fade] NOT FOUND 
+GetCurrentSceneTransition {"transitionConfigurable":false,"transitionDuration":300,"transitionFixed":false,"transitionKind":"fade_transition","transitionName":"Fade","transitionSettings":null,"transitionUuid":"15807949-f66c-47f2-9b46-4f3af6808530"}
+[Add a round] NOT FOUND 
+[Add a round] NOT FOUND 
+[Round on stream] NOT FOUND 
+GetInputSettings {"inputKind":"text_gdiplus_v3","inputSettings":{"text":"none"}}
+[Refresh alerts] NOT FOUND 
+[Picture] NOT FOUND 
+GetReplayBufferStatus {"outputActive":false}
+[Save a clip] NOT FOUND 
+[Replay buffer] NOT FOUND 
+GetReplayBufferStatus {"outputActive":false}
+[Save a clip] NOT FOUND 
+shot: 002-01-obs.png
+[Replay buffer] NOT FOUND 
+GetReplayBufferStatus {"outputActive":false}
+[Zzz none] NOT FOUND 
