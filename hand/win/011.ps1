@@ -1,0 +1,1 @@
+Shot edge; (Get-CimInstance Win32_Process -Filter "name='msedge.exe'").CommandLine | ? { $_ -like "*krez*" } | % { [regex]::Matches($_,'https://krez[^ "]*').Value }; Get-Process msedge | ? MainWindowTitle | % MainWindowTitle; "app: $((App).Id)"
