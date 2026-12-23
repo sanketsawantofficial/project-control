@@ -82,8 +82,8 @@ class DeckApp : Application() {
             androidx.compose.runtime.snapshotFlow {
                 val state = phone.deckPart.state
                 listOf(
-                    dev.projectcontrol.deck.ui.widgetLook(phone.connected, state, phone.deckPart.alerts.values.firstOrNull()),
-                    dev.projectcontrol.deck.ui.micWidgetLook(phone.connected, state),
+                    dev.projectcontrol.deck.ui.widgetLook(phone.connected, state, phone.deckPart.alerts.values.firstOrNull(), phone.paired),
+                    dev.projectcontrol.deck.ui.micWidgetLook(phone.connected, state, phone.paired),
                     dev.projectcontrol.deck.ui.healthLine(phone.connected, state, phone.deckPart.alerts),
                     dev.projectcontrol.deck.ui.widgetKeys(phone.deckPart.deck).map { it.id to it.label },
                     // When the stream started, not the time itself: the widget's clock counts by itself

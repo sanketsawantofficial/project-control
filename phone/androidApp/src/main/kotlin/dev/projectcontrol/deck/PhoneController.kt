@@ -98,6 +98,8 @@ class PhoneController(
      *  close the one that is up by then. */
     private var attempt = 0
     private var healthSentAt = 0L
+    /** This link's first state came: what the last one said may be hours old. */
+    private var heardState = false
     private var pendingHosts: Pair<List<String>, Int>? = null
     private var pairingWith = ""
     /** Unpairing from this phone: the PC lets it go, then this phone forgets the PC. */
@@ -134,6 +136,43 @@ class PhoneController(
     /** Connected to the PC now: signed in, the link up. */
     val connected: Boolean get() = connection != null && screen == Screen.Live
 
+    /** This phone has a PC to reach. */
+    val paired: Boolean get() = connected || store.hasPc
+
+    /** The keys the widget shows: the deck's now, or the last ones known. */
+    fun widgetKeys(): List<Pair<String, String>> =
+        if (connected && deckPart.deck != null) dev.projectcontrol.deck.ui.widgetKeys(deckPart.deck).map { it.id to it.label }.also { if (it != store.widgetKeys) store.widgetKeys = it }
+        else store.widgetKeys
+
+    private val outside = android.os.Handler(android.os.Looper.getMainLooper())
+    private val letGo = Runnable { if (!windowShown && !LinkService.holdsLink) stop() }
+
+    /**
+     * A tap from a widget or a tile. With the app closed the link is closed too: reach the
+     * PC, do it, and let the link go again half a minute later. `failed` when there's no PC
+     * to reach, or it doesn't answer in time.
+     */
+    fun reach(failed: () -> Unit, act: () -> Unit) {
+        fun ready() = connected && heardState && deckPart.deck != null
+        if (ready()) return act()
+        if (!store.hasPc) return failed()
+        startIfNeeded()
+        outside.removeCallbacks(letGo)
+        val until = android.os.SystemClock.elapsedRealtime() + dev.projectcontrol.deck.ui.REACH_MS
+        outside.post(object : Runnable {
+            override fun run() {
+                val here = ready()
+                if (!here && android.os.SystemClock.elapsedRealtime() < until) {
+                    outside.postDelayed(this, 50)
+                    return
+                }
+                if (here) act() else failed()
+                outside.removeCallbacks(letGo)
+                outside.postDelayed(letGo, if (here) dev.projectcontrol.deck.ui.REACHED_STAYS_MS else 0)
+            }
+        })
+    }
+
     /** A tile or the notification: `clip` or `mute_everywhere`, nothing else (the PC
      *  refuses any other). The PC's answer goes to `answered`. */
     fun quick(what: String, answered: (String) -> Unit = {}) {
@@ -152,9 +191,7 @@ class PhoneController(
     }
 
     /** The Panic tile: the app opens on the question, never straight to Panic. */
-    fun askPanic() {
-        if (connected) livePart.askingPanic = true
-    }
+    fun askPanic() = reach({}) { livePart.askingPanic = true }
 
     fun start() {
         val saved = store.load() ?: return run { screen = Screen.Unpaired }
@@ -250,6 +287,7 @@ class PhoneController(
         // few seconds, and back, read as a fault (hand test, 23 Dec)
         val lost = (screen as? Screen.Problem)?.takeIf { it.canRetry && deckPart.deck != null }
         screen = lost?.copy(trying = true) ?: Screen.Reaching(pcName)
+        heardState = false
         val mine = attempt
         val link = Connection(hosts, port, fingerprint, start, routes()) { update -> pace.later(0) { if (mine == attempt) heard(update) } }
         connection = link
@@ -327,6 +365,7 @@ class PhoneController(
             }
             "state" -> {
                 deckPart.state = message
+                heardState = true
                 showPart.followPlanRun(message["planRun"] as? JsonObject)
                 previewPart.keepNumbersComing()
                 showPart.keepTicking()

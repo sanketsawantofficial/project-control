@@ -1,8 +1,7 @@
 // The live home screen widget, 4×2 (module 53): on air with its time, and the mic, as the PC last confirmed,
-// with Save clip and Mute everywhere while connected, and Open. With no link to the PC it
-// says Not connected and offers only Open. If Android closes the app by force mid-stream,
-// the last picture stays until Android's next redraw (30 minutes at most) or the app
-// starts again; its buttons then answer Not connected. Panic is never on it: Panic always
+// with Save clip and Mute everywhere, and Open. With the app closed the link is closed too:
+// a press reaches the PC first. If Android closes the app by force mid-stream, the last
+// picture stays until Android's next redraw (30 minutes at most) or the next press. Panic is never on it: Panic always
 // asks in the app first.
 package dev.projectcontrol.deck
 
@@ -33,8 +32,12 @@ class DeckWidget : AppWidgetProvider() {
             else -> return
         }
         val phone = context.deck.phone
-        phone.quick(what) { words ->
-            if (words.isNotBlank()) Toast.makeText(context, translate(words, phone.choices.language), Toast.LENGTH_SHORT).show()
+        val done = goAsync()
+        phone.reach({ sayNotReached(context); done.finish() }) {
+            phone.quick(what) { words ->
+                if (words.isNotBlank()) Toast.makeText(context, translate(words, phone.choices.language), Toast.LENGTH_SHORT).show()
+            }
+            done.finish()
         }
         Widgets.refreshAll(context) // a stale picture from a closed app goes at once
     }
@@ -52,7 +55,7 @@ class DeckWidget : AppWidgetProvider() {
 
         private fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val phone = context.deck.phone
-            val look = widgetLook(phone.connected, phone.deckPart.state, phone.deckPart.alerts.values.firstOrNull())
+            val look = widgetLook(phone.connected, phone.deckPart.state, phone.deckPart.alerts.values.firstOrNull(), phone.paired)
             val language = phone.choices.language
             val views = RemoteViews(context.packageName, R.layout.widget_deck)
             views.setTextViewText(R.id.widget_title, translate(look.title, language))
