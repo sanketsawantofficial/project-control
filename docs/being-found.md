@@ -9,7 +9,7 @@ A web search for "KreZ Control" found nothing of ours on 23 December 2026. These
 1. On the repository: **Settings › Rules › Rulesets › New ruleset › New branch ruleset**.
 2. Name: `main`. Enforcement status: **Active**. Target branches: **Add target › Include default branch**.
 3. Tick **Restrict deletions**, **Block force pushes** and **Require a pull request before merging**. Leave required approvals at 0, because you're the only one who can approve.
-4. Tick **Require status checks to pass**, press **Add checks** and add these by name: `checks`, `libraries`, `version`, `Phone app`, `Website`, `PC app (Windows tests)`, `PC app (Windows build)`.
+4. Tick **Require status checks to pass**, press **Add checks** and add these by name: `checks`, `libraries`, `version`, `Phone app`, `Website`, `PC app (Windows tests)`, `PC app (Windows build)`. All seven run on every release, because a release always changes `product.toml`.
 5. Press **Create**.
 
 **Private problem reports** (1 minute). [SECURITY.md](../SECURITY.md) sends people to a private form that is switched off today. Turn it on under **Settings › Advanced Security › Private vulnerability reporting › Enable**.
