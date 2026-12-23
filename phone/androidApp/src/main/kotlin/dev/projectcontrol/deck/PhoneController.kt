@@ -298,7 +298,7 @@ class PhoneController(
         // With a deck on screen it stays there while each try runs: a page of its own every
         // few seconds, and back, read as a fault (hand test, 23 Dec)
         val lost = (screen as? Screen.Problem)?.takeIf { it.canRetry && deckPart.deck != null }
-        screen = lost?.copy(trying = true) ?: Screen.Reaching(pcName)
+        screen = lost?.copy(trying = true) ?: Screen.Reaching(pcName, known = start is Start.SignIn)
         heardState = false
         val mine = attempt
         val link = Connection(hosts, port, fingerprint, start, routes()) { update -> pace.later(0) { if (mine == attempt) heard(update) } }
@@ -363,6 +363,21 @@ class PhoneController(
         }
     }
 
+    /** The deck as the PC last sent it, for the next time the app opens. */
+    private fun keep(deck: JsonObject) {
+        val words = deck.toString()
+        if (words.length <= LAST_DECK_MOST && words != store.lastDeck) store.lastDeck = words
+    }
+
+    init {
+        // Opened again: the last deck and its look at once, dimmed until the PC answers
+        val last = store.takeIf { it.hasPc }?.lastDeck?.let { runCatching { kotlinx.serialization.json.Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
+        if (last != null) {
+            deckPart.deck = readDeck(last)
+            dev.projectcontrol.deck.ui.Midnight.follow(last["look"] as? JsonObject)
+        }
+    }
+
     private fun fromPc(message: JsonObject) {
         fun text(name: String) = (message[name] as? JsonPrimitive)?.contentOrNull
         when (text("type")) {
@@ -371,6 +386,7 @@ class PhoneController(
                 deckPart.deck = deck
                 livePart.panicAskFirst = text("panicAskFirst") == "true"
                 dev.projectcontrol.deck.ui.Midnight.follow(message["look"] as? JsonObject)
+                keep(message)
                 chatPart.onPc = text("chatOnPc") == "true"
                 if (windowShown) chatPart.follow(deck?.twitch, deck?.youtube, deck?.kick)
                 showPart.followPlan(message["plan"] as? JsonArray)
@@ -421,3 +437,6 @@ class PhoneController(
         }
     }
 }
+
+/** A deck longer than this isn't kept for the next start (its keys are names and icons). */
+private const val LAST_DECK_MOST = 300_000

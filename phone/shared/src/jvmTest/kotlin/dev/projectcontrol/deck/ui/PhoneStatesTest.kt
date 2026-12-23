@@ -7,7 +7,12 @@ import androidx.compose.ui.semantics.SemanticsConfiguration
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -62,6 +67,22 @@ class PhoneStatesTest {
             waitForIdle()
             assertTrue(onAllNodesWithContentDescription("Save clip").fetchSemanticsNodes().isNotEmpty(), "List view dropped an icon-only key's name")
         }
+    }
+
+    @Test
+    fun theLastDeckShowsAndTakesNoTapsWhileThePhoneReachesItsPc() {
+        val deck = readDeck(
+            json("""{"type": "deck", "id": "d1", "profile": "Streaming", "panic": true, "pages": [{"id": "p1", "name": "Clips", "keys": [{"id": "k1", "label": "Save clip", "icon": "scissors", "kind": "replay.save"}]}]}"""),
+        )!!
+        var pressed = 0
+        runDesktopComposeUiTest(390, 844) {
+            setContent { ReachingDeck("Reaching Studio PC…") { DeckScreen(deck, null, onPress = { pressed++ }, onPanic = { pressed++ }, toast = "Reaching Studio PC…") } }
+            waitForIdle()
+            onAllNodesWithContentDescription("Reaching Studio PC…").assertCountEquals(1)
+            onRoot().performTouchInput { for (y in 0..8) { click(Offset(width * 0.2f, height * y / 8.5f)); click(Offset(width * 0.6f, height * y / 8.5f)) } }
+            waitForIdle()
+        }
+        assertEquals(0, pressed, "a tap went to a PC that isn't there")
     }
 
     /** What TalkBack stops at says its name once: words of its own and the words drawn in it

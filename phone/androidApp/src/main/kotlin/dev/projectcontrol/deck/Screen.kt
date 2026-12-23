@@ -5,7 +5,8 @@ sealed interface Screen {
     data object Unpaired : Screen
     /** Skip for now: an example deck before pairing. */
     data object Sample : Screen
-    data class Reaching(val pcName: String) : Screen
+    /** `known`: the PC this phone is paired with, so its deck may show meanwhile. */
+    data class Reaching(val pcName: String, val known: Boolean = false) : Screen
     /** `paired`: this phone still knows a PC. Without one there is nothing to forget.
      *  `answered`: the PC itself said no, so the Wi-Fi is fine and isn't on the list to check.
      *  `stranger`: the app that answered isn't the one this phone paired with. */

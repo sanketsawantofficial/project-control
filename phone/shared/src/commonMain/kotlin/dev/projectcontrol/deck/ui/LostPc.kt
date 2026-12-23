@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import dev.projectcontrol.deck.link.LOST_THE_PC
 import dev.projectcontrol.deck.model.Deck
@@ -63,6 +65,20 @@ fun LostPc(deck: Deck, why: String, onTryAgain: () -> Unit, onPairAgain: () -> U
                 PanicElsewhere()
             }
         }
+    }
+}
+
+/** The deck as it was, a shade down, while the phone reaches its PC: seen at once, and
+ *  pressed only once the PC is there (a tap now would go nowhere). */
+@Composable
+fun ReachingDeck(words: String, deck: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Midnight.bg)) {
+        Box(Modifier.alpha(0.6f).clearAndSetSemantics { }) { deck() }
+        Box(
+            Modifier.fillMaxSize()
+                .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
+                .semantics { contentDescription = words; liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 

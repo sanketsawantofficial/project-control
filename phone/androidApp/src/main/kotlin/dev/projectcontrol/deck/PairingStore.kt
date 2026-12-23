@@ -79,6 +79,11 @@ class PairingStore(context: Context) : dev.projectcontrol.deck.phone.PhoneKeep {
         }
         set(value) = prefs.edit().putString("widgetKeys", value?.joinToString("\n") { (id, name) -> id + "\t" + name.replace(Regex("\\s+"), " ") }).apply()
 
+    /** The PC's last deck message, so the app opens on the deck and not on a waiting page. */
+    var lastDeck: String?
+        get() = prefs.getString("lastDeck", null)
+        set(value) = prefs.edit().putString("lastDeck", value).apply()
+
     /** Look: the scene this phone is the tally light for, or none. */
     override var tallyScene: String?
         get() = prefs.getString("tally", null)
