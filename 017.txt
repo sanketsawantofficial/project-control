@@ -1,0 +1,14 @@
+  mWakefulness=Awake
+shot 017-01-phone
+110,235 132x132 tap | 
+110,235 132x132 | Settings
+110,235 110x110 | Settings
+330,210 265x71 | Streaming
+345,271 295x50 | Off air: Gameplay
+970,235 132x132 tap | Find a key
+27,389 55x132 tap | 
+49,389 11x132 | Preview
+154,389 154x132 tap | 
+154,389 154x132 | Plan
+330,389 154x132 tap | 
+330,389 154x132 | Levels
