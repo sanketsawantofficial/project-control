@@ -1,0 +1,31 @@
+NOT FOUND Get started
+shot 011-01-s2
+96,86 120x28 | KreZ Control
+84,196 96x96 | Logo
+204,307 337x55 | Pair with your PC
+240,405 408x105 | On your PC, open KreZ Control, then Phones, Add a phone. Scan the QR code it shows
+240,518 408x84 tap | 
+240,518 218x35 | Scan the QR code
+240,620 408x84 tap | 
+240,620 299x35 | Pair without the camera
+240,722 408x84 tap | 
+240,722 155x35 | Skip for now
+NOT FOUND Continue
+shot 011-02-s3
+96,86 120x28 | KreZ Control
+84,196 96x96 | Logo
+204,307 337x55 | Pair with your PC
+240,405 408x105 | On your PC, open KreZ Control, then Phones, Add a phone. Scan the QR code it shows. Your phone and PC 
+240,518 408x84 tap | 
+240,518 218x35 | Scan the QR code
+240,620 408x84 tap | 
+240,620 299x35 | Pair without the camera
+240,722 408x84 tap | 
+240,722 155x35 | Skip for now
+shot 011-03-back
+240,400 468x524 tap | 
+240,269 234x262 | Analog clock
+240,269 210x238 tap | 17:07
+64,596 117x131 tap | Camera / Camera
+240,87 480x102 | Google App
+shot 011-04-big
