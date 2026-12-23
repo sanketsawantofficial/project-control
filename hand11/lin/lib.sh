@@ -5,7 +5,7 @@ PKG=$(grep -oP 'APP_ID = "\K[^"]+' /home/runner/work/project-control/project-con
 S=0
 P() { S=$((S+1)); adb exec-out screencap -p > $OUT/$STEP-$(printf %02d $S)-$1.png; echo "shot $STEP-$(printf %02d $S)-$1"; }
 W() { adb shell rm -f /sdcard/u.xml; for i in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml 2>&1 | grep -q dumped && break; done; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; python3 -I /tmp/uw.py /tmp/u.xml; }
-T() { l=$(W | grep -m${2:-1} -E "\| $1" | tail -1); [ -z "$l" ] && { echo "NOT FOUND $1"; return; }; xy=${l%% *}; adb shell input tap ${xy/,/ }; echo "tapped $1 $xy"; sleep ${3:-1.2}; }
+T() { l=$(W | grep -m${2:-1} -E "\| ($1)" | tail -1); [ -z "$l" ] && { echo "NOT FOUND $1"; return; }; xy=${l%% *}; adb shell input tap ${xy/,/ }; echo "tapped $1 $xy"; sleep ${3:-1.2}; }
 cat > /tmp/uw.py <<'E'
 import sys,re,xml.etree.ElementTree as E
 for n in E.parse(sys.argv[1]).iter('node'):
@@ -32,3 +32,5 @@ Take() { # branch file to -> a build made on another runner
  git -C $O fetch -q --depth 1 origin $1 && git -C $O show FETCH_HEAD:$2 > $3 && ls -la $3; }
 New=/tmp/newpc/deck-app
 Pc() { setsid nohup $New > /tmp/app.log 2>&1 < /dev/null & }
+CK() { eval $(xdotool getwindowgeometry --shell $(K)); C $((X+$1)) $((Y+$2)) ${3:-1} ${4:-.6}; } # inside the PC app's window
+Pair() { T "Look again|Pair without" 1 7; T "runner" 1 3; CK 795 516 1 4; }
