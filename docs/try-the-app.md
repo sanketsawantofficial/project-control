@@ -268,5 +268,18 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 207. **The connection, for real (4.47):** with the phone on its deck, do each of these and count the seconds until the keys are bright again: turn the phone's Wi-Fi off and on; close the laptop's lid for a minute and open it; restart OBS; restart the Wi-Fi router. It was 1 to 6 seconds on the test computers.
 208. **A long stream (4.47):** go live for 3 hours with a game running, and use the phone as you always would. Note any key that didn't answer, and how much battery the phone lost.
 209. **With the phone app closed (4.47):** add a widget and the Panic tile, swipe the app away, then press each: OBS answers within a second or two.
-210. **PC load keys (4.47):** Edit deck, **+**, type **processor**, add it, then Graphics card and Memory. Compare the three with Task Manager.
-211. **Keyboard alone (4.47):** put the mouse away. Tab, the arrows, Enter and Space reach every key, page and setting.
+210. **PC load keys (4.47):** Edit deck, **+**, type **processor**, add it, then Graphics card and Memory. Compare the three with Task Manager. Then put the mouse away: Tab, the arrows, Enter and Space reach every key, page and setting.
+
+**New after 1.0.0-beta.11: keys, templates and routines (9.28)**
+
+211. **Call keys:** Edit deck › New deck › **Meetings**. Join a Zoom, Meet, Teams or Discord call and press **Mute** and **Camera** on the phone: each works in that call, and the key says which app it pressed.
+212. **Search with your own words:** Edit deck › Add a key: type "clip that", "turn off my PC", then "soundboard". The right key comes first each time.
+213. **Replay buffer:** with OBS open, add **Replay buffer on/off** and press it: OBS shows Stop Replay Buffer and the key says On. Now **Save a clip** saves one.
+214. **Hold a shortcut:** add it with your push to talk keys from Discord. Hold the key on the phone: Discord hears you. Let go: it stops. Try it inside a game too.
+215. **Sleep and Shut down:** hold **Shut down this PC**, then press it again within 15 seconds: nothing shuts down. While OBS records, it refuses and says why.
+216. **A game's clip without OBS:** turn on Settings › Gaming › Captures › **Record what happened** in Windows. In a game, press **Game clip**: the clip is in Videos › Captures.
+217. **Sound keys:** add **Play a random sound** and **Stop all sounds**: a different sound each time, then silence.
+218. **An app's deck:** New deck › pick one for an app you have, like CapCut. Open that app: its deck comes up on the phone. Close it: the deck you had is back within 5 seconds. While you stream with your live deck up, opening the app changes nothing.
+219. **Routines:** on an empty Routines page, pick **When my break scene goes on air, mute every mic**. Put your break scene on air: Windows shows your mic as muted, and the PC app's Recent runs says so.
+220. **YouTube from across the room:** New deck › **Browser and YouTube**. Play a video in Chrome and press **Play/pause**, **10 seconds back** and **Captions**.
+221. **Deck in a web browser:** Phones › Add a phone › **Use a web browser instead**, and open the address on a tablet or another computer. Tap a key: it works, and the page says what the PC did.

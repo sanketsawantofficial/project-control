@@ -23,6 +23,12 @@
               }
             },
             {
+              "label": "Replay buffer",
+              "action": {
+                "do": "replay.toggle"
+              }
+            },
+            {
               "label": "Save a clip",
               "action": {
                 "do": "replay.save"

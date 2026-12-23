@@ -199,6 +199,11 @@ fn requests() -> Vec<(&'static str, Value)> {
             json!({ "sceneName": "Gameplay", "sourceName": "Nobody" }),
         ),
         ("GetSourceFilterList", json!({ "sourceName": "Mic/Aux" })),
+        ("GetInputSettings", json!({ "inputName": "Nobody" })),
+        (
+            "PressInputPropertiesButton",
+            json!({ "inputName": "Mic/Aux", "propertyName": "refreshnocache" }),
+        ),
         (
             "GetSourceFilter",
             json!({ "sourceName": "Mic/Aux", "filterName": "Compressor" }),

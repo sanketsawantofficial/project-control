@@ -69,6 +69,9 @@ pub struct Level {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LiveState {
     pub scene: String,
+    /// The scene that was on air before this one, for Back to the last scene. Empty until
+    /// OBS has switched once.
+    pub scene_before: String,
     /// Every scene, top to bottom as OBS shows them.
     pub scenes: Vec<String>,
     /// "off", "starting", "live", "reconnecting" or "stopping".
@@ -472,7 +475,9 @@ impl Live {
         match event.kind.as_str() {
             "CurrentProgramSceneChanged" => {
                 if let Some(scene) = text(data, "sceneName") {
-                    self.state.scene = scene;
+                    if scene != self.state.scene {
+                        self.state.scene_before = std::mem::replace(&mut self.state.scene, scene);
+                    }
                 }
             }
             "MediaInputPlaybackStarted"

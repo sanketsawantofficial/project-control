@@ -47,6 +47,8 @@ pub struct View {
     pub settings: Arc<Settings>,
     /// The latest answer to something done from the window ("Hidden. Tap Undo…").
     pub toast: Option<Toast>,
+    /// The last words a Show a message step sent, for a pop-up.
+    pub message: Option<Toast>,
     pub link: LinkView,
     /// Something that went wrong at start, in plain words, shown once.
     pub problem: Option<String>,
@@ -162,6 +164,56 @@ pub struct FirstTap {
 pub struct ObsNames {
     pub scenes: Vec<String>,
     pub sources: Vec<String>,
+    /// What kind each source is, as OBS names it ("browser_source"), by the source's name.
+    pub kinds: std::collections::BTreeMap<String, String>,
+    /// The filters of each source and scene that has any.
+    pub filters: std::collections::BTreeMap<String, Vec<String>>,
+    /// The vertical canvas's own scenes (the Aitum Vertical plugin), and OBS's transitions.
+    pub vertical: Vec<String>,
+    pub transitions: Vec<String>,
+}
+
+impl ObsNames {
+    /// The sources whose kind starts with one of these; every source when none does, so a
+    /// kind OBS names in a new way is never hidden.
+    pub fn sources_of(&self, kinds: &[&str]) -> Vec<String> {
+        let found: Vec<String> = self
+            .sources
+            .iter()
+            .filter(|name| {
+                self.kinds
+                    .get(*name)
+                    .is_some_and(|kind| kinds.iter().any(|one| kind.starts_with(one)))
+            })
+            .cloned()
+            .collect();
+        if found.is_empty() {
+            self.sources.clone()
+        } else {
+            found
+        }
+    }
+
+    /// The sources that can make a sound: pictures, colours and text can't.
+    pub fn with_sound(&self) -> Vec<String> {
+        const SILENT: [&str; 5] = [
+            "image_source",
+            "color_source",
+            "text_",
+            "slideshow",
+            "monitor_",
+        ];
+        self.sources
+            .iter()
+            .filter(|name| {
+                !self
+                    .kinds
+                    .get(*name)
+                    .is_some_and(|kind| SILENT.iter().any(|one| kind.starts_with(one)))
+            })
+            .cloned()
+            .collect()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

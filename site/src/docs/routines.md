@@ -9,11 +9,16 @@ A routine does a few steps by itself when something happens: you go live, a prog
 1. Press **New routine** and give it a name.
 2. **When**: pick what starts it.
    - **At a time of day**: type the time, like 09:00, and pick Every day, Weekdays or Weekends.
-   - **A program opens** or **A program comes to the front**: type its file name, like `zoom.exe` (as Task Manager shows it).
-   - **I go live**, **The stream ends** or **A phone connects**.
+   - **Every so many minutes**: type how many, up to 720 (12 hours).
+   - **A program opens**, **A program closes** or **A program comes to the front**: type its file name, like `zoom.exe` (as Task Manager shows it).
+   - **I go live**, **The stream ends**, **Recording starts** or **Recording stops**.
+   - **A scene goes on air**: pick the scene, like your break scene.
+   - **A phone connects**.
    - **Only when I run it**: it never starts by itself.
 3. **Then**: add the steps, the same ones a key can do. Each step waits for OBS to say it's done before the next one starts. A **Wait** step pauses for the seconds you type.
 4. Press **Save**.
+
+An empty Routines page offers eight ready ones, like **When the stream ends, stop recording** or a stretch reminder every hour. Pick one, then change it.
 
 Tick **Not for streaming** for a routine that shouldn't run while you're live. If it's due while you're live, it waits and runs once the stream ends.
 

@@ -40,28 +40,56 @@
       "keys": [
         "Your scenes",
         "Mic",
+        "Replay buffer",
         "Save a clip",
-        "Recording on/off",
+        "Record",
         "Go live",
-        "End stream (hold)",
-        "Mark this moment",
-        "Pause recording on/off"
+        "End stream",
+        "Mark this moment"
       ],
       "icons": [
         "scene",
         "mic",
+        "rewind",
         "scissors",
         "record",
         "stream",
         "streamOff",
+        "flag"
+      ]
+    },
+    {
+      "id": "recording",
+      "name": "Recording videos",
+      "line": "Your scenes, record, pause, mark a good take and a picture for the thumbnail",
+      "uses": [
+        "streaming"
+      ],
+      "keys": [
+        "Your scenes",
+        "Record",
+        "Pause recording",
+        "Good take",
+        "Mic",
+        "Thumbnail",
+        "Last scene",
+        "Takes"
+      ],
+      "icons": [
+        "scene",
+        "record",
+        "record",
         "flag",
-        "record"
+        "mic",
+        "image",
+        "previous",
+        "plus"
       ]
     },
     {
       "id": "meetings",
       "name": "Meetings",
-      "line": "Mute, camera, hand and leave in Zoom, Teams and Meet, and your desk",
+      "line": "One set of call keys for Zoom, Teams, Meet and Discord, and your desk",
       "uses": [
         "work"
       ],
@@ -72,8 +100,8 @@
         "Share screen",
         "Chat",
         "Leave",
-        "Mute",
-        "Camera"
+        "Mute everywhere",
+        "Captions"
       ],
       "icons": [
         "mic",
@@ -82,8 +110,8 @@
         "share",
         "chat",
         "leave",
-        "mic",
-        "camera"
+        "micOff",
+        "chat"
       ]
     },
     {
@@ -116,6 +144,90 @@
       ]
     },
     {
+      "id": "study",
+      "name": "Study",
+      "line": "Focus and break timers, captions, voice typing and video lessons",
+      "uses": [
+        "everyday"
+      ],
+      "keys": [
+        "Focus 25 min",
+        "Break 5 min",
+        "Stopwatch",
+        "Pages done",
+        "Clock",
+        "Notes",
+        "Voice typing",
+        "Screenshot"
+      ],
+      "icons": [
+        "hourglass",
+        "hourglass",
+        "clock",
+        "plus",
+        "clock",
+        "text",
+        "mic",
+        "screenshot"
+      ]
+    },
+    {
+      "id": "coding",
+      "name": "Coding",
+      "line": "Run, terminal, find and tidy in VS Code or Cursor, and your windows",
+      "uses": [
+        "work"
+      ],
+      "keys": [
+        "Run",
+        "Stop",
+        "Terminal",
+        "Go to file",
+        "Find in files",
+        "All commands",
+        "Tidy up",
+        "Comment"
+      ],
+      "icons": [
+        "play",
+        "stop",
+        "terminal",
+        "search",
+        "search",
+        "terminal",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "browser",
+      "name": "Browser and YouTube",
+      "line": "Tabs, back and forward, and YouTube from across the room",
+      "uses": [
+        "everyday"
+      ],
+      "keys": [
+        "Play/pause",
+        "Back 10 s",
+        "Skip 10 s",
+        "Next video",
+        "Full screen",
+        "Captions",
+        "PC sound",
+        "Sound on/off"
+      ],
+      "icons": [
+        "play",
+        "rewind",
+        "fastForward",
+        "skipNext",
+        "maximize",
+        "chat",
+        "volumeUp",
+        "sound"
+      ]
+    },
+    {
       "id": "presenting",
       "name": "Presenting",
       "line": "Start, next, back, black screen and end your slides",
@@ -128,7 +240,7 @@
         "Start from this slide",
         "Previous slide",
         "Next slide",
-        "Black screen on/off",
+        "Black screen",
         "End the slideshow"
       ],
       "icons": [
@@ -143,7 +255,7 @@
     {
       "id": "editing",
       "name": "Editing",
-      "line": "Cut, colour and audio in DaVinci Resolve",
+      "line": "Shortcuts for the video editors on this PC, or DaVinci Resolve",
       "uses": [
         "editing"
       ],
@@ -197,9 +309,38 @@
       ]
     },
     {
+      "id": "scores",
+      "name": "Games and scores",
+      "line": "Score counters, a round number, dice, a coin and a timer for game night",
+      "uses": [
+        "gaming",
+        "everyday"
+      ],
+      "keys": [
+        "Team A",
+        "Team B",
+        "Round",
+        "Next round",
+        "Dice",
+        "Coin",
+        "Timer 1 min",
+        "Stopwatch"
+      ],
+      "icons": [
+        "plus",
+        "plus",
+        "note",
+        "plus",
+        "dice",
+        "dice",
+        "hourglass",
+        "clock"
+      ]
+    },
+    {
       "id": "everyday",
       "name": "Everyday",
-      "line": "Lights, music, a timer, your desk and Good night",
+      "line": "Lights, music, a timer, your PC and Good night",
       "uses": [
         "everyday"
       ],
@@ -209,19 +350,19 @@
         "Light",
         "Timer 10 min",
         "Good night",
-        "Play/pause",
+        "Now playing",
         "Previous track",
-        "Next track"
+        "Play/pause"
       ],
       "icons": [
         "sun",
         "sun",
         "lightbulb",
         "hourglass",
-        "desktop",
-        "play",
+        "stop",
+        "music",
         "skipBack",
-        "skipNext"
+        "play"
       ]
     }
   ]

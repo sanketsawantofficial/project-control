@@ -39,7 +39,7 @@ fn a_new_key_does_what_was_picked_and_is_named_after_it() {
     editor.add_key("record.toggle").unwrap();
     assert!(editor.changed());
     let key = editor.selected().unwrap();
-    assert_eq!(key.label, "Recording on/off");
+    assert_eq!(key.label, "Recording");
     assert_eq!(key.steps()[0].id, "record.toggle");
     assert_eq!(editor.key, Some(3));
     assert!(editor.add_key("nonsense").is_err());
@@ -553,7 +553,7 @@ fn find_a_key_looks_in_every_deck_page_and_folder() {
     editor.close_folder();
     let found = deck_app::editor::find(editor.settings(), "record");
     assert_eq!(found.len(), 1);
-    assert_eq!(found[0].words, "Streaming › Main › Clip › Recording on/off");
+    assert_eq!(found[0].words, "Streaming › Main › Clip › Recording");
     let found = deck_app::editor::find(editor.settings(), "gameplay");
     assert_eq!(found[0].words, "Streaming › Main › Gameplay");
     assert!(deck_app::editor::find(editor.settings(), " ").is_empty());
@@ -563,7 +563,7 @@ fn find_a_key_looks_in_every_deck_page_and_folder() {
     let spot = deck_app::editor::find(editor.settings(), "record")[0].clone();
     other.go_to(&spot);
     assert_eq!(other.folder_name(), Some("Clip"));
-    assert_eq!(other.selected().unwrap().label, "Recording on/off");
+    assert_eq!(other.selected().unwrap().label, "Recording");
 }
 
 #[test]
@@ -1080,12 +1080,14 @@ fn an_empty_page_starts_with_a_ready_made_set() {
     assert!(editor.check().is_ok(), "every set loads");
     assert!(editor.fill_page(9).is_err());
     // Each music key says and shows what it does, not "Music control" and a note five times
+    editor.add_page().unwrap();
+    editor.fill_page(2).unwrap();
     let play = editor
         .page()
         .keys
         .iter()
         .find(|key| key.label == "Play/pause")
-        .expect("the last set has Play/pause");
+        .expect("the music set has Play/pause");
     assert_eq!(play.icon, "play");
     let mut labels: Vec<&str> = editor
         .page()
@@ -1411,13 +1413,12 @@ fn every_ready_made_key_goes_on_the_page_and_loads() {
 
 #[test]
 fn a_new_number_key_is_named_for_what_it_shows() {
-    use deck_app::editor::key_name;
-    assert_eq!(key_name("Number: PC's processor"), "Processor");
-    assert_eq!(key_name("Number: PC's graphics card"), "Graphics card");
-    assert_eq!(key_name("Number: time live"), "Time live");
-    assert_eq!(
-        key_name("Number: OBS's processor use"),
-        "OBS's processor use"
-    );
-    assert_eq!(key_name("Save clip"), "Save clip");
+    let name = |id: &str| action_type(id).unwrap().key_name();
+    assert_eq!(name("number.pc.processor"), "Processor");
+    assert_eq!(name("number.pc.graphics"), "Graphics card");
+    assert_eq!(name("number.live"), "Time live");
+    assert_eq!(name("number.cpu"), "OBS's processor use");
+    assert!(action_type("number.live")
+        .unwrap()
+        .named("Number: time live"));
 }

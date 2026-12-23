@@ -176,10 +176,12 @@ internal fun KeyTile(
     )
     // Only keys with another job wait to see a second tap; every other key answers at once
     val slotted = key.longPress != null || key.doubleTap != null
-    val talkStart = t("Start talking")
-    val talkStop = t("Stop talking")
-    val press = if (key.kind == dev.projectcontrol.deck.model.PUSH_TO_TALK) {
-        // Down turns the mic on, up mutes it; a screen reader gets the two as actions
+    val talks = key.kind == dev.projectcontrol.deck.model.PUSH_TO_TALK
+    val talkStart = if (talks) t("Start talking") else t("Hold the keys down")
+    val talkStop = if (talks) t("Stop talking") else t("Let the keys go")
+    val press = if (dev.projectcontrol.deck.model.worksWhileHeld(key.kind)) {
+        // Down turns the mic on (or holds the shortcut), up mutes it (or lets go); a screen
+        // reader gets the two as actions
         Modifier
             .pointerInput(key.id) {
                 detectTapGestures(

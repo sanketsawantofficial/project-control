@@ -115,6 +115,12 @@ type UndoStep = (usize, String, Request);
 /// the main stream or, with `true`, the vertical one.
 pub type BeforeLive = Arc<dyn Fn(bool) -> Vec<Value> + Send + Sync>;
 
+/// What the hub does for an action only it can: a sound from the board, a deck on the
+/// phones, the desk sign. None for an action the runner runs itself.
+pub type Elsewhere = Arc<dyn Fn(&Action) -> Option<Doing> + Send + Sync>;
+/// An action on its way, and its answer.
+pub type Doing = std::pin::Pin<Box<dyn std::future::Future<Output = Outcome> + Send>>;
+
 /// Runs actions against the OBS connection of the moment (or none: laptop keys work
 /// without OBS). The app hands it each new connection when OBS comes back.
 pub struct Runner {
@@ -135,6 +141,7 @@ pub struct Runner {
     /// straight to them without asking first.
     other_live: Mutex<Vec<&'static str>>,
     before_live: Mutex<Option<BeforeLive>>,
+    elsewhere: Mutex<Option<Elsewhere>>,
     vertical: Mutex<Option<Vertical>>,
     clip_saved: Arc<Notify>,
     /// The stream's bytes sent and duration (ms) at the last look, by OBS's own count:
@@ -225,6 +232,7 @@ impl Runner {
             connections: Mutex::new(Default::default()),
             other_live: Mutex::new(Vec::new()),
             before_live: Mutex::new(None),
+            elsewhere: Mutex::new(None),
             vertical: Mutex::new(None),
             clip_saved: Arc::new(Notify::new()),
             sent: Mutex::new(None),
@@ -290,6 +298,34 @@ impl Runner {
         Outcome::done(format!("{name}: {total}"))
     }
 
+    /// Pick at random: one of the names, or a number of the range. Kept as the value it
+    /// names, or under its own list when it names none, so the key can show it.
+    fn pick_at_random(&self, action: &Action) -> Outcome {
+        let from = action.field("from").unwrap_or_default();
+        let (range, choices) = (number_range(from), choices(from));
+        if choices.len() < 2 {
+            return Outcome::failed("Give it two or more to pick from, like Heads, Tails");
+        }
+        let mut bytes = [0u8; 8];
+        if getrandom::fill(&mut bytes).is_err() {
+            return Outcome::failed("This PC gave no random number. Try again.");
+        }
+        let random = u64::from_le_bytes(bytes);
+        let picked = match range {
+            // Any range, however long: "1 to 5000" can come up 4999
+            Some((low, high)) => {
+                let span = high.abs_diff(low).saturating_add(1);
+                low.saturating_add_unsigned(random % span).to_string()
+            }
+            None => choices[crate::giveaway::pick(random, choices.len())].clone(),
+        };
+        lock(&self.values).insert(random_name(action), picked.clone());
+        Outcome::done(match action.field("name").map(str::trim) {
+            Some(name) if !name.is_empty() => format!("{name}: {picked}"),
+            _ => picked.clone(),
+        })
+    }
+
     /// An Only if a value step: whether the steps after it go on.
     fn value_holds(&self, step: &Action) -> Result<(), String> {
         let key = value_name(step);
@@ -349,6 +385,11 @@ impl Runner {
         *lock(&self.before_live) = Some(check);
     }
 
+    /// The actions the hub runs itself, so they work as a key, a step and in a routine.
+    pub fn set_elsewhere(&self, elsewhere: Elsewhere) {
+        *lock(&self.elsewhere) = Some(elsewhere);
+    }
+
     /// The vertical canvas as OBS last reported it (from the live state).
     pub fn set_vertical(&self, vertical: Option<Vertical>) {
         *lock(&self.vertical) = vertical;
@@ -370,6 +411,10 @@ impl Runner {
         };
         if !self.has_obs() && kind.needs_obs {
             return Outcome::failed("OBS is closed");
+        }
+        let elsewhere = lock(&self.elsewhere).clone();
+        if let Some(doing) = elsewhere.and_then(|does| does(action)) {
+            return doing.await;
         }
         let starts = matches!(action.id.as_str(), "stream.start" | "vertical.stream.start");
         if starts && !checked {
@@ -930,6 +975,12 @@ impl Runner {
         if id == "app" {
             return self.app(action).await;
         }
+        if id.starts_with("call.") {
+            return self.call_key(id.trim_start_matches("call."));
+        }
+        if id == "pc.sleep" {
+            return Ok(self.power("sleep").await);
+        }
         if crate::actions::KEY_ONLY.contains(&id) && id != "routine.run" {
             return Ok(Outcome::failed("This key works on its own, not as a step"));
         }
@@ -1082,6 +1133,24 @@ impl Runner {
                 self.call("SaveReplayBuffer", Value::Null).await?;
                 Ok(Outcome::done("Clip saved"))
             }
+            "replay.toggle" => {
+                let on =
+                    self.call("GetReplayBufferStatus", Value::Null).await?["outputActive"] == true;
+                let want = wanted(action, on);
+                if want != on {
+                    let ask = if want {
+                        "StartReplayBuffer"
+                    } else {
+                        "StopReplayBuffer"
+                    };
+                    self.call(ask, Value::Null).await?;
+                }
+                Ok(Outcome::done(if want {
+                    "Replay buffer on: Save a clip is ready"
+                } else {
+                    "Replay buffer off"
+                }))
+            }
             _ => self.obs_more(action).await,
         }
     }
@@ -1127,7 +1196,7 @@ impl Runner {
                     Err(error) => return Err(error.into()),
                 };
                 let mut set = place.clone();
-                set["filterEnabled"] = json!(!on);
+                set["filterEnabled"] = json!(wanted(action, on));
                 self.call("SetSourceFilterEnabled", set).await?;
                 let on = self.call("GetSourceFilter", place).await?["filterEnabled"].as_bool()
                     == Some(true);
@@ -1137,6 +1206,49 @@ impl Runner {
                     if on { "on" } else { "off" }
                 )))
             }
+            "volume.set" => {
+                let level = field("level").trim().parse::<u8>().unwrap_or(0).min(100);
+                let mut data = input(action);
+                data["inputVolumeDb"] = json!(crate::levels::fader_db(level));
+                self.call("SetInputVolume", data).await?;
+                let now = self.call("GetInputVolume", input(action)).await?;
+                let now = crate::levels::fader_percent(crate::levels::volume_db(&now));
+                Ok(Outcome::done(format!("{} at {now}%", field("source"))))
+            }
+            "media.source" => self.media_source(action).await,
+            "source.refresh" => {
+                let mut data = input(action);
+                data["propertyName"] = json!("refreshnocache");
+                match self.call("PressInputPropertiesButton", data).await {
+                    Ok(_) => Ok(Outcome::done(format!("{} refreshed", field("source")))),
+                    // No such button (or no such source): it isn't a browser source
+                    Err(error) if refused_as(&error, status::RESOURCE_NOT_FOUND) => Ok(
+                        Outcome::failed(format!("OBS has no browser source {}", field("source"))),
+                    ),
+                    Err(error) => Err(error.into()),
+                }
+            }
+            "source.text" => {
+                let kind = self.call("GetInputSettings", input(action)).await?;
+                let kind = kind["inputKind"].as_str().unwrap_or_default();
+                if !kind.starts_with("text_") {
+                    return Ok(Outcome::failed(format!(
+                        "{} isn't a text source in OBS",
+                        field("source")
+                    )));
+                }
+                let words = self.fill_values(&field("text"));
+                let mut data = input(action);
+                data["inputSettings"] = json!({"text": words});
+                data["overlay"] = json!(true);
+                self.call("SetInputSettings", data).await?;
+                Ok(Outcome::done(if words.is_empty() {
+                    format!("{} is empty now", field("source"))
+                } else {
+                    format!("{}: {words}", field("source"))
+                }))
+            }
+            "stream.picture" => self.stream_picture().await,
             "studio.toggle" => {
                 let on = self.call("GetStudioModeEnabled", Value::Null).await?["studioModeEnabled"]
                     == true;
@@ -1202,6 +1314,169 @@ impl Runner {
             },
             other => Ok(Outcome::failed(format!("This key can't do '{other}' yet"))),
         }
+    }
+
+    /// A media source in OBS: play or pause it, start it again, or stop it.
+    async fn media_source(&self, action: &Action) -> Step {
+        let name = action.field("source").unwrap_or_default().to_string();
+        let now = self.call("GetMediaInputStatus", input(action)).await?;
+        let playing = now["mediaState"] == "OBS_MEDIA_STATE_PLAYING";
+        let paused = now["mediaState"] == "OBS_MEDIA_STATE_PAUSED";
+        let (ask, words) = match action.field("job").unwrap_or_default() {
+            "stop" => ("STOP", format!("{name} stopped")),
+            "start again" => ("RESTART", format!("Playing {name}")),
+            _ if playing => ("PAUSE", format!("{name} paused")),
+            _ if paused => ("PLAY", format!("Playing {name}")),
+            _ => ("RESTART", format!("Playing {name}")),
+        };
+        let mut data = input(action);
+        data["mediaAction"] = json!(format!("OBS_WEBSOCKET_MEDIA_INPUT_ACTION_{ask}"));
+        self.call("TriggerMediaInputAction", data).await?;
+        Ok(Outcome::done(words))
+    }
+
+    /// What's on air, saved as a picture by OBS itself in the person's Pictures folder.
+    async fn stream_picture(&self) -> Step {
+        let Some(folder) = self.laptop.pictures_folder() else {
+            return Ok(Outcome::failed("This PC has no Pictures folder"));
+        };
+        let folder = folder.join(crate::APP_NAME);
+        if std::fs::create_dir_all(&folder).is_err() {
+            return Ok(Outcome::failed("Windows didn't let the picture be saved"));
+        }
+        let scene = self.current_scene().await?;
+        let name = format!("{}.png", chrono::Local::now().format("%Y-%m-%d %H-%M-%S"));
+        let path = folder.join(&name);
+        self.call(
+            "SaveSourceScreenshot",
+            json!({
+                "sourceName": scene,
+                "imageFormat": "png",
+                "imageFilePath": path.to_string_lossy(),
+            }),
+        )
+        .await?;
+        Ok(Outcome::done(format!(
+            "Saved in Pictures › {}",
+            crate::APP_NAME
+        )))
+    }
+
+    /// Words with values and the time put in: "Score: {Score}" is "Score: 3". A name in
+    /// braces that no value has stays as written.
+    pub fn fill_values(&self, text: &str) -> String {
+        let mut filled = String::new();
+        let mut rest = text;
+        while let Some(open) = rest.find('{') {
+            let Some(close) = rest[open..].find('}').map(|at| open + at) else {
+                break;
+            };
+            filled.push_str(&rest[..open]);
+            let name = rest[open + 1..close].trim().to_lowercase();
+            match lock(&self.values).get(&name) {
+                Some(value) => filled.push_str(value),
+                None => filled.push_str(&rest[open..=close]),
+            }
+            rest = &rest[close + 1..];
+        }
+        filled.push_str(rest);
+        fill_in(&filled, chrono::Local::now())
+    }
+
+    /// A Call key: the same job in whichever call app is open, with that app's own
+    /// shortcut. The app in front comes first, then a Zoom meeting, a Meet tab, Teams,
+    /// Discord, and Zoom's own window last (it stays open between calls).
+    fn call_key(&self, what: &str) -> Step {
+        const ZOOM_CALL: &[&str] = &["zoom.exe|meeting", "zoom.exe|webinar"];
+        let meet = action_type("meet.mute").map_or(&[][..], |kind| kind.focus);
+        let mut open: Vec<(&str, &str, &[&str])> = vec![
+            ("zoom", "Zoom", ZOOM_CALL),
+            ("meet", "Meet", meet),
+            ("teams", "Teams", &["ms-teams.exe", "teams.exe"]),
+            ("discord", "Discord", &["discord.exe"]),
+            ("zoom", "Zoom", &["zoom.exe"]),
+        ];
+        let front = self.laptop.front_app().to_lowercase();
+        let in_front = |targets: &[&str]| {
+            targets
+                .iter()
+                .any(|target| target.split('|').next() == Some(front.as_str()))
+        };
+        // The one in front first; the others keep their order
+        open.sort_by_key(|(_, _, targets)| !in_front(targets));
+        for (app, name, targets) in open {
+            if !self.laptop.focus_app(targets).map_err(Fail::Laptop)? {
+                continue;
+            }
+            let Some(kind) = action_type(&format!("{app}.{what}")) else {
+                return Ok(Outcome::failed(match (app, what) {
+                    ("meet", "leave") => {
+                        "Meet has no shortcut to leave: use its red button".to_string()
+                    }
+                    _ => format!("{name} has no shortcut for that"),
+                }));
+            };
+            self.laptop.hotkey(kind.keys).map_err(Fail::Laptop)?;
+            return Ok(Outcome::done(kind.label.replace(" (hold)", "")));
+        }
+        Ok(Outcome::failed("No call is open on the PC"))
+    }
+
+    /// Sleep, restart or shut down, now. Never while something goes out or is recorded.
+    pub(crate) async fn power(&self, what: &str) -> Outcome {
+        if let Some(busy) = self.busy().await {
+            return Outcome::failed(format!("Not now: {busy}"));
+        }
+        match self.laptop.power(what) {
+            Err(words) => Outcome::failed(words),
+            Ok(()) => Outcome::done(match what {
+                "sleep" => "Going to sleep",
+                "restart" => "Restarting",
+                _ => "Shutting down",
+            }),
+        }
+    }
+
+    /// Why the PC mustn't turn off now, if anything says so: a stream or a recording.
+    pub(crate) async fn busy(&self) -> Option<&'static str> {
+        let vertical = lock(&self.vertical).clone().unwrap_or_default();
+        if vertical.streaming || !lock(&self.other_live).is_empty() {
+            return Some("you're live");
+        }
+        if vertical.recording {
+            return Some("you're recording");
+        }
+        for (ask, words) in [
+            ("GetStreamStatus", "you're live"),
+            ("GetRecordStatus", "you're recording"),
+        ] {
+            let said = self.call(ask, Value::Null).await;
+            if said.is_ok_and(|said| said["outputActive"] == true) {
+                return Some(words);
+            }
+        }
+        None
+    }
+
+    /// Hold a shortcut down, or let it go, for a Hold a shortcut key.
+    pub fn hold_keys(&self, keys: &str, down: bool) -> Outcome {
+        if down && self.laptop.front_app().eq_ignore_ascii_case("LockApp.exe") {
+            return Outcome::failed("Unlock your PC first");
+        }
+        let (did, words) = if down {
+            (self.laptop.keys_down(keys), format!("Holding {keys}"))
+        } else {
+            (self.laptop.keys_up(keys), format!("Let go of {keys}"))
+        };
+        match did {
+            Ok(()) => Outcome::done(words),
+            Err(error) => Outcome::failed(error),
+        }
+    }
+
+    /// Stop a sound file a key plays on the PC's speakers.
+    pub fn stop_sound_file(&self) {
+        self.laptop.stop_sound();
     }
 
     /// The vertical canvas (the Aitum Vertical plugin). Words come from what it confirms.
@@ -1405,6 +1680,22 @@ impl Runner {
                     _ => format!("{named} at {now:+.0} dB"),
                 }))
             }
+            "pc.volume.set" => {
+                let level = field("level").trim().to_string();
+                let set = laptop.windows_volume(&format!("set:{level}"));
+                Ok(match set.map_err(Fail::Laptop)? {
+                    None => Outcome::failed("No speakers on this PC"),
+                    Some((level, _)) => Outcome::done(format!("PC at {level}%")),
+                })
+            }
+            "app.volume.set" => {
+                let (program, level) = (field("program"), field("level").trim().to_string());
+                let set = laptop.app_volume(&program, &format!("set:{level}"));
+                Ok(match set.map_err(Fail::Laptop)? {
+                    None => Outcome::failed(format!("{program} isn't playing sound")),
+                    Some((level, _)) => Outcome::done(format!("{program} at {level}%")),
+                })
+            }
             "pc.volume.slider" => {
                 Ok(match laptop.windows_volume("mute").map_err(Fail::Laptop)? {
                     None => Outcome::failed("No speakers on this PC"),
@@ -1431,6 +1722,7 @@ impl Runner {
             "routine.run" => Ok(Outcome::failed("A routine runs from a key of its own")),
             "words.set" => Ok(self.set_value(action)),
             "value.add" => Ok(self.add_to_value(action)),
+            "value.random" => Ok(self.pick_at_random(action)),
             "words.show" => Ok(Outcome::done(
                 "Shows the value a Set words or Add to a value key gives it".to_string(),
             )),
@@ -1511,7 +1803,13 @@ impl Runner {
             let Some(kind) = action_type(&step.id) else {
                 continue;
             };
-            let done = match self.act(step, kind).await {
+            let elsewhere = lock(&self.elsewhere).clone();
+            let doing = elsewhere.and_then(|does| does(step));
+            let done = match doing {
+                Some(doing) => Ok(doing.await),
+                None => self.act(step, kind).await,
+            };
+            let done = match done {
                 Ok(done) => done,
                 Err(Fail::Laptop(words)) => Outcome::failed(words),
                 Err(Fail::Obs(RequestError::Refused { code, comment, .. })) => {
@@ -2339,7 +2637,7 @@ fn refusal(action: &Action, code: u64, comment: Option<&str>) -> String {
             "Studio Mode is off in OBS. Turn it on first.".into()
         }
         ("replay.save", status::OUTPUT_NOT_RUNNING) => {
-            "Replay buffer is off. Start it in OBS's Controls panel.".into()
+            "Replay buffer is off. A Replay buffer key turns it on.".into()
         }
         _ => comment.map_or_else(
             || "OBS couldn't do that, and gave no reason.".to_string(),
@@ -2387,6 +2685,7 @@ fn mute_words(source: &str, muted: bool) -> String {
 fn media_words(key: &str) -> &'static str {
     match key {
         "play_pause" => "Play/pause",
+        "stop" => "Stop the music",
         "next" => "Next track",
         "previous" => "Previous track",
         "volume_up" => "Volume up",
@@ -2464,6 +2763,54 @@ fn value_name(action: &Action) -> String {
         .unwrap_or_default()
         .trim()
         .to_lowercase()
+}
+
+/// The value a Pick at random key keeps what came up in: the one it names, or one of its
+/// own for its list. Its own starts with a mark no one can type as a name.
+pub fn random_name(action: &Action) -> String {
+    match value_name(action) {
+        name if name.is_empty() => format!(
+            "\u{1}{}",
+            action
+                .field("from")
+                .unwrap_or_default()
+                .trim()
+                .to_lowercase()
+        ),
+        name => name,
+    }
+}
+
+/// "1 to 6" as its lowest and highest number; None when it's a list of names.
+fn number_range(from: &str) -> Option<(i64, i64)> {
+    let (first, last) = from.split_once(" to ")?;
+    let (first, last) = (first.trim().parse().ok()?, last.trim().parse().ok()?);
+    Some((std::cmp::min(first, last), std::cmp::max(first, last)))
+}
+
+/// What Pick at random picks from: "Riya, Arjun, Dev", or the numbers of "1 to 6" (the
+/// first 1000 of a longer range).
+pub fn choices(from: &str) -> Vec<String> {
+    if let Some((low, high)) = number_range(from) {
+        return (low..=high)
+            .take(1000)
+            .map(|number| number.to_string())
+            .collect();
+    }
+    from.split(',')
+        .map(str::trim)
+        .filter(|one| !one.is_empty())
+        .map(|one| one.chars().take(crate::hub::MOST_WORDS).collect())
+        .collect()
+}
+
+/// What an on/off key asks for: on or off when it says which, else the other way round.
+fn wanted(action: &Action, on: bool) -> bool {
+    match action.field("turn") {
+        Some("on") => true,
+        Some("off") => false,
+        _ => !on,
+    }
 }
 
 /// A value read as a number, if it is one: "3", " -1.5 ".

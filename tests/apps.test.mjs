@@ -179,6 +179,10 @@ describe("the web deck page signs in as a phone does", () => {
       assert.equal(await make(c.fingerprint)(c.secret, c.challenge), c.proof);
     }),
   );
+  test("a press names the deck it's on, or the PC runs nothing", () => {
+    const press = page.slice(page.indexOf("function press("), page.indexOf("function wire("));
+    assert.match(press, /type: "press"[^}]*deck: deck\.id[^}]*key: key\.id/);
+  });
   test("its key colours are the phone's", () => {
     const kotlin = read("phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui/Icons.kt");
     for (const [, name, hex] of page.match(/const COLORS = \{([^}]*)\}/)[1].matchAll(/(\w+): "#([0-9A-F]{6})"/g)) {

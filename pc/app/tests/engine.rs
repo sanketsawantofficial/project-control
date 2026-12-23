@@ -1927,7 +1927,11 @@ async fn the_starter_routines_record_the_stream_and_save_the_replay() {
     let (folder, shared) = folders();
     std::fs::create_dir_all(&folder).unwrap();
     let mut deck = streaming_deck();
-    deck.routines = (0..3).filter_map(starter).collect(); // the three about the stream itself
+    // Record, stop recording, and save the replay
+    deck.routines = [0, 1, 3]
+        .into_iter()
+        .filter_map(|index| starter(index, &[]))
+        .collect();
     store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
     let engine = Engine::start(options(&folder, &shared, at(&fake)))
         .await

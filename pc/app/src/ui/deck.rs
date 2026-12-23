@@ -1085,6 +1085,14 @@ pub(super) fn found(view: &View) -> crate::templates::Found {
         .iter()
         .find(|light| light.problem.is_empty())
         .map(|light| (light.app.clone(), light.room.clone()));
+    // Only a source OBS itself says is of that kind: never a guess
+    let first_of = |start: &str| {
+        let named = |name: &&String| {
+            let kind = view.names.kinds.get(*name);
+            kind.is_some_and(|kind| kind.starts_with(start))
+        };
+        view.names.sources.iter().find(named).cloned()
+    };
     crate::templates::Found {
         scenes: if view.obs.connected {
             view.names.scenes.clone()
@@ -1094,6 +1102,13 @@ pub(super) fn found(view: &View) -> crate::templates::Found {
         mic: (!mic.is_empty()).then_some(mic),
         desktop: (!desktop.is_empty()).then_some(desktop),
         light,
+        obs: view.settings.use_obs || view.obs.connected,
+        apps: crate::setup::apps_found(&view.apps)
+            .into_iter()
+            .map(|(name, ..)| name)
+            .collect(),
+        browser: first_of("browser_source"),
+        text: first_of("text_"),
     }
 }
 
@@ -1154,11 +1169,11 @@ pub(super) fn template_card(
 /// A starting deck's icon: its module's.
 pub(super) fn template_icon(id: &str) -> &'static str {
     match id {
-        "streaming" => module_icon("streaming"),
-        "meetings" | "work" | "presenting" => module_icon("work"),
+        "streaming" | "recording" => module_icon("streaming"),
+        "meetings" | "work" | "presenting" | "coding" => module_icon("work"),
         "editing" => module_icon("editing"),
-        "gaming" => module_icon("gaming"),
-        "everyday" => module_icon("everyday"),
+        "gaming" | "scores" => module_icon("gaming"),
+        "everyday" | "study" | "browser" => module_icon("everyday"),
         _ => module_icon("core"),
     }
 }
@@ -2176,11 +2191,15 @@ fn connect_pages_and_decks(window: &AppWindow) {
     });
     window.on_add_deck(on(window, |window| edit(window, true, Editor::add_deck)));
     let weak = window.as_weak();
-    window.on_add_deck_from(move |id, name| {
+    window.on_add_deck_from(move |id, name, with_its_app| {
         if let Some(window) = weak.upgrade() {
             let found = LATEST.with(|latest| found(&latest.borrow()));
             edit(&window, true, |editor| {
-                editor.add_deck_from(&id, &name, &found)
+                editor.add_deck_from(&id, &name, &found)?;
+                if with_its_app {
+                    editor.follow_its_app();
+                }
+                Ok(())
             });
         }
     });

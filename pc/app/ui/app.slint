@@ -1953,6 +1953,8 @@ export component AppWindow inherits Window {
     callback routine-time(string);
     callback routine-days(string);
     callback routine-app(string);
+    callback routine-minutes(string);
+    callback routine-scene(string);
     callback routine-waits(bool);
     callback routine-add-step(string);
     callback routine-pick-step(int);
@@ -2107,7 +2109,7 @@ export component AppWindow inherits Window {
     callback set-deck-icon(string);
     callback remove-page();
     callback add-deck();
-    callback add-deck-from(string, string);
+    callback add-deck-from(string, string, bool);
     callback rename-deck(string);
     callback set-auto-live(bool);
     callback set-auto-apps(string);
@@ -2799,6 +2801,8 @@ export component AppWindow inherits Window {
                 time(text) => { root.routine-time(text); }
                 days-picked(value) => { root.routine-days(value); }
                 app(text) => { root.routine-app(text); }
+                minutes(text) => { root.routine-minutes(text); }
+                scene(value) => { root.routine-scene(value); }
                 waits(on) => { root.routine-waits(on); }
                 add-step(value) => { root.routine-add-step(value); }
                 pick-step(index) => { root.routine-pick-step(index); }
@@ -2917,7 +2921,7 @@ export component AppWindow inherits Window {
                 set-deck-icon(name) => { root.set-deck-icon(name); }
                 remove-page => { root.remove-page(); }
                 add-deck => { root.add-deck(); }
-                add-deck-from(id, name) => { root.add-deck-from(id, name); }
+                add-deck-from(id, name, with-app) => { root.add-deck-from(id, name, with-app); }
                 rename-deck(name) => { root.rename-deck(name); }
                 set-auto-live(on) => { root.set-auto-live(on); }
                 set-auto-apps(text) => { root.set-auto-apps(text); }

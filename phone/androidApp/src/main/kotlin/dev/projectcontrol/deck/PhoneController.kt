@@ -409,6 +409,11 @@ class PhoneController(
             "sounds" -> soundsPart.heard(message)
             "alert" -> deckPart.heardAlert(message)
             "alert_clear" -> deckPart.heardAlertClear(message)
+            // Show a message: your own words, from a key or a routine on the PC
+            "toast" -> text("text")?.ifBlank { null }?.let { words ->
+                buzz()
+                deckPart.note(words)
+            }
             "voice" -> deckPart.heardVoice(message)
             "job" -> dev.projectcontrol.deck.model.phoneJobOf(message)?.let(choices::takeJob)
             // The PC times how fast this phone answers; about once a minute it hears how

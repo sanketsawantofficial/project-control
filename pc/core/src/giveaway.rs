@@ -616,7 +616,7 @@ fn wheel_of(pool: &[Entry], landed: &Entry, shuffle: u64) -> (Vec<String>, usize
 
 /// An even pick of 0..len from a random number: the remainder's bias is dropped by
 /// using only the numbers below the largest multiple of `len`.
-fn pick(random: u64, len: usize) -> usize {
+pub(crate) fn pick(random: u64, len: usize) -> usize {
     let len = len as u64;
     let zone = u64::MAX - (u64::MAX % len);
     let mut value = random;

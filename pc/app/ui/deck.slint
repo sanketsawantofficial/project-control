@@ -56,8 +56,10 @@ export component DeckScreen inherits Rectangle {
     }
     property <bool> no-obs-only;
     property <string> new-name;
-    // A template's id and the name typed ("" keeps the template's name)
-    callback add-deck-from(string, string);
+    // A template's id, the name typed ("" keeps the template's name), and whether it comes
+    // up by itself with its app
+    callback add-deck-from(string, string, bool);
+    property <bool> with-its-app: true;
     // Viewing
     callback deck-picked(int);
     callback page-picked(int);
@@ -775,7 +777,7 @@ export component DeckScreen inherits Rectangle {
                             text: "Start empty";
                             clicked => {
                                 root.picking-template = false;
-                                root.add-deck-from("blank", root.new-name);
+                                root.add-deck-from("blank", root.new-name, false);
                                 root.new-name = "";
                             }
                         }
@@ -791,9 +793,14 @@ export component DeckScreen inherits Rectangle {
                         }
                         VerticalLayout {
                             alignment: center;
+                            spacing: Theme.space-2;
                             Check {
                                 text: "Only decks that work without OBS";
                                 checked <=> root.no-obs-only;
+                            }
+                            Check {
+                                text: "Show an app's deck when I use that app";
+                                checked <=> root.with-its-app;
                             }
                         }
                     }
@@ -812,7 +819,7 @@ export component DeckScreen inherits Rectangle {
                             no-obs-only: root.no-obs-only;
                             chosen(id) => {
                                 root.picking-template = false;
-                                root.add-deck-from(id, root.new-name);
+                                root.add-deck-from(id, root.new-name, root.with-its-app);
                                 root.new-name = "";
                             }
                         }
@@ -1006,11 +1013,19 @@ export component DeckScreen inherits Rectangle {
                                 text: "Start this page with:";
                             }
                         }
-                        for name[i] in root.page-starters: Button {
-                            text: name;
-                            compact: true;
-                            description: "Add six ready-made keys to this empty page";
-                            clicked => { root.fill-page(i); }
+                    }
+                    // Four to a row, so they fit beside the panel on a small window
+                    if root.model.keys.length == 0 && root.model.folder-name == "": VerticalLayout {
+                        spacing: Theme.space-2;
+                        for row in ceil(root.page-starters.length / 4): HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            for i in min(4, root.page-starters.length - row * 4): Button {
+                                text: root.page-starters[row * 4 + i];
+                                compact: true;
+                                description: "Adds these ready-made keys to this empty page";
+                                clicked => { root.fill-page(row * 4 + i); }
+                            }
                         }
                     }
                     // First time here: what to do, in one line, and the rest behind More tools
