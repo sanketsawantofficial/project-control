@@ -5,7 +5,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: pictures
+  group: pictures-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   site:
@@ -26,7 +26,9 @@ jobs:
       - run: |
           (cd site/dist && python3 -m http.server 4000 >/dev/null 2>&1 &) ; sleep 1
           mkdir -p /tmp/keep
-          for j in handshots/*.json; do node handshots/shoot.mjs $j /tmp/keep; done
+          node handshots/shoot.mjs handshots/site.json /tmp/keep
+          node handshots/cards.mjs
+          cp site/dist/sitemap.xml site/dist/robots.txt /tmp/keep/; cp site/dist/docs/testing.html /tmp/keep/testing.html
           cp site/dist/compare.html /tmp/keep/
           cd /tmp/keep && git init -q -b walk-results/stores
           git -c user.name=walk -c user.email=walk@users.noreply.github.com add -A

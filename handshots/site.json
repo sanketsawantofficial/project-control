@@ -1,7 +1,1 @@
-[
- {"name":"compare-phone","url":"http://localhost:4000/compare.html","w":390,"h":844,"scale":1.5,"full":true},
- {"name":"compare-phone-dark","url":"http://localhost:4000/compare.html","w":360,"h":740,"scale":1.5,"dark":true,"full":true},
- {"name":"compare-tablet","url":"http://localhost:4000/compare.html","w":900,"h":1100,"full":true},
- {"name":"compare-desktop","url":"http://localhost:4000/compare.html","w":1366,"h":768,"full":true},
- {"name":"compare-desktop-dark","url":"http://localhost:4000/compare.html","w":1366,"h":768,"dark":true,"full":true}
-]
+[{"name": "compare-phone", "url": "http://localhost:4000/compare.html", "w": 390, "h": 844, "scale": 1.5, "full": true}, {"name": "compare-phone-dark", "url": "http://localhost:4000/compare.html", "w": 360, "h": 740, "scale": 1.5, "dark": true, "full": true}, {"name": "compare-tablet", "url": "http://localhost:4000/compare.html", "w": 900, "h": 1100, "full": true}, {"name": "compare-desktop", "url": "http://localhost:4000/compare.html", "w": 1366, "h": 768, "full": true}, {"name": "compare-desktop-dark", "url": "http://localhost:4000/compare.html", "w": 1366, "h": 768, "dark": true, "full": true}, {"name": "testing-phone", "url": "http://localhost:4000/docs/testing.html", "w": 390, "h": 844, "scale": 1.5, "full": true}, {"name": "testing-desktop", "url": "http://localhost:4000/docs/testing.html", "w": 1366, "h": 768, "full": true}]
