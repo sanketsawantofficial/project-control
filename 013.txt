@@ -1,0 +1,25 @@
+shot: 013-01-pc.png
+[PC at 40] NOT FOUND 
+[PC at 80] NOT FOUND 
+[Dice] NOT FOUND 
+[Dice] NOT FOUND 
+[Who starts] NOT FOUND 
+[Message] NOT FOUND 
+shot: 013-02-message.png
+[Edge at 20] NOT FOUND 
+[Hold Ctrl] NOT FOUND 
+[Stop music] NOT FOUND 
+== shut down by a tap
+[Shut down] NOT FOUND 
+shot: 013-03-down.png
+[Shut down] NOT FOUND 
+leftover: Unable to abort the system shutdown because no shutdown was in progress.(1116)
+deck-app | KreZ Control
+msedge | Page one and 1 more page - Profile 1 - Microsoft​ Edge
+obs64 | OBS 33.0.3 - Profile: Untitled - Scenes: Untitled
+WindowsTerminal | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+== other deck
+[Other deck] NOT FOUND 
+shot: 013-04-other.png
+[Back to Check] NOT FOUND 
+shot: 013-05-back.png
