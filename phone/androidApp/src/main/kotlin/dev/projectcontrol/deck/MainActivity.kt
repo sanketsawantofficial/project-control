@@ -460,7 +460,11 @@ class MainActivity : ComponentActivity() {
             ) else if (screen.canRetry && deck != null) {
                 // A link that dropped with a deck on screen: the deck stays, dimmed, with a banner
                 dev.projectcontrol.deck.ui.LostPc(deck, screen.words, phone::start, { forgetAsked.value = true }, screen.trying)
-            } else PairScreen(
+            } else if (screen.stranger) PairScreen(
+                // The PC answers, so nothing to check: pairing is the one way on
+                name, "Pair with your PC again", screen.words,
+                "Scan the QR code", ::scan, "Pair without the camera", phone::lookForPcs, icon = "studio",
+            ) else PairScreen(
                 name, if (screen.canRetry) "Reconnecting…" else "Not connected",
                 if (screen.canRetry) screen.words + "\n\n" + t("Trying again by itself. You don't have to do anything.") else screen.words,
                 if (screen.canRetry) "Try again" else "Scan the QR code", if (screen.canRetry) phone::start else ::scan,

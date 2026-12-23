@@ -344,7 +344,7 @@ class PhoneController(
         log.step("Link down: $reason")
         // Not paired yet: nothing here tries again by itself, so it doesn't say so
         val words = if (saved == null && !stranger && !reason.startsWith("Can't reach")) NOT_PAIRED_YET else reason
-        screen = Screen.Problem(words, canRetry = saved != null && !stranger, paired = saved != null)
+        screen = Screen.Problem(words, canRetry = saved != null && !stranger, paired = saved != null, stranger = stranger)
         if (saved == null) return
         // The router may have given the PC a new address (and its old one to another PC with
         // this app): look it up by its fingerprint. Found, wherever it is: it's on, so try at

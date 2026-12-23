@@ -110,7 +110,7 @@ class ConnectionTest {
         val stranger = encode64(ByteArray(32))
         val (connection, heard) = connect(Start.WithTicket(ticket, "Phone"), print = stranger)
         val update = heard.next()
-        assertTrue(update is LinkUpdate.Down && update.reason.startsWith("This isn't your PC"), "$update")
+        assertTrue(update is LinkUpdate.Down && update.reason == NOT_YOUR_PC, "$update")
         connection.close()
     }
 }

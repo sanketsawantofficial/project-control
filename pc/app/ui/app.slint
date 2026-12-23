@@ -1097,7 +1097,7 @@ component FirstRun inherits Rectangle {
                         spacing: Theme.space-3;
                         for item in [
                             { name: "Core", line: "Deck, phones, Home", icon: "M5 3L8 3Q10 3 10 5L10 8Q10 10 8 10L5 10Q3 10 3 8L3 5Q3 3 5 3Z M16 3L19 3Q21 3 21 5L21 8Q21 10 19 10L16 10Q14 10 14 8L14 5Q14 3 16 3Z M5 14L8 14Q10 14 10 16L10 19Q10 21 8 21L5 21Q3 21 3 19L3 16Q3 14 5 14Z M16 14L19 14Q21 14 21 16L21 19Q21 21 19 21L16 21Q14 21 14 19L14 16Q14 14 16 14Z" },
-                            { name: "Safety", line: "Panic, Mic Guard, the check", icon: "M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z" },
+                            { name: "Safety", line: "Panic and Mic Guard", icon: "M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z" },
                         ]: Rectangle {
                             height: 56px;
                             horizontal-stretch: 1;
@@ -1215,7 +1215,7 @@ component FirstRun inherits Rectangle {
                     // a switch for its use; OBS's connection for Streaming
                     if root.step == 2: VerticalLayout {
                         spacing: Theme.space-2;
-                        if root.apps-found.length == 0: Label {
+                        if root.apps-found.length == 0 && !root.settings.streaming: Label {
                             text: "No app we know was found yet. Apps you install later show up in Settings › Other apps.";
                             wrap: word-wrap;
                         }
@@ -1248,22 +1248,22 @@ component FirstRun inherits Rectangle {
                         SetupCard {
                             ok: root.settings.uses-obs && root.settings.obs-connected;
                             waiting: root.finding;
-                            title: !root.settings.uses-obs ? "No OBS for now" : root.settings.obs-connected ? "Connected to OBS Studio" : root.finding ? "Connecting…" : "OBS Studio isn't connected yet";
-                            text: !root.settings.uses-obs ? "The deck works for apps, sounds and shortcuts. Connect OBS any time in Settings." : root.settings.obs-connected ? root.settings.obs-words : root.finding ? "Asking OBS on this PC." : root.tried-finding && root.settings.obs-words != "" ? root.settings.obs-words + " Check that OBS is open, or type its password below." : "Open OBS Studio on this PC, then press Find it for me.";
+                            title: !root.settings.uses-obs ? "No OBS for now" : root.settings.obs-connected ? "OBS Studio is ready" : root.finding ? "Connecting…" : "OBS Studio isn't connected yet";
+                            text: !root.settings.uses-obs ? "The deck works for apps, sounds and shortcuts. Connect OBS any time in Settings." : root.settings.obs-connected ? root.settings.obs-found : root.finding ? "Asking OBS on this PC." : root.tried-finding && root.settings.obs-words != "" ? root.settings.obs-words + " Check that OBS is open, or type its password below." : "Open OBS Studio on this PC, then press Find it for me.";
                         }
-                        HorizontalLayout {
+                        if root.settings.uses-obs && !root.settings.obs-connected: HorizontalLayout {
                             spacing: Theme.space-2;
-                            if root.settings.uses-obs: Button {
-                                kind: root.settings.obs-connected ? "secondary" : "primary";
-                                enabled: !root.settings.obs-connected && !root.finding;
-                                text: root.settings.obs-connected ? "Connected" : root.finding ? "Connecting…" : "Find it for me";
+                            Button {
+                                kind: "primary";
+                                enabled: !root.finding;
+                                text: root.finding ? "Connecting…" : "Find it for me";
                                 clicked => {
                                     root.finding = true;
                                     root.tried-finding = true;
                                     root.look-for-obs();
                                 }
                             }
-                            if root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
+                            VerticalLayout {
                                 alignment: center;
                                 LinkButton {
                                     visible: !root.tried-finding || root.finding;
@@ -1369,7 +1369,7 @@ component FirstRun inherits Rectangle {
                             alignment: start;
                             SetupCard {
                                 ok: root.settings.phones > 0;
-                                waiting: root.settings.phones == 0;
+                                picture: Icons.phone;
                                 title: root.settings.phones > 0 ? (root.settings.phones == 1 ? "1 phone is paired" : root.settings.phones + " phones are paired") : "Waiting for your phone";
                                 text: root.settings.phones > 0 ? "Add another any time under Phones." : "This code changes every few minutes.";
                             }
@@ -1401,9 +1401,12 @@ component FirstRun inherits Rectangle {
                                     wrap: word-wrap;
                                 }
                             }
-                            if root.settings.phones == 0 && root.pairing: LinkButton {
-                                text: root.by-browser ? "Back to the Android app" : "iPhone or tablet? Use its browser";
-                                clicked => { root.by-browser = !root.by-browser; }
+                            if root.settings.phones == 0 && root.pairing: HorizontalLayout {
+                                alignment: start;
+                                LinkButton {
+                                    text: root.by-browser ? "Back to the Android app" : "iPhone or tablet? Use its browser";
+                                    clicked => { root.by-browser = !root.by-browser; }
+                                }
                             }
                         }
                     }

@@ -41,7 +41,7 @@ sealed interface LinkUpdate {
 }
 
 /** The certificate at that address isn't the paired PC's. Another PC may have its old address. */
-const val NOT_YOUR_PC = "This isn't your PC: its certificate doesn't match. Pair again."
+const val NOT_YOUR_PC = "This phone doesn't know the app on that PC. That's normal if you set it up again or use another PC. If you didn't, check this is your own Wi-Fi."
 
 /**
  * One connection to the PC at `hosts` (tried in order) on `port`. Updates arrive on

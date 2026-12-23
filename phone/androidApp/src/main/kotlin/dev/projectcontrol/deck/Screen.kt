@@ -7,8 +7,9 @@ sealed interface Screen {
     data object Sample : Screen
     data class Reaching(val pcName: String) : Screen
     /** `paired`: this phone still knows a PC. Without one there is nothing to forget.
-     *  `answered`: the PC itself said no, so the Wi-Fi is fine and isn't on the list to check. */
-    data class Problem(val words: String, val canRetry: Boolean, val paired: Boolean = true, val answered: Boolean = false, val trying: Boolean = false) : Screen
+     *  `answered`: the PC itself said no, so the Wi-Fi is fine and isn't on the list to check.
+     *  `stranger`: the app that answered isn't the one this phone paired with. */
+    data class Problem(val words: String, val canRetry: Boolean, val paired: Boolean = true, val answered: Boolean = false, val trying: Boolean = false, val stranger: Boolean = false) : Screen
     data object Live : Screen
     data object Looking : Screen
     data class Choosing(val pcs: List<FoundPc>) : Screen

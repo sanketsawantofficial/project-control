@@ -552,6 +552,8 @@ private val HINDI = mapOf(
     "Kick chat stopped: the site changed" to "Kick चैट रुक गई: साइट बदल गई",
     "Kick chat stopped: Kick isn't letting the phone in" to "Kick चैट रुक गई: Kick फ़ोन को अंदर नहीं आने दे रहा",
     "Twitch chat stopped: the phone can't reach Twitch" to "Twitch चैट रुक गई: फ़ोन Twitch तक नहीं पहुँच पा रहा",
+    "Pair with your PC again" to "अपने PC से फिर से जोड़ें",
+    "This phone doesn't know the app on that PC. That's normal if you set it up again or use another PC. If you didn't, check this is your own Wi-Fi." to "यह फ़ोन उस PC के ऐप को नहीं पहचानता। ऐप दोबारा सेट किया हो या PC बदला हो तो यह सामान्य है। ऐसा नहीं किया तो देखें कि यह आपका अपना Wi-Fi है।",
     "Check these:" to "ये देखें:",
     "Your phone and PC are on the same Wi-Fi" to "फ़ोन और PC एक ही Wi-Fi पर हों",
     "{app} is open on the PC" to "PC पर {app} खुला हो",
