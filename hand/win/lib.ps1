@@ -1,3 +1,4 @@
+$PSStyle.OutputRendering="PlainText"
 $ErrorActionPreference = "Continue"
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 Add-Type @"
