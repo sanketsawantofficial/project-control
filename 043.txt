@@ -1,0 +1,64 @@
+shot: 043-01-web1.png
+tapped: Back to the phone app at 1382,760
+shot: 043-02-web2.png
+Group 1072,521 1040x744 | Phones
+Text 690,200 243x37 | Phones and tablets
+Button 835,199 32x32 | Help for this page
+Text 834,200 7x19 | ?
+Text 862,232 588x19 | Each phone you pair can press your keys. Remove one and it stops at once.
+Text 862,314 588x21 | No phones yet
+Text 862,338 588x19 | Add a phone to press your keys from it.
+Group 1382,521 420x744 | Phones: Add a phone
+Text 1364,174 335x17 | Phones
+Text 1364,198 335x24 | Add a phone
+Text 1364,222 335x17 | The code works for 5 minutes
+Button 1560,198 40x40 | Close Add a phone
+Text 1382,217 371x92 | Windows calls this Wi-Fi a public network, so it hides this PC from your phone. Make it private: Windows Settings › Network & internet › Wi-Fi › your Wi-Fi's name › Private network. Then scan again.
+Text 1398,217 317x68 | Windows calls this Wi-Fi a public network, so it hides this PC from your phone. Make it private: Windows Settings › Network & internet › Wi-Fi › your Wi-Fi's name › Private network. Then scan again.
+Image 1382,391 232x232 | QR code to open the deck in a web browser
+Button 1382,539 146x40 | Copy address
+Text 1395,539 88x40 | Copy address
+Text 1398,600 317x34 | Don't show this on stream. Anyone who scans it in the next 5 minutes can pair.
+Text 1390,650 139x19 | Waiting for a phone…
+Text 1382,710 371x51 | The browser says the connection isn't private the first time: it doesn't know this PC's own certificate. Choose Advanced, then continue. Pair only on your own Wi-Fi.
+Button 1382,760 371x24 | Back to the phone app
+Text 1382,760 145x19 | Back to the phone app
+Text 1382,792 371x16 | This PC: 10.1.0.4 or 192.168.32.1, port 8780
+Button 1539,859 58x36 | Done
+Text 1539,859 34x36 | Done
+tapped: Copy address at 1382,539
+address copied: 109 letters, https: True
+shot: 043-03-browser.png
+Window 450,450 900x900 | Check
+Pane 450,446 884x892 | Check
+Text 394,15 721x16 | Check
+Button 777,16 46x31 | Minimize
+Button 823,16 46x31 | Maximize
+Button 869,16 46x31 | Close
+Group 450,54 884x45 | Infobar Container
+Window 450,53 873x40 | Infobar
+Text 332,53 599x16 | You're using an unsupported command-line flag: --ignore-certificate-errors. This poses stability and security risks.
+Button 868,53 20x20 | Close
+Document 450,484 884x816 | Check [=(address)
+Image 26,105 9x10 | Connected
+Text 329,105 576x22 | Check
+ComboBox 670,106 88x39 | Deck [=Check]
+Button 756,106 66x37 | Panic
+Button 838,106 80x39 | Settings
+Group 450,160 884x49 | Pages
+Button 49,164 54x39 | OBS [On]
+Button 106,164 45x39 | PC [Off]
+Button 179,164 88x39 | Windows [Off]
+Button 260,164 61x39 | Apps [Off]
+Button 88,264 133x134 | Gameplay
+Button 233,264 134x134 | BRB
+Button 378,264 133x134 | Last scene
+Button 522,264 133x134 | Replay buffer
+Button 667,264 134x134 | Save a clip
+Button 812,264 133x134 | Mic at 30
+Button 88,408 133x133 | Use Cut
+Button 233,408 134x133 | Use Fade
+Button 378,408 133x133 | Refresh alerts
+Button 522,408 133x133 | Add a round
+Button 667,408 134x133 | Round on stream
+Button 812,408 133x133 | Picture
