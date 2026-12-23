@@ -196,6 +196,7 @@ function connect() {
     show("Pair this browser first", "On your PC, open Phones, choose Add a phone, then Use a web browser, and open the address it shows (or scan its code) here.");
     return;
   }
+  fingers = 0; drawLater = false; // the PC let go of everything when the link dropped
   socket = new WebSocket("wss://" + location.host + "/");
   socket.onmessage = (event) => {
     let message;
@@ -257,7 +258,7 @@ async function hear(message) {
       break;
     case "state":
       state = message;
-      words = message.keyWords || words;
+      words = message.keyWords || {};
       draw();
       break;
     case "key_picture":
@@ -279,6 +280,9 @@ async function hear(message) {
       if (el) el.textContent = message.step + " of " + message.of;
       break;
     }
+    case "toast":
+      toast(message.text || "", false);
+      break;
     case "alert":
       toast(message.text, true);
       break;
@@ -340,8 +344,17 @@ function isOn(key) {
   return false;
 }
 
+// Keys under a finger now. News from the PC draws the deck again: never while a key is
+// down, or its letting go would be lost and a held shortcut or mic would stay on.
+let fingers = 0, drawLater = false;
+function fingerUp() {
+  fingers = Math.max(0, fingers - 1);
+  if (!fingers && drawLater) { drawLater = false; draw(); }
+}
+
 function draw() {
   if (!deck || !signedIn) return;
+  if (fingers) { drawLater = true; return; }
   $("message").classList.add("hidden");
   $("grid").classList.remove("hidden");
   $("title").textContent = deck.profile || pcName || "Deck";
@@ -466,30 +479,43 @@ function press(key, extra) {
   if (el && !extra) el.classList.add("busy");
   // Safari can't buzz: the key flashes instead
   if (el && !navigator.vibrate && choices.flash !== "off") { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 180); }
-  send(Object.assign({ type: "press", id: id, key: key.id }, extra || {}));
+  // The deck it was pressed on, as the phone app says it: the PC runs no other press
+  send(Object.assign({ type: "press", id: id, deck: deck.id, key: key.id }, extra || {}));
 }
 
+// A first tap waiting to see whether a second comes, by key
+const tapWait = {};
 function wire(el, key) {
   if (key.kind === "group") {
     el.onclick = () => { path.push(key.id); page = 0; draw(); };
     return;
   }
-  if (key.hold) {
-    // Push to talk and anything that ends a stream: held, never a plain tap
-    let held = 0, timer = 0;
+  const whileHeld = key.kind === "mic.push_to_talk" || key.kind === "hotkey.hold";
+  if (key.hold || whileHeld) {
+    // Push to talk, a held shortcut and anything that ends a stream: never a plain tap
+    let isDown = false, timer = 0, typed = false;
     const down = (e) => {
       e.preventDefault();
+      if (isDown) return;
+      isDown = true; typed = e.type === "keydown"; fingers++;
       el.classList.add("down");
-      if (key.kind === "mic.push_to_talk") { press(key, { ptt: "down" }); held = 1; return; }
-      timer = setTimeout(() => { held = 1; press(key); }, 800);
+      if (whileHeld) { press(key, { ptt: "down" }); return; }
+      timer = setTimeout(() => press(key), 800);
       toast("Keep holding…", false);
     };
     const up = () => {
+      if (!isDown) return;
+      isDown = false;
       el.classList.remove("down");
       clearTimeout(timer);
-      if (key.kind === "mic.push_to_talk" && held) press(key, { ptt: "up" });
-      held = 0;
+      if (whileHeld) press(key, { ptt: "up" });
+      fingerUp();
     };
+    // Enter or Space held on a keyboard holds the key too
+    const ours = (e) => e.key === "Enter" || e.key === " ";
+    el.addEventListener("keydown", (e) => { if (ours(e)) down(e); });
+    el.addEventListener("keyup", (e) => { if (ours(e)) up(); });
+    el.addEventListener("blur", () => { if (typed) up(); });
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointerleave", up);
@@ -498,23 +524,23 @@ function wire(el, key) {
     return;
   }
   const slots = key.slots || {};
-  let timer = 0, long = false, lastTap = 0, tapWait = 0;
+  let timer = 0, long = false, isDown = false;
   el.addEventListener("pointerdown", () => {
     long = false;
+    if (!isDown) { isDown = true; fingers++; }
     if (slots.long_press) timer = setTimeout(() => { long = true; press(key, { slot: "long_press" }); }, 550);
   });
-  const cancel = () => clearTimeout(timer);
+  const cancel = () => { clearTimeout(timer); if (isDown) { isDown = false; fingerUp(); } };
   el.addEventListener("pointerleave", cancel);
   el.addEventListener("pointercancel", cancel);
   el.addEventListener("contextmenu", (e) => e.preventDefault());
   el.addEventListener("pointerup", () => {
-    clearTimeout(timer);
+    cancel();
     if (long) return;
     if (slots.double_tap) {
-      const now = performance.now();
-      if (now - lastTap < 300) { clearTimeout(tapWait); lastTap = 0; press(key, { slot: "double_tap" }); return; }
-      lastTap = now;
-      tapWait = setTimeout(() => press(key), 300);
+      // By the key's id: the deck may be drawn again between the two taps
+      if (tapWait[key.id]) { clearTimeout(tapWait[key.id]); delete tapWait[key.id]; press(key, { slot: "double_tap" }); return; }
+      tapWait[key.id] = setTimeout(() => { delete tapWait[key.id]; press(key); }, 300);
       return;
     }
     press(key);

@@ -45,12 +45,19 @@ async fn main() {
                     "type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming"],
                     "pages": [{"id": "p1", "name": "Main", "keys": [
                         {"id": "k1", "label": "Gameplay", "icon": "scene", "kind": "scene",
-                         "needsObs": true, "hold": false, "scene": "Gameplay"}]}],
+                         "needsObs": true, "hold": false, "scene": "Gameplay"},
+                        {"id": "k2", "label": "Talk", "icon": "mic", "kind": "hotkey.hold",
+                         "needsObs": false, "hold": false}]}],
                     "bar": [], "panic": true, "usesObs": true,
                 })),
                 Some(LinkEvent::Message { phone, message }) if message["type"] == "press" => {
-                    link.send(&phone, &json!({"type": "ack", "id": message["id"], "ok": true,
-                        "toast": format!("Pressed {}", message["key"].as_str().unwrap_or("?"))}))
+                    // As the real PC: a press that names no deck, or another one, runs nothing
+                    let ok = message["deck"] == "d1";
+                    let toast = match message["key"].as_str() {
+                        Some(key) if ok => format!("Pressed {key}"),
+                        _ => "The deck changed. Try again.".into(),
+                    };
+                    link.send(&phone, &json!({"type": "ack", "id": message["id"], "ok": ok, "toast": toast}))
                 }
                 Some(LinkEvent::Message { phone, message }) if message["type"] == "panic" => {
                     link.send(&phone, &json!({"type": "ack", "id": message["id"], "ok": true}))

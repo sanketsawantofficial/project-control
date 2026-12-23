@@ -1,7 +1,8 @@
 //! Decks that come onto the phone by themselves, when the person asks for it (module 26).
 //!
 //! A deck can name programs ("ms-teams.exe"): when one comes to the front of the PC, the
-//! phone shows that deck. One deck can be the live deck: it comes up when the stream
+//! phone shows that deck, and the deck from before comes back once those programs are
+//! closed. Never while live with the live deck up. One deck can be the live deck: it comes up when the stream
 //! starts, and the deck from before comes back when it ends, unless the person changed
 //! decks meanwhile. A deck can have working hours: it comes up when they start and the
 //! deck from before comes back when they end; never while live, where the live deck wins.
@@ -75,6 +76,9 @@ pub struct AutoSwitch {
     before_live: Option<String>,
     in_hours: HashMap<String, bool>,
     before_hours: Option<String>,
+    /// A program brought its deck up: the deck from before, the one it brought, and the
+    /// program.
+    before_app: Option<(String, String, String)>,
 }
 
 impl AutoSwitch {
@@ -97,13 +101,51 @@ impl AutoSwitch {
         if program.is_empty() || settings.profile().apps.contains(&program) {
             return None; // nothing in front, or the deck in use is already for it
         }
+        if self.live && settings.profile().on_live {
+            return None; // a stream keeps its deck, whatever opens meanwhile
+        }
         let target = settings
             .profiles
             .iter()
             .find(|p| p.apps.contains(&program))?;
+        let current = settings.profile().name.clone();
+        // From one program's deck to another's: the deck from before both comes back
+        let before = match self.before_app.take() {
+            Some((before, brought, _)) if brought == current => before,
+            _ => current,
+        };
+        let words = format!("{} deck: {} is in front", target.name, app_name(&program));
+        self.before_app = Some((before, target.name.clone(), program));
         Some(Switch {
             deck: target.name.clone(),
-            words: format!("{} deck: {} is in front", target.name, app_name(&program)),
+            words,
+        })
+    }
+
+    /// A program's deck is up, so whether that program is still open is worth reading.
+    pub fn waits_for_a_close(&self) -> bool {
+        self.before_app.is_some()
+    }
+
+    /// The programs open on the PC, now: once none of the deck's is, the deck from before
+    /// comes back, unless another was picked meanwhile.
+    pub fn open_now(&mut self, settings: &Settings, running: &[String]) -> Option<Switch> {
+        let (before, brought, program) = self.before_app.clone()?;
+        let current = settings.profile();
+        if current.name != brought {
+            self.before_app = None;
+            return None;
+        }
+        let open = |app: &String| running.iter().any(|one| one.eq_ignore_ascii_case(app));
+        // An empty list is a list Windows didn't give, never a PC with nothing open
+        if running.is_empty() || current.apps.iter().any(open) {
+            return None;
+        }
+        self.before_app = None;
+        settings.profiles.iter().find(|p| p.name == before)?;
+        Some(Switch {
+            words: format!("{before} deck: {} closed", app_name(&program)),
+            deck: before,
         })
     }
 

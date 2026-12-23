@@ -11,8 +11,47 @@ How to write an entry:
 
 ## Unreleased
 
+### New
+
+- Keys for the call you're in: one set of mute, camera, hand, share, chat and leave keys works in Zoom, Google Meet, Teams and Discord.
+- Keys for the browser and YouTube: tabs, captions, speed, and 10 seconds back or on.
+- Keys for VS Code and Cursor: run, stop, terminal, find and tidy the code.
+- Keys that sleep, restart or shut down the PC. You hold them, and they never work while you're live or recording.
+- Hold a shortcut: the keys stay down while you hold the key, for push to talk in Discord or a game.
+- Set a volume: OBS, the PC or one app goes to the same level every time.
+- Back to the last scene, Use a transition, Take a picture of the stream, Play a video or sound source, Refresh a browser source, and Change text on stream.
+- Replay buffer on/off, so Save a clip always has something to save.
+- Clips and recordings of a game without OBS, with Windows' own Game Bar.
+- Keys that play a sound from your sound board, or a random one, and a key that stops them all.
+- Pick at random: dice, a coin, or a name from your list, shown on the key.
+- A clock on a key, and a key that switches to another deck.
+- Show a message: your words on every phone and in a pop-up on the PC.
+- Keys for the Magnifier, live captions, voice typing and Narrator, with a ready deck called Easy access.
+- Five ready decks: Recording videos, Study, Coding, Browser and YouTube, and Games and scores. Also one for vMix.
+- Routines can start every so many minutes, when a program closes, when recording starts or stops, or when a scene goes on air.
+- Eight ready-made routines, like a stretch reminder every hour.
+
+### Improved
+
+- Finding a key works with everyday words: "clip that", "turn off my PC", "bigger text".
+- The Meetings deck has one page of call keys, not the same keys on three pages.
+- The Editing deck has a page for each editor on your PC.
+- The Gaming deck's clips work without OBS too.
+- A deck made for one app comes up by itself when you use that app. You can turn this off when you add the deck.
+- Close that app and the deck you had comes back.
+- Opening a program never takes your live deck away while you stream.
+- Good night stops the music too.
+- A filter key can turn its filter on, off, or switch it.
+
 ### Fixed
 
+- PC: Hold keys down works with Shift, or with Ctrl and Alt together.
+- PC: a shortcut key presses the right keys in games that read the keyboard directly.
+- PC: the filter list shows filters, not sources, and the vertical stream's list shows its own scenes.
+- PC: the desk sign and Notes work as a step in a key and in a routine.
+- Browser deck: keys work again. Before, each press said "The deck changed".
+- Browser deck: Push to talk works, and a held key always lets go when you do.
+- Browser deck: words on keys no longer stay when they are out of date.
 - Both apps and the website: the Christmas hat sits on the logo's corner, tilted, at every size.
 - Website: on a narrow phone, KreZ Control in the top bar stays close together and lines up with the logo.
 

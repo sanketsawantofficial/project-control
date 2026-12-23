@@ -8,7 +8,8 @@
 
 use std::path::{Path, PathBuf};
 
-use deck_obs::Client;
+use deck_obs::protocol::status;
+use deck_obs::{Client, RequestError};
 use serde_json::{json, Value};
 
 use crate::store::write_whole_file;
@@ -748,11 +749,14 @@ pub async fn stop_source(obs: &Client, source: &str) -> Result<(), String> {
     )
     .await
     .map(|_| ())
-    .map_err(|e| format!("OBS didn't stop it: {e}"))
+    .or_else(|error| match error {
+        // Never made, as no sound was played yet: nothing to stop
+        RequestError::Refused { code, .. } if code == status::RESOURCE_NOT_FOUND => Ok(()),
+        error => Err(format!("OBS didn't stop it: {error}")),
+    })
 }
 
-/// Stop whatever the board is playing, on both sources. The second one may never have
-/// been made: that's not a problem.
+/// Stop whatever the board is playing, on both sources.
 pub async fn stop_in_obs(obs: &Client) -> Result<(), String> {
     let first = stop_source(obs, &source_name()).await;
     let _ = stop_source(obs, &second_source_name()).await;

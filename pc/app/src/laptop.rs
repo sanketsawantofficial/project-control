@@ -16,6 +16,10 @@ mod windows_laptop {
             win::play_sound(file)
         }
 
+        fn stop_sound(&self) {
+            win::stop_sound();
+        }
+
         fn media(&self, key: &str) -> Result<(), String> {
             win::media(key)
         }
@@ -46,6 +50,14 @@ mod windows_laptop {
 
         fn lock(&self) -> Result<(), String> {
             win::lock()
+        }
+
+        fn power(&self, what: &str) -> Result<(), String> {
+            win::power(what)
+        }
+
+        fn pictures_folder(&self) -> Option<std::path::PathBuf> {
+            win::pictures_folder()
         }
 
         fn voicemeeter(&self, channel: &str, change: &str) -> Result<f32, String> {

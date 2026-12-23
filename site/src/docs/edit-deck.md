@@ -17,7 +17,7 @@ Edit deck opens with only what a first deck needs: the keys, the phone's bar and
 
 1. Press **Edit deck**.
 2. Click a key to change it: a panel slides in from the right with its **name**, its **colour**, and **what it does**. Scenes and sources come straight from OBS. **Change** picks another action, and **←** at the top goes back to the key. Every change saves itself a moment later and goes to your phones; **Done** at the bottom closes the panel, and **Remove** takes the key off (Undo puts it back).
-3. **Add a key** (the last tile) adds one: type in **Find an action**, or pick a group beside it; each action shows the icon its key will get, and how many match. If nothing matches, **Look in all groups** widens the search. **Earlier** and **Later** move the key you picked.
+3. **Add a key** (the last tile) adds one: type in **Find an action**, or pick a group beside it. Everyday words work too: "clip", "go live", "turn off my PC", "bigger text"; each action shows the icon its key will get, and how many match. If nothing matches, **Look in all groups** widens the search. **Earlier** and **Later** move the key you picked.
    **Right-click a key** (or pick it and press Shift+F10) for its menu: its **Name**, which you type over right there and which saves as you type, a line with what it does, **Change icon or picture**, **Duplicate** (Ctrl+D), **Move to** another page, **Show on**, **On the watch**, **Remove** (Delete) and **More options**, which opens the full panel on the same key. **F2** opens the panel on the name. Removing or moving a key or a page happens at once, and a bar at the bottom offers **Undo** for 10 seconds.
    **From the keyboard:** with a key picked, press **Esc** once to leave its name box (a second Esc closes the panel), then **Ctrl** and an arrow moves the key one place, or a row up or down, and the bar says where it went, like "Gameplay moved to row 2, column 2". **Ctrl+M** lists the pages it can move to. While you drag a key with the mouse, **Esc** puts it back.
    **Show on** lists the **Phone**, **Tablet**, **Mini deck**, **Watch**, **Widgets** (the phone's Four keys widget) and **PC deck**: untick one to keep the key off it. Its place stays empty there, so the other keys don't move. **On the watch** picks the key for your watch; pick up to six, from any page, and the watch shows those. With none picked, the watch shows the first page's keys. In Edit deck a key kept off somewhere shows a small crossed-out eye, and a key on the watch a small watch.
@@ -78,9 +78,12 @@ Folders hold up to 10 pages and can't hold other folders, so you're never more t
 
 ## What a key can do
 
-- **OBS**: switch scene, mute, show or hide a source, save a clip, start and stop recording, go live, end the stream; volume, and a volume slider key; filters; Studio Mode; the virtual camera.
+- **OBS**: switch scene, **Back to the last scene**, mute, show or hide a source, start and stop recording, go live, end the stream; volume, **Set a volume** and a volume slider key; filters; transitions; Studio Mode; the virtual camera.
+- **OBS, clips:** **Replay buffer on/off** first, then **Save a clip** keeps the last moments. OBS turns the buffer off when it closes, so a routine can turn it on as you go live.
+- **OBS, sources:** play or stop a video in a scene, refresh an alert or chat that's stuck, and **Change text on stream**: a score, a title, a name. `{Score}` puts in the value that **Add to a value** keeps under the name Score. **Take a picture of the stream** saves what's on air in your Pictures folder.
 - **This PC**: play a sound, music and volume keys, press a shortcut, type a text, open an app, a file, a folder or a website, lock the PC. For an app, a file, a folder or a sound, press **Browse…** to pick it instead of typing its path; a new key takes the program's name. If the program or file is gone (uninstalled or moved), the key says **Not found** and its path box says so: pick it again with **Browse…**. An app key takes the program's own icon, and also offers **Apps and games on this PC**, the list from your Start menu (read on this PC only, nothing is sent anywhere).
-- **Work**, **Meetings** (Teams, Zoom, Google Meet), **Presenting**, **Gaming** (Discord) and **Editing** keys.
+- **Work**, **Meetings** (the call you're in, or Teams, Zoom, Google Meet), **Presenting**, **Gaming** (Discord, and clips with Windows' Game Bar), **Browser and video**, **Coding** and **Editing** keys.
+- **For fun and games:** counters, **Pick at random** (dice, a coin, a name from your list) and a **Clock**.
 - **Vertical stream** (with the Aitum Vertical plugin). See [Vertical streams](vertical.html).
 - **Wait**, between the steps of a key.
 
