@@ -1,0 +1,24 @@
+shot: 021-01-deck.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+Button 436,851 208x52 | Your profile: Sam
+Button 672,201 32x32 | Help for this page
+Button 1409,201 40x40 | Find a key
+Button 1500,201 119x40 | Edit deck
+Button 1100,265 83x40 | More
+Button 660,385 152x152 | Gameplay, Showing [=]
+Button 824,385 152x152 | BRB [=]
+Button 989,385 152x152 | Last scene [=]
+Button 1154,385 152x152 | Replay buffer, Off [=]
+Button 1318,385 152x152 | Save a clip [=]
+Button 1483,385 152x152 | Mic at 30 [=]
+Button 660,549 152x152 | Use Cut [=]
+Button 824,549 152x152 | Use Fade, In use [=]
+Button 989,549 152x152 | Refresh alerts [=]
+Button 1154,549 152x152 | Add a round [=]
+Button 1318,549 152x152 | Round on stream [=]
+Button 1483,549 152x152 | Picture [=]
+Button 804,670 120x56 | Panic: hides the stream. Open to change what it does
