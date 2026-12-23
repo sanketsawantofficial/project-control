@@ -257,7 +257,7 @@ async function hear(message) {
       break;
     case "state":
       state = message;
-      words = message.keyWords || words;
+      words = message.keyWords || {};
       draw();
       break;
     case "key_picture":
@@ -279,6 +279,9 @@ async function hear(message) {
       if (el) el.textContent = message.step + " of " + message.of;
       break;
     }
+    case "toast":
+      toast(message.text || "", false);
+      break;
     case "alert":
       toast(message.text, true);
       break;
@@ -474,20 +477,21 @@ function wire(el, key) {
     el.onclick = () => { path.push(key.id); page = 0; draw(); };
     return;
   }
-  if (key.hold) {
-    // Push to talk and anything that ends a stream: held, never a plain tap
+  const whileHeld = key.kind === "mic.push_to_talk" || key.kind === "hotkey.hold";
+  if (key.hold || whileHeld) {
+    // Push to talk, a held shortcut and anything that ends a stream: never a plain tap
     let held = 0, timer = 0;
     const down = (e) => {
       e.preventDefault();
       el.classList.add("down");
-      if (key.kind === "mic.push_to_talk") { press(key, { ptt: "down" }); held = 1; return; }
+      if (whileHeld) { press(key, { ptt: "down" }); held = 1; return; }
       timer = setTimeout(() => { held = 1; press(key); }, 800);
       toast("Keep holding…", false);
     };
     const up = () => {
       el.classList.remove("down");
       clearTimeout(timer);
-      if (key.kind === "mic.push_to_talk" && held) press(key, { ptt: "up" });
+      if (whileHeld && held) press(key, { ptt: "up" });
       held = 0;
     };
     el.addEventListener("pointerdown", down);

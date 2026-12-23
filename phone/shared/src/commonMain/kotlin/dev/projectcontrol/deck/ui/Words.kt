@@ -591,6 +591,9 @@ private val HINDI = mapOf(
     "Hold to speak" to "बोलने के लिए दबाए रखें",
     "Start talking" to "बोलना शुरू करें",
     "Stop talking" to "बोलना बंद करें",
+    "Hold it down" to "दबाए रखें",
+    "Hold the keys down" to "कीज़ दबाए रखें",
+    "Let the keys go" to "कीज़ छोड़ें",
     // The stream's health and the tablet's Live panel (owner's pick, 16 Dec)
     "Stream health" to "स्ट्रीम की सेहत",
     "OBS lost the stream server and is trying to reconnect." to "OBS का स्ट्रीम सर्वर से संपर्क टूट गया, वह फिर से जुड़ने की कोशिश कर रहा है।",

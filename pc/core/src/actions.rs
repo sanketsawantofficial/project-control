@@ -20,7 +20,7 @@ pub const MEDIA_KEYS: [&str; 6] = [
 pub const MAX_WAIT_SECONDS: f64 = 30.0;
 
 /// The groups the editor shows actions in.
-pub const PACKS: [(&str, &str); 16] = [
+pub const PACKS: [(&str, &str); 18] = [
     ("obs", "OBS"),
     ("laptop", "This PC"),
     ("clocks", "Timers and counters"),
@@ -28,7 +28,9 @@ pub const PACKS: [(&str, &str); 16] = [
     ("meetings", "Meetings"),
     ("present", "Presenting"),
     ("gaming", "Gaming"),
+    ("browser", "Browser and video"),
     ("editing", "Editing"),
+    ("coding", "Coding"),
     ("vertical", "Vertical stream"),
     ("steps", "Steps"),
     ("vmix", "vMix"),
@@ -97,7 +99,28 @@ pub enum FieldKind {
     /// saved level, send when let go, height and tap. The field's name says which, and
     /// [`bar_option_values`] what it takes ("saved" is a level, 0 to 100; "letGo" is "on").
     BarOption,
+    /// What a key that turns something on or off does: one of [`TURNS`], or empty for a tap
+    /// that turns it on, then off.
+    Turn,
+    /// One of OBS's transitions, by its name.
+    Transition,
+    /// What a key does to a media source: one of [`MEDIA_JOBS`].
+    MediaJob,
+    /// A volume, a whole number from 0 to 100.
+    Level,
+    /// A sound on the sound board, by its name.
+    BoardSound,
+    /// A group of the sound board's sounds, by its name.
+    SoundGroup,
+    /// One of this PC's decks, by its name.
+    Deck,
 }
+
+/// What an on/off key can do besides turning a thing on, then off.
+pub const TURNS: [&str; 2] = ["on", "off"];
+
+/// What a media source key does. The first is a tap that plays, then pauses.
+pub const MEDIA_JOBS: [&str; 3] = ["play or pause", "start again", "stop"];
 
 /// What a bar key's option can be, by the field's name; empty for a level or a switch.
 pub fn bar_option_values(name: &str) -> &'static [&'static str] {
@@ -128,7 +151,7 @@ pub const MAX_BREAK_MINUTES: u32 = 120;
 
 /// Keys that work on their own only, never as a step of a key or a routine: the PC keeps
 /// what they count (a routine, the show plan, a break).
-pub const KEY_ONLY: [&str; 11] = [
+pub const KEY_ONLY: [&str; 13] = [
     "routine.run",
     "float.chat",
     "float.mini",
@@ -140,6 +163,8 @@ pub const KEY_ONLY: [&str; 11] = [
     "counter",
     "stopwatch",
     "countdown",
+    "clock.now",
+    "hotkey.hold",
 ];
 
 /// What an app key does. "open" (also when the key has no mode, as keys made before

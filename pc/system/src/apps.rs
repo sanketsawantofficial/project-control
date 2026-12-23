@@ -6,12 +6,18 @@
 /// Of equal matches the frontmost wins: the one used last.
 pub fn best_window(targets: &[&str], windows: &[(String, String)]) -> Option<usize> {
     targets.iter().find_map(|target| {
+        windows
+            .iter()
+            .position(|window| is_named(&[target], window))
+    })
+}
+
+/// Whether any target names this window, by its program and title.
+pub fn is_named(targets: &[&str], (name, title): &(String, String)) -> bool {
+    targets.iter().any(|target| {
         let (program, words) = target.split_once('|').unwrap_or((target, ""));
-        let (program, words) = (program.to_lowercase(), words.to_lowercase());
-        windows.iter().position(|(name, title)| {
-            name.to_lowercase() == program
-                && (words.is_empty() || title.to_lowercase().contains(&words))
-        })
+        name.eq_ignore_ascii_case(program)
+            && (words.is_empty() || title.to_lowercase().contains(&words.to_lowercase()))
     })
 }
 
@@ -40,6 +46,8 @@ mod tests {
             Some(0),
             "the frontmost"
         );
+        assert!(is_named(&["edge.exe", "CHROME.exe|mail"], &windows()[0]));
+        assert!(!is_named(&["chrome.exe|mail"], &windows()[2]));
         assert_eq!(best_window(&["chrome.exe|Teams"], &windows()), None);
         assert_eq!(best_window(&[], &windows()), None);
     }
@@ -172,6 +180,14 @@ mod on_windows {
             .iter()
             .map(|(_, p, t)| (p.clone(), t.clone()))
             .collect();
+        // The one being used stays: with two browsers open, a browser key works in the one
+        // in front, not the first on its list
+        // SAFETY: no arguments.
+        let front = unsafe { GetForegroundWindow() };
+        let in_front = found.iter().position(|(window, _, _)| *window == front);
+        if in_front.is_some_and(|at| super::is_named(targets, &listed[at])) {
+            return Ok(true);
+        }
         let Some(index) = super::best_window(targets, &listed) else {
             return Ok(false);
         };

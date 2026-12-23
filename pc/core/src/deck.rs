@@ -3252,6 +3252,16 @@ fn field_problem(kind: FieldKind, name: &str, value: &Value) -> Option<String> {
         {
             Some("must be a program's file name, like zoom.exe, or front.".into())
         }
+        FieldKind::Turn if !crate::actions::TURNS.contains(&text) => {
+            Some("is on or off, or left out for both.".into())
+        }
+        FieldKind::MediaJob if !crate::actions::MEDIA_JOBS.contains(&text) => Some(format!(
+            "must be one of {}.",
+            crate::actions::MEDIA_JOBS.join(", ")
+        )),
+        FieldKind::Level if !text.trim().parse::<u8>().is_ok_and(|level| level <= 100) => {
+            Some("must be a whole number from 0 to 100.".into())
+        }
         FieldKind::Seconds => {
             let seconds = text.trim().parse::<f64>().unwrap_or(f64::NAN);
             (!(0.1..=MAX_WAIT_SECONDS).contains(&seconds))

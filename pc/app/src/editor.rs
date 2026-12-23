@@ -1895,7 +1895,7 @@ pub(crate) fn set_field_of(
         }
         // What an app key does: the editor shows words, the deck keeps the id
         let value = match kind.fields.iter().find(|field| field.name == name) {
-            Some(field) if field.kind == FieldKind::AppMode => app_mode_id(value),
+            Some(field) => word_id(field.kind, value),
             _ => value,
         };
         action.fields.retain(|(field, _)| field != name);
@@ -1939,7 +1939,12 @@ pub(crate) fn set_field_of(
         };
         let names = matches!(
             field_kind,
-            FieldKind::Scene | FieldKind::Source | FieldKind::File
+            FieldKind::Scene
+                | FieldKind::Source
+                | FieldKind::File
+                | FieldKind::BoardSound
+                | FieldKind::Transition
+                | FieldKind::Deck
         );
         let still_ours =
             key.label == action_label || (!before.is_empty() && key.label == shown(&before));
@@ -2389,19 +2394,13 @@ pub fn step_library(words: &str, pack: &str) -> Vec<&'static ActionType> {
 }
 
 fn actions_matching(words: &str, pack: &str, steps: bool) -> Vec<&'static ActionType> {
-    let words = words.trim().to_lowercase();
-    ACTIONS
+    let kinds = ACTIONS
         .iter()
         .filter(|kind| steps || !kind.step_only)
         .filter(|kind| !steps || !deck_core::actions::KEY_ONLY.contains(&kind.id)) // keys of their own only
         .filter(|kind| pack.is_empty() || kind.pack == pack)
-        .filter(|kind| {
-            words.is_empty()
-                || kind.label.to_lowercase().contains(&words)
-                || pack_name(kind.pack).to_lowercase().contains(&words)
-                || kind.app.to_lowercase().contains(&words)
-        })
-        .collect()
+        .collect();
+    crate::find_action::find(kinds, words, pack_name)
 }
 
 /// One step in words, for its card (plan 6.70): the action and what it's set to, like
@@ -2439,8 +2438,34 @@ pub const APP_MODE_WORDS: [(&str, &str); 3] = [
     ("front", "Bring it to the front"),
 ];
 
-fn app_mode_id(words: &str) -> &str {
-    APP_MODE_WORDS
+/// What an on/off key's tap does ([`deck_core::actions::TURNS`]); empty is both in turn.
+pub const TURN_WORDS: [(&str, &str); 3] = [
+    ("", "Turns it on, then off"),
+    ("on", "Always turns it on"),
+    ("off", "Always turns it off"),
+];
+
+/// What a media source key does ([`deck_core::actions::MEDIA_JOBS`]).
+pub const MEDIA_JOB_WORDS: [(&str, &str); 3] = [
+    ("play or pause", "Plays, then pauses"),
+    ("start again", "Starts it again"),
+    ("stop", "Stops it"),
+];
+
+/// The words a field's choices are shown in, by the id the deck keeps; empty for a field
+/// that keeps what it shows. The first is what an empty field does.
+pub fn choice_words(kind: FieldKind) -> &'static [(&'static str, &'static str)] {
+    match kind {
+        FieldKind::AppMode => &APP_MODE_WORDS,
+        FieldKind::Turn => &TURN_WORDS,
+        FieldKind::MediaJob => &MEDIA_JOB_WORDS,
+        _ => &[],
+    }
+}
+
+/// What the deck keeps for a choice picked by its words.
+fn word_id(kind: FieldKind, words: &str) -> &str {
+    choice_words(kind)
         .iter()
         .find(|(id, said)| *said == words || *id == words)
         .map_or(words, |(id, _)| id)
@@ -2563,7 +2588,10 @@ fn key_rules(key: &Key) -> Result<(), String> {
 /// A step a key taking turns can't run: one that works on a key of its own, or a slider
 /// or push to talk, which the phone opens or holds instead of a tap.
 fn takes_no_turns(step: &Action) -> bool {
-    step.key_only() || step.id.ends_with(".slider") || step.id == "mic.push_to_talk"
+    step.key_only()
+        || step.id.ends_with(".slider")
+        || step.id == deck_core::hub::PUSH_TO_TALK
+        || step.id == deck_core::hub::HOLD_KEYS
 }
 
 /// What's wrong with a key's shortcut, or None when it has none or it's fine: it must

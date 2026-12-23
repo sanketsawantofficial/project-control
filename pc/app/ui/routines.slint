@@ -35,6 +35,10 @@ export struct RoutineDraft {
     time: string,
     days: string,
     app: string,
+    // Every so many minutes, as typed, and the scene that starts it, from OBS's
+    minutes: string,
+    scene: string,
+    scenes: [string],
     waits: bool,
     steps: [string],
     step: int,
@@ -164,13 +168,15 @@ component RoutineEditorCard inherits Card {
     in property <[string]> days;
     // The step list's words: "OBS · Change scene"
     in property <[string]> library-words;
-    // Narrow the list of about 190 steps by words (plan 6.105)
+    // Narrow the list of about 280 steps by words (plan 6.105)
     callback find-steps(string);
     callback name(string);
     callback when(string);
     callback time(string);
     callback days-picked(string);
     callback app(string);
+    callback minutes(string);
+    callback scene(string);
     callback waits(bool);
     callback add-step(string);
     callback pick-step(int);
@@ -240,7 +246,34 @@ component RoutineEditorCard inherits Card {
                 selected(value) => { root.days-picked(value); }
             }
         }
-        if root.draft.when == "A program opens" || root.draft.when == "A program comes to the front": VerticalLayout {
+        if root.draft.when == "Every so many minutes": VerticalLayout {
+            spacing: Theme.space-1;
+            TextField {
+                width: 120px;
+                text: root.draft.minutes;
+                placeholder-text: "60";
+                label: "How many minutes";
+                edited(text) => { root.minutes(text); }
+            }
+            Caption {
+                text: "Minutes, from 1 to 720. 60 runs it every hour, on the hour.";
+                wrap: word-wrap;
+            }
+        }
+        if root.draft.when == "A scene goes on air": VerticalLayout {
+            spacing: Theme.space-1;
+            Select {
+                label: "Which scene";
+                model: root.draft.scenes;
+                current-value: root.draft.scene;
+                selected(value) => { root.scene(value); }
+            }
+            if root.draft.scenes.length == 0: Caption {
+                text: "Open OBS to pick from its scenes.";
+                wrap: word-wrap;
+            }
+        }
+        if root.draft.when == "A program opens" || root.draft.when == "A program closes" || root.draft.when == "A program comes to the front": VerticalLayout {
             spacing: Theme.space-1;
             TextField {
                 text: root.draft.app;
@@ -254,7 +287,7 @@ component RoutineEditorCard inherits Card {
             }
         }
         // Waiting for the stream to end makes no sense for routines about the stream itself
-        if root.draft.when != "I go live" && root.draft.when != "The stream ends" && root.draft.when != "Only when I run it": Check {
+        if root.draft.when != "I go live" && root.draft.when != "The stream ends" && root.draft.when != "A scene goes on air" && root.draft.when != "Only when I run it": Check {
             text: "Not for streaming: wait while I'm live, then run";
             checked: root.draft.waits;
             toggled => { root.waits(self.checked); }
@@ -359,7 +392,7 @@ export component RoutinesScreen inherits Rectangle {
     in property <int> picked-count;
     callback pick-one(string);
     callback picked-do(string);
-    // Narrow the list of about 190 steps by words (plan 6.105)
+    // Narrow the list of about 280 steps by words (plan 6.105)
     callback find-steps(string);
     callback new-routine();
     // Adds one of the ready-made routines (plan 6.83)
@@ -373,6 +406,8 @@ export component RoutinesScreen inherits Rectangle {
     callback time(string);
     callback days-picked(string);
     callback app(string);
+    callback minutes(string);
+    callback scene(string);
     callback waits(bool);
     callback add-step(string);
     callback pick-step(int);
@@ -509,6 +544,8 @@ export component RoutinesScreen inherits Rectangle {
                     time(text) => { root.time(text); }
                     days-picked(value) => { root.days-picked(value); }
                     app(text) => { root.app(text); }
+                    minutes(text) => { root.minutes(text); }
+                    scene(value) => { root.scene(value); }
                     waits(on) => { root.waits(on); }
                     add-step(value) => { root.add-step(value); }
                     pick-step(index) => { root.pick-step(index); }

@@ -4,17 +4,22 @@
 
 use deck_core::actions::action_type;
 use deck_core::deck::{self, Action, Body, Key, Page, Profile, Settings};
-use deck_core::routines::{Routine, When, MAX_STEPS};
+use deck_core::routines::{self, Routine, When, MAX_STEPS};
 use deck_core::times;
 
 /// The When list's words, in order.
-pub const WHEN_WORDS: [&str; 7] = [
+pub const WHEN_WORDS: [&str; 12] = [
     "Only when I run it",
     "At a time of day",
+    "Every so many minutes",
     "A program opens",
+    "A program closes",
     "A program comes to the front",
     "I go live",
     "The stream ends",
+    "Recording starts",
+    "Recording stops",
+    "A scene goes on air",
     "A phone connects",
 ];
 
@@ -25,11 +30,16 @@ pub fn when_words(when: &When) -> &'static str {
     WHEN_WORDS[match when {
         When::KeyOnly => 0,
         When::Time { .. } => 1,
-        When::AppOpens(_) => 2,
-        When::AppFront(_) => 3,
-        When::GoLive => 4,
-        When::StreamEnds => 5,
-        When::PhoneConnects => 6,
+        When::Every(_) => 2,
+        When::AppOpens(_) => 3,
+        When::AppCloses(_) => 4,
+        When::AppFront(_) => 5,
+        When::GoLive => 6,
+        When::StreamEnds => 7,
+        When::RecordingStarts => 8,
+        When::RecordingStops => 9,
+        When::SceneOnAir(_) => 10,
+        When::PhoneConnects => 11,
     }]
 }
 
@@ -51,6 +61,8 @@ pub struct RoutineEditor {
     /// What's typed for a time or a program, kept while it isn't valid yet.
     pub time: String,
     pub app: String,
+    pub minutes: String,
+    pub scene: String,
 }
 
 impl RoutineEditor {
@@ -69,22 +81,27 @@ impl RoutineEditor {
             new: true,
             time: times::minute(9 * 60),
             app: String::new(),
+            minutes: "60".into(),
+            scene: String::new(),
         }
     }
 
     pub fn edit(routine: &Routine) -> RoutineEditor {
-        let (time, app) = match &routine.when {
-            When::Time { minute, .. } => (times::minute(*minute), String::new()),
-            When::AppOpens(app) | When::AppFront(app) => (times::minute(9 * 60), app.clone()),
-            _ => (times::minute(9 * 60), String::new()),
-        };
-        RoutineEditor {
+        let mut editor = RoutineEditor {
             draft: routine.clone(),
-            step: 0,
             new: false,
-            time,
-            app,
+            ..RoutineEditor::new_routine()
+        };
+        match &routine.when {
+            When::Time { minute, .. } => editor.time = times::minute(*minute),
+            When::AppOpens(app) | When::AppCloses(app) | When::AppFront(app) => {
+                editor.app = app.clone()
+            }
+            When::Every(minutes) => editor.minutes = minutes.to_string(),
+            When::SceneOnAir(scene) => editor.scene = scene.clone(),
+            _ => {}
         }
+        editor
     }
 
     pub fn set_name(&mut self, name: &str) {
@@ -101,11 +118,16 @@ impl RoutineEditor {
         let app = app_file(&self.app);
         self.draft.when = match WHEN_WORDS.iter().position(|w| *w == words) {
             Some(1) => When::Time { minute, days },
-            Some(2) => When::AppOpens(app),
-            Some(3) => When::AppFront(app),
-            Some(4) => When::GoLive,
-            Some(5) => When::StreamEnds,
-            Some(6) => When::PhoneConnects,
+            Some(2) => When::Every(minutes_typed(&self.minutes).unwrap_or(60)),
+            Some(3) => When::AppOpens(app),
+            Some(4) => When::AppCloses(app),
+            Some(5) => When::AppFront(app),
+            Some(6) => When::GoLive,
+            Some(7) => When::StreamEnds,
+            Some(8) => When::RecordingStarts,
+            Some(9) => When::RecordingStops,
+            Some(10) => When::SceneOnAir(self.scene.clone()),
+            Some(11) => When::PhoneConnects,
             _ => When::KeyOnly,
         };
     }
@@ -117,6 +139,24 @@ impl RoutineEditor {
             (&mut self.draft.when, times::parse(&self.time))
         {
             *minute = typed;
+        }
+    }
+
+    /// How many minutes, as typed; the routine takes it once it's a number it can keep.
+    pub fn set_minutes(&mut self, text: &str) {
+        self.minutes = text.trim().to_string();
+        if let (When::Every(minutes), Some(typed)) =
+            (&mut self.draft.when, minutes_typed(&self.minutes))
+        {
+            *minutes = typed;
+        }
+    }
+
+    /// The scene that starts it, from OBS's list.
+    pub fn set_scene(&mut self, name: &str) {
+        self.scene = name.trim().to_string();
+        if let When::SceneOnAir(scene) = &mut self.draft.when {
+            scene.clone_from(&self.scene);
         }
     }
 
@@ -135,7 +175,7 @@ impl RoutineEditor {
         self.app = text.trim().to_string();
         let file = app_file(&self.app);
         match &mut self.draft.when {
-            When::AppOpens(app) | When::AppFront(app) => *app = file,
+            When::AppOpens(app) | When::AppCloses(app) | When::AppFront(app) => *app = file,
             _ => {}
         }
     }
@@ -222,8 +262,16 @@ impl RoutineEditor {
             When::Time { .. } if times::parse(&self.time).is_none() => {
                 problems.push(format!("Type the time, like {}", times::example()))
             }
-            When::AppOpens(app) | When::AppFront(app) if app.is_empty() => {
+            When::Every(_) if minutes_typed(&self.minutes).is_none() => problems.push(format!(
+                "Type how many minutes, from {} to {}",
+                routines::EVERY.start(),
+                routines::EVERY.end()
+            )),
+            When::AppOpens(app) | When::AppCloses(app) | When::AppFront(app) if app.is_empty() => {
                 problems.push("Type the program's file name, like zoom.exe".into())
+            }
+            When::SceneOnAir(scene) if scene.is_empty() => {
+                problems.push("Pick the scene that starts it".into())
             }
             _ => {}
         }
@@ -253,6 +301,12 @@ impl RoutineEditor {
             Err(problems)
         }
     }
+}
+
+/// Whole minutes a routine can wait, from what's typed; None for anything else.
+fn minutes_typed(text: &str) -> Option<u32> {
+    let minutes = text.trim().parse().ok()?;
+    routines::EVERY.contains(&minutes).then_some(minutes)
 }
 
 /// A program's file name as typed, lower case, with ".exe" if it was left off.
@@ -292,20 +346,44 @@ fn step_words(problem: &str, words: &str) -> String {
 }
 
 /// Ready-made routines the empty Routines page offers, added in one click (plan 6.83)
-pub const STARTERS: [&str; 4] = [
+pub const STARTERS: [&str; 7] = [
     "When I go live, start recording",
+    "When I go live, turn the replay buffer on",
     "When the stream ends, stop recording",
-    "When the stream ends, save the replay",
     "When the stream ends, mute every mic",
+    "When Zoom opens, set the PC's volume to 50",
+    "When my break scene goes on air, mute every mic",
+    "Every hour, remind me to stretch and drink water",
 ];
 
 /// One of STARTERS as a routine, switched on, with its own id
-pub fn starter(index: usize) -> Option<Routine> {
+///
+/// The one for the break scene takes the one OBS has, or a scene to pick when it has none.
+pub fn starter(index: usize, scenes: &[String]) -> Option<Routine> {
+    let step = |id: &str| Action::new(id, &[]);
     let (when, step) = match index {
-        0 => (When::GoLive, "record.start"),
-        1 => (When::StreamEnds, "record.stop"),
-        2 => (When::StreamEnds, "replay.save"),
-        3 => (When::StreamEnds, "mic.all.mute"),
+        0 => (When::GoLive, step("record.start")),
+        1 => (
+            When::GoLive,
+            Action::new("replay.toggle", &[("turn", "on")]),
+        ),
+        2 => (When::StreamEnds, step("record.stop")),
+        3 => (When::StreamEnds, step("mic.all.mute")),
+        4 => (
+            When::AppOpens("zoom.exe".into()),
+            Action::new("pc.volume.set", &[("level", "50")]),
+        ),
+        5 => (
+            When::SceneOnAir(crate::setup::suggest_safe_scene(scenes).unwrap_or("BRB".into())),
+            step("mic.all.mute"),
+        ),
+        6 => (
+            When::Every(60),
+            Action::new(
+                "message.show",
+                &[("text", "Time to stretch and drink some water")],
+            ),
+        ),
         _ => return None,
     };
     Some(Routine {
@@ -313,7 +391,8 @@ pub fn starter(index: usize) -> Option<Routine> {
         name: STARTERS[index].into(),
         on: true,
         when,
-        steps: vec![Action::new(step, &[])],
-        waits_while_live: false,
+        steps: vec![step],
+        // Nobody wants the stretch reminder in the middle of a stream
+        waits_while_live: index == 6,
     })
 }

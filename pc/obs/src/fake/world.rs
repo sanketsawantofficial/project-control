@@ -195,6 +195,8 @@ pub struct World {
     pub stream_service: String,
     pub stream_settings: Value,
     pub opened_dialogs: Vec<String>,
+    /// Browser sources whose Refresh button was pressed.
+    pub refreshed: Vec<String>,
     pub input_settings: HashMap<String, Map<String, Value>>,
     pub monitor_types: HashMap<String, String>,
     /// (input, file, action) for every media action.
@@ -290,6 +292,7 @@ impl World {
                 "key": "live_fake_stream_key_for_tests",
             }),
             opened_dialogs: Vec::new(),
+            refreshed: Vec::new(),
             input_settings: HashMap::new(),
             monitor_types: HashMap::new(),
             media_actions: Vec::new(),
@@ -876,6 +879,15 @@ impl World {
                 }
                 Reply::ok(None).with(self.set_replay_buffer(true))
             }
+            "StopReplayBuffer" => {
+                if !self.replay_buffer {
+                    return Reply::no(
+                        status::OUTPUT_NOT_RUNNING,
+                        "The replay buffer output is not running.",
+                    );
+                }
+                Reply::ok(None).with(self.set_replay_buffer(false))
+            }
             "SaveReplayBuffer" => {
                 if !self.replay_buffer {
                     return Reply::no(
@@ -921,6 +933,39 @@ impl World {
                 };
                 Reply::data(json!({"imageData": image}))
             }
+            // Real OBS writes the picture itself; the stand-in only remembers it was asked
+            "SaveSourceScreenshot" => {
+                let name = data["sourceName"].as_str().unwrap_or_default().to_string();
+                if !self.scenes.contains(&name) && !self.has_input(&name) {
+                    return Reply::not_found("source");
+                }
+                self.screenshots.push(name);
+                Reply::ok(None)
+            }
+            "PressInputPropertiesButton" => match self.input(data) {
+                Some(name)
+                    if self.kind_of(&name) == "browser_source"
+                        && data["propertyName"] == "refreshnocache" =>
+                {
+                    self.refreshed.push(name);
+                    Reply::ok(None)
+                }
+                Some(_) => Reply::no(
+                    status::RESOURCE_NOT_FOUND,
+                    "Unable to find a property by that name.",
+                ),
+                None => Reply::not_found("source"),
+            },
+            "GetInputSettings" => match self.input(data) {
+                Some(name) => {
+                    let settings = self.input_settings.get(&name).cloned().unwrap_or_default();
+                    Reply::data(json!({
+                        "inputSettings": settings,
+                        "inputKind": self.kind_of(&name),
+                    }))
+                }
+                None => Reply::not_found("source"),
+            },
             "SetInputSettings" => match self.input(data) {
                 Some(name) => {
                     let given = data["inputSettings"]

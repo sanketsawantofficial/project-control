@@ -116,7 +116,7 @@ mod tests {
 }
 
 /// Windows' virtual-key codes for the names a key's shortcut can use: "ctrl+shift+m", "alt+tab", "f9".
-const NAMED: [(&str, u32); 42] = [
+const NAMED: [(&str, u32); 44] = [
     ("ctrl", 0x11),
     ("control", 0x11),
     ("shift", 0x10),
@@ -153,6 +153,8 @@ const NAMED: [(&str, u32); 42] = [
     ("semicolon", 0xBA),
     ("openbracket", 0xDB),
     ("closebracket", 0xDD),
+    ("grave", 0xC0),
+    ("quote", 0xDE),
     ("play_pause", 0xB3),
     ("next", 0xB0),
     ("previous", 0xB1),
@@ -177,6 +179,16 @@ const MODIFIER_CODES: [u32; 4] = [0x10, 0x11, 0x12, 0x5B];
 /// A key's shortcut, read into the keys to press in order, as the current app reads it.
 /// The words are what the phone shows.
 pub fn press_order(text: &str) -> Result<Vec<u32>, String> {
+    let codes = hold_order(text)?;
+    if codes.iter().all(|c| MODIFIER_CODES.contains(c)) {
+        return Err("A shortcut needs a key besides Ctrl, Shift, Alt or Win.".into());
+    }
+    Ok(codes)
+}
+
+/// The same for keys that are held down, where Shift or Ctrl alone is fine: a macro's Hold
+/// keys down step, and a Hold a shortcut key.
+pub fn hold_order(text: &str) -> Result<Vec<u32>, String> {
     let parts: Vec<String> = text.split('+').map(|p| p.trim().to_lowercase()).collect();
     if parts.iter().any(String::is_empty) {
         return Err(format!(
@@ -185,7 +197,7 @@ pub fn press_order(text: &str) -> Result<Vec<u32>, String> {
     }
     let mut codes = Vec::new();
     for part in &parts {
-        let named = NAMED[..36].iter().find(|(n, _)| n == part).map(|(_, c)| *c);
+        let named = NAMED[..38].iter().find(|(n, _)| n == part).map(|(_, c)| *c);
         let function = part
             .strip_prefix('f')
             .and_then(|n| n.parse::<u32>().ok())
@@ -204,9 +216,6 @@ pub fn press_order(text: &str) -> Result<Vec<u32>, String> {
             Some(code) => codes.push(code),
             None => return Err(format!("The shortcut key '{part}' isn't one we know.")),
         }
-    }
-    if codes.iter().all(|c| MODIFIER_CODES.contains(c)) {
-        return Err("A shortcut needs a key besides Ctrl, Shift, Alt or Win.".into());
     }
     let mut seen = codes.clone();
     seen.sort_unstable();
@@ -231,6 +240,15 @@ mod press_tests {
         assert_eq!(press_order("backslash"), Ok(vec![0xDC]));
         assert_eq!(press_order("F9"), Ok(vec![0x78]));
         assert_eq!(press_order("num5"), Ok(vec![0x65]));
+    }
+
+    #[test]
+    fn shift_alone_can_be_held_but_not_pressed() {
+        assert_eq!(hold_order("shift"), Ok(vec![0x10]));
+        assert_eq!(hold_order("ctrl+alt"), Ok(vec![0x11, 0x12]));
+        assert_eq!(hold_order("space"), Ok(vec![0x20]));
+        assert!(press_order("shift").is_err());
+        assert!(hold_order("banana").is_err());
     }
 
     #[test]

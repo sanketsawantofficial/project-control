@@ -220,6 +220,8 @@ struct Inner {
     seen_phones: Mutex<std::collections::HashSet<String>>,
 }
 
+/// The filter lists of at most this many sources and scenes are read for the editor.
+const MOST_ASKED_FOR_FILTERS: usize = 80;
 /// How often the PC asks each phone how fast it answers.
 const PING_EVERY: Duration = Duration::from_secs(5);
 
@@ -1355,25 +1357,48 @@ impl Engine {
 
     async fn read_names(&self) {
         let scenes = self.inner.hub.scenes();
-        let sources = match self
-            .inner
-            .runner
-            .call_obs("GetInputList", Value::Null)
-            .await
-        {
-            Ok(answer) => answer["inputs"]
+        let runner = &self.inner.runner;
+        let answer = runner.call_obs("GetInputList", Value::Null).await;
+        let inputs = answer.unwrap_or_default()["inputs"].take();
+        let (mut sources, mut kinds) = (Vec::new(), std::collections::BTreeMap::new());
+        for input in inputs.as_array().into_iter().flatten() {
+            let Some(name) = input["inputName"].as_str() else {
+                continue;
+            };
+            sources.push(name.to_string());
+            if let Some(kind) = input["inputKind"].as_str() {
+                kinds.insert(name.to_string(), kind.to_string());
+            }
+        }
+        // The filters each has: OBS answers one source at a time, a millisecond or so each
+        let mut filters = std::collections::BTreeMap::new();
+        for name in sources.iter().chain(&scenes).take(MOST_ASKED_FOR_FILTERS) {
+            let asked = json!({"sourceName": name});
+            let Ok(answer) = runner.call_obs("GetSourceFilterList", asked).await else {
+                continue;
+            };
+            let names: Vec<String> = answer["filters"]
                 .as_array()
-                .map(|inputs| {
-                    inputs
-                        .iter()
-                        .filter_map(|input| input["inputName"].as_str())
-                        .map(str::to_string)
-                        .collect()
-                })
-                .unwrap_or_default(),
-            Err(_) => Vec::new(),
-        };
-        self.change_view(|view| view.names = crate::view::ObsNames { scenes, sources });
+                .into_iter()
+                .flatten()
+                .filter_map(|filter| filter["filterName"].as_str())
+                .map(str::to_string)
+                .collect();
+            if !names.is_empty() {
+                filters.insert(name.clone(), names);
+            }
+        }
+        let (vertical, transitions) = self.inner.hub.vertical_scenes_and_transitions();
+        self.change_view(|view| {
+            view.names = crate::view::ObsNames {
+                scenes,
+                sources,
+                kinds,
+                filters,
+                vertical,
+                transitions,
+            }
+        });
     }
 
     /// OBS is here for the first time (the user's own, not the practice one): Panic gets
@@ -1707,6 +1732,15 @@ impl Engine {
                 self.change_view(|view| {
                     view.alerts.insert(kind, text);
                 });
+            }
+            // Show a message: a pop-up by the clock, over whatever is open (tray_alerts)
+            Some("toast") => {
+                let message = Toast {
+                    serial: self.inner.toasts.fetch_add(1, Ordering::Relaxed) + 1,
+                    ok: true,
+                    text: message["text"].as_str().unwrap_or_default().to_string(),
+                };
+                self.change_view(|view| view.message = Some(message));
             }
             Some("alert_clear") => {
                 let kind = message["kind"].as_str().unwrap_or_default();
@@ -3133,6 +3167,8 @@ impl Engine {
                     front: front.clone(),
                     running,
                     live,
+                    recording: hub.recording(),
+                    scene: hub.scene_on_air(),
                     phones,
                 };
                 let due = watcher.tick(&settings.routines, &seen);
