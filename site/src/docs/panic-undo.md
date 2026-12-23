@@ -9,6 +9,7 @@ Panic is everywhere:
 - the red **Panic** key on the phone;
 - **Ctrl+Alt+P** on the PC keyboard (Undo: **Ctrl+Alt+U**), from any window;
 - the tray icon's menu;
+- the [deck in a web browser](connect-phone.html);
 - the [panel inside OBS](obs-panel.html).
 
 Choose what Panic does in **Edit deck**: click **Panic** on the phone's bar, like any key, and its panel opens beside the page. It shows Panic as it really runs, numbered, in two groups:
@@ -23,6 +24,7 @@ Tap **Panic** and a sheet lists each thing it hides: **Cut to BRB**, **Muted Mic
 - **Bring back** on a line puts back that one thing and leaves the rest hidden. Your camera can come back while your mic stays muted.
 - If something didn't hide, its line says **Didn't work** with a cross and why (a source renamed in OBS, say). **Try again** retries only those lines; what already hid stays hidden.
 - **Undo all** puts back everything that's still hidden, exactly as it was.
+- On the PC, **Undo Panic** shows above the keys on the **Deck** page, and Home has **Undo** too.
 - **Done** closes the sheet. **Undo** stays in the bar at the bottom.
 
 After you close the sheet, a strip at the top of the deck says what's **Still hidden**, until it's all back.
