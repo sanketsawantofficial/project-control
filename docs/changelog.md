@@ -44,6 +44,7 @@ How to write an entry:
 - PC: skipping setup left an empty deck. Now there's a ready one.
 - PC: setup without OBS opened the phone on an empty page.
 - Stats: frames OBS missed before you went live no longer count against the stream, so a slow start of OBS doesn't warn all evening.
+- PC: a Home Assistant key with a mistyped name said it worked. Now it says Home Assistant has no such thing.
 - PC: two saves at the same moment could mix.
 - PC: Settings lost the keyboard's place, or a name half typed, when something changed on the page.
 - Website: on a laptop with a small screen the headline was printed over the line under it.
