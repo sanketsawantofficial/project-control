@@ -15,3 +15,4 @@ for n in E.parse(sys.argv[1]).iter('node'):
         print(f"{(b[0]+b[2])//2},{(b[1]+b[3])//2} {b[2]-b[0]}x{b[3]-b[1]}{' tap' if a['clickable']=='true' else ''}{' off' if a['enabled']=='false' else ''}{' [on]' if a['checked']=='true' else ''}{' sel' if a['selected']=='true' else ''} | {t}".replace('\n',' / '))
 E
 go() { adb shell am start -n $(adb shell cmd package resolve-activity --brief $PKG | tail -1) >/dev/null 2>&1; sleep ${1:-3}; }
+export ANDROID_AVD_HOME=$HOME/.config/.android/avd
