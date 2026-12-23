@@ -1,0 +1,15 @@
+tapped See a sample deck first 240,722
+shot 006-01-sample
+96,86 120x28 | KreZ Control
+84,196 96x96 | Logo
+105,280 139x25 | Merry Christmas
+240,407 408x157 | Your phone, a control deck for your PC
+193,548 314x23 | Step 1 of 3: next, set it up for your hand
+240,620 408x84 tap | 
+240,620 140x35 | Get started
+240,722 408x84 tap | 
+240,722 288x35 | See a sample deck first
+tapped Get started 240,620
+shot 006-02-s2
+NOT FOUND Continue
+shot 006-03-s3
