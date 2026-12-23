@@ -190,7 +190,7 @@ struct Inner {
     answers: Mutex<HashMap<u64, oneshot::Sender<Value>>>,
     next_id: AtomicU64,
     toasts: AtomicU64,
-    /// The decks first run made for your picks, to take back when the picks change.
+    /// The names of the decks first run made for your picks, to take back when they change.
     started: Mutex<Vec<String>>,
     /// The QR code's ticket shown now, and when it was made.
     pairing: Mutex<Option<(String, Instant)>>,
@@ -1675,25 +1675,26 @@ impl Engine {
         let filled = |settings: &Settings| -> Vec<String> {
             (settings.profiles.iter())
                 .filter(|deck| deck.pages.iter().any(|page| !page.keys.is_empty()))
-                .map(|deck| deck.id.clone())
+                .map(|deck| deck.name.clone())
                 .collect()
         };
         let before = filled(&settings);
         for template in &wanted {
             put_deck(&mut settings, template, found)?;
         }
+        // By name: a new deck gets its id only as it's saved
         let mut started = lock(&self.inner.started);
         started.extend(
             filled(&settings)
                 .into_iter()
-                .filter(|id| !before.contains(id)),
+                .filter(|name| !before.contains(name)),
         );
         let named = |deck: &deck_core::deck::Profile| {
             (wanted.iter()).any(|template| deck.name.eq_ignore_ascii_case(template.name))
         };
         settings
             .profiles
-            .retain(|deck| named(deck) || !started.contains(&deck.id));
+            .retain(|deck| named(deck) || !started.contains(&deck.name));
         drop(started);
         settings.active = (settings.profiles.iter())
             .position(|deck| deck.name.eq_ignore_ascii_case(wanted[0].name))

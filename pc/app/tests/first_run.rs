@@ -69,6 +69,15 @@ fn press(window: &ui::AppWindow, label: &str) {
         .invoke_accessible_default_action();
 }
 
+/// A card to pick, by its tick box: a deck behind setup can have the same name by now.
+fn pick(window: &ui::AppWindow, label: &str) {
+    shown(window, label)
+        .into_iter()
+        .find(|element| element.accessible_checked().is_some())
+        .unwrap_or_else(|| panic!("no card to pick says \"{label}\""))
+        .invoke_accessible_default_action();
+}
+
 #[test]
 fn the_first_run_goes_through_its_six_steps() {
     let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
@@ -167,10 +176,11 @@ fn the_first_run_goes_through_its_six_steps() {
     settle(&window, &engine);
     press(&window, "Back");
     settle(&window, &engine);
-    for pick in ["Gaming", "Work", "Everyday"] {
-        press(&window, pick);
+    for name in ["Gaming", "Work", "Everyday"] {
+        pick(&window, name);
         settle(&window, &engine);
     }
+    assert_eq!(engine.snapshot().settings.uses, ["work", "everyday"]);
     press(&window, "Next: your apps");
     settle(&window, &engine);
     press(&window, "Next: your phone");
