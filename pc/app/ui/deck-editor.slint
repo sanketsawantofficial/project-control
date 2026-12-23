@@ -818,6 +818,14 @@ export component Library inherits Card {
     callback close();
     // In order (plan 6.70): the type first, then the action, then its boxes
     property <bool> typed: root.model.query != "" || root.model.group != root.model.groups[0];
+    // Add a key pressed again with the panel open: a new search, not the last one's words
+    property <string> asked: root.model.query;
+    changed asked => {
+        if (self.asked == "" && find.text != "") {
+            find.text = "";
+            find.focus();
+        }
+    }
     StepTrack {
         steps: ["Type", "Action", "Set it up"];
         step: root.typed ? 1 : 0;
@@ -839,6 +847,10 @@ export component Library inherits Card {
             label: "Find an action";
             search: true;
             edited(text) => { root.search(text); }
+            // Enter takes the first match, as in Find anything
+            accepted(text) => {
+                if (text != "" && root.model.library.length > 0) { root.pick(root.model.library[0].id); }
+            }
             init => { self.focus(); }
         }
         if root.typed: Button {
@@ -922,7 +934,7 @@ export component Library inherits Card {
                 border-color: type-touch.has-hover ? Theme.line-strong : Theme.line;
                 background: type-touch.has-hover ? Theme.hover : Theme.surface-2;
                 accessible-role: button;
-                accessible-label: root.model.groups[self.at] + ", " + root.model.group-counts[self.at] + " actions";
+                accessible-label: root.model.groups[self.at] + ", " + (root.model.group-counts[self.at] == 1 ? "1 action" : root.model.group-counts[self.at] + " actions");
                 accessible-action-default => { root.group(root.model.groups[self.at]); }
                 VerticalLayout {
                     padding-left: Theme.space-3;
@@ -1009,7 +1021,7 @@ export component Library inherits Card {
                     }
                 }
             }
-            for item in root.model.library: Rectangle {
+            for item[index] in root.model.library: Rectangle {
                 height: 52px;
                 border-radius: Theme.radius-s;
                 background: item-touch.has-hover ? Theme.hover : transparent;
@@ -1047,6 +1059,11 @@ export component Library inherits Card {
                             accessible-role: none;
                             text: item.group;
                         }
+                    }
+                    if index == 0 && root.model.query != "": Caption {
+                        accessible-role: none;
+                        text: "Enter";
+                        vertical-alignment: center;
                     }
                     if item.pc-only: VerticalLayout {
                         alignment: center;

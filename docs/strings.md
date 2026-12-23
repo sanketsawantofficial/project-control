@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1093 on the PC, 545 on the phone (each with its Hindi), 0 flagged.
+1094 on the PC, 545 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -178,6 +178,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck-editor | All kinds |  |
 | deck-editor | Ready-made keys |  |
 | deck-editor | Look in all groups |  |
+| deck-editor | Enter |  |
 | deck-editor | PC only |  |
 | deck-keys | Add a key |  |
 | deck-keys | Panic |  |

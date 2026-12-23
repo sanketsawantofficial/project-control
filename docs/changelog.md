@@ -50,6 +50,8 @@ How to write an entry:
 - PC: setup says once that OBS is ready, with your scenes and mic, and goes on with Enter.
 - PC: one name per page in Settings, and the look's preview sits beside its choices.
 - PC: a new number key is named for what it shows, like Memory.
+- PC: in Add a key, Enter takes the first match, and pressing Add a key again starts a new search.
+- PC: a screen reader hears each button's name once.
 - Website: with animations off, each hour of "one day" shows the phone and the PC as they are at that moment, instead of words alone.
 - Website: on a low laptop window the whole first screen fits, down to the Panic key.
 - Website: tables, the pages on a narrow phone and What's new are shorter and easier to read.
