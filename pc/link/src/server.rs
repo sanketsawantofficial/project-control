@@ -442,6 +442,7 @@ async fn serve(
         Err(Refusal(message)) => {
             let _ = sink.send(Message::text(message.to_string())).await;
             let _ = sink.send(Message::Close(None)).await;
+            let _ = timeout(LAST_WORDS, heard_out(&mut stream)).await;
             return;
         }
     };
@@ -483,10 +484,14 @@ async fn serve(
     let mut warned = false;
     let mut beat = tokio::time::interval(shared.timing.beat);
     let mut heard = Instant::now();
+    let mut told_to_go = false;
     loop {
         let frame = tokio::select! {
             frame = stream.next() => frame,
-            _ = leave.notified() => break,
+            _ = leave.notified() => {
+                told_to_go = true;
+                break;
+            }
             _ = beat.tick() => {
                 if heard.elapsed() >= shared.timing.quiet {
                     break;
@@ -532,7 +537,15 @@ async fn serve(
     // What was waiting goes out, but a phone that vanished never takes it
     if timeout(LAST_WORDS, &mut writer).await.is_err() {
         writer.abort();
+    } else if told_to_go {
+        let _ = timeout(LAST_WORDS, heard_out(&mut stream)).await;
     }
+}
+
+/// Reads until the phone has closed its end too. A connection dropped with something still
+/// unread is reset, and a reset takes back the last words sent ("isn't paired any more").
+async fn heard_out(stream: &mut (impl StreamExt<Item = tungstenite::Result<Message>> + Unpin)) {
+    while let Some(Ok(_)) = stream.next().await {}
 }
 
 /// How long the last messages to a phone may take once its connection is over.
