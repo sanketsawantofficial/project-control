@@ -1,0 +1,11 @@
+switchWhen in the file: 0
+deck written C:\Users\runneradmin\AppData\Roaming\project-control\pc
+9840 runs
+switchWhen in the file: 1
+browser came back by itself: ComboBox 670,106 88x39 | Deck [=Check]
+notepad in front: ComboBox 670,106 88x39 | Deck [=Second]
+shot: 048-01-notepad.png
+notepad behind, still open: ComboBox 670,106 88x39 | Deck [=Second]
+notepad closed: ComboBox 670,106 88x39 | Deck [=Check]
+shot: 048-02-after.png
+warning: deck-app@0.0.0:      |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
