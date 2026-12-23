@@ -1,0 +1,5 @@
+# limit=230
+Front; Tap "Deck" 1 TabItem; Zz .8; Tap "Streaming" 1 TabItem; if(!(Find "Add a key")){Tap "Edit deck" 1 Button; Zz .8}; Tap "Scenes" 1 TabItem; Zz .6; Words | sls "^Button" | Select -Skip 6 | Select -First 12
+function Nm { ((All (App).Id | ? { $_.Current.ControlType.ProgrammaticName -like "*Edit" -and $_.Current.Name -like "Name*" }) | Select -First 1).Current.BoundingRectangle }
+foreach($p in @(@("Bea TimeRB","Tea Time"),@("Jhis name","This name is much longer than the forty letters that a key can hold"),@("Starting soon","Zoo"))){ Tap $p[0] 1 Button; Zz .8; $r=Nm; Click ([int]($r.X+$r.Width/2)) ([int]($r.Y+$r.Height/2)); Keys "^a"; Keys $p[1]; Zz 1; WinShot name; (gc $DATA\pc\deck.json -Raw | ConvertFrom-Json).profiles[0].pages[0].keys | % { "   $($_.label)" } }
+"-- broken sound"; $null=Tap "Done" 1 Button; Zz .6; $null=Tap "Done" 1 Button; Zz .6; Tap "Sounds" 1 TabItem; Zz 1; Tap "Add a sound" 1 Button; Zz 2; Set-Clipboard '"C:\t\snd\broken.mp3" "C:\t\snd\airhorn.wav"'; Keys "^v"; Zz .3; Keys "{ENTER}"; Zz 2.5; Front; WinShot broken; Words | select -last 2
