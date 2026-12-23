@@ -218,8 +218,11 @@ fn home_never_says_all_fine_over_a_figure_that_is_not() {
         ..Default::default()
     };
     view.stream = Some(good.clone());
+    view.check = vec![check("live", true, "You're live.", "", "")];
     let home = words::home(&view, evening());
     assert!(home.check_summary.starts_with("All fine"));
+    assert_eq!((home.check_done, home.check_total), (1, 1));
+    assert_eq!(home.checks_left[0].words, "Nothing to fix");
     for (stream, says) in [
         (
             StreamStats {
@@ -247,6 +250,11 @@ fn home_never_says_all_fine_over_a_figure_that_is_not() {
         let home = words::home(&view, evening());
         assert_eq!(home.check_title, "Needs a look");
         assert!(home.check_summary.contains(says), "{}", home.check_summary);
+        // Its own row and the count agree (tried with real skipped frames, 23 Dec): they
+        // went on saying "Nothing to fix", 1 of 1, beside the warning
+        let row = &home.checks_left[0];
+        assert!(!row.ok && row.words != "Nothing to fix", "{}", row.words);
+        assert_eq!((home.check_done, home.check_total), (0, 1));
     }
 }
 

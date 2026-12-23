@@ -430,7 +430,10 @@ internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Bool
         modifier.heightIn(min = 44.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        BasicText(deck.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.subtitle else Type.titleS, fontWeight = FontWeight.SemiBold))
+        // A note too long for its line has the name's line too while it shows: "Can't pause:
+        // OBS records at…" was cut before the part that says what to change
+        var twoLines by remember(note) { mutableStateOf(false) }
+        if (!twoLines) BasicText(deck.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.subtitle else Type.titleS, fontWeight = FontWeight.SemiBold))
         // A note takes the status line for a moment (plan 5.5): never over the keys, and
         // nothing moves; screen readers hear it as it comes
         val call = callNow(state)
@@ -473,7 +476,8 @@ internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Bool
         } else {
             val said = t(note)
             BasicText(
-                said, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                said, maxLines = if (twoLines) 2 else 1, overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (it.hasVisualOverflow) twoLines = true },
                 modifier = Modifier.semantics { contentDescription = said; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
                 style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.caption else Type.body, fontWeight = FontWeight.Medium),
             )

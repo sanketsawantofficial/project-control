@@ -211,7 +211,7 @@ pub fn clean_name(text: &str) -> String {
 
 /// A file's own name as a sound's: one too long to keep ends in dots, at a word where it
 /// can, so it doesn't read as a name that broke off.
-fn short_name(text: &str) -> String {
+pub fn short_name(text: &str) -> String {
     let name = clean_name(text);
     let whole = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if whole.chars().count() <= MAX_NAME {
