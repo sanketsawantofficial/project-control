@@ -1,0 +1,6 @@
+5a5ca99 Setup: Enter goes on from the first moment, and the shortcuts work as soon as it's done
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 36s
+
+real	1m36.365s
+user	1m21.787s
+sys	0m15.455s
