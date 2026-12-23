@@ -24,7 +24,7 @@ When they say yes:
 
 ```
 Thank you! Start here: https://krez-control.netlify.app/docs/testing.html
-Windows will warn you when you install, because the app isn't signed yet: choose More info, then Run anyway. If something goes wrong, send me three lines: what you did, what happened, what you expected.
+Windows will warn you when you install, because the app isn't signed yet: choose More info, then Run anyway. If there's no Run anyway, stop and tell me. If something goes wrong, send me three lines: what you did, what happened, what you expected.
 ```
 
 When Google Play's closed test is open:
