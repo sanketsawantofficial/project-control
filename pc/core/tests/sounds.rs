@@ -306,6 +306,22 @@ fn removed_sounds_come_back_in_their_places_until_the_moment_has_passed() {
     assert!(again.take(&["gone".into()]).is_err());
 }
 
+/// A name that had to be cut says so, at a word.
+#[test]
+fn a_long_file_name_ends_in_dots() {
+    let mut library = Library::open(&folder());
+    let mut named = |file: &str| library.add("", file, b"ID3").unwrap().name;
+    assert_eq!(named("horn.mp3"), "horn");
+    assert_eq!(
+        named("Crowd cheering in a big stadium at night.mp3"),
+        "Crowd cheering in a big…"
+    );
+    assert_eq!(
+        named("abcdefghijklmnopqrstuvwxyzabcdefgh.mp3"),
+        "abcdefghijklmnopqrstuvwxyzabc…"
+    );
+}
+
 /// Told apart by what's inside, not by the name.
 #[test]
 fn a_broken_file_is_not_a_sound() {

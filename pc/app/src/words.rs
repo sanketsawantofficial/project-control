@@ -1280,8 +1280,14 @@ pub fn key_state(key: &Key, view: &View) -> (String, &'static str) {
             None => said("", "neutral"),
         },
         "record.start" | "record.stop" | "record.toggle" if state["recording"] == true => {
-            said("Recording", "live")
+            if state["recordPaused"] == true {
+                said("Paused", "neutral")
+            } else {
+                said("Recording", "live")
+            }
         }
+        "record.pause.toggle" if state["recordPaused"] == true => said("Paused", "live"),
+        "studio.toggle" if state["studio"] == true => said("On", "ok"),
         "stream.start" | "stream.stop" if live => said("Live", "live"),
         _ => said("", "neutral"),
     }

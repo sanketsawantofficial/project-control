@@ -1955,10 +1955,10 @@ legend {
     margin-top: 12px;
   }
   .say {
+    /* the download first, then the ten keys to try (hand test, 23 Dec) */
     position: static;
-    order: 3;
     width: auto;
-    margin-top: 18px;
+    margin-top: 12px;
   }
   .say p {
     font-size: 18px;

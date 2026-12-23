@@ -75,6 +75,8 @@ pub struct LiveState {
     pub stream: &'static str,
     pub live_since: Option<i64>,
     pub recording: bool,
+    /// The recording is on hold (its Pause key's light).
+    pub record_paused: bool,
     /// `None`: OBS has no replay buffer set up.
     pub replay: Option<bool>,
     pub mic: Option<String>,
@@ -183,6 +185,7 @@ impl LiveState {
             "liveAny": self.live_any(),
             "liveAnySince": self.live_any_since(),
             "recording": self.recording,
+            "recordPaused": self.recording && self.record_paused,
             "replay": self.replay,
             "mic": mic,
             "micName": self.mic.clone().unwrap_or_default(),
@@ -281,6 +284,7 @@ impl Live {
         }
         let record = obs.call("GetRecordStatus", Value::Null).await?;
         self.state.recording = record["outputActive"].as_bool() == Some(true);
+        self.state.record_paused = record["outputPaused"].as_bool() == Some(true);
         self.state.replay = match obs.call("GetReplayBufferStatus", Value::Null).await {
             Ok(replay) => Some(replay["outputActive"].as_bool() == Some(true)),
             Err(RequestError::Refused { .. }) => None, // not set up in OBS's settings
@@ -560,8 +564,16 @@ impl Live {
                 }
             }
             "RecordStateChanged" => match data["outputState"].as_str() {
-                Some(STARTED) => self.state.recording = true,
-                Some(STOPPED) => self.state.recording = false,
+                Some(STARTED) => {
+                    self.state.recording = true;
+                    self.state.record_paused = false;
+                }
+                Some(STOPPED) => {
+                    self.state.recording = false;
+                    self.state.record_paused = false;
+                }
+                Some("OBS_WEBSOCKET_OUTPUT_PAUSED") => self.state.record_paused = true,
+                Some("OBS_WEBSOCKET_OUTPUT_RESUMED") => self.state.record_paused = false,
                 _ => {}
             },
             "ReplayBufferStateChanged" => {

@@ -993,6 +993,20 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
             doing.tell(false, problem);
         }
     });
+    connect_phones(window, engine);
+    connect_deck(window, engine);
+    connect_help(window, engine);
+    connect_sounds(window, engine);
+    connect_after(window, engine);
+    connect_giveaway(window, engine);
+    connect_routines(window, engine);
+    connect_settings(window, engine);
+    modes::connect(window, engine);
+    home_widgets::connect(window, engine);
+}
+
+/// Phones and Add a phone.
+fn connect_phones(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_add_phone(move || {
         doing.show_pairing();
@@ -1039,15 +1053,6 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
             doing.tell(false, problem);
         }
     });
-    connect_deck(window, engine);
-    connect_help(window, engine);
-    connect_sounds(window, engine);
-    connect_after(window, engine);
-    connect_giveaway(window, engine);
-    connect_routines(window, engine);
-    connect_settings(window, engine);
-    modes::connect(window, engine);
-    home_widgets::connect(window, engine);
 }
 
 thread_local! {

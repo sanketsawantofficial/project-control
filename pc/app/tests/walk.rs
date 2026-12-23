@@ -409,6 +409,13 @@ fn a_person_walks_through_the_window() {
             .any(|phone| phone.name == "Old tablet")
             .then_some(())
     });
+    // The page they're on says so too: it went on waiting in beta.10's hand test
+    settle(&window, &engine);
+    assert!(
+        ElementHandle::find_by_accessible_label(&window, "Old tablet is paired")
+            .any(|words| words.size().width > 0.0),
+        "Add a phone still waits for a phone"
+    );
 
     // Settings › Streaming › Check your apps: OBS and vMix each say what they answered,
     // and vMix is only read (plan 9.8)

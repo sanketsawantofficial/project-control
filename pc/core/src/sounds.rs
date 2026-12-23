@@ -209,6 +209,22 @@ pub fn clean_name(text: &str) -> String {
         .to_string()
 }
 
+/// A file's own name as a sound's: one too long to keep ends in dots, at a word where it
+/// can, so it doesn't read as a name that broke off.
+fn short_name(text: &str) -> String {
+    let name = clean_name(text);
+    let whole = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if whole.chars().count() <= MAX_NAME {
+        return name;
+    }
+    let kept: String = name.chars().take(MAX_NAME - 1).collect();
+    let kept = match kept.rfind([' ', '-', '_']) {
+        Some(at) if kept[..at].chars().count() >= MAX_NAME / 2 => &kept[..at],
+        _ => kept.as_str(),
+    };
+    format!("{}…", kept.trim_end_matches([' ', '-', '_']))
+}
+
 /// A volume in percent, 0 to 100, on a step of 5.
 pub fn clean_volume(value: f64) -> Option<i64> {
     if !value.is_finite() {
@@ -384,7 +400,7 @@ impl Library {
         getrandom::fill(&mut bytes).map_err(|e| e.to_string())?;
         let id: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
         let name = match clean_name(name) {
-            n if n.is_empty() => clean_name(
+            n if n.is_empty() => short_name(
                 Path::new(original)
                     .file_stem()
                     .map(|s| s.to_string_lossy())

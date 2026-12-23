@@ -59,7 +59,12 @@ pub const SETTINGS: &[Setting] = &[
     setting("Your name", 0, "profile greeting", ""),
     setting("Your picture", 0, "profile photo avatar", ""),
     setting("Accent", 1, "colour color orange theme", ""),
-    setting("Look", 1, "theme dark light daylight midnight mode colours colors", ""),
+    setting(
+        "Look",
+        1,
+        "theme dark light daylight midnight mode colours colors",
+        "",
+    ),
     setting("Text size", 1, "bigger larger font letters", ""),
     setting("Contrast", 1, "easier to read", ""),
     setting("Keys", 1, "key style solid outline soft", ""),

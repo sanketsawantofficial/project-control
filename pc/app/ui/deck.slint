@@ -381,37 +381,73 @@ export component DeckScreen inherits Rectangle {
                 // The decks beside the title (final design): one row less above the keys. It
                 // scrolls sideways when there are more than fit
                 if root.model.in-folder: Rectangle { }
-                if !root.model.in-folder: Flickable {
+                if !root.model.in-folder: parent-row := Rectangle {
                     height: 40px;
                     horizontal-stretch: 1;
-                    min-width: 80px;
-                    content-width: max(self.width, deck-row.preferred-width);
-                    deck-row := HorizontalLayout {
-                        alignment: start;
-                        Tabs {
-                            label: "Decks";
-                            items: root.model.decks;
-                            current: root.model.deck;
-                            editing: root.model.editing;
-                            picked(index) => { root.deck-picked(index); }
-                            renaming <=> root.renaming-deck;
-                            renamed(text) => { root.rename-deck(text); }
-                            icons: root.model.deck-icons;
-                            icon-choices: root.model.tab-icons;
-                            icon-set(name) => { root.set-deck-icon(name); }
-                            remove-asked => { root.remove-deck(); }
-                            moved(index, by) => { root.move-deck(index, by); }
-                            list-asked => {
-                                root.key-clicked(-1);
-                                root.auto-open = false;
-                                root.decks-open = true;
+                    min-width: 120px;
+                    // More decks than fit: two arrows at the end move along them
+                    property <bool> tight: deck-row.preferred-width > self.width + 1px;
+                    function show-chosen() {
+                        // The chosen deck is never hidden beside the title (hand test, 23 Dec)
+                        if deck-tabs.chosen-x + deck-flick.viewport-x < 0px {
+                            deck-flick.viewport-x = max(deck-flick.width - deck-flick.content-width, min(0px, -deck-tabs.chosen-x));
+                        } else if deck-tabs.chosen-x + deck-tabs.chosen-width + deck-flick.viewport-x > deck-flick.width {
+                            deck-flick.viewport-x = min(0px, deck-flick.width - deck-tabs.chosen-x - deck-tabs.chosen-width);
+                        }
+                    }
+                    function along(by: length) {
+                        deck-flick.viewport-x = max(deck-flick.width - deck-flick.content-width, min(0px, deck-flick.viewport-x + by));
+                    }
+                    deck-flick := Flickable {
+                        x: 0;
+                        width: parent.width - (parent.tight ? 56px : 0px);
+                        height: parent.height;
+                        content-width: max(self.width, deck-row.preferred-width);
+                        changed width => { parent-row.show-chosen(); }
+                        deck-row := HorizontalLayout {
+                            alignment: start;
+                            deck-tabs := Tabs {
+                                changed chosen-x => { parent-row.show-chosen(); }
+                                changed chosen-width => { parent-row.show-chosen(); }
+                                label: "Decks";
+                                items: root.model.decks;
+                                current: root.model.deck;
+                                editing: root.model.editing;
+                                picked(index) => { root.deck-picked(index); }
+                                renaming <=> root.renaming-deck;
+                                renamed(text) => { root.rename-deck(text); }
+                                icons: root.model.deck-icons;
+                                icon-choices: root.model.tab-icons;
+                                icon-set(name) => { root.set-deck-icon(name); }
+                                remove-asked => { root.remove-deck(); }
+                                moved(index, by) => { root.move-deck(index, by); }
+                                list-asked => {
+                                    root.key-clicked(-1);
+                                    root.auto-open = false;
+                                    root.decks-open = true;
+                                }
+                                auto-asked => {
+                                    root.decks-open = false;
+                                    root.key-clicked(-1);
+                                    root.look-running();
+                                    root.auto-open = true;
+                                }
                             }
-                            auto-asked => {
-                                root.decks-open = false;
-                                root.key-clicked(-1);
-                                root.look-running();
-                                root.auto-open = true;
-                            }
+                        }
+                    }
+                    if parent-row.tight: HorizontalLayout {
+                        x: parent.width - 56px;
+                        width: 56px;
+                        spacing: Theme.space-1;
+                        Arrow {
+                            path: "M15 6L10.41 10.59Q9 12 10.41 13.41L15 18";
+                            label: "Earlier decks";
+                            clicked => { parent-row.along(160px); }
+                        }
+                        Arrow {
+                            path: "M9 6L13.59 10.59Q15 12 13.59 13.41L9 18";
+                            label: "More decks";
+                            clicked => { parent-row.along(-160px); }
                         }
                     }
                 }
@@ -900,6 +936,12 @@ export component DeckScreen inherits Rectangle {
                         alignment: start;
                         horizontal-stretch: 1;
                         spacing: Theme.space-4;
+                        if root.model.keys.length == 0: Text {
+                            text: "No keys on this page yet. Edit deck to add some.";
+                            font-size: Theme.type-body;
+                            color: Theme.text-3;
+                            wrap: word-wrap;
+                        }
                         KeyGrid {
                             keys: root.model.keys;
                             editing: false;
@@ -946,11 +988,6 @@ export component DeckScreen inherits Rectangle {
                     horizontal-stretch: 1;
                     alignment: start;
                     spacing: Theme.space-3;
-                    if root.model.keys.length == 0 && !root.model.editing: Text {
-                        text: "No keys on this page yet. Edit deck to add some.";
-                        font-size: Theme.type-body;
-                        color: Theme.text-3;
-                    }
                     // An empty page starts off with a ready-made set, one click (plan 6.83)
                     if root.model.keys.length == 0 && root.model.folder-name == "": HorizontalLayout {
                         spacing: Theme.space-2;

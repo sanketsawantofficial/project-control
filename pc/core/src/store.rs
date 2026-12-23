@@ -186,11 +186,19 @@ pub fn back_up(deck_path: &Path, settings: &Settings, auto: bool) -> io::Result<
 #[derive(Debug, Clone, PartialEq)]
 pub struct Backup {
     pub path: PathBuf,
-    /// "2026-12-04 21:30 UTC"
+    /// "4 Dec 2026, 21:30", on this PC's clock
     pub when: String,
     pub auto: bool,
     /// Kept before an update to this version (plan 10.4).
     pub before: Option<String>,
+}
+
+/// When a backup was made, on this PC's own clock: the file's name keeps UTC, which sorts
+/// right when the clocks change.
+fn backup_time(stamp: &str) -> Option<String> {
+    let made = chrono::NaiveDateTime::parse_from_str(stamp, "%Y%m%d%H%M%S").ok()?;
+    let here = made.and_utc().with_timezone(&chrono::Local);
+    Some(here.format("%-d %b %Y, %H:%M").to_string())
 }
 
 /// Every backup, newest first.
@@ -212,14 +220,7 @@ pub fn backups(deck_path: &Path) -> Vec<Backup> {
                 return None;
             }
             Some(Backup {
-                when: format!(
-                    "{}-{}-{} {}:{} UTC",
-                    &date[..4],
-                    &date[4..6],
-                    &date[6..],
-                    &time[..2],
-                    &time[2..4]
-                ),
+                when: backup_time(&format!("{date}{time}"))?,
                 auto: kind.starts_with("auto"),
                 before: kind.strip_prefix(UPDATE_TAG).map(str::to_string),
                 path: entry.path(),

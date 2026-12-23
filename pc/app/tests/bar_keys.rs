@@ -676,7 +676,13 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
     settle(&window, &engine);
     assert!(window.get_deck().editing, "Edit deck didn't open again");
     // A click on a key opens its panel and leaves the keyboard on the deck
-    let name = window.get_deck().keys.row_data(0).unwrap().label.to_string();
+    let name = window
+        .get_deck()
+        .keys
+        .row_data(0)
+        .unwrap()
+        .label
+        .to_string();
     let tile = shown(&window, &name)
         .into_iter()
         .find(|e| e.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button))
@@ -731,14 +737,20 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
     let count = window.get_deck().keys.row_count();
     let delete: slint::SharedString = slint::platform::Key::Delete.into();
     for event in [
-        WindowEvent::KeyPressed { text: delete.clone() },
+        WindowEvent::KeyPressed {
+            text: delete.clone(),
+        },
         WindowEvent::KeyReleased { text: delete },
     ] {
         mouse(&window, event);
     }
     settle(&window, &engine);
     let left_over: Vec<_> = window.get_deck().keys.iter().map(|k| k.label).collect();
-    assert_eq!(left_over.len(), count - 1, "Delete removed no key: {left_over:?}");
+    assert_eq!(
+        left_over.len(),
+        count - 1,
+        "Delete removed no key: {left_over:?}"
+    );
     assert!(!left_over.contains(&first));
     ctrl("z");
     assert_eq!(window.get_deck().keys.row_data(0).unwrap().label, first);

@@ -429,7 +429,9 @@ export component RoutinesScreen inherits Rectangle {
             HorizontalLayout {
                 spacing: Theme.space-4;
                 alignment: stretch;
-                VerticalLayout {
+                // No room for both (Help open in a small window): the open routine alone,
+                // and Done brings the list back
+                if !(root.model.draft.open && root.width < 860px): VerticalLayout {
                     horizontal-stretch: 3;
                     spacing: Theme.space-4;
                     alignment: start;

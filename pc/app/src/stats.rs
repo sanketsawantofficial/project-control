@@ -273,7 +273,7 @@ pub fn stats(view: &View, now: DateTime<Local>) -> StatsWords {
                 sub: if part < 0.5 {
                     "Drawing keeps up".into()
                 } else {
-                    format!("{}, OBS is overloaded", percent(part))
+                    format!("{}, OBS is slow", percent(part))
                 },
                 tone: if part < 0.5 { "ok" } else { "warn" },
             }

@@ -2483,7 +2483,7 @@ export component SettingsScreen inherits Rectangle {
                             horizontal-stretch: 1;
                         }
                         Text {
-                            text: !root.model.level-shown ? "Open OBS to try it" : root.model.hears ? "Hears you" : "Quiet";
+                            text: !root.model.level-shown ? (root.model.obs-connected ? "OBS has no mic to try" : "Open OBS to try it") : root.model.hears ? "Hears you" : "Quiet";
                             font-size: Theme.type-label;
                             font-weight: 600;
                             color: root.model.hears ? Theme.ok-text : Theme.text-3;

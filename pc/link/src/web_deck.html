@@ -25,8 +25,11 @@
   button { font: inherit; color: inherit; }
   .chip { background: var(--s2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
   .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .chip.off { border-color: var(--danger); color: var(--danger); }
   .panic { background: var(--danger); color: #000; border: 0; font-weight: 700; border-radius: 10px; padding: 8px 14px; cursor: pointer; }
   select { font: inherit; color: var(--text); background: var(--s2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 8px; max-width: 40vw; }
+  #bar { display: flex; gap: 8px; padding: 10px 14px 0; }
+  #bar .chip { min-height: 44px; min-width: 96px; }
   nav { display: flex; gap: 8px; padding: 10px 14px 0; overflow-x: auto; }
   main { flex: 1; overflow: auto; padding: 14px; }
   .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(30vw, 120px), 1fr)); }
@@ -82,6 +85,7 @@
   <button id="panic" class="panic hidden">Panic</button>
   <button id="gear" class="chip" aria-label="Settings">Settings</button>
 </header>
+<div id="bar" class="hidden"><button id="mic" class="chip"></button><button id="undo" class="chip hidden">Undo</button></div>
 <div id="sheet" class="hidden" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="box">
     <div class="row"><h2 id="sheetTitle" style="flex:1">Settings</h2><button id="sheetDone" class="chip">Done</button></div>
@@ -128,7 +132,7 @@ if (ticket) kept = null; // a new pairing replaces the old one
 const fingerprint = fromAddress.get("f") || (kept && kept.fingerprint) || "";
 const pcName = fromAddress.get("n") || (kept && kept.pc) || "";
 
-let socket = null, deck = null, state = {}, words = {}, pictures = {}, nextId = 1;
+let socket = null, deck = null, state = {}, words = {}, pictures = {}, nextId = 1, panicked = 0;
 let path = [], page = 0, signedIn = false, waits = 0, stopped = false;
 const busy = new Map();
 
@@ -264,7 +268,8 @@ async function hear(message) {
       const key = busy.get(message.id);
       busy.delete(message.id);
       if (key) { const el = document.querySelector('[data-key="' + CSS.escape(key) + '"]'); if (el) { el.classList.remove("busy"); const m = el.querySelector(".more"); if (m) m.textContent = ""; } }
-      if (!message.ok) toast(message.toast || "That didn't work.", true);
+      if (message.id === panicked && message.items) toast(panicWords(message.items), !message.ok);
+      else if (!message.ok) toast(message.toast || "That didn't work.", true);
       else if (message.toast) toast(message.toast, false);
       break;
     }
@@ -317,10 +322,20 @@ function svg(name) {
   return s;
 }
 
+// What Panic did, then what it couldn't: never only the part that failed
+function panicWords(items) {
+  const done = items.filter((i) => i.ok).map((i) => i.words);
+  const not = items.filter((i) => !i.ok).map((i) => i.problem || i.words);
+  if (!not.length) return "Panic done: " + done.join(", ") + ". Undo puts it back.";
+  return (done.length ? "Done: " + done.join(", ") + ". " : "") + "Not done: " + not.join(", ") + ".";
+}
+
 function isOn(key) {
   if (key.scene && state.scene === key.scene) return true;
   if (/^mute\.|^mic\./.test(key.kind || "") && key.source && key.source === state.micName) return state.mic === "muted";
   if (key.kind === "record.toggle") return !!state.recording;
+  if (key.kind === "record.pause.toggle") return !!state.recordPaused;
+  if (key.kind === "studio.toggle") return !!state.studio;
   if (key.kind === "stream.start" || key.kind === "stream.toggle") return !!state.live;
   return false;
 }
@@ -332,6 +347,14 @@ function draw() {
   $("title").textContent = deck.profile || pcName || "Deck";
   document.title = (deck.profile || "Deck");
   $("panic").classList.toggle("hidden", !deck.panic);
+  // The way back after Panic, and the mic, as the phone app's bar has them
+  $("undo").classList.toggle("hidden", !state.canUndo);
+  const mic = state.obs === "connected" && (state.mic === "muted" || state.mic === "on") ? state.mic : "";
+  $("mic").classList.toggle("hidden", !mic);
+  $("mic").textContent = mic === "muted" ? "Mic muted" : "Mic on";
+  $("mic").setAttribute("aria-label", mic === "muted" ? "Mic muted. Unmute" : "Mic on. Mute");
+  $("mic").classList.toggle("off", mic === "muted");
+  $("bar").classList.toggle("hidden", !mic && !state.canUndo);
   $("back").classList.toggle("hidden", path.length === 0);
   const profiles = $("profiles");
   const names = deck.profiles || [];
@@ -554,7 +577,9 @@ applyChoices();
 
 $("back").onclick = () => { path.pop(); page = 0; draw(); };
 $("profiles").onchange = (e) => send({ type: "profile", name: e.target.value });
-$("panic").onclick = () => send({ type: "panic", id: nextId++ });
+$("panic").onclick = () => { panicked = nextId++; send({ type: "panic", id: panicked }); };
+$("undo").onclick = () => send({ type: "undo", id: nextId++ });
+$("mic").onclick = () => send({ type: "mic", id: nextId++ });
 connect();
 </script>
 </body>

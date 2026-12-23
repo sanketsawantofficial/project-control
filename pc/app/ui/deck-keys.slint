@@ -584,7 +584,7 @@ export component BarRow inherits HorizontalLayout {
         accessible-label: (root.mic == "muted" ? "Mic, muted" : "Mic") + ", on the phone's bar";
         VerticalLayout {
             alignment: center;
-            spacing: 2px;
+            spacing: Theme.space-1;
             Icon {
                 x: (parent.width - self.width) / 2;
                 path: root.mic == "muted" ? Icons.mic-off : Icons.mic;

@@ -1733,10 +1733,10 @@ async fn obs_reasons_people_meet_say_what_to_do() {
         outcome.text
     );
     // A reason we don't know stays in OBS's own words
-    r.fake.world().refusals.insert(
-        "SaveReplayBuffer".into(),
-        (604, "Something new.".into()),
-    );
+    r.fake
+        .world()
+        .refusals
+        .insert("SaveReplayBuffer".into(), (604, "Something new.".into()));
     let outcome = r.runner.run(&act("replay.save", &[]), false).await;
     assert_eq!(outcome.text, "OBS said no: Something new.");
 }

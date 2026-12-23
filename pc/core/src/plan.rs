@@ -97,9 +97,18 @@ fn words_for(part: &str) -> &'static [&'static str] {
         "Break" => &["brb", "right back", "break", "pause", "away"],
         "Outro" => &["outro", "ending", "end", "bye", "goodbye", "thanks"],
         "Game" => &["gameplay", "game", "gaming", "play"],
-        "Chat" => &["chatting", "chat", "talk", "talking", "cam", "camera", "facecam"],
+        "Chat" => &[
+            "chatting", "chat", "talk", "talking", "cam", "camera", "facecam",
+        ],
         "Topic one" | "Topic two" | "Questions" => &[
-            "podcast", "interview", "guest", "talk", "talking", "chatting", "cam", "camera",
+            "podcast",
+            "interview",
+            "guest",
+            "talk",
+            "talking",
+            "chatting",
+            "cam",
+            "camera",
         ],
         _ => &[],
     }

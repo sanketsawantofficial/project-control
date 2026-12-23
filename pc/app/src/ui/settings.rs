@@ -1292,6 +1292,11 @@ fn connect_app_choices(window: &AppWindow, engine: &Engine) {
         // The deck being edited holds a copy of its own: it learns this too
         super::deck::all_tools(on);
     });
+    connect_floats(window, engine);
+}
+
+/// What floats over other windows: chat, the mini deck and the mic light.
+fn connect_floats(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_chat_overlay(move |words| {
         change_setting(&doing, |s| {

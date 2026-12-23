@@ -2267,7 +2267,9 @@ fn refusal(action: &Action, code: u64, comment: Option<&str>) -> String {
         (record, status::OUTPUT_NOT_RUNNING) if record.starts_with("record") => {
             "Not recording".into()
         }
-        (_, status::STUDIO_MODE_NOT_ACTIVE) => "Studio Mode is off in OBS. Turn it on first.".into(),
+        (_, status::STUDIO_MODE_NOT_ACTIVE) => {
+            "Studio Mode is off in OBS. Turn it on first.".into()
+        }
         ("replay.save", status::OUTPUT_NOT_RUNNING) => {
             "Replay buffer is off. Start it in OBS's Controls panel.".into()
         }
@@ -2295,7 +2297,10 @@ fn plain_refusal(comment: &str) -> String {
     known
         .iter()
         .find(|(theirs, _)| said.contains(theirs))
-        .map_or_else(|| format!("OBS said no: {comment}"), |(_, ours)| (*ours).to_string())
+        .map_or_else(
+            || format!("OBS said no: {comment}"),
+            |(_, ours)| (*ours).to_string(),
+        )
 }
 
 fn mute_words(source: &str, muted: bool) -> String {

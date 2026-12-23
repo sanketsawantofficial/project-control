@@ -1119,7 +1119,7 @@ export component HomeScreen inherits Rectangle {
                     text: "Each mode keeps its own Home. Drag a widget by Drag, or use Earlier and Later, to move it. S, M and L set its size. Drag from Add a widget to put one in a place. Panic can be moved, never removed.";
                     wrap: word-wrap;
                 }
-                HorizontalLayout {
+                if root.arrange-names.length > 1: HorizontalLayout {
                     spacing: Theme.space-2;
                     alignment: start;
                     Label {

@@ -80,7 +80,16 @@ fn backups_keep_two_automatic_copies_and_every_kept_one() {
     assert_eq!(all.iter().filter(|b| b.auto).count(), store::AUTO_BACKUPS);
     assert_eq!(all.iter().filter(|b| !b.auto).count(), 1);
     assert!(!store::wants_daily_backup(&path));
-    assert!(all[0].when.ends_with("UTC"));
+    // On this PC's own clock, never the UTC of the file's name
+    let now = chrono::Local::now();
+    let minute = |t: chrono::DateTime<chrono::Local>| t.format("%-d %b %Y, %H:%M").to_string();
+    assert!(
+        [now, now - chrono::Duration::minutes(1)]
+            .map(minute)
+            .contains(&all[0].when),
+        "{}",
+        all[0].when
+    );
     let back = store::read_backup(&all[0].path).unwrap();
     assert_eq!(back.profiles.len(), 2);
     assert_eq!(

@@ -19,6 +19,17 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 23 December 2026: the hand test's fixes (plan 4.46)
+
+The owner asked for all 26 problems, the ten ideas and the smaller points of beta.10's hand test (23 Dec: "Yes, fix all 26", "Also do cloud be better").
+
+- **Panic's first steps set themselves.** Plan 6.71 only suggested them. When setup knows a scene to cut to and a mic, it fills Panic in, because a Panic that hides nothing is worse than one the owner hasn't read yet. Settings › Safety changes it at any time.
+- **Edit deck starts simple.** Edit for each device, Select, the extra tabs, holds, second taps and shortcuts wait behind More tools; the choice is kept. A deck that already uses one of these shows it.
+- **Levels is a page on the phone**, no longer a panel over the keys; one tool is open at a time, and a tap on a page's name closes it.
+- **The phone's tools have their names under their pictures** (they were pictures only).
+- **Large keys on the phone are two across**, and Medium stays three; on its side 5 and 6, on a tablet one fewer.
+- **The phone asks for notifications with the deck open and nothing on air**, never as a stream starts.
+
 ## 22 December 2026: the website's new look (plan 3.12)
 
 - **The moving page** (owner, after three rounds: "Good did best work"). A landing page, not a dashboard: no side menus anywhere, the docs included, no list of times down the side, no slide show, and calm colours: white, warm grey, black and one orange.
