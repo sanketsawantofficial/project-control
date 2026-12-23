@@ -477,6 +477,8 @@ private val HINDI = mapOf(
     "What to remind you of" to "किस बात की याद दिलाएँ",
     "Add reminder" to "रिमाइंडर जोड़ें",
     "Remove" to "हटाएँ",
+    "One minute less" to "एक मिनट कम",
+    "One minute more" to "एक मिनट ज़्यादा",
     "Down" to "नीचे",
     "Up" to "ऊपर",
     "No keys for widgets yet. Pick some on your PC." to "Widgets के लिए अभी कोई key नहीं है। PC पर कुछ चुनें।",

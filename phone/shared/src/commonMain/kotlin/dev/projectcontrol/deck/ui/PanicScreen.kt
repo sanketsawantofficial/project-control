@@ -247,8 +247,7 @@ fun HoldToEnd(onEnd: () -> Unit) {
                 .background(Midnight.surface2, Shapes.m)
                 // Outlined in the live red, so it never reads as Done
                 .border(1.dp, Midnight.live, Shapes.m)
-                .semantics {
-                    contentDescription = words
+                .saysOnly(words) {
                     customActions = listOf(CustomAccessibilityAction(words) { onEnd(); true })
                 }
                 .pointerInput(Unit) {
@@ -323,16 +322,15 @@ internal fun StillHiddenStrip(items: List<PanicItem>, onShow: () -> Unit) {
             .fillMaxWidth()
             .padding(top = Space.x2)
             .background(Midnight.surface2, Shapes.m)
-            .semantics(mergeDescendants = true) { contentDescription = words; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
             .padding(start = Space.x3, top = Space.x2, bottom = Space.x2, end = Space.x2)
             .testTag("still-hidden"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
         Icon("eyeOff", Midnight.text2, 20.dp)
-        BasicText(words, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium))
+        BasicText(words, modifier = Modifier.weight(1f).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium))
         val showWords = t("Show what Panic hid")
-        AlertButton(t("Show"), Midnight.surface3, onShow, Modifier.semantics { contentDescription = showWords })
+        AlertButton(t("Show"), Midnight.surface3, onShow, says = showWords)
     }
 }
 

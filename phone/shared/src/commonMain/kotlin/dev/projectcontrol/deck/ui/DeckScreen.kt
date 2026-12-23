@@ -447,7 +447,7 @@ fun DeckScreen(
                 Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
                     .background(if (showLook) Midnight.surface3 else Color.Transparent)
                     .clickable(role = Role.Button) { showLook = !showLook }
-                    .semantics { contentDescription = settingsWords },
+                    .saysOnly(settingsWords),
                 contentAlignment = Alignment.Center,
             ) {
                 if (deck.mePicture.isNotEmpty() || deck.meName.isNotBlank()) MeAvatar(deck, face) else Mark(face, settingsWords)
@@ -497,7 +497,6 @@ fun DeckScreen(
             Row(
                 Modifier.fillMaxWidth().padding(top = Space.x2)
                     .background(Midnight.surface2, Shapes.m)
-                    .semantics { contentDescription = words }
                     .padding(horizontal = Space.x3, vertical = Space.x2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

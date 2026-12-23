@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
@@ -138,7 +139,7 @@ fun FocusPage(
         } else if (run != null) {
             val left = focusLeft(run, now)
             val fraction = focusFraction(run, now)
-            Box(Modifier.size(220.dp).semantics { contentDescription = leftWords(left) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(220.dp).saysOnly(t(if (run.isBreak) "Break" else if (run.pausedLeft != null) "Paused for the call" else "Focus") + ": " + leftWords(left)), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(220.dp)) {
                     val stroke = Stroke(width = 18.dp.toPx(), cap = StrokeCap.Round)
                     drawArc(Midnight.surface3, -90f, 360f, false, style = stroke)
@@ -219,7 +220,7 @@ private fun ReminderField(value: String, hint: String, onChange: (String) -> Uni
         textStyle = TextRole.bodyL,
         cursorBrush = SolidColor(Midnight.accent),
         decorationBox = { field ->
-            if (value.isEmpty()) BasicText(hint, style = TextRole.muted)
+            if (value.isEmpty()) BasicText(hint, Modifier.clearAndSetSemantics {}, style = TextRole.muted)
             field()
         },
     )

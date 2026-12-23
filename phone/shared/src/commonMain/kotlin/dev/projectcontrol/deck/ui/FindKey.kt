@@ -114,7 +114,7 @@ private fun FoundRow(found: FoundKey, onTap: () -> Unit) {
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .background(Midnight.surface1, Shapes.s)
             .clickable(role = Role.Button, onClick = onTap)
-            .semantics(mergeDescendants = true) { contentDescription = spoken }
+            .saysOnly(spoken)
             .padding(horizontal = Space.x3, vertical = Space.x2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.x3),

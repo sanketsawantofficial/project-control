@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -269,7 +270,8 @@ private fun PanicButton(label: String, hint: String, panic: () -> Unit) {
                 )
             }
             // A screen reader's double tap and hold does the same
-            .semantics {
+            // In place of the two words drawn, which TalkBack would read again
+            .clearAndSetSemantics {
                 role = Role.Button
                 contentDescription = "$label. $hint"
                 onLongClick(label) {

@@ -176,7 +176,6 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
             .fillMaxWidth()
             .padding(top = Space.x2)
             .background(if (silent) Midnight.surface2 else Midnight.liveLine, Shapes.m)
-            .semantics { contentDescription = shown }
             .padding(Space.x3),
         verticalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
@@ -243,7 +242,7 @@ internal fun AlertBanner(words: String, onMeantIt: (() -> Unit)?, onUnmute: (() 
 internal fun VoiceMeter(db: Float) {
     val word = t(voiceWords(db))
     val heading = t("Your voice right now")
-    Column(Modifier.semantics { contentDescription = "$heading: $word" }, verticalArrangement = Arrangement.spacedBy(Space.x1)) {
+    Column(Modifier.saysOnly("$heading: $word"), verticalArrangement = Arrangement.spacedBy(Space.x1)) {
         Row(Modifier.fillMaxWidth()) {
             BasicText(heading, Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.label))
             BasicText(word, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.liveText, fontSize = Type.label, fontWeight = FontWeight.SemiBold))
@@ -256,7 +255,7 @@ internal fun VoiceMeter(db: Float) {
 }
 
 @Composable
-internal fun AlertButton(words: String, background: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun AlertButton(words: String, background: Color, onClick: () -> Unit, modifier: Modifier = Modifier, says: String? = null) {
     BasicText(
         words,
         style = TextStyle(fontFamily = AppFonts.sans, color = if (background == Midnight.accent) Midnight.onAccent else Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
@@ -264,6 +263,7 @@ internal fun AlertButton(words: String, background: Color, onClick: () -> Unit, 
             .heightIn(min = 44.dp)
             .background(background, Shapes.s)
             .clickable(role = Role.Button) { onClick() }
+            .then(if (says != null) Modifier.saysOnly(says) else Modifier)
             .padding(horizontal = Space.x3, vertical = Space.x3),
     )
 }
@@ -296,14 +296,13 @@ internal fun HealthBanner(words: String, onHide: (() -> Unit)?) {
             .padding(top = Space.x2)
             .background(Midnight.surface2, Shapes.m)
             .border(1.dp, Midnight.warnLine, Shapes.m)
-            .semantics(mergeDescendants = true) { contentDescription = said; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
             .padding(start = Space.x3, top = Space.x2, bottom = Space.x2, end = Space.x2)
             .testTag("stream-health"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
         Icon("alert", Midnight.warnText, 20.dp)
-        BasicText(shown, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium))
+        BasicText(shown, modifier = Modifier.weight(1f).saysOnly(said) { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium))
         if (onHide != null) AlertButton(t("Hide"), Midnight.surface3, onHide)
     }
 }

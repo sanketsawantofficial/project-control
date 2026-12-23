@@ -317,7 +317,7 @@ internal fun KeyTile(
         // List view: the icon beside the name, as a list reads, so the name never sits on the
         // line at the foot of a low row
         if (list) Row(
-            Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = Space.x4),
+            Modifier.align(Alignment.Center).fillMaxWidth().clearAndSetSemantics {}.padding(horizontal = Space.x4),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.x3),
         ) {
@@ -332,7 +332,8 @@ internal fun KeyTile(
             if (rowWords.isNotEmpty()) BasicText(rowWords, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = if (white) ink else Midnight.text2, fontSize = Type.caption))
             if (on) Box(Modifier.size(8.dp).background(if (tone == Tone.Live) Midnight.live else Midnight.ok, CircleShape))
         } else Column(
-            Modifier.align(Alignment.Center).fillMaxWidth(),
+            // The key says its name and state itself (saysOnly)
+            Modifier.align(Alignment.Center).fillMaxWidth().clearAndSetSemantics {},
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Space.x2),
         ) {
@@ -475,8 +476,8 @@ internal fun SoundTile(name: String, status: String?, height: Int, onPlay: () ->
             .background(keyFill(style, null), shape)
             // A ring round the key while its sound plays (plan 5.17), with the dot and Playing
             .border(if (status == "Playing") 2.dp else 1.dp, if (status == "Playing") Midnight.ok else if (style == "outline") Midnight.line2 else Color.Transparent, shape)
-            .semantics { contentDescription = said }
             .clickable(role = Role.Button, onClick = onPlay)
+            .saysOnly(said)
             .padding(if (height < 96) 6.dp else 10.dp),
     ) {
         if (status == "Playing") Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(Midnight.ok, CircleShape))

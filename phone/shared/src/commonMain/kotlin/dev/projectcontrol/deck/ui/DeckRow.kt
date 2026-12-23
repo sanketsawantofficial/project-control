@@ -118,7 +118,7 @@ internal fun ToolChip(icon: String, words: String, chosen: Boolean, onClick: () 
             .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
             .then(if (chosen) Modifier.border(1.dp, Midnight.line2, Shapes.s) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = said; selected = chosen }
+            .semantics { contentDescription = said; if (chosen) selected = true }
             .padding(horizontal = Space.x2, vertical = Space.x1),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -225,7 +225,8 @@ internal fun PageDots(names: List<String>, current: Int, onPick: (Int) -> Unit) 
         }
         Row(
             Modifier
-                .semantics { contentDescription = said }
+                // One stop for a screen reader, not one a dot: the row above has a tab for each page
+                .saysOnly(said)
                 .pointerInput(count, current) {
                     var moved = 0f
                     detectHorizontalDragGestures(
@@ -347,6 +348,7 @@ internal fun TabChip(tab: Tab, chosen: Boolean, onClick: () -> Unit) {
             .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
             .then(if (chosen) Modifier.border(1.dp, Midnight.line2, Shapes.s) else Modifier)
             .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { selected = chosen }
             .padding(horizontal = Space.x4, vertical = Space.x3),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.x2),
@@ -442,8 +444,10 @@ fun callStatusWords(app: String, seconds: Long): String = t("In a call") + " · 
  */
 @Composable
 internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Boolean, modifier: Modifier) {
+    // The deck and what it's doing are one thing to hear, unless a part of it can be tapped
+    val whole = note.isNullOrBlank() && statusWords(state) != "OBS is closed"
     Column(
-        modifier.heightIn(min = 44.dp),
+        modifier.heightIn(min = 44.dp).then(if (whole) Modifier.semantics(mergeDescendants = true) {} else Modifier),
         verticalArrangement = Arrangement.Center,
     ) {
         // A note too long for its line has the name's line too while it shows: "Can't pause:
@@ -495,7 +499,7 @@ internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Bool
             BasicText(
                 said, maxLines = if (twoLines) 2 else 1, overflow = TextOverflow.Ellipsis,
                 onTextLayout = { if (it.hasVisualOverflow) twoLines = true },
-                modifier = Modifier.semantics { contentDescription = said; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+                modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
                 style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.caption else Type.body, fontWeight = FontWeight.Medium),
             )
         }
