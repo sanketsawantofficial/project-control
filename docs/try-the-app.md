@@ -262,4 +262,11 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 203. **Find a setting (4.46):** press **Ctrl+K** on the PC and type "text size", then Enter: Settings opens at that row.
 204. **Edit deck (4.46):** it opens with few things on it. **More tools** shows the rest, **Fewer tools** puts them away.
 205. **Large keys (4.46):** Settings › Look on the phone, key size **Large**: two keys across, with bigger names.
+**In the next version**
+
 206. **The website without animations (3.13):** on the laptop with Windows' animations off, open the home page: the headline stands clear of the line under it, and each hour of the day has a picture. Press **Turn movement on**: the page moves. **Movement off** at the foot of the page stops it again.
+207. **The connection, for real (4.47):** with the phone on its deck, do each of these and count the seconds until the keys are bright again: turn the phone's Wi-Fi off and on; close the laptop's lid for a minute and open it; restart OBS; restart the Wi-Fi router. It was 1 to 6 seconds on the test computers.
+208. **A long stream (4.47):** go live for 3 hours with a game running, and use the phone as you always would. Note any key that didn't answer, and how much battery the phone lost.
+209. **With the phone app closed (4.47):** add a widget and the Panic tile, swipe the app away, then press each: OBS answers within a second or two.
+210. **PC load keys (4.47):** Edit deck, **+**, type **processor**, add it, then Graphics card and Memory. Compare the three with Task Manager.
+211. **Keyboard alone (4.47):** put the mouse away. Tab, the arrows, Enter and Space reach every key, page and setting.
