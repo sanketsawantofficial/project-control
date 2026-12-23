@@ -944,6 +944,9 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     });
     // A palette pick goes only to a page that shows now
     window.on_page_of(|id| {
+        if crate::palette::setting_of(&id).is_some() {
+            return "settings".into();
+        }
         LATEST
             .with(|latest| deck_core::pages::picked(&latest.borrow().settings, &id))
             .map_or("", |page| page.id)

@@ -650,6 +650,18 @@ impl Editor {
         editor
     }
 
+    /// More tools or Fewer tools, chosen while editing: no change to the deck, so there's
+    /// nothing to save or undo, and Undo and Cancel keep the choice.
+    pub fn all_tools(&mut self, on: bool) {
+        self.settings.edit_all_tools = on;
+        for mark in &mut self.history {
+            mark.0.edit_all_tools = on;
+        }
+        if let Some(opened) = &mut self.opened {
+            opened.settings.edit_all_tools = on;
+        }
+    }
+
     /// Remember the deck as it is now, for Cancel in the key panel.
     fn remember(&mut self, key: Option<usize>) {
         self.opened = Some(Box::new(Opened {

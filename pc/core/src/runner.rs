@@ -2267,11 +2267,35 @@ fn refusal(action: &Action, code: u64, comment: Option<&str>) -> String {
         (record, status::OUTPUT_NOT_RUNNING) if record.starts_with("record") => {
             "Not recording".into()
         }
+        (_, status::STUDIO_MODE_NOT_ACTIVE) => "Studio Mode is off in OBS. Turn it on first.".into(),
         ("replay.save", status::OUTPUT_NOT_RUNNING) => {
             "Replay buffer is off. Start it in OBS's Controls panel.".into()
         }
-        _ => format!("OBS said no: {}", comment.unwrap_or("no reason given")),
+        _ => comment.map_or_else(
+            || "OBS couldn't do that, and gave no reason.".to_string(),
+            plain_refusal,
+        ),
     }
+}
+
+/// OBS's own reasons that people meet, as what to do (beta.10's hand test: "OBS said no:
+/// Replay buffer is not available" helped nobody). One we don't know stays in OBS's words.
+fn plain_refusal(comment: &str) -> String {
+    let said = comment.to_lowercase();
+    let known = [
+        (
+            "replay buffer is not available",
+            "OBS has no replay buffer yet. In OBS: Settings › Output › Replay Buffer, tick Enable, then start it.",
+        ),
+        (
+            "virtualcam is not available",
+            "OBS has no virtual camera on this PC. Installing OBS again puts it back.",
+        ),
+    ];
+    known
+        .iter()
+        .find(|(theirs, _)| said.contains(theirs))
+        .map_or_else(|| format!("OBS said no: {comment}"), |(_, ours)| (*ours).to_string())
 }
 
 fn mute_words(source: &str, muted: bool) -> String {

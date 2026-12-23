@@ -174,6 +174,8 @@ object Midnight {
 
     /** A key's edge on the Light look (plan 5.21): the line colour, darkened until it
      *  reads 3 to 1 on the page, as WCAG 1.4.11 asks of a control's edge. */
+    /** The line round a choice you can pick on Daylight, where its fill is the page's own white. */
+    val choiceEdge: Color get() = reaching(line2, surface1, 3f)
     val keyEdge: Color get() = reaching(line2, bg, 3f)
 
     /** The chosen option's fill, the same on every screen and on the PC: white (near black

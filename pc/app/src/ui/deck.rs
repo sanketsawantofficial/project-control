@@ -339,11 +339,21 @@ fn fill_icons(m: &mut DeckModel, key: Option<&Key>, desk: &Desk, shown_group: &s
     });
 }
 
+/// More tools or Fewer tools: the deck being edited learns it too.
+pub(super) fn all_tools(on: bool) {
+    DESK.with(|desk| {
+        if let Some(editor) = desk.borrow_mut().editor.as_mut() {
+            editor.all_tools(on);
+        }
+    });
+}
+
 /// What the editor holds: keys picked and copied, and scenes OBS lacks.
 /// Edit keys for every device (final design): how many of this page's keys show on each
 /// place of Show on, and how many of the deck's keys are picked for the watch.
 fn fill_devices(m: &mut DeckModel, profile: &Profile, settings: &Settings, page_keys: &[Key]) {
     let tiles: Vec<KeyTile> = m.keys.iter().collect();
+    m.all_tools = settings.edit_all_tools;
     m.device_counts = model(
         (0..5)
             .map(|place| {

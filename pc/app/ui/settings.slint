@@ -341,8 +341,36 @@ export struct SettingsModel {
 
 
 // One setting: what it is on the left, how to change it on the right
+// The setting picked in Find anything (Ctrl+K): its row, and where that row is now
+export global FoundSetting {
+    in-out property <string> name;
+    in-out property <length> y: -1px;
+}
+
 export component Row {
     in property <string> label;
+    // Another section's row with the same name isn't the one Ctrl+K means
+    in property <bool> findable: true;
+    property <bool> found: root.findable && root.label != "" && FoundSetting.name == root.label;
+    // The row lit for a moment, once the page has laid it out
+    Timer {
+        interval: 60ms;
+        running: root.found && FoundSetting.y < 0px;
+        triggered => { FoundSetting.y = max(0px, root.absolute-position.y); }
+    }
+    Timer {
+        interval: 3s;
+        running: root.found;
+        triggered => { FoundSetting.name = ""; FoundSetting.y = -1px; }
+    }
+    Rectangle {
+        x: -12px;
+        width: parent.width + 24px;
+        border-radius: Theme.radius-m;
+        border-width: root.found ? 2px : 0px;
+        border-color: Theme.accent;
+        background: root.found ? Theme.hover : transparent;
+    }
     in property <string> hint;
     // One or two lines more, behind (i) (plan 4.9): only for the bigger settings
     in property <string> info;
@@ -1591,6 +1619,13 @@ export component SettingsScreen inherits Rectangle {
         open(what) => { root.open-site(what); }
     }
 
+    // A setting picked in Ctrl+K comes into sight, a third of the way down
+    property <length> found-y: FoundSetting.y;
+    changed found-y => {
+        if (root.found-y >= 0px) {
+            sv.content-y = min(0px, max(sv.visible-height - sv.content-height, sv.content-y - (root.found-y - sv.absolute-position.y - sv.visible-height / 3)));
+        }
+    }
     sv := ScrollView {
         visible: !root.about;
         x: root.side-list ? 208px : 0px;
@@ -2535,6 +2570,7 @@ export component SettingsScreen inherits Rectangle {
                 icon: "M6 14.59L6 11A6 6 0 0 1 18 11L18 14.59Q18 16 19 17L19 17Q20 18 18.59 18L5.41 18Q4 18 5 17L5 17Q6 16 6 14.59Z M10 20L14 20";
                 Lock {
                     label: "Mic Guard";
+                    findable: false;
                     hint: "Talking while muted, or a silent mic, pops up while the window is closed";
                 }
                 Line { }

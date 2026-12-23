@@ -865,10 +865,19 @@ fn connect_palette(window: &AppWindow, engine: &Engine) {
         ));
     });
     let doing = engine.clone();
+    let weak = window.as_weak();
     window.on_palette_run(move |id| {
         let id = id.as_str();
         PICKED.with(|picked| crate::palette::remember(&mut picked.borrow_mut(), id));
-        if id == "panic" {
+        if let Some((category, name)) = crate::palette::setting_of(id) {
+            // Settings opens on that row, lit for a moment
+            if let Some(window) = weak.upgrade() {
+                window.set_settings_category(category);
+                let found = window.global::<FoundSetting>();
+                found.set_name("".into());
+                found.set_name(name.into());
+            }
+        } else if id == "panic" {
             doing.panic();
         } else if id == "undo" {
             doing.undo();
@@ -1274,6 +1283,15 @@ fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     window.on_favourites_move(move || doing.move_favourites());
     let doing = engine.clone();
     window.on_favourites_not_now(move || doing.favourites_not_now());
+    let doing = engine.clone();
+    window.on_set_all_tools(move |on| {
+        change_setting(&doing, |s| {
+            s.edit_all_tools = on;
+            Ok(())
+        });
+        // The deck being edited holds a copy of its own: it learns this too
+        super::deck::all_tools(on);
+    });
     let doing = engine.clone();
     window.on_set_chat_overlay(move |words| {
         change_setting(&doing, |s| {

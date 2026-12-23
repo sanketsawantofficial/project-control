@@ -59,6 +59,7 @@ fn a_key_is_named_coloured_moved_and_removed() {
     // Too long: its first 40 letters, never the old name back (beta.10's hand test)
     editor.set_label(&"x".repeat(41)).unwrap();
     assert_eq!(editor.selected().unwrap().label, "x".repeat(40));
+    editor.set_label("Desk mic").unwrap();
     editor.set_color("teal").unwrap();
     assert_eq!(editor.selected().unwrap().color, "teal");
     assert!(

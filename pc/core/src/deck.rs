@@ -1126,6 +1126,9 @@ pub struct Settings {
     pub giveaway_mode: String,
     pub giveaway_spin: u32,
     pub giveaway_ticks: bool,
+    /// Edit deck shows every tool (More tools): the devices to edit for, Select, the phone's
+    /// other tabs, and a key's hold, taps and shortcut. Off, only what a first deck needs.
+    pub edit_all_tools: bool,
     /// Panic was given its first steps when OBS first connected (or by hand before that):
     /// only ever once, so steps taken out stay out.
     pub panic_started: bool,
@@ -1311,6 +1314,7 @@ impl Default for Settings {
             giveaway_mode: "first".into(),
             giveaway_spin: 6,
             giveaway_ticks: true,
+            edit_all_tools: false,
             panic_started: false,
             deck_waits_for_obs: String::new(),
             suggestions_off: false,
@@ -1468,6 +1472,9 @@ impl Settings {
         }
         if self.chat_overlay_text != "medium" {
             data.insert("chatOverlayText".into(), json!(self.chat_overlay_text));
+        }
+        if self.edit_all_tools {
+            data.insert("editAllTools".into(), json!(true));
         }
         if self.panic_started {
             data.insert("panicStarted".into(), json!(true));
@@ -2141,6 +2148,7 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
             Some(size @ ("small" | "large")) => size.to_string(),
             _ => "medium".to_string(),
         },
+        edit_all_tools: data.get("editAllTools") == Some(&json!(true)),
         panic_started: data.get("panicStarted") == Some(&json!(true)),
         deck_waits_for_obs: data
             .get("deckWaitsForObs")

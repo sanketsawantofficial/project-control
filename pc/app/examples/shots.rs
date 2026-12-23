@@ -51,6 +51,7 @@ fn deck() -> Settings {
         Key::new("Mark", Action::new("chapter.add", &[])),
     ];
     let mut settings = Settings {
+        edit_all_tools: true,
         profiles: vec![
             Profile::new("Streaming", vec![Page::new("Main", keys)]),
             Profile::new(

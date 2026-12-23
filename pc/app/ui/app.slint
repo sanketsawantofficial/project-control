@@ -22,9 +22,9 @@ export { StatsModel, ChartRoom } from "stats.slint";
 import { PhonesScreen, PhoneItem } from "phones.slint";
 import { DeckScreen, DeckPanels, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem } from "deck.slint";
 import { ShowPlanScreen, ChatScreen, GiveawayScreen, GiveawayModel } from "streaming.slint";
-import { SettingsScreen, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, PanicSettings, ModeRow, FirstLook } from "settings.slint";
+import { SettingsScreen, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, PanicSettings, ModeRow, FirstLook, FoundSetting } from "settings.slint";
 
-export { HomeModel, Stat, HealthRing, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme, KeyWords }
+export { HomeModel, Stat, HealthRing, CheckRow, PhoneRow, DeckRow, LogRow, StretchRow, TickRow, PhoneItem, DeckModel, KeyTile, IconChoice, TemplateCard, LibraryItem, FieldItem, SettingsModel, ReadyPicture, UseChoice, StepItem, HotkeyRow, SoundsModel, SoundRow, Theme, KeyWords, FoundSetting }
 
 // One line of the command palette (pc/app/src/palette.rs)
 export struct PaletteItem {
@@ -89,7 +89,7 @@ component CommandPalette inherits Rectangle {
                 padding: Theme.space-3;
                 spacing: Theme.space-1;
                 typed := TextField {
-                    placeholder-text: "Type a key, scene, routine, sound or page";
+                    placeholder-text: "Type a key, scene, sound, page or setting";
                     label: "Find a command";
                     search: true;
                     matched: self.text != "" && root.items.length == 0 ? "Nothing matches" : "";
@@ -899,6 +899,9 @@ component FirstRun inherits Rectangle {
     // The apps found in the Start menu, with what each adds and the use it goes with
     in property <[AppFound]> apps-found;
     in property <string> app-name;
+    // The website, as people type it, and what stops phones from finding this PC, or empty
+    in property <string> website;
+    in property <string> pair-warning;
     // Final design's six steps: 0 welcome, 1 what it's for, 2 your apps (and OBS), 3 your
     // phone, 4 your look, 5 your decks and a key to try
     in-out property <int> step;
@@ -1231,13 +1234,16 @@ component FirstRun inherits Rectangle {
                             if root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
                                 alignment: center;
                                 LinkButton {
+                                    visible: !root.tried-finding || root.finding;
                                     text: root.by-hand ? "Hide the steps" : "Do it by hand";
                                     clicked => { root.by-hand = !root.by-hand; }
                                 }
                             }
                             Rectangle { }
                         }
-                        if root.by-hand && root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
+                        // The steps and the password's box open by themselves once Find it
+                        // for me didn't work: the words above point at them
+                        if (root.by-hand || (root.tried-finding && !root.finding)) && root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
                             spacing: Theme.space-2;
                             for line[index] in [
                                 "In OBS, open Tools › WebSocket Server Settings.",
@@ -1335,11 +1341,33 @@ component FirstRun inherits Rectangle {
                                 title: root.settings.phones > 0 ? (root.settings.phones == 1 ? "1 phone is paired" : root.settings.phones + " phones are paired") : "Waiting for your phone";
                                 text: root.settings.phones > 0 ? "Add another any time under Phones." : "This code changes every few minutes.";
                             }
-                            if root.settings.phones == 0: Label {
-                                text: root.by-browser
-                                    ? "On an iPhone, a tablet or another computer on this Wi-Fi, scan this code with the camera. The deck opens in its browser, with nothing to install. Don't show the code on stream."
-                                    : "Open the Android app and tap Pair, then point the phone at this code. It joins over your own Wi-Fi. Don't show the code on stream.";
+                            // Windows hides this PC from phones: said before the code is tried
+                            if root.settings.phones == 0 && root.pair-warning != "": SetupCard {
+                                title: "Phones can't see this PC yet";
+                                text: root.pair-warning;
+                            }
+                            if root.settings.phones == 0 && root.by-browser: Label {
+                                text: "On an iPhone, a tablet or another computer on this Wi-Fi, scan this code with the camera. The deck opens in its browser, with nothing to install. Don't show the code on stream.";
                                 wrap: word-wrap;
+                            }
+                            // The app without searching for it: the same code, read by the
+                            // phone's own camera, opens the page that has it
+                            if root.settings.phones == 0 && !root.by-browser: VerticalLayout {
+                                spacing: Theme.space-2;
+                                for line[index] in [
+                                    "No app yet? Point the phone's camera at this code. It opens a page with the Android app.",
+                                    "Open the app and tap Scan the QR code.",
+                                    "Point the phone at this code again. It joins over your own Wi-Fi.",
+                                ]: Text {
+                                    text: (index + 1) + ". " + line;
+                                    font-size: Theme.type-label;
+                                    color: Theme.text;
+                                    wrap: word-wrap;
+                                }
+                                Caption {
+                                    text: "The camera won't open it? Go to " + root.website + " on the phone. Don't show the code on stream.";
+                                    wrap: word-wrap;
+                                }
                             }
                             if root.settings.phones == 0 && root.pairing: LinkButton {
                                 text: root.by-browser ? "Back to the Android app" : "iPhone or tablet? Use its browser";
@@ -1455,6 +1483,7 @@ component FirstRun inherits Rectangle {
             }
                 // Two buttons at most: Back, and the one way on
                 HorizontalLayout {
+                    vertical-stretch: 0;
                     padding-top: Theme.space-4;
                     padding-bottom: Theme.space-6;
                     spacing: Theme.gap-inline;
@@ -1481,7 +1510,12 @@ component FirstRun inherits Rectangle {
                             }
                         }
                     }
-                    Rectangle { }
+                    Rectangle { horizontal-stretch: 1; }
+                    // Why the way on is grey
+                    if root.step == 1 && !root.picked: Label {
+                        text: "Pick at least one to go on.";
+                        vertical-alignment: center;
+                    }
                     if root.step < 5: Button {
                         // Pairing and OBS can wait: the way on says so instead of a second button
                         property <bool> later: (root.step == 2 && !root.obs-ok) || (root.step == 3 && root.settings.phones == 0);
@@ -2034,6 +2068,7 @@ export component AppWindow inherits Window {
     callback find-pick(int);
     callback favourites-move();
     callback favourites-not-now();
+    callback set-all-tools(bool);
     callback remove-deck();
     // Your decks (plan 6.59): tick one, and what to do with the ticked ones
     callback deck-tick(int);
@@ -2711,6 +2746,8 @@ export component AppWindow inherits Window {
                 now: root.needs-look;
                 live: root.home.live;
                 home: root.home;
+                undo-panic => { root.undo(); }
+                set-all-tools(on) => { root.set-all-tools(on); }
                 sounds: root.panel-sounds;
                 panels: root.deck-panels;
                 set-panel(name, on) => { root.set-deck-panel(name, on); }
@@ -3230,6 +3267,8 @@ export component AppWindow inherits Window {
         pairing: root.pairing;
         qr: root.pair-qr;
         browser-qr: root.pair-browser-qr;
+        website: root.website;
+        pair-warning: root.pair-warning;
         starting-decks: root.starting-decks;
         shown-deck: root.starting-shown;
         deck-now: root.starting-deck;

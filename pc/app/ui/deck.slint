@@ -164,6 +164,10 @@ export component DeckScreen inherits Rectangle {
     // Edit for's devices, in the order of the key's shown list; Show on adds Widgets, 6th
     property <[string]> show-places: ["Phone", "Tablet", "Mini deck", "Watch", "PC deck"];
     callback undo-edit();
+    // Puts back what Panic hid
+    callback undo-panic();
+    // More tools, and Fewer tools: kept for next time
+    callback set-all-tools(bool);
     callback add-page();
     callback rename-page(string);
     callback set-page-icon(string);
@@ -651,7 +655,7 @@ export component DeckScreen inherits Rectangle {
                             drag-py: root.drag-py;
                             items: root.model.tabs;
                             current: root.model.tab;
-                            fold-tools: !root.model.editing;
+                            fold-tools: !root.model.editing || !root.model.all-tools;
                             has-tools: root.model.has-tools;
                             // A folder's pages keep their order: no arrows there
                             editing: root.model.editing && !root.model.in-folder;
@@ -768,6 +772,36 @@ export component DeckScreen inherits Rectangle {
                                 root.new-name = "";
                             }
                         }
+                    }
+                }
+            }
+            // Panic hid the stream: the way back is right here, not only on Home and the phone
+            if root.home.can-undo: Rectangle {
+                border-radius: Theme.radius-m;
+                border-width: 1px;
+                border-color: Theme.live;
+                background: Theme.surface-1;
+                HorizontalLayout {
+                    padding: Theme.space-3;
+                    padding-left: Theme.space-4;
+                    spacing: Theme.space-3;
+                    Icon {
+                        y: (parent.height - self.height) / 2;
+                        path: Icons.eye-off;
+                        size: 20px;
+                        color: Theme.live-text;
+                    }
+                    Strong {
+                        text: "Panic hid your stream.";
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        wrap: word-wrap;
+                    }
+                    Button {
+                        text: "Undo Panic";
+                        icon: Icons.undo;
+                        description: "Puts back what Panic hid";
+                        clicked => { root.undo-panic(); }
                     }
                 }
             }
@@ -934,9 +968,28 @@ export component DeckScreen inherits Rectangle {
                             clicked => { root.fill-page(i); }
                         }
                     }
+                    // First time here: what to do, in one line, and the rest behind More tools
+                    // (beta.10's hand test: too much on screen at once for a first deck)
+                    if root.model.editing && !root.selecting && !root.model.all-tools: HorizontalLayout {
+                        spacing: Theme.space-3;
+                        Label {
+                            text: "Pick a key to change it, or drag it to move it. Each change saves by itself and goes to your phones.";
+                            wrap: word-wrap;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            LinkButton {
+                                text: "More tools";
+                                label: "More tools: keys for the tablet, watch and mini deck, several keys at once, holds, second taps and shortcuts";
+                                clicked => { root.set-all-tools(true); }
+                            }
+                        }
+                    }
                     // Edit for (final design, "Edit keys for every device"): one key list,
                     // the device picked dims the keys that don't show there
-                    if root.model.editing && !root.selecting: VerticalLayout {
+                    if root.model.editing && !root.selecting && root.model.all-tools: VerticalLayout {
                         spacing: Theme.space-2;
                         HorizontalLayout {
                             spacing: Theme.space-2;
@@ -948,6 +1001,18 @@ export component DeckScreen inherits Rectangle {
                                 kind: root.edit-device == i ? "chosen" : "secondary";
                                 description: root.edit-device == i ? "Picked" : "Keys that don't show on the " + place + " are dimmed";
                                 clicked => { root.edit-device = i; }
+                            }
+                            Rectangle { horizontal-stretch: 1; }
+                            VerticalLayout {
+                                alignment: center;
+                                LinkButton {
+                                    text: "Fewer tools";
+                                    label: "Fewer tools: only what a deck needs. Nothing on your keys changes";
+                                    clicked => {
+                                        root.edit-device = 0;
+                                        root.set-all-tools(false);
+                                    }
+                                }
                             }
                         }
                         HorizontalLayout {
@@ -1033,10 +1098,10 @@ export component DeckScreen inherits Rectangle {
                         text: "These keys switch to a scene OBS doesn't have any more: " + root.model.lost-keys + ". Pick one to choose another scene.";
                         wrap: word-wrap;
                     }
-                    if root.model.editing && !root.selecting: HorizontalLayout {
+                    if root.model.editing && !root.selecting && (root.model.all-tools || root.model.obs-missing > 0 || root.model.copied-count > 0): HorizontalLayout {
                         spacing: Theme.space-3;
                         Hint {
-                            text: "Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Each change saves itself and goes to your phones.";
+                            text: !root.model.all-tools ? "" : "Pick a key to change it, or drag it to a new place or onto a page's tab. Ctrl+click or Select picks several. Each change saves itself and goes to your phones.";
                             wrap: word-wrap;
                             horizontal-stretch: 1;
                         }
@@ -1053,7 +1118,7 @@ export component DeckScreen inherits Rectangle {
                             shortcut: ["Ctrl", "V"];
                             clicked => { root.keys-paste(); }
                         }
-                        Button {
+                        if root.model.all-tools: Button {
                             compact: true;
                             text: "Select";
                             description: "Pick several keys at once";
@@ -1927,6 +1992,7 @@ export component DeckScreen inherits Rectangle {
             icons-for: root.icons-for;
             name-first: root.name-first;
             name-asked: root.name-asked;
+            set-all-tools(on) => { root.set-all-tools(on); }
             turn-module(id, on) => { root.turn-module(id, on); }
             set-label(text) => { root.set-label(text); }
             set-shortcut(text) => { root.set-shortcut(text); }

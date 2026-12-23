@@ -113,7 +113,7 @@ class PairingStore(context: Context) : dev.projectcontrol.deck.phone.PhoneKeep {
 
     /** Look › Language: "English" or "Hindi". */
     override var language: String
-        get() = prefs.getString("language", "English").orEmpty()
+        get() = prefs.getString("language", "").orEmpty()
         set(value) = prefs.edit().putString("language", value).apply()
 
     /** The countdown before going live, in seconds; 0 is Off. */

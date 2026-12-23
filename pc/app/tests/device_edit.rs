@@ -110,6 +110,7 @@ fn edit_deck_shows_each_device_and_the_watch_copies_the_phone() {
         vec![Page::new("Main", keys), Page::new("More", vec![other])],
     );
     let settings = Settings {
+        edit_all_tools: true,
         profiles: vec![deck],
         welcomed: true,
         seen_tips: deck_app::tips::TIPS

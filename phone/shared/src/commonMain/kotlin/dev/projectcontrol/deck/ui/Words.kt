@@ -10,6 +10,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 enum class Language(val words: String) {
     English("English"),
     Hindi("हिन्दी"),
+    ;
+
+    companion object {
+        /** The app's language for a phone set to `code` ("hi"): English unless the app has it. */
+        fun of(code: String): Language = if (code == "hi") Hindi else English
+    }
 }
 
 val LocalLanguage = staticCompositionLocalOf { Language.English }
@@ -34,7 +40,7 @@ fun translate(english: String, language: Language): String {
     FELL.matchEntire(english)?.let {
         return "भेजने की रफ़्तार ${it.groupValues[1]} kbps पर आ गई (आम तौर पर ${it.groupValues[2]} kbps)। आपका इंटरनेट व्यस्त हो सकता है।"
     }
-    NOTHING.matchEntire(english)?.let { return "OBS ने ${it.groupValues[1]} सेकंड से कुछ नहीं भेजा। अपना इंटरनेट देखें।" }
+    NOTHING.matchEntire(english)?.let { return "OBS ने ${it.groupValues[1]} ${if (it.groupValues[2].startsWith("minute")) "मिनट" else "सेकंड"} से कुछ नहीं भेजा। अपना इंटरनेट देखें।" }
     // Modes (final design): a mode's name is the person's own; the words around it aren't
     MODE.matchEntire(english)?.let { return "${it.groupValues[1]} मोड" }
     // The next call (final design, "Tablet: Meetings"): how long until it starts
@@ -68,7 +74,7 @@ private val CLOCK = Regex("It's (\\d{1,2}(?::\\d\\d)? ?(?:[AaPp][Mm]))")
 private val BATTERY = Regex("Phone battery (\\d+)%: plug it in")
 private val DROPPING = Regex("Dropping frames: ([0-9.]+)% in the last (\\d+) seconds\\. Your upload may be struggling; a lower bitrate in OBS helps\\.")
 private val FELL = Regex("Sending speed fell to ([0-9,]+) kbps \\(usually ([0-9,]+) kbps\\)\\. Your internet may be busy\\.")
-private val NOTHING = Regex("OBS has sent nothing for (\\d+) seconds\\. Check your internet\\.")
+private val NOTHING = Regex("OBS has sent nothing for (\\d+) (minutes?|seconds?)\\. Check your internet\\.")
 private val IN_MINUTES = Regex("in (\\d+) min")
 private val IN_HOURS = Regex("in (\\d+) h (\\d+) min")
 private val SILENT = Regex("Your mic has been silent for (\\d+) (minutes?|seconds?)\\. Is it plugged in and on\\?")
@@ -89,6 +95,17 @@ private val HINDI = mapOf(
     "Buzz when a tap works" to "टैप काम करे तो कंपन",
     "Get started" to "शुरू करें",
     "See a sample deck first" to "पहले एक नमूना डेक देखें",
+    // The camera refused, and pairing that didn't finish
+    "The camera is off for this app" to "इस ऐप के लिए कैमरा बंद है",
+    "The QR code needs the camera. Tap Allow the camera. If the phone's settings open, pick Permissions, then Camera." to
+        "QR कोड के लिए कैमरा चाहिए। कैमरे की अनुमति दें पर टैप करें। फ़ोन की सेटिंग्स खुलें तो Permissions, फिर Camera चुनें।",
+    "Allow the camera" to "कैमरे की अनुमति दें",
+    "The PC closed the link before pairing was done. Scan the QR code again." to "जोड़ना पूरा होने से पहले PC ने कनेक्शन बंद कर दिया। QR कोड फिर से स्कैन करें।",
+    "That QR code has been used or is too old. Show a new one on the PC." to "यह QR कोड इस्तेमाल हो चुका है या पुराना है। PC पर नया कोड दिखाएँ।",
+    "The PC said no." to "PC पर No दबाया गया।",
+    "No answer on the PC. Try pairing again." to "PC पर कोई जवाब नहीं मिला। फिर से जोड़ने की कोशिश करें।",
+    "The PC is pairing another phone. Try again in a moment." to "PC अभी दूसरा फ़ोन जोड़ रहा है। थोड़ी देर में फिर कोशिश करें।",
+    "No sound found in OBS" to "OBS में कोई आवाज़ नहीं मिली",
     // The deck
     "On air" to "ऑन एयर",
     "Off air" to "ऑफ़ एयर",

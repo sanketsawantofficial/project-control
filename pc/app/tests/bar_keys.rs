@@ -239,6 +239,17 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
     settle(&window, &engine);
     press(&window, "Edit deck");
     settle(&window, &engine);
+    // A first deck shows only what it needs (beta.10's hand test); More tools brings the
+    // rest, and it's kept for next time
+    assert!(!window.get_deck().all_tools);
+    assert!(shown(&window, "Select").is_empty());
+    let more = "More tools: keys for the tablet, watch and mini deck, several keys at once, holds, second taps and shortcuts";
+    press(&window, more);
+    settle(&window, &engine);
+    assert!(window.get_deck().all_tools, "More tools changed nothing");
+    assert!(shown(&window, more).is_empty());
+    assert!(!shown(&window, "Select").is_empty());
+    settle(&window, &engine);
     assert!(window.get_deck().editing, "Edit deck didn't open");
     assert!(bar(&window).is_empty());
 
@@ -664,28 +675,16 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
     press(&window, "Edit deck");
     settle(&window, &engine);
     assert!(window.get_deck().editing, "Edit deck didn't open again");
-    window.invoke_key_clicked(0);
+    // A click on a key opens its panel and leaves the keyboard on the deck
+    let name = window.get_deck().keys.row_data(0).unwrap().label.to_string();
+    let tile = shown(&window, &name)
+        .into_iter()
+        .find(|e| e.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button))
+        .expect("the first key isn't on the page");
+    click(&window, middle(&tile));
     settle(&window, &engine);
-    // The panel opens on the key's name; Esc hands the keyboard back to the keys
     let escape: slint::SharedString = slint::platform::Key::Escape.into();
-    mouse(
-        &window,
-        WindowEvent::KeyPressed {
-            text: escape.clone(),
-        },
-    );
-    mouse(
-        &window,
-        WindowEvent::KeyReleased {
-            text: escape.clone(),
-        },
-    );
-    settle(&window, &engine);
-    assert_eq!(
-        window.get_deck().selected,
-        0,
-        "the first Esc closed the key panel"
-    );
+    assert_eq!(window.get_deck().selected, 0, "a click didn't pick the key");
     let first = window.get_deck().keys.row_data(0).unwrap().label;
     let right: slint::SharedString = slint::platform::Key::RightArrow.into();
     ctrl(&right);
@@ -728,7 +727,24 @@ fn keys_drag_onto_the_phones_bar_and_open_from_it() {
         );
         settle(&window, &engine);
     }
-    // A second Esc, on the keys, closes the panel
+    // Delete removes the picked key, never a letter of its name (beta.10's hand test)
+    let count = window.get_deck().keys.row_count();
+    let delete: slint::SharedString = slint::platform::Key::Delete.into();
+    for event in [
+        WindowEvent::KeyPressed { text: delete.clone() },
+        WindowEvent::KeyReleased { text: delete },
+    ] {
+        mouse(&window, event);
+    }
+    settle(&window, &engine);
+    let left_over: Vec<_> = window.get_deck().keys.iter().map(|k| k.label).collect();
+    assert_eq!(left_over.len(), count - 1, "Delete removed no key: {left_over:?}");
+    assert!(!left_over.contains(&first));
+    ctrl("z");
+    assert_eq!(window.get_deck().keys.row_data(0).unwrap().label, first);
+    window.invoke_key_clicked(0);
+    settle(&window, &engine);
+    // Esc, on the keys, closes the panel
     mouse(
         &window,
         WindowEvent::KeyPressed {

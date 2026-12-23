@@ -167,6 +167,11 @@ fn live_shows_obs_figures_or_says_it_waits_for_them() {
     let mut view = off_air();
     let since = evening().timestamp() - 3802;
     view.state = json!({"type": "state", "obs": "connected", "live": true, "liveSince": since, "scene": "Gameplay", "mic": "on", "canUndo": false});
+    // A check that isn't fine is said while live too, never "All fine" over it
+    let muted = words::home(&view, evening());
+    assert_eq!(muted.check_title, "Needs a look");
+    assert_eq!(muted.check_summary, "Your mic is muted.");
+    view.check.retain(|check| check.ok);
     let home = words::home(&view, evening());
     assert_eq!(
         home.headline,
