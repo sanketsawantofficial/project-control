@@ -1,0 +1,6 @@
+5902f38 First setup makes a deck for each pick before the phone comes in, so a phone just paired opens on keys
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 16s
+
+real	2m16.508s
+user	2m34.180s
+sys	0m19.657s
