@@ -19,7 +19,7 @@ jobs:
         shell: pwsh
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release download v1.0.0-beta.9 --pattern "*-setup-*.exe" --dir C:\t\b9
+          gh release download v1.0.0-beta.10 --pattern "*-setup-*.exe" --dir C:\t\b10
       - name: Setup built from this branch
         shell: pwsh
         run: |
@@ -44,10 +44,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with: { gradle-version: "9.9.1" }
       - name: The phone app and the PC app from this branch
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "system-images;android-34;google_apis;x86_64" emulator platform-tools > /dev/null
-          gradle -p phone :androidApp:assembleRelease --no-daemon
-          mkdir -p /tmp/new; cp $(ls phone/androidApp/build/outputs/apk/release/*.apk | head -1) /tmp/new/phone.apk
+          mkdir -p /tmp/new; gh release download v1.0.0-beta.10 --pattern "*-android-*.apk" --dir /tmp/new; mv /tmp/new/*.apk /tmp/new/phone.apk
           sudo apt-get update -qq; sudo apt-get install -y -qq libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev obs-studio xvfb xdotool openbox imagemagick ffmpeg x11-utils at-spi2-core qrencode libxkbcommon-x11-0 > /dev/null 2>&1
           pip3 install -q --break-system-packages grpcio
           cd pc && cargo build --release --locked -p deck-app
@@ -56,3 +56,4 @@ jobs:
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
       - run: bash hand/loop.sh
 # again
+# release check

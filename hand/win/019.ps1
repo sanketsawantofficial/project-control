@@ -1,1 +1,0 @@
-Front; $null=Tap "Settings" 1 TabItem; Zz .7; Tap "Look and feel" 1 Button; Zz .8; Tap "Larger" 1 TabItem; Zz .8; Tap "Deck" 1 TabItem; Zz .8; Tap "Controls" 1 TabItem; Zz .8; WinShot larger; $null=Tap "Settings" 1 TabItem; Zz .7; $null=Tap "Look and feel" 1 Button; Zz .8; $null=Tap "Default" 1 TabItem

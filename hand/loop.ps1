@@ -3,7 +3,7 @@ $in = (Get-Location).Path
 $out = "C:\t\out"; New-Item -ItemType Directory -Force $out | Out-Null
 $auth = git config --get-regexp 'http.*extraheader'
 $url = git remote get-url origin
-git -C $out init -q -b walk-results/pc
+git -C $out init -q -b walk-results/web
 git -C $out remote add origin $url
 git config --get http.https://github.com/.extraheader | ForEach-Object { git -C $out config http.https://github.com/.extraheader $_ }
 # checkout@v5+ may keep the header in an included file
@@ -13,7 +13,7 @@ $env:OUT = $out
 $first = $true
 function Push-Out($msg) {
   git -C $out add -A; git -C $out commit -qm $msg --allow-empty
-  if ($script:first) { git -C $out push -q -f origin HEAD:walk-results/pc } else { git -C $out push -q origin HEAD:walk-results/pc }
+  if ($script:first) { git -C $out push -q -f origin HEAD:walk-results/web } else { git -C $out push -q origin HEAD:walk-results/web }
   $script:first = $false
 }
 "ready" | Set-Content "$out/ready.txt"; Push-Out "ready"

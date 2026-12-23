@@ -1,1 +1,0 @@
-Front; Chord @(0x11,0x12,0x50); Zz 2; Obs GetCurrentProgramScene '{}' GetInputMute '{"inputName":"Mic"}' GetSpecialInputs '{}'; Front; WinShot panic; Tap "Undo Panic" 1 Button; Zz 1; WinShot ask; Tap "Undo Panic" 1 Button; Zz 2; Obs GetCurrentProgramScene '{}'; WinShot undone; (gc $DATA\pc\deck.json -Raw | ConvertFrom-Json).panic | ConvertTo-Json -Compress; Words | sls "Mic|mic"

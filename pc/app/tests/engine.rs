@@ -1199,7 +1199,7 @@ async fn the_pcs_sounds_page_adds_changes_and_removes_sounds() {
     let broken = made("Broken.mp3", b"<html>not found</html>");
     let said = engine.add_sound(&broken, "").unwrap_err();
     assert!(
-        said.contains("Broken.mp3") && said.contains("broken"),
+        said.starts_with("Broken.mp3 has no sound") && said.contains("MP3 or WAV"),
         "{said}"
     );
     assert!(engine

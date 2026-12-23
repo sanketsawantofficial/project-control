@@ -1,3 +1,0 @@
-# limit=230
-Front; "decks before: $((gc $DATA\pc\deck.json -Raw | ConvertFrom-Json).profiles.Count)"; Tap "Blank" 1 Button; Zz 1.5; WinShot oneclick; Zz 1; $p=(gc $DATA\pc\deck.json -Raw | ConvertFrom-Json).profiles; "decks after one click: $($p.Count) $($p.name -join ', ')"; Tap "Done" 1 Button; Zz .8
-"-- routines"; Tap "Routines" 1 TabItem; Zz 1; if(!(Find "Find a step")){Tap "New routine" 1 Button; Zz 1}; Tap "Find a step"; Keys "zebra"; Zz .6; WinShot nomatch; Words | sls "match|zebra|step" ; Tap "Add a step" 1 ComboBox; Zz .7; WinShot open; Keys "{ESC}"; Zz .4; $null=Tap "Done" 1 Button; Zz .8; Tap "New routine" 1 Button; Zz .8; Tap "Add a step" 1 ComboBox; Zz .8; WinShot again; Words | sls "ListItem" | Select -First 8; Keys "{ESC}"
