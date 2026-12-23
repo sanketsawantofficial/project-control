@@ -1,0 +1,7 @@
+d5a8c78 Phone: names cut at the edge fade, the list view says each state, Back leaves the sample deck
+Signing with the test key (no release key given)
+
+real	2m54.340s
+user	0m1.802s
+sys	0m0.259s
+-rw-r--r-- 1 runner runner 2101300 Dec 23 17:52 phone/androidApp/build/outputs/apk/release/androidApp-release.apk
