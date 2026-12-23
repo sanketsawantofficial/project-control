@@ -16,3 +16,8 @@ APP_ID = "com.imarjja.krezcontrol"
 # public (docs/release-key.md). Empty until the owner has made the key: the test key signs.
 # Filled in: a build with another key, or none, stops, because phones would refuse it.
 ANDROID_CERT = ""
+# The app in the Microsoft Store, exactly as Partner Center shows it under Product identity
+# once the name is reserved: Package/Identity/Name and Package/Identity/Publisher. Both are
+# public. Empty: the store package gets a test identity (docs/stores/microsoft-store.md).
+STORE_IDENTITY = ""
+STORE_PUBLISHER = ""

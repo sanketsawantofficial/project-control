@@ -89,6 +89,11 @@ pub trait Laptop: Send + Sync {
     fn show_file(&self, _path: &str) -> Result<(), String> {
         Err("Showing a file isn't ready on this computer.".into())
     }
+    /// Whether this copy came from the Microsoft Store, which brings its new versions by
+    /// itself: then the app never looks for one, or sends anyone to the website for it.
+    fn from_store(&self) -> bool {
+        false
+    }
     /// Whether the app starts when this user signs in to Windows (Settings).
     fn starts_with_windows(&self) -> bool {
         false
@@ -210,6 +215,8 @@ struct FakeState {
     /// Windows' own mic mute; `None`: no microphone.
     mic_muted: Option<bool>,
     starts_with_windows: bool,
+    /// Installed from the Microsoft Store.
+    from_store: bool,
     /// Windows' network kind: Some(true) when it is Public
     public_network: Option<bool>,
     /// The song playing now: title and artist.
@@ -288,6 +295,11 @@ impl FakeLaptop {
 
     pub fn set_front(&self, app: &str) {
         self.state().front = app.to_string();
+    }
+
+    /// This copy came from the Microsoft Store.
+    pub fn installed_from_store(&self) {
+        self.state().from_store = true;
     }
 
     /// What the website answers the update check with.
@@ -474,6 +486,10 @@ impl Laptop for FakeLaptop {
 
     fn show_file(&self, path: &str) -> Result<(), String> {
         self.call("show_file", path)
+    }
+
+    fn from_store(&self) -> bool {
+        self.state().from_store
     }
 
     fn starts_with_windows(&self) -> bool {

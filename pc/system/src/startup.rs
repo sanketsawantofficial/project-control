@@ -6,6 +6,22 @@
 /// Where Windows keeps the programs that start when this user signs in.
 pub const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 
+/// The store version's entry in Windows' own list of apps that start at sign-in, as
+/// pc/store/AppxManifest.xml names it.
+pub const STORE_STARTUP: &str = "StartWithWindows";
+
+#[cfg(windows)]
+const NOT_CHANGED: &str =
+    "Windows didn't change it. Try again, or use Task Manager › Startup apps.";
+
+/// The store version's switch: someone who turned the app off in Windows' own list is the
+/// only one who can turn it on again, there.
+pub fn startup_answer(on: bool) -> Result<(), String> {
+    on.then_some(()).ok_or_else(|| {
+        "Windows has it off. Turn it on in Windows' Settings › Apps › Startup.".to_string()
+    })
+}
+
 /// The command Windows runs at sign-in: this program, straight to the tray.
 pub fn run_line(program: &str) -> String {
     format!("\"{program}\" --tray")
@@ -83,6 +99,10 @@ mod on_windows {
     use std::os::windows::process::CommandExt;
     use std::process::Command;
 
+    use windows::core::HSTRING;
+    use windows::ApplicationModel::Activation::ActivationKind;
+    use windows::ApplicationModel::{AppInstance, Package, StartupTask, StartupTaskState};
+
     /// No black window flashes up.
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -93,13 +113,60 @@ mod on_windows {
             .output()
     }
 
-    /// Whether the app's line is in the Run list.
+    /// Whether this copy came from the Microsoft Store: only then does Windows know it as
+    /// a package. The store brings its new versions, and starts it with Windows its own way.
+    pub fn from_store() -> bool {
+        Package::Current().is_ok()
+    }
+
+    /// Whether Windows itself started this copy at sign-in, as the store's version is:
+    /// Windows gives it no --tray.
+    pub fn started_by_windows() -> bool {
+        from_store()
+            && AppInstance::GetActivatedEventArgs()
+                .and_then(|how| how.Kind())
+                .is_ok_and(|kind| kind == ActivationKind::StartupTask)
+    }
+
+    /// The store version's own entry in Windows' Settings › Apps › Startup
+    /// (pc/store/AppxManifest.xml names it).
+    fn store_entry() -> windows::core::Result<StartupTask> {
+        StartupTask::GetAsync(&HSTRING::from(super::STORE_STARTUP))?.join()
+    }
+
+    fn set_store_entry(on: bool) -> Result<(), String> {
+        let unsure = |_| super::NOT_CHANGED.to_string();
+        let entry = store_entry().map_err(unsure)?;
+        if !on {
+            return entry.Disable().map_err(unsure);
+        }
+        let now = entry
+            .RequestEnableAsync()
+            .and_then(|asked| asked.join())
+            .map_err(unsure)?;
+        super::startup_answer(
+            now == StartupTaskState::Enabled || now == StartupTaskState::EnabledByPolicy,
+        )
+    }
+
+    /// Whether the app starts with Windows: its line in the Run list, or the store
+    /// version's own entry.
     pub fn starts_with_windows(name: &str) -> bool {
+        if from_store() {
+            return store_entry()
+                .and_then(|entry| entry.State())
+                .is_ok_and(|now| {
+                    now == StartupTaskState::Enabled || now == StartupTaskState::EnabledByPolicy
+                });
+        }
         quiet("reg.exe", &["query", super::RUN_KEY, "/v", name])
             .is_ok_and(|out| out.status.success())
     }
 
     pub fn set_start_with_windows(name: &str, on: bool) -> Result<(), String> {
+        if from_store() {
+            return set_store_entry(on);
+        }
         let done = if on {
             let program = std::env::current_exe()
                 .map_err(|_| "Windows didn't say where this app is".to_string())?;
@@ -123,9 +190,7 @@ mod on_windows {
         };
         match done {
             Ok(out) if out.status.success() => Ok(()),
-            _ => Err(
-                "Windows didn't change it. Try again, or use Task Manager › Startup apps.".into(),
-            ),
+            _ => Err(super::NOT_CHANGED.into()),
         }
     }
 
@@ -159,7 +224,10 @@ mod on_windows {
 }
 
 #[cfg(windows)]
-pub use on_windows::{fetch_text, network_is_public, set_start_with_windows, starts_with_windows};
+pub use on_windows::{
+    fetch_text, from_store, network_is_public, set_start_with_windows, started_by_windows,
+    starts_with_windows,
+};
 
 #[cfg(test)]
 mod tests {
@@ -171,6 +239,15 @@ mod tests {
         assert_eq!(public_only("Public\r\nPrivate\r\n"), Some(false));
         assert_eq!(public_only("DomainAuthenticated"), Some(false));
         assert_eq!(public_only(""), None);
+    }
+
+    #[test]
+    fn a_start_turned_off_in_windows_says_where_to_turn_it_on() {
+        assert_eq!(startup_answer(true), Ok(()));
+        assert!(startup_answer(false).unwrap_err().contains("Startup"));
+        // The package names the same entry the switch asks Windows for
+        let manifest = include_str!("../../store/AppxManifest.xml");
+        assert!(manifest.contains(&format!("TaskId=\"{STORE_STARTUP}\"")));
     }
 
     #[test]

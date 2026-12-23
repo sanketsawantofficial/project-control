@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1090 on the PC, 523 on the phone (each with its Hindi), 0 flagged.
+1092 on the PC, 523 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -887,6 +887,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Starting and updates |  |
 | settings | Start with Windows |  |
 | settings | Opens in the tray when you sign in to Windows, so phones and Ctrl+Alt+P work at once |  |
+| settings | New versions |  |
+| settings | The Microsoft Store brings them by itself. What's new says what changed |  |
 | settings | Check for updates |  |
 | settings | Once a day, asks our website for its version number. Nothing about you is sent, and nothing downloads by itself |  |
 | settings | Beta versions |  |

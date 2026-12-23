@@ -1637,6 +1637,25 @@ async fn the_update_check_asks_only_when_turned_on_and_says_only_a_newer_version
     engine.stop();
 }
 
+/// The Microsoft Store brings its own copies up to date, so one from there never looks for
+/// a new version, whatever its settings file says.
+#[tokio::test]
+async fn a_copy_from_the_store_never_looks_for_updates() {
+    let (folder, shared) = folders();
+    let laptop = Arc::new(FakeLaptop::new());
+    laptop.installed_from_store();
+    laptop.set_web(Some(r#"{"version": "99.0.0", "stable": "99.0.0"}"#));
+    let mut opts = options(&folder, &shared, ObsChoice::StandIn);
+    opts.laptop = laptop.clone();
+    let engine = Engine::start(opts).await.unwrap();
+    engine.change_settings(|s| s.check_updates = true);
+    until(&engine, "from the store", |view| view.from_store).await;
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(engine.snapshot().update.is_none());
+    assert!(!laptop.calls().iter().any(|(call, _)| call == "fetch"));
+    engine.stop();
+}
+
 #[tokio::test]
 async fn start_with_windows_follows_what_windows_says() {
     let (folder, shared) = folders();

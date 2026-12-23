@@ -936,6 +936,10 @@ impl Engine {
     /// one plain request for the website's version number. Nothing about you is sent,
     /// and nothing is downloaded: Home says a newer version is ready, with Download.
     async fn check_for_updates(self) {
+        // The Microsoft Store brings its own copies up to date: nothing to look for
+        if self.inner.laptop.from_store() {
+            return self.change_view(|view| view.from_store = true);
+        }
         let mut stop = self.inner.stop.subscribe();
         // Woken by any change to the view, so switching the check off clears Home's note at
         // once rather than at the next 5-second look

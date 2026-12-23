@@ -108,6 +108,10 @@ mod windows_laptop {
             win::show_file(path)
         }
 
+        fn from_store(&self) -> bool {
+            deck_system::startup::from_store()
+        }
+
         fn starts_with_windows(&self) -> bool {
             deck_system::startup::starts_with_windows(deck_core::APP_NAME)
         }

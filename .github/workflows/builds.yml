@@ -51,6 +51,16 @@ jobs:
           & $iscc "/DAppName=$name" "/DPublisher=$publisher" "/DAppVersion=$version" "/DFileVersion=$(node scripts/product.mjs file-version)" "/DSourceDir=$source" "/DOutputDir=$PWD\dist\out" "/DOutputName=$slug-setup-$version" installer\pc-setup.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-ChildItem dist/out
+      # The same program as a Microsoft Store package. Not a download: only the owner uploads
+      # it, in Partner Center (docs/stores/microsoft-store.md)
+      - name: The Microsoft Store package
+        shell: powershell
+        run: ./scripts/store-package.ps1 -Program pc/target/release -Out dist/store
+      - uses: actions/upload-artifact@v4
+        with:
+          name: for-microsoft-store
+          path: dist/store
+          retention-days: 30
       - uses: actions/cache/save@v5
         with:
           path: dist/out
@@ -102,6 +112,15 @@ jobs:
           # The watch deck: installed on a Wear OS watch beside the phone app
           cp phone/wearApp/build/outputs/apk/release/wearApp-release.apk "dist/out/$slug-watch-$version.apk"
           ls -l dist/out
+          # For Google Play: only the owner uploads these, in the Play Console
+          mkdir -p dist/play
+          cp phone/androidApp/build/outputs/bundle/release/androidApp-release.aab "dist/play/$slug-phone-$version.aab"
+          cp phone/wearApp/build/outputs/bundle/release/wearApp-release.aab "dist/play/$slug-watch-$version.aab"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: for-google-play
+          path: dist/play
+          retention-days: 30
       - uses: actions/cache/save@v5
         with:
           path: dist/out

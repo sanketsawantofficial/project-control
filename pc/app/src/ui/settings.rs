@@ -309,7 +309,8 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
     m.ask_first = settings.panic_ask_first;
     m.alert_obs = settings.alert_obs;
     m.start_windows = view.starts_with_windows;
-    m.check_updates = settings.check_updates;
+    m.from_store = view.from_store;
+    m.check_updates = settings.check_updates && !view.from_store;
     m.beta_updates = settings.beta_updates;
     // An app with boxes above says its answer under them; OBS and the call apps in the list
     let has_boxes = |name: &str| deck_apps::APPS.iter().any(|app| app.name == name);
@@ -337,7 +338,7 @@ fn fill_app_choices(m: &mut SettingsModel, view: &View, mic: &str) {
         .unwrap_or_default()
         .into();
     m.update_checked = words::update_checked_words(
-        settings.check_updates,
+        m.check_updates,
         view.update_checked,
         view.update_unreached,
         chrono::Local::now(),

@@ -118,6 +118,8 @@ pub struct View {
     pub first_tap: Option<FirstTap>,
     /// Whether Windows starts the app at sign-in, as Windows says (Settings).
     pub starts_with_windows: bool,
+    /// This copy came from the Microsoft Store, which updates it by itself.
+    pub from_store: bool,
     /// A newer version on the website, once the update check (off unless turned on) saw it.
     pub update: Option<String>,
     /// The newest version's first three changes, from the website, for phones' What's new

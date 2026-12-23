@@ -25,11 +25,13 @@ function rank({ stage, step }) {
   return stage ? STAGES.indexOf(stage) * 100 + step : 1000;
 }
 
+/** A version's place among the test versions of its number: beta.11 is 111, a release 1000. */
+export const place = (version) => rank(parse(version));
+
 /** Windows takes only four numbers for a file's version: the fourth is the test version's
  * place (alpha 1 to 99, beta 101 to 199, rc 201 to 299), 1000 for a release, so newer
  * is always higher. pc/app/build.rs does the same. */
 export function fileVersion(version) {
-  const parsed = parse(version);
-  return [...parsed.core, rank(parsed)].join(".");
+  return [...parse(version).core, place(version)].join(".");
 }
 

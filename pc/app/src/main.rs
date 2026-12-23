@@ -315,7 +315,9 @@ fn main() -> Result<(), slint::PlatformError> {
                     },
                 );
                 // Started with Windows: stay in the tray until the tray's Open
-                if std::env::args().any(|arg| arg == "--tray") {
+                if std::env::args().any(|arg| arg == "--tray")
+                    || deck_system::startup::started_by_windows()
+                {
                     slint::run_event_loop_until_quit()
                 } else {
                     window

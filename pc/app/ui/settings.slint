@@ -234,6 +234,8 @@ export struct SettingsModel {
     alert-obs: bool,
     // Starting and updates
     start-windows: bool,
+    // From the Microsoft Store: it brings new versions by itself
+    from-store: bool,
     check-updates: bool,
     // When the update check last heard from the website, or that it couldn't (no internet)
     update-checked: string,
@@ -3000,8 +3002,8 @@ export component SettingsScreen inherits Rectangle {
                         }
                     }
                 }
-                Line { }
-                Row {
+                if !root.model.from-store: Line { }
+                if !root.model.from-store: Row {
                     label: "A newer version";
                     hint: root.model.quiet-mode ? "Held by Quiet mode" : "On Home, once for each version and never while live. Later puts it away until the next one";
                     Switch {
@@ -3461,7 +3463,7 @@ export component SettingsScreen inherits Rectangle {
             s13 := Section {
                 shown: root.category == 15;
                 title: "Starting and updates";
-                note: "Both off until you turn them on";
+                note: root.model.from-store ? "Off until you turn it on" : "Both off until you turn them on";
                 icon: "M12 3L12 12 M7 7A7 7 0 1 0 17 7";
                 Row {
                     label: "Start with Windows";
@@ -3473,7 +3475,11 @@ export component SettingsScreen inherits Rectangle {
                     }
                 }
                 Line { }
-                Row {
+                if root.model.from-store: Row {
+                    label: "New versions";
+                    hint: "The Microsoft Store brings them by itself. What's new says what changed";
+                }
+                if !root.model.from-store: Row {
                     label: "Check for updates";
                     hint: "Once a day, asks our website for its version number. Nothing about you is sent, and nothing downloads by itself";
                     Switch {
