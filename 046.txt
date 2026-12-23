@@ -1,0 +1,8 @@
+app: 11116
+tapped: Phones at 436,665
+tapped:  at 1490,211
+tapped: Back to the phone app at 1382,760
+shot: 046-01-web.png
+tapped: Copy address at 1382,539
+address copied: 109 letters, https: True
+shot: 046-02-browser.png
