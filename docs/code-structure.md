@@ -8,7 +8,8 @@ Three apps, three folders, and a few shared helpers. How the parts talk to each 
 | `phone/` | The phone app (Android now, iPhone later) | Kotlin, with Compose Multiplatform |
 | `site/` | The download website | TypeScript, with Astro |
 | `installer/` | `pc-setup.iss`, which makes the PC app's Setup.exe | Inno Setup |
-| `scripts/` | The name and version for every build, the version check, the app pictures, the link's worked examples, rounding icon corners (`round-icons.mjs`), cloud-session setup | JavaScript (Node), shell |
+| `pc/store/` | The manifest and icons of the PC app's Microsoft Store package, made by `scripts/store-package.ps1` | XML |
+| `scripts/` | The name and version for every build, the version check, the app pictures, the link's worked examples, rounding icon corners (`round-icons.mjs`), the Android key (`release-key.mjs`), the store package (`store-package.mjs`, `.ps1`), cloud-session setup | JavaScript (Node), shell, PowerShell |
 | `tests/` | Checks of the docs and of what the three apps share (`npm test`); `tests/vectors/` holds worked examples Node, Rust and Kotlin all check | JavaScript (Node) |
 | `spikes/` | `RESULTS.md`: what was measured on the owner's laptop and phone | |
 | `docs/` | Plans, decisions, the style guide (`design/system.md`), the app pictures (`design/pc`, `design/phone`) | Markdown |
@@ -48,7 +49,7 @@ A Rust workspace. Each crate has one job, and only `system` touches Windows.
 | `checks.yml` | Pull requests into `main` | The repo's checks: `npm test` (Node, no packages) |
 | `apps.yml` | Pull requests into `main` | Builds and tests the PC app, the phone app and the website |
 | `version.yml` | Pull requests into `main` | Fails unless `VERSION` in `product.toml` went up |
-| `builds.yml` | Every change to `main` | Builds Setup.exe and the Android app and replaces the "Latest test build" release, which the website serves |
+| `builds.yml` | Every change to `main` | Builds Setup.exe and the Android app and replaces the "Latest test build" release, which the website serves. Also makes the files for the two stores, which only the owner uploads |
 
 ## Rules of the road
 

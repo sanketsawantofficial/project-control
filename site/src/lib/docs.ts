@@ -28,6 +28,7 @@ export const PAGES: [string, string, string][] = [
   ["after-the-stream", "After the stream", "Streaming"],
   ["vertical", "Vertical streams", "Streaming"],
   ["check-connection", "When something doesn't work", "Help"],
+  ["testing", "Test it for 14 days", "Help"],
   ["privacy", "Privacy", "Help"],
   ["coming-soon", "Coming soon", "Help"],
 ];
@@ -57,6 +58,7 @@ export const SUMMARIES: Record<string, string> = {
   "android-app": "Install the Android app, Quick Settings tiles and the home screen widget.",
   "settings": "Closing the window or quitting, backups, and starting over.",
   "check-connection": "What to try when the phone can't connect or a key does nothing.",
+  "testing": "For testers: one small thing a day, what to look for, and how to report it.",
   "privacy": "Our promises, and what goes where.",
   "coming-soon": "What we're building next.",
 };
@@ -117,9 +119,9 @@ export const LEGAL: [string, string][] = [
   ["licenses", "Open-source licences"],
 ];
 /** Change with the words, never with each build. */
-export const UPDATED = "22 December 2026";
+export const UPDATED = "23 December 2026";
 /** A page whose words changed after that date. */
-const UPDATED_PAGE: Record<string, string> = { licenses: "5 December 2026" };
+const UPDATED_PAGE: Record<string, string> = { licenses: "5 December 2026", terms: "22 December 2026" };
 
 export function legalHtml(stem: string, contact: string): string {
   const text = legal[`../legal/${stem}.md`];

@@ -7,10 +7,14 @@ interface Props {
   title: string;
   description?: string;
   root?: string;
+  /** What a link to this page shows when someone posts it; the home page writes its own */
+  share?: boolean;
   /** Let the page reach under a phone's notch (the page pads itself for it) */
   cover?: boolean;
 }
-const { title, description, root = "", cover = false } = Astro.props;
+const { title, description, root = "", share = true, cover = false } = Astro.props;
+// The page's one address, for search engines; only the live site knows its own
+const address = build.siteUrl && `${build.siteUrl}${Astro.url.pathname.replace(/(^|\/)index(\.html)?$/, "$1")}`;
 ---
 <meta charset="utf-8">
 <meta name="viewport" content={`width=device-width, initial-scale=1${cover ? ", viewport-fit=cover" : ""}`}>
@@ -19,6 +23,17 @@ const { title, description, root = "", cover = false } = Astro.props;
 <script is:inline src={`${root}theme.js`}></script>
 <title>{title}</title>
 {description && <meta name="description" content={description}>}
+{address && <link rel="canonical" href={address}>}
+{share && address && description && (
+  <Fragment>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={description}>
+    <meta property="og:url" content={address}>
+    <meta property="og:image" content={`${build.siteUrl}/img/share.jpg`}>
+    <meta name="twitter:card" content="summary_large_image">
+  </Fragment>
+)}
 <meta name="site-version" content={build.version}>
 <link rel="icon" href={`${root}logo.svg`} type="image/svg+xml">
 <link rel="manifest" href={`${root}manifest.webmanifest`}>

@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- The store pictures and the website's share picture, made from the app's own screens
+     (docs/stores/pictures/README.md). ?card=<name of a card below> -->
+<html lang="en">
+<meta charset="utf-8">
+<title>Store pictures</title>
+<link rel="stylesheet" href="../../../site/public/design.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { overflow: hidden; background: #F4F4F3; color: #111113; font-family: "IBM Plex Sans", sans-serif; }
+  h1 { font: 500 92px/.98 "Host Grotesk", sans-serif; letter-spacing: -.045em; text-wrap: balance; }
+  .stage { position: relative; width: 100vw; height: 100vh; }
+  /* A phone's screen, 1080 x 1920: words, then the whole screen */
+  .phone { padding: 84px 72px 0; }
+  .phone h1 { min-height: 190px; }
+  .phone img { position: absolute; left: 50%; bottom: 64px; width: 730px; margin-left: -365px; border-radius: 52px; box-shadow: 0 60px 90px -50px rgba(0, 0, 0, .6); }
+  .orange { background: #F7931E; color: #140C02; }
+  .dark { background: #0D0D0F; color: #F4F4F5; }
+  /* Google Play's wide picture, 1024 x 500 */
+  .feature { background: #0D0D0F; color: #F4F4F5; }
+  .feature .mark { position: absolute; left: 56px; top: 52px; width: 84px; border-radius: 20px; }
+  .feature h1 { position: absolute; left: 56px; bottom: 56px; width: 470px; font-size: 68px; }
+  .feature .keys { position: absolute; right: -34px; top: -40px; width: 480px; height: 580px; transform: rotate(-7deg); background-size: 520px auto; background-position: -20px -172px; }
+  /* What a posted link shows, 1200 x 630 */
+  .share .mark { position: absolute; left: 60px; top: 56px; width: 84px; border-radius: 20px; }
+  .share h1 { position: absolute; left: 60px; top: 190px; width: 500px; font-size: 74px; }
+  .share .pc { position: absolute; left: 610px; top: 96px; width: 760px; border-radius: 16px; box-shadow: 0 50px 70px -40px rgba(0, 0, 0, .55); }
+  .share .deck { position: absolute; left: 560px; top: 210px; width: 236px; border: 8px solid #0A0A0C; border-radius: 34px; box-shadow: 0 0 0 1.5px #4A4A52, 0 40px 60px -24px rgba(0, 0, 0, .6); }
+  /* The Microsoft Store's square, 1080 x 1080 */
+  .box { display: grid; place-items: center; background: #0C0C0E; }
+  .box img { width: 760px; }
+</style>
+<div class="stage" id="stage"></div>
+<script>
+  const at = new URLSearchParams(location.search);
+  const raw = at.get("raw") ?? "raw/";
+  const screen = (name) => `${raw}phone/phone-${name}.png`;
+  const phone = (name, words, look = "") => [`phone ${look}`, `<h1>${words}</h1><img src="${screen(name)}">`];
+  const mark = '<img class="mark" src="../../../site/public/icon-512.png">';
+  const cards = {
+    "1-deck": phone("deck", "Keys for everything you do live", "orange"),
+    "2-panic": phone("panic", "One key hides everything"),
+    "3-mic-guard": phone("mic-guard", "Muted and talking? You'll know"),
+    "4-check": phone("check", "What to fix before you go live"),
+    "5-chat": phone("chat", "Twitch, YouTube and Kick in one chat"),
+    "6-meetings": phone("meetings", "Mute the call without finding the window"),
+    "7-work": phone("work", "Your PC's shortcuts under your thumb"),
+    "8-pair": phone("pair", "Scan once, and you're paired"),
+    feature: ["feature", `${mark}<h1>Press a key here. Your PC does it.</h1><div class="keys" style="background-image:url(${screen("deck")})"></div>`],
+    share: ["share", `${mark}<h1>Your phone is the control deck for your PC</h1><img class="pc" src="${raw}pc/home-live.png"><img class="deck" src="${screen("deck")}">`],
+    box: ["box", '<img src="../../../site/public/icon-512.png">'],
+  };
+  const [look, inside] = cards[at.get("card")];
+  const stage = document.getElementById("stage");
+  stage.className = `stage ${look}`;
+  stage.innerHTML = inside;
+</script>
+</html>

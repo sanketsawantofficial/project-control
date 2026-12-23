@@ -66,7 +66,7 @@ GitHub signs each new version with it. Secrets there can be replaced but never r
 
 1. Claude runs **Builds** on `develop`, which publishes nothing. Its "Phone app" job says "Release key: yes" and prints the key's fingerprint. If the password or the copy is wrong, it says which one.
 2. The fingerprint is public. It goes into `product.toml` as `ANDROID_CERT`. From then on a build with another key, or with no key, stops instead of giving people an app that won't update.
-3. The next release, 1.0.0-beta.12 if nothing else comes first, is the first one with your key. Invite testers after that release, not before.
+3. The next release, 1.0.0-beta.12 if nothing else comes first, is the first one with your key. Invite testers after that release, not before. Its changelog says, under Improved: "Phone: signed with our own key. Uninstall the old app once, install this one and pair again; your decks are on the PC and stay."
 
 ## Phones that already have the app
 
@@ -85,7 +85,7 @@ Play App Signing doesn't change these steps. For a new app Google makes a key of
 - **With your key**, the app from Google Play and the one from the website are the same app to a phone, so either one updates the other.
 - **With Google's key**, everyone who has the website's app would have to uninstall it to get the one from Google Play.
 
-That is one page in the Play Console, once the account is open. From 2027 Google also wants developers to prove which key is theirs for apps outside Google Play ([Google's page](https://developer.android.com/developer-verification/guides)). The test key can't prove that, because everyone has it.
+The steps are in [stores/google-play.md](stores/google-play.md). From 2027 Google also wants developers to prove which key is theirs for apps outside Google Play ([Google's page](https://developer.android.com/developer-verification/guides)). The test key can't prove that, because everyone has it.
 
 ## If something goes wrong
 

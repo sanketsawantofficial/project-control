@@ -13,7 +13,7 @@ const FIRST = [
 ];
 
 /** Never in the copy: the downloads, the version check, the worker itself, the not-found page. */
-const NEVER = [/^\/downloads\//, /^\/\./, /^\/version\.json$/, /^\/sw\.js$/, /^\/404\.html$/, /\.txt$/];
+const NEVER = [/^\/downloads\//, /^\/\./, /^\/version\.json$/, /^\/sw\.js$/, /^\/404\.html$/, /^\/sitemap\.xml$/, /\.txt$/];
 
 /** Every built file as an address, sorted. */
 function addresses(folder) {

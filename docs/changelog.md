@@ -9,6 +9,18 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### New
+
+- Website: Compare sets us beside three other phone decks, with their prices, what they run on, and when another one is the better pick.
+- Website: Test it for 14 days, for testers: one small thing a day, and how to report what goes wrong.
+
+### Improved
+
+- Website: a link to any page shows its picture and what it's about when you share it.
+- Website: the privacy policy says that live chat is read by your phone, and what the app stores can see.
+
 ## 1.0.0-beta.11 · 23 December 2026
 
 ### New

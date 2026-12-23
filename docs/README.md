@@ -12,6 +12,9 @@ The files in this folder are what the code is built from. Start with [HANDOFF.md
 - [decisions.md](decisions.md): what we decided and why, and what the owner still has to decide
 - [plan-12-dec.md](plan-12-dec.md): the owner's 12 December list in detail: what the research found and how to build each item
 - [release-key.md](release-key.md): make our own Android release key once and add it to GitHub (plan 8.8)
+- [stores/microsoft-store.md](stores/microsoft-store.md), [stores/google-play.md](stores/google-play.md): the store packages, texts, pictures and draft answers (plan 10.17, 10.18)
+- [stores/testers.md](stores/testers.md): who to invite, the message, and what to write down (plan 10.16)
+- [being-found.md](being-found.md): GitHub's settings and words, search, the demo video (plan 10.7, 10.19)
 - [strings.md](strings.md): every word users read in both apps, with the phone's Hindi, made by `npm run strings` (plan 4.27)
 - [order.md](order.md): every list in both apps and the website, today's order and the proposed one (plan 4.26)
 - [timeline.csv](timeline.csv): the stage estimates as a table
