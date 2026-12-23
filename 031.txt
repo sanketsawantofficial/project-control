@@ -1,0 +1,22 @@
+(front is Narrator updates)
+shot: 031-01-clean.png
+shot: 031-02-apps.png
+[Next tab] NOT FOUND 
+[Call mute] NOT FOUND 
+[Code run] NOT FOUND 
+[Clip game] NOT FOUND 
+[Random sound] NOT FOUND 
+[Stop sounds] NOT FOUND 
+(front is Page one and 8 more pages - Profile 1 - Microsoft​ Edge)
+[Next tab] NOT FOUND 
+front: Page one and 8 more pages - Profile 1 - Microsoft​ Edge
+(front is Page one and 8 more pages - Profile 1 - Microsoft​ Edge)
+[Next tab] NOT FOUND 
+front: Page one and 8 more pages - Profile 1 - Microsoft​ Edge
+(front is Page one and 8 more pages - Profile 1 - Microsoft​ Edge)
+[Reload] NOT FOUND 
+front: Page one and 8 more pages - Profile 1 - Microsoft​ Edge
+(front is Page one and 8 more pages - Profile 1 - Microsoft​ Edge)
+[YT play] NOT FOUND 
+front: Page one and 8 more pages - Profile 1 - Microsoft​ Edge
+shot: 031-03-yt.png
