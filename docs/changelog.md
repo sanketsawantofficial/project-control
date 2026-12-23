@@ -9,6 +9,13 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### Fixed
+
+- Both apps and the website: the Christmas hat sits on the logo's corner, tilted, at every size.
+- Website: on a narrow phone, KreZ Control in the top bar stays close together and lines up with the logo.
+
 ## 1.0.0-beta.11 · 23 December 2026
 
 ### New

@@ -9,6 +9,8 @@
 // Everything is drawn on a 512 board. Two versions: big, and small for 40 px and under
 // (a thicker outline, a bigger KZ, no light), so the key still reads in a taskbar or a tab.
 // Every shape is a filled path (no strokes), so SVG, Slint, Compose and Android match.
+// The Christmas hat (plan 4.34) is drawn here too, so it sits the same way on the website's
+// logo, the PC window's and the phone's.
 import fs from 'node:fs';
 
 // The owner's KZ, four layers on their own grid (768 by 512); the glyph spans 111..644 by 153..416
@@ -94,6 +96,44 @@ export function look(g) {
 }
 const BIG = look(GEO.big), SMALL = look(GEO.small);
 
+// The Santa hat (plan 4.34; owner, 23 Dec: worn a little tilted and lined up with the logo).
+// Drawn upright around the middle of its fur band, 48 wide, then tilted and set down on the
+// outline's top right corner, where the band follows the corner's curve. `edge` is the thin
+// dark line round the fur: without it white fur runs into the white outline, or a white page
+const HAT = {
+  tilt: 24, // degrees, to the right
+  size: 0.92, // of a hat as wide as 48 % of the small mark; the big mark's is smaller with its outline
+  edge: 2,
+  cloth: 'M-19.5 -2C-16 -16 -8 -29 4 -32.5C14 -35.4 24.5 -30 27 -17.5L22 -16C20.5 -20 18 -22 15.5 -22.5C18 -16 19 -9 19.5 -2Z',
+  fold: 'M15.5 -22.5C18 -16 19 -9 19.5 -2L13 -2C14 -10 12.5 -17 8.5 -21.5C11 -23.2 13.5 -23.3 15.5 -22.5Z',
+  band: { w: 48, h: 12 },
+  bobble: { x: 25, y: -13.5, r: 6.4 },
+};
+export const HAT_COLOURS = { cloth: '#D9443F', fold: '#B5322E', edge: COLOURS.tile, fur: '#F5F5F7' };
+// The hat for one version of the mark, on the tile's own 512 board (not the 82 % the key fills)
+export function hatOn(g) {
+  const tile = (u) => (512 * (1 - TILE)) / 2 + TILE * u;
+  const round = TILE * ((512 - 2 * g.inset) * 0.16 + g.line / 2); // the outline's outer corner
+  const middle = { x: tile(512 - g.inset) - round, y: tile(g.inset) + round };
+  const turn = (HAT.tilt * Math.PI) / 180, sin = Math.sin(turn), cos = Math.cos(turn);
+  const k = 5.12 * HAT.size * ((512 - 2 * g.inset) / (512 - 2 * GEO.small.inset));
+  const put = (x, y) => [middle.x + round * sin + k * (x * cos - y * sin), middle.y - round * cos + k * (x * sin + y * cos)];
+  const at = (x, y) => put(x, y).map(n).join(' ');
+  const path = (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => at(+x, +y)).replace(/(\d) (?=[A-Z])/g, '$1');
+  const bar = (more) => {
+    const r = HAT.band.h / 2 + more, x = HAT.band.w / 2 - HAT.band.h / 2, a = `A${n(r * k)} ${n(r * k)} 0 0 1 `;
+    return `M${at(-x, -r)}L${at(x, -r)}${a}${at(x, r)}L${at(-x, r)}${a}${at(-x, -r)}Z`;
+  };
+  const ball = (more) => {
+    const { x, y } = HAT.bobble, r = HAT.bobble.r + more, a = `A${n(r * k)} ${n(r * k)} 0 1 1 `;
+    return `M${at(x - r, y)}${a}${at(x + r, y)}${a}${at(x - r, y)}Z`;
+  };
+  return [
+    ['cloth', path(HAT.cloth)], ['fold', path(HAT.fold)],
+    ['edge', bar(HAT.edge) + ball(HAT.edge * 0.8)], ['fur', bar(0) + ball(0)],
+  ];
+}
+
 // SVG
 const defs = `<defs>` +
   `<linearGradient id="kz-face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${COLOURS.faceTop}"/><stop offset="1" stop-color="${COLOURS.faceBottom}"/></linearGradient>` +
@@ -175,6 +215,21 @@ const slint = `    // logo.mjs: begin (written by scripts/logo.mjs)\n` +
   `        if root.size <= 40px: Rectangle {\n${slintLook(SMALL, '            ')}        }\n` +
   `    }\n    // logo.mjs: end`;
 
+// The PC window's hat: every shape in one box a little bigger than the mark, as one picture
+const HAT_BOX = { x: 180, y: -80, w: 380, h: 280 };
+const slintHat = (g, pad) => hatOn(g).map(([k, d]) =>
+  `${pad}Path {\n${pad}    x: root.mark * ${f(HAT_BOX.x / 512)};\n${pad}    y: root.mark * ${f(HAT_BOX.y / 512)};\n` +
+  `${pad}    width: root.mark * ${f(HAT_BOX.w / 512)};\n${pad}    height: root.mark * ${f(HAT_BOX.h / 512)};\n` +
+  `${pad}    viewbox-x: ${HAT_BOX.x};\n${pad}    viewbox-y: ${HAT_BOX.y};\n${pad}    viewbox-width: ${HAT_BOX.w};\n${pad}    viewbox-height: ${HAT_BOX.h};\n` +
+  `${pad}    fill: ${HAT_COLOURS[k]};\n${pad}    commands: "${d}";\n${pad}}\n`).join('');
+const slintHats = `    // logo.mjs: begin (written by scripts/logo.mjs)\n` +
+  `    if root.mark > 40px: Rectangle {\n${slintHat(GEO.big, '        ')}    }\n` +
+  `    if root.mark <= 40px: Rectangle {\n${slintHat(GEO.small, '        ')}    }\n    // logo.mjs: end`;
+
+// The website's hat, over its 32 px logo; the page shows it in the season only
+const hatSvg = `---\n// Written by scripts/logo.mjs: the Christmas hat (plan 4.34) on the small mark, over the top bar's logo\n---\n` +
+  `<svg class="festive festive-hat" viewBox="0 0 512 512" aria-hidden="true">${hatOn(GEO.small).map(([k, d]) => `<path fill="${HAT_COLOURS[k]}" d="${d}"/>`).join('')}</svg>\n`;
+
 // The phone's Mark
 const kt = (L) => {
   const B = L.boxes, c = L.light;
@@ -187,6 +242,7 @@ const kt = (L) => {
     `        light = ${c ? `${c.r}f, lightAt = Offset(${c.x}f, ${c.y}f)` : '0f, lightAt = Offset.Zero'},\n    )`;
 };
 const hex = (c) => `Color(0xFF${c.slice(1)})`;
+const ktHat = (g) => `listOf(\n${hatOn(g).map(([k, d]) => `        ${hex(HAT_COLOURS[k])} to p("${d}"),`).join('\n')}\n    )`;
 const kotlin = `package dev.projectcontrol.deck.ui
 
 import androidx.compose.foundation.Canvas
@@ -201,6 +257,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -231,6 +288,14 @@ private val small by lazy {
 private val amber = ${hex(COLOURS.amber)}
 private val red = ${hex(COLOURS.red)}
 
+// The Christmas hat, for each version of the mark, on the tile's own 512 board
+private val hatOnBig by lazy {
+    ${ktHat(GEO.big)}
+}
+private val hatOnSmall by lazy {
+    ${ktHat(GEO.small)}
+}
+
 @Composable
 internal fun Mark(size: Dp = 64.dp, label: String = "Logo") {
     val look = if (size <= 40.dp) small else big
@@ -252,6 +317,16 @@ internal fun Mark(size: Dp = 64.dp, label: String = "Logo") {
         }
     }
 }
+
+/** The hat over a mark of the same size, worn on its top right corner (plan 4.34). */
+@Composable
+internal fun MarkHat(size: Dp) {
+    val hat = if (size <= 40.dp) hatOnSmall else hatOnBig
+    Canvas(Modifier.size(size).clearAndSetSemantics { }) {
+        val u = this.size.width / 512f
+        scale(u, u, pivot = Offset.Zero) { for ((colour, path) in hat) drawPath(path, colour) }
+    }
+}
 `;
 
 export const files = {
@@ -260,6 +335,7 @@ export const files = {
   'docs/design/logo/mark-square.svg': svg(BIG, MASKABLE, false),
   // The website shows its logo at 24 and 32 px (the top bar, the footer, the tab)
   'site/public/logo.svg': svg(SMALL, TILE, true),
+  'site/src/components/Hat.astro': hatSvg,
   'phone/androidApp/src/main/res/drawable-v26/ic_launcher_foreground.xml': vector(false),
   'phone/androidApp/src/main/res/drawable-v26/ic_launcher_mono.xml': vector(true),
   // The watch deck's icon is the phone app's
@@ -267,15 +343,17 @@ export const files = {
   'phone/wearApp/src/main/res/drawable-v26/ic_launcher_mono.xml': vector(true),
   'phone/shared/src/commonMain/kotlin/dev/projectcontrol/deck/ui/Mark.kt': kotlin,
 };
-export const SLINT = 'pc/app/ui/parts.slint';
-export const slintBlock = slint;
+// The blocks between the markers in the PC window's own files
+export const blocks = { 'pc/app/ui/parts.slint': slint, 'pc/app/ui/festive.slint': slintHats };
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
   const root = new URL('../', import.meta.url);
   for (const [path, text] of Object.entries(files)) fs.writeFileSync(new URL(path, root), text);
-  const parts = fs.readFileSync(new URL(SLINT, root), 'utf8');
-  const next = parts.replace(/ {4}\/\/ logo\.mjs: begin[\s\S]*?\/\/ logo\.mjs: end/, slint);
-  if (!next.includes(slint)) throw new Error(`${SLINT}: the logo.mjs markers are missing`);
-  fs.writeFileSync(new URL(SLINT, root), next);
-  console.log(`logo: wrote ${Object.keys(files).length + 1} files`);
+  for (const [path, block] of Object.entries(blocks)) {
+    const before = fs.readFileSync(new URL(path, root), 'utf8');
+    const after = before.replace(/ {4}\/\/ logo\.mjs: begin[\s\S]*?\/\/ logo\.mjs: end/, block);
+    if (!after.includes(block)) throw new Error(`${path}: the logo.mjs markers are missing`);
+    fs.writeFileSync(new URL(path, root), after);
+  }
+  console.log(`logo: wrote ${Object.keys(files).length + Object.keys(blocks).length} files`);
 }
