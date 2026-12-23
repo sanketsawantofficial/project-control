@@ -1,6 +1,6 @@
 // Keys with live numbers (module 60): time live, dropped frames, sending speed, OBS's
-// processor use, clips saved this stream. Each shows
-// dashes until OBS's own stream status sends it: never a guess, never a stale number.
+// processor use, clips saved this stream; and the whole PC's processor, graphics card and
+// memory. Each shows dashes until OBS or Windows says it: never a guess, never a stale number.
 package dev.projectcontrol.deck.ui
 
 import dev.projectcontrol.deck.model.Key
@@ -11,6 +11,9 @@ import kotlinx.serialization.json.longOrNull
 const val NO_NUMBER = "– –"
 
 fun isNumberKey(kind: String): Boolean = kind.startsWith("number.")
+
+/** A number about the PC itself, from Windows: it shows with OBS closed too. */
+fun isPcNumber(kind: String): Boolean = kind.startsWith("number.pc.")
 
 /** Whether a page shows any number key, so the phone asks for numbers only then. */
 fun wantsNumbers(keys: List<Key>): Boolean = keys.any { isNumberKey(it.kind) }
@@ -41,6 +44,9 @@ fun numberWords(kind: String, numbers: JsonObject?): String {
         }
         "number.speed" -> number("kbps")?.let { "$it kbps" }
         "number.cpu" -> number("cpu")?.let { "$it%" }
+        "number.pc.processor" -> number("pcProcessor")?.let { "$it%" }
+        "number.pc.graphics" -> number("pcGraphics")?.let { "$it%" }
+        "number.pc.memory" -> number("pcMemory")?.let { "$it%" }
         "number.clips" -> number("clips")?.let { if (it == 1L) "1 clip" else "$it clips" }
         else -> null
     } ?: NO_NUMBER

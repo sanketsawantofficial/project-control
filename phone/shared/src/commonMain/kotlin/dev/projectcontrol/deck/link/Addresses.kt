@@ -5,9 +5,10 @@ package dev.projectcontrol.deck.link
  *  gives the PC a new address now and then would grow the list for ever. */
 const val ADDRESSES_KEPT = 4
 
-/** The addresses to keep once the PC was found at `found`: that one first, then the newest known. */
+/** The addresses to keep once the PC was found at `found`: that one first, then the newest
+ *  known. An IPv6 one that 1.0.0-beta.11 and older saved goes: it closed the app at every start. */
 fun addressesNow(found: String, known: List<String>): List<String> =
-    (listOf(found) + known).distinct().take(ADDRESSES_KEPT)
+    (listOf(found) + known).filter { homeAddress(it) != null }.distinct().take(ADDRESSES_KEPT)
 
 /** An IPv4 address as text, or null: the PC listens on IPv4 only, and an IPv6 one from the
  *  network's own list ("fe80::1%wlan0") isn't something to connect to. */

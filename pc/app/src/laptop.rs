@@ -6,7 +6,7 @@ pub use windows_laptop::WindowsLaptop;
 
 #[cfg(windows)]
 mod windows_laptop {
-    use deck_core::laptop::Laptop;
+    use deck_core::laptop::{Laptop, PcLoad};
     use deck_system::laptop as win;
 
     pub struct WindowsLaptop;
@@ -94,6 +94,16 @@ mod windows_laptop {
 
         fn mic_muted(&self) -> Option<bool> {
             deck_system::mic::muted()
+        }
+
+        fn pc_load(&self) -> Option<PcLoad> {
+            let load = deck_system::load::now();
+            Some(PcLoad {
+                processor: load.cpu,
+                graphics: load.gpu,
+                memory: (load.memory_total_mb > 0.0)
+                    .then(|| load.memory_used_mb * 100.0 / load.memory_total_mb),
+            })
         }
 
         fn own_usage(&self) -> Option<(u64, u64, u32)> {

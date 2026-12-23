@@ -17,6 +17,7 @@ const MIC: &str = "Mic/Aux";
 const PHONE: &str = "phone-1";
 
 struct Rig {
+    laptop: Arc<FakeLaptop>,
     fake: FakeObs,
     obs: Arc<Client>,
     events: broadcast::Receiver<deck_obs::Event>,
@@ -107,7 +108,8 @@ async fn rig_on(fake: FakeObs, wall: Arc<std::sync::atomic::AtomicU64>) -> Rig {
             .unwrap(),
     );
     let events = obs.events();
-    let runner = Arc::new(Runner::new(Some(obs.clone()), Arc::new(FakeLaptop::new())));
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(Some(obs.clone()), laptop.clone()));
     let settings = settings();
     let (hub, out) = Hub::new(settings.clone(), runner);
     let live = Live::start(
@@ -120,6 +122,7 @@ async fn rig_on(fake: FakeObs, wall: Arc<std::sync::atomic::AtomicU64>) -> Rig {
     .unwrap();
     hub.attach(live);
     let mut rig = Rig {
+        laptop,
         fake,
         obs,
         events,
@@ -1480,6 +1483,49 @@ async fn a_number_key_says_its_number_when_pressed() {
     r.fake.set_output("stream", true);
     r.fake.world().stream_started = Some(tokio::time::Instant::now() - Duration::from_secs(3725));
     assert_eq!(r.press("Live for").await.0["toast"], "Live for 1:02:05");
+}
+
+/// The PC's own load needs no OBS and no stream, and is read only for a deck that shows it.
+#[tokio::test]
+async fn how_busy_the_pc_is_comes_with_obs_closed_too() {
+    use deck_core::laptop::PcLoad;
+    let mut r = rig().await;
+    r.laptop.set_load(Some(PcLoad {
+        processor: Some(36.6),
+        graphics: None,
+        memory: Some(61.2),
+    }));
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    assert_eq!(ack["numbers"], json!({}), "no key shows it: not read");
+    let mut settings = r.hub.settings();
+    for (label, id) in [
+        ("Processor", "number.pc.processor"),
+        ("Graphics", "number.pc.graphics"),
+    ] {
+        settings.profiles[0].pages[0]
+            .keys
+            .push(key(label, Action::new(id, &[])));
+    }
+    r.hub.change_settings(settings);
+    r.drain();
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    let said = json!({"pcProcessor": 37, "pcMemory": 61});
+    assert_eq!(
+        ack["numbers"], said,
+        "what Windows doesn't say stays out: dashes"
+    );
+    assert_eq!(
+        r.press("Processor").await.0["toast"],
+        "The processor is 37% busy"
+    );
+    assert_eq!(
+        r.press("Graphics").await.0["toast"],
+        "The graphics card: Windows hasn't said yet"
+    );
+    r.hub.detach("OBS is closed");
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    assert_eq!(ack["ok"], json!(true));
+    assert_eq!(ack["numbers"], said);
 }
 
 // The show plan's Next (module 52)

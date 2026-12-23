@@ -1,7 +1,10 @@
 //! How busy the whole PC is, for the Stats page's Editing, Meetings and This PC tabs: the
 //! processor, the graphics card, memory and free space, the same figures Task Manager's
-//! Performance tab shows. Numbers only, read from Windows while Stats is open; nothing
-//! about what is on the screen or in any file.
+//! Performance tab shows. Numbers only, read from Windows while Stats is open or a phone
+//! shows a PC number key; nothing about what is on the screen or in any file.
+
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 /// The processor's busy share between two readings of Windows' idle, kernel and user
 /// times (kernel time includes idle time), in percent. `None` when no time passed.
@@ -233,5 +236,66 @@ pub use imp::Meter;
 impl Default for Meter {
     fn default() -> Self {
         Meter::new()
+    }
+}
+
+/// Looks this close together share one reading, so a second phone costs nothing.
+const SHARED_FOR: Duration = Duration::from_millis(1500);
+/// After this long without a look, a figure would be the average of the whole time away
+/// (nobody showed the key): the count starts again.
+const STALE_AFTER: Duration = Duration::from_secs(10);
+/// How long the first look counts for: the processor and the graphics card need two readings.
+const FIRST_LOOK: Duration = Duration::from_millis(400);
+
+/// What to do for a look at the figures, by how long ago the last one was.
+#[derive(Debug, PartialEq, Eq)]
+enum Look {
+    Share,
+    Read,
+    StartAgain,
+}
+
+fn look(since: Option<Duration>) -> Look {
+    match since {
+        Some(since) if since < SHARED_FOR => Look::Share,
+        Some(since) if since < STALE_AFTER => Look::Read,
+        _ => Look::StartAgain,
+    }
+}
+
+/// The figures now, for keys that show them: read about every 2 seconds while a phone shows
+/// one, and never otherwise. The first look takes 0.4 seconds, so call it off the window's
+/// thread.
+pub fn now() -> Load {
+    static KEPT: Mutex<Option<(Meter, Instant, Load)>> = Mutex::new(None);
+    let mut kept = KEPT.lock().unwrap_or_else(|broken| broken.into_inner());
+    let what = look(kept.as_ref().map(|(_, at, _)| at.elapsed()));
+    if let (Look::Share, Some((_, _, load))) = (&what, kept.as_ref()) {
+        return *load;
+    }
+    let mut meter = match kept.take() {
+        Some((meter, _, _)) => meter,
+        None => Meter::new(),
+    };
+    if what == Look::StartAgain {
+        meter.read();
+        std::thread::sleep(FIRST_LOOK);
+    }
+    let load = meter.read();
+    *kept = Some((meter, Instant::now(), load));
+    load
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_look_is_shared_read_or_started_again_by_how_long_ago_the_last_was() {
+        let ago = |ms| look(Some(Duration::from_millis(ms)));
+        assert_eq!(ago(200), Look::Share, "a second phone, a moment later");
+        assert_eq!(ago(2000), Look::Read);
+        assert_eq!(ago(600_000), Look::StartAgain, "the key was away");
+        assert_eq!(look(None), Look::StartAgain);
     }
 }

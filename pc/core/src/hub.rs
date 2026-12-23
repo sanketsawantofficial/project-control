@@ -19,7 +19,7 @@
 //! | Phone | `picture` (`which`: program or preview) | `ack` with `scene` and `image`, a 320-wide JPEG, to that phone only |
 //! | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview, Preview out on air |
 //! | Phone | `scene` (`scene`) | `ack` and `state`: the show plan's Next puts a scene OBS has on air |
-//! | Phone | `numbers` | `ack` with `numbers`: `liveFor`, `dropped`, `frames` and `kbps`, as OBS's stream status gives them, `cpu` from OBS's stats, and `clips` saved this stream; empty while off |
+//! | Phone | `numbers` | `ack` with `numbers`: `liveFor`, `dropped`, `frames` and `kbps`, as OBS's stream status gives them, `cpu` from OBS's stats, and `clips` saved this stream; empty while off. `pcProcessor`, `pcGraphics` and `pcMemory` in percent, from Windows, live or not, when the deck has a key showing one |
 //! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change; `alert` kinds are Mic Guard's (`mic_guard`, `silent_mic`) and the stream's health (`stream_dropped`, `stream_speed`, `stream_reconnecting`) |
 //!
 //! A phone sees labels, icons and kinds only: what a key runs stays on the PC.
@@ -2007,18 +2007,27 @@ impl Hub {
                 outcome
             }
             "numbers" => {
-                let obs_open = self.state().live.is_some();
-                let ack = if !obs_open {
-                    json!({"type": "ack", "id": id, "ok": false, "toast": "OBS is closed"})
+                let from_obs = if self.state().live.is_some() {
+                    let numbers = self.inner.runner.numbers().await;
+                    numbers.map_err(|error| error.to_string())
                 } else {
-                    match self.inner.runner.numbers().await {
-                        Ok(mut numbers) => {
-                            self.add_clips(&mut numbers);
-                            json!({"type": "ack", "id": id, "ok": true, "toast": "", "numbers": numbers})
-                        }
-                        Err(error) => {
-                            json!({"type": "ack", "id": id, "ok": false, "toast": error.to_string()})
-                        }
+                    Err("OBS is closed".to_string())
+                };
+                // The PC's own load needs no OBS, and is read only for a deck that shows it
+                let load = if self.deck_shows_load() {
+                    self.inner.runner.pc_load().await
+                } else {
+                    None
+                };
+                let ack = match (from_obs, load) {
+                    (Err(toast), None) => {
+                        json!({"type": "ack", "id": id, "ok": false, "toast": toast})
+                    }
+                    (from_obs, load) => {
+                        let mut numbers = from_obs.unwrap_or_else(|_| json!({}));
+                        self.add_clips(&mut numbers);
+                        add_load(&mut numbers, load.unwrap_or_default());
+                        json!({"type": "ack", "id": id, "ok": true, "toast": "", "numbers": numbers})
                     }
                 };
                 self.send(Outgoing::To(phone.to_string(), ack));
@@ -3023,6 +3032,15 @@ impl Hub {
         });
     }
 
+    /// Whether the deck on the phones has a key showing how busy the PC is.
+    fn deck_shows_load(&self) -> bool {
+        all_keys(self.settings().profile()).iter().any(|key| {
+            key.steps()
+                .iter()
+                .any(|step| step.id.starts_with("number.pc."))
+        })
+    }
+
     /// Clips saved this stream, from the stream's recap: only while OBS says it's live.
     fn add_clips(&self, numbers: &mut Value) {
         if numbers.get("liveFor").is_none() {
@@ -4008,6 +4026,19 @@ fn pictures_shown(settings: &Settings) -> BTreeSet<String> {
 /// linked pin has its key's id, so it finds the key itself.
 fn find_key<'a>(profile: &'a crate::deck::Profile, id: &str) -> Option<&'a Key> {
     all_keys(profile).into_iter().find(|key| key.id == id)
+}
+
+/// How busy the PC is, in whole percent, each only when Windows says it.
+fn add_load(numbers: &mut Value, load: crate::laptop::PcLoad) {
+    for (name, figure) in [
+        ("pcProcessor", load.processor),
+        ("pcGraphics", load.graphics),
+        ("pcMemory", load.memory),
+    ] {
+        if let Some(percent) = figure.filter(|figure| figure.is_finite()) {
+            numbers[name] = json!(percent.clamp(0.0, 100.0).round() as u64);
+        }
+    }
 }
 
 /// Every key of a deck: its pages, its folders' pages and its bar.

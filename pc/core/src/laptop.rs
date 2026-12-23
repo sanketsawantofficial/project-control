@@ -66,6 +66,11 @@ pub trait Laptop: Send + Sync {
     fn mic_meter(&self) -> Option<(f64, bool)> {
         None
     }
+    /// How busy the whole PC is now, for the phone's PC number keys. Read only while a phone
+    /// shows one. `None` where it can't be read (everywhere but Windows).
+    fn pc_load(&self) -> Option<PcLoad> {
+        None
+    }
     /// Running on its battery now, or with Windows' own battery saver on (final design,
     /// "Saver on battery"). False for a PC with no battery, and everywhere but Windows.
     fn on_battery(&self) -> bool {
@@ -125,6 +130,15 @@ pub trait Laptop: Send + Sync {
     fn program_icon(&self, _path: &str) -> Option<(u32, u32, Vec<u8>)> {
         None
     }
+}
+
+/// How busy the whole PC is, in percent, as Task Manager's Performance tab shows it. Each
+/// is `None` when Windows doesn't say, or not yet: two of them need two looks.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PcLoad {
+    pub processor: Option<f64>,
+    pub graphics: Option<f64>,
+    pub memory: Option<f64>,
 }
 
 /// An app or game in the Start menu: its name, and the shortcut that opens it.
@@ -214,6 +228,8 @@ struct FakeState {
     public_network: Option<bool>,
     /// The song playing now: title and artist.
     song: Option<(String, String)>,
+    /// How busy the PC is.
+    load: Option<PcLoad>,
     /// What the website says, for the update check; `None`: no answer.
     web: Option<String>,
     /// Unplugged, on its battery.
@@ -230,6 +246,10 @@ struct FakeState {
 }
 
 impl FakeLaptop {
+    pub fn set_load(&self, load: Option<PcLoad>) {
+        self.state().load = load;
+    }
+
     pub fn new() -> FakeLaptop {
         let laptop = FakeLaptop::default();
         laptop.state().mic_muted = Some(false);
@@ -340,6 +360,10 @@ impl Laptop for FakeLaptop {
 
     fn now_playing(&self) -> Option<(String, String)> {
         self.state().song.clone()
+    }
+
+    fn pc_load(&self) -> Option<PcLoad> {
+        self.state().load
     }
 
     fn media(&self, key: &str) -> Result<(), String> {

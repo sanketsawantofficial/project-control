@@ -12,7 +12,9 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use deck_system::{apps, float, frame, hotkeys, laptop, mic, tray, usage, voicemeeter, volume};
+use deck_system::{
+    apps, float, frame, hotkeys, laptop, load, mic, tray, usage, voicemeeter, volume,
+};
 use windows::core::w;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
@@ -87,6 +89,25 @@ fn handle(window: HWND) -> isize {
 fn extended_style(window: HWND) -> u32 {
     // SAFETY: a plain read of our own window's style
     unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) as u32 }
+}
+
+/// The PC number keys: Windows says how busy the processor is and how much memory is used,
+/// the second look right after costs nothing, and the next one reads again.
+#[test]
+fn windows_says_how_busy_the_pc_is() {
+    let first = load::now();
+    let processor = first.cpu.expect("Windows says the processor's figure");
+    assert!((0.0..=100.0).contains(&processor), "{processor}%");
+    assert!(first.memory_used_mb > 100.0 && first.memory_used_mb < first.memory_total_mb);
+    assert!(first.gpu.is_none_or(|gpu| (0.0..=100.0).contains(&gpu)));
+    let started = Instant::now();
+    assert_eq!(load::now(), first, "shared");
+    assert!(
+        started.elapsed() < Duration::from_millis(50),
+        "no second read"
+    );
+    std::thread::sleep(Duration::from_millis(1600));
+    assert!(load::now().cpu.is_some());
 }
 
 #[test]

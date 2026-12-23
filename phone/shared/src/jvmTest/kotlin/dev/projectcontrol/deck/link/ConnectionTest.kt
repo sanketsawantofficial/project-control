@@ -41,9 +41,9 @@ class ConnectionTest {
         pc.destroy()
     }
 
-    private fun connect(start: Start, print: String = fingerprint): Pair<Connection, LinkedBlockingQueue<LinkUpdate>> {
+    private fun connect(start: Start, print: String = fingerprint, hosts: List<String> = listOf("127.0.0.1")): Pair<Connection, LinkedBlockingQueue<LinkUpdate>> {
         val heard = LinkedBlockingQueue<LinkUpdate>()
-        val connection = Connection(listOf("127.0.0.1"), port, print, start) { heard.put(it) }
+        val connection = Connection(hosts, port, print, start) { heard.put(it) }
         connection.open()
         return connection to heard
     }
@@ -91,6 +91,18 @@ class ConnectionTest {
         assertTrue(refusal.text.startsWith("That QR code has been used"), refusal.text)
         assertEquals(null, heardSecond.poll(2, TimeUnit.SECONDS), "the close after it said something else")
         second.close()
+    }
+
+    /** Hand test of beta.11: the network's list gave the PC's IPv6 address, and the app closed. */
+    @Test
+    fun anAddressThatIsntOneIsSkipped() {
+        val (link, heard) = connect(Start.WithTicket(ticket, "Pixel 8"), hosts = listOf("fe80::7e1e:52ff:feb9:b0f6%wlan0", "127.0.0.1"))
+        heard.until<Event.Paired>()
+        link.close()
+        val (none, nothing) = connect(Start.WithTicket(ticket, "Pixel 8"), hosts = listOf("fe80::1%wlan0"))
+        val down = nothing.next()
+        assertTrue(down is LinkUpdate.Down && down.reason.startsWith("Can't reach the PC"), "$down")
+        none.close()
     }
 
     @Test

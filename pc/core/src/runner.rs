@@ -14,7 +14,7 @@ use tokio::sync::{watch, Notify};
 
 use crate::actions::{action_type, ActionType};
 use crate::deck::Action;
-use crate::laptop::Laptop;
+use crate::laptop::{Laptop, PcLoad};
 use crate::live::{vendor, Vertical};
 
 /// One tap of Volume up or down.
@@ -1352,6 +1352,9 @@ impl Runner {
                 "Typed".into(),
             ),
             "lock" => done(laptop.lock(), "Locked".into()),
+            "number.pc.processor" | "number.pc.graphics" | "number.pc.memory" => {
+                Ok(Outcome::done(load_words(&action.id, laptop.pc_load())))
+            }
             "voicemeeter.mute" | "voicemeeter.gain.up" | "voicemeeter.gain.down" => {
                 let named = field("channel");
                 let Some(channel) = voicemeeter_channel(&named) else {
@@ -1908,6 +1911,15 @@ impl Runner {
             .ok_or(Fail::Obs(RequestError::Closed(Default::default())))
     }
 
+    /// How busy the whole PC is, read off this thread: Windows' counters take a moment.
+    pub async fn pc_load(&self) -> Option<PcLoad> {
+        let laptop = self.laptop.clone();
+        tokio::task::spawn_blocking(move || laptop.pc_load())
+            .await
+            .ok()
+            .flatten()
+    }
+
     /// The numbers keys show, from OBS's own stream status: `liveFor` (seconds),
     /// `dropped` and `frames`, and `kbps` once two looks are 2 s or more apart; `cpu`,
     /// OBS's processor use in percent, from its stats. Empty
@@ -2024,6 +2036,21 @@ impl Runner {
         Ok(scene_name(
             &self.call("GetCurrentProgramScene", Value::Null).await?,
         ))
+    }
+}
+
+/// A PC number key's answer when pressed, in words.
+fn load_words(id: &str, load: Option<PcLoad>) -> String {
+    let load = load.unwrap_or_default();
+    let (figure, busy, unknown) = match id {
+        "number.pc.processor" => (load.processor, "The processor is", "The processor"),
+        "number.pc.graphics" => (load.graphics, "The graphics card is", "The graphics card"),
+        _ => (load.memory, "Memory is", "Memory"),
+    };
+    match figure {
+        Some(percent) if id == "number.pc.memory" => format!("{busy} {}% full", percent.round()),
+        Some(percent) => format!("{busy} {}% busy", percent.round()),
+        None => format!("{unknown}: Windows hasn't said yet"),
     }
 }
 

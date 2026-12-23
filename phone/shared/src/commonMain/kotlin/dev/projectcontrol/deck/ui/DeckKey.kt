@@ -124,7 +124,7 @@ internal fun KeyTile(
             "Done" -> Tone.Ok
             else -> Tone.Neutral
         }
-    } else if (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected") {
+    } else if (isPcNumber(key.kind) || (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected")) {
         numberWords(key.kind, numbers) to Tone.Neutral
     } else {
         keyState(key, state)
