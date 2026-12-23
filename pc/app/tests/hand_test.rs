@@ -12,7 +12,7 @@ use deck_core::deck::{Action, Key, Page, Profile, Settings};
 use deck_core::laptop::FakeLaptop;
 use deck_link::Timing;
 use deck_obs::FakeObs;
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, Model, PhysicalSize, PlatformError};
@@ -228,7 +228,11 @@ fn what_the_hand_test_found_stays_fixed() {
     press(&window, "New routine");
     settle(&window, &engine);
     let before = window.get_routines().draft.when.clone();
-    click(&window, middle(&first(&window, "When")));
+    let when = shown(&window, "When")
+        .into_iter()
+        .find(|e| e.accessible_role() == Some(AccessibleRole::Combobox))
+        .expect("the When list");
+    click(&window, middle(&when));
     tick(&window, Duration::from_millis(300));
     key(&window, slint::platform::Key::DownArrow);
     key(&window, slint::platform::Key::Return);

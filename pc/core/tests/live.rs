@@ -122,6 +122,7 @@ async fn the_first_state_is_what_obs_says() {
             "liveAny": false,
             "liveAnySince": null,
             "recording": false,
+            "recordPaused": false,
             "replay": true,
             "mic": "on",
             "micName": MIC,
