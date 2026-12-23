@@ -1,0 +1,1 @@
+Get-Process adb,qemu* | Select Name,CPU,Responding; Get-Process obs64 | Stop-Process -Force; Get-Process adb | Stop-Process -Force; & $adb start-server 2>&1 | Out-Null; & $adb devices; WinShot obsclosed; Words | sls "OBS|Off air"
