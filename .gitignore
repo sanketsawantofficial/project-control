@@ -47,3 +47,4 @@ desktop.ini
 /site/node_modules/
 /site/dist/
 /site/.astro/
+docs/stores/pictures/raw/
