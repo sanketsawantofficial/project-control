@@ -17,7 +17,7 @@ E
 go() { adb shell am start -n $(adb shell cmd package resolve-activity --brief $PKG | tail -1) >/dev/null 2>&1; sleep ${1:-3}; }
 export ANDROID_AVD_HOME=$HOME/.config/.android/avd
 R=$HOME/work/project-control/project-control/hand/lin
-Obs() { node $R/obs.js "$@"; }
+Obs() { node $R/obs.cjs "$@"; }
 K() { xdotool search --name '^KreZ Control$' | head -1; }
 KS() { S=$((S+1)); import -window root -crop ${2:-1280x800+0+0} +repage $OUT/$STEP-$(printf %02d $S)-$1.png; echo "pcshot $STEP-$(printf %02d $S)-$1"; }
 C() { xdotool mousemove $1 $2; sleep .1; xdotool click ${3:-1}; sleep ${4:-.6}; }
