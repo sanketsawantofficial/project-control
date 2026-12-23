@@ -1,0 +1,59 @@
+5902f38 First setup makes a deck for each pick before the phone comes in, so a phone just paired opens on keys
+   Compiling deck-app v0.0.0 (/home/runner/work/project-control/second/pc/app)
+    Checking deck-system v0.0.0 (/home/runner/work/project-control/second/pc/system)
+    Checking deck-link v0.0.0 (/home/runner/work/project-control/second/pc/link)
+    Checking deck-core v0.0.0 (/home/runner/work/project-control/second/pc/core)
+error: unnecessary use of `clone` to create a slice from a reference
+   --> link/tests/link.rs:542:5
+    |
+542 |     assert_eq!(link.connected(), [id.clone()]);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#cloned_ref_to_slice_refs
+    = note: `-D clippy::cloned-ref-to-slice-refs` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::cloned_ref_to_slice_refs)]`
+
+error: unnecessary use of `clone` to create a slice from a reference
+   --> link/tests/link.rs:569:5
+    |
+569 |     assert_eq!(link.connected(), [id.clone()]);
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#cloned_ref_to_slice_refs
+
+error: could not compile `deck-link` (test "link") due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+
+real	0m29.020s
+user	0m29.562s
+sys	0m1.828s
+   Compiling qrcodegen v1.8.0
+   Compiling i-slint-backend-testing v1.19.1
+   Compiling deck-link v0.0.0 (/home/runner/work/project-control/second/pc/link)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7m 07s
+     Running tests/first_run.rs (target/debug/deps/first_run-fba9fe95072ae560)
+
+running 1 test
+test the_first_run_goes_through_its_six_steps ... FAILED
+
+failures:
+
+---- the_first_run_goes_through_its_six_steps stdout ----
+
+thread 'the_first_run_goes_through_its_six_steps' (77358) panicked at app/tests/first_run.rs:179:5:
+assertion `left == right` failed
+  left: ["Gaming", "Meetings", "Work", "Everyday"]
+ right: ["Meetings", "Work", "Everyday"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    the_first_run_goes_through_its_six_steps
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.77s
+
+error: test failed, to rerun pass `-p deck-app --test first_run`
+
+real	7m34.962s
+user	11m36.011s
+sys	1m36.039s
