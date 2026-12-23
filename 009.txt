@@ -1,0 +1,62 @@
+deck written C:\Users\runneradmin\AppData\Roaming\project-control\pc
+shot: 009-01-app.png
+Window 960,501 1280x800 | KreZ Control
+Button 580,125 40x40 | Fold the sidebar to icons
+Image 354,125 24x24 | Logo
+Text 1000,125 1244x48 | KreZ Control
+Text 946,125 39x48 | Home
+Button 759,125 302x34 | Find anything, Ctrl+K
+Text 738,125 187x34 | Find anything
+Text 858,125 29x16 | Ctrl
+Text 892,125 8x16 | K
+Text 1270,125 360x32 | Off air. OBS Studio connected. No phone paired.
+Text 1217,125 38x32 | Off air
+Text 1316,125 90x32 | OBS connected
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+Group 436,521 232x744 | Main
+TabItem 436,185 208x40 | Home, something to check
+Text 442,185 132x40 | Home
+TabItem 436,229 208x40 | Deck
+Text 452,229 152x40 | Deck
+TabItem 436,273 208x40 | Sounds
+Text 452,273 152x40 | Sounds
+TabItem 436,317 208x40 | Streaming
+Text 438,317 124x40 | Streaming
+TabItem 436,361 208x40 | Show plan
+Text 464,361 128x40 | Show plan
+TabItem 436,405 208x40 | Chat
+Text 464,405 128x40 | Chat
+TabItem 436,449 208x40 | Giveaway
+Text 464,449 128x40 | Giveaway
+TabItem 436,493 208x40 | Chapters
+Text 464,493 128x40 | Chapters
+TabItem 436,537 208x40 | Stats
+Text 452,537 152x40 | Stats
+TabItem 436,581 208x40 | Routines
+Text 452,581 152x40 | Routines
+Text 364,627 39x16 | Set up
+TabItem 436,665 208x40 | Phones
+Text 452,665 152x40 | Phones
+TabItem 436,801 208x40 | Settings
+Text 452,801 152x40 | Settings
+Button 436,851 208x52 | Your profile: Sam
+Text 448,842 119x19 | Sam
+Text 448,860 119x16 | Version 1.0.0-beta.11
+Group 1072,521 1040x744 | Home
+Text 706,246 243x37 | Good evening, Sam
+Button 851,245 32x32 | Help for this page
+Text 850,246 7x19 | ?
+Text 1009,278 850x19 | Off air. 2 things to check before you go live.
+Text 1009,299 850x16 | Merry Christmas from KreZ Control
+Button 1505,267 110x40 | Arrange
+Text 1518,267 52x40 | Arrange
+ProgressBar 636,383 56x56 | 4 of 6 ready
+Text 636,382 26x19 | 4/6
+Text 898,371 435x24 | Ready to go live?
+Text 898,396 435x19 | 4 of 6 ready. OBS has no mic set up, so nobody would hear you.
+Button 1166,383 69x36 | Start it
+Text 1166,383 45x36 | Start it
+Text 748,456 279x40 | OBS: Your real OBS, not practice mode
+Text 735,448 178x19 | OBS
