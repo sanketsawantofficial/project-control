@@ -18,6 +18,7 @@ How to write an entry:
 - PC: setup makes a deck for each thing you pick, before your phone pairs, so the phone opens on your keys at once.
 - Phone: home screen widgets, Quick Settings tiles and the watch work with the app closed: a press reaches the PC first.
 - Phone: the widgets show what they look like in the phone's widget list.
+- Website: with animations off on your PC or phone, Turn movement on starts it here, and Movement off at the foot of every page stops it.
 
 ### Improved
 
@@ -32,6 +33,8 @@ How to write an entry:
 - PC: setup says once that OBS is ready, with your scenes and mic, and goes on with Enter.
 - PC: one name per page in Settings, and the look's preview sits beside its choices.
 - PC: a new number key is named for what it shows, like Memory.
+- Website: with animations off, each hour of "one day" shows the phone and the PC as they are at that moment, instead of words alone.
+- Website: on a low laptop window the whole first screen fits, down to the Panic key.
 - Website: tables, the pages on a narrow phone and What's new are shorter and easier to read.
 
 ### Fixed
@@ -43,6 +46,8 @@ How to write an entry:
 - Stats: frames OBS missed before you went live no longer count against the stream, so a slow start of OBS doesn't warn all evening.
 - PC: two saves at the same moment could mix.
 - PC: Settings lost the keyboard's place, or a name half typed, when something changed on the page.
+- Website: on a laptop with a small screen the headline was printed over the line under it.
+- Website: at the foot of the page on a narrow phone, the version was printed over the maker's name.
 - Both apps and the website: the Christmas hat sits on the logo's corner, tilted, at every size.
 - Website: on a narrow phone, KreZ Control in the top bar stays close together and lines up with the logo.
 

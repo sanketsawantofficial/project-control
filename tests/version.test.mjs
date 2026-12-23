@@ -3,7 +3,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { product } from "../scripts/product.mjs";
-import { check, compare, fileVersion, parse, versionIn } from "../scripts/version-check.mjs";
+import { readFileSync } from "node:fs";
+import { ROOT } from "../scripts/product.mjs";
+import { check, compare, fileVersion, parse, versionIn, websiteAlone } from "../scripts/version-check.mjs";
 
 const quiet = () => {};
 const changelog = (version) => `# What's new\n\n## ${version} · 14 December 2026\n\n### Fixed\n\n- A fix.\n`;
@@ -21,6 +23,14 @@ test("a new version needs its own entry in the changelog", () => {
   assert.equal(check("0.76.0", "1.0.0-beta.1", (words) => (said = words), changelog("0.76.0")), 1);
   assert.match(said, /no entry for 1\.0\.0-beta\.1/);
   assert.equal(check("0.76.0", "1.0.0-beta.1", quiet, changelog("1.0.0-beta.1")), 0);
+});
+
+test("a change to the website alone keeps the version, and builds no apps", () => {
+  assert.ok(websiteAlone(["site/public/home.css", "docs/changelog.md", "tests/version.test.mjs", ".github/workflows/apps.yml"]));
+  for (const app of ["pc/app/src/main.rs", "phone/shared/build.gradle.kts", "product.toml", "gallery/pc.json"]) assert.ok(!websiteAlone(["site/public/home.css", app]), app);
+  assert.ok(!websiteAlone(["docs/status.md"]), "with nothing of the website there is nothing to put out");
+  const ignored = readFileSync(`${ROOT}.github/workflows/builds.yml`, "utf8").match(/paths-ignore: (\[.*\])/)[1];
+  assert.deepEqual(JSON.parse(ignored), ["site/**", "docs/**", "tests/**", "scripts/**", ".github/**", "netlify.toml"]);
 });
 
 test("versions compare as Semantic Versioning has them", () => {

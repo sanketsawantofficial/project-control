@@ -278,7 +278,7 @@ main.wrap, .page { padding-bottom: 120px; }
 .foot-band { border-top: 1px solid var(--line); padding: 38px 0 calc(52px + env(safe-area-inset-bottom)); color: var(--sub); font-size: 16px; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 36px; }
 .foot > p { flex: 1 1 420px; max-width: 760px; }
-.foot .brand { color: var(--ink); }
+.foot .brand { flex-wrap: wrap; row-gap: 0; color: var(--ink); }
 .brand-by { color: var(--sub); font-weight: 400; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 0 22px; }
 .foot-links a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
@@ -357,7 +357,11 @@ main.wrap, .page { padding-bottom: 120px; }
 @media (max-width: 560px) {
   .docs-bar { grid-template-columns: 1fr; padding-top: 18px; }
 }
+/* No movement: theme.js says when (the device's setting, or the visitor's own choice in the
+   footer); without a script the device's setting alone */
+:root[data-motion="still"] { scroll-behavior: auto; }
+:root[data-motion="still"] *, :root[data-motion="still"] *::before, :root[data-motion="still"] *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  :root:not([data-motion]) { scroll-behavior: auto; }
+  :root:not([data-motion]) *, :root:not([data-motion]) *::before, :root:not([data-motion]) *::after { animation: none !important; transition: none !important; }
 }

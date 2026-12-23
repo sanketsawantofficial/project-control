@@ -13,7 +13,7 @@
     var c = chosen();
     var light = c === 'light' || (c === 'system' && query && query.matches);
     root.setAttribute('data-theme', light ? 'light' : 'dark');
-    var buttons = document.querySelectorAll('.theme-switch button');
+    var buttons = document.querySelectorAll('.colour-switch button');
     for (var i = 0; i < buttons.length; i++) {
       buttons[i].setAttribute('aria-pressed', buttons[i].getAttribute('data-choice') === c ? 'true' : 'false');
     }
@@ -22,6 +22,29 @@
   };
   apply();
   if (query && query.addEventListener) query.addEventListener('change', apply);
+
+  // Movement: the device's own setting (Windows: Animation effects), or the visitor's choice,
+  // kept like the colours. Many turn it off for speed, not because it hurts, so the home page
+  // offers it back. The home page draws itself anew when it changes (home.js).
+  var MOTION = 'motion';
+  var less = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var picked = null; // storage off: for this page only
+  var moving = function () {
+    try { picked = localStorage.getItem(MOTION) || picked; } catch (e) { /* storage off */ }
+    var on = picked === 'play' || (picked !== 'still' && !(less && less.matches));
+    var before = root.getAttribute('data-motion');
+    root.setAttribute('data-motion', on ? 'play' : 'still');
+    var buttons = document.querySelectorAll('.motion-switch button');
+    for (var i = 0; i < buttons.length; i++) buttons[i].setAttribute('aria-pressed', (buttons[i].getAttribute('data-choice') === 'play') === on ? 'true' : 'false');
+    if (before && before !== (on ? 'play' : 'still')) document.dispatchEvent(new Event('motionchange'));
+  };
+  moving();
+  if (less && less.addEventListener) less.addEventListener('change', moving);
+  window.setMotion = function (choice) {
+    picked = choice;
+    try { localStorage.setItem(MOTION, choice); } catch (e) { /* storage off */ }
+    moving();
+  };
 
   // Festive touches (plan 4.34): Christmas lights, snow and a hat from 1 December to
   // 6 January, by this device's date (the same dates as the apps, pc/core/src/season.rs).
@@ -46,21 +69,26 @@
       looks[i].addEventListener('click', function () { choose(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); });
     }
     var foot = document.querySelector('.foot');
-    if (foot) {
+    var switcher = function (name, label, pairs, press) {
       var group = document.createElement('div');
-      group.className = 'theme-switch';
+      group.className = 'theme-switch ' + name;
       group.setAttribute('role', 'group');
-      group.setAttribute('aria-label', 'Colours');
-      [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].forEach(function (pair) {
+      group.setAttribute('aria-label', label);
+      pairs.forEach(function (pair) {
         var b = document.createElement('button');
         b.type = 'button';
         b.setAttribute('data-choice', pair[0]);
         b.textContent = pair[1];
-        b.addEventListener('click', function () { choose(pair[0]); });
+        b.addEventListener('click', function () { press(pair[0]); });
         group.appendChild(b);
       });
       foot.appendChild(group);
+    };
+    if (foot) {
+      switcher('colour-switch', 'Colours', [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']], choose);
+      switcher('motion-switch', 'Movement', [['play', 'Movement on'], ['still', 'Movement off']], window.setMotion);
     }
     apply();
+    moving();
   });
 })();

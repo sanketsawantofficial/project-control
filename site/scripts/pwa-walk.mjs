@@ -6,19 +6,17 @@
 // puts a newer version up and checks nobody stays on the old one. The server below answers
 // with netlify.toml's own headers. In a Chrome without an install command (a headless
 // shell) the installing steps are skipped, and it says so.
-import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { extname, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { chrome, netlify, sleep, until } from "./browser.mjs";
 import { fillIn, offlineCopy } from "./offline.mjs";
 
 const site = fileURLToPath(new URL("../", import.meta.url));
 const PORT = 4797;
 const HOME = `http://localhost:${PORT}/`;
 const NEWER = "99.0.0-walk";
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // ---------- The site, and a newer version of it ----------
 
@@ -34,85 +32,11 @@ for (const name of readdirSync(later, { recursive: true })) {
 }
 writeFileSync(join(later, "sw.js"), fillIn(readFileSync(join(site, "public", "sw.js"), "utf8"), offlineCopy(later)));
 
-// ---------- A small Netlify ----------
+// ---------- Netlify and Chrome (browser.mjs) ----------
 
-const everyPage = {};
-const rules = readFileSync(join(site, "..", "netlify.toml"), "utf8").match(/for = "\/\*"\s+\[headers\.values\]([^[]*)/)[1];
-for (const [, name, value] of rules.matchAll(/^\s*([\w-]+) = "(.*)"$/gm)) everyPage[name] = value;
-const TYPES = {
-  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml",
-  ".png": "image/png", ".jpg": "image/jpeg", ".webm": "video/webm", ".woff2": "font/woff2", ".webp": "image/webp", ".webmanifest": "application/manifest+json",
-};
 let folder = today;
-let server = null;
-
-function answer(request, response) {
-  const path = decodeURIComponent(new URL(request.url, HOME).pathname);
-  const tries = [path, `${path}index.html`, `${path}.html`].map((p) => join(folder, p));
-  const file = tries.find((f) => existsSync(f) && statSync(f).isFile());
-  const found = file ?? join(folder, "404.html");
-  response.writeHead(file ? 200 : 404, { ...everyPage, "Content-Type": TYPES[extname(found)] ?? "application/octet-stream", "Cache-Control": "public, max-age=0, must-revalidate" });
-  response.end(readFileSync(found));
-}
-async function online() {
-  server = createServer(answer);
-  await new Promise((done) => server.listen(PORT, done));
-}
-async function offline() {
-  const closed = new Promise((done) => server.close(done));
-  server.closeAllConnections();
-  await closed;
-}
-
-// ---------- Chrome, over its debugging pipe ----------
-
-const chrome = [process.env.CHROME, "/usr/bin/google-chrome", "/usr/bin/chromium"].find((path) => path && existsSync(path));
-if (!chrome) throw new Error("No Chrome here: set CHROME to its path");
-const browser = spawn(chrome, [
-  `--user-data-dir=${join(scratch, "profile")}`, "--remote-debugging-pipe", "--enable-devtools-pwa-handler", "--bypass-app-banner-engagement-checks",
-  "--no-first-run", "--no-default-browser-check", "--no-sandbox", "--window-size=1200,900", "about:blank",
-  ...(process.env.DISPLAY ? [] : ["--headless"]),
-], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
-
-let last = 0;
-let waiting = "";
-const answers = new Map();
-browser.stdio[4].setEncoding("utf8").on("data", (part) => {
-  const lines = (waiting + part).split("\0");
-  waiting = lines.pop();
-  for (const line of lines) {
-    const message = JSON.parse(line);
-    const open = answers.get(message.id);
-    if (!open) continue;
-    answers.delete(message.id);
-    if (message.error) open.fail(new Error(`${open.method}: ${message.error.message}`));
-    else open.done(message.result);
-  }
-});
-function send(method, params = {}, sessionId) {
-  const id = ++last;
-  browser.stdio[3].write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
-  return new Promise((done, fail) => answers.set(id, { method, done, fail }));
-}
-
-async function attach(targetId) {
-  const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
-  const tab = {
-    targetId,
-    send: (method, params) => send(method, params, sessionId),
-    async run(code) {
-      const got = await tab.send("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true, userGesture: true });
-      if (got.exceptionDetails) throw new Error(got.exceptionDetails.exception?.description ?? got.exceptionDetails.text);
-      return got.result.value;
-    },
-    async open(path) {
-      await tab.send("Page.navigate", { url: new URL(path, HOME).href });
-      await until(`${path} to open`, () => tab.run(`document.readyState === "complete" && location.href !== "about:blank"`));
-    },
-  };
-  await tab.send("Page.enable");
-  return tab;
-}
+const { online, offline, stop } = netlify(PORT, () => folder);
+const { send, attach, kill } = chrome(join(scratch, "profile"), HOME, ["--enable-devtools-pwa-handler", "--bypass-app-banner-engagement-checks"]);
 
 // ---------- The walk ----------
 
@@ -120,15 +44,6 @@ let failed = 0;
 function check(what, good, seen) {
   console.log(`${good ? "ok  " : "FAIL"} ${what}${good ? "" : `: ${JSON.stringify(seen)}`}`);
   if (!good) failed++;
-}
-/** Asks again until the answer is yes, for up to 15 seconds. */
-async function until(what, ask) {
-  for (let i = 0; i < 100; i++) {
-    const yes = await ask().catch(() => false); // a page between two addresses can't answer
-    if (yes) return yes;
-    await sleep(150);
-  }
-  throw new Error(`Waited too long for ${what}`);
 }
 const h1 = `document.querySelector("h1")?.textContent`;
 const shown = `document.querySelector('meta[name="site-version"]')?.content`;
@@ -268,9 +183,8 @@ try {
 } catch (error) {
   check(error.message, false);
 } finally {
-  browser.kill();
-  server?.close();
-  server?.closeAllConnections();
+  kill();
+  stop();
   await sleep(500);
   rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });
 }
