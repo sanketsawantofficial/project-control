@@ -20,6 +20,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.projectcontrol.deck.model.Deck
 
 /** The key the tour's first card rings, waiting for a real press; null after it. */
 val LocalTourRing = androidx.compose.runtime.compositionLocalOf<String?> { null }
