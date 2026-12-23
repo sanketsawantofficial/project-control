@@ -22,6 +22,15 @@ pub const RECENT_ACTIONS: usize = 4;
 /// 3: version 2 with an id on every deck, page and key.
 pub const VERSION: u64 = 3;
 pub const MAX_LABEL: usize = 40;
+
+/// A name from elsewhere (a scene, say) as a key's: one too long to keep ends in dots.
+pub fn short_label(text: &str) -> String {
+    if text.chars().count() <= MAX_LABEL {
+        return text.to_string();
+    }
+    let kept: String = text.chars().take(MAX_LABEL - 1).collect();
+    format!("{}…", kept.trim_end())
+}
 pub const MAX_PAGES: usize = 50;
 pub const MAX_KEYS_PER_PAGE: usize = 48;
 pub const MAX_PROFILES: usize = 20;

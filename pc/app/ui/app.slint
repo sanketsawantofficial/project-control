@@ -823,7 +823,10 @@ component SetupPhone inherits Rectangle {
                 for column in 3: cell := Rectangle {
                     property <int> at: row * 3 + column;
                     property <bool> has: self.at < root.deck.names.length;
+                    // Three equal keys a row, however long their names are
                     horizontal-stretch: 1;
+                    min-width: 0px;
+                    preferred-width: 0px;
                     height: 76px;
                     border-radius: min(Theme.radius-key, 24px);
                     background: !self.has ? transparent : Theme.key-style == "outline" ? transparent : Theme.key;
@@ -856,6 +859,7 @@ component SetupPhone inherits Rectangle {
                             horizontal-alignment: center;
                             wrap: word-wrap;
                             overflow: elide;
+                            min-height: 16px;
                             max-height: 34px;
                         }
                     }

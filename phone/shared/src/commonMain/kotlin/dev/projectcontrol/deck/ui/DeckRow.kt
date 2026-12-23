@@ -275,8 +275,15 @@ internal fun LoopRow(modifier: Modifier, chosen: Any? = null, content: @Composab
             } else {
                 val lap = wide + gap.roundToPx()
                 val scroll = rememberScrollState(lap)
-                // Keep to the middle copy: a lap either way lands on the same chips
+                // Keep to the middle copy: a lap either way lands on the same chips. A row that
+                // grows (OBS's tools join it as the PC answers) keeps showing the chips it did
+                val before = remember { intArrayOf(lap) }
                 LaunchedEffect(lap) {
+                    if (before[0] != lap) {
+                        androidx.compose.runtime.withFrameNanos { }
+                        scroll.dispatchRawDelta((lap - before[0]).toFloat())
+                        before[0] = lap
+                    }
                     androidx.compose.runtime.snapshotFlow { scroll.value }.collect { at ->
                         if (at < lap / 2) scroll.dispatchRawDelta(lap.toFloat())
                         else if (at > lap * 3 / 2) scroll.dispatchRawDelta(-lap.toFloat())
@@ -288,7 +295,7 @@ internal fun LoopRow(modifier: Modifier, chosen: Any? = null, content: @Composab
                 val moving = LocalEffects.current
                 val edge = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
                 LaunchedEffect(chosen, lap) {
-                    androidx.compose.runtime.withFrameNanos { }
+                    repeat(2) { androidx.compose.runtime.withFrameNanos { } }
                     val row = view?.takeIf { it.isAttached } ?: return@LaunchedEffect
                     val chip = spot.chip?.takeIf { it.isAttached } ?: return@LaunchedEffect
                     val by = intoView(row.localPositionOf(chip, androidx.compose.ui.geometry.Offset.Zero).x, chip.size.width.toFloat(), row.size.width.toFloat(), edge)

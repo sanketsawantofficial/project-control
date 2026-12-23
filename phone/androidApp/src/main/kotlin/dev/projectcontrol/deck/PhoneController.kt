@@ -264,7 +264,7 @@ class PhoneController(
                     if (refusal.pairAgain) store.forget()
                     if (!refusal.keepsLink) {
                         val paired = store.load() != null
-                        screen = Screen.Problem(refusal.text, canRetry = paired && refusal.canRetry, paired = paired)
+                        screen = Screen.Problem(refusal.text, canRetry = paired && refusal.canRetry, paired = paired, answered = true)
                     }
                 }
                 is Event.FromPc -> fromPc(event.message)

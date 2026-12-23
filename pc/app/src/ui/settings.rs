@@ -1284,13 +1284,16 @@ fn connect_app_choices(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_favourites_not_now(move || doing.favourites_not_now());
     let doing = engine.clone();
+    let weak = window.as_weak();
     window.on_set_all_tools(move |on| {
         change_setting(&doing, |s| {
             s.edit_all_tools = on;
             Ok(())
         });
         // The deck being edited holds a copy of its own: it learns this too
-        super::deck::all_tools(on);
+        if let Some(window) = weak.upgrade() {
+            super::deck::all_tools(&window, on);
+        }
     });
     connect_floats(window, engine);
 }

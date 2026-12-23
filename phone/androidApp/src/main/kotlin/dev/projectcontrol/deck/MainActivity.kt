@@ -395,7 +395,7 @@ class MainActivity : ComponentActivity() {
         // Live: the notification starts, from the window while it's on screen (module 53)
         val background = dev.projectcontrol.deck.ui.startsBackgroundLink(connected, phone.deckPart.state)
         androidx.compose.runtime.LaunchedEffect(background) { if (background) LinkService.start(this@MainActivity) }
-        val calm = dev.projectcontrol.deck.ui.calmToAsk(connected && phone.deckPart.deck != null, phone.deckPart.state) &&
+        val calm = dev.projectcontrol.deck.ui.calmToAsk(connected && phone.deckPart.deck != null, phone.deckPart.state, phone.choices.tourStep != null) &&
             !phone.livePart.checkOpen && !phone.livePart.askingPanic && !phone.livePart.panicOpen
         androidx.compose.runtime.LaunchedEffect(calm) { if (calm) askForNotifications() }
         val forgetAsked = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -462,8 +462,8 @@ class MainActivity : ComponentActivity() {
                 if (screen.canRetry) "Try again" else "Scan the QR code", if (screen.canRetry) phone::start else ::scan,
                 if (screen.paired) "Pair again" else "Pair without the camera", if (screen.paired) ({ forgetAsked.value = true }) else phone::lookForPcs, icon = "studio",
                 // Plan 5.22: what to check, and the cable, while it can't reach the PC
-                link = dev.projectcontrol.deck.ui.CABLE_LINK, onLink = ::openTethering,
-                checks = dev.projectcontrol.deck.ui.NOT_CONNECTED_CHECKS,
+                link = if (screen.answered) null else dev.projectcontrol.deck.ui.CABLE_LINK, onLink = ::openTethering,
+                checks = if (screen.answered) emptyList() else dev.projectcontrol.deck.ui.NOT_CONNECTED_CHECKS,
             )
             Screen.Live -> if (phone.livePart.checkOpen) {
                 CheckScreen(

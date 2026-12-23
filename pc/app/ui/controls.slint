@@ -197,7 +197,8 @@ export component Select inherits Rectangle {
     in property <bool> enabled: true;
     callback selected(string);
     property <bool> keyboard;
-    // The row the arrow keys are on while the list is open; -1 until they are used
+    // The row the arrow keys start from while the list is open: the chosen one, or -1. It
+    // shows once a key is used
     property <int> lit: -1;
     property <bool> by-keys;
     function open-list(keys: bool) {
@@ -299,10 +300,12 @@ export component Select inherits Rectangle {
                         return accept;
                     }
                     if event.text == Key.Home || event.text == Key.PageUp {
+                        root.by-keys = true;
                         root.lit = 0;
                         return accept;
                     }
                     if event.text == Key.End || event.text == Key.PageDown {
+                        root.by-keys = true;
                         root.lit = root.model.length - 1;
                         return accept;
                     }
@@ -335,11 +338,11 @@ export component Select inherits Rectangle {
                         property <bool> chosen: root.current-index >= 0 ? index == root.current-index : item == root.current-value;
                         height: 36px;
                         border-radius: Theme.nested(Theme.radius-m, Theme.space-1);
-                        background: row-touch.has-hover || root.lit == index ? Theme.surface-3 : self.chosen ? Theme.chosen-soft : transparent;
-                        border-width: root.lit == index ? 2px : 0px;
+                        background: row-touch.has-hover || (root.by-keys && root.lit == index) ? Theme.surface-3 : self.chosen ? Theme.chosen-soft : transparent;
+                        border-width: root.by-keys && root.lit == index ? 2px : 0px;
                         border-color: Theme.focus;
                         init => {
-                            if root.by-keys && self.chosen {
+                            if self.chosen {
                                 root.lit = index;
                             }
                         }
