@@ -27,3 +27,8 @@ QR() { # x y size on screen -> poster
 up() { adb shell cat /proc/net/tcp /proc/net/tcp6 2>/dev/null | grep -qE ":224C 01 "; }
 now() { date +%s.%N; }
 till() { local t0=$(now) n=${2:-90}; while :; do if [ $1 = up ]; then up && break; elif [ $1 = down ]; then up || break; elif [ $1 = obs ]; then ss -Htn state established "dport = :4455" | grep -q . && break; fi; [ $(echo "$(now)-$t0>$n" | bc) = 1 ] && { echo "$1: not after $n s"; return 1; }; sleep .05; done; printf '%s after %.1f s\n' $1 $(echo "$(now)-$t0" | bc); }
+O=$HOME/work/project-control/project-control
+Take() { # branch file to -> a build made on another runner
+ git -C $O fetch -q --depth 1 origin $1 && git -C $O show FETCH_HEAD:$2 > $3 && ls -la $3; }
+New=/tmp/newpc/deck-app
+Pc() { setsid nohup $New > /tmp/app.log 2>&1 < /dev/null & }
