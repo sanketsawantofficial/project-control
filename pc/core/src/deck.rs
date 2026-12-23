@@ -1368,10 +1368,9 @@ impl Key {
         for key in &mut self.turns {
             key.each_action(change);
         }
-        for key in [&mut self.long_press, &mut self.double_tap, &mut self.shift] {
-            if let Some(key) = key {
-                key.each_action(change);
-            }
+        let others = [&mut self.long_press, &mut self.double_tap, &mut self.shift];
+        for key in others.into_iter().flatten() {
+            key.each_action(change);
         }
     }
 }
