@@ -222,6 +222,41 @@ fn what_the_hand_test_found_stays_fixed() {
         "one click on a template made no deck"
     );
 
+    // A name typed over the old one the moment the key is picked: every letter counts
+    // (tried on Windows, 23 Dec: "Tea Time" over "BRB" came out as "Bea TimeRB")
+    window.invoke_deck_picked(0);
+    settle(&window, &engine);
+    let tile = shown(&window, "Scene")
+        .into_iter()
+        .find(|e| e.accessible_role() == Some(AccessibleRole::Button))
+        .expect("the key");
+    click(&window, middle(&tile));
+    tick(&window, Duration::from_millis(50));
+    let name = shown(&window, "Name on the key")
+        .into_iter()
+        .find(|e| e.accessible_role() == Some(AccessibleRole::TextInput))
+        .expect("the name's box");
+    click(&window, middle(&name));
+    let control: slint::SharedString = slint::platform::Key::Control.into();
+    mouse(
+        &window,
+        WindowEvent::KeyPressed {
+            text: control.clone(),
+        },
+    );
+    key(&window, "a");
+    mouse(&window, WindowEvent::KeyReleased { text: control });
+    for letter in "Tea Time".chars() {
+        key(&window, letter);
+        tick(&window, Duration::from_millis(20));
+    }
+    assert_eq!(
+        name.accessible_value().as_deref(),
+        Some("Tea Time"),
+        "the name typed isn't the name in the box"
+    );
+    settle(&window, &engine);
+
     // A list is picked from with the keys alone
     press(&window, "Routines");
     settle(&window, &engine);

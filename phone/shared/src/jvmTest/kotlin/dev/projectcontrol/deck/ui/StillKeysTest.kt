@@ -28,6 +28,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -175,6 +176,28 @@ class StillKeysTest {
             now = state
             waitForIdle()
             assertEquals(first, scenes(), 1f, "the first page moved along the row")
+        }
+    }
+
+    /** Tried on Android, 23 Dec: "OBS can't pause this recording: its qu…" cut off what to change. */
+    @Test
+    fun aLongNoteIsReadWholeAndTheKeysStayWhereTheyAre() {
+        val long = "Can't pause: OBS records at Same as stream (OBS Settings › Output)"
+        runDesktopComposeUiTest(390, 844) {
+            var note by mutableStateOf<String?>(null)
+            setContent { DeckScreen(deck, state, onPress = {}, onPanic = {}, toast = note) }
+            waitForIdle()
+            fun firstKey() = onNodeWithTag("deck-area").fetchSemanticsNode().positionInRoot.y
+            val still = firstKey()
+            for (words in listOf("Recording paused", long)) {
+                note = words
+                waitForIdle()
+                val shown = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                val said = onAllNodesWithText(words, useUnmergedTree = true)[0].fetchSemanticsNode()
+                said.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!(shown)
+                assertFalse(shown[0].hasVisualOverflow, "cut: $words")
+                assertEquals(still, firstKey(), 0.5f, "the keys moved under: $words")
+            }
         }
     }
 

@@ -310,6 +310,11 @@ pub fn stream_worry(stream: &crate::view::StreamStats) -> Option<&'static str> {
     }
 }
 
+/// The same worry in the few words the check's Stream row has room for.
+fn short_worry(worry: &str) -> &str {
+    worry.split([':', '.']).next().unwrap_or(worry)
+}
+
 /// OBS's state in the few words the island has room for.
 fn island_obs_words(short: &str) -> &str {
     match short {
@@ -449,16 +454,19 @@ fn check_label(id: &str) -> &'static str {
     }
 }
 
-fn check_words(check: &Check) -> CheckWords {
+/// One line of the check. Live, the stream's own line says what is wrong with it, or that
+/// nothing is: never a tick beside "Needs a look".
+fn check_words(check: &Check, worry: Option<&str>) -> CheckWords {
+    let live = check.id == "live";
     CheckWords {
         label: check_label(check.id).into(),
         // The card's title already says you're live: the row says what that means here
-        words: if check.id == "live" {
-            "Nothing to fix".to_string()
-        } else {
-            check.words.trim_end_matches('.').to_string()
+        words: match worry {
+            Some(worry) if live => short_worry(worry).to_string(),
+            _ if live => "Nothing to fix".to_string(),
+            _ => check.words.trim_end_matches('.').to_string(),
         },
-        ok: check.ok,
+        ok: check.ok && !(live && worry.is_some()),
     }
 }
 
@@ -478,8 +486,15 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
     let uses_obs = deck_core::modules::shows(&view.settings, "obs");
     let connected = view.obs.connected;
     let problems: Vec<&Check> = view.check.iter().filter(|check| !check.ok).collect();
-    let done = view.check.iter().filter(|check| check.ok).count();
-    let total = view.check.len();
+    // Never "All fine" over a figure or a check that isn't (beta.10's hand test)
+    let worry = view.stream.as_ref().filter(|_| live).and_then(stream_worry);
+    let rows: Vec<CheckWords> = view
+        .check
+        .iter()
+        .map(|check| check_words(check, worry))
+        .collect();
+    let done = rows.iter().filter(|row| row.ok).count();
+    let total = rows.len();
 
     let headline = if view.mode.as_deref() == Some("evening") && !live {
         evening_line(view, now)
@@ -504,8 +519,6 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
             "The check runs as soon as OBS is open.".to_string(),
         )
     } else if live {
-        // Never "All fine" over a figure or a check that isn't (beta.10's hand test)
-        let worry = view.stream.as_ref().and_then(stream_worry);
         match (worry, problems.first()) {
             (Some(worry), _) => ("Needs a look".to_string(), worry.to_string()),
             (None, Some(first)) => ("Needs a look".to_string(), first.words.clone()),
@@ -529,7 +542,6 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
             },
         )
     };
-    let rows: Vec<CheckWords> = view.check.iter().map(check_words).collect();
     let (mut checks_left, mut checks_right) = (Vec::new(), Vec::new());
     for (index, row) in rows.into_iter().enumerate() {
         if index.is_multiple_of(2) {
@@ -846,7 +858,10 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         check_total: total as i32,
         checks_left,
         checks_right,
-        problems: problems.iter().map(|check| check_words(check)).collect(),
+        problems: problems
+            .iter()
+            .map(|check| check_words(check, worry))
+            .collect(),
         fix,
         fix_words,
         mic: mic_state(state).into(),
