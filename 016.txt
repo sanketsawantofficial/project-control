@@ -1,0 +1,87 @@
+NOT FOUND: Edit deck
+shot: 016-01-edit.png
+NOT FOUND: New deck
+shot: 016-02-newdeck.png
+TabItem 436,273 208x40 | Sounds
+Text 452,273 152x40 | Sounds
+TabItem 436,317 208x40 | Streaming
+Text 438,317 124x40 | Streaming
+TabItem 436,361 208x40 | Show plan
+Text 464,361 128x40 | Show plan
+TabItem 436,405 208x40 | Chat
+Text 464,405 128x40 | Chat
+TabItem 436,449 208x40 | Giveaway
+Text 464,449 128x40 | Giveaway
+TabItem 436,493 208x40 | Chapters
+Text 464,493 128x40 | Chapters
+TabItem 436,537 208x40 | Stats
+Text 452,537 152x40 | Stats
+TabItem 436,581 208x40 | Routines
+Text 452,581 152x40 | Routines
+Text 364,627 39x16 | Set up
+TabItem 436,665 208x40 | Phones
+Text 452,665 152x40 | Phones
+TabItem 436,801 208x40 | Settings
+Text 452,801 152x40 | Settings
+Button 436,851 208x52 | Your profile: Sam
+Text 448,842 119x19 | Sam
+Text 448,860 119x16 | Version 1.0.0-beta.11
+Group 1072,521 1040x744 | Home
+Text 706,246 243x37 | Good evening, Sam
+Button 851,245 32x32 | Help for this page
+Text 850,246 7x19 | ?
+Text 1009,278 850x19 | Off air. 2 things to check before you go live.
+Text 1009,299 850x16 | Merry Christmas from KreZ Control
+Button 1505,267 110x40 | Arrange
+Text 1518,267 52x40 | Arrange
+ProgressBar 636,383 56x56 | 4 of 6 ready
+Text 636,382 26x19 | 4/6
+Text 898,371 435x24 | Ready to go live?
+Text 898,396 435x19 | 4 of 6 ready. OBS has no mic set up, so nobody would hear you.
+Button 1166,383 69x36 | Start it
+Text 1166,383 45x36 | Start it
+Text 748,456 279x40 | OBS: Your real OBS, not practice mode
+Text 735,448 178x19 | OBS
+Text 735,466 178x16 | Your real OBS, not practice mode
+Text 748,504 279x40 | Scene: Showing: Gameplay
+Text 700,496 107x19 | Scene
+Text 700,514 107x16 | Showing: Gameplay
+Text 748,552 279x40 | Disk space: 23 GB free for recordings and clips
+Text 740,544 187x19 | Disk space
+Text 740,562 187x16 | 23 GB free for recordings and clips
+Text 1052,462 297x52 | Mic: OBS has no mic set up, so nobody would hear you
+Text 1070,446 259x19 | Mic
+Text 1070,472 259x32 | OBS has no mic set up, so nobody would hear you
+Text 1052,516 297x40 | Replay buffer: The replay buffer is off, so Clip won't save
+Text 1052,508 223x19 | Replay buffer
+Text 1052,526 223x16 | The replay buffer is off, so Clip won't save
+Text 1052,564 297x40 | Mic Guard: Mic Guard is on
+Text 982,556 83x19 | Mic Guard
+Text 982,574 83x16 | Mic Guard is on
+Text 844,616 473x40 | Go live asks first while something is left.
+Button 1148,616 103x40 | Go live
+Text 1162,616 45x40 | Go live
+Text 1368,366 207x22 | Mic
+Text 1504,366 65x22 | No mic
+Text 1508,366 39x22 | No mic
+Text 1400,398 272x17 | OBS has no mic set up.
+Text 1415,440 242x19 | Mic Guard is watching
+Text 1415,459 242x16 | Reads a sound level only
+Text 904,712 592x24 | What happened
+Text 904,756 592x40 | 6:47 PM: Panic is set up. Cuts to BRB
+Text 640,756 64x40 | 6:47 PM
+Text 962,748 476x19 | Panic is set up
+Text 962,766 476x16 | Cuts to BRB
+Text 904,808 592x40 | 6:47 PM: Connected to OBS 33.0.3. 
+Text 640,808 64x40 | 6:47 PM
+Text 962,808 476x19 | Connected to OBS 33.0.3
+Text 904,860 592x40 | 6:43 PM: Panic is set up. Cuts to BRB
+Text 640,860 64x40 | 6:43 PM
+Text 962,852 476x19 | Panic is set up
+Text 962,870 476x16 | Cuts to BRB
+Text 904,912 592x40 | 6:43 PM: Connected to OBS 33.0.3. 
+Text 640,912 64x40 | 6:43 PM
+Text 1400,712 272x24 | Phones
+Text 1400,753 272x34 | No phone paired yet. Pair one to press your keys from it.
+Button 1330,796 132x36 | Add a phone
+Text 1343,796 82x36 | Add a phone
