@@ -1557,6 +1557,8 @@ component FirstRun inherits Rectangle {
                         vertical-alignment: center;
                     }
                     if root.step < 5: Button {
+                        // The keyboard starts here, so Enter goes on without a mouse
+                        init => { self.focus(); }
                         // Pairing and OBS can wait: the way on says so instead of a second button
                         property <bool> later: (root.step == 2 && !root.obs-ok) || (root.step == 3 && root.settings.phones == 0);
                         kind: self.later ? "secondary" : "primary";
@@ -3350,8 +3352,12 @@ export component AppWindow inherits Window {
         go(page) => {
             root.page = page;
             root.first-run-done();
+            window-keys.focus();
         }
-        done => { root.first-run-done(); }
+        done => {
+            root.first-run-done();
+            window-keys.focus(); // Ctrl+K and the rest work from the first moment
+        }
         apps-found: root.apps-found;
         app-name: root.app-name;
         open-decks => { root.open-decks(); }
