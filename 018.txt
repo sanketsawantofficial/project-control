@@ -1,0 +1,30 @@
+a6edb90 Test vectors: the ready decks as they are now
+error: field assignment outside of initializer for an instance created with Default::default()
+   --> app/tests/stats.rs:199:5
+    |
+199 | /     no_stream.settings = std::sync::Arc::new({
+200 | |         let mut settings = (*view.settings).clone();
+201 | |         settings.use_obs = false;
+202 | |         settings
+203 | |     });
+    | |_______^
+    |
+note: consider initializing the variable with `deck_app::View { settings: std::sync::Arc::new({
+              let mut settings = (*view.settings).clone();
+              settings.use_obs = false;
+              settings
+          }), ..Default::default() }` and removing relevant reassignments
+   --> app/tests/stats.rs:198:5
+    |
+198 |     let mut no_stream = View::default();
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#field_reassign_with_default
+    = note: `-D clippy::field-reassign-with-default` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::field_reassign_with_default)]`
+
+error: could not compile `deck-app` (test "stats") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+
+real	3m30.562s
+user	5m12.162s
+sys	0m32.647s
