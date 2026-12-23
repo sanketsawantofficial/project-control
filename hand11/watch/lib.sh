@@ -18,3 +18,5 @@ boot() { # name image device extra-ini gpu
  echo no | avdmanager create avd -n $1 -k "$2" ${3:+-d $3} --force 2>&1 | tail -1; c=$(ls ~/.android/avd/$1.avd/config.ini ~/.config/.android/avd/$1.avd/config.ini 2>/dev/null | head -1); printf "$4" >> $c
  setsid nohup emulator -avd $1 -no-window -gpu swangle_indirect -no-snapshot -no-boot-anim -no-audio -no-metrics > /tmp/emu-$1.log 2>&1 < /dev/null &
  for i in $(seq 100); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done; echo "boot $1 $SECONDS s"; sleep 5; }
+N=$HOME/work/project-control/second
+Get() { local h; [ -d $N/.git ] || { mkdir -p $N; git -C $N init -q; git -C $N remote add origin "$(git -C $HOME/work/project-control/project-control remote get-url origin)"; h=$(git -C $HOME/work/project-control/project-control config --includes --get-all http.https://github.com/.extraheader | head -1); [ -n "$h" ] && git -C $N config http.https://github.com/.extraheader "$h"; }; git -C $N fetch -q --depth 1 origin ${1:-feature/second-round} && git -C $N reset -q --hard FETCH_HEAD; git -C $N log -1 --format='%h %s'; }
