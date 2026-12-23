@@ -61,7 +61,7 @@ pub static TEMPLATES: &[Template] = &[
                     "mute.toggle",
                     "Replay buffer|replay.toggle",
                     "replay.save",
-                    "record.toggle",
+                    "Record|record.toggle",
                     "stream.start",
                     "stream.stop",
                     "chapter.add",
@@ -98,7 +98,7 @@ pub static TEMPLATES: &[Template] = &[
             (
                 "Record",
                 &[
-                    "record.toggle",
+                    "Record|record.toggle",
                     "record.pause.toggle",
                     "Good take|chapter.add",
                     "mute.toggle",
@@ -225,7 +225,7 @@ pub static TEMPLATES: &[Template] = &[
                 &[
                     "Play/pause|youtube.play",
                     "Back 10 s|youtube.back",
-                    "On 10 s|youtube.forward",
+                    "Skip 10 s|youtube.forward",
                     "Slower|youtube.slower",
                     "Faster|youtube.faster",
                     "Captions|youtube.captions",
@@ -286,7 +286,7 @@ pub static TEMPLATES: &[Template] = &[
                 &[
                     "Play/pause|youtube.play",
                     "Back 10 s|youtube.back",
-                    "On 10 s|youtube.forward",
+                    "Skip 10 s|youtube.forward",
                     "Next video|youtube.next",
                     "Full screen|youtube.full",
                     "Captions|youtube.captions",
@@ -406,7 +406,7 @@ pub static TEMPLATES: &[Template] = &[
                     "(obs)Replay buffer|replay.toggle",
                     "(obs)replay.save",
                     "(obs)chapter.add",
-                    "(obs)record.toggle",
+                    "(obs)Record|record.toggle",
                     "(no obs)Clip: last 30 s|gamebar.clip",
                     "(no obs)gamebar.record",
                     "(no obs)gamebar.picture",

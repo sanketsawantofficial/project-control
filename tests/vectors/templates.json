@@ -42,7 +42,7 @@
         "Mic",
         "Replay buffer",
         "Save a clip",
-        "Recording",
+        "Record",
         "Go live",
         "End stream",
         "Mark this moment"
@@ -67,7 +67,7 @@
       ],
       "keys": [
         "Your scenes",
-        "Recording",
+        "Record",
         "Pause recording",
         "Good take",
         "Mic",
@@ -209,7 +209,7 @@
       "keys": [
         "Play/pause",
         "Back 10 s",
-        "On 10 s",
+        "Skip 10 s",
         "Next video",
         "Full screen",
         "Captions",
