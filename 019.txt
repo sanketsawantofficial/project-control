@@ -1,0 +1,6 @@
+a6edb90 Test vectors: the ready decks as they are now
+
+real	0m19.395s
+user	0m1.486s
+sys	0m0.191s
+-rw-r--r-- 1 runner runner 2101301 Dec 23 18:13 phone/androidApp/build/outputs/apk/release/androidApp-release.apk
