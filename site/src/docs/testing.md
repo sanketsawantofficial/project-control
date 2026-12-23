@@ -11,22 +11,20 @@ Thank you for testing {{APP_NAME}}. Use it the way you'd use it anyway, do one s
 
 ## The 14 days
 
-| Day | Do this | Look for |
-| --- | --- | --- |
-| 1 | Install both apps and pair, with the [set-up guide](../guide.html) | How many minutes until your first key worked. Where you got stuck |
-| 2 | Off air, press every key on your first deck | A key that does nothing, or the wrong thing |
-| 3 | Record in OBS for 10 minutes, using only the phone for scenes and mic | A slow key. A key that lights up wrongly |
-| 4 | Still recording, press **Panic**, then **Undo** | Anything that wasn't hidden, or didn't come back |
-| 5 | Mute your mic and talk | How long until the phone warns you. A warning when you didn't talk |
-| 6 | **Go live as you normally do** | The check before you go live: was it right? |
-| 7 | Add two keys you miss, in **Edit deck** | Words you didn't understand |
-| 8 | Use it for a call, or for work, with no stream | Which keys you reach for |
-| 9 | Turn the phone's Wi-Fi off and on, then put the PC to sleep and wake it | Does the phone come back by itself, and how soon |
-| 10 | **Go live again**, for as long as you usually do | Any time the phone lost the PC. The phone's battery and heat |
-| 11 | Make one routine, or a key with several steps | Where you gave up |
-| 12 | Turn the phone on its side. Try the largest text | Anything cut off or hard to press |
-| 13 | **Go live once more**, without thinking about the test | Did you use it without being reminded? |
-| 14 | Answer the five questions below | |
+1. **Install both apps and pair them**, with the [set-up guide](../guide.html). Note how many minutes it took until your first key worked, and where you got stuck.
+2. **Off air, press every key on your first deck.** Look for a key that does nothing, or the wrong thing.
+3. **Record in OBS for 10 minutes**, using only the phone for scenes and your mic. Look for a slow key, or one that lights up wrongly.
+4. **While recording, press Panic, then Undo.** Look for anything that wasn't hidden, or didn't come back.
+5. **Mute your mic and talk.** How long until the phone warns you? Did it warn you when you didn't talk?
+6. **Go live as you normally do.** Was the check before you go live right?
+7. **Add two keys you miss**, in **Edit deck**. Note any words you didn't understand.
+8. **Use it with no stream**, for a call or for work. Which keys do you reach for?
+9. **Turn the phone's Wi-Fi off and on, then put the PC to sleep and wake it.** Does the phone come back by itself, and how soon?
+10. **Go live again**, for as long as you usually do. Note any time the phone lost the PC, and the phone's battery and heat.
+11. **Make one routine**, or a key with several steps. Where did you give up?
+12. **Turn the phone on its side, and try the largest text.** Look for anything cut off or hard to press.
+13. **Go live once more**, without thinking about the test. Did you use it without being reminded?
+14. **Answer the five questions** at the end of this page.
 
 Missed a day? Do it with the next one. The three live days matter most.
 

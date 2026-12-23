@@ -255,8 +255,8 @@ main.wrap, .page { padding-bottom: 120px; }
 .picks-for { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 0; }
 .picks-for h2 { font-size: 27px; line-height: 1.12; }
 .picks-for p { margin-top: 12px; }
-.picks-for .own { background: #111113; color: #F4F4F5; }
-.picks-for .own p { color: #B9B9C1; }
+.picks-for .own { background: var(--ink); color: var(--bg); }
+.picks-for .own p { color: inherit; opacity: .82; }
 .versus { width: 100%; margin-top: 40px; border-collapse: collapse; table-layout: fixed; font-size: 17px; line-height: 1.4; }
 .versus th, .versus td { padding: 20px 18px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .versus thead th { font: 500 21px/1.15 var(--heading); letter-spacing: -.02em; }
