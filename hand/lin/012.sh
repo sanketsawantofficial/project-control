@@ -1,0 +1,1 @@
+T "Not now" 1 1; T "Next" 1 1; T "Next" 1 1;  T "Done" 1 1.5; T 'Allow$' 1 1.5; P deck; W | tail -14; T "Settings" 1 1.5; T "Daylight" 1 1; P set; adb shell input keyevent BACK; adb shell dumpsys package $PKG | grep -E "versionCode|versionName"; KS pc
