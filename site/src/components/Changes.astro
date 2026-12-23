@@ -1,28 +1,33 @@
 ---
 // What changed in each version (docs/changelog.md): the version and its date, then New,
-// Improved and Fixed, each a short list in plain words.
+// Improved and Fixed, each a short list in plain words. `open`: how many of the newest
+// show whole; the older ones are a row each that opens (all of them is 60 phone screens).
 import type { Version } from "../lib/build";
 
 interface Props {
   versions: Version[];
   /** Headings one level down, on a page whose title is already an h1 */
   level?: 2 | 3;
+  open?: number;
 }
-const { versions, level = 3 } = Astro.props;
+const { versions, level = 3, open = versions.length } = Astro.props;
 const Heading = (level === 2 ? "h2" : "h3") as "h2" | "h3";
 const Group = (level === 2 ? "h3" : "h4") as "h3" | "h4";
 ---
 <div class="changes">
-  {versions.map((v) => (
-    <section class="change">
-      <Heading class="change-head"><span class="ver">{v.version}</span><span class="when">{v.date}</span></Heading>
-      {v.note && <p class="muted">{v.note}</p>}
-      {v.groups.map((g) => (
-        <div class={`change-group ${g.name.toLowerCase()}`}>
-          <Group class="change-kind">{g.name}</Group>
-          <ul>{g.points.map((p) => <li>{p}</li>)}</ul>
-        </div>
-      ))}
-    </section>
-  ))}
+  {versions.map((v, at) => {
+    const head = <Heading class="change-head"><span class="ver">{v.version}</span><span class="when">{v.date}</span></Heading>;
+    const what = (
+      <>
+        {v.note && <p class="muted">{v.note}</p>}
+        {v.groups.map((g) => (
+          <div class={`change-group ${g.name.toLowerCase()}`}>
+            <Group class="change-kind">{g.name}</Group>
+            <ul>{g.points.map((p) => <li>{p}</li>)}</ul>
+          </div>
+        ))}
+      </>
+    );
+    return at < open ? <section class="change">{head}{what}</section> : <details class="change"><summary>{head}</summary>{what}</details>;
+  })}
 </div>

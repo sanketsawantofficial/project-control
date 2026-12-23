@@ -13,6 +13,7 @@ How to write an entry:
 
 ### New
 
+- Website: with animations off on your PC or phone, Turn movement on starts it here, and Movement off at the foot of every page stops it.
 - Keys for the call you're in: one set of mute, camera, hand, share, chat and leave keys works in Zoom, Google Meet, Teams and Discord.
 - Keys for the browser and YouTube: tabs, captions, speed, and 10 seconds back or on.
 - Keys for VS Code and Cursor: run, stop, terminal, find and tidy the code.
@@ -33,6 +34,9 @@ How to write an entry:
 
 ### Improved
 
+- Website: with animations off, each hour of "one day" shows the phone and the PC as they are at that moment, instead of words alone.
+- Website: on a low laptop window the whole first screen fits, down to the Panic key.
+- Website: tables, the pages on a narrow phone and What's new are shorter and easier to read.
 - Finding a key works with everyday words: "clip that", "turn off my PC", "bigger text".
 - The Meetings deck has one page of call keys, not the same keys on three pages.
 - The Editing deck has a page for each editor on your PC.
@@ -45,6 +49,10 @@ How to write an entry:
 
 ### Fixed
 
+- Website: on a laptop with a small screen the headline was printed over the line under it.
+- Website: at the foot of the page on a narrow phone, the version was printed over the maker's name.
+- Both apps and the website: the Christmas hat sits on the logo's corner, tilted, at every size.
+- Website: on a narrow phone, KreZ Control in the top bar stays close together and lines up with the logo.
 - PC: Hold keys down works with Shift, or with Ctrl and Alt together.
 - PC: a shortcut key presses the right keys in games that read the keyboard directly.
 - PC: the filter list shows filters, not sources, and the vertical stream's list shows its own scenes.
@@ -52,8 +60,6 @@ How to write an entry:
 - Browser deck: keys work again. Before, each press said "The deck changed".
 - Browser deck: Push to talk works, and a held key always lets go when you do.
 - Browser deck: words on keys no longer stay when they are out of date.
-- Both apps and the website: the Christmas hat sits on the logo's corner, tilted, at every size.
-- Website: on a narrow phone, KreZ Control in the top bar stays close together and lines up with the logo.
 
 ## 1.0.0-beta.11 · 23 December 2026
 

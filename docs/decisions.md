@@ -19,6 +19,12 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 24 December 2026: the website without animations
+
+- **Less movement is respected, and offered back.** Windows' Animation effects switch is often turned off for speed, so the still page says movement is off and has one button for it. The choice is kept on that device and applies to every page.
+- **The still page is a design of its own**, not the moving one with parts missing: every hour of the day gets its picture.
+- **A change to the website alone needs no new version**, so a fix like this one doesn't wait for the apps, and nobody is told to update an app that hasn't changed (docs/versions.md).
+
 ## 23 December 2026: better keys, templates and routines (plan 9.28)
 
 - **A key earns its place by a job someone does.** Each new one answers a thing people do with other decks or ask those apps for; none was added to raise the number.

@@ -195,3 +195,5 @@ jobs:
       - run: npm run build
       # Installs the site in a real Chrome, opens it offline, then puts a newer version up
       - run: xvfb-run -a npm run walk
+      # Every page at laptop and phone sizes, with movement on and off: no words over words
+      - run: xvfb-run -a npm run layout

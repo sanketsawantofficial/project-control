@@ -23,7 +23,6 @@ const repo =
   process.env.GITHUB_REPOSITORY ||
   (process.env.REPOSITORY_URL ?? "").replace(/^.*github\.com[/:]/, "").replace(/\.git$/, "") ||
   "sanketsawantofficial/project-control";
-const commit = process.env.COMMIT_REF ?? "";
 const siteUrl = (process.env.URL ?? "").replace(/\/$/, "");
 const api = "https://api.github.com";
 const headers = { "User-Agent": "website-build", Accept: "application/vnd.github+json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
@@ -40,11 +39,11 @@ async function release() {
 async function waitForRelease() {
   const deadline = Date.now() + 600_000;
   let found = await release();
-  while (!found || (commit && found.target_commitish !== commit)) {
+  // The files carry their version in their names. A change to the website alone has the
+  // version that is out already, so it waits for nothing (docs/versions.md).
+  while (!Object.values(wanted).every((file) => found?.assets?.some((asset) => asset.name === file))) {
     if (Date.now() > deadline) {
-      if (!found) throw new Error("GitHub has no published test build");
-      console.log("The release for this change isn't ready; using the newest one there is.");
-      return found;
+      throw new Error(found ? `The newest build has no files for ${version}. Did the last build finish?` : "GitHub has no published test build");
     }
     console.log("Waiting for GitHub to finish this change's downloads…");
     await sleep(20_000);

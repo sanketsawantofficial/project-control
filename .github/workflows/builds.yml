@@ -16,6 +16,9 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    # A change to the website alone builds no apps: the version stays, and Netlify serves the
+    # downloads there are (the same list as websiteAlone in scripts/version-check.mjs)
+    paths-ignore: ["site/**", "docs/**", "tests/**", "scripts/**", ".github/**", "netlify.toml"]
   workflow_dispatch:
 
 permissions:
