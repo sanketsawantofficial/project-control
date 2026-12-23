@@ -16,3 +16,10 @@ for n in E.parse(sys.argv[1]).iter('node'):
 E
 go() { adb shell am start -n $(adb shell cmd package resolve-activity --brief $PKG | tail -1) >/dev/null 2>&1; sleep ${1:-3}; }
 export ANDROID_AVD_HOME=$HOME/.config/.android/avd
+R=$HOME/work/project-control/project-control/hand/lin
+Obs() { node $R/obs.js "$@"; }
+K() { xdotool search --name '^KreZ Control$' | head -1; }
+KS() { S=$((S+1)); import -window root -crop ${2:-1280x800+0+0} +repage $OUT/$STEP-$(printf %02d $S)-$1.png; echo "pcshot $STEP-$(printf %02d $S)-$1"; }
+C() { xdotool mousemove $1 $2; sleep .1; xdotool click ${3:-1}; sleep ${4:-.6}; }
+QR() { # x y size on screen -> poster
+ import -window root -crop $3x$3+$1+$2 +repage /tmp/q.png; convert -size 1000x1000 xc:white \( /tmp/q.png -filter point -resize 700x700 \) -geometry +150+20 -composite /tmp/p$RANDOM$RANDOM.png; f=$(ls -t /tmp/p[0-9]*.png | head -1); adb emu virtualscene-image wall $f; adb emu virtualscene-image table $f; python3 $R/pose.py -2.15 0.58 1.9 0 -150 0; }
