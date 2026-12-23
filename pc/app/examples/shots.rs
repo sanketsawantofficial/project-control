@@ -399,9 +399,16 @@ fn main() {
     fake.set_scene("Gameplay");
     fake.set_output("stream", true);
     wait(&engine, "live figures", |view| view.stream.is_some());
-    camera.shoot("home-live", &engine.snapshot(), 1280, 800);
+    // 1 h 24 min in: a stream that has just begun says 0:00, which reads as broken in a picture
+    let mut on_air = engine.snapshot();
+    for since in ["liveSince", "liveAnySince"] {
+        if let Some(began) = on_air.state[since].as_i64() {
+            on_air.state[since] = (began - 84 * 60 - 7).into();
+        }
+    }
+    camera.shoot("home-live", &on_air, 1280, 800);
     // A wide screen (final design): from 2200 pixels, three columns
-    camera.shoot("home-wide", &engine.snapshot(), 2400, 1000);
+    camera.shoot("home-wide", &on_air, 2400, 1000);
     // Arrange Home (final design): each widget's bar, the gallery, Reset and Done
     camera.window.set_home_arranging(true);
     camera.shoot("home-arrange", &engine.snapshot(), 1280, 1700);
