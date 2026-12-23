@@ -50,6 +50,7 @@ How to write an entry:
 - PC: setup says once that OBS is ready, with your scenes and mic, and goes on with Enter.
 - PC: one name per page in Settings, and the look's preview sits beside its choices.
 - PC: a new number key is named for what it shows, like Memory.
+- Browser deck: three keys across on most iPhones, the mic's key says Muted or On, and Large makes the words bigger too.
 - PC: in Add a key, Enter takes the first match, and pressing Add a key again starts a new search.
 - PC: a screen reader hears each button's name once.
 - Website: with animations off, each hour of "one day" shows the phone and the PC as they are at that moment, instead of words alone.
@@ -83,6 +84,7 @@ How to write an entry:
 - PC: a shortcut key presses the right keys in games that read the keyboard directly.
 - PC: the filter list shows filters, not sources, and the vertical stream's list shows its own scenes.
 - PC: the desk sign and Notes work as a step in a key and in a routine.
+- Browser deck: keys with a live number, like time live, show it. Before, they showed only their name.
 - Browser deck: keys work again. Before, each press said "The deck changed".
 - Browser deck: Push to talk works, and a held key always lets go when you do.
 - Browser deck: words on keys no longer stay when they are out of date.
