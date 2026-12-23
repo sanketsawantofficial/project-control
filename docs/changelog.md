@@ -40,8 +40,6 @@ How to write an entry:
 - A deck made for one app comes up by itself when you use that app. You can turn this off when you add the deck.
 - Close that app and the deck you had comes back.
 - Opening a program never takes your live deck away while you stream.
-- The deck in a web browser presses its keys again. Before, each press said "The deck changed".
-- In a web browser, a held key always lets go when you do.
 - Good night stops the music too.
 - A filter key can turn its filter on, off, or switch it.
 
@@ -51,7 +49,11 @@ How to write an entry:
 - PC: a shortcut key presses the right keys in games that read the keyboard directly.
 - PC: the filter list shows filters, not sources, and the vertical stream's list shows its own scenes.
 - PC: the desk sign and Notes work as a step in a key and in a routine.
-- Browser deck: Push to talk works, and words on keys no longer stay when they are out of date.
+- Browser deck: keys work again. Before, each press said "The deck changed".
+- Browser deck: Push to talk works, and a held key always lets go when you do.
+- Browser deck: words on keys no longer stay when they are out of date.
+- Both apps and the website: the Christmas hat sits on the logo's corner, tilted, at every size.
+- Website: on a narrow phone, KreZ Control in the top bar stays close together and lines up with the logo.
 
 ## 1.0.0-beta.11 · 23 December 2026
 

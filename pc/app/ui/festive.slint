@@ -12,8 +12,6 @@ export global Festive {
     out property <color> white: #FFF4E0;
     out property <color> pine: #4FB286;
     out property <color> wire: Theme.day ? #B9B5C4 : #3A3A40;
-    out property <color> hat: #D9443F;
-    out property <color> fur: #F5F5F7;
     // The snow has fallen once this run: it isn't drawn again
     in-out property <bool> snowed: false;
 }
@@ -57,26 +55,113 @@ export component FestiveLights inherits Rectangle {
     }
 }
 
-// A small Santa hat, drawn on a 24 grid, tilted so its brim rests on
-// the top corner of the mark
+// The Santa hat over a mark of this size: worn on the outline's top right corner, a little
+// tilted, the same hat as on the website and the phone
 export component SantaHat inherits Rectangle {
+    in property <length> mark;
     accessible-role: none;
-    Path {
-        width: 100%;
-        height: 100%;
-        viewbox-width: 24;
-        viewbox-height: 24;
-        fill: Festive.hat;
-        commands: "M5.46 13.63C9.63 7.91 15.51 5.38 20.16 7.28C22.95 8.43 24.08 11.63 21.97 15.6L20.2 14.67C18.82 16.2 18.76 18.43 18.71 20.67Z";
+    // logo.mjs: begin (written by scripts/logo.mjs)
+    if root.mark > 40px: Rectangle {
+        Path {
+            x: root.mark * 0.35156;
+            y: root.mark * -0.15625;
+            width: root.mark * 0.74219;
+            height: root.mark * 0.54688;
+            viewbox-x: 180;
+            viewbox-y: -80;
+            viewbox-width: 380;
+            viewbox-height: 280;
+            fill: #D9443F;
+            commands: "M307 64.22C343.22 17.92 394.53 -17.2 444.99 -10.35C487.01 -4.57 517.14 32.93 505.74 83.59L484.64 80.89C485.69 63.51 479.7 51.93 471.22 45.93C469.76 74.26 461.88 101.97 452.14 128.85Z";
+        }
+        Path {
+            x: root.mark * 0.35156;
+            y: root.mark * -0.15625;
+            width: root.mark * 0.74219;
+            height: root.mark * 0.54688;
+            viewbox-x: 180;
+            viewbox-y: -80;
+            viewbox-width: 380;
+            viewbox-height: 280;
+            fill: #B5322E;
+            commands: "M471.22 45.93C469.76 74.26 461.88 101.97 452.14 128.85L427.95 118.08C444.93 89.96 450.94 61.42 443.51 38.05C455.63 35.86 465.1 39.63 471.22 45.93Z";
+        }
+        Path {
+            x: root.mark * 0.35156;
+            y: root.mark * -0.15625;
+            width: root.mark * 0.74219;
+            height: root.mark * 0.54688;
+            viewbox-x: 180;
+            viewbox-y: -80;
+            viewbox-width: 380;
+            viewbox-height: 280;
+            fill: #0C0C0E;
+            commands: "M322.52 44.38L456.5 104.03A32.59 32.59 0 0 1 429.99 163.58L296.01 103.93A32.59 32.59 0 0 1 322.52 44.38ZM461.89 81.91A32.59 32.59 0 1 1 521.44 108.42A32.59 32.59 0 1 1 461.89 81.91Z";
+        }
+        Path {
+            x: root.mark * 0.35156;
+            y: root.mark * -0.15625;
+            width: root.mark * 0.74219;
+            height: root.mark * 0.54688;
+            viewbox-x: 180;
+            viewbox-y: -80;
+            viewbox-width: 380;
+            viewbox-height: 280;
+            fill: #F5F5F7;
+            commands: "M319.21 51.82L453.19 111.47A24.44 24.44 0 0 1 433.3 156.13L299.32 96.48A24.44 24.44 0 0 1 319.21 51.82ZM467.85 84.56A26.07 26.07 0 1 1 515.48 105.77A26.07 26.07 0 1 1 467.85 84.56Z";
+        }
     }
-    Path {
-        width: 100%;
-        height: 100%;
-        viewbox-width: 24;
-        viewbox-height: 24;
-        fill: Festive.fur;
-        commands: "M6.6 13.09L18.52 19.43A2.25 2.25 0 0 1 16.4 23.41L4.48 17.07A2.25 2.25 0 0 1 6.6 13.09Z M19.79 15.01A2.2 2.2 0 1 0 23.67 17.08A2.2 2.2 0 1 0 19.79 15.01Z";
+    if root.mark <= 40px: Rectangle {
+        Path {
+            x: root.mark * 0.35156;
+            y: root.mark * -0.15625;
+            width: root.mark * 0.74219;
+            height: root.mark * 0.54688;
+            viewbox-x: 180;
+            viewbox-y: -80;
+            viewbox-width: 380;
+            viewbox-height: 280;
+            fill: #D9443F;
+            commands: "M311.73 34.73C353.61 -18.81 412.94 -59.42 471.28 -51.49C519.87 -44.81 554.71 -1.46 541.52 57.12L517.13 54C518.34 33.91 511.41 20.51 501.61 13.57C499.92 46.33 490.81 78.37 479.55 109.45Z";
+        }
+        Path {
+            x: root.mark * 0.35156;
+            y: root.mark * -0.15625;
+            width: root.mark * 0.74219;
+            height: root.mark * 0.54688;
+            viewbox-x: 180;
+            viewbox-y: -80;
+            viewbox-width: 380;
+            viewbox-height: 280;
+            fill: #B5322E;
+            commands: "M501.61 13.57C499.92 46.33 490.81 78.37 479.55 109.45L451.58 97C471.21 64.49 478.17 31.49 469.57 4.46C483.59 1.94 494.54 6.3 501.61 13.57Z";
+        }
+        Path {
+            x: root.mark * 0.35156;
+            y: root.mark * -0.15625;
+            width: root.mark * 0.74219;
+            height: root.mark * 0.54688;
+            viewbox-x: 180;
+            viewbox-y: -80;
+            viewbox-width: 380;
+            viewbox-height: 280;
+            fill: #0C0C0E;
+            commands: "M329.68 11.79L484.59 80.76A37.68 37.68 0 0 1 453.94 149.61L299.02 80.64A37.68 37.68 0 0 1 329.68 11.79ZM490.82 55.18A37.68 37.68 0 1 1 559.67 85.83A37.68 37.68 0 1 1 490.82 55.18Z";
+        }
+        Path {
+            x: root.mark * 0.35156;
+            y: root.mark * -0.15625;
+            width: root.mark * 0.74219;
+            height: root.mark * 0.54688;
+            viewbox-x: 180;
+            viewbox-y: -80;
+            viewbox-width: 380;
+            viewbox-height: 280;
+            fill: #F5F5F7;
+            commands: "M325.84 20.39L480.76 89.36A28.26 28.26 0 0 1 457.77 141L302.85 72.03A28.26 28.26 0 0 1 325.84 20.39ZM497.71 58.24A30.15 30.15 0 1 1 552.79 82.76A30.15 30.15 0 1 1 497.71 58.24Z";
+        }
     }
+    // logo.mjs: end
 }
 
 // Snow that falls once over a page when it first shows, about 4 seconds, then is gone

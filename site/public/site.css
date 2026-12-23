@@ -75,8 +75,9 @@ code { font-family: var(--mono); }
 /* ---------- The bar at the top ---------- */
 .top { position: sticky; top: 0; z-index: 20; background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--ink); transition: background-color .3s, color .3s; }
 .top > .wrap { display: flex; align-items: center; gap: 28px; height: 68px; }
-.brand { position: relative; display: flex; align-items: center; gap: 11px; min-height: 44px; font-weight: 600; text-decoration: none; }
-.brand img { border-radius: 9px; }
+.brand { position: relative; display: flex; align-items: center; gap: 11px; min-height: 44px; font-weight: 600; line-height: 1.2; text-decoration: none; }
+.brand img { flex: none; border-radius: 9px; }
+.brand span { white-space: nowrap; }
 .top .brand { margin-right: auto; }
 .top nav { display: flex; gap: 26px; }
 .top nav a { display: flex; align-items: center; min-height: 44px; font-size: 16px; font-weight: 500; text-decoration: none; }
@@ -291,10 +292,8 @@ main.wrap, .page { padding-bottom: 120px; }
    Decorations only, hidden from screen readers; no red bulbs, because red means live. */
 .festive { display: none; }
 :root[data-season="festive"] .festive { display: block; }
-.festive-hat { position: absolute; left: 20px; top: -4px; width: 22px; height: 22px; pointer-events: none; }
-.foot .festive-hat { display: none; }
-.festive-hat .hat { fill: #D9443F; }
-.festive-hat .fur { fill: #F5F5F7; stroke: #C9C9CF; stroke-width: .6; }
+/* Hat.astro is drawn on the logo's own square, so it lies exactly over the 32 px logo */
+.festive-hat { position: absolute; left: 0; top: calc(50% - 16px); width: 32px; height: 32px; overflow: visible; pointer-events: none; }
 .festive-lights { position: absolute; inset: 68px 0 auto; z-index: 1; pointer-events: none; }
 .festive-lights .wire { fill: none; stroke: #77777F; stroke-width: 1.5; }
 .festive-lights .gold { fill: #F7931E; }
@@ -335,6 +334,17 @@ main.wrap, .page { padding-bottom: 120px; }
   .deck { padding: 20px 18px; }
   .deck-keys { gap: 6px; }
   .deck-keys li { padding-inline: 2px; font-size: 12px; }
+}
+@media (max-width: 400px) {
+  /* The brand keeps its name on one line beside Menu and Download */
+  .top > .wrap { gap: 8px; }
+  .brand { gap: 9px; }
+  .menu summary { padding: 0 4px; }
+  .mini { padding: 0 14px; }
+}
+@media (max-width: 349px) {
+  /* No room for one line: two close lines, together as tall as the logo */
+  .top .brand span { width: min-content; white-space: normal; font-size: 15px; line-height: 16px; }
 }
 @media (max-width: 560px) {
   .docs-bar { grid-template-columns: 1fr; padding-top: 18px; }

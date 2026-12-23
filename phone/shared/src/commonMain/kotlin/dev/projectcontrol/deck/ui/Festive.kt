@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,8 +63,6 @@ private val gold = Color(0xFFFFC56B)
 private val white = Color(0xFFFFF4E0)
 private val pine = Color(0xFF4FB286)
 private val wire = Color(0xFF3A3A40)
-private val hatRed = Color(0xFFD9443F)
-private val fur = Color(0xFFF5F5F7)
 
 /** A string of lights across the top, still: a drooping wire with a bulb in each dip. */
 @Composable
@@ -91,27 +88,12 @@ fun FestiveLights(modifier: Modifier = Modifier) {
     }
 }
 
-/** The mark with a small Santa hat on its top corner while the season is on. */
+/** The mark wearing its Santa hat (Mark.kt) while the season is on. */
 @Composable
 internal fun FestiveMark(size: Dp = 64.dp) {
     Box {
         Mark(size)
-        if (Season.on) {
-            Canvas(Modifier.size(size * 0.6f).offset(x = size * 0.55f, y = -size * 0.22f).clearAndSetSemantics { }) {
-                val u = this.size.width / 24f
-                val hat = Path().apply {
-                    moveTo(4f * u, 17f * u)
-                    cubicTo(5f * u, 10f * u, 9f * u, 5f * u, 14f * u, 4.5f * u)
-                    cubicTo(17f * u, 4.2f * u, 19.5f * u, 6.5f * u, 19.5f * u, 11f * u)
-                    lineTo(17.5f * u, 11f * u)
-                    cubicTo(17f * u, 13f * u, 18f * u, 15f * u, 19f * u, 17f * u)
-                    close()
-                }
-                drawPath(hat, hatRed)
-                drawRoundRect(fur, topLeft = Offset(2.5f * u, 16f * u), size = androidx.compose.ui.geometry.Size(18f * u, 4.5f * u), cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.25f * u))
-                drawCircle(fur, radius = 2.2f * u, center = Offset(19.5f * u, 11.5f * u))
-            }
-        }
+        if (Season.on) MarkHat(size)
     }
 }
 
