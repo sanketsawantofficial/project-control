@@ -40,6 +40,7 @@ How to write an entry:
 - A deck made for one app comes up by itself when you use that app. You can turn this off when you add the deck.
 - Close that app and the deck you had comes back.
 - Opening a program never takes your live deck away while you stream.
+- The deck in a web browser presses its keys again. Before, each press said "The deck changed".
 - Good night stops the music too.
 - A filter key can turn its filter on, off, or switch it.
 

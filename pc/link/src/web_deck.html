@@ -469,7 +469,8 @@ function press(key, extra) {
   if (el && !extra) el.classList.add("busy");
   // Safari can't buzz: the key flashes instead
   if (el && !navigator.vibrate && choices.flash !== "off") { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 180); }
-  send(Object.assign({ type: "press", id: id, key: key.id }, extra || {}));
+  // The deck it was pressed on, as the phone app says it: the PC runs no other press
+  send(Object.assign({ type: "press", id: id, deck: deck.id, key: key.id }, extra || {}));
 }
 
 function wire(el, key) {

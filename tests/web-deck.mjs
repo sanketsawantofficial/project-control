@@ -105,7 +105,7 @@ if (key) { key.fire("pointerdown"); key.fire("pointerup"); key.fire("click"); }
 for (let i = 0; i < 30 && !sent.some((m) => m.type === "press"); i++) await wait(100);
 await wait(500);
 const presses = sent.filter((m) => m.type === "press");
-check(presses.length === 1 && presses[0].key === "k1", "one press of k1 sent: " + JSON.stringify(presses));
+check(presses.length === 1 && presses[0].key === "k1" && presses[0].deck === "d1", "one press of k1 on its deck sent: " + JSON.stringify(presses));
 check(ids.toast.textContent.includes("Pressed k1"), "toast shows the PC's answer: " + ids.toast.textContent);
 // Panic
 ids.panic.fire("click");

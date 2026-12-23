@@ -49,8 +49,13 @@ async fn main() {
                     "bar": [], "panic": true, "usesObs": true,
                 })),
                 Some(LinkEvent::Message { phone, message }) if message["type"] == "press" => {
-                    link.send(&phone, &json!({"type": "ack", "id": message["id"], "ok": true,
-                        "toast": format!("Pressed {}", message["key"].as_str().unwrap_or("?"))}))
+                    // As the real PC: a press that names no deck, or another one, runs nothing
+                    let ok = message["deck"] == "d1";
+                    let toast = match message["key"].as_str() {
+                        Some(key) if ok => format!("Pressed {key}"),
+                        _ => "The deck changed. Try again.".into(),
+                    };
+                    link.send(&phone, &json!({"type": "ack", "id": message["id"], "ok": ok, "toast": toast}))
                 }
                 Some(LinkEvent::Message { phone, message }) if message["type"] == "panic" => {
                     link.send(&phone, &json!({"type": "ack", "id": message["id"], "ok": true}))
