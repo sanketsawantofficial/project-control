@@ -1,0 +1,2 @@
+# limit=300
+Get-Process | ? { $_.ProcessName -like "KreZ-Control-setup*" } | Stop-Process -Force; Zz .6; Front; Tap "Edit deck" 1 Button; Zz 1; Tap "Add OBS" 1 Button; Zz 1; WinShot b9edit; Words | sls "^Button.*\| (Save|Done|Add)"; if(Find "Save" 1 Button){Tap "Save" 1 Button}else{Tap "Done" 1 Button}; Zz 1.2; $a=gc $DATA\pc\deck.json -Raw; "keys saved in beta.9: $(([regex]::Matches($a,'"label"')).Count)"
