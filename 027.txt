@@ -1,0 +1,180 @@
+=== Streaming
+tapped: Streaming at 436,317
+shot: 027-01-card-Streaming.png
+NOT FOUND: Use this deck
+shot: 027-02-deck-Streaming.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+TabItem 436,185 208x40 | Home, something to check
+TabItem 436,229 208x40 | Deck
+TabItem 436,273 208x40 | Sounds
+TabItem 436,317 208x40 | Streaming
+TabItem 436,361 208x40 | Show plan
+TabItem 436,405 208x40 | Chat
+TabItem 436,449 208x40 | Giveaway
+TabItem 436,493 208x40 | Chapters
+TabItem 436,537 208x40 | Stats
+TabItem 436,581 208x40 | Routines
+TabItem 436,665 208x40 | Phones
+TabItem 436,801 208x40 | Settings
+Button 436,851 208x52 | Your profile: Sam
+Button 672,201 32x32 | Help for this page
+TabItem 746,199 92x36 | Check
+TabItem 846,199 99x36 | Second
+Button 1409,201 40x40 | Find a key
+Button 1500,201 119x40 | Edit deck
+TabItem 612,263 56x36 | OBS
+TabItem 667,263 46x36 | PC
+TabItem 738,263 88x36 | Windows
+TabItem 816,263 61x36 | Apps
+TabItem 900,263 99x36 | Sounds
+TabItem 994,263 81x36 | Chat
+Button 1100,265 83x40 | More
+TabItem 1316,265 57x32 | Keys
+TabItem 1405,265 112x32 | Phone upright
+TabItem 1510,265 91x32 | On its side
+Button 660,385 152x152 | Bigger [=]
+Button 824,385 152x152 | Smaller [=]
+Button 989,385 152x152 | Magnifier off [=]
+Button 1154,385 152x152 | Quick settings [=]
+Button 1318,385 152x152 | Notifications [=]
+Button 1483,385 152x152 | Task Manager [=]
+Button 660,549 152x152 | Second screen [=]
+=== Meetings
+NOT FOUND: Meetings
+shot: 027-03-card-Meetings.png
+NOT FOUND: Use this deck
+shot: 027-04-deck-Meetings.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+TabItem 436,185 208x40 | Home, something to check
+TabItem 436,229 208x40 | Deck
+TabItem 436,273 208x40 | Sounds
+TabItem 436,317 208x40 | Streaming
+TabItem 436,361 208x40 | Show plan
+TabItem 436,405 208x40 | Chat
+TabItem 436,449 208x40 | Giveaway
+TabItem 436,493 208x40 | Chapters
+TabItem 436,537 208x40 | Stats
+TabItem 436,581 208x40 | Routines
+TabItem 436,665 208x40 | Phones
+TabItem 436,801 208x40 | Settings
+Button 436,851 208x52 | Your profile: Sam
+Button 672,201 32x32 | Help for this page
+TabItem 746,199 92x36 | Check
+TabItem 846,199 99x36 | Second
+Button 1409,201 40x40 | Find a key
+Button 1500,201 119x40 | Edit deck
+TabItem 612,263 56x36 | OBS
+TabItem 667,263 46x36 | PC
+TabItem 738,263 88x36 | Windows
+TabItem 816,263 61x36 | Apps
+TabItem 900,263 99x36 | Sounds
+TabItem 994,263 81x36 | Chat
+Button 1100,265 83x40 | More
+TabItem 1316,265 57x32 | Keys
+TabItem 1405,265 112x32 | Phone upright
+TabItem 1510,265 91x32 | On its side
+Button 660,385 152x152 | Bigger [=]
+Button 824,385 152x152 | Smaller [=]
+Button 989,385 152x152 | Magnifier off [=]
+Button 1154,385 152x152 | Quick settings [=]
+Button 1318,385 152x152 | Notifications [=]
+Button 1483,385 152x152 | Task Manager [=]
+Button 660,549 152x152 | Second screen [=]
+=== Gaming
+NOT FOUND: Gaming
+shot: 027-05-card-Gaming.png
+NOT FOUND: Use this deck
+shot: 027-06-deck-Gaming.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+TabItem 436,185 208x40 | Home, something to check
+TabItem 436,229 208x40 | Deck
+TabItem 436,273 208x40 | Sounds
+TabItem 436,317 208x40 | Streaming
+TabItem 436,361 208x40 | Show plan
+TabItem 436,405 208x40 | Chat
+TabItem 436,449 208x40 | Giveaway
+TabItem 436,493 208x40 | Chapters
+TabItem 436,537 208x40 | Stats
+TabItem 436,581 208x40 | Routines
+TabItem 436,665 208x40 | Phones
+TabItem 436,801 208x40 | Settings
+Button 436,851 208x52 | Your profile: Sam
+Button 672,201 32x32 | Help for this page
+TabItem 746,199 92x36 | Check
+TabItem 846,199 99x36 | Second
+Button 1409,201 40x40 | Find a key
+Button 1500,201 119x40 | Edit deck
+TabItem 612,263 56x36 | OBS
+TabItem 667,263 46x36 | PC
+TabItem 738,263 88x36 | Windows
+TabItem 816,263 61x36 | Apps
+TabItem 900,263 99x36 | Sounds
+TabItem 994,263 81x36 | Chat
+Button 1100,265 83x40 | More
+TabItem 1316,265 57x32 | Keys
+TabItem 1405,265 112x32 | Phone upright
+TabItem 1510,265 91x32 | On its side
+Button 660,385 152x152 | Bigger [=]
+Button 824,385 152x152 | Smaller [=]
+Button 989,385 152x152 | Magnifier off [=]
+Button 1154,385 152x152 | Quick settings [=]
+Button 1318,385 152x152 | Notifications [=]
+Button 1483,385 152x152 | Task Manager [=]
+Button 660,549 152x152 | Second screen [=]
+=== Study
+NOT FOUND: Study
+shot: 027-07-card-Study.png
+NOT FOUND: Use this deck
+shot: 027-08-deck-Study.png
+Button 580,125 40x40 | Fold the sidebar to icons
+Button 759,125 302x34 | Find anything, Ctrl+K
+Button 1485,125 46x48 | Minimise
+Button 1531,125 46x48 | Maximise
+Button 1577,125 46x48 | Close
+TabItem 436,185 208x40 | Home, something to check
+TabItem 436,229 208x40 | Deck
+TabItem 436,273 208x40 | Sounds
+TabItem 436,317 208x40 | Streaming
+TabItem 436,361 208x40 | Show plan
+TabItem 436,405 208x40 | Chat
+TabItem 436,449 208x40 | Giveaway
+TabItem 436,493 208x40 | Chapters
+TabItem 436,537 208x40 | Stats
+TabItem 436,581 208x40 | Routines
+TabItem 436,665 208x40 | Phones
+TabItem 436,801 208x40 | Settings
+Button 436,851 208x52 | Your profile: Sam
+Button 672,201 32x32 | Help for this page
+TabItem 746,199 92x36 | Check
+TabItem 846,199 99x36 | Second
+Button 1409,201 40x40 | Find a key
+Button 1500,201 119x40 | Edit deck
+TabItem 612,263 56x36 | OBS
+TabItem 667,263 46x36 | PC
+TabItem 738,263 88x36 | Windows
+TabItem 816,263 61x36 | Apps
+TabItem 900,263 99x36 | Sounds
+TabItem 994,263 81x36 | Chat
+Button 1100,265 83x40 | More
+TabItem 1316,265 57x32 | Keys
+TabItem 1405,265 112x32 | Phone upright
+TabItem 1510,265 91x32 | On its side
+Button 660,385 152x152 | Bigger [=]
+Button 824,385 152x152 | Smaller [=]
+Button 989,385 152x152 | Magnifier off [=]
+Button 1154,385 152x152 | Quick settings [=]
+Button 1318,385 152x152 | Notifications [=]
+Button 1483,385 152x152 | Task Manager [=]
+Button 660,549 152x152 | Second screen [=]
