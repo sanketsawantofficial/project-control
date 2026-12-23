@@ -23,7 +23,7 @@ Decisions up to 22 November 2026, from the first app, are in [decisions-archive.
 
 - **A key earns its place by a job someone does.** Each new one answers a thing people do with other decks or ask those apps for; none was added to raise the number.
 - **Call keys find the call by themselves:** the call app in front, else Zoom, Meet, Teams, then Discord. One page replaces three pages of the same keys. The keys for one app stay, for those who want them.
-- **Sleep, Restart and Shut down are held, and refused while live or recording.** Restart and Shut down wait 15 seconds, and a second press stops them: a wrong tap on a phone in a pocket must never end a stream.
+- **Sleep, Restart and Shut down are held, and refused while live or recording.** Restart and Shut down wait 15 seconds in the app itself, and a second press stops them; Windows is then asked as the Start menu asks, never by force, so unsaved work can still hold it: a wrong tap on a phone in a pocket must never end a stream.
 - **No key turns only the screens off.** On many newer laptops Windows then goes to sleep, and a stream would end.
 - **Clips of a game without OBS use Windows' own Game Bar shortcuts.** They need one Windows setting, which the key's help names.
 - **Browser and VS Code keys press the apps' own shortcuts**, like the editing keys: no plugin, no account.

@@ -269,27 +269,41 @@ async fn a_call_app_without_that_shortcut_says_so() {
 
 #[tokio::test]
 async fn the_pc_never_turns_off_while_live_and_a_second_press_stops_it() {
-    let r = rig().await;
-    r.fake.set_output("stream", true);
+    let mut d = desk(vec![
+        key("Off", "pc.shutdown", &[]),
+        key("Again", "pc.restart", &[]),
+        key("Sleep", "pc.sleep", &[]),
+    ])
+    .await;
+    d.hub.set_shutdown_wait(Duration::from_millis(150));
+    let past = Duration::from_millis(400);
+    d.fake.set_output("stream", true);
     assert_eq!(
-        r.run("pc.shutdown", &[]).await,
+        d.press("Off", None).await,
         said(false, "Not now: you're live")
     );
-    r.fake.set_output("stream", false);
-    r.fake.set_output("record", true);
-    assert_eq!(
-        r.run("pc.sleep", &[]).await,
-        said(false, "Not now: you're recording")
-    );
-    r.fake.set_output("record", false);
-    assert!(calls(&r.laptop, "power").is_empty());
-    assert!(r.run("pc.shutdown", &[]).await.0);
-    assert_eq!(
-        r.run("pc.shutdown", &[]).await,
-        said(true, "Stopped: the PC stays on")
-    );
-    assert!(r.run("pc.sleep", &[]).await.0);
-    assert_eq!(calls(&r.laptop, "power"), ["shutdown", "cancel", "sleep"]);
+    d.fake.set_output("stream", false);
+    d.fake.set_output("record", true);
+    let recording = said(false, "Not now: you're recording");
+    assert_eq!(d.press("Sleep", None).await, recording);
+    d.fake.set_output("record", false);
+    // A second press, of either key, stops it
+    assert!(d.press("Off", None).await.0);
+    let stopped = said(true, "Stopped: the PC stays on");
+    assert_eq!(d.press("Again", None).await, stopped);
+    tokio::time::sleep(past).await;
+    assert!(calls(&d.laptop, "power").is_empty());
+    // A stream that starts in those seconds stops it too
+    assert!(d.press("Off", None).await.0);
+    d.fake.set_output("stream", true);
+    tokio::time::sleep(past).await;
+    assert!(calls(&d.laptop, "power").is_empty());
+    d.fake.set_output("stream", false);
+    // Left alone, the PC turns off
+    assert!(d.press("Again", None).await.0);
+    tokio::time::sleep(past).await;
+    assert!(d.press("Sleep", None).await.0);
+    assert_eq!(calls(&d.laptop, "power"), ["restart", "sleep"]);
 }
 
 #[tokio::test]

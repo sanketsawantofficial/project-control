@@ -121,9 +121,6 @@ pub type Elsewhere = Arc<dyn Fn(&Action) -> Option<Doing> + Send + Sync>;
 /// An action on its way, and its answer.
 pub type Doing = std::pin::Pin<Box<dyn std::future::Future<Output = Outcome> + Send>>;
 
-/// How long after Restart or Shut down a second press still stops it.
-pub const SHUTDOWN_WAIT: Duration = Duration::from_secs(15);
-
 /// Runs actions against the OBS connection of the moment (or none: laptop keys work
 /// without OBS). The app hands it each new connection when OBS comes back.
 pub struct Runner {
@@ -145,8 +142,6 @@ pub struct Runner {
     other_live: Mutex<Vec<&'static str>>,
     before_live: Mutex<Option<BeforeLive>>,
     elsewhere: Mutex<Option<Elsewhere>>,
-    /// Restart or Shut down was pressed, and when: pressed again in time, it's stopped.
-    turning_off: Mutex<Option<std::time::Instant>>,
     vertical: Mutex<Option<Vertical>>,
     clip_saved: Arc<Notify>,
     /// The stream's bytes sent and duration (ms) at the last look, by OBS's own count:
@@ -207,7 +202,6 @@ impl Runner {
             other_live: Mutex::new(Vec::new()),
             before_live: Mutex::new(None),
             elsewhere: Mutex::new(None),
-            turning_off: Mutex::new(None),
             vertical: Mutex::new(None),
             clip_saved: Arc::new(Notify::new()),
             sent: Mutex::new(None),
@@ -952,8 +946,8 @@ impl Runner {
         if id.starts_with("call.") {
             return self.call_key(id.trim_start_matches("call."));
         }
-        if matches!(id, "pc.sleep" | "pc.restart" | "pc.shutdown") {
-            return self.power(id.trim_start_matches("pc.")).await;
+        if id == "pc.sleep" {
+            return Ok(self.power("sleep").await);
         }
         if crate::actions::KEY_ONLY.contains(&id) && id != "routine.run" {
             return Ok(Outcome::failed("This key works on its own, not as a step"));
@@ -1396,35 +1390,23 @@ impl Runner {
         Ok(Outcome::failed("No call is open on the PC"))
     }
 
-    /// Sleep, restart or shut down. Never while something goes out or is being recorded,
-    /// and a second press stops a restart or shutdown that waits.
-    async fn power(&self, what: &str) -> Step {
-        let waiting = lock(&self.turning_off)
-            .take()
-            .is_some_and(|at| at.elapsed() < SHUTDOWN_WAIT);
-        if waiting {
-            self.laptop.power("cancel").map_err(Fail::Laptop)?;
-            return Ok(Outcome::done("Stopped: the PC stays on"));
-        }
+    /// Sleep, restart or shut down, now. Never while something goes out or is recorded.
+    pub(crate) async fn power(&self, what: &str) -> Outcome {
         if let Some(busy) = self.busy().await {
-            return Ok(Outcome::failed(format!("Not now: {busy}")));
+            return Outcome::failed(format!("Not now: {busy}"));
         }
-        self.laptop.power(what).map_err(Fail::Laptop)?;
-        Ok(Outcome::done(match what {
-            "sleep" => "Going to sleep",
-            other => {
-                *lock(&self.turning_off) = Some(std::time::Instant::now());
-                if other == "restart" {
-                    "Restarting in 15 seconds. Press again to stop it."
-                } else {
-                    "Shutting down in 15 seconds. Press again to stop it."
-                }
-            }
-        }))
+        match self.laptop.power(what) {
+            Err(words) => Outcome::failed(words),
+            Ok(()) => Outcome::done(match what {
+                "sleep" => "Going to sleep",
+                "restart" => "Restarting",
+                _ => "Shutting down",
+            }),
+        }
     }
 
     /// Why the PC mustn't turn off now, if anything says so: a stream or a recording.
-    async fn busy(&self) -> Option<&'static str> {
+    pub(crate) async fn busy(&self) -> Option<&'static str> {
         let vertical = lock(&self.vertical).clone().unwrap_or_default();
         if vertical.streaming || !lock(&self.other_live).is_empty() {
             return Some("you're live");

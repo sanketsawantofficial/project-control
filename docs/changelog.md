@@ -16,7 +16,7 @@ How to write an entry:
 - Keys for the call you're in: one set of mute, camera, hand, share, chat and leave keys works in Zoom, Google Meet, Teams and Discord.
 - Keys for the browser and YouTube: tabs, captions, speed, and 10 seconds back or on.
 - Keys for VS Code and Cursor: run, stop, terminal, find and tidy the code.
-- Keys that sleep, restart or shut down the PC. You hold them, and they wait while you're live or recording.
+- Keys that sleep, restart or shut down the PC. You hold them, and they never work while you're live or recording.
 - Hold a shortcut: the keys stay down while you hold the key, for push to talk in Discord or a game.
 - Set a volume: OBS, the PC or one app goes to the same level every time.
 - Back to the last scene, Use a transition, Take a picture of the stream, Play a video or sound source, Refresh a browser source, and Change text on stream.

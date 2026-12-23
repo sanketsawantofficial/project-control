@@ -26,8 +26,8 @@ pub trait Laptop: Send + Sync {
     fn open_website(&self, url: &str) -> Result<(), String>;
     fn type_text(&self, text: &str) -> Result<(), String>;
     fn lock(&self) -> Result<(), String>;
-    /// Sleep now ("sleep"), or in 15 seconds restart ("restart") or turn off
-    /// ("shutdown"); "cancel" stops either while the 15 seconds run.
+    /// Sleep ("sleep"), restart ("restart") or turn off ("shutdown"), now, as the Start menu
+    /// does: a program with unsaved work can still hold it.
     fn power(&self, _what: &str) -> Result<(), String> {
         Err("Sleep, restart and shut down work on Windows.".into())
     }

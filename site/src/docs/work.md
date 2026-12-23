@@ -23,7 +23,7 @@
 | Ready-made work keys | Copy, paste, undo, switch app, show desktop, lock |
 | Windows | Snap a window left or right, make it full size, move it to your other screen, the next or the previous desktop, a second screen, quick settings, Task Manager, record the screen |
 | Easier to see and hear | Magnifier, live captions, voice typing, Narrator. The **Easy access** ready deck has them all |
-| The PC itself | Lock, Sleep, Restart and Shut down. The last three are held, not tapped, and wait while you're live or recording. Restart and Shut down give you 15 seconds: press again to stop |
+| The PC itself | Lock, Sleep, Restart and Shut down. The last three are held, not tapped, and never work while you're live or recording. Restart and Shut down give you 15 seconds: press again to stop. A program with unsaved work can still ask you first |
 | A volume, always the same | **Set the PC's volume** or **Set an app's volume**: Spotify at 20 while you talk |
 | Browser and YouTube | Tabs, back and forward; play, 10 seconds back or on, captions and speed on YouTube |
 | VS Code or Cursor | Run, stop, terminal, find in all files, tidy the code, comment |

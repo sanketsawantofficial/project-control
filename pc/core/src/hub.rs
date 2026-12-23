@@ -131,6 +131,9 @@ struct State {
     /// Shortcuts held down by Hold a shortcut keys: the phone, its key and the shortcut.
     /// Let go when the finger lifts, or when that phone's link drops.
     holding: Vec<(String, String, String)>,
+    /// Restart or Shut down, waiting; and how long it waits (shorter in tests).
+    turning_off: Option<tokio::task::AbortHandle>,
+    shutdown_wait: Duration,
     /// The time Clock keys last showed, and the board sound played last at random.
     clock_words: String,
     last_random: String,
@@ -293,7 +296,7 @@ pub fn path_gone(path: &str) -> bool {
 
 /// Actions the hub runs, not the runner: they change the deck, the board or the phones.
 /// As a key of their own, a step or in a routine, they come here (`Runner::set_elsewhere`).
-pub const RUN_BY_THE_HUB: [&str; 9] = [
+pub const RUN_BY_THE_HUB: [&str; 11] = [
     "sign.set",
     "message.show",
     NOTES_MARK,
@@ -303,7 +306,12 @@ pub const RUN_BY_THE_HUB: [&str; 9] = [
     "deck.open",
     "scene.back",
     "transition.set",
+    "pc.restart",
+    "pc.shutdown",
 ];
+
+/// How long after Restart or Shut down a second press still stops it.
+pub const SHUTDOWN_WAIT: Duration = Duration::from_secs(15);
 
 /// The Notes key: the time on a new line in Home's Notes.
 pub const NOTES_MARK: &str = "notes.mark";
@@ -503,6 +511,8 @@ impl Hub {
             recap_away_since: None,
             talking: BTreeMap::new(),
             holding: Vec::new(),
+            turning_off: None,
+            shutdown_wait: SHUTDOWN_WAIT,
             clock_words: String::new(),
             last_random: String::new(),
             show: Default::default(),
@@ -2549,6 +2559,8 @@ impl Hub {
                 Outcome::done(words)
             }
             "deck.open" => self.use_profile(&field("name")),
+            "pc.restart" => self.turn_off("restart").await,
+            "pc.shutdown" => self.turn_off("shutdown").await,
             "transition.set" => self.transition(&field("name")).await,
             "scene.back" => {
                 let before = self
@@ -2583,6 +2595,45 @@ impl Hub {
                 None => Outcome::failed("No sounds yet: add some on the Sounds page"),
             },
         }
+    }
+
+    /// Restart or shut down in 15 seconds. Every phone and the PC say so, and a second
+    /// press of either key, on any of them, stops it.
+    async fn turn_off(&self, what: &'static str) -> Outcome {
+        let say = |words: &str| self.send(Outgoing::All(json!({"type": "toast", "text": words})));
+        let waiting = self.state().turning_off.take();
+        if let Some(waiting) = waiting.filter(|task| !task.is_finished()) {
+            waiting.abort();
+            say("Stopped: the PC stays on");
+            return Outcome::done("Stopped: the PC stays on");
+        }
+        if let Some(busy) = self.inner.runner.busy().await {
+            return Outcome::failed(format!("Not now: {busy}"));
+        }
+        let (hub, wait) = (self.clone(), self.state().shutdown_wait);
+        let task = tokio::spawn(async move {
+            tokio::time::sleep(wait).await;
+            // A stream may have started in those seconds: it asks again
+            let outcome = hub.inner.runner.power(what).await;
+            if !outcome.ok {
+                hub.send(Outgoing::All(
+                    json!({"type": "toast", "text": outcome.text}),
+                ));
+            }
+        });
+        self.state().turning_off = Some(task.abort_handle());
+        let words = match what {
+            "restart" => "Restarting in 15 seconds. Press again to stop it.",
+            _ => "Shutting down in 15 seconds. Press again to stop it.",
+        };
+        say(words);
+        Outcome::done(words)
+    }
+
+    /// Restart and Shut down wait this long instead: for the tests.
+    #[doc(hidden)]
+    pub fn set_shutdown_wait(&self, wait: Duration) {
+        self.state().shutdown_wait = wait;
     }
 
     /// The board sound with this name, by its id.

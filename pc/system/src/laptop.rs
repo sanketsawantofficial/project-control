@@ -120,8 +120,8 @@ pub fn lock() -> Result<(), String> {
     unsafe { LockWorkStation() }.map_err(|_| "Windows didn't lock".to_string())
 }
 
-/// Sleep now; restart or turn off in 15 seconds, which "cancel" stops. Windows' own
-/// shutdown program does the last three, so its message shows and open work is asked about.
+/// Sleep, restart or turn off, now. No wait is given to Windows' own shutdown program: with
+/// one it closes every program by force, and unsaved work would be lost.
 pub fn power(what: &str) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
     use windows::Win32::System::Power::SetSuspendState;
@@ -135,14 +135,13 @@ pub fn power(what: &str) -> Result<(), String> {
                 Err("Windows didn't go to sleep: this PC may not allow it.".into())
             };
         }
-        "restart" => ["/r", "/t", "15"].as_slice(),
-        "shutdown" => ["/s", "/t", "15"].as_slice(),
-        _ => ["/a"].as_slice(),
+        "restart" => "/r",
+        _ => "/s",
     };
     let folder = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
     let program = std::path::Path::new(&folder).join("System32\\shutdown.exe");
     let done = std::process::Command::new(program)
-        .args(job)
+        .args([job, "/t", "0"])
         .creation_flags(NO_WINDOW)
         .status();
     if done.is_ok_and(|status| status.success()) {

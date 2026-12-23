@@ -141,9 +141,10 @@ const ALSO: &[(&str, &[&str])] = &[
         "paste phrase email address canned reply signature template",
         &["text"],
     ),
+    ("dice roll coin flip choose who", &["value.random"]),
     (
-        "dice roll coin flip choose raffle wheel lucky who",
-        &["value.random", "giveaway.draw", "board.random"],
+        "raffle wheel lucky winner",
+        &["giveaway.draw", "value.random"],
     ),
     (
         "score points wins deaths kills tally count",

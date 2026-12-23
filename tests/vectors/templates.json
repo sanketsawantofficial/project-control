@@ -42,9 +42,9 @@
         "Mic",
         "Replay buffer",
         "Save a clip",
-        "Recording on/off",
+        "Recording",
         "Go live",
-        "End stream (hold)",
+        "End stream",
         "Mark this moment"
       ],
       "icons": [
@@ -67,8 +67,8 @@
       ],
       "keys": [
         "Your scenes",
-        "Recording on/off",
-        "Pause recording on/off",
+        "Recording",
+        "Pause recording",
         "Good take",
         "Mic",
         "Thumbnail",
@@ -240,7 +240,7 @@
         "Start from this slide",
         "Previous slide",
         "Next slide",
-        "Black screen on/off",
+        "Black screen",
         "End the slideshow"
       ],
       "icons": [

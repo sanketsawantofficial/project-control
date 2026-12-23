@@ -51,7 +51,7 @@ fn sample(kind: FieldKind) -> &'static str {
 /// Actions the runner leaves to others on purpose: the hub runs these keys itself
 /// (push to talk holds the mic; the clip number and the sign answer the phone), and
 /// Repeat and Only if steer the steps around them (tests/runner.rs runs them as steps).
-const RUN_ELSEWHERE: [&str; 13] = [
+const RUN_ELSEWHERE: [&str; 15] = [
     "mic.push_to_talk",
     "number.clips",
     "sign.set",
@@ -62,6 +62,8 @@ const RUN_ELSEWHERE: [&str; 13] = [
     "deck.open",
     "scene.back",
     "transition.set",
+    "pc.restart",
+    "pc.shutdown",
     "repeat",
     "only.if",
     "value.if",

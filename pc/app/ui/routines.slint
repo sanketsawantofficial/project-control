@@ -195,22 +195,12 @@ component RoutineEditorCard inherits Card {
         CardTitle {
             text: root.draft.new ? "New routine" : "Edit routine";
         }
-        if root.draft.new && root.draft.steps.length == 0: VerticalLayout {
-            spacing: Theme.space-1;
-            Hint {
-                text: "Start with a ready-made one, or make your own below:";
-                wrap: word-wrap;
-            }
-            for words[i] in root.starters: HorizontalLayout {
-                alignment: start;
-                Button {
-                    compact: true;
-                    text: words;
-                    icon: "M12 5L12 19 M5 12L19 12";
-                    description: "Adds this routine, switched on; change it any time";
-                    clicked => { root.starter(i); }
-                }
-            }
+        // One list, not a button each: eight of them pushed the name and When off the page
+        if root.draft.new && root.draft.steps.length == 0: Select {
+            placeholder: "Start with a ready-made one…";
+            label: "Ready-made routines";
+            model: root.starters;
+            selected(value) => { root.starter(self.current-index); }
         }
         LabelStrong {
             text: "Name";

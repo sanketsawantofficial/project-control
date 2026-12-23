@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1095 on the PC, 526 on the phone (each with its Hindi), 0 flagged.
+1096 on the PC, 526 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -528,8 +528,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Try it now |  |
 | routines | Run  |  |
 | routines | Turn  |  |
-| routines | Start with a ready-made one, or make your own below: |  |
-| routines | Adds this routine, switched on; change it any time |  |
+| routines | Start with a ready-made one… |  |
+| routines | Ready-made routines |  |
 | routines | Name |  |
 | routines | Routine name |  |
 | routines | When |  |
@@ -563,6 +563,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | New routine |  |
 | routines | Your routines |  |
 | routines | None yet. Start with one of these, or New routine makes your own: say When, then add its steps. |  |
+| routines | Adds this routine, switched on; change it any time |  |
 | routines | Recent runs |  |
 | routines | Nothing ran yet. Each run shows here: what started it and how it went. |  |
 | routines | Kept until the app quits. |  |
