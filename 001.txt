@@ -1,0 +1,25 @@
+7c34e65 Work in progress: the keyboard reaches everything on the PC, and the phone finds its PC again sooner
+   Compiling flume v0.12.0
+   Compiling slint-build v1.19.1
+   Compiling winresource v0.1.34
+   Compiling yasna v0.6.0
+   Compiling deck-apps v0.0.0 (/home/runner/work/project-control/second/pc/apps)
+   Compiling socket-pktinfo v0.4.2
+   Compiling hmac v0.13.0
+   Compiling pem v4.0.0
+   Compiling if-addrs v0.15.0
+   Compiling rcgen v0.14.10
+   Compiling mdns-sd v0.21.7
+   Compiling tokio-rustls v0.26.6
+   Compiling i-slint-backend-testing v1.19.1
+   Compiling deck-system v0.0.0 (/home/runner/work/project-control/second/pc/system)
+   Compiling qrcodegen v1.8.0
+   Compiling deck-app v0.0.0 (/home/runner/work/project-control/second/pc/app)
+   Compiling slint-macros v1.19.1
+   Compiling slint v1.19.1
+   Compiling deck-link v0.0.0 (/home/runner/work/project-control/second/pc/link)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5m 09s
+
+real	5m16.086s
+user	8m42.316s
+sys	1m26.531s
