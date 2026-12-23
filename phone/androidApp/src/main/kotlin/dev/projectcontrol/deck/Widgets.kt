@@ -124,14 +124,15 @@ class KeysWidget : AppWidgetProvider() {
         fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val phone = context.deck.phone
             val language = phone.choices.language
-            val keys = if (phone.paired) phone.widgetKeys() else emptyList()
+            val known = if (phone.paired) phone.widgetKeys() else emptyList()
+            val keys = known.orEmpty()
             val views = RemoteViews(context.packageName, R.layout.widget_keys)
             val empty = keys.isEmpty()
             views.setViewVisibility(R.id.keys_grid, if (empty) View.GONE else View.VISIBLE)
             views.setViewVisibility(R.id.keys_empty, if (empty) View.VISIBLE else View.GONE)
             views.setTextViewText(
                 R.id.keys_line,
-                translate(if (!phone.paired) "Not connected" else if (!phone.connected) "Open the app once to get your keys" else "No keys show on Widgets. On the PC, a key's menu has Show on.", language),
+                translate(if (!phone.paired) "Not connected" else if (known == null) "Open the app once to get your keys" else "No keys for widgets yet. Pick some on your PC.", language),
             )
             views.setTextViewText(R.id.keys_open, translate("Open", language))
             views.setOnClickPendingIntent(R.id.keys_open, openApp(context))

@@ -139,8 +139,8 @@ class PhoneController(
     /** This phone has a PC to reach. */
     val paired: Boolean get() = connected || store.hasPc
 
-    /** The keys the widget shows: the deck's now, or the last ones known. */
-    fun widgetKeys(): List<Pair<String, String>> =
+    /** The keys the widget shows: the deck's now, or the last ones known; null before the first. */
+    fun widgetKeys(): List<Pair<String, String>>? =
         if (connected && deckPart.deck != null) dev.projectcontrol.deck.ui.widgetKeys(deckPart.deck).map { it.id to it.label }.also { if (it != store.widgetKeys) store.widgetKeys = it }
         else store.widgetKeys
 

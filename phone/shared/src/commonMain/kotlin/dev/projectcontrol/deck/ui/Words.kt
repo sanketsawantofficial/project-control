@@ -479,7 +479,7 @@ private val HINDI = mapOf(
     "Remove" to "हटाएँ",
     "Down" to "नीचे",
     "Up" to "ऊपर",
-    "No keys show on Widgets. On the PC, a key's menu has Show on." to "Widgets पर कोई key नहीं है। PC पर key के मेनू में Show on है।",
+    "No keys for widgets yet. Pick some on your PC." to "Widgets के लिए अभी कोई key नहीं है। PC पर कुछ चुनें।",
     "Starting now" to "अभी शुरू हो रही है",
     "Type here. Mark adds the call's time." to "यहाँ लिखें। Mark कॉल का समय जोड़ता है।",
     "Turn it off" to "इसे बंद करें",

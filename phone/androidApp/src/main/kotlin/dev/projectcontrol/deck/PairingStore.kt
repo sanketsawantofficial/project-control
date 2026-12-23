@@ -73,11 +73,11 @@ class PairingStore(context: Context) : dev.projectcontrol.deck.phone.PhoneKeep {
 
     /** The keys the home screen widget showed last (id and name, a line each), for a phone
      *  that isn't connected now. */
-    var widgetKeys: List<Pair<String, String>>
-        get() = prefs.getString("widgetKeys", "").orEmpty().lines().mapNotNull { line ->
+    var widgetKeys: List<Pair<String, String>>?
+        get() = prefs.getString("widgetKeys", null)?.lines()?.mapNotNull { line ->
             line.split('\t', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] }
         }
-        set(value) = prefs.edit().putString("widgetKeys", value.joinToString("\n") { (id, name) -> id + "\t" + name.replace(Regex("\\s+"), " ") }).apply()
+        set(value) = prefs.edit().putString("widgetKeys", value?.joinToString("\n") { (id, name) -> id + "\t" + name.replace(Regex("\\s+"), " ") }).apply()
 
     /** Look: the scene this phone is the tally light for, or none. */
     override var tallyScene: String?
