@@ -19,6 +19,17 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 23 December 2026: better keys, templates and routines (plan 9.28)
+
+- **A key earns its place by a job someone does.** Each new one answers a thing people do with other decks or ask those apps for; none was added to raise the number.
+- **Call keys find the call by themselves:** the call app in front, else Zoom, Meet, Teams, then Discord. One page replaces three pages of the same keys. The keys for one app stay, for those who want them.
+- **Sleep, Restart and Shut down are held, and refused while live or recording.** Restart and Shut down wait 15 seconds, and a second press stops them: a wrong tap on a phone in a pocket must never end a stream.
+- **No key turns only the screens off.** On many newer laptops Windows then goes to sleep, and a stream would end.
+- **Clips of a game without OBS use Windows' own Game Bar shortcuts.** They need one Windows setting, which the key's help names.
+- **Browser and VS Code keys press the apps' own shortcuts**, like the editing keys: no plugin, no account.
+- **An app's deck comes up with its app, on from the start** for a deck made for one app, with a tick to turn it off. A browser or a chat app that's always open never does it.
+- **Bigger ideas left to the owner**, each needing an account, an app registration, or a change to a rule: a Twitch marker and clip, Discord's own mute state on the key, plugins, sharing decks online, the iPhone app.
+
 ## 23 December 2026: the hand test's fixes (plan 4.46)
 
 The owner asked for all 26 problems, the ten ideas and the smaller points of beta.10's hand test (23 Dec: "Yes, fix all 26", "Also do cloud be better").
