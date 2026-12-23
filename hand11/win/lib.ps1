@@ -84,3 +84,7 @@ function PGo { & $adb shell monkey -p com.imarjja.krezcontrol -c android.intent.
 Copy-Item D:\a\project-control\project-control\hand11\win\pose.py C:\t\pose.py -Force -ErrorAction SilentlyContinue
 function Pg($n,$skip=0){ "=== $n"; Zz 1; WinShot ($n -replace '\W',''); Words | ? { $_ -notmatch '^(Text) .*' -or $true } | Select -Skip $skip }
 function QRW { $e=Find "QR code"; if(!$e){"no QR on screen";return}; $r=$e.Current.BoundingRectangle; $w=[int]$r.Width; $s=New-Object System.Drawing.Bitmap $w,$w; $g=[System.Drawing.Graphics]::FromImage($s); $g.CopyFromScreen([int]$r.X,[int]$r.Y,0,0,(New-Object System.Drawing.Size $w,$w)); $n=New-Object System.Drawing.Bitmap 1000,1000; $h=[System.Drawing.Graphics]::FromImage($n); $h.Clear([System.Drawing.Color]::White); $h.InterpolationMode="NearestNeighbor"; $h.DrawImage($s,150,20,700,700); $f="C:\t\qr$(Get-Random).png"; $n.Save($f); & $adb emu virtualscene-image wall $f; & $adb emu virtualscene-image table $f }
+$rx="C:\t\ring.txt"
+# What holds the keyboard now, as Windows tells a screen reader
+function Fo { $e=$UIA::FocusedElement; $c=$e.Current; $r=$c.BoundingRectangle; "focus: {0} '{1}' help='{2}' at {3},{4} {5}x{6}" -f ($c.ControlType.ProgrammaticName -replace 'ControlType.',''),($c.Name -replace "`n",' / '),$c.HelpText,[int]($r.X),[int]($r.Y),[int]$r.Width,[int]$r.Height }
+function Tabs([int]$n) { 1..$n | % { Keys "{TAB}"; Zz .12; Fo } }
