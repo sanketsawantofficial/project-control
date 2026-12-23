@@ -1,0 +1,2 @@
+# limit=420
+adb shell cmd locale set-app-locales com.imarjja.krezcontrol --locales ""; sleep 2; adb shell input keyevent 4; go 2; adb shell settings put system user_rotation 1; adb shell settings put system accelerometer_rotation 0; sleep 2.5; P side; W | head -30; T Controls 1 1; P sidectl; T Panic 1 1.5; P sidepanic; T "Undo all" 1 1; T Yes 1 1; adb shell input tap 110 150; sleep 1.2; P sideset; adb shell input keyevent 4; adb shell settings put system user_rotation 0; sleep 2; P up
