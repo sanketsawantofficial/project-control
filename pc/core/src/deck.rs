@@ -421,6 +421,14 @@ pub enum Pin {
 }
 
 impl Pin {
+    /// The key made just for the bar; None for a link to one of the deck's.
+    fn key_mut(&mut self) -> Option<&mut Key> {
+        match self {
+            Pin::Key(key) => Some(key),
+            Pin::Link(_) => None,
+        }
+    }
+
     pub fn to_json(&self) -> Value {
         match self {
             Pin::Link(id) => json!({"key": id}),
@@ -1345,7 +1353,60 @@ impl Default for Settings {
     }
 }
 
+impl Key {
+    /// Every action this key can run: its steps, a folder's keys, later taps, and what a
+    /// long press, two taps and Shift run.
+    fn each_action(&mut self, change: &mut dyn FnMut(&mut Action)) {
+        match &mut self.body {
+            Body::Steps(steps) => steps.iter_mut().for_each(&mut *change),
+            Body::Folder(pages) => {
+                for key in pages.iter_mut().flat_map(|page| &mut page.keys) {
+                    key.each_action(change);
+                }
+            }
+        }
+        for key in &mut self.turns {
+            key.each_action(change);
+        }
+        for key in [&mut self.long_press, &mut self.double_tap, &mut self.shift] {
+            if let Some(key) = key {
+                key.each_action(change);
+            }
+        }
+    }
+}
+
 impl Settings {
+    /// Keys and routines that name a deck or a sound follow it when it gets a new name.
+    /// True when one did.
+    pub fn follow_rename(&mut self, action: &str, field: &str, was: &str, now: &str) -> bool {
+        let mut changed = false;
+        let mut change = |step: &mut Action| {
+            if step.id != action {
+                return;
+            }
+            for (name, value) in &mut step.fields {
+                if name == field && value == was {
+                    *value = now.to_string();
+                    changed = true;
+                }
+            }
+        };
+        for profile in &mut self.profiles {
+            let own = profile.pages.iter_mut().flat_map(|page| {
+                let pinned = page.bar.iter_mut().flatten();
+                page.keys.iter_mut().chain(pinned.filter_map(Pin::key_mut))
+            });
+            for key in own.chain(profile.bar.iter_mut().filter_map(Pin::key_mut)) {
+                key.each_action(&mut change);
+            }
+        }
+        for routine in &mut self.routines {
+            routine.steps.iter_mut().for_each(&mut change);
+        }
+        changed
+    }
+
     /// The profile the phone shows.
     pub fn profile(&self) -> &Profile {
         &self.profiles[self.active.min(self.profiles.len() - 1)]

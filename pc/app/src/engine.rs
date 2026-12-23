@@ -580,14 +580,23 @@ impl Engine {
         self.refresh_sounds();
     }
 
-    /// Rename a sound; phones get the new name at once.
+    /// Rename a sound; phones get the new name at once, and the keys that play it too.
     pub fn rename_sound(&self, id: &str, name: &str) -> Result<(), String> {
-        let renamed = self
-            .inner
-            .hub
-            .change_sounds(|library| library.rename(id, name));
+        let names =
+            |library: &deck_core::sounds::Library| library.get(id).map(|sound| sound.name.clone());
+        let renamed = self.inner.hub.change_sounds(|library| {
+            let was = names(library);
+            library.rename(id, name).map(|()| (was, names(library)))
+        });
         self.refresh_sounds();
-        renamed.unwrap_or_else(|| Err("Sounds aren't ready yet".into()))
+        let renamed = renamed.unwrap_or_else(|| Err("Sounds aren't ready yet".into()))?;
+        if let (Some(was), Some(now)) = renamed {
+            let mut settings = (*self.snapshot().settings).clone();
+            if was != now && settings.follow_rename("board.play", "sound", &was, &now) {
+                self.save_settings(settings)?;
+            }
+        }
+        Ok(())
     }
 
     pub fn change_sounds_master(&self, step: i64) {

@@ -2260,7 +2260,9 @@ impl Editor {
         if taken {
             return Err("Another deck already has that name".into());
         }
-        self.profile_mut().name = name;
+        let was = std::mem::replace(&mut self.profile_mut().name, name.clone());
+        self.settings
+            .follow_rename("deck.open", "name", &was, &name);
         Ok(())
     }
 

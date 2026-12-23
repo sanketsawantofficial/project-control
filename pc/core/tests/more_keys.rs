@@ -5,10 +5,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use deck_core::deck::{Action, Body, Key, Page, PhoneJob, Profile, Settings};
+use deck_core::deck::{Action, Body, Key, Page, PhoneJob, Pin, Profile, Settings};
 use deck_core::hub::{Hub, Outgoing};
 use deck_core::laptop::FakeLaptop;
 use deck_core::live::Live;
+use deck_core::routines::{Routine, When};
 use deck_core::runner::{choices, Runner};
 use deck_obs::{Client, Events, FakeObs, FakeOptions};
 use serde_json::{json, Value};
@@ -632,4 +633,32 @@ async fn panic_can_set_the_desk_sign() {
         PhoneJob::Sign("Free".into())
     );
     tokio::time::sleep(Duration::from_millis(1)).await;
+}
+
+#[test]
+fn keys_and_routines_follow_a_decks_new_name() {
+    let to = |name: &str| Action::new("deck.open", &[("name", name)]);
+    let mut key = Key::new("Go", to("Work"));
+    key.long_press = Some(Box::new(Key::new("Other", to("Play"))));
+    key.turns = vec![Key::new("Then", to("Work"))];
+    let mut deck = Profile::new("Home", vec![Page::new("Main", vec![key])]);
+    deck.bar = vec![Pin::Key(Key::new("Bar", to("Work")))];
+    let mut settings = Settings {
+        profiles: vec![deck],
+        ..Settings::default()
+    };
+    settings.routines = vec![Routine {
+        id: "r".into(),
+        name: "Morning".into(),
+        on: true,
+        when: When::KeyOnly,
+        steps: vec![to("Work")],
+        waits_while_live: false,
+    }];
+    assert!(settings.follow_rename("deck.open", "name", "Work", "Office"));
+    assert!(!settings.follow_rename("deck.open", "name", "Work", "Office"));
+    let said = settings.to_json().to_string();
+    assert_eq!(said.matches("\"Office\"").count(), 4, "{said}");
+    assert_eq!(said.matches("\"Play\"").count(), 1, "another deck's stays");
+    assert!(!said.contains("\"Work\""));
 }
