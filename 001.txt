@@ -1,0 +1,27 @@
+-rwxr-xr-x 2 runner runner 80889912 Dec 23 18:38 /home/runner/work/project-control/project-control/rel/pc/target/release/deck-app
+
+/tmp/new:
+total 2040
+-rw-r--r-- 1 runner runner 2084911 Dec 23 18:40 androidApp-release.apk
+OBS Studio - 32.1.0-0ubuntu3
+Loading local repository...                                                     [=========                              ] 25% Loading local repository...       Auto-selecting single ABI x86_64
+boot 35
+Performing Streamed Install
+Success
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+dummy0           UNKNOWN        fe80::34f3:b3ff:fee7:3024/64 
+eth0             UP             10.0.2.15/8 fec0::5054:ff:fe12:3456/64 fe80::5054:ff:fe12:3456/64 
+wlan0            UP             192.168.77.61/24 fe80::2d54:e64d:36b2:16c8/64 
+shot 001-01-first
+173,227 215x50 | KreZ Control
+154,428 176x176 | Logo
+195,583 259x47 | Merry Christmas
+540,770 948x194 | Your phone, a control deck for your PC
+611,990 805x114 | Works over your home Wi-Fi. No account.
+611,1148 805x114 | What you say, show or type never leaves your PC and phone.
+611,1304 805x57 | Panic and Mic Guard are free, always.
+359,1812 586x43 | Step 1 of 3: next, set it up for your hand
+540,1944 948x154 tap | 
+540,1944 254x65 | Get started
+540,2131 948x154 tap | 
+540,2131 525x65 | See a sample deck first
