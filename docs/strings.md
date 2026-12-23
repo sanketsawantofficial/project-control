@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1090 on the PC, 522 on the phone (each with its Hindi), 0 flagged.
+1090 on the PC, 523 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -1242,6 +1242,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Draw a winner | विजेता चुनें |  |
 | Hold to draw a winner | विजेता चुनने के लिए दबाए रखें |  |
 | Hidden on this phone | इस फ़ोन पर छिपाया |  |
+| No keys yet. Finish setup on your PC and they come here by themselves. | अभी कोई key नहीं है। PC पर सेटअप पूरा करें, keys यहाँ अपने आप आ जाएँगी। |  |
 | Nothing here yet | अभी यहाँ कुछ नहीं |  |
 | Skip | छोड़ें |  |
 | Plan | प्लान |  |

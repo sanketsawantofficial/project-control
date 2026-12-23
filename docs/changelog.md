@@ -42,7 +42,7 @@ How to write an entry:
 - PC: What's new, Guide, More on the website, Start with Windows, Open Windows settings and Into my mic no longer close the app.
 - PC: after setup, Panic hides your scene and the phone shows its Panic button.
 - PC: the Scenes page fills with your scenes in the first setup.
-- PC: the mini deck keeps Panic whole beside a long scene name.
+- PC: the mini deck keeps Panic whole beside a long scene name, and no longer shows an old Windows title bar.
 - PC: you can pick from every list with the arrow keys and Enter.
 - PC: Delete removes the key you picked, not a letter of its name, and a name that is too long is cut at 40 letters instead of lost.
 - PC: a new deck opens on the first click of a template.
@@ -55,6 +55,7 @@ How to write an entry:
 - Phone: turned on its side, the Yes for undoing Panic is always on the screen.
 - Phone: when the camera isn't allowed, it says how to allow it, and lets you pair without it.
 - Phone: a pairing code that was already used says so, instead of "The PC app closed".
+- Phone: paired while the PC is still in setup, it says your keys are on their way instead of showing tips over an empty page.
 - Phone: Save a clip, Go live, End stream and Mark show their names.
 - Both apps: at the largest text, names on keys no longer break in the middle of a word.
 - Website: a pairing code scanned with the phone's own camera opens a page that says what to do.

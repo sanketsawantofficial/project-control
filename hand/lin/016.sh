@@ -1,2 +1,0 @@
-T "Undo" 1 1.5; P undo; W | sed -n 1,14p; adb shell settings put system font_scale 2.0; sleep 3; P font2; T "Controls" 1 1; P font2c; adb shell settings put system font_scale 1.0; sleep 2
-adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 3; P side; T "Panic" 1 1.2; P sidepanic; T "Undo all" 1 1; P sideundo; W | tail -9; T "Yes, undo all" 1 1; P sidedone; adb shell settings put system user_rotation 0

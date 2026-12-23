@@ -1,3 +1,0 @@
-P now; date; adb shell date; adb shell pidof $PKG; adb shell top -b -n1 | head -14; adb logcat -d -t 400 | grep -iE "ANR|AndroidRuntime|deck|projectcontrol|splash|FATAL|frozen|lowmem" | cut -c1-220 | tail -50
-adb shell dumpsys activity activities | grep -iE "ResumedActivity|state=|reportedDrawn" | head; free -m | head -2; uptime
-pid=$(adb shell pidof $PKG); adb root >/dev/null 2>&1; sleep 3; adb shell debuggerd -b $pid 2>/dev/null | head -5; adb shell kill -3 $pid; sleep 3; adb shell "ls -t /data/anr | head -3"; f=$(adb shell "ls -t /data/anr | head -1" | tr -d '\r'); adb shell cat /data/anr/$f | grep -A45 '"main"' | head -60

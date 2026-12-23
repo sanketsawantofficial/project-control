@@ -1,1 +1,0 @@
-$null=Tap "Sounds" 1 TabItem; Zz .7; Tap "Settings" 1 Button;  Zz .4; Words | sls "mic|Mic"; WinShot a; Click 1508 287; Zz .9; WinShot b; Words | sls "mic|Mic"; Tap "Into my mic" 1; Zz 3; "app running: $([bool](App))"; WinShot mic; Words | sls "mic|cable|Mic"; gc $DATA\pc\crash.txt -EA SilentlyContinue
