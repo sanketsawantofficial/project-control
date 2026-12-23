@@ -630,6 +630,8 @@ private val HINDI = mapOf(
     // The vertical stream's plugin shares no speed or dropped frames (17 Dec)
     "Not shared" to "साझा नहीं",
     // The watch deck (owner's pick, 16 Dec)
+    "Reaching your PC…" to "आपके PC तक पहुँच रहे हैं…",
+    "Can't reach your PC. Is it on?" to "आपके PC तक नहीं पहुँच पा रहे। क्या वह चालू है?",
     "Open the app on your phone" to "अपने फ़ोन पर ऐप खोलें",
     "No phone in reach" to "कोई फ़ोन पास नहीं",
     "Hold for Panic" to "पैनिक के लिए दबाए रखें",

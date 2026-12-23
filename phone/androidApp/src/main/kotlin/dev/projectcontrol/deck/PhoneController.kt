@@ -144,8 +144,16 @@ class PhoneController(
         if (connected && deckPart.deck != null) dev.projectcontrol.deck.ui.widgetKeys(deckPart.deck).map { it.id to it.label }.also { if (it != store.widgetKeys) store.widgetKeys = it }
         else store.widgetKeys
 
+    /** On its way to the PC, for a watch that waits. */
+    val reaching: Boolean get() = connection != null && !connected && (screen is Screen.Reaching || (screen as? Screen.Problem)?.trying == true)
+
     private val outside = android.os.Handler(android.os.Looper.getMainLooper())
     private val letGo = Runnable { if (!windowShown && !LinkService.holdsLink) stop() }
+
+    private fun lingerFor(ms: Long) {
+        outside.removeCallbacks(letGo)
+        outside.postDelayed(letGo, ms)
+    }
 
     /**
      * A tap from a widget or a tile. With the app closed the link is closed too: reach the
@@ -154,7 +162,12 @@ class PhoneController(
      */
     fun reach(failed: () -> Unit, act: () -> Unit) {
         fun ready() = connected && heardState && deckPart.deck != null
-        if (ready()) return act()
+        if (ready()) {
+            act()
+            // Another press while the link is open only for the last one: it stays a while longer
+            if (!windowShown) lingerFor(dev.projectcontrol.deck.ui.REACHED_STAYS_MS)
+            return
+        }
         if (!store.hasPc) return failed()
         startIfNeeded()
         outside.removeCallbacks(letGo)
@@ -167,8 +180,7 @@ class PhoneController(
                     return
                 }
                 if (here) act() else failed()
-                outside.removeCallbacks(letGo)
-                outside.postDelayed(letGo, if (here) dev.projectcontrol.deck.ui.REACHED_STAYS_MS else 0)
+                lingerFor(if (here) dev.projectcontrol.deck.ui.REACHED_STAYS_MS else 0)
             }
         })
     }

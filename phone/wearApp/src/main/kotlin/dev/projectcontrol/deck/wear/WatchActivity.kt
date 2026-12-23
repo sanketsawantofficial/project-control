@@ -64,11 +64,13 @@ import dev.projectcontrol.deck.ui.translate
 import dev.projectcontrol.deck.watch.WATCH_DECK
 import dev.projectcontrol.deck.watch.WATCH_CROWN_STEP_PX
 import dev.projectcontrol.deck.watch.WATCH_HELLO
+import dev.projectcontrol.deck.watch.WATCH_HELLO_EVERY_MS
 import dev.projectcontrol.deck.watch.WATCH_LEVEL
 import dev.projectcontrol.deck.watch.WATCH_MIC
 import dev.projectcontrol.deck.watch.WATCH_PANIC
 import dev.projectcontrol.deck.watch.WATCH_PANIC_HOLD_MS
 import dev.projectcontrol.deck.watch.WATCH_PRESS
+import dev.projectcontrol.deck.watch.WATCH_WAITS_MS
 import dev.projectcontrol.deck.watch.WatchDeck
 import dev.projectcontrol.deck.watch.WatchKey
 import dev.projectcontrol.deck.watch.readWatchDeck
@@ -92,6 +94,14 @@ class WatchActivity : ComponentActivity() {
         }
     }
 
+    private val clock = android.os.Handler(android.os.Looper.getMainLooper())
+    private val hello = object : Runnable {
+        override fun run() {
+            send(WATCH_HELLO)
+            clock.postDelayed(this, WATCH_HELLO_EVERY_MS)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { WatchScreen(shown, noPhone, ::send) }
@@ -100,10 +110,12 @@ class WatchActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         Wearable.getMessageClient(this).addListener(heard)
-        send(WATCH_HELLO)
+        clock.post(hello)
+        clock.postDelayed({ if (shown === WatchDeck.Waiting) shown = WatchDeck.Waiting.copy(trying = false) }, WATCH_WAITS_MS)
     }
 
     override fun onPause() {
+        clock.removeCallbacksAndMessages(null)
         Wearable.getMessageClient(this).removeListener(heard)
         super.onPause()
     }
