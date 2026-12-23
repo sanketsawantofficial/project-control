@@ -1,0 +1,101 @@
+d5a8c78 Phone: names cut at the edge fade, the list view says each state, Back leaves the sample deck
+               total        used        free      shared  buff/cache   available
+Mem:              15           1          12           0           2          14
+Swap:             22           0          22
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/stats_page.rs (target/debug/deps/stats_page-bffff6d20d1333a2)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.96s
+     Running tests/templates.rs (target/debug/deps/templates-a5ea0dedaded7f53)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/tips.rs (target/debug/deps/tips-c158eb607a966dc5)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/tips_reminders.rs (target/debug/deps/tips_reminders-df848cd220e8b982)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.94s
+     Running tests/tray_alerts.rs (target/debug/deps/tray_alerts-3729bb1aa0a4f692)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/walk.rs (target/debug/deps/walk-4ec0f631840c5167)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.45s
+     Running tests/words.rs (target/debug/deps/words-7890ffdd80389f16)
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running unittests src/lib.rs (target/debug/deps/deck_apps-1e017b05593c0636)
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+     Running unittests src/lib.rs (target/debug/deps/deck_core-9c4a9f6e7148d028)
+test result: ok. 61 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/autoswitch.rs (target/debug/deps/autoswitch-670eab35bb083afc)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/calendar.rs (target/debug/deps/calendar-c4b045fd7f8b9c14)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/deck.rs (target/debug/deps/deck-42a88eb74065323f)
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+     Running tests/every_action.rs (target/debug/deps/every_action-bb3b7d89c6f21150)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.86s
+     Running tests/giveaway.rs (target/debug/deps/giveaway-b9e7bc559e323229)
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+     Running tests/hub.rs (target/debug/deps/hub-15751579d0e7ebaa)
+test result: ok. 113 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.43s
+     Running tests/live.rs (target/debug/deps/live-c9bf15119669812c)
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+     Running tests/looks.rs (target/debug/deps/looks-f351375c8510c762)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/micguard.rs (target/debug/deps/micguard-fc711021a605b9c2)
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/modes.rs (target/debug/deps/modes-1fbb54b21cbefc4e)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/modules.rs (target/debug/deps/modules-fceb0429b5e6c169)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/pages.rs (target/debug/deps/pages-6c96d8992696bbbf)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/pictures_ready.rs (target/debug/deps/pictures_ready-859e80463e1a42e4)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/recap.rs (target/debug/deps/recap-5901144a59180389)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/routines.rs (target/debug/deps/routines-eadb2c6dd1eaec70)
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/runner.rs (target/debug/deps/runner-77db4631782f28cb)
+test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.99s
+     Running tests/share.rs (target/debug/deps/share-0852af3ef9c79704)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/signing.rs (target/debug/deps/signing-69583f4699c9da0b)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/sounds.rs (target/debug/deps/sounds-f4e46ed29007313d)
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+     Running tests/suggest.rs (target/debug/deps/suggest-691561d0da5fb4b0)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/deck_link-09d5bd89378ab541)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/announce.rs (target/debug/deps/announce-788e25fab089acc1)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+     Running tests/link.rs (target/debug/deps/link-4e90804c8761b9d0)
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.38s
+     Running tests/whole.rs (target/debug/deps/whole-2feb93d4aa2cd81e)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running unittests src/lib.rs (target/debug/deps/deck_obs-05fcb534084baa97)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/client.rs (target/debug/deps/client-2ab37cc79e9fe338)
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+     Running tests/fake.rs (target/debug/deps/fake-cf62794861d301bb)
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+     Running tests/find.rs (target/debug/deps/find-d8f4fa7c100eff03)
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/real_obs.rs (target/debug/deps/real_obs-049c18d08687e9b5)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/deck_system-62f4cd5d9456f1f3)
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/load.rs (target/debug/deps/load-2e4fa744989a0b23)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/windows.rs (target/debug/deps/windows-00e7efe47360e623)
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: 2 targets failed:
+
+real	20m59.094s
+user	23m7.089s
+sys	3m36.418s
+001.txt
+ready.txt
+templates.json.new
