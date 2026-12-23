@@ -12,3 +12,7 @@ WEBSITE = "https://krez-control.netlify.app"
 PUBLISHER = "Imarjja"
 # The phone app's id on Android (letters, digits and dots only: no dashes)
 APP_ID = "com.imarjja.krezcontrol"
+# The certificate our own Android release key signs with: its SHA-256 fingerprint, which is
+# public (docs/release-key.md). Empty until the owner has made the key: the test key signs.
+# Filled in: a build with another key, or none, stops, because phones would refuse it.
+ANDROID_CERT = ""
