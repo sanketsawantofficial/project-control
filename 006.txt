@@ -1,0 +1,16 @@
+NAME      TYPE SIZE USED PRIO
+/swapfile file   3G 167M   -1
+9ea709a Setup without OBS: the deck opens on its keys, and its scenes come first once OBS is there
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3m 43s
+
+real	3m45.451s
+user	3m57.295s
+sys	0m40.969s
+
+real	1m13.583s
+user	1m12.441s
+sys	0m0.202s
+89
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
