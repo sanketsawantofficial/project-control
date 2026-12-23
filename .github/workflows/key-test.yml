@@ -1,0 +1,96 @@
+# A test of docs/release-key.md: its own PowerShell lines make a throwaway key on a
+# Windows PC, and the phone app's real build signs with it. Nothing is published.
+name: Key test
+on:
+  push:
+    branches: ["test/release-key"]
+permissions:
+  contents: read
+jobs:
+  make:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: key
+        shell: powershell
+        run: |
+          $doc = (Get-Content docs/release-key.md -Raw) -replace "`r", ""
+          $blocks = [regex]::Matches($doc, '(?s)```powershell\n(.*?)```') | ForEach-Object { $_.Groups[1].Value }
+          "Blocks: $($blocks.Count)"
+          $script:asked = 0
+          $answers = "short", "short", "Throwaway1234567890", "Different1234567890", "Throwaway1234567890", "Throwaway1234567890"
+          function Read-Host([string]$Prompt, [switch]$AsSecureString) { $a = $answers[$global:asked]; $global:asked++; Write-Host "$Prompt -> answer $($global:asked)"; ConvertTo-SecureString $a -AsPlainText -Force }
+          $global:asked = 0
+          Invoke-Expression $blocks[0]
+          "Asked $global:asked times"
+          Get-ChildItem "$env:USERPROFILE\KreZ key" | Format-Table Name, Length
+          "Left in Windows' own store: " + @(Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq "CN=Imarjja").Count
+          "A second run:"; Invoke-Expression $blocks[0]
+          Invoke-Expression $blocks[1]
+          $text = Get-Clipboard -Raw
+          "Text length: $($text.Length)"
+          "key=$($text.Trim())" | Out-File -Append -Encoding ascii $env:GITHUB_OUTPUT
+          Invoke-Expression $blocks[2]
+          "Clipboard now: [$(Get-Clipboard -Raw)]"
+  phone-app:
+    needs: make
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "9.9.1"
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+      - name: Wrong inputs say what is wrong
+        env:
+          KEYSTORE_BASE64: ${{ needs.make.outputs.key }}
+        run: |
+          RELEASE_KEY_PASSWORD=wrong node scripts/release-key.mjs open /tmp/a.p12 && exit 1
+          RELEASE_KEY_PASSWORD= node scripts/release-key.mjs open /tmp/a.p12 && exit 1
+          KEYSTORE_BASE64=aGVsbG8= RELEASE_KEY_PASSWORD=x node scripts/release-key.mjs open /tmp/a.p12 && exit 1
+          KEYSTORE_BASE64="$(base64 -w0 phone/test-signing.p12)" RELEASE_KEY_PASSWORD=test-builds-only node scripts/release-key.mjs open /tmp/a.p12 && exit 1
+          KEYSTORE_BASE64= node scripts/release-key.mjs open /tmp/a.p12
+          cp product.toml /tmp/p; sed -i 's/^ANDROID_CERT = ""/ANDROID_CERT = "7b1d6d4c6828389834d988f390298c238095a422ec43b060c537f72d78c61974"/' product.toml
+          KEYSTORE_BASE64= node scripts/release-key.mjs open /tmp/a.p12 && exit 1
+          RELEASE_KEY_PASSWORD=Throwaway1234567890 node scripts/release-key.mjs open /tmp/a.p12 && exit 1
+          cp /tmp/p product.toml
+      - name: The release key, if there is one
+        env:
+          KEYSTORE_BASE64: ${{ needs.make.outputs.key }}
+          RELEASE_KEY_PASSWORD: Throwaway1234567890
+        run: node scripts/release-key.mjs open "$RUNNER_TEMP/release.p12"
+      - run: gradle -p phone :androidApp:assembleRelease :androidApp:bundleRelease :wearApp:assembleRelease :wearApp:bundleRelease --no-daemon
+        env:
+          RELEASE_KEY_PASSWORD: Throwaway1234567890
+      - name: Signed with the right key
+        run: |
+          rm -f "$RUNNER_TEMP/release.p12"
+          node scripts/release-key.mjs signed \
+            phone/androidApp/build/outputs/apk/release/androidApp-release.apk \
+            phone/wearApp/build/outputs/apk/release/wearApp-release.apk \
+            phone/androidApp/build/outputs/bundle/release/androidApp-release.aab \
+            phone/wearApp/build/outputs/bundle/release/wearApp-release.aab
+      - name: What the app holds, for Google Play
+        run: |
+          BT=$ANDROID_HOME/build-tools/37.0.0
+          for a in androidApp wearApp; do
+            f=phone/$a/build/outputs/apk/release/$a-release.apk
+            $BT/aapt2 dump badging $f | grep -E "^package|sdkVersion|targetSdk|uses-permission|uses-feature|native-code|locales" || true
+            $BT/zipalign -c -P 16 -v 4 $f | grep -E "\.so|Verif" || true
+            $BT/apksigner verify --verbose $f | head -12
+          done
+          ls -l phone/*/build/outputs/bundle/release/*.aab
+          unzip -l phone/androidApp/build/outputs/bundle/release/androidApp-release.aab | grep -E "\.so|BUNDLE-METADATA" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundles
+          path: phone/*/build/outputs/bundle/release/*.aab
+          retention-days: 1
