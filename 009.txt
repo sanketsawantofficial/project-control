@@ -1,0 +1,31 @@
+/tmp/new/KreZ-Control-android-1.0.0-beta.11.apk: 1 file pushed, 0 skipped. 3019.0 MB/s (2084916 bytes in 0.001s)
+Success
+Starting: Intent { cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity }
+Status: ok
+Activity: com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity
+ThisTime: 563
+TotalTime: 563
+WaitTime: 636
+Complete
+W/GCM     ( 3391): Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.imarjja.krezcontrol flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentO
+I/UpdateIcingCorporaServi( 3159): Updating corpora: APPS=com.imarjja.krezcontrol, CONTACTS=MAYBE
+W/GCM     ( 3391): Unexpected forwarded intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.imarjja.krezcontrol flg=0x4000010 cmp=com.google.android.gms/.chimera.PersistentIntentO
+D/AndroidRuntime( 4988): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+D/AndroidRuntime( 4988): CheckJNI is OFF
+I/ChromeSync( 3435): [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:com.imarjja.krezcontrol flg=0x4000010 cmp=com.google.android.gms/.chim
+D/AndroidRuntime( 4988): Calling main entry com.android.commands.am.Am
+I/ActivityManager( 2513): START u0 {flg=0x10000000 cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity} from uid 0 on display 0
+I/ChromeSync( 3435): [Persistence,AffiliationManager] One of affiliation or grouping data for android://rU8HjCXf4cj1Wyir2QLuNGp5JEDDmNBWm9WvZ6Hfz-rtCZojakOmdONmnzgzorKu72ADyv_edvfYiwosCcucDg==@com.ima
+I/ActivityManager( 2513): Start proc 5023:com.imarjja.krezcontrol/u0a61 for activity com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity
+I/ActivityManager( 2513): Displayed com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity: +563ms
+D/AndroidRuntime( 4988): Shutting down VM
+shot 009-01-now
+96,86 120x28 | KreZ Control
+84,196 96x96 | Logo
+105,280 139x25 | Merry Christmas
+240,407 408x157 | Your phone, a control deck for your PC
+193,548 314x23 | Step 1 of 3: next, set it up for your hand
+240,620 408x84 tap | 
+240,620 140x35 | Get started
+240,722 408x84 tap | 
+240,722 288x35 | See a sample deck first
