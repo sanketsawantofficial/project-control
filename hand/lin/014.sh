@@ -1,0 +1,1 @@
+T 'Allow$' 1 2; P deck; W; T "BRB" 1 2; Obs GetCurrentProgramScene '{}' | cut -c1-90; T "Panic: hide" 1 2; P panic; Obs GetCurrentProgramScene '{}' | cut -c1-90; T "Undo all" 1 1; T "Yes, undo all" 1 1.5; P undone; Obs GetCurrentProgramScene '{}' | cut -c1-90
