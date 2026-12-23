@@ -1,0 +1,6 @@
+9d6cce6 Phone: opens on your deck at once, dimmed until the PC answers, instead of a waiting page
+
+real	2m10.659s
+user	0m1.616s
+sys	0m0.260s
+-rw-r--r-- 1 runner runner 2105437 Dec 23 19:26 phone/androidApp/build/outputs/apk/release/androidApp-release.apk
