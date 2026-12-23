@@ -1,0 +1,2 @@
+# limit=240
+adb shell am start -n $PKG/dev.projectcontrol.deck.MainActivity >/dev/null; sleep 3; T "Get started" 1 2; P s2; W | cut -c1-100; T "Continue" 1 2; P s3; W | cut -c1-120; adb shell input keyevent 4; sleep 1.5; P back; W | head -5 | cut -c1-100; adb shell settings put system font_scale 1.3;  adb shell am force-stop $PKG; adb shell am start -n $PKG/dev.projectcontrol.deck.MainActivity >/dev/null; sleep 3; P big; adb shell settings put system font_scale 1.0
