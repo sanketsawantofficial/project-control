@@ -1,0 +1,27 @@
+(front is Narrator)
+shot: 025-01-apps.png
+[Next tab] NOT FOUND 
+[Call mute] NOT FOUND 
+[Code run] NOT FOUND 
+[Clip game] NOT FOUND 
+[Random sound] NOT FOUND 
+[Stop sounds] NOT FOUND 
+shot: 025-02-edge.png
+(front is Page one and 5 more pages - Profile 1 - Microsoft​ Edge)
+[Next tab] NOT FOUND 
+front: Page one and 5 more pages - Profile 1 - Microsoft​ Edge
+(front is Page one and 5 more pages - Profile 1 - Microsoft​ Edge)
+[Next tab] NOT FOUND 
+front: Page one and 5 more pages - Profile 1 - Microsoft​ Edge
+(front is Page one and 5 more pages - Profile 1 - Microsoft​ Edge)
+[Reload] NOT FOUND 
+front: Page one and 5 more pages - Profile 1 - Microsoft​ Edge
+(front is Page one and 5 more pages - Profile 1 - Microsoft​ Edge)
+[YT play] NOT FOUND 
+front: Page one and 5 more pages - Profile 1 - Microsoft​ Edge
+(front is Page one and 5 more pages - Profile 1 - Microsoft​ Edge)
+[Browser back] NOT FOUND 
+front: Page one and 5 more pages - Profile 1 - Microsoft​ Edge
+shot: 025-03-end.png
+(front is Page one and 5 more pages - Profile 1 - Microsoft​ Edge)
+[Edge at 20] NOT FOUND 
