@@ -109,9 +109,9 @@ fun WatchScreen(deck: WatchDeck, noPhone: Boolean, send: (String, ByteArray) -> 
                 .focusable()
                 .verticalScroll(scroll)
                 // A round screen: room at the top and bottom so nothing sits in the corners
-                .padding(horizontal = 14.dp, vertical = 28.dp),
+                .padding(horizontal = Space.x3, vertical = Space.x7),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.x2),
         ) {
             val status = watchStatus(deck)
             Words(
@@ -161,9 +161,9 @@ fun WatchScreen(deck: WatchDeck, noPhone: Boolean, send: (String, ByteArray) -> 
 private fun NotReached(icon: String, words: String, again: String?, onAgain: () -> Unit) {
     Column(
         // The words keep to the widest part: 28 dp in from the sides
-        Modifier.fillMaxSize().background(Color.Black).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 28.dp),
+        Modifier.fillMaxSize().background(Color.Black).verticalScroll(rememberScrollState()).padding(horizontal = Space.x6, vertical = Space.x6),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(Space.x2, Alignment.CenterVertically),
     ) {
         Icon(icon, MidnightBase.text2, size = 28.dp)
         Words(words, MidnightBase.text, 15, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, bold = true)
@@ -172,10 +172,10 @@ private fun NotReached(icon: String, words: String, again: String?, onAgain: () 
                 .heightIn(min = 48.dp)
                 .background(MidnightBase.surface2, RoundedCornerShape(24.dp))
                 .clickable(role = Role.Button, onClick = onAgain)
-                .padding(horizontal = 18.dp),
+                .padding(horizontal = Space.x5),
             contentAlignment = Alignment.Center,
         ) {
-            BasicText(again, style = TextStyle(color = MidnightBase.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+            BasicText(again, style = TextStyle(color = MidnightBase.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold))
         }
     }
 }
@@ -201,12 +201,12 @@ private fun Warning(text: String) {
             .fillMaxWidth()
             .background(MidnightBase.surface2, RoundedCornerShape(14.dp))
             .border(1.dp, MidnightBase.liveLine, RoundedCornerShape(14.dp))
-            .padding(10.dp)
+            .padding(Space.x2)
             .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
         BasicText(
             text,
-            style = TextStyle(color = MidnightBase.liveText, fontSize = 13.sp, textAlign = TextAlign.Center),
+            style = TextStyle(color = MidnightBase.liveText, fontSize = Type.label, textAlign = TextAlign.Center),
             maxLines = 5,
             overflow = TextOverflow.Ellipsis,
         )
@@ -240,7 +240,7 @@ private fun PanicButton(label: String, hint: String, panic: () -> Unit) {
                     true
                 }
             }
-            .padding(10.dp),
+            .padding(Space.x2),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -259,22 +259,22 @@ private fun WatchButton(label: String, icon: String, tone: Color, words: String?
             .background(MidnightBase.surface2, RoundedCornerShape(26.dp))
             .border(1.dp, tone.copy(alpha = 0.6f), RoundedCornerShape(26.dp))
             .clickable(role = Role.Button, onClick = tap)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = Space.x3, vertical = Space.x2),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.x2),
     ) {
         if (icon.isNotEmpty()) Icon(icon, tone, size = 22.dp)
         Column(Modifier.weight(1f)) {
             BasicText(
                 label,
-                style = TextStyle(color = MidnightBase.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                style = TextStyle(color = MidnightBase.text, fontSize = Final.typeKey, fontWeight = FontWeight.SemiBold),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!words.isNullOrBlank()) {
                 BasicText(
                     words,
-                    style = TextStyle(color = tone, fontSize = 12.sp),
+                    style = TextStyle(color = tone, fontSize = Type.caption),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

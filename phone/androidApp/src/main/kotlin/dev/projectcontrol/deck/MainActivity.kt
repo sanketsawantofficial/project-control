@@ -325,7 +325,7 @@ class MainActivity : ComponentActivity() {
         androidx.compose.runtime.LaunchedEffect(day, turned) {
             val style = if (day) SystemBarStyle.light(Color.TRANSPARENT, BARS_ON_OLD_ANDROID) else SystemBarStyle.dark(Color.TRANSPARENT)
             enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-            window.decorView.setBackgroundColor(if (day) 0xFFF2F2F7.toInt() else 0xFF0A0912.toInt())
+            window.decorView.setBackgroundColor(if (day) 0xFFF4F4F6.toInt() else 0xFF000000.toInt())
         }
         val low = dev.projectcontrol.deck.ui.lowBattery(battery.first, battery.second)
         val moving = dev.projectcontrol.deck.ui.effectsOn(phone.choices.effects, weakPhone(), reducedMotion(), low)
