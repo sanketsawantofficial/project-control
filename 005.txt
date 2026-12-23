@@ -1,0 +1,50 @@
+pcshot 005-01-look
+pcshot 005-02-try
+pcshot 005-03-open
+shot 005-04-deck
+110,235 132x132 tap | 
+110,235 132x132 | Settings
+110,235 110x110 | Settings
+330,210 265x71 | Streaming
+345,271 295x50 | Off air: Gameplay
+970,235 132x132 tap | Find a key
+216,389 213x132 tap | 
+216,389 125x50 | Scenes
+461,389 232x132 tap | 
+461,389 144x50 | Controls
+673,389 148x132 tap | 
+673,389 60x50 | Mix
+902,389 267x132 tap | 
+949,389 128x50 | Sounds
+200,654 312x311 tap | 
+200,654 312x311 | A scene with a really very long name th…
+200,655 256x94 | A scene with a really very long name th…
+540,654 312x311 tap | 
+540,654 312x311 | BRB
+540,654 87x57 | BRB
+880,654 312x311 tap | 
+880,654 312x311 | Just chatting
+880,655 256x114 | Just chatting
+200,993 312x311 tap | 
+200,993 312x311 | Gameplay, Showing
+200,993 207x57 | Gameplay
+540,993 312x311 tap | 
+540,993 312x311 | Starting soon
+540,994 256x114 | Starting soon
+231,1617 308x57 | Try a key  ·  1/3
+540,1718 926x100 | Tap the ringed key, or any key. It lights up only once the PC says it worked.
+728,1851 165x132 tap | Skip
+918,1851 170x132 tap | Next
+540,2026 484x121 | Page 1 / 4
+353,2027 121x132 tap | 
+358,2026 121x121 | Scenes
+474,2027 121x132 tap | 
+479,2026 121x121 | Controls
+595,2027 121x132 tap | 
+600,2026 121x121 | Mix
+722,2027 132x132 tap | 
+721,2026 121x121 | Sounds
+375,2202 143x143 tap | Mic on
+623,2202 308x143 tap | 
+623,2202 308x143 | Panic: hide the stream
+661,2202 91x47 | Panic
