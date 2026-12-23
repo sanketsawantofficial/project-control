@@ -224,6 +224,7 @@ private val HINDI = mapOf(
     "Draw a winner" to "विजेता चुनें",
     "Hold to draw a winner" to "विजेता चुनने के लिए दबाए रखें",
     "Hidden on this phone" to "इस फ़ोन पर छिपाया",
+    "No keys yet. Finish setup on your PC and they come here by themselves." to "अभी कोई key नहीं है। PC पर सेटअप पूरा करें, keys यहाँ अपने आप आ जाएँगी।",
     "Nothing here yet" to "अभी यहाँ कुछ नहीं",
     "Skip" to "छोड़ें",
     "Plan" to "प्लान",
