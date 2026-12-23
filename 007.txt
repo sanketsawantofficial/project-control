@@ -1,0 +1,90 @@
+E/AndroidRuntime( 2622): *** FATAL EXCEPTION IN SYSTEM PROCESS: main
+E/AndroidRuntime( 2622): java.lang.NullPointerException: Attempt to invoke interface method 'boolean android.hardware.input.IInputManager.injectInputEvent(android.view.InputEvent, int)' on a null object reference
+E/AndroidRuntime( 2622): 	at android.hardware.input.InputManager.injectInputEvent(InputManager.java:679)
+E/AndroidRuntime( 2622): 	at com.android.commands.input.Input.injectMotionEvent(Input.java:259)
+E/AndroidRuntime( 2622): 	at com.android.commands.input.Input.sendTap(Input.java:197)
+E/AndroidRuntime( 2622): 	at com.android.commands.input.Input.run(Input.java:104)
+E/AndroidRuntime( 2622): 	at com.android.commands.input.Input.main(Input.java:59)
+E/AndroidRuntime( 2622): 	at com.android.internal.os.RuntimeInit.nativeFinishInit(Native Method)
+E/AndroidRuntime( 2622): 	at com.android.internal.os.RuntimeInit.main(RuntimeInit.java:251)
+E/AndroidRuntime( 2622): Error reporting crash
+E/AndroidRuntime( 2622): java.lang.RuntimeException: Bad file descriptor
+E/AndroidRuntime( 2622): 	at android.os.BinderProxy.transactNative(Native Method)
+E/AndroidRuntime( 2622): 	at android.os.BinderProxy.transact(Binder.java:503)
+E/AndroidRuntime( 2622): 	at android.os.ServiceManagerProxy.getService(ServiceManagerNative.java:123)
+E/AndroidRuntime( 2622): 	at android.os.ServiceManager.getService(ServiceManager.java:55)
+E/AndroidRuntime( 2622): 	at android.app.ActivityManagerNative$1.create(ActivityManagerNative.java:2606)
+E/AndroidRuntime( 2622): 	at android.app.ActivityManagerNative$1.create(ActivityManagerNative.java:2605)
+E/AndroidRuntime( 2622): 	at android.util.Singleton.get(Singleton.java:34)
+E/AndroidRuntime( 2622): 	at android.app.ActivityManagerNative.getDefault(ActivityManagerNative.java:84)
+E/AndroidRuntime( 2622): 	at com.android.internal.os.RuntimeInit$UncaughtHandler.uncaughtException(RuntimeInit.java:90)
+E/AndroidRuntime( 2622): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:693)
+E/AndroidRuntime( 2622): 	at java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:690)
+I/lowmemorykiller( 1262): ActivityManager connected
+D/AndroidRuntime( 2668): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+D/AndroidRuntime( 2668): CheckJNI is OFF
+D/AndroidRuntime( 2668): Calling main entry com.android.commands.uiautomator.Launcher
+I/AndroidRuntime( 2841): VM exiting with result code 0, cleanup skipped.
+I/AndroidRuntime( 2860): VM exiting with result code 0, cleanup skipped.
+I/ActivityManager( 2513): Force stopping com.android.providers.media appid=10006 user=-1: vold reset
+D/AndroidRuntime( 2668): Shutting down VM
+D/AndroidRuntime( 3366): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+D/AndroidRuntime( 3366): CheckJNI is OFF
+D/AndroidRuntime( 3366): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 3366): Shutting down VM
+D/AndroidRuntime( 3623): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+D/AndroidRuntime( 3623): CheckJNI is OFF
+D/AndroidRuntime( 3623): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 3623): Shutting down VM
+I/ActivityManager( 2513):   Force finishing activity ActivityRecord{8f84b0c u0 com.android.settings/.CryptKeeper t1 f}
+I/ActivityManager( 2513): Force stopping com.android.sdksetup appid=10050 user=0: pkg changed
+shot 007-01-again
+159,88 319x68 | Welcome
+240,172 480x76 | Wallpapers, widgets, & settings
+240,248 480x61 | Touch & hold background to customize
+393,356 137x72 tap | GOT IT
+240,400 468x524 tap | 
+240,269 234x262 | Analog clock
+240,269 210x238 tap | 17:04
+64,596 117x131 tap | Camera / Camera
+240,87 480x102 | Google App
+240,84 456x72 tap | 
+207,84 390x72 tap | Search
+435,84 66x72 tap | 
+426,84 36x36 tap | Voice Search
+240,683 36x18 | Home screen 1 of 2, Settings
+64,746 88x108 tap | Phone / Phone
+152,746 88x108 tap | Contacts / Contacts
+240,746 88x108 tap | Apps
+328,746 88x108 tap | Messaging / Messaging
+416,746 88x108 tap | Browser / Browser
+NOT FOUND Get started
+shot 007-02-s2
+159,88 319x68 | Welcome
+240,172 480x76 | Wallpapers, widgets, & settings
+240,248 480x61 | Touch & hold background to customize
+393,356 137x72 tap | GOT IT
+240,400 468x524 tap | 
+240,269 234x262 | Analog clock
+240,269 210x238 tap | 17:04
+64,596 117x131 tap | Camera / Camera
+240,87 480x102 | Google App
+240,84 456x72 tap | 
+207,84 390x72 tap | Search
+435,84 66x72 tap | 
+426,84 36x36 tap | Voice Search
+240,683 36x18 | Home screen 1 of 2, Settings
+64,746 88x108 tap | Phone / Phone
+152,746 88x108 tap | Contacts / Contacts
+240,746 88x108 tap | Apps
+328,746 88x108 tap | Messaging / Messaging
+416,746 88x108 tap | Browser / Browser
+D/AndroidRuntime( 4690): Shutting down VM
+D/AndroidRuntime( 4705): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+D/AndroidRuntime( 4705): CheckJNI is OFF
+D/AndroidRuntime( 4705): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 4705): Shutting down VM
+D/AndroidRuntime( 4725): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+D/AndroidRuntime( 4725): CheckJNI is OFF
+D/AndroidRuntime( 4725): Calling main entry com.android.commands.uiautomator.Launcher
+D/AndroidRuntime( 4725): Shutting down VM
