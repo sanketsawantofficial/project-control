@@ -1,0 +1,11 @@
+
+thread 'main' (12226) panicked at app/examples/shots.rs:87:9:
+waited too long for the phones' news: [Check { id: "live", ok: true, words: "You're live.", fix: "", fix_words: "" }] Object {"type": String("state"), "obs": String("connected"), "scene": String("Gameplay"), "live": Bool(true), "stream": String("live"), "liveSince": Number(1798047471), "liveAny": Bool(true), "liveAnySince": Number(1798047471), "recording": Bool(false), "recordPaused": Bool(false), "replay": Bool(true), "mic": String("on"), "micName": String("Mic/Aux"), "levels": Array [Object {"which": String("mic"), "name": String("Mic/Aux"), "muted": Bool(false), "volume": Number(100)}, Object {"which": String("desktop"), "name": String("Desktop Audio"), "muted": Bool(false), "volume": Number(100)}], "vertical": Null, "preview": Null, "studio": Bool(false), "scenes": Array [String("Starting soon"), String("Gameplay"), String("Just Chatting"), String("BRB"), String("Ending")], "transition": String("Fade"), "transitions": Array [String("Fade"), String("Cut")], "canUndo": Bool(false), "second": Array [], "turns": Object {}, "profile": String("Streaming"), "usesObs": Bool(true), "soundTest": Bool(false), "now": Number(1798047514), "soundsLevel": Number(100)}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+real	0m54.905s
+user	0m43.365s
+sys	0m0.151s
+56
+cp: cannot stat '/tmp/pcs/home-festive.png': No such file or directory
+5.2M	/tmp/out/pcs
