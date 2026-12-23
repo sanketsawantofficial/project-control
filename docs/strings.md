@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1090 on the PC, 523 on the phone (each with its Hindi), 0 flagged.
+1096 on the PC, 526 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -242,6 +242,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Name your deck (or keep the template's name) |  |
 | deck | Name your deck |  |
 | deck | Only decks that work without OBS |  |
+| deck | Show an app's deck when I use that app |  |
 | deck | Panic hid your stream. |  |
 | deck | Undo Panic |  |
 | deck | Puts back what Panic hid |  |
@@ -254,7 +255,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | deck | Back to the deck |  |
 | deck | No keys on this page yet. Edit deck to add some. |  |
 | deck | Start this page with: |  |
-| deck | Add six ready-made keys to this empty page |  |
+| deck | Adds these ready-made keys to this empty page |  |
 | deck | Pick a key to change it, or drag it to move it. Each change saves by itself and goes to your phones. |  |
 | deck | More tools |  |
 | deck | More tools: keys for the tablet, watch and mini deck, several keys at once, holds, second taps and shortcuts |  |
@@ -527,13 +528,17 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Try it now |  |
 | routines | Run  |  |
 | routines | Turn  |  |
-| routines | Start with a ready-made one, or make your own below: |  |
-| routines | Adds this routine, switched on; change it any time |  |
+| routines | Start with a ready-made one… |  |
+| routines | Ready-made routines |  |
 | routines | Name |  |
 | routines | Routine name |  |
 | routines | When |  |
 | routines | Time, hours and minutes |  |
 | routines | Which days |  |
+| routines | How many minutes |  |
+| routines | Minutes, from 1 to 720. 60 runs it every hour, on the hour. |  |
+| routines | Which scene |  |
+| routines | Open OBS to pick from its scenes. |  |
 | routines | zoom.exe |  |
 | routines | The program's file name |  |
 | routines | The program's file name, as Task Manager shows it. Only the name is read, never a window. |  |
@@ -558,6 +563,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | New routine |  |
 | routines | Your routines |  |
 | routines | None yet. Start with one of these, or New routine makes your own: say When, then add its steps. |  |
+| routines | Adds this routine, switched on; change it any time |  |
 | routines | Recent runs |  |
 | routines | Nothing ran yet. Each run shows here: what started it and how it went. |  |
 | routines | Kept until the app quits. |  |
@@ -1588,6 +1594,9 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | Hold to speak | बोलने के लिए दबाए रखें |  |
 | Start talking | बोलना शुरू करें |  |
 | Stop talking | बोलना बंद करें |  |
+| Hold it down | दबाए रखें |  |
+| Hold the keys down | कीज़ दबाए रखें |  |
+| Let the keys go | कीज़ छोड़ें |  |
 | Stream health | स्ट्रीम की सेहत |  |
 | OBS lost the stream server and is trying to reconnect. | OBS का स्ट्रीम सर्वर से संपर्क टूट गया, वह फिर से जुड़ने की कोशिश कर रहा है। |  |
 | Not live | लाइव नहीं |  |

@@ -72,6 +72,8 @@ fn the_gallery_covers_streaming_editing_office_gaming_and_everyday() {
         "Google Meet",
         "Slack",
         "Windows",
+        "vMix",
+        "Easy access",
     ] {
         assert!(names.iter().any(|n| n == name), "{name} is in the gallery");
     }

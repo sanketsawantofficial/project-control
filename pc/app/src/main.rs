@@ -289,7 +289,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     }
                 });
                 // While the window is closed, the tray says what needs you (module 69)
-                use deck_app::tray_alerts::{new_clip, news, Seen};
+                use deck_app::tray_alerts::{new_clip, new_message, news, Seen};
                 let watching = latest.clone();
                 let seen = RefCell::new(Seen::of(&latest.borrow()));
                 let hidden = window.as_weak();
@@ -301,6 +301,7 @@ fn main() -> Result<(), slint::PlatformError> {
                         let view = watching.borrow();
                         let said = news(&seen.borrow(), &view);
                         let clip = new_clip(&seen.borrow(), &view);
+                        let message = new_message(&seen.borrow(), &view);
                         *seen.borrow_mut() = Seen::of(&view);
                         let open = hidden.upgrade().is_some_and(|w| w.window().is_visible());
                         if !open {
@@ -311,6 +312,9 @@ fn main() -> Result<(), slint::PlatformError> {
                             for (title, words) in said {
                                 tray.alert(&title, &words);
                             }
+                        }
+                        if let Some(words) = message {
+                            tray.alert(deck_core::APP_NAME, &words);
                         }
                     },
                 );

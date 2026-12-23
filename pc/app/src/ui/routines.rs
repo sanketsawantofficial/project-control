@@ -119,6 +119,16 @@ pub(super) fn routines_model(view: &View) -> RoutinesModel {
                 }
                 .into(),
                 app: editor.app.as_str().into(),
+                minutes: editor.minutes.as_str().into(),
+                scene: editor.scene.as_str().into(),
+                scenes: model({
+                    // A scene OBS doesn't list (renamed, or OBS closed) stays offered
+                    let mut scenes = view.names.scenes.clone();
+                    if !editor.scene.is_empty() && !scenes.contains(&editor.scene) {
+                        scenes.insert(0, editor.scene.clone());
+                    }
+                    scenes.iter().map(|s| s.as_str().into()).collect()
+                }),
                 waits: draft.waits_while_live,
                 steps: model(
                     draft
@@ -182,8 +192,9 @@ fn edit_routine(
             open.problems = change(&mut open.editor).err().into_iter().collect();
             let changed = before.draft != open.editor.draft
                 || before.time != open.editor.time
-                || before.app != open.editor.app;
-            let typed = matches!(what, "name" | "time" | "app" | "field");
+                || before.app != open.editor.app
+                || before.minutes != open.editor.minutes;
+            let typed = matches!(what, "name" | "time" | "app" | "minutes" | "field");
             if changed && !(typed && open.last == what) {
                 open.history.push(before);
                 if open.history.len() > UNDO_STEPS {
@@ -281,6 +292,32 @@ pub(super) fn open_routine(window: &AppWindow, engine: &Engine, editor: RoutineE
     });
 }
 
+/// The ready-made sets: a page's keys, and the routines an empty Routines page offers.
+fn connect_starters(window: &AppWindow, engine: &Engine) {
+    window.set_page_starters(model(
+        crate::editor::PAGE_STARTERS
+            .iter()
+            .map(|w| (*w).into())
+            .collect(),
+    ));
+    window.set_routine_starters(model(
+        crate::routine_editor::STARTERS
+            .iter()
+            .map(|w| (*w).into())
+            .collect(),
+    ));
+    let doing = engine.clone();
+    window.on_routine_starter(move |i| {
+        let scenes = LATEST.with(|latest| latest.borrow().names.scenes.clone());
+        if let Some(routine) = usize::try_from(i)
+            .ok()
+            .and_then(|index| crate::routine_editor::starter(index, &scenes))
+        {
+            doing.change_settings(|s| s.routines.push(routine));
+        }
+    });
+}
+
 pub(super) fn connect_routines(window: &AppWindow, engine: &Engine) {
     window.set_routine_steps(model(
         step_choices()
@@ -299,27 +336,7 @@ pub(super) fn connect_routines(window: &AppWindow, engine: &Engine) {
             ));
         }
     });
-    window.set_page_starters(model(
-        crate::editor::PAGE_STARTERS
-            .iter()
-            .map(|w| (*w).into())
-            .collect(),
-    ));
-    window.set_routine_starters(model(
-        crate::routine_editor::STARTERS
-            .iter()
-            .map(|w| (*w).into())
-            .collect(),
-    ));
-    let doing = engine.clone();
-    window.on_routine_starter(move |i| {
-        if let Some(routine) = usize::try_from(i)
-            .ok()
-            .and_then(crate::routine_editor::starter)
-        {
-            doing.change_settings(|s| s.routines.push(routine));
-        }
-    });
+    connect_starters(window, engine);
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_routine_new(move || {
@@ -388,6 +405,14 @@ pub(super) fn connect_routines(window: &AppWindow, engine: &Engine) {
     });
     on_edit!(on_routine_app, "app", |e, text| {
         e.set_app(&text);
+        Ok(())
+    });
+    on_edit!(on_routine_minutes, "minutes", |e, text| {
+        e.set_minutes(&text);
+        Ok(())
+    });
+    on_edit!(on_routine_scene, "scene", |e, value| {
+        e.set_scene(&value);
         Ok(())
     });
     on_edit!(on_routine_waits, "waits", |e, on| {

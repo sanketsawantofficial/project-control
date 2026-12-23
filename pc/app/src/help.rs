@@ -54,7 +54,7 @@ pub static TOPICS: &[Topic] = &[
         line: "Change keys, pages and the phone's bar. Each change saves itself and goes to your phones.",
         steps: [
             "Click a key: the panel on the right changes its name, colour and what it does.",
-            "Add a key with the last tile; drag a key to move it.",
+            "Add a key with the last tile: search in your own words, like clip or turn off. Drag a key to move it.",
             "Each change saves itself. Undo (Ctrl+Z) puts the last one back; Done closes Edit deck.",
         ],
         words: &[
@@ -160,14 +160,14 @@ pub static TOPICS: &[Topic] = &[
     Topic {
         page: "routines",
         title: "Routines",
-        line: "Things that happen by themselves: when you go live, at a time, or from a key.",
+        line: "Things that happen by themselves: when you go live, when a scene goes on air, every hour, or from a key.",
         steps: [
             "Make a routine and pick when it starts.",
             "Add its steps; each waits for OBS to say it's done.",
             "Try it, then turn it on.",
         ],
         words: &[
-            ("When", "What starts it: going live, the stream ending, a time, or a key."),
+            ("When", "What starts it: the stream, a recording, a scene, a program, a time, or a key."),
             ("Step", "One thing it does, in order."),
         ],
         guide: "routines",

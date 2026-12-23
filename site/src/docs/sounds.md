@@ -39,6 +39,15 @@ Tap **Sounds** at the top. Tap a sound and it says **Starting…**, then **Playi
 
 **Test mode** lets you check a sound before viewers hear it: tap **Test mode** on the phone's Sounds page and sounds play only in your headphones (through OBS's monitoring), with a banner while it's on. **Turn off** puts them back on stream. Restarting the PC app always turns Test mode off.
 
+## Sounds on your own keys
+
+In **Edit deck › Add a key**, search for "sound":
+
+- **Play from the sound board** plays one of your sounds, at its own volume and where your sounds play. The key says **Playing** while it does.
+- **Play a random sound** picks a different one each time, from every sound or one group.
+- **Stop all sounds** stops everything playing.
+- **Play a sound file** plays any file on the PC, without adding it here first.
+
 ## Where sounds play
 
 Pick in **Sounds › Settings › Where sounds play**: **Stream**, **Into my mic** or **Only here**.

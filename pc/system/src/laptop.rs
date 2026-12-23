@@ -8,13 +8,21 @@ use windows::Win32::Media::Audio::{PlaySoundW, SND_ASYNC, SND_FILENAME, SND_NODE
 use windows::Win32::Media::Multimedia::mciSendStringW;
 use windows::Win32::System::Shutdown::LockWorkStation;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
-    KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, VIRTUAL_KEY,
+    MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
+    KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MAPVK_VK_TO_VSC, VIRTUAL_KEY,
 };
 use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 use crate::keys;
+
+/// A key by its code, down or up. It carries the keyboard's own scan code too, since many
+/// games read that and not the key's name.
+fn named_key(code: u32, flags: KEYBD_EVENT_FLAGS) -> INPUT {
+    // SAFETY: plain numbers; 0 when the keyboard has no such key, which Windows ignores.
+    let scan = unsafe { MapVirtualKeyW(code, MAPVK_VK_TO_VSC) };
+    key(code as u16, scan as u16, flags | extended(code))
+}
 
 fn key(code: u16, scan: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
     INPUT {
@@ -55,34 +63,29 @@ fn extended(code: u32) -> KEYBD_EVENT_FLAGS {
 pub(crate) fn press_codes(codes: &[u32]) -> Result<(), String> {
     let mut inputs: Vec<INPUT> = codes
         .iter()
-        .map(|c| key(*c as u16, 0, extended(*c)))
+        .map(|c| named_key(*c, KEYBD_EVENT_FLAGS(0)))
         .collect();
-    inputs.extend(
-        codes
-            .iter()
-            .rev()
-            .map(|c| key(*c as u16, 0, KEYEVENTF_KEYUP | extended(*c))),
-    );
+    inputs.extend(codes.iter().rev().map(|c| named_key(*c, KEYEVENTF_KEYUP)));
     send(&inputs)
 }
 
 /// Hold "ctrl+alt" down, in order (a macro's Hold keys down step, plan 9.4).
 pub fn keys_down(text: &str) -> Result<(), String> {
-    let codes = keys::press_order(text)?;
+    let codes = keys::hold_order(text)?;
     let inputs: Vec<INPUT> = codes
         .iter()
-        .map(|c| key(*c as u16, 0, extended(*c)))
+        .map(|c| named_key(*c, KEYBD_EVENT_FLAGS(0)))
         .collect();
     send(&inputs)
 }
 
 /// Let them go, last first.
 pub fn keys_up(text: &str) -> Result<(), String> {
-    let codes = keys::press_order(text)?;
+    let codes = keys::hold_order(text)?;
     let inputs: Vec<INPUT> = codes
         .iter()
         .rev()
-        .map(|c| key(*c as u16, 0, KEYEVENTF_KEYUP | extended(*c)))
+        .map(|c| named_key(*c, KEYEVENTF_KEYUP))
         .collect();
     send(&inputs)
 }
@@ -115,6 +118,50 @@ pub fn type_text(text: &str) -> Result<(), String> {
 pub fn lock() -> Result<(), String> {
     // SAFETY: no arguments.
     unsafe { LockWorkStation() }.map_err(|_| "Windows didn't lock".to_string())
+}
+
+/// Sleep, restart or turn off, now. No wait is given to Windows' own shutdown program: with
+/// one it closes every program by force, and unsaved work would be lost.
+pub fn power(what: &str) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    use windows::Win32::System::Power::SetSuspendState;
+    const NO_WINDOW: u32 = 0x0800_0000;
+    let job = match what {
+        "sleep" => {
+            // SAFETY: plain booleans: sleep, not hibernate; ask programs; wake timers stay.
+            return if unsafe { SetSuspendState(false, false, false) } {
+                Ok(())
+            } else {
+                Err("Windows didn't go to sleep: this PC may not allow it.".into())
+            };
+        }
+        "restart" => "/r",
+        _ => "/s",
+    };
+    let folder = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+    let program = std::path::Path::new(&folder).join("System32\\shutdown.exe");
+    let done = std::process::Command::new(program)
+        .args([job, "/t", "0"])
+        .creation_flags(NO_WINDOW)
+        .status();
+    if done.is_ok_and(|status| status.success()) {
+        Ok(())
+    } else {
+        Err("Windows didn't take that. Use the Start menu.".into())
+    }
+}
+
+/// This user's Pictures folder, wherever Windows keeps it (OneDrive moves it).
+pub fn pictures_folder() -> Option<std::path::PathBuf> {
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::UI::Shell::{FOLDERID_Pictures, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+    // SAFETY: Windows makes the string and we free it once, after reading it.
+    unsafe {
+        let path = SHGetKnownFolderPath(&FOLDERID_Pictures, KF_FLAG_DEFAULT, None).ok()?;
+        let text = path.to_string().ok();
+        CoTaskMemFree(Some(path.0 as *const _));
+        text.map(std::path::PathBuf::from)
+    }
 }
 
 /// Open a program, a file or a website, as a double-click would.
@@ -204,6 +251,15 @@ pub fn play_sound(file: &str) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Stop the sound a key plays, if it still does.
+pub fn stop_sound() {
+    // SAFETY: a wide string that lives until the call returns, and no sound at all.
+    unsafe {
+        mciSendStringW(&HSTRING::from(format!("close {SOUND}")), None, None);
+        let _ = PlaySoundW(PCWSTR::null(), None, SND_ASYNC);
+    }
 }
 
 /// File Explorer, with the file picked. The path is passed as one argument without a

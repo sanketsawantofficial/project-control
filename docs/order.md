@@ -18,7 +18,7 @@ The rule (docs/design/system.md): most used and most important first; safety (Pa
 | Phone dock tools (pick two) | Sounds, Chat, Preview, Plan, Focus, Levels, Lock | Keep | Most picked first; Lock last, as it stops the deck |
 | Phone pair screen | Scan the QR code, Pair without the camera, Skip for now · No Wi-Fi? USB cable | Keep | The usual way first, the way out last |
 | Website top links | Features, Modules, How it works, Privacy, Docs, Download | Keep | What it does, then how, then trust; Download always on the right |
-| Website home sections | A deck to press, 221 keys and numbers, One day, Now you try, The real app, Free, Set-up and questions, Download | Keep (plan 3.12) | Shows before it tells; modules and ready decks are on the Decks page |
+| Website home sections | A deck to press, every key with the numbers, One day, Now you try, The real app, Free, Set-up and questions, Download | Keep (plan 3.12) | Shows before it tells; modules and ready decks are on the Decks page |
 | Pop-up footers (both apps) | Quiet button first, main on the right | Keep | Windows' and Material's own order |
 
 Settled on 22 December 2026: **While live is second in the phone's settings** (owner: "Move it up"). PC Settings keeps the final design's grouped list, with Safety first under Trust; the owner left the remaining choices to Claude. The rest already follow the rule.

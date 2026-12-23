@@ -8,8 +8,9 @@ mod table;
 pub use table::ACTIONS;
 
 /// The media keys a "media" action can press.
-pub const MEDIA_KEYS: [&str; 6] = [
+pub const MEDIA_KEYS: [&str; 7] = [
     "play_pause",
+    "stop",
     "next",
     "previous",
     "volume_up",
@@ -20,7 +21,7 @@ pub const MEDIA_KEYS: [&str; 6] = [
 pub const MAX_WAIT_SECONDS: f64 = 30.0;
 
 /// The groups the editor shows actions in.
-pub const PACKS: [(&str, &str); 16] = [
+pub const PACKS: [(&str, &str); 18] = [
     ("obs", "OBS"),
     ("laptop", "This PC"),
     ("clocks", "Timers and counters"),
@@ -28,7 +29,9 @@ pub const PACKS: [(&str, &str); 16] = [
     ("meetings", "Meetings"),
     ("present", "Presenting"),
     ("gaming", "Gaming"),
+    ("browser", "Browser and video"),
     ("editing", "Editing"),
+    ("coding", "Coding"),
     ("vertical", "Vertical stream"),
     ("steps", "Steps"),
     ("vmix", "vMix"),
@@ -97,7 +100,28 @@ pub enum FieldKind {
     /// saved level, send when let go, height and tap. The field's name says which, and
     /// [`bar_option_values`] what it takes ("saved" is a level, 0 to 100; "letGo" is "on").
     BarOption,
+    /// What a key that turns something on or off does: one of [`TURNS`], or empty for a tap
+    /// that turns it on, then off.
+    Turn,
+    /// One of OBS's transitions, by its name.
+    Transition,
+    /// What a key does to a media source: one of [`MEDIA_JOBS`].
+    MediaJob,
+    /// A volume, a whole number from 0 to 100.
+    Level,
+    /// A sound on the sound board, by its name.
+    BoardSound,
+    /// A group of the sound board's sounds, by its name.
+    SoundGroup,
+    /// One of this PC's decks, by its name.
+    Deck,
 }
+
+/// What an on/off key can do besides turning a thing on, then off.
+pub const TURNS: [&str; 2] = ["on", "off"];
+
+/// What a media source key does. The first is a tap that plays, then pauses.
+pub const MEDIA_JOBS: [&str; 3] = ["play or pause", "start again", "stop"];
 
 /// What a bar key's option can be, by the field's name; empty for a level or a switch.
 pub fn bar_option_values(name: &str) -> &'static [&'static str] {
@@ -128,7 +152,7 @@ pub const MAX_BREAK_MINUTES: u32 = 120;
 
 /// Keys that work on their own only, never as a step of a key or a routine: the PC keeps
 /// what they count (a routine, the show plan, a break).
-pub const KEY_ONLY: [&str; 11] = [
+pub const KEY_ONLY: [&str; 13] = [
     "routine.run",
     "float.chat",
     "float.mini",
@@ -140,6 +164,8 @@ pub const KEY_ONLY: [&str; 11] = [
     "counter",
     "stopwatch",
     "countdown",
+    "clock.now",
+    "hotkey.hold",
 ];
 
 /// What an app key does. "open" (also when the key has no mode, as keys made before
@@ -190,10 +216,26 @@ pub struct ActionType {
     pub step_only: bool,
 }
 
+impl ActionType {
+    /// What a new key for it is called: its own words, without "on/off" and "(hold)". The
+    /// key lights up when it's on and shows a hand when it's held, and the shorter name
+    /// fits a phone whole.
+    pub fn key_name(&self) -> &'static str {
+        let name = self.label.trim_end_matches(" (hold)");
+        name.trim_end_matches(" on/off")
+    }
+
+    /// The key still has the name this gave it, now or in an older version.
+    pub fn named(&self, label: &str) -> bool {
+        label == self.key_name() || label == self.label
+    }
+}
+
 /// What a music key is called: "Play/pause", "Next track".
 pub fn media_name(key: &str) -> Option<&'static str> {
     Some(match key {
         "play_pause" => "Play/pause",
+        "stop" => "Stop the music",
         "next" => "Next track",
         "previous" => "Previous track",
         "volume_up" => "Volume up",
@@ -209,6 +251,7 @@ pub fn icon_of(action: &crate::deck::Action) -> &'static str {
     if action.id == "media" {
         match action.field("key").unwrap_or_default() {
             "play_pause" => return "play",
+            "stop" => return "stop",
             "next" => return "skipNext",
             "previous" => return "skipBack",
             "volume_up" | "volume_down" | "volume_mute" => return "sound",

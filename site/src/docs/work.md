@@ -11,7 +11,7 @@
 
 | Kind | For example |
 | --- | --- |
-| A keyboard shortcut | `ctrl+shift+m` to mute in Discord, `win+shift+s` for a screenshot |
+| A keyboard shortcut | `ctrl+shift+m` to mute in Discord, `win+shift+s` for a screenshot. **Hold a shortcut** keeps it down for as long as you hold the key, for push to talk in Discord or a game |
 | Type text | Your email signature, a meeting link, a code snippet. `{date}`, `{time}` and `{day}` become today's date, the time and the weekday as it types |
 | Open an app | Slack, Spotify, your editor |
 | Open a website | Your calendar, a dashboard |
@@ -21,8 +21,14 @@
 | Now playing | Shows the song and artist playing on your PC (Spotify, a browser, any player that shows in Windows' media box); press to play or pause. The song's name stays on your PC and phone |
 | Your mic, everywhere | **Mic everywhere on/off**: Windows' own mute, so calls, games and OBS all stop hearing you at once |
 | Ready-made work keys | Copy, paste, undo, switch app, show desktop, lock |
-| Windows | Snap a window left or right, make it full size, move it to your other screen, the next or the previous desktop |
-| Meetings | Mute, camera, raise hand and leave, for Teams, Zoom and Google Meet. Leave is pressed and held, never a tap |
+| Windows | Snap a window left or right, make it full size, move it to your other screen, the next or the previous desktop, a second screen, quick settings, Task Manager, record the screen |
+| Easier to see and hear | Magnifier, live captions, voice typing, Narrator. The **Easy access** ready deck has them all |
+| The PC itself | Lock, Sleep, Restart and Shut down. The last three are held, not tapped, and never work while you're live or recording. Restart and Shut down give you 15 seconds: press again to stop. A program with unsaved work can still ask you first |
+| A volume, always the same | **Set the PC's volume** or **Set an app's volume**: Spotify at 20 while you talk |
+| Browser and YouTube | Tabs, back and forward; play, 10 seconds back or on, captions and speed on YouTube |
+| VS Code or Cursor | Run, stop, terminal, find in all files, tidy the code, comment |
+| Meetings | One set of **Call** keys for the call you're in, or keys for Teams, Zoom and Google Meet each. Answer or decline a Teams call. Leave is pressed and held, never a tap |
+| A message | **Show a message** puts your words on every phone and in a pop-up on the PC. In a routine, it's a reminder |
 | Push to talk | Your mic is on only while you hold the key on the phone, and mutes when you let go, or if the phone loses the PC |
 | Set the desk sign | Puts In a meeting, Focus, Free or Back soon on every phone whose job is Desk sign |
 
@@ -34,7 +40,7 @@ One key can do several things in order, with waits between: open Slack, wait a s
 
 ## Decks that switch by themselves
 
-Let the Meetings deck come up when Teams or Zoom comes to the front, and go back afterwards. See [Decks for every job](decks.html).
+Let the Meetings deck come up when Teams or Zoom comes to the front, and the deck you had come back when you quit it. See [Decks for every job](decks.html).
 
 ## Focus ring
 

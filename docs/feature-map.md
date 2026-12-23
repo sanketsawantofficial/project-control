@@ -87,7 +87,12 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Languages | The phone app in English or Hindi (Look › Language); the PC app and website next | Done for the phone (0.41.0) |
 | Two phones, two jobs | Each phone shows everything, or only keys, chat or sounds; the bottom bar stays on all | Done (0.13.0) |
 | Scene pictures | A small picture of each scene on its key, from OBS, off unless turned on in Look | Done (0.12.0) |
-| OBS, more still | Screenshot · picking a transition | Planned |
+| OBS, more still | Back to the last scene · replay buffer on/off · a volume at one level · a transition · play or stop a media source · refresh a browser source · change text on stream · a picture of the stream | Done (9.28) |
+| Sound board on keys | Play one, play a random one from a group, stop all | Done (9.28) |
+| The PC itself | Sleep, Restart, Shut down (held; never while live or recording; 15 seconds to change your mind) · hold a shortcut · switch to a deck · show a message · clock · pick at random | Done (9.28) |
+| Browser and video | Back, forward, reload, tabs, full screen · YouTube's play, 10 seconds back or on, captions, speed, next | Done (9.28) |
+| Coding | VS Code and Cursor: commands, go to a file, terminal, run, stop, tidy, comment, find, side bar | Done (9.28) |
+| Easier to see and hear | Magnifier, live captions, voice typing, Narrator | Done (9.28) |
 | Vertical stream | With the Aitum Vertical plugin: vertical scenes, go live, end (hold), record, save a clip; vertical status on the phone; a Vertical page in new decks | Done (untested on real OBS) |
 | All scenes | Every OBS scene gets a key (no limit); scenes added later are offered on the Deck page | Done |
 | Laptop | Shortcut keys · open app or website · music keys · play a sound (your own files) · sound board page with volume per sound, into OBS | Done |
@@ -96,12 +101,12 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Key types | Counter, stopwatch and countdown on the key · app volume and mute (one program) · choose sound output (Windows 11) · shrink, hide all and close windows | Done (untested on Windows) |
 | Other streaming apps | vMix (any function, its web API) · Streamlabs Desktop (scene, stream, recording, replay, its remote control and token). Meld Studio: a WebSocket on the laptop after all, port 13376 (planned: 6.69) | Done (untested with the real apps) |
 | Apps with no account | VoiceMeeter (mute, louder, quieter) · Elgato light (on/off, brighter, dimmer) · Home Assistant (any service, PC only) · Philips Hue (a room or every light: on, off, on/off, brighter, dimmer, a scene; paired with the bridge's button) · Spotify through the music keys | Done (untested with the real apps) |
-| Laptop, more still | Mute the laptop's mic everywhere · system volume to a level | Mute everywhere done (untested on Windows); volume to a level next |
-| Meetings | Microsoft Teams, Zoom, Google Meet: mute, camera, raise hand, share screen, chat, leave (hold). Brings the app to the front, then presses its own shortcut, so no account is needed | Done (untested on Windows) |
+| Laptop, more still | Mute the laptop's mic everywhere · system volume to a level | Done: mute everywhere; the PC's or one app's volume to a level (9.28) |
+| Meetings | One set of keys for the call you're in (Zoom, Meet, Teams, Discord), and keys for each: mute, camera, raise hand, share screen, chat, leave (hold). Brings the app to the front, then presses its own shortcut, so no account is needed | Done (untested on Windows) |
 | Editing apps | Shortcut sets for popular editors: cut, ripple delete, add marker, play/pause, undo, export | Done (the Editing deck) |
 | Presenting | PowerPoint and Google Slides: start, start from this slide, next, previous, black screen, end | Done (untested on Windows) |
 | Presenting, more | A talk timer | Planned |
-| Gaming | Discord mute and deafen (no window change, so the game keeps focus), save a clip | Done (untested on Windows) |
+| Gaming | Discord mute and deafen (no window change, so the game keeps focus), save a clip with OBS or with Windows' Game Bar, record and picture the game | Done (untested on Windows) |
 | Work chat | Slack: jump to a chat, all unreads, set a status, huddle | Done (untested on Windows) |
 | Text | Snippets with today's date or time filled in | Planned |
 | Media | Spotify and other players through the media keys | Done |
@@ -128,7 +133,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Action library | Pick an action from a searchable list grouped by pack, instead of a drop-down | Done (6.31): search and group in one row, a count of matches, each action with its icon |
 | Multi-step editor | Add, reorder and remove steps; add a wait | Done |
 | Import and export | Save a deck, or all of them, as one file; add decks from a file after a preview that names keys which open or type things, keys whose files are missing, and new names | Done |
-| Templates | Ready-made decks from the catalogue (`project_control/templates/`): Streaming (from your OBS scenes), Meetings, Work, Everyday, Presenting, Gaming. Asked on first run ("What will you use it for?") and from **+ Add a deck** | Done |
+| Templates | Ready-made decks from the catalogue (`project_control/templates/`): Streaming (from your OBS scenes), Recording videos, Meetings, Work, Study, Coding, Browser and YouTube, Presenting, Editing (from the editors on this PC), Gaming, Games and scores, Everyday. Asked on first run ("What will you use it for?") and from **+ Add a deck** | Done |
 | Backups | Two automatic backups (the newest and the one before), and every one you make with Back up now, kept until you delete it; Restore and Delete on each, on the laptop | Done (0.73.0, plan 6.75a) |
 | Tools in the phone's dock | Up to two of Sounds, Chat, Preview, Plan, Focus, Levels beside the mic and Panic; on its side the dock goes left or right (plan 5.8) | Done |
 | Deck page panels | Beside or under the phone picture on the PC: Sounds and Before you go live; Panels picks which (plan 6.10; What happened left in 6.14) | Built; to be removed (plan 6.90, the owner's 12 Dec wish): Sounds has its own page and the check is on Home |

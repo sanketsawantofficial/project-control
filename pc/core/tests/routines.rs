@@ -394,3 +394,63 @@ fn recent_runs_are_kept_and_read_back() {
     assert!(deck_core::routines::read_runs("not json").is_empty());
     assert!(deck_core::routines::read_runs("[{\"name\": 3}]").is_empty());
 }
+
+#[test]
+fn routines_start_every_so_often_with_a_scene_a_recording_or_a_program_closing() {
+    let routines = vec![
+        routine("every", When::Every(30)),
+        routine("scene", When::SceneOnAir("BRB".into())),
+        routine("rec", When::RecordingStarts),
+        routine("stop", When::RecordingStops),
+        routine("closed", When::AppCloses("zoom.exe".into())),
+    ];
+    assert!(Watcher::wants_running(&routines));
+    let mut watcher = Watcher::new();
+    let mut now = Seen {
+        scene: "Gameplay".into(),
+        running: Some(vec!["Zoom.exe".into()]),
+        minute: 9 * 60 + 29,
+        ..seen()
+    };
+    assert!(watcher.tick(&routines, &now).is_empty(), "the first look");
+    now.minute += 1;
+    let due = watcher.tick(&routines, &now);
+    assert_eq!(ids(&due), ["every"]);
+    assert_eq!(due[0].why, "Every 30 minutes");
+    assert!(watcher.tick(&routines, &now).is_empty(), "once a minute");
+    now.scene = "BRB".into();
+    now.recording = true;
+    now.running = Some(vec!["notepad.exe".into()]);
+    assert_eq!(
+        ids(&watcher.tick(&routines, &now)),
+        ["scene", "rec", "closed"]
+    );
+    // OBS closes and opens again on the same scene: nothing went on air
+    now.scene = String::new();
+    now.recording = false;
+    assert_eq!(ids(&watcher.tick(&routines, &now)), ["stop"]);
+    now.scene = "BRB".into();
+    assert!(watcher.tick(&routines, &now).is_empty());
+}
+
+#[test]
+fn the_new_starts_are_kept_and_read_back() {
+    let starts = [
+        When::Every(45),
+        When::AppCloses("zoom.exe".into()),
+        When::RecordingStarts,
+        When::RecordingStops,
+        When::SceneOnAir("Just Chatting".into()),
+    ];
+    for when in starts {
+        assert_eq!(When::from_json(&when.to_json()), Some(when.clone()));
+        assert!(!when.words().is_empty());
+    }
+    assert_eq!(When::Every(60).words(), "Every hour");
+    assert_eq!(When::from_json(&json!({"on": "every", "minutes": 0})), None);
+    assert_eq!(
+        When::from_json(&json!({"on": "every", "minutes": 721})),
+        None
+    );
+    assert_eq!(When::from_json(&json!({"on": "scene", "scene": " "})), None);
+}

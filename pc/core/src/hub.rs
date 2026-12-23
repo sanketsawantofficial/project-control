@@ -128,6 +128,15 @@ struct State {
     /// Push to talk held down, by phone: the mute that runs when it's let go, or when
     /// that phone's link drops (a lost phone never leaves the mic on).
     talking: BTreeMap<String, Action>,
+    /// Shortcuts held down by Hold a shortcut keys: the phone, its key and the shortcut.
+    /// Let go when the finger lifts, or when that phone's link drops.
+    holding: Vec<(String, String, String)>,
+    /// Restart or Shut down, waiting; and how long it waits (shorter in tests).
+    turning_off: Option<tokio::task::AbortHandle>,
+    shutdown_wait: Duration,
+    /// The time Clock keys last showed, and the board sound played last at random.
+    clock_words: String,
+    last_random: String,
     /// The show plan's part and a break, counted here so every phone and key agrees.
     show: crate::plan::Show,
     /// A tick a second runs while the show counts, so keys' words stay true.
@@ -285,8 +294,30 @@ pub fn path_gone(path: &str) -> bool {
         && !std::path::Path::new(path).exists()
 }
 
+/// Actions the hub runs, not the runner: they change the deck, the board or the phones.
+/// As a key of their own, a step or in a routine, they come here (`Runner::set_elsewhere`).
+pub const RUN_BY_THE_HUB: [&str; 11] = [
+    "sign.set",
+    "message.show",
+    NOTES_MARK,
+    "board.play",
+    "board.random",
+    "board.stop",
+    "deck.open",
+    "scene.back",
+    "transition.set",
+    "pc.restart",
+    "pc.shutdown",
+];
+
+/// How long after Restart or Shut down a second press still stops it.
+pub const SHUTDOWN_WAIT: Duration = Duration::from_secs(15);
+
 /// The Notes key: the time on a new line in Home's Notes.
 pub const NOTES_MARK: &str = "notes.mark";
+
+/// Hold a shortcut: the PC keeps the keys down while the key is held.
+pub const HOLD_KEYS: &str = "hotkey.hold";
 
 /// The push to talk action: unmutes while held, mutes when let go.
 pub const PUSH_TO_TALK: &str = "mic.push_to_talk";
@@ -328,7 +359,7 @@ struct WindowsGuard {
 
 /// Web browsers: a key for an app in a browser tab (Meet, Slides) is never dimmed, as
 /// the browser running doesn't say the tab is open.
-const BROWSERS: [&str; 6] = [
+pub const BROWSERS: [&str; 6] = [
     "chrome.exe",
     "msedge.exe",
     "firefox.exe",
@@ -343,6 +374,12 @@ const BROWSERS: [&str; 6] = [
 pub fn app_needed(id: &str) -> Option<(Vec<&'static str>, &'static str)> {
     if id.starts_with("discord.") {
         return Some((vec!["discord.exe"], "Discord"));
+    }
+    // A Call key works in any call app, or a Meet tab in any browser
+    if id.starts_with("call.") {
+        let mut programs = vec!["zoom.exe", "ms-teams.exe", "teams.exe", "discord.exe"];
+        programs.extend(BROWSERS);
+        return Some((programs, "a call app"));
     }
     let kind = crate::actions::action_type(id)?;
     if kind.app.is_empty() || kind.focus.is_empty() {
@@ -473,6 +510,11 @@ impl Hub {
             resumable: None,
             recap_away_since: None,
             talking: BTreeMap::new(),
+            holding: Vec::new(),
+            turning_off: None,
+            shutdown_wait: SHUTDOWN_WAIT,
+            clock_words: String::new(),
+            last_random: String::new(),
             show: Default::default(),
             ticking: false,
             song: None,
@@ -496,6 +538,19 @@ impl Hub {
         // A key that starts the stream asks the check first (a weak link: the runner
         // lives inside the hub)
         let hub: Weak<Inner> = Arc::downgrade(&inner);
+        let weak = hub.clone();
+        inner.runner.set_elsewhere(Arc::new(move |action| {
+            if !RUN_BY_THE_HUB.contains(&action.id.as_str()) {
+                return None;
+            }
+            let (hub, action) = (
+                Hub {
+                    inner: weak.upgrade()?,
+                },
+                action.clone(),
+            );
+            Some(Box::pin(async move { hub.run_here(&action).await }))
+        }));
         inner.runner.set_before_live(Arc::new(move |vertical| {
             let Some(inner) = hub.upgrade() else {
                 return Vec::new();
@@ -1152,7 +1207,14 @@ impl Hub {
             // The first read always counts: keys may need dimming
             let first = state.windows.running.is_empty();
             state.windows.running = running;
-            first || before != after
+            // A Clock key's minute, looked at here too: no timer of its own
+            let time = crate::times::of(&chrono::Local::now());
+            let new_minute = state.clock_words != time
+                && all_keys(state.settings.profile())
+                    .iter()
+                    .any(|key| matches!(key.steps(), [step] if step.id == "clock.now"));
+            state.clock_words = time;
+            first || before != after || new_minute
         };
         // Only a change the keys show is sent
         if changed {
@@ -1262,6 +1324,23 @@ impl Hub {
         }
     }
 
+    /// Whether OBS is recording, as it says; false while OBS is closed.
+    pub fn recording(&self) -> bool {
+        let state = self.state();
+        state
+            .live
+            .as_ref()
+            .is_some_and(|live| live.state().recording)
+    }
+
+    /// The scene on air in OBS; empty while OBS is closed.
+    pub fn scene_on_air(&self) -> String {
+        let state = self.state();
+        let live = state.live.as_ref();
+        live.map(|live| live.state().scene.clone())
+            .unwrap_or_default()
+    }
+
     /// OBS's scenes, top to bottom as OBS lists them (none while OBS is closed).
     pub fn scenes(&self) -> Vec<String> {
         self.state()
@@ -1269,6 +1348,21 @@ impl Hub {
             .as_ref()
             .map(|live| live.state().scenes.clone())
             .unwrap_or_default()
+    }
+
+    /// The vertical canvas's own scenes, and OBS's transitions, for the deck editor's lists.
+    pub fn vertical_scenes_and_transitions(&self) -> (Vec<String>, Vec<String>) {
+        self.state()
+            .live
+            .as_ref()
+            .map_or_else(Default::default, |live| {
+                let state = live.state();
+                let vertical = state.vertical.as_ref();
+                (
+                    vertical.map(|v| v.scenes.clone()).unwrap_or_default(),
+                    state.transitions.clone(),
+                )
+            })
     }
 
     /// OBS's own mic and desktop sound, by name, once it's connected.
@@ -2226,6 +2320,17 @@ impl Hub {
     }
 
     async fn press(&self, phone: &str, message: &Value, id: &Value) -> Outcome {
+        // Letting go counts whatever happened to the deck meanwhile: nothing stays held
+        if message["ptt"].as_str() == Some("up") {
+            let key = message["key"].as_str().unwrap_or_default();
+            if let Some(keys) = self.no_longer_held(phone, key) {
+                return self.inner.runner.hold_keys(&keys, false);
+            }
+            if message["deck"].as_str() != Some(self.state().deck_id.as_str()) {
+                self.phone_gone(phone);
+                return Outcome::done("");
+            }
+        }
         let found = {
             let state = self.state();
             if message["deck"].as_str() != Some(state.deck_id.as_str()) {
@@ -2281,10 +2386,12 @@ impl Hub {
         let outcome = if steps.len() == 1 && steps[0].id == PUSH_TO_TALK {
             self.push_to_talk(phone, &steps[0], message["ptt"].as_str())
                 .await
-        } else if steps.len() == 1 && steps[0].id == "sign.set" {
-            self.set_desk_sign(steps[0].field("sign").unwrap_or_default())
-        } else if steps.len() == 1 && steps[0].id == NOTES_MARK {
-            self.mark_notes(chrono::Local::now())
+        } else if steps.len() == 1 && steps[0].id == HOLD_KEYS {
+            let keys = steps[0].field("keys").unwrap_or_default();
+            self.hold_shortcut(phone, &key.id, keys, message["ptt"].as_str())
+                .await
+        } else if steps.len() == 1 && steps[0].id == "clock.now" {
+            Outcome::done(crate::times::of(&chrono::Local::now()))
         } else if steps.len() == 1 && steps[0].id == "number.clips" {
             // The app's own count, from the stream's recap: only while OBS says it's live
             match (self.streaming(), self.state().recap.as_ref()) {
@@ -2391,6 +2498,178 @@ impl Hub {
         }
     }
 
+    /// Hold a shortcut: its keys are down while the key is held. A plain tap (a watch, or
+    /// a phone app from before this key) presses them once.
+    async fn hold_shortcut(
+        &self,
+        phone: &str,
+        key: &str,
+        keys: &str,
+        ptt: Option<&str>,
+    ) -> Outcome {
+        let runner = &self.inner.runner;
+        match ptt {
+            // Its shortcut changed while it was held: what was held is let go already
+            Some("up") => Outcome::done(""),
+            Some("down") => {
+                if let Some(before) = self.no_longer_held(phone, key) {
+                    runner.hold_keys(&before, false);
+                }
+                let outcome = runner.hold_keys(keys, true);
+                if outcome.ok {
+                    let held = (phone.to_string(), key.to_string(), keys.to_string());
+                    self.state().holding.push(held);
+                }
+                outcome
+            }
+            _ => {
+                let outcome = runner.hold_keys(keys, true);
+                if outcome.ok {
+                    tokio::time::sleep(Duration::from_millis(80)).await;
+                    runner.hold_keys(keys, false);
+                    return Outcome::done(format!("Pressed {keys}"));
+                }
+                outcome
+            }
+        }
+    }
+
+    /// The shortcut this phone's key was holding down, which it holds no more.
+    fn no_longer_held(&self, phone: &str, key: &str) -> Option<String> {
+        let mut state = self.state();
+        let at = state
+            .holding
+            .iter()
+            .position(|(by, held, _)| by == phone && held == key)?;
+        Some(state.holding.remove(at).2)
+    }
+
+    /// An action of [`RUN_BY_THE_HUB`]: as a key, a step, or in a routine.
+    async fn run_here(&self, action: &Action) -> Outcome {
+        let field = |name: &str| action.field(name).unwrap_or_default().trim().to_string();
+        match action.id.as_str() {
+            "sign.set" => self.set_desk_sign(&field("sign")),
+            NOTES_MARK => self.mark_notes(chrono::Local::now()),
+            "message.show" => {
+                let words = self.inner.runner.fill_values(&field("text"));
+                if words.trim().is_empty() {
+                    return Outcome::failed("This key has no words to show");
+                }
+                self.send(Outgoing::All(json!({"type": "toast", "text": words})));
+                Outcome::done(words)
+            }
+            "deck.open" => self.use_profile(&field("name")),
+            "pc.restart" => self.turn_off("restart").await,
+            "pc.shutdown" => self.turn_off("shutdown").await,
+            "transition.set" => self.transition(&field("name")).await,
+            "scene.back" => {
+                let before = self
+                    .state()
+                    .live
+                    .as_ref()
+                    .map(|live| live.state().scene_before.clone());
+                match before {
+                    None => Outcome::failed("OBS is closed"),
+                    Some(scene) if scene.is_empty() => {
+                        Outcome::failed("No scene was on air before this one yet")
+                    }
+                    Some(scene) => {
+                        let back = Action::new("scene", &[("name", &scene)]);
+                        self.inner.runner.run(&back, false).await
+                    }
+                }
+            }
+            "board.stop" => {
+                self.inner.runner.stop_sound_file();
+                self.stop_sound().await
+            }
+            "board.play" => {
+                let name = field("sound");
+                match self.sound_named(&name) {
+                    Some(id) => self.play_sound(&id).await,
+                    None => Outcome::failed(format!("{name} isn't on the sound board any more")),
+                }
+            }
+            _ => match self.random_sound(&field("group")) {
+                Some(id) => self.play_sound(&id).await,
+                None => Outcome::failed("No sounds yet: add some on the Sounds page"),
+            },
+        }
+    }
+
+    /// Restart or shut down in 15 seconds. Every phone and the PC say so, and a second
+    /// press of either key, on any of them, stops it.
+    async fn turn_off(&self, what: &'static str) -> Outcome {
+        let say = |words: &str| self.send(Outgoing::All(json!({"type": "toast", "text": words})));
+        let waiting = self.state().turning_off.take();
+        if let Some(waiting) = waiting.filter(|task| !task.is_finished()) {
+            waiting.abort();
+            say("Stopped: the PC stays on");
+            return Outcome::done("Stopped: the PC stays on");
+        }
+        if let Some(busy) = self.inner.runner.busy().await {
+            return Outcome::failed(format!("Not now: {busy}"));
+        }
+        let (hub, wait) = (self.clone(), self.state().shutdown_wait);
+        let task = tokio::spawn(async move {
+            tokio::time::sleep(wait).await;
+            // A stream may have started in those seconds: it asks again
+            let outcome = hub.inner.runner.power(what).await;
+            if !outcome.ok {
+                hub.send(Outgoing::All(
+                    json!({"type": "toast", "text": outcome.text}),
+                ));
+            }
+        });
+        self.state().turning_off = Some(task.abort_handle());
+        let words = match what {
+            "restart" => "Restarting in 15 seconds. Press again to stop it.",
+            _ => "Shutting down in 15 seconds. Press again to stop it.",
+        };
+        say(words);
+        Outcome::done(words)
+    }
+
+    /// Restart and Shut down wait this long instead: for the tests.
+    #[doc(hidden)]
+    pub fn set_shutdown_wait(&self, wait: Duration) {
+        self.state().shutdown_wait = wait;
+    }
+
+    /// The board sound with this name, by its id.
+    fn sound_named(&self, name: &str) -> Option<String> {
+        self.with_sounds(|library| {
+            let found = library.sounds.iter().find(|sound| sound.name == name);
+            found.map(|sound| sound.id.clone())
+        })
+        .flatten()
+    }
+
+    /// One of the board's sounds at random, from this group (or all of them), and not the
+    /// one picked last while there's another.
+    fn random_sound(&self, group: &str) -> Option<String> {
+        let last = self.state().last_random.clone();
+        let mut ids: Vec<String> = self.with_sounds(|library| {
+            library
+                .sounds
+                .iter()
+                .filter(|sound| group.is_empty() || sound.group.eq_ignore_ascii_case(group))
+                .map(|sound| sound.id.clone())
+                .collect()
+        })?;
+        if ids.len() > 1 {
+            ids.retain(|id| *id != last);
+        }
+        let mut bytes = [0u8; 8];
+        getrandom::fill(&mut bytes).ok()?;
+        if ids.is_empty() {
+            return None;
+        }
+        let picked = ids.swap_remove(crate::giveaway::pick(u64::from_le_bytes(bytes), ids.len()));
+        self.state().last_random = picked.clone();
+        Some(picked)
+    }
+
     /// Every desk sign phone shows this sign now, and keeps it after a restart: from a
     /// key, or from a phone's focus timer starting and ending a block.
     /// The Meetings deck's Notes key (final design): the time on a new line in Home's
@@ -2429,8 +2708,28 @@ impl Hub {
         Outcome::done(format!("Desk sign: {sign}"))
     }
 
-    /// A phone's link dropped: if it was holding push to talk, the mic mutes now.
+    /// The app is closing: Windows would keep a shortcut held down for ever.
+    pub fn let_shortcuts_go(&self) {
+        let held = std::mem::take(&mut self.state().holding);
+        for (_, _, keys) in held {
+            self.inner.runner.hold_keys(&keys, false);
+        }
+    }
+
+    /// A phone's link dropped: if it was holding push to talk, the mic mutes now, and a
+    /// shortcut it held down comes up.
     pub fn phone_gone(&self, phone: &str) {
+        let held: Vec<String> = {
+            let mut state = self.state();
+            let (gone, still) = std::mem::take(&mut state.holding)
+                .into_iter()
+                .partition(|(by, _, _)| by == phone);
+            state.holding = still;
+            gone.into_iter().map(|(_, _, keys)| keys).collect()
+        };
+        for keys in held {
+            self.inner.runner.hold_keys(&keys, false);
+        }
         let Some(mute) = self.state().talking.remove(phone) else {
             return;
         };
@@ -3562,7 +3861,39 @@ fn show_words(state: &State, message: &mut Value) {
             );
             continue;
         }
+        // Its app isn't set up yet: said before anyone presses it
+        if let Some(app) = needs_setting_up(&step.id, &state.settings) {
+            words.insert(key.id.clone(), json!({"text": app, "tone": ""}));
+            continue;
+        }
+        let live = state.live.as_ref().map(|live| live.state());
         let said = match step.id.as_str() {
+            "clock.now" => Some((crate::times::of(&chrono::Local::now()), "")),
+            "value.random" => state
+                .words
+                .get(&crate::runner::random_name(step))
+                .map(|picked| (picked.clone(), "on")),
+            "replay.toggle" => live.map(|live| match live.replay {
+                Some(true) => ("On".to_string(), "on"),
+                Some(false) => ("Off".to_string(), ""),
+                None => ("Set it up in OBS".to_string(), ""),
+            }),
+            "scene.back" => live
+                .filter(|live| !live.scene_before.is_empty())
+                .map(|live| (live.scene_before.clone(), "")),
+            "transition.set" => live
+                .filter(|live| step.field("name") == Some(live.transition.as_str()))
+                .map(|_| ("In use".to_string(), "on")),
+            "deck.open" => (step.field("name") == Some(profile.name.as_str()))
+                .then(|| ("On now".to_string(), "on")),
+            "board.play" => state
+                .now_playing
+                .as_ref()
+                .filter(|(_, name)| {
+                    step.field("sound") == Some(name.as_str())
+                        && live.is_some_and(|live| live.board_playing)
+                })
+                .map(|_| ("Playing".to_string(), "on")),
             "plan.next" => Some(crate::plan::plan_key_words(
                 &state.settings.plan,
                 show.run.as_ref(),
@@ -3719,6 +4050,23 @@ fn show_words(state: &State, message: &mut Value) {
     if !words.is_empty() {
         message["keyWords"] = Value::Object(words);
     }
+}
+
+/// "Set up vMix" for a key of an app that isn't set up in Settings › Other apps; None once
+/// it is, for a light's bar (it says so itself), and for every other key.
+fn needs_setting_up(id: &str, settings: &Settings) -> Option<String> {
+    if LIGHT_BARS.contains(&id) {
+        return None;
+    }
+    let app = deck_apps::app(action_type(id)?.pack)?;
+    if settings.connections.contains_key(app.id) {
+        return None;
+    }
+    Some(match app.id {
+        "elgato" | "hue" => "Set up a light".to_string(),
+        "streamlabs" => "Set up Streamlabs".to_string(),
+        _ => format!("Set up {}", app.name),
+    })
 }
 
 /// The website's three changes for the newest version: words only, each cut to 140
@@ -4306,6 +4654,8 @@ pub fn can_try_unsaved(key: &Key) -> bool {
                 && !crate::plan::CLOCK_KEYS.contains(&step.id.as_str())
                 && ![
                     PUSH_TO_TALK,
+                    HOLD_KEYS,
+                    "clock.now",
                     "sign.set",
                     "number.clips",
                     "plan.next",

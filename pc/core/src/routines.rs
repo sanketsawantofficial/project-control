@@ -30,16 +30,27 @@ pub enum When {
         minute: u32,
         days: Vec<u8>,
     },
+    /// Every so many minutes, counted from midnight, so every 30 is on the hour and half past.
+    Every(u32),
     /// A program starts ("zoom.exe").
     AppOpens(String),
+    /// A program's last window closes.
+    AppCloses(String),
     /// A program comes to the front.
     AppFront(String),
     GoLive,
     StreamEnds,
+    RecordingStarts,
+    RecordingStops,
+    /// This scene goes on air in OBS.
+    SceneOnAir(String),
     PhoneConnects,
     /// Only Try it now, the palette or its key.
     KeyOnly,
 }
+
+/// The shortest and longest an every-so-many-minutes routine waits.
+pub const EVERY: std::ops::RangeInclusive<u32> = 1..=720;
 
 impl When {
     pub fn to_json(&self) -> Value {
@@ -51,10 +62,15 @@ impl When {
                 }
                 data
             }
+            When::Every(minutes) => json!({"on": "every", "minutes": minutes}),
             When::AppOpens(app) => json!({"on": "app-opens", "app": app}),
+            When::AppCloses(app) => json!({"on": "app-closes", "app": app}),
             When::AppFront(app) => json!({"on": "app-front", "app": app}),
             When::GoLive => json!({"on": "go-live"}),
             When::StreamEnds => json!({"on": "stream-ends"}),
+            When::RecordingStarts => json!({"on": "recording-starts"}),
+            When::RecordingStops => json!({"on": "recording-stops"}),
+            When::SceneOnAir(scene) => json!({"on": "scene", "scene": scene}),
             When::PhoneConnects => json!({"on": "phone-connects"}),
             When::KeyOnly => json!({"on": "key"}),
         }
@@ -88,10 +104,24 @@ impl When {
                 };
                 When::Time { minute, days }
             }
+            "every" => {
+                let minutes = data.get("minutes")?.as_u64()?;
+                When::Every(u32::try_from(minutes).ok().filter(|m| EVERY.contains(m))?)
+            }
             "app-opens" => When::AppOpens(app()?),
+            "app-closes" => When::AppCloses(app()?),
             "app-front" => When::AppFront(app()?),
             "go-live" => When::GoLive,
             "stream-ends" => When::StreamEnds,
+            "recording-starts" => When::RecordingStarts,
+            "recording-stops" => When::RecordingStops,
+            "scene" => {
+                let scene = data.get("scene")?.as_str()?.trim();
+                if scene.is_empty() || scene.chars().count() > 200 {
+                    return None;
+                }
+                When::SceneOnAir(scene.to_string())
+            }
             "phone-connects" => When::PhoneConnects,
             "key" => When::KeyOnly,
             _ => return None,
@@ -104,10 +134,17 @@ impl When {
             When::Time { minute, days } => {
                 format!("At {}{}", times::minute(*minute), days_words(days))
             }
+            When::Every(1) => "Every minute".into(),
+            When::Every(60) => "Every hour".into(),
+            When::Every(minutes) => format!("Every {minutes} minutes"),
             When::AppOpens(app) => format!("When {} opens", app_name(app)),
+            When::AppCloses(app) => format!("When {} closes", app_name(app)),
             When::AppFront(app) => format!("When {} comes to the front", app_name(app)),
             When::GoLive => "When you go live".into(),
             When::StreamEnds => "When the stream ends".into(),
+            When::RecordingStarts => "When recording starts".into(),
+            When::RecordingStops => "When recording stops".into(),
+            When::SceneOnAir(scene) => format!("When {scene} goes on air"),
             When::PhoneConnects => "When a phone connects".into(),
             When::KeyOnly => "Only when you run it".into(),
         }
@@ -188,6 +225,9 @@ pub struct Seen {
     /// The programs running, by file name; None when they weren't read this time.
     pub running: Option<Vec<String>>,
     pub live: bool,
+    /// OBS is recording, and the scene on air there ("" while OBS is closed).
+    pub recording: bool,
+    pub scene: String,
     /// The phones signed in now, by id.
     pub phones: Vec<String>,
 }
@@ -199,6 +239,8 @@ pub struct Watcher {
     front: String,
     running: Option<HashSet<String>>,
     live: bool,
+    recording: bool,
+    scene: String,
     phones: HashSet<String>,
     minute: (i64, u32),
     /// Routines due while live that wait for the stream to end.
@@ -214,7 +256,7 @@ impl Watcher {
     pub fn wants_running(routines: &[Routine]) -> bool {
         routines
             .iter()
-            .any(|r| r.on && matches!(r.when, When::AppOpens(_)))
+            .any(|r| r.on && matches!(r.when, When::AppOpens(_) | When::AppCloses(_)))
     }
 
     /// Whether any routine needs the program in front.
@@ -238,6 +280,8 @@ impl Watcher {
             self.front = front;
             self.running = running;
             self.live = seen.live;
+            self.recording = seen.recording;
+            self.scene = seen.scene.clone();
             self.phones = phones;
             self.minute = minute;
             return Vec::new();
@@ -248,12 +292,24 @@ impl Watcher {
         let new_minute = minute != self.minute;
         let new_phone = phones.iter().any(|phone| !self.phones.contains(phone));
         let front_changed = !front.is_empty() && front != self.front;
+        // OBS opening shows a scene too: only a change from one scene to another counts
+        let scene_changed = !self.scene.is_empty() && seen.scene != self.scene;
         for routine in routines.iter().filter(|r| r.on) {
             let why = match &routine.when {
                 When::Time { minute, days } => (new_minute
                     && seen.minute == *minute
                     && (days.is_empty() || days.contains(&seen.weekday)))
                 .then(|| format!("At {}", times::minute(*minute))),
+                When::Every(minutes) => {
+                    let now = seen.day * 24 * 60 + i64::from(seen.minute);
+                    (new_minute && *minutes > 0 && now % i64::from(*minutes) == 0)
+                        .then(|| self::When::Every(*minutes).words())
+                }
+                When::AppCloses(app) => match (&self.running, &running) {
+                    (Some(before), Some(now)) => (before.contains(app) && !now.contains(app))
+                        .then(|| format!("{} closed", app_name(app))),
+                    _ => None,
+                },
                 When::AppOpens(app) => match (&self.running, &running) {
                     (Some(before), Some(now)) => (now.contains(app) && !before.contains(app))
                         .then(|| format!("{} opened", app_name(app))),
@@ -263,12 +319,24 @@ impl Watcher {
                     .then(|| format!("{} came to the front", app_name(app))),
                 When::GoLive => went_live.then(|| "You went live".to_string()),
                 When::StreamEnds => ended.then(|| "The stream ended".to_string()),
+                When::RecordingStarts => {
+                    (seen.recording && !self.recording).then(|| "Recording started".to_string())
+                }
+                When::RecordingStops => {
+                    (!seen.recording && self.recording).then(|| "Recording stopped".to_string())
+                }
+                When::SceneOnAir(scene) => {
+                    (scene_changed && seen.scene == *scene).then(|| format!("{scene} went on air"))
+                }
                 When::PhoneConnects => new_phone.then(|| "A phone connected".to_string()),
                 When::KeyOnly => None,
             };
             let Some(why) = why else { continue };
-            // A routine for going live runs as you go live, whatever the wait says
-            let held = seen.live && routine.waits_while_live && routine.when != When::GoLive;
+            // A routine for going live runs as you go live, whatever the wait says, and one
+            // for a scene as it goes on air
+            let held = seen.live
+                && routine.waits_while_live
+                && !matches!(routine.when, When::GoLive | When::SceneOnAir(_));
             if held {
                 if self.waiting.iter().any(|w| w.id == routine.id) {
                     continue; // already waiting: it runs once when the stream ends
@@ -304,6 +372,10 @@ impl Watcher {
             self.running = running;
         }
         self.live = seen.live;
+        self.recording = seen.recording;
+        if !seen.scene.is_empty() {
+            self.scene = seen.scene.clone();
+        }
         self.phones = phones;
         self.minute = minute;
         due

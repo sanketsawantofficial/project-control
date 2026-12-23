@@ -176,7 +176,7 @@ pub fn shows(settings: &Settings, switch: &str) -> bool {
 /// The module an action belongs to, from its id and its pack in the action table: what
 /// Edit deck › Add key and the library show or hide.
 pub fn module_of_action(id: &str, pack: &str) -> &'static str {
-    if id == "sound" || id.starts_with("sound.") {
+    if id == "sound" || id.starts_with("board.") {
         return "sounds";
     }
     if id.starts_with("panic") {
@@ -184,10 +184,12 @@ pub fn module_of_action(id: &str, pack: &str) -> &'static str {
     }
     match pack {
         "obs" | "vertical" | "streamlabs" | "vmix" => "streaming",
-        "meetings" | "work" | "present" => "work",
+        "meetings" | "work" | "present" | "coding" => "work",
         "gaming" => "gaming",
         "editing" => "editing",
-        "laptop" | "clocks" | "elgato" | "homeassistant" | "hue" | "voicemeeter" => "everyday",
+        "laptop" | "clocks" | "browser" | "elgato" | "homeassistant" | "hue" | "voicemeeter" => {
+            "everyday"
+        }
         _ => "core",
     }
 }

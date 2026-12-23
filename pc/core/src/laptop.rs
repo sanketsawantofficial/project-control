@@ -10,6 +10,8 @@ use std::sync::Mutex;
 /// The PC itself. Each call is quick; an `Err` is plain words for the phone.
 pub trait Laptop: Send + Sync {
     fn play_sound(&self, file: &str) -> Result<(), String>;
+    /// Stop the sound file play_sound started, if it still plays.
+    fn stop_sound(&self) {}
     fn media(&self, key: &str) -> Result<(), String>;
     fn hotkey(&self, keys: &str) -> Result<(), String>;
     /// Hold these keys down, in order ("ctrl+alt"), for a macro (plan 9.4).
@@ -24,6 +26,15 @@ pub trait Laptop: Send + Sync {
     fn open_website(&self, url: &str) -> Result<(), String>;
     fn type_text(&self, text: &str) -> Result<(), String>;
     fn lock(&self) -> Result<(), String>;
+    /// Sleep ("sleep"), restart ("restart") or turn off ("shutdown"), now, as the Start menu
+    /// does: a program with unsaved work can still hold it.
+    fn power(&self, _what: &str) -> Result<(), String> {
+        Err("Sleep, restart and shut down work on Windows.".into())
+    }
+    /// This user's Pictures folder, where Take a picture of the stream saves.
+    fn pictures_folder(&self) -> Option<std::path::PathBuf> {
+        None
+    }
     /// Windows' own mic mute for every app: "toggle", "mute" or "unmute". Gives what
     /// Windows reads back afterwards, or `None` when there is no microphone.
     fn mic_everywhere(&self, change: &str) -> Result<Option<bool>, String>;
@@ -336,6 +347,18 @@ impl FakeLaptop {
 impl Laptop for FakeLaptop {
     fn play_sound(&self, file: &str) -> Result<(), String> {
         self.call("play_sound", file)
+    }
+
+    fn stop_sound(&self) {
+        let _ = self.call("stop_sound", "");
+    }
+
+    fn power(&self, what: &str) -> Result<(), String> {
+        self.call("power", what)
+    }
+
+    fn pictures_folder(&self) -> Option<std::path::PathBuf> {
+        Some(std::env::temp_dir())
     }
 
     fn now_playing(&self) -> Option<(String, String)> {

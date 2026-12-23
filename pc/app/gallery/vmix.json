@@ -1,0 +1,78 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Streaming",
+  "about": "Cut, fade, stream, record and four inputs in vMix",
+  "profiles": [
+    {
+      "name": "vMix",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Cut",
+              "action": {
+                "do": "vmix.function",
+                "function": "Cut"
+              }
+            },
+            {
+              "label": "Fade",
+              "action": {
+                "do": "vmix.function",
+                "function": "Fade"
+              }
+            },
+            {
+              "label": "Fade to black",
+              "action": {
+                "do": "vmix.function",
+                "function": "FadeToBlack"
+              }
+            },
+            {
+              "label": "Input 1",
+              "action": {
+                "do": "vmix.function",
+                "function": "PreviewInput",
+                "input": "1"
+              }
+            },
+            {
+              "label": "Input 2",
+              "action": {
+                "do": "vmix.function",
+                "function": "PreviewInput",
+                "input": "2"
+              }
+            },
+            {
+              "label": "Input 3",
+              "action": {
+                "do": "vmix.function",
+                "function": "PreviewInput",
+                "input": "3"
+              }
+            },
+            {
+              "label": "Input 4",
+              "action": {
+                "do": "vmix.function",
+                "function": "PreviewInput",
+                "input": "4"
+              }
+            },
+            {
+              "label": "Record",
+              "action": {
+                "do": "vmix.function",
+                "function": "StartStopRecording"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

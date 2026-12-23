@@ -38,18 +38,32 @@ fn sample(kind: FieldKind) -> &'static str {
         FieldKind::Compare => "is more than",
         FieldKind::Amount => "-1",
         FieldKind::Private => "on",
-        // A bar key's options are left to their usual feel
-        FieldKind::BarOption => "",
+        // A bar key's options are left to their usual feel; an on/off key turns it over
+        FieldKind::BarOption | FieldKind::Turn | FieldKind::SoundGroup => "",
+        FieldKind::Transition => "Fade",
+        FieldKind::MediaJob => "start again",
+        FieldKind::Level => "40",
+        FieldKind::BoardSound => "Airhorn",
+        FieldKind::Deck => "Main",
     }
 }
 
 /// Actions the runner leaves to others on purpose: the hub runs these keys itself
 /// (push to talk holds the mic; the clip number and the sign answer the phone), and
 /// Repeat and Only if steer the steps around them (tests/runner.rs runs them as steps).
-const RUN_ELSEWHERE: [&str; 6] = [
+const RUN_ELSEWHERE: [&str; 15] = [
     "mic.push_to_talk",
     "number.clips",
     "sign.set",
+    "message.show",
+    "board.play",
+    "board.random",
+    "board.stop",
+    "deck.open",
+    "scene.back",
+    "transition.set",
+    "pc.restart",
+    "pc.shutdown",
     "repeat",
     "only.if",
     "value.if",
