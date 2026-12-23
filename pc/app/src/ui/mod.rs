@@ -21,6 +21,13 @@ use crate::words::{self, CheckWords, HomeWords, SideWords};
 
 slint::include_modules!();
 
+/// These lists of a page's new model, put into the lists already on screen (see [`refresh`]).
+macro_rules! same_lists {
+    ($now:ident, $next:ident: $($list:ident),+ $(,)?) => {
+        $($next.$list = refresh($now.$list.clone(), $next.$list.iter().collect());)+
+    };
+}
+
 mod after;
 mod bulk;
 mod deck;
@@ -116,7 +123,7 @@ fn stat_model(stat: &words::StatWords) -> Stat {
 /// The figures that need a look, as they are now.
 fn show_needs_look(window: &AppWindow, stats: &[words::StatWords]) {
     let shown = words::needs_look(stats).into_iter().map(stat_model);
-    window.set_needs_look(rows(window.get_needs_look(), shown.collect()));
+    window.set_needs_look(refresh(window.get_needs_look(), shown.collect()));
 }
 
 fn home_model(home: &HomeWords) -> HomeModel {
@@ -431,6 +438,10 @@ fn show_home(window: &AppWindow, view: &View) {
         .unwrap_or_default()
         .into();
     home_shown.crashed = view.crash.is_some();
+    let now = window.get_home();
+    same_lists!(now, home_shown:
+        stats, rings, checks_left, checks_right, problems, phones, decks, log, ticks, last_counts,
+    );
     window.set_home(home_shown);
     show_needs_look(window, &home.stats);
     let now = home_widgets::Now {
@@ -446,24 +457,6 @@ pub fn draw_whole() {
     DRAWN.with(|drawn| drawn.set(None));
 }
 
-/// Rows drawn again in place: only the rows that changed are drawn again, and the list
-/// itself stays, so nothing around it is laid out anew (plan 6.39).
-fn rows<T: Clone + PartialEq + 'static>(old: ModelRc<T>, new: Vec<T>) -> ModelRc<T> {
-    if let Some(list) = old.as_any().downcast_ref::<VecModel<T>>() {
-        if list.row_count() == new.len() {
-            for (at, row) in new.into_iter().enumerate() {
-                if list.row_data(at).as_ref() != Some(&row) {
-                    list.set_row_data(at, row);
-                }
-            }
-        } else {
-            list.set_vec(new);
-        }
-        return old;
-    }
-    model(new)
-}
-
 /// Home's live figures and the mic's level, the rest of Home as it was.
 fn show_figures(window: &AppWindow, view: &View) {
     let words = words::home(view, Local::now());
@@ -472,8 +465,8 @@ fn show_figures(window: &AppWindow, view: &View) {
     }
     let fresh = home_model(&words);
     let mut home = window.get_home();
-    home.stats = rows(home.stats, fresh.stats.iter().collect());
-    home.rings = rows(home.rings, fresh.rings.iter().collect());
+    home.stats = refresh(home.stats, fresh.stats.iter().collect());
+    home.rings = refresh(home.rings, fresh.rings.iter().collect());
     show_needs_look(window, &words.stats);
     // The island's "Sent 100%" moves with the figures
     window.set_side(side_model(&words::side(view)));
@@ -505,12 +498,12 @@ fn show_stats(window: &AppWindow, view: &View) {
         tab: tab as i32,
         pc_line: pc.line.as_str().into(),
         pc_line_tone: pc.line_tone.into(),
-        pc_cards: rows(old.pc_cards, pc.cards.iter().map(stat).collect()),
+        pc_cards: refresh(old.pc_cards, pc.cards.iter().map(stat).collect()),
         cpu_chart: line(&pc.cpu_chart),
         gpu_chart: line(&pc.gpu_chart),
         pc_chart_from: pc.chart_from.as_str().into(),
         side_title: pc.side_title.as_str().into(),
-        side: rows(old.side, pc.side.iter().map(stat).collect()),
+        side: refresh(old.side, pc.side.iter().map(stat).collect()),
         pc_tip: pc.tip.as_str().into(),
         pc_tip_tone: pc.tip_tone.into(),
         on_phones: !view
@@ -520,14 +513,14 @@ fn show_stats(window: &AppWindow, view: &View) {
             .iter()
             .any(|tab| tab == "stats"),
         note: words.note.as_str().into(),
-        cards: rows(old.cards, words.cards.iter().map(stat).collect()),
+        cards: refresh(old.cards, words.cards.iter().map(stat).collect()),
         chart: line(&words.chart),
         chart_room: room as f32,
         chart_top: words.chart_top.as_str().into(),
         usual: line(&words.usual),
         chart_from: words.chart_from.as_str().into(),
         dip: words.dip.as_str().into(),
-        pc: rows(old.pc, words.pc.iter().map(stat).collect()),
+        pc: refresh(old.pc, words.pc.iter().map(stat).collect()),
         tip: words.tip.as_str().into(),
         tip_tone: words.tip_tone.into(),
     });
@@ -598,7 +591,7 @@ pub fn show(window: &AppWindow, view: &View) {
         show_first_run(window, view);
     }
     show_nav(window, view);
-    window.set_settings(settings_model(view));
+    window.set_settings(settings::in_place(window, settings_model(view)));
     window.set_countdown(view.settings.countdown as i32);
     window.global::<Theme>().set_light(
         words::effects_light(&view.settings.effects, pc_asks_light()) || words::battery_saver(view),
@@ -677,10 +670,10 @@ fn show_nav(window: &AppWindow, view: &View) {
         .iter()
         .filter(|page| page.end && page.id != "about")
         .map(|page| row(page));
-    window.set_nav_main(rows(window.get_nav_main(), wide));
-    window.set_nav_top(rows(window.get_nav_top(), top));
-    window.set_nav_under(rows(window.get_nav_under(), under));
-    window.set_nav_end(rows(window.get_nav_end(), end.collect()));
+    window.set_nav_main(refresh(window.get_nav_main(), wide));
+    window.set_nav_top(refresh(window.get_nav_top(), top));
+    window.set_nav_under(refresh(window.get_nav_under(), under));
+    window.set_nav_end(refresh(window.get_nav_end(), end.collect()));
     // The page open now was switched off (here or from a phone): it goes where a link to it
     // would, and nothing in it is lost (plan 6.108)
     let now = window.get_page();

@@ -160,7 +160,9 @@ pub(super) fn routines_model(view: &View) -> RoutinesModel {
 }
 
 pub(super) fn show_routines(window: &AppWindow, view: &View) {
-    let next = routines_model(view);
+    let mut next = routines_model(view);
+    let now = window.get_routines();
+    same_lists!(now, next: routines, runs, whens, days);
     window.set_routines(next);
 }
 

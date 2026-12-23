@@ -195,12 +195,12 @@ fn busy_pc() -> View {
 fn it_opens_on_what_you_are_doing_now() {
     let mut view = View::default();
     assert_eq!(opens_on(&view), 0, "nothing going on: Streaming");
-    let mut no_stream = View::default();
-    no_stream.settings = std::sync::Arc::new({
-        let mut settings = (*view.settings).clone();
-        settings.use_obs = false;
-        settings
-    });
+    let mut without = (*view.settings).clone();
+    without.use_obs = false;
+    let mut no_stream = View {
+        settings: std::sync::Arc::new(without),
+        ..View::default()
+    };
     assert_eq!(opens_on(&no_stream), 3, "doesn't stream: This PC");
     let words = stats(&no_stream, chrono::Local::now());
     assert!(words.note.starts_with("Streaming is off"), "{}", words.note);

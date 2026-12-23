@@ -9,7 +9,7 @@ use deck_core::modes::{self, Widget};
 use slint::{ComponentHandle, Model, SharedString};
 
 use super::{
-    model, rows, AppWindow, DayRow, GalleryItem, HomeCell, HomeChatLine, HomeRow, LightRow,
+    model, refresh, AppWindow, DayRow, GalleryItem, HomeCell, HomeChatLine, HomeRow, LightRow,
     WidgetsModel,
 };
 use crate::engine::Engine;
@@ -115,9 +115,9 @@ pub fn fill(window: &AppWindow, view: &View, now: &Now) {
             }
         })
         .collect();
-    window.set_home_rows(rows(window.get_home_rows(), fresh));
+    window.set_home_rows(refresh(window.get_home_rows(), fresh));
     let flat: Vec<HomeCell> = shown.iter().map(|&at| cell(home, at)).collect();
-    window.set_home_cells(rows(window.get_home_cells(), flat));
+    window.set_home_cells(refresh(window.get_home_cells(), flat));
     window.set_home_widgets(widgets(view));
     if arranging {
         let mut names = vec![SharedString::from("No mode")];

@@ -948,7 +948,14 @@ pub(super) fn redraw_deck(window: &AppWindow, whole: bool) {
     // screen, and the one being dragged lost its drag and stayed stuck half-way (owner,
     // 13 Dec). OBS's state or a phone's battery redraws the deck every few seconds
     let now = window.get_deck();
-    next.keys = refresh(now.keys.clone(), next.keys.iter().collect());
+    // So do the tabs, tiles and lists, which would lose the keyboard's place; not the
+    // editor's fields, which are the next key's when another key is picked
+    same_lists!(now, next:
+        keys, device_counts, device_previews, decks, deck_lines, deck_ticks, deck_icons,
+        tab_icons, pages, move_choices, tabs, icons, icon_groups, found, library, recent,
+        ready, groups, group_counts, auto_day_on, auto_app_list, running_apps, problems, bar,
+        picked, bar_choices,
+    );
     if whole {
         window.set_deck(next);
     } else {

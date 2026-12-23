@@ -204,13 +204,12 @@ fn without_obs_the_deck_opens_on_keys_and_the_scenes_come_when_it_does() {
     assert!(!streaming.first_page(&Found::default()).is_empty());
 
     let waiting = || {
-        let mut settings = Settings::default();
-        settings.profiles = vec![deck_core::deck::Profile::new(
-            "Streaming",
-            streaming.pages(&Found::default()),
-        )];
-        settings.deck_waits_for_obs = settings.profiles[0].id.clone();
-        settings
+        let deck = deck_core::deck::Profile::new("Streaming", streaming.pages(&Found::default()));
+        Settings {
+            deck_waits_for_obs: deck.id.clone(),
+            profiles: vec![deck],
+            ..Settings::default()
+        }
     };
     let scenes = ["Gameplay".to_string(), "BRB".to_string()];
     // Untouched: made again whole, its scenes first
