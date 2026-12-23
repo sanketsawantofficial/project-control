@@ -1,0 +1,34 @@
+error: no devices/emulators found
+shot 004-01-o2
+adb: no devices/emulators found
+NOT FOUND See a sample deck first
+error: no devices/emulators found
+shot 004-02-sample
+adb: no devices/emulators found
+227,227 454x454 | Notifications
+227,215 398x244 tap | 
+222,131 253x36 | Android System / Android System
+377,131 41x36 | 3m
+227,177 358x40 | Serial console enabled
+227,257 358x120 | Performance is impacted. To disable, check bootloader.
+227,399 328x110 tap | 
+223,375 209x29 | Android System / Android System
+351,375 34x29 | 3m
+227,425 294x57 | Configure AT Translated Set 2 keyboard
+adb: no devices/emulators found
+adb: no devices/emulators found
+NOT FOUND Get started
+error: no devices/emulators found
+shot 004-03-s2
+adb: no devices/emulators found
+227,227 454x454 | Notifications
+227,215 398x244 tap | 
+222,131 253x36 | Android System / Android System
+377,131 41x36 | 3m
+227,177 358x40 | Serial console enabled
+227,257 358x120 | Performance is impacted. To disable, check bootloader.
+227,399 328x110 tap | 
+223,375 209x29 | Android System / Android System
+351,375 34x29 | 3m
+227,425 294x57 | Configure AT Translated Set 2 keyboard
+adb: no devices/emulators found
