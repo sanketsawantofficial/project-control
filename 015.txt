@@ -1,0 +1,6 @@
+cfbbed8 Setup: OBS says once that it's ready, the phone's step shows a phone, and a PC set up again asks for pairing in plain words
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 00s
+
+real	2m1.422s
+user	2m4.289s
+sys	0m18.188s
