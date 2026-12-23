@@ -1,0 +1,21 @@
+19
+20
+21
+obs 3
+CreateScene {"sceneUuid":"70108167-3dc2-4e0c-bba5-4b8605298695"}
+CreateScene {"sceneUuid":"169c84b3-6478-4519-b1a2-0075bb58e623"}
+CreateScene {"sceneUuid":"ce0ee02d-70f1-4605-816d-280ee704455d"}
+CreateScene {"sceneUuid":"8f885df1-59a8-49ec-8d53-e643efceaab0"}
+CreateScene {"sceneUuid":"f7d79b63-ffee-4207-92bf-8b90d9a09826"}
+SetCurrentProgramScene {}
+RemoveScene {}
+CreateInput {"inputUuid":"1bd0de9c-5f94-48c3-bdbe-4ed6be4d33a4","sceneItemId":1}
+CreateInput {"inputUuid":"db8bf37a-17cf-421a-9ed7-d37cdb9409b1","sceneItemId":1}
+CreateInput {"inputUuid":"0b091dbd-6d53-4f66-b8c4-ddf5eed78205","sceneItemId":1}
+CreateInput {"inputUuid":"73ff07c0-d9a3-4e7c-a093-dabd27064130","sceneItemId":2}
+GetSpecialInputs {"desktop1":null,"desktop2":null,"mic1":null,"mic2":null,"mic3":null,"mic4":null}
+/tmp/step.sh: line 28: 14260 Segmentation fault         (core dumped) LIBGL_ALWAYS_SOFTWARE=1 setsid nohup obs --disable-shutdown-check > /tmp/obs.log 2>&1 < /dev/null
+['/home/runner/.config/obs-studio/basic/scenes/Untitled.json']
+GetSpecialInputs {"desktop1":"Desktop Audio","desktop2":null,"mic1":"Mic/Aux","mic2":null,"mic3":null,"mic4":null}
+GetSceneList {"currentPreviewSceneName":null,"currentPreviewSceneUuid":null,"currentProgramSceneName":"Gameplay","currentProgramSceneUuid":"169c84b3-6478-4519-b1a2-0075bb58e623","scenes":[{"sceneIndex":0,"sceneName":"Starting soon","sceneUuid":"70108167-3dc2-4e0c-bba5-4b8605298695"},{"sceneIndex":1,"sceneName":"Gameplay","sceneUuid":"169c84b3-6478-4519-b1a2-0075bb58e623"},{"sceneIndex":2,"sceneName":"Just chatting","sceneUuid":"ce0ee02d-70f1-4605-816d-280ee704455d"},{"sceneIndex":3,"sceneName":"BRB","sceneUuid":"8f885df1-59a8-49ec-8d53-e643efceaab0"},{"sceneIndex":4,"sceneName":"A scene with a really very long name that streamers sometimes make","sceneUuid":"f7d79b63-ffee-4207-92bf-8b90d9a09826"}]}
+pcshot 002-01-first
