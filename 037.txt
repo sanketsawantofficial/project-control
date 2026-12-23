@@ -1,0 +1,20 @@
+tapped: Routines at 436,581
+shot: 037-01-routines.png
+SetCurrentProgramScene {}
+shot: 037-02-ran.png
+
+Text 997,232 826x19 | When this happens, do these steps. Each step waits for OBS; Panic stops a routine.
+Text 676,338 113x19 | When my break scene goes on air, mute every mic
+Text 676,360 113x17 | When BRB goes on air · 1 step
+Button 891,345 92x32 | Turn When my break scene goes on air, mute every mic on or off [On]
+Text 1326,340 418x37 | When my break scene goes on air, mute every mic: Step 1 of 1: No microphone on this PC
+Text 1326,366 418x16 | BRB went on air
+Text 1076,853 560x48 | When my break scene goes on air, mute every mic: Step 1 of 1: No microphone on this PC
+Text 1091,853 498x48 | When my break scene goes on air, mute every mic: Step 1 of 1: No microphone on this PC
+SetCurrentProgramScene {}
+== shut down through the button itself
+tapped: Deck at 436,229
+NOT FOUND: Check
+NOT FOUND: PC
+after two presses: Unable to abort the system shutdown because no shutdown was in progress.(1116)
+

@@ -1,0 +1,15 @@
+InvalidOperation: C:\t\step.ps1:6
+Line |
+   6 |  … " 1 Button; $p=$b.GetCurrentPattern([System.Windows.Automation.Invoke …
+     |                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: C:\t\step.ps1:6
+Line |
+   6 |  … stem.Windows.Automation.InvokePattern]::Pattern); $p.Invoke(); Zz 2;  …
+     |                                                      ~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
+InvalidOperation: C:\t\step.ps1:6
+Line |
+   6 |  … tion.InvokePattern]::Pattern); $p.Invoke(); Zz 2; $p.Invoke(); Zz 2;  …
+     |                                                      ~~~~~~~~~~~
+     | You cannot call a method on a null-valued expression.
