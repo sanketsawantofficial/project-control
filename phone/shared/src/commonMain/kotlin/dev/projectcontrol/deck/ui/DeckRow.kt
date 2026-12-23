@@ -148,12 +148,12 @@ private fun Modifier.markChosen(chosen: Boolean): Modifier {
  *  half of another chip stands before it. */
 fun intoView(x: Float, width: Float, view: Float, edge: Float): Float = if (x >= 0 && x + width <= view - edge) 0f else x
 
-/** A deck in the one row: its name, with a small deck mark so it reads apart from the pages. */
+/** A deck in the one row: its name, with a small deck mark so it reads apart from the pages.
+ *  Not a chip the row moves to (markChosen): that is the page you're on. */
 @Composable
 internal fun DeckChip(name: String, chosen: Boolean, icon: String = "", onClick: () -> Unit) {
     Row(
         Modifier
-            .markChosen(chosen)
             .heightIn(min = ROW_CHIP)
             .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
             .then(if (chosen) Modifier.border(1.dp, Midnight.line2, Shapes.s) else Modifier)
