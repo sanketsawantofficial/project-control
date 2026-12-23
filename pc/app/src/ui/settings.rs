@@ -2,6 +2,16 @@
 
 use super::*;
 
+/// First setup's cards, three to a row, in the order they stand (and so in Tab's order).
+const SETUP_USES: [&str; 6] = [
+    "streaming",
+    "sounds",
+    "gaming",
+    "work",
+    "editing",
+    "everyday",
+];
+
 /// Settings drawn again from the last view, after a change to files or backups.
 pub(super) fn redraw_settings(window: &AppWindow) {
     let model = LATEST.with(|latest| settings_model(&latest.borrow()));
@@ -280,7 +290,7 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
         obs_connected: view.obs.connected,
         uses_obs: settings.use_obs,
         uses: model(
-            deck_core::deck::USES
+            SETUP_USES
                 .iter()
                 .map(|id| UseChoice {
                     id: (*id).into(),

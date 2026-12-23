@@ -679,10 +679,14 @@ export component NavItem {
             return reject;
         }
     }
+    // Inside the row: the sidebar's list cuts off what stands out of it
     FocusRing {
         shown: focus.has-focus && root.keyboard;
-        around-width: root.width;
-        around-height: root.height;
+        radius: Theme.radius-s - 5px;
+        x: 2px;
+        y: 2px;
+        around-width: root.width - 10px;
+        around-height: root.height - 10px;
     }
 }
 
