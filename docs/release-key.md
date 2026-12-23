@@ -85,7 +85,7 @@ Play App Signing doesn't change these steps. For a new app Google makes a key of
 - **With your key**, the app from Google Play and the one from the website are the same app to a phone, so either one updates the other.
 - **With Google's key**, everyone who has the website's app would have to uninstall it to get the one from Google Play.
 
-The steps are in [stores/google-play.md](stores/google-play.md). From 2027 Google also wants developers to prove which key is theirs for apps outside Google Play ([Google's page](https://developer.android.com/developer-verification/guides)). The test key can't prove that, because everyone has it.
+That is one page in the Play Console, once the account is open. From 2027 Google also wants developers to prove which key is theirs for apps outside Google Play ([Google's page](https://developer.android.com/developer-verification/guides)). The test key can't prove that, because everyone has it.
 
 ## If something goes wrong
 

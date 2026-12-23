@@ -19,6 +19,15 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 23 December 2026: our own signing key before the first tester (plan 8.8)
+
+The owner said yes to the whole rivals plan (23 Dec: "Do all things what we talk in this chat all"), whose first step is this key.
+
+- **Windows makes the key, not Java.** The old steps needed Java installed and left the password in PowerShell's history. The new ones are lines to paste, with the password typed unseen.
+- **Two secrets, not three.** The build finds the key's own name inside the file.
+- **`ANDROID_CERT` in product.toml remembers which key is ours.** It is the certificate's fingerprint, which every signed app shows anyway. Once it is filled in, no build can fall back to the test key.
+- **Google Play gets our key too**, instead of making its own, so the app from Google Play and the one from the website update each other.
+
 ## 23 December 2026: the hand test's fixes (plan 4.46)
 
 The owner asked for all 26 problems, the ten ideas and the smaller points of beta.10's hand test (23 Dec: "Yes, fix all 26", "Also do cloud be better").
