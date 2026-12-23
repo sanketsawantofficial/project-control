@@ -1,0 +1,4 @@
+# limit=300
+Start-Process C:\t\b10\KreZ-Control-setup-1.0.0-beta.10.exe; Zz 4; function ST { $x=Get-Process | ? { $_.MainWindowTitle -like "Setup - KreZ*" } | select -first 1; if($x){Words $x.Id | sls "Next|Install|Finish|Yes|OK|Close|running|Launch"}else{"no setup window"} }
+foreach($i in 1..4){ "-- page $i"; $t=ST; $t; $m=$t | sls "\w+ (\d+),(\d+) .*\| (&?Next|&?Install|&?Finish)" | select -last 1; if($m){ Click ([int]$m.Matches[0].Groups[1].Value) ([int]$m.Matches[0].Groups[2].Value) }; Zz 6; Shot "p$i" 300 0 1200 800; if(!(Get-Process | ? { $_.MainWindowTitle -like "Setup - KreZ*" })){break} }
+Zz 3; "app running: $([bool](App))"; if(!(App)){Start-Process "$APPDIR\deck-app.exe"; Zz 5}; Front; WinShot upd; Words | sls "Version|What's new|updated"; $a=gc $DATA\pc\deck.json -Raw; "keys in beta.10: $(([regex]::Matches($a,'"label"')).Count)"; Tap "Deck" 1 TabItem; Zz .8; WinShot b10deck
