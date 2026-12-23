@@ -71,7 +71,7 @@ function findIn(list, sel) {
 }
 const ids = {};
 const body = new El("body"); body.root = true;
-for (const id of ["awakeNote", "back", "deviceLine", "dot", "forget", "gear", "grid", "homescreen", "main", "message", "pages", "panic", "profiles", "sheet", "sheetDone", "thisDevice", "tipDone", "title", "toast"]) { ids[id] = new El(id === "profiles" ? "select" : "div"); ids[id].id = id; body.append(ids[id]); }
+for (const id of ["awakeNote", "back", "bar", "deviceLine", "dot", "forget", "gear", "grid", "homescreen", "main", "message", "mic", "pages", "panic", "profiles", "sheet", "sheetDone", "thisDevice", "tipDone", "title", "toast", "undo"]) { ids[id] = new El(id === "profiles" ? "select" : "div"); ids[id].id = id; body.append(ids[id]); }
 const docEl = new El("html");
 const document = { getElementById: (id) => ids[id] || null, createElement: (t) => new El(t), createElementNS: (_, t) => new El(t),
   querySelector: (sel) => findIn([body], sel), querySelectorAll: () => [], documentElement: docEl, title: "", body, addEventListener() {}, hidden: false };
@@ -111,6 +111,10 @@ check(ids.toast.textContent.includes("Pressed k1"), "toast shows the PC's answer
 ids.panic.fire("click");
 await wait(500);
 check(sent.some((m) => m.type === "panic"), "panic sent");
+// The mic and Undo, as in the phone app's bar
+ids.mic.fire("click"); ids.undo.fire("click");
+await wait(200);
+check(sent.some((m) => m.type === "mic") && sent.some((m) => m.type === "undo"), "the mic and undo sent");
 
 // 3. Sign in again with what it kept (a second page load)
 const kept = store.get("deck-browser");
