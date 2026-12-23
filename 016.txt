@@ -1,0 +1,8 @@
+a3a78a7 Widgets and tiles work with the app closed: a press reaches the PC first
+Signing with the test key (no release key given)
+
+real	2m42.480s
+user	0m1.798s
+sys	0m0.317s
+-rw-r--r-- 1 runner runner  2101303 Dec 23 18:12 phone/androidApp/build/outputs/apk/release/androidApp-release.apk
+-rw-r--r-- 1 runner runner 29085569 Dec 23 18:10 phone/wearApp/build/outputs/apk/debug/wearApp-debug.apk
