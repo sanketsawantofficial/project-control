@@ -1,0 +1,25 @@
+[Bigger] Magnifier: bigger
+shot: 024-01-magnified.png
+Magnifier runs
+[Magnifier off] Magnifier: off
+Magnifier closed
+[Quick settings] 
+shot: 024-02-quick.png
+[Notifications] 
+shot: 024-03-notif.png
+[Second screen] 
+shot: 024-04-second.png
+[Task Manager] 
+Task Manager runs
+shot: 024-05-taskmgr.png
+[Narrator] 
+Narrator runs
+shot: 024-06-narrator.png
+(front is Narrator updates)
+[Narrator] 
+[Record screen] 
+shot: 024-07-record.png
+(front is Narrator)
+[Captions] 
+[Voice typing] 
+shot: 024-08-voice.png
