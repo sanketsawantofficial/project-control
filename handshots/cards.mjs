@@ -6,7 +6,7 @@ mkdirSync(`${raw}/phone`, { recursive: true }); mkdirSync(`${raw}/pc`, { recursi
 let real = false;
 if (!process.env.STAND_IN) try { execSync("git fetch -q --depth 1 origin walk-results/stores-raw && git archive FETCH_HEAD | tar -x -C " + raw); real = true; } catch { console.log("no raw screens yet"); }
 if (!real) {
-  for (const n of ["deck", "panic", "mic-guard", "check", "chat", "meetings", "work", "pair"]) copyFileSync(`site/public/img/${n}.jpg`, `${raw}/phone/phone-${n}.png`);
+  for (const n of ["deck", "panic", "guard", "check", "chat", "meetings", "work", "pair"]) copyFileSync(`site/public/img/${n === "guard" ? "mic-guard" : n}.jpg`, `${raw}/phone/phone-${n}.png`);
   copyFileSync("site/public/img/pc/home-live.jpg", `${raw}/pc/home-live.png`);
 }
 const card = (name, w, h) => ({ name: `card-${name}`, url: `file://${process.cwd()}/docs/stores/pictures/card.html?card=${name}`, w, h });
