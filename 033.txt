@@ -1,0 +1,20 @@
+ApplicationFrameHost | Narrator
+deck-app | KreZ Control
+obs64 | OBS 33.0.3 - Profile: Untitled - Scenes: Untitled
+ShellHost | Narrator updates
+WindowsTerminal | C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent
+SUCCESS: The process "Narrator.exe" with PID 1480 has been terminated.
+front: KreZ Control
+shot: 033-01-now.png
+Window 960,501 1280x800 | KreZ Control
+Button 580,125 40x40 | Fold the sidebar to icons
+Image 354,125 24x24 | Logo
+Text 1000,125 1244x48 | KreZ Control
+Text 942,125 33x48 | Deck
+Button 759,125 302x34 | Find anything, Ctrl+K
+Text 738,125 187x34 | Find anything
+Text 858,125 29x16 | Ctrl
+Text 892,125 8x16 | K
+Text 1270,125 360x32 | Off air. OBS Studio connected. No phone paired.
+Text 1217,125 38x32 | Off air
+Text 1316,125 90x32 | OBS connected
