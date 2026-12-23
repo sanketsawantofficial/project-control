@@ -1,0 +1,6 @@
+a97cef8 Phone: a screen reader hears each name once, the page you're on, and the deck with what it's doing in one go
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 21s
+
+real	1m21.666s
+user	1m6.071s
+sys	0m14.529s
