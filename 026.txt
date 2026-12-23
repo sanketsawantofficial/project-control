@@ -1,0 +1,91 @@
+(front is Page one and 5 more pages - Profile 1 - Microsoft​ Edge)
+tapped: Edit deck at 1500,201
+shot: 026-01-edit.png
+NOT FOUND: New deck
+shot: 026-02-newdeck.png
+TabItem 436,273 208x40 | Sounds
+Text 452,273 152x40 | Sounds
+TabItem 436,317 208x40 | Streaming
+Text 438,317 124x40 | Streaming
+TabItem 436,361 208x40 | Show plan
+Text 464,361 128x40 | Show plan
+TabItem 436,405 208x40 | Chat
+Text 464,405 128x40 | Chat
+TabItem 436,449 208x40 | Giveaway
+Text 464,449 128x40 | Giveaway
+TabItem 436,493 208x40 | Chapters
+Text 464,493 128x40 | Chapters
+TabItem 436,537 208x40 | Stats
+Text 452,537 152x40 | Stats
+TabItem 436,581 208x40 | Routines
+Text 452,581 152x40 | Routines
+Text 364,627 39x16 | Set up
+TabItem 436,665 208x40 | Phones
+Text 452,665 152x40 | Phones
+TabItem 436,801 208x40 | Settings
+Text 452,801 152x40 | Settings
+Button 436,851 208x52 | Your profile: Sam
+Text 448,842 119x19 | Sam
+Text 448,860 119x16 | Version 1.0.0-beta.11
+Group 1072,521 1040x744 | Deck
+Text 616,201 64x40 | Deck
+Button 672,201 32x32 | Help for this page
+Text 672,200 7x19 | ?
+Tab 798,201 195x40 | Decks
+TabItem 746,199 92x36 | Check
+Text 756,199 41x36 | Check
+TabItem 846,199 99x36 | Second
+Text 855,199 48x36 | Second
+Button 1409,201 40x40 | Find a key
+Button 1500,201 119x40 | Edit deck
+Text 1514,201 61x40 | Edit deck
+Tab 863,265 558x40 | Pages on the phone
+TabItem 612,263 56x36 | OBS
+Text 610,263 28x36 | OBS
+TabItem 667,263 46x36 | PC
+Text 665,263 18x36 | PC
+TabItem 738,263 88x36 | Windows
+Text 736,263 60x36 | Windows
+TabItem 816,263 61x36 | Apps
+Text 814,263 33x36 | Apps
+TabItem 900,263 99x36 | Sounds
+Text 910,263 48x36 | Sounds
+TabItem 994,263 81x36 | Chat
+Text 1004,263 30x36 | Chat
+Button 1100,265 83x40 | More
+Text 1114,265 33x40 | More
+Tab 1422,265 276x40 | Show the keys, or your phone as you hold it
+TabItem 1316,265 57x32 | Keys
+Text 1316,264 29x17 | Keys
+TabItem 1405,265 112x32 | Phone upright
+Text 1405,264 84x17 | Phone upright
+TabItem 1510,265 91x32 | On its side
+Text 1510,264 63x17 | On its side
+Button 660,385 152x152 | Bigger [=]
+Text 660,402 128x17 | Bigger
+Button 824,385 152x152 | Smaller [=]
+Text 824,402 128x17 | Smaller
+Button 989,385 152x152 | Magnifier off [=]
+Text 989,402 128x17 | Magnifier off
+Button 1154,385 152x152 | Quick settings [=]
+Text 1154,402 128x17 | Quick settings
+Button 1318,385 152x152 | Notifications [=]
+Text 1318,402 128x17 | Notifications
+Button 1483,385 152x152 | Task Manager [=]
+Text 1483,402 128x17 | Task Manager
+Button 660,549 152x152 | Second screen [=]
+Text 660,568 128x17 | Second screen
+Button 824,549 152x152 | Record screen [=]
+Text 824,568 128x17 | Record screen
+Button 989,549 152x152 | Screenshot [=]
+Text 989,568 128x17 | Screenshot
+Button 1154,549 152x152 | Captions [=]
+Text 1154,568 128x17 | Captions
+Button 1318,549 152x152 | Voice typing [=]
+Text 1318,568 128x17 | Voice typing
+Button 1483,549 152x152 | Narrator [=]
+Text 1483,568 128x17 | Narrator
+Text 628,670 88x56 | Phone's bar
+Text 708,670 56x56 | Mic, on the phone's bar
+Button 804,670 120x56 | Panic: hides the stream. Open to change what it does
+Text 818,670 36x56 | Panic
