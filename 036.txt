@@ -1,0 +1,60 @@
+=== Meetings
+shot: 036-01-deck-Meetings.png
+Call
+Options for Call
+Desk
+Options for Desk
+Sounds
+Options for Sounds
+Chat
+Options for Chat
+More
+New page
+More tools: keys for the tablet, watch and mini deck, several keys at once, holds, second taps and shortcuts
+Mute [=]
+Camera [=]
+Raise hand [=]
+Share screen [=]
+Chat [=]
+Leave, hold to use [=]
+Mute everywhere [=]
+Captions [=]
+Add a key
+Add OBS's 3 scenes
+Add a key to the phone's bar
+Same on every page
+A different bar on each page
+=== Editing
+shot: 036-02-deck-Editing.png
+Cut
+Options for Cut
+Colour
+Options for Colour
+Audio
+Options for Audio
+Sounds
+Options for Sounds
+Chat
+Options for Chat
+More
+New page
+More tools: keys for the tablet, watch and mini deck, several keys at once, holds, second taps and shortcuts
+Play/stop [=]
+Blade [=]
+Split [=]
+Select [=]
+Mark in [=]
+Mark out [=]
+Marker [=]
+Snap [=]
+Zoom to fit [=]
+Zoom [=]
+Speed [=]
+Undo [=]
+Redo [=]
+Save [=]
+Add a key
+Add OBS's 3 scenes
+Add a key to the phone's bar
+none: Gaming
+none: Scores
