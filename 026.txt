@@ -1,0 +1,31 @@
+810aabe First setup's test picks the cards, not a deck of the same name behind them
+   Compiling deck-app v0.0.0 (/home/runner/work/project-control/second/pc/app)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 32s
+     Running tests/first_run.rs (target/debug/deps/first_run-fba9fe95072ae560)
+
+running 1 test
+test the_first_run_goes_through_its_six_steps ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.33s
+
+     Running tests/templates.rs (target/debug/deps/templates-a5ea0dedaded7f53)
+
+running 11 tests
+test a_new_deck_takes_the_name_typed_and_only_streaming_needs_obs ... ok
+test a_deck_from_a_template_is_added_named_and_opened ... ok
+test a_starting_deck_picked_in_first_run_has_no_key_switched_off ... ok
+test music_keys_in_a_template_have_their_key_and_name ... ok
+test streaming_starts_with_obs_scenes_and_the_mic_obs_names ... ok
+test templates_never_run_a_program_or_open_a_website ... ok
+test the_first_run_makes_a_deck_for_each_pick_and_never_one_that_needs_obs_unasked ... ok
+test the_first_run_offers_the_decks_for_what_you_picked_first ... ok
+test the_decks_are_in_the_designs_pages_with_their_bars_and_good_night ... ok
+test without_obs_the_deck_opens_on_keys_and_the_scenes_come_when_it_does ... ok
+test every_template_makes_a_deck_that_reads_back_whole ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+real	2m9.667s
+user	1m51.837s
+sys	0m22.845s
