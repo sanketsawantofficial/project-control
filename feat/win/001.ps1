@@ -1,0 +1,11 @@
+# limit=400
+try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "$_" }
+$d="$env:APPDATA\obs-studio"; New-Item -ItemType Directory -Force "$d\plugin_config\obs-websocket","$d\basic\profiles\Untitled","C:\t\vid" | Out-Null
+"[General]`nFirstRun=true`nEnableAutoUpdates=false`nConfirmOnExit=false`n[Basic]`nProfile=Untitled`nProfileDir=Untitled`nSceneCollection=Untitled`nSceneCollectionFile=Untitled" | Set-Content "$d\global.ini"; copy "$d\global.ini" "$d\user.ini"
+"[General]`nName=Untitled`n[Output]`nMode=Simple`n[SimpleOutput]`nFilePath=C:/t/vid`nRecQuality=Stream`nRecRB=true`nRecRBTime=10`nStreamEncoder=x264`nRecEncoder=x264`nRecFormat2=mkv`n[Video]`nBaseCX=1280`nBaseCY=720`nOutputCX=640`nOutputCY=360`nFPSCommon=30" | Set-Content "$d\basic\profiles\Untitled\basic.ini"
+'{"alerts_enabled":false,"auth_required":false,"first_load":false,"server_enabled":true,"server_password":"abcdefgh","server_port":4455}' | Set-Content "$d\plugin_config\obs-websocket\config.json"
+Start-Process "C:\Program Files\obs-studio\bin\64bit\obs64.exe" -ArgumentList "--disable-shutdown-check","--disable-updater" -WorkingDirectory "C:\Program Files\obs-studio\bin\64bit"; Zz 12
+Obs CreateScene '{"sceneName":"Starting soon"}' CreateScene '{"sceneName":"Gameplay"}' CreateScene '{"sceneName":"BRB"}' SetCurrentProgramScene '{"sceneName":"Gameplay"}' RemoveScene '{"sceneName":"Scene"}' CreateInput '{"sceneName":"Gameplay","inputName":"Game","inputKind":"color_source_v3","inputSettings":{"color":4283782485,"width":1280,"height":720}}' CreateInput '{"sceneName":"BRB","inputName":"Break","inputKind":"color_source_v3","inputSettings":{"color":4278190335,"width":1280,"height":720}}' CreateInput '{"sceneName":"Gameplay","inputName":"Mic","inputKind":"wasapi_input_capture"}' CreateInput '{"sceneName":"Gameplay","inputName":"Score","inputKind":"text_gdiplus_v3","inputSettings":{"text":"none"}}' CreateInput '{"sceneName":"Gameplay","inputName":"Alerts","inputKind":"browser_source","inputSettings":{"url":"about:blank"}}' GetSceneList '{}'
+node (Join-Path (Split-Path $env:OUT) "mkdeck.cjs") $DATA 2>&1
+Start-Process C:\t\rel\deck-app.exe; Zz 8; Shot app
+Get-Process | ? MainWindowTitle | % { "$($_.Name) | $($_.MainWindowTitle)" }; Words | select -First 60
