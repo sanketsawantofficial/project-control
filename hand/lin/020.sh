@@ -1,0 +1,1 @@
+adb shell am force-stop $PKG; adb shell pm clear $PKG; sleep 4; adb shell pm grant $PKG android.permission.CAMERA; sleep 1; go 5; T "Get started"; T "Continue" 1 2; T "Scan the QR code" 1 8; P used; W
