@@ -1,0 +1,83 @@
+d09f458 Settings and setup: one name per page, the look's preview beside its choices, a deck for who skips setup
+info: syncing channel updates for 1.97.0-x86_64-unknown-linux-gnu
+info: latest update on 2026-07-09 for version 1.97.0 (2d8144b78 2026-07-07)
+info: downloading 5 components
+warn: the missing active toolchain `1.97.0-x86_64-unknown-linux-gnu` has been auto-installed
+warn: this might cause rustup commands to take longer time to finish than expected
+info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded ab_glyph_rasterizer v0.1.10
+  Downloaded ab_glyph v0.2.33
+  Downloaded accesskit v0.25.2
+  Downloaded accesskit_consumer v0.39.2
+  Downloaded accesskit_atspi_common v0.21.1
+  Downloaded anstyle v1.0.14
+  Downloaded async-channel v2.5.0
+  Downloaded accesskit_unix v0.24.1
+  Downloaded async-broadcast v0.7.2
+  Downloaded enumflags2 v0.7.12
+  Downloaded bitflags v2.13.2
+  Downloaded litrs v1.1.0
+  Downloaded cexpr v0.6.0
+  Downloaded arrayref v0.3.9
+  Downloaded as-raw-xcb-connection v1.0.1
+  Downloaded byteorder-lite v0.1.0
+  Downloaded asn1-rs-impl v0.2.0
+  Downloaded const-field-offset-macro v0.2.1
+  Downloaded drm-sys v0.8.1
+  Downloaded color_quant v1.1.0
+  Downloaded document-features v0.2.12
+  Downloaded adler2 v2.0.1
+  Downloaded atomic-waker v1.1.2
+  Downloaded calloop-wayland-source v0.4.1
+  Downloaded litemap v0.8.3
+  Downloaded countme v3.0.1
+  Downloaded cursor-icon v1.2.0
+  Downloaded lock_api v0.4.14
+  Downloaded cfg-if v1.0.5
+  Downloaded endi v1.1.1
+  Downloaded block-buffer v0.12.1
+  Downloaded cfg_aliases v0.2.2
+  Downloaded dpi v0.1.2
+  Downloaded deranged v0.5.9
+  Downloaded dtor v0.8.1
+  Downloaded dlib v0.5.3
+  Downloaded crypto-common v0.2.2
+  Downloaded asn1-rs-derive v0.6.0
+  Downloaded const-field-offset v0.2.1
+  Downloaded lyon_extra v1.1.0
+  Downloaded cpufeatures v0.3.1
+  Downloaded downcast-rs v1.2.1
+  Downloaded drm-ffi v0.9.1
+  Downloaded libudev-sys v0.1.4
+  Downloaded async-recursion v1.2.0
+  Downloaded async-signal v0.2.14
+  Downloaded atspi v0.29.0
+  Downloaded bit-vec v0.9.1
+  Downloaded by_address v1.2.1
+  Downloaded calloop-wayland-source v0.3.0
+  Downloaded cmov v0.5.4
+  Downloaded memmap2 v0.9.12
+  Downloaded num-conv v0.2.2
+  Downloaded accesskit_winit v0.34.2
+  Downloaded async-executor v1.14.1
+  Downloaded atspi-proxies v0.13.0
+  Downloaded autocfg v1.5.1
+  Downloaded blocking v1.7.0
+  Downloaded bytemuck_derive v1.12.1
+  Downloaded clang-sys v1.9.1
+  Downloaded clru v0.6.3
+  Downloaded concurrent-queue v2.5.0
+  Downloaded convert_case v0.10.0
+  Downloaded critical-section v1.2.0
+  Downloaded crossbeam-deque v0.8.8
+  Downloaded ctor v0.10.1
+  Downloaded data-encoding v2.11.1
+  Downloaded derive_more-impl v2.1.1
+  Downloaded digest v0.11.3
+  Downloaded displaydoc v0.2.7
+  Downloaded drm-fourcc v2.2.0
+  Downloaded either v1.19.0
+grep: write error: Broken pipe
+grep: write error: Broken pipe
