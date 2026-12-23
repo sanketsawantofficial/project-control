@@ -1,0 +1,53 @@
+ M docs/design/phone/small-big-text.jpg
+ M docs/design/phone/small-dock-full-side.jpg
+ M docs/design/phone/small-dock-full.jpg
+ M docs/design/phone/small-dock-side.jpg
+ M docs/design/phone/small-dock.jpg
+ M docs/design/phone/small-guard.jpg
+ M docs/design/phone/small-hand.jpg
+ M docs/design/phone/small-keys-outline.jpg
+ M docs/design/phone/small-keys-solid.jpg
+ M docs/design/phone/small-large.jpg
+ M docs/design/phone/small-light.jpg
+ M docs/design/phone/small-list.jpg
+ M docs/design/phone/small-lost-side.jpg
+ M docs/design/phone/small-lost.jpg
+ M docs/design/phone/small-me-picture-side.jpg
+ M docs/design/phone/small-me-picture.jpg
+ M docs/design/phone/small-medium.jpg
+ M docs/design/phone/small-note.jpg
+ M docs/design/phone/small-reconnecting-side.jpg
+ M docs/design/phone/small-sample.jpg
+ M docs/design/phone/small-scan.jpg
+ M docs/design/phone/small-small.jpg
+ M site/public/img/chat.jpg
+ M site/public/img/check.jpg
+ M site/public/img/deck-side.jpg
+ M site/public/img/deck.jpg
+ M site/public/img/focus.jpg
+ M site/public/img/hindi.jpg
+ M site/public/img/levels.jpg
+ M site/public/img/list.jpg
+ M site/public/img/look.jpg
+ M site/public/img/meetings.jpg
+ M site/public/img/mic-guard.jpg
+ M site/public/img/pair.jpg
+ M site/public/img/panic.jpg
+ M site/public/img/pictures.jpg
+ M site/public/img/plan.jpg
+ M site/public/img/sounds.jpg
+ M site/public/img/vertical.jpg
+ M site/public/img/work.jpg
+?? docs/design/phone/watch-hindi-192.jpg
+?? docs/design/phone/watch-hindi-227.jpg
+?? docs/design/phone/watch-list.jpg
+?? docs/design/phone/watch-muted-192.jpg
+?? docs/design/phone/watch-muted-227.jpg
+?? docs/design/phone/watch-no-pc-192.jpg
+?? docs/design/phone/watch-no-pc-227.jpg
+?? docs/design/phone/watch-no-phone-192.jpg
+?? docs/design/phone/watch-no-phone-227.jpg
+?? docs/design/phone/watch-on-192.jpg
+?? docs/design/phone/watch-on-227.jpg
+?? docs/design/phone/watch-reaching-192.jpg
+?? docs/design/phone/watch-reaching-227.jpg

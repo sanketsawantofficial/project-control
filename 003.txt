@@ -1,0 +1,13 @@
+  ocs/design/phone/watch-muted-227.jpg: new
+  ocs/design/phone/watch-no-pc-192.jpg: new
+  ocs/design/phone/watch-no-pc-227.jpg: new
+  ocs/design/phone/watch-no-phone-192.jpg: new
+  ocs/design/phone/watch-no-phone-227.jpg: new
+  ocs/design/phone/watch-on-192.jpg: new
+  ocs/design/phone/watch-on-227.jpg: new
+  ocs/design/phone/watch-reaching-192.jpg: new
+  ocs/design/phone/watch-reaching-227.jpg: new
+real	0m14.087s
+user	0m5.031s
+sys	0m1.262s
+-rw-r--r-- 1 runner runner 2426880 Dec 23 23:58 /tmp/out/phoneshots.tar
