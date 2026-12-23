@@ -1,0 +1,24 @@
+yes: standard output: Broken pipe
+yes: standard output: Broken pipe
+OK: killing emulator, bye bye
+OK
+                 or id.
+/tmp/lib.sh: line 18: $c: ambiguous redirect
+boot o 360 s
+adb: no devices/emulators found
+adb: no devices/emulators found
+adb: no devices/emulators found
+adb: no devices/emulators found
+error: no devices/emulators found
+shot 003-01-first
+adb: no devices/emulators found
+227,227 454x454 | Notifications
+227,215 398x244 tap | 
+222,131 253x36 | Android System / Android System
+377,131 41x36 | 3m
+227,177 358x40 | Serial console enabled
+227,257 358x120 | Performance is impacted. To disable, check bootloader.
+227,399 328x110 tap | 
+223,375 209x29 | Android System / Android System
+351,375 34x29 | 3m
+227,425 294x57 | Configure AT Translated Set 2 keyboard
