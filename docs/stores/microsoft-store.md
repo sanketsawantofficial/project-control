@@ -141,15 +141,14 @@ The owner answers these, because they are statements about the app.
 
 ## Pictures
 
-At least 1366 × 768, PNG. The files are in [pictures/microsoft](pictures/microsoft), 1920 × 1200, straight from the app with the stand-in person Riya.
+At least 1366 × 768, PNG. The files are in [pictures/microsoft](pictures/microsoft), 1920 wide, straight from the app with the stand-in person Riya.
 
 | Order | File | Caption |
 | --- | --- | --- |
-| 1 | `1-deck.png` | Your deck, as your phone shows it |
-| 2 | `2-home-live.png` | Home while you're live: what OBS Studio says about your stream |
-| 3 | `3-edit.png` | Change a key, and it's on your phone a moment later |
-| 4 | `4-check.png` | What to fix before you go live |
-| 5 | `5-routines.png` | Routines run steps by themselves |
-| 6 | `6-pair.png` | Pair a phone by scanning a code |
+| 1 | `1-edit.png` | Change a key, and it's on your phone a moment later |
+| 2 | `2-check.png` | What to fix before you go live |
+| 3 | `3-live.png` | While you're live: Panic, and what OBS Studio says about your stream |
+| 4 | `4-routines.png` | Routines run steps by themselves |
+| 5 | `5-pair.png` | Pair a phone by scanning a code |
 
 Box art, 1:1: `box-1080.png` in the same folder.
