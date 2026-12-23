@@ -1,0 +1,43 @@
+# Throwaway: the released beta.10 files on clean computers, driven step by step by hand
+# (hand/win/NNN.ps1 and hand/lin/NNN.sh are the steps). Not for develop.
+name: Hand
+on:
+  push:
+    branches: ["test/hand-beta10"]
+    paths: [".github/workflows/hand.yml"]
+permissions:
+  contents: write
+jobs:
+  win:
+    if: ${{ !contains(github.event.head_commit.message, 'only-lin') }}
+    runs-on: windows-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: test/hand-beta10, fetch-depth: 1 }
+      - name: The released Setup files
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download v1.0.0-beta.10 --pattern "*-setup-*.exe" --dir C:\t\b10
+          gh release download v1.0.0-beta.9 --pattern "*-setup-*.exe" --dir C:\t\b9
+          gh release download v1.0.0-beta.10 --pattern "*android*.apk" --dir C:\t\apk
+      - name: Steps
+        shell: pwsh
+        run: ./hand/loop.ps1
+  lin:
+    if: ${{ !contains(github.event.head_commit.message, 'only-win') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: test/hand-beta10, fetch-depth: 1 }
+      - name: The released phone apps
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download v1.0.0-beta.10 --pattern "*.apk" --dir /tmp/b10
+          gh release download v1.0.0-beta.9 --pattern "*android*.apk" --dir /tmp/b9
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - run: bash hand/loop.sh
