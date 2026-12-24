@@ -50,7 +50,7 @@ From the second hand test of 1.0.0-beta.11 (23 and 24 December 2026, plan 4.47),
 | --- | --- | --- | --- |
 | Tests | 9 | Almost 1,000 tests of the PC app, 348 of the phone app and 206 checks of code and words run with every change | The connection tests of this round run by themselves every week |
 | Safety | 9 | TLS with a pinned key, tickets that expire, limits on callers and messages, no known hole in any library (weekly check) | Someone outside trying to break it |
-| Shape | 7 | Clean checks, no copied blocks of note | Four files of 3,500 to 4,400 lines split up |
+| Shape | 8 | Clean checks, no copied blocks of note; the four largest files split by subject, the largest now 2,500 lines | The Settings page as one file for each category |
 | Releases | 8 | Every version has its notes, tag and checked sizes; a website fix can go out by itself | A signed installer, a signed store build |
 
 ## What was wrong, worst first
@@ -88,9 +88,8 @@ Not worth it now: another redesign, or more keys.
 
 ## The code, most useful first
 
-Done in this round: random nonsense from a phone (500 messages at once) and thousands of damaged deck, stream and calendar files; the calendar failed on an odd letter and is fixed. Both now run with every change.
+Done in this round: random nonsense from a phone (500 messages at once) and thousands of damaged deck, stream and calendar files; the calendar failed on an odd letter and is fixed. Both now run with every change. The four largest files (`hub.rs`, `engine.rs`, `settings.slint`, `app.slint`, 3,500 to 4,700 lines each) are split by subject, so a change touches less.
 
 1. **Run this round's connection tests every week by themselves**: Wi-Fi off, PC asleep, new address, an hour live, on GitHub's computers. Gain: the worst bug of beta.11 would have been caught before its release. Medium.
-2. **Split the four largest files** (`hub.rs`, `engine.rs`, `settings.slint`, `app.slint`). Gain: changes break less. Medium; no user sees it.
-3. **A phone change and a save in the window at the same instant**: the later one wins today. A version number on the deck would join them. Small.
-4. **The libraries stay as they are**: checked 22 December, none has a known hole, and no swap would gain a user anything.
+2. **A phone change and a save in the window at the same instant**: the later one wins today. A version number on the deck would join them. Small.
+3. **The libraries stay as they are**: checked 22 December, none has a known hole, and no swap would gain a user anything.

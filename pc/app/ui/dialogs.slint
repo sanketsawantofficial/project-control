@@ -1,0 +1,128 @@
+// The questions over the window: before going live, before a key a phone holds, closing
+// the app, a countdown, and a phone that asks to pair
+import { Icons, Theme } from "theme.slint";
+import { Check } from "controls.slint";
+import { CheckLine, HomeModel } from "home.slint";
+import { Button, Dialog, Muted } from "parts.slint";
+
+// "Go live with 1 thing to check?": the person's call, after seeing the check
+export component GoLiveDialog inherits Dialog {
+    in property <HomeModel> model;
+    callback cancel();
+    callback go();
+    callback fix(string);
+    property <int> open: root.model.check-total - root.model.check-done;
+    title: root.open == 0 ? "Ready to go live" : root.open == 1 ? "Go live with 1 thing to check?" : "Go live with " + root.open + " things to check?";
+    note: root.open == 0 ? "Everything is ready now" : "Going live anyway is your call";
+    quiet-text: "Not now";
+    main-text: root.open == 0 ? "Go live" : "Go live anyway";
+    main-icon: Icons.live;
+    close => { root.cancel(); }
+    quiet => { root.cancel(); }
+    main => { root.go(); }
+    for row in root.model.problems: CheckLine {
+        item: row;
+    }
+    // What the app can put right is one press away here too, not only on Home behind this
+    if root.model.fix != "": HorizontalLayout {
+        alignment: start;
+        Button {
+            compact: true;
+            kind: "warn";
+            text: root.model.fix-words;
+            clicked => { root.fix(root.model.fix); }
+        }
+    }
+}
+
+// End stream, and any key that must be held on a phone, picked with one click here: one
+// question first, so a slip can't end a show
+export component SureDialog inherits Dialog {
+    in property <string> why;
+    in property <string> yes;
+    callback cancel();
+    callback go();
+    quiet-text: "Not now";
+    main-text: root.yes;
+    main-kind: "destructive";
+    close => { root.cancel(); }
+    quiet => { root.cancel(); }
+    main => { root.go(); }
+    Muted {
+        text: root.why;
+        wrap: word-wrap;
+    }
+}
+
+// Closing the window (module 69): keep running in the tray, or quit. Remembered if asked.
+export component CloseDialog inherits Dialog {
+    in property <string> app-name;
+    callback answer(bool, bool);
+    callback cancel();
+    property <bool> remember;
+    title: "Keep " + root.app-name + " running?";
+    note: "OBS and the stream carry on either way";
+    quiet-text: "Quit";
+    main-text: "Keep running";
+    close => { root.cancel(); }
+    quiet => { root.answer(false, root.remember); }
+    main => { root.answer(true, root.remember); }
+    Muted {
+        text: "Keep running: your phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them.";
+        wrap: word-wrap;
+    }
+    Check {
+        text: "Remember my choice (Settings can change it)";
+        checked <=> root.remember;
+    }
+}
+
+// The countdown before the stream starts, with Cancel (Settings › Count down first)
+export component CountingDialog inherits Dialog {
+    in property <int> left;
+    callback cancel();
+    title: "Going live";
+    panel-width: 400px;
+    quiet-text: "Cancel";
+    close => { root.cancel(); }
+    quiet => { root.cancel(); }
+    Text {
+        text: root.left;
+        horizontal-alignment: center;
+        font-size: 64px * Theme.text-scale;
+        font-weight: 700;
+        color: Theme.text;
+        accessible-role: AccessibleRole.text;
+        accessible-label: "Going live in " + root.left;
+    }
+}
+
+// "Pair Old tablet?": both screens show the same six digits, and only Yes pairs
+export component PairQuestion inherits Dialog {
+    in property <string> phone;
+    in property <string> code;
+    callback answer(bool);
+    title: "Pair " + root.phone + "?";
+    note: "Only if your phone shows the same number";
+    accent-edge: true;
+    quiet-text: "No, don't pair";
+    main-text: "Yes, pair it";
+    close => { root.answer(false); }
+    quiet => { root.answer(false); }
+    main => { root.answer(true); }
+    Muted {
+        text: "Anyone on your Wi-Fi could be asking. Choose Yes only if your phone shows this number.";
+        wrap: word-wrap;
+    }
+    Text {
+        text: root.code;
+        font-family: Theme.mono;
+        font-size: Theme.type-display;
+        font-weight: 600;
+        letter-spacing: 4px;
+        color: Theme.text;
+        horizontal-alignment: center;
+        accessible-role: AccessibleRole.text;
+        accessible-label: "The number: " + root.code;
+    }
+}

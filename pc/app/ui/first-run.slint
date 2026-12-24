@@ -1,0 +1,864 @@
+// Setup, the first time the app opens: six steps, with the phone drawn beside them
+import { ScrollView } from "std-widgets.slint";
+import { Icons, KeyWords, Theme } from "theme.slint";
+import { Select, Switch, TextField } from "controls.slint";
+import { PanicFace } from "deck-keys.slint";
+import { TemplateCard } from "deck.slint";
+import { Body, Button, Caption, Icon, Label, LinkButton, Muted, PageTitle, StepTrack, Strong, TabStop } from "parts.slint";
+import { FirstLook } from "settings-look.slint";
+import { SettingsModel } from "settings-model.slint";
+
+// First run, as the PC-Setup board: four steps: Connect OBS Studio, Pair your phone, Pick a starting
+// deck, Try it (your first real tap). Each step says what it found; OBS is optional.
+export component SetupCard inherits Rectangle {
+    in property <string> title;
+    in property <string> text;
+    in property <bool> ok;
+    in property <bool> waiting;
+    // Something to know, not a state: its own picture, and no green or amber
+    in property <string> picture;
+    border-radius: Theme.radius-m;
+    border-width: 1px;
+    border-color: root.ok ? Theme.ok-line : Theme.line-2;
+    background: root.ok ? Theme.ok-soft : Theme.surface-1;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.title + ". " + root.text;
+    HorizontalLayout {
+        padding: Theme.space-3;
+        spacing: Theme.space-3;
+        VerticalLayout {
+            padding-top: 1px;
+            alignment: start;
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: Theme.radius-m;
+                background: root.ok ? Theme.ok : root.picture != "" ? Theme.surface-2 : Theme.accent-soft;
+                Icon {
+                    path: root.ok ? Icons.check : root.picture != "" ? root.picture : root.waiting ? Icons.info : Icons.alert;
+                    color: root.ok ? #0A0912 : Theme.link;
+                    size: 16px;
+                    stroke: root.picture != "" || (root.waiting && !root.ok) ? 1.8px : 2.4px;
+                }
+            }
+        }
+        VerticalLayout {
+            spacing: Theme.space-1;
+            horizontal-stretch: 1;
+            Text {
+                text: root.title;
+                font-size: Theme.type-body;
+                font-weight: 600;
+                color: root.ok ? Theme.ok-text : Theme.text;
+                wrap: word-wrap;
+            }
+            Label {
+                text: root.text;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+// An app found in the Start menu (final design, "Onboarding 3"): its name, what it adds,
+// and the use (what it's for) it goes with, picked or not
+export struct AppFound {
+    name: string,
+    adds: string,
+    use: string,
+    use-on: bool,
+}
+
+// First run's live picture: a phone with the deck you have so far, in your own look. It is
+// drawn from the deck's real keys and changes with each pick
+export component SetupPhone inherits Rectangle {
+    in property <TemplateCard> deck;
+    width: 288px;
+    height: 560px;
+    border-radius: Theme.radius-l + 16px;
+    border-width: 1px;
+    border-color: Theme.line-2;
+    background: Theme.sunken;
+    accessible-role: image;
+    accessible-label: "Your phone, with the " + root.deck.name + " deck";
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: parent.height - 16px;
+        border-radius: Theme.radius-l + 8px;
+        background: Theme.bg;
+        clip: true;
+        VerticalLayout {
+            padding: Theme.space-3;
+            padding-top: Theme.space-4;
+            spacing: Theme.key-gap;
+            Strong {
+                accessible-role: none;
+                text: root.deck.name;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            for row in 4: HorizontalLayout {
+                spacing: Theme.key-gap;
+                for column in 3: cell := Rectangle {
+                    property <int> at: row * 3 + column;
+                    property <bool> has: self.at < root.deck.names.length;
+                    // Three equal keys a row, however long their names are
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    preferred-width: 0px;
+                    height: 76px;
+                    border-radius: min(Theme.radius-key, 24px);
+                    background: !self.has ? transparent : Theme.key-style == "outline" ? transparent : Theme.key;
+                    border-width: self.has && Theme.key-style == "outline" ? 1px : 0px;
+                    border-color: Theme.line-2;
+                    longest-word := Text {
+                        visible: false;
+                        text: cell.has ? KeyWords.longest(root.deck.names[cell.at]) : "";
+                        font-size: Theme.type-caption / Theme.room;
+                        font-weight: 500;
+                        accessible-role: none;
+                    }
+                    // Its icon over its name, as the phone draws a key
+                    if cell.has: VerticalLayout {
+                        alignment: center;
+                        padding-left: Theme.space-1;
+                        padding-right: Theme.space-1;
+                        spacing: Theme.space-1;
+                        if root.deck.icons[cell.at] != "": Icon {
+                            x: (parent.width - self.width) / 2;
+                            path: root.deck.icons[cell.at];
+                            size: 18px;
+                            color: Theme.text;
+                        }
+                        Text {
+                            accessible-role: none;
+                            text: root.deck.names[cell.at];
+                            font-size: longest-word.font-size * min(1, (cell.width - 2 * Theme.space-1) / max(1px, longest-word.preferred-width));
+                            font-weight: 500;
+                            color: Theme.text;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                            overflow: elide;
+                            min-height: 16px;
+                            max-height: 34px * Theme.column;
+                        }
+                    }
+                }
+            }
+            Rectangle { vertical-stretch: 1; }
+            // Its bar, the same on every deck: the mic, and Panic
+            HorizontalLayout {
+                spacing: Theme.space-2;
+                Rectangle {
+                    width: 52px;
+                    height: 52px;
+                    border-radius: Theme.radius-m;
+                    background: Theme.surface-2;
+                    Icon { path: Icons.mic; size: 20px; color: Theme.text; }
+                }
+                Rectangle {
+                    height: 52px;
+                    border-radius: Theme.radius-m;
+                    background: Theme.panic;
+                    PanicFace { }
+                }
+            }
+        }
+    }
+}
+
+export component FirstRun inherits Rectangle {
+    in property <SettingsModel> settings;
+    in property <bool> pairing;
+    in property <image> qr;
+    // The same pairing as a web address (plan 9.19), for an iPhone or a tablet
+    in property <image> browser-qr;
+    property <bool> by-browser;
+    in property <[TemplateCard]> starting-decks;
+    in property <string> deck-now;
+    in property <string> try-title;
+    in property <string> try-text;
+    in property <bool> tried;
+    in property <bool> tried-ok;
+    // The apps found in the Start menu, with what each adds and the use it goes with
+    in property <[AppFound]> apps-found;
+    in property <string> app-name;
+    // The website, as people type it, and what stops phones from finding this PC, or empty
+    in property <string> website;
+    in property <string> pair-warning;
+    // Final design's six steps: 0 welcome, 1 what it's for, 2 your apps (and OBS), 3 your
+    // phone, 4 your look, 5 your decks and a key to try
+    in-out property <int> step;
+    property <bool> finding;
+    // Find it for me was pressed: once it stops, say why it didn't connect
+    property <bool> tried-finding;
+    property <bool> by-hand;
+    property <bool> obs-ok: !root.settings.streaming || root.settings.obs-connected;
+    property <bool> picked: root.settings.picked-any;
+    // Three choices in sight per step (plan 6.5): the rest wait behind "More"
+    property <bool> all-decks;
+    callback use-obs(bool);
+    callback toggle-use(string);
+    callback look-for-obs();
+    callback set-password(string);
+    callback set-safe-scene(string);
+    callback show-pairing();
+    callback hide-pairing();
+    callback pick-deck(string);
+    callback make-decks();
+    callback go(string);
+    callback done();
+    callback open-decks();
+    callback add-incoming(bool);
+    callback drop-incoming();
+    callback set-look(string);
+    callback set-accent(string);
+    callback set-key-shape(string);
+    callback set-key-spacing(string);
+    callback set-text-size(int);
+    callback set-reduce-motion(bool);
+    // A full page (final design), not a pop-up over an app you haven't met yet: the
+    // choices on the left, and beside them a phone drawn from what you've picked so far
+    background: Theme.bg;
+    TouchArea { }
+    property <bool> has-room: root.width >= 1040px;
+    property <length> page-edge: (root.width - min(root.width - 2 * Theme.space-7, 1120px)) / 2;
+    // The deck picked, or the first one for your picks
+    in property <TemplateCard> shown-deck;
+    Timer {
+        interval: 8s;
+        running: root.finding;
+        triggered => { root.finding = false; }
+    }
+    if root.has-room: SetupPhone {
+        x: root.width / 2 + 200px + (min(root.width, 1240px) / 2 - 200px - self.width) / 2;
+        y: max(Theme.space-7, (root.height - self.height) / 2);
+        deck: root.shown-deck;
+    }
+    Rectangle {
+        // With the phone beside it, the page is 1,120 px across; without, the choices alone
+        x: root.has-room ? root.page-edge : (root.width - min(680px, root.width - 48px)) / 2;
+        width: root.has-room ? min(680px, root.width / 2 + 160px - root.page-edge) : min(680px, root.width - 48px);
+        height: root.height;
+        accessible-role: groupbox;
+        accessible-label: "Step " + (root.step + 1) + " of 6";
+        // A header with where you are, content that scrolls, a footer with the ways on
+        box := VerticalLayout {
+            spacing: 0px;
+            HorizontalLayout {
+                padding-top: Theme.space-6;
+                padding-bottom: Theme.space-4;
+                spacing: Theme.gap-inline;
+                vertical-stretch: 0;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: start;
+                    spacing: Theme.gap-row;
+                    // Where you are: six steps, each named, done ones ticked (plan 6.65)
+                    StepTrack {
+                        steps: ["Welcome", "What it's for", "Your apps", "Your phone", "Your look", "Try it"];
+                        step: root.step;
+                    }
+                    VerticalLayout {
+                        spacing: Theme.gap-words;
+                        PageTitle {
+                            text: ["Welcome to " + root.app-name, "What will you use it for?", "Apps found on this PC", "Add your phone", "Your look", "Your decks are ready"][root.step];
+                            wrap: word-wrap;
+                        }
+                        Muted {
+                            text: [
+                                "Your phone becomes a deck of keys for your PC.",
+                                "Each pick adds its deck. The rest stay out of your way.",
+                                "What each one adds. Only the names in your Start menu are read, on this PC. Nothing is sent.",
+                                "Any Android phone with Android 6 or newer.",
+                                "Change anything later in Settings › Look and feel.",
+                                "The picked one is on your phone. Press a key to try it.",
+                            ][root.step];
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+            steps-view := ScrollView {
+                vertical-stretch: 1;
+                preferred-height: inside.preferred-height;
+                min-height: 160px;
+                content-width: self.visible-width;
+                content-height: inside.preferred-height;
+                inside := VerticalLayout {
+                    width: steps-view.visible-width;
+                    padding-right: Theme.space-3;
+                    padding-top: Theme.space-3;
+                    padding-bottom: Theme.pad-panel;
+                    spacing: Theme.gap-group;
+                    alignment: start;
+                    // 1. Welcome (final design, "Onboarding 1"): the promise, three things to
+                    // know, and a deck file to bring in
+                    if root.step == 0 && root.settings.incoming.length == 0: VerticalLayout {
+                        spacing: Theme.space-3;
+                        for item in [
+                            { picture: Icons.phone, title: "No account", text: "It works over your own Wi-Fi, between your phone and this PC." },
+                            { picture: Icons.shield, title: "Panic and Mic Guard are free, always", text: "One press hides the stream; a warning if you talk while muted." },
+                            { picture: Icons.pencil, title: "You can change everything", text: "Decks, keys, looks and modules, any time, in Settings." },
+                        ]: SetupCard {
+                            picture: item.picture;
+                            title: item.title;
+                            text: item.text;
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            // Room for the ring at the edge of what scrolls
+                            padding-left: Theme.space-1;
+                            LinkButton {
+                                text: "I have a deck to bring in";
+                                clicked => { root.open-decks(); }
+                            }
+                        }
+                    }
+                    // A deck file picked: what's in it, then Add skips to your decks
+                    if root.step == 0 && root.settings.incoming.length > 0: VerticalLayout {
+                        spacing: Theme.space-2;
+                        Strong {
+                            text: "In this file";
+                        }
+                        for line in root.settings.incoming: Label {
+                            text: line;
+                            wrap: word-wrap;
+                        }
+                        if root.settings.incoming-check.length > 0: Label {
+                            text: "Some keys open programs or websites, or type on this PC. Settings › Backups lists them.";
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            alignment: end;
+                            spacing: Theme.space-2;
+                            Button {
+                                compact: true;
+                                text: "Cancel";
+                                clicked => { root.drop-incoming(); }
+                            }
+                            Button {
+                                compact: true;
+                                kind: "primary";
+                                text: "Add decks";
+                                clicked => {
+                                    root.add-incoming(true);
+                                    root.step = 5;
+                                }
+                            }
+                        }
+                    }
+                    // 2. What it's for
+                    // The modules (plan 6.35): Core and Safety always on, then six cards, three to
+                    // a row, in the modules' order. Nothing picked keeps every module on.
+                    if root.step == 1: HorizontalLayout {
+                        spacing: Theme.space-3;
+                        for item in [
+                            { name: "Core", line: "Deck, phones, Home", icon: "M5 3L8 3Q10 3 10 5L10 8Q10 10 8 10L5 10Q3 10 3 8L3 5Q3 3 5 3Z M16 3L19 3Q21 3 21 5L21 8Q21 10 19 10L16 10Q14 10 14 8L14 5Q14 3 16 3Z M5 14L8 14Q10 14 10 16L10 19Q10 21 8 21L5 21Q3 21 3 19L3 16Q3 14 5 14Z M16 14L19 14Q21 14 21 16L21 19Q21 21 19 21L16 21Q14 21 14 19L14 16Q14 14 16 14Z" },
+                            { name: "Safety", line: "Panic and Mic Guard", icon: "M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z" },
+                        ]: Rectangle {
+                            height: 56px + (Theme.room - 1) * 80px;
+                            horizontal-stretch: 1;
+                            border-radius: Theme.radius-m;
+                            border-width: 1px;
+                            border-color: Theme.line;
+                            background: Theme.surface-2;
+                            accessible-role: text;
+                            accessible-label: item.name + ", always on: " + item.line;
+                            HorizontalLayout {
+                                padding-left: Theme.space-4;
+                                padding-right: Theme.space-4;
+                                spacing: Theme.space-3;
+                                Icon {
+                                    y: (parent.height - self.height) / 2;
+                                    path: item.icon;
+                                    size: 18px;
+                                    color: Theme.text-2;
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    horizontal-stretch: 1;
+                                    Strong {
+                                        accessible-role: none;
+                                        text: item.name;
+                                        overflow: elide;
+                                    }
+                                    Caption {
+                                        accessible-role: none;
+                                        text: item.line;
+                                        overflow: elide;
+                                    }
+                                }
+                                Caption {
+                                    accessible-role: none;
+                                    text: "Always on";
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                    if root.step == 1: Rectangle {
+                        property <length> tile: (self.width - 24px) / 3;
+                        property <length> tall: 100px + (Theme.room - 1) * 240px;
+                        height: 2 * self.tall + 12px;
+                        for choice[index] in root.settings.uses: Rectangle {
+                            x: mod(index, 3) * (parent.tile + 12px);
+                            y: floor(index / 3) * (parent.tall + 12px);
+                            width: parent.tile;
+                            height: parent.tall;
+                            border-radius: Theme.radius-m;
+                            border-width: choice.on ? 2px : 1px;
+                            border-color: choice.on ? Theme.chosen : use-touch.has-hover ? Theme.line-strong : Theme.line;
+                            background: use-touch.has-hover ? Theme.surface-3 : Theme.surface-2;
+                            accessible-role: checkbox;
+                            accessible-checked: choice.on;
+                            accessible-label: choice.name;
+                            accessible-description: choice.line;
+                            accessible-action-default => { root.toggle-use(choice.id); }
+                            use-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.toggle-use(choice.id); }
+                            }
+                            TabStop {
+                                inside: true;
+                                radius: parent.border-radius;
+                                pressed => { root.toggle-use(choice.id); }
+                            }
+                            VerticalLayout {
+                                padding: Theme.space-4;
+                                spacing: Theme.space-2;
+                                alignment: start;
+                                HorizontalLayout {
+                                    spacing: Theme.space-3;
+                                    Icon {
+                                        y: (parent.height - self.height) / 2;
+                                        path: choice.icon;
+                                        size: 18px;
+                                        color: choice.on ? Theme.text : Theme.text-2;
+                                    }
+                                    Strong {
+                                        accessible-role: none;
+                                        text: choice.name;
+                                        overflow: elide;
+                                        vertical-alignment: center;
+                                        horizontal-stretch: 1;
+                                    }
+                                    // A real check box: filled with a tick when picked, never colour alone
+                                    Rectangle {
+                                        width: 20px;
+                                        height: 20px;
+                                        y: (parent.height - self.height) / 2;
+                                        border-radius: Theme.radius-xs;
+                                        border-width: choice.on ? 0px : 1.5px;
+                                        border-color: Theme.line-strong;
+                                        background: choice.on ? Theme.chosen : Theme.sunken;
+                                        if choice.on: Icon {
+                                            path: Icons.check;
+                                            size: 14px;
+                                            stroke: 2.4px;
+                                            color: Theme.on-chosen;
+                                        }
+                                    }
+                                }
+                                Text {
+                                    accessible-role: none;
+                                    text: choice.line;
+                                    font-size: Theme.type-caption;
+                                    color: Theme.text-2;
+                                    wrap: word-wrap;
+                                    overflow: elide;
+                                    max-height: 36px + (Theme.room - 1) * 220px;
+                                }
+                            }
+                        }
+                    }
+                    if root.step == 1: Caption {
+                        text: "You can change this any time in Settings.";
+                    }
+                    // 3. Your apps (final design, "Onboarding 3"): what each app found adds, with
+                    // a switch for its use; OBS's connection for Streaming
+                    if root.step == 2: VerticalLayout {
+                        spacing: Theme.space-2;
+                        if root.apps-found.length == 0 && !root.settings.streaming: Label {
+                            text: "No app we know was found yet. Apps you install later show up in Settings › Other apps.";
+                            wrap: word-wrap;
+                        }
+                        for app in root.apps-found: HorizontalLayout {
+                            property <bool> on: app.use-on;
+                            spacing: Theme.space-3;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                Strong {
+                                    text: app.name;
+                                }
+                                Label {
+                                    text: app.adds;
+                                    wrap: word-wrap;
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                Switch {
+                                    label: "Use " + app.name;
+                                    on: app.use-on;
+                                    toggled(on) => { root.toggle-use(app.use); }
+                                }
+                            }
+                        }
+                    }
+                    if root.step == 2 && root.settings.streaming: VerticalLayout {
+                        spacing: Theme.space-4;
+                        SetupCard {
+                            ok: root.settings.uses-obs && root.settings.obs-connected;
+                            waiting: root.finding;
+                            title: !root.settings.uses-obs ? "No OBS for now" : root.settings.obs-connected ? "OBS Studio is ready" : root.finding ? "Connecting…" : "OBS Studio isn't connected yet";
+                            text: !root.settings.uses-obs ? "The deck works for apps, sounds and shortcuts. Connect OBS any time in Settings." : root.settings.obs-connected ? root.settings.obs-found : root.finding ? "Asking OBS on this PC." : root.tried-finding && root.settings.obs-words != "" ? root.settings.obs-words + " Check that OBS is open, or type its password below." : "Open OBS Studio on this PC, then press Find it for me.";
+                        }
+                        if root.settings.uses-obs && !root.settings.obs-connected: HorizontalLayout {
+                            spacing: Theme.space-2;
+                            Button {
+                                kind: "primary";
+                                enabled: !root.finding;
+                                text: root.finding ? "Connecting…" : "Find it for me";
+                                clicked => {
+                                    root.finding = true;
+                                    root.tried-finding = true;
+                                    root.look-for-obs();
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                LinkButton {
+                                    visible: !root.tried-finding || root.finding;
+                                    text: root.by-hand ? "Hide the steps" : "Do it by hand";
+                                    clicked => { root.by-hand = !root.by-hand; }
+                                }
+                            }
+                            Rectangle { }
+                        }
+                        // The steps and the password's box open by themselves once Find it
+                        // for me didn't work: the words above point at them
+                        if (root.by-hand || (root.tried-finding && !root.finding)) && root.settings.uses-obs && !root.settings.obs-connected: VerticalLayout {
+                            spacing: Theme.space-2;
+                            for line[index] in [
+                                "In OBS, open Tools › WebSocket Server Settings.",
+                                "Tick Enable WebSocket server, then click OK.",
+                                "Come back here and press Find it for me.",
+                            ]: Text {
+                                text: (index + 1) + ". " + line;
+                                font-size: Theme.type-label;
+                                color: Theme.text;
+                                wrap: word-wrap;
+                            }
+                            Caption {
+                                text: "We read OBS's own settings file on this PC to find the password. Nothing leaves your PC. If that fails, copy it from Show Connect Info in the same OBS window and type it here.";
+                                wrap: word-wrap;
+                            }
+                            HorizontalLayout {
+                                spacing: Theme.space-2;
+                                first-password := TextField {
+                                    width: 220px;
+                                    input-type: InputType.password;
+                                    placeholder-text: "OBS's password";
+                                    label: "OBS's password";
+                                    accepted(text) => {
+                                        root.finding = true;
+                                        root.set-password(text);
+                                        self.text = "";
+                                    }
+                                }
+                                Button {
+                                    compact: true;
+                                    text: "Use it";
+                                    enabled: !root.finding;
+                                    clicked => {
+                                        root.finding = true;
+                                        root.set-password(first-password.text);
+                                        first-password.text = "";
+                                    }
+                                }
+                                Rectangle { }
+                            }
+                        }
+                        // Panic's scene, once OBS's list is here: the one whose name looks
+                        // safe is picked already; with none, it says what Panic can't do yet
+                        if root.settings.uses-obs && root.settings.obs-connected && root.settings.scenes.length > 1: panic-scene := VerticalLayout {
+                            property <bool> no-scene: root.settings.safe-scene == root.settings.scenes[0];
+                            spacing: Theme.space-2;
+                            HorizontalLayout {
+                                spacing: Theme.space-3;
+                                Body {
+                                    text: "Panic cuts to";
+                                    vertical-alignment: center;
+                                }
+                                Select {
+                                    label: "Panic cuts to";
+                                    horizontal-stretch: 1;
+                                    model: root.settings.scenes;
+                                    current-value: root.settings.safe-scene;
+                                    selected(value) => { root.set-safe-scene(value); }
+                                }
+                            }
+                            if panic-scene.no-scene: SetupCard {
+                                title: "Panic can't hide your picture yet";
+                                text: "Pick a scene that shows nothing private, like Be right back. Made one in OBS just now? It's in the list.";
+                            }
+                            if !panic-scene.no-scene: Caption {
+                                text: "One press puts this scene on air" + (root.settings.mute-mic ? " and mutes your mic." : ".") + " Change it any time in Deck › Panic.";
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                    // 4. Your phone: the code right here; Yes on the matching numbers
+                    if root.step == 3: HorizontalLayout {
+                        spacing: Theme.space-4;
+                        if root.settings.phones == 0 && root.pairing: Rectangle {
+                            width: 176px;
+                            height: 176px;
+                            border-radius: Theme.radius-m;
+                            background: Theme.on-solid;
+                            accessible-role: image;
+                            accessible-label: "QR code to pair a phone with this PC";
+                            Image {
+                                width: 160px;
+                                height: 160px;
+                                source: root.by-browser ? root.browser-qr : root.qr;
+                                image-rendering: pixelated;
+                            }
+                        }
+                        VerticalLayout {
+                            spacing: Theme.space-3;
+                            horizontal-stretch: 1;
+                            alignment: start;
+                            SetupCard {
+                                ok: root.settings.phones > 0;
+                                picture: Icons.phone;
+                                title: root.settings.phones > 0 ? (root.settings.phones == 1 ? "1 phone is paired" : root.settings.phones + " phones are paired") : "Waiting for your phone";
+                                text: root.settings.phones > 0 ? "Add another any time under Phones." : "This code changes every few minutes.";
+                            }
+                            // Windows hides this PC from phones: said before the code is tried
+                            if root.settings.phones == 0 && root.pair-warning != "": SetupCard {
+                                title: "Phones can't see this PC yet";
+                                text: root.pair-warning;
+                            }
+                            if root.settings.phones == 0 && root.by-browser: Label {
+                                text: "On an iPhone, a tablet or another computer on this Wi-Fi, scan this code with the camera. The deck opens in its browser, with nothing to install. Don't show the code on stream.";
+                                wrap: word-wrap;
+                            }
+                            // The app without searching for it: the same code, read by the
+                            // phone's own camera, opens the page that has it
+                            if root.settings.phones == 0 && !root.by-browser: VerticalLayout {
+                                spacing: Theme.space-2;
+                                for line[index] in [
+                                    "No app yet? Point the phone's camera at this code. It opens a page with the Android app.",
+                                    "Open the app and tap Scan the QR code.",
+                                    "Point the phone at this code again. It joins over your own Wi-Fi.",
+                                ]: Text {
+                                    text: (index + 1) + ". " + line;
+                                    font-size: Theme.type-label;
+                                    color: Theme.text;
+                                    wrap: word-wrap;
+                                }
+                                Caption {
+                                    text: "The camera won't open it? Go to " + root.website + " on the phone. Don't show the code on stream.";
+                                    wrap: word-wrap;
+                                }
+                            }
+                            if root.settings.phones == 0 && root.pairing: HorizontalLayout {
+                                alignment: start;
+                                LinkButton {
+                                    text: root.by-browser ? "Back to the Android app" : "iPhone or tablet? Use its browser";
+                                    clicked => { root.by-browser = !root.by-browser; }
+                                }
+                            }
+                        }
+                    }
+                    // 5. Your look (final design, "Onboarding 5")
+                    if root.step == 4: FirstLook {
+                        model: root.settings;
+                        set-look(name) => { root.set-look(name); }
+                        set-accent(name) => { root.set-accent(name); }
+                        set-key-shape(shape) => { root.set-key-shape(shape); }
+                        set-key-spacing(room) => { root.set-key-spacing(room); }
+                        set-text-size(size) => { root.set-text-size(size); }
+                        set-reduce-motion(on) => { root.set-reduce-motion(on); }
+                    }
+                    // 6. Your decks: the one for your phone, from your picks
+                    if root.step == 5: VerticalLayout {
+                        spacing: 0px;
+                        for card in root.starting-decks: VerticalLayout {
+                            if root.all-decks || card.first || card.name == root.deck-now: VerticalLayout {
+                                padding-bottom: Theme.space-3;
+                                Rectangle {
+                                    property <bool> on: card.name == root.deck-now;
+                                    border-radius: Theme.radius-m;
+                                    border-width: self.on ? 2px : 1px;
+                                    border-color: self.on ? Theme.chosen : Theme.line-2;
+                                    background: self.on ? Theme.chosen-soft : Theme.surface-1;
+                                    accessible-role: button;
+                                    accessible-label: card.name + ": " + card.line + (self.on ? ", picked" : "");
+                                    accessible-action-default => { root.pick-deck(card.id); }
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.pick-deck(card.id); }
+                                    }
+                                    TabStop {
+                                        radius: parent.border-radius;
+                                        pressed => { root.pick-deck(card.id); }
+                                    }
+                                    HorizontalLayout {
+                                        padding: Theme.space-4;
+                                        spacing: Theme.space-3;
+                                        VerticalLayout {
+                                            spacing: Theme.space-1;
+                                            horizontal-stretch: 1;
+                                            Strong {
+                                                accessible-role: none;
+                                                text: card.name;
+                                            }
+                                            Label {
+                                                accessible-role: none;
+                                                text: card.line;
+                                                wrap: word-wrap;
+                                            }
+                                        }
+                                        if parent.on: Text {
+                                            accessible-role: none;
+                                            text: "✓ Picked";
+                                            font-size: Theme.type-caption;
+                                            font-weight: 600;
+                                            color: Theme.text;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if !root.all-decks: HorizontalLayout {
+                            alignment: start;
+                            LinkButton {
+                                text: "See all " + root.starting-decks.length + " decks";
+                                clicked => { root.all-decks = true; }
+                            }
+                        }
+                    }
+                    // 4. Try it: the first real tap, as this PC answered it
+                    if root.step == 5: VerticalLayout {
+                        spacing: Theme.space-3;
+                        SetupCard {
+                            ok: root.tried && root.tried-ok;
+                            waiting: !root.tried;
+                            title: root.try-title;
+                            text: root.settings.phones == 0 ? "Pair a phone first (step 4), or finish now and pair later under Phones." : root.try-text;
+                        }
+                        if !root.settings.guard-on || root.settings.show-sounds: Text {
+                            text: "Next, if you like";
+                            font-size: Theme.type-caption;
+                            font-weight: 600;
+                            color: Theme.text-3;
+                        }
+                        // Only what isn't done yet: Mic Guard may be on already, and Sounds off
+                        for next in [
+                            { label: "Turn on Mic Guard: talking while muted", page: "settings", go: "Open", show: !root.settings.guard-on },
+                            { label: "Add your first sound", page: "sounds", go: "Add", show: root.settings.show-sounds },
+                        ]: HorizontalLayout {
+                            visible: next.show;
+                            height: next.show ? self.preferred-height : 0px;
+                            spacing: Theme.space-2;
+                            Text {
+                                text: next.label;
+                                font-size: Theme.type-label;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                            }
+                            Button {
+                                compact: true;
+                                text: next.go + " ›";
+                                description: next.label;
+                                clicked => { root.go(next.page); }
+                            }
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: Theme.line;
+            }
+                // Two buttons at most: Back, and the one way on
+                HorizontalLayout {
+                    vertical-stretch: 0;
+                    padding-top: Theme.space-4;
+                    padding-bottom: Theme.space-6;
+                    spacing: Theme.gap-inline;
+                    if root.step > 0: Button {
+                        text: "Back";
+                        clicked => {
+                            root.step -= 1;
+                            if root.step == 3 && root.settings.phones == 0 {
+                                root.show-pairing();
+                            } else {
+                                root.hide-pairing();
+                            }
+                        }
+                    }
+                    if root.step < 5: VerticalLayout {
+                        alignment: center;
+                        // Quiet: it's there for those who know the way, not the way on
+                        LinkButton {
+                            quiet: true;
+                            text: "Skip setup";
+                            clicked => {
+                                root.hide-pairing();
+                                root.done();
+                            }
+                        }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    // Why the way on is grey
+                    if root.step == 1 && !root.picked: Label {
+                        text: "Pick at least one to go on.";
+                        vertical-alignment: center;
+                    }
+                    if root.step < 5: Button {
+                        // The keyboard starts here, so Enter goes on without a mouse
+                        init => { self.focus(); }
+                        // Pairing and OBS can wait: the way on says so instead of a second button
+                        property <bool> later: (root.step == 2 && !root.obs-ok) || (root.step == 3 && root.settings.phones == 0);
+                        kind: self.later ? "secondary" : "primary";
+                        enabled: root.step == 1 ? root.picked : true;
+                        text: root.step == 0 ? "Get started"
+                            : root.step == 1 ? "Next: your apps"
+                            : root.step == 2 ? (self.later ? "OBS later: your phone" : "Next: your phone")
+                            : root.step == 3 ? (self.later ? "Pair later: your look" : "Next: your look")
+                            : "Next: your decks";
+                        clicked => {
+                            root.step += 1;
+                            // Before the phone comes in, so it opens on keys
+                            if root.step == 3 {
+                                root.make-decks();
+                            }
+                            if root.step == 3 && root.settings.phones == 0 {
+                                root.show-pairing();
+                            } else {
+                                root.hide-pairing();
+                            }
+                            // A deck to try, whatever became of the ones made for your picks
+                            if root.step == 5 && root.deck-now == "" && root.starting-decks.length > 0 {
+                                root.pick-deck(root.starting-decks[0].id);
+                            }
+                        }
+                    }
+                    if root.step == 5: Button {
+                        kind: "primary";
+                        text: "Open my deck";
+                        clicked => { root.go("deck"); }
+                    }
+                }
+        }
+    }
+}

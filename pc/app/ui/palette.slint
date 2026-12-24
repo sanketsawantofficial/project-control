@@ -1,0 +1,123 @@
+// Find anything (Ctrl+K): the command palette, its lines from pc/app/src/palette.rs
+import { Theme } from "theme.slint";
+import { TextField } from "controls.slint";
+import { Body, Caption, Label } from "parts.slint";
+
+// One line of the command palette (pc/app/src/palette.rs)
+export struct PaletteItem {
+    label: string,
+    kind: string,
+    id: string,
+}
+
+// Ctrl+K: type a few letters, Enter runs the first line (or the one picked with the
+// arrows). With nothing typed nothing is picked, so a stray Enter never runs Panic.
+// Inside the window only; Esc closes it.
+export component CommandPalette inherits Rectangle {
+    // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects
+    opacity: 0;
+    animate opacity { duration: Theme.calm; easing: cubic-bezier(0.05, 0.7, 0.1, 1.0); }
+    in property <[PaletteItem]> items;
+    in-out property <int> picked;
+    callback find(string);
+    callback run(string);
+    callback close();
+    background: Theme.scrim;
+    accessible-role: none;
+    TouchArea {
+        clicked => { root.close(); }
+    }
+    init => {
+        self.opacity = 1;
+        typed.focus();
+    }
+    Rectangle {
+        y: 96px;
+        x: (root.width - self.width) / 2;
+        width: min(560px, root.width - 48px);
+        height: box.preferred-height;
+        border-radius: Theme.radius-l;
+        border-width: 1px;
+        border-color: Theme.line-2;
+        background: Theme.dialog;
+        drop-shadow-offset-y: Theme.light ? 0px : 24px;
+        drop-shadow-blur: Theme.light ? 0px : 48px;
+        drop-shadow-color: Theme.shadow;
+        accessible-role: groupbox;
+        accessible-label: "Command palette";
+        TouchArea { }
+        keys := FocusScope {
+            key-pressed(event) => {
+                if (event.text == Key.Escape) {
+                    root.close();
+                    return accept;
+                }
+                if (event.text == Key.DownArrow) {
+                    root.picked = min(root.picked + 1, root.items.length - 1);
+                    return accept;
+                }
+                if (event.text == Key.UpArrow) {
+                    root.picked = max(root.picked - 1, 0);
+                    return accept;
+                }
+                return reject;
+            }
+            box := VerticalLayout {
+                padding: Theme.space-3;
+                spacing: Theme.space-1;
+                typed := TextField {
+                    placeholder-text: "Type a key, scene, sound, page or setting";
+                    label: "Find a command";
+                    search: true;
+                    matched: self.text != "" && root.items.length == 0 ? "Nothing matches" : "";
+                    edited(text) => {
+                        root.picked = text == "" ? -1 : 0;
+                        root.find(text);
+                    }
+                    accepted => {
+                        if (root.picked >= 0 && root.picked < root.items.length) {
+                            root.run(root.items[root.picked].id);
+                        }
+                    }
+                }
+                if root.items.length == 0: Label {
+                    text: "Nothing matches. Try fewer letters.";
+                    height: 40px;
+                    vertical-alignment: center;
+                }
+                for line[index] in root.items: Rectangle {
+                    height: 40px;
+                    border-radius: Theme.radius-s;
+                    background: index == root.picked ? Theme.surface-3 : (pick.has-hover ? Theme.surface-2 : transparent);
+                    accessible-role: button;
+                    accessible-label: line.label + ", " + line.kind;
+                    accessible-action-default => { root.run(line.id); }
+                    pick := TouchArea {
+                        clicked => { root.run(line.id); }
+                    }
+                    HorizontalLayout {
+                        padding-left: Theme.space-3;
+                        padding-right: Theme.space-3;
+                        spacing: Theme.space-3;
+                        Body {
+                            accessible-role: none;
+                            text: line.label;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                        Caption {
+                            accessible-role: none;
+                            text: line.kind;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                Caption {
+                    text: root.picked >= 0 && root.items.length > 0 ? "Enter runs the highlighted line. Esc closes." : "Use the arrow keys to pick a line. Esc closes.";
+                    horizontal-alignment: right;
+                }
+            }
+        }
+    }
+}
