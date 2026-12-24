@@ -1,0 +1,20 @@
+83a2093 Pictures at any text size
+error: failed to run custom build command for `deck-app v0.0.0 (/home/runner/work/project-control/second/pc/app)`
+
+Caused by:
+  process didn't exit successfully: `/home/runner/work/project-control/second/pc/target/debug/build/deck-app-6637695e58a14f6e/build-script-build` (exit status: 101)
+  --- stderr
+  error: Element 'HorizontalLayout' does not have a property 'across'
+      --> /home/runner/work/project-control/second/pc/app/ui/stats.slint:347:61
+       |
+   347 |                         stat: root.model.cards[row * parent.across + i];
+--
+real	0m2.018s
+user	0m3.772s
+sys	0m0.595s
+first-run-decks.png
+first-run-decks.png
+first-run-decks.png
+-rw-r--r-- 1 runner runner 6041600 Dec 24 01:02 /tmp/out/text100.tar
+-rw-r--r-- 1 runner runner 6041600 Dec 24 01:02 /tmp/out/text135.tar
+-rw-r--r-- 1 runner runner 6041600 Dec 24 01:02 /tmp/out/text150.tar
