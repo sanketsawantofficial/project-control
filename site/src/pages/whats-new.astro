@@ -21,7 +21,7 @@ import Changes from "../components/Changes.astro";
 <main class="page">
 <div class="wrap page-head">
   <h1>What's new</h1>
-  <p>Every version, newest first. The ones so far are test versions, on the way to 1.0.0.</p>
+  <p>Every version, newest first. The ones so far are test versions, on the way to 1.0.0. Press an older one to open it.</p>
 </div>
 
 <div class="wrap whats-new">
@@ -32,7 +32,7 @@ import Changes from "../components/Changes.astro";
       <ul>{build.known.map((point) => <li>{point}</li>)}</ul>
     </section>
   )}
-  <Changes versions={versions as Version[]} level={2} />
+  <Changes versions={versions as Version[]} level={2} open={3} />
 </div>
 </main>
 
