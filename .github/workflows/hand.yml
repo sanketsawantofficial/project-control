@@ -1,26 +1,31 @@
-# Throwaway: the pictures of feature/light-keys, to branch walk-results/shots. Not for develop.
+# Throwaway: hand_test of feature/open-test, with and without Modules' fix. Not for develop.
 name: Hand build
 on:
   push:
     branches: ["test/build"]
     paths: [".github/workflows/hand.yml"]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  shots:
+  go:
+    strategy: { fail-fast: false, matrix: { what: [with, without] } }
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
-        with: { ref: feature/light-keys, fetch-depth: 1 }
+        with: { ref: feature/open-test, fetch-depth: 1 }
       - name: Libraries
         timeout-minutes: 8
         run: |
           for i in 1 2 3; do timeout 100 sudo apt-get update -q && break; done
-          timeout 300 sudo apt-get install -y -q libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev xvfb imagemagick libxkbcommon-x11-0
-      - run: |
-          cd pc; cargo build --locked -q -p deck-app --example shots
-          mkdir -p /tmp/r4 /tmp/o; xvfb-run -a ./target/debug/examples/shots /tmp/r4 1 > /tmp/r4.txt 2>&1 || tail /tmp/r4.txt
-          for n in settings-modules-off deck-picture settings-look look-daylight-deck; do convert /tmp/r4/$n.png -quality 80 /tmp/o/$n.jpg; done
-          cd ..; git config user.name walk; git config user.email walk@users.noreply.github.com
-          git checkout -q --orphan out; git rm -rq --cached .; cp /tmp/o/*.jpg .; git add ./*.jpg; git commit -qm shots; git push -qf origin HEAD:walk-results/shots
+          timeout 300 sudo apt-get install -y -q libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev
+          sudo rm -rf /usr/share/dotnet /opt/ghc; sudo fallocate -l 16G /swap20 && sudo chmod 600 /swap20 && sudo mkswap /swap20 >/dev/null && sudo swapon /swap20
+      - if: matrix.what == 'without'
+        run: |
+          grep -n "so Open stays right beside it" -A1 pc/app/ui/settings.slint
+          sed -i '/so Open stays right beside it/,+1d' pc/app/ui/settings.slint; git diff --stat; git diff | grep "^-  "
+      - working-directory: pc
+        run: |
+          cargo test --locked -p deck-app --test hand_test; r=$?
+          if [ ${{ matrix.what }} = with ]; then cargo clippy --locked -p deck-app --test hand_test -- -D warnings && exit $r; else [ $r -ne 0 ]; fi
+        shell: bash {0}
