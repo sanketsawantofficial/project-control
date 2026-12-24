@@ -1,0 +1,39 @@
+4295187 Ctrl+K brings a setting into sight every time, not only the first
+with the fix
+test what_the_hand_test_found_stays_fixed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.86s
+
+     Running tests/palette.rs (target/debug/deps/palette-11c871b60c1b3bd3)
+
+--
+test it_offers_safety_pages_decks_keys_scenes_and_sounds ... ok
+test a_module_switched_off_leaves_the_results_and_marks_its_keys ... ok
+test nothing_obs_is_offered_while_obs_is_closed_or_live ... ok
+test nothing_typed_shows_panic_then_the_last_picks ... ok
+test routines_can_be_run_from_the_palette ... ok
+test snippets_apps_and_work_keys_are_named_by_kind ... ok
+test settings_are_found_by_name_and_by_what_people_call_them ... ok
+test typing_narrows_by_every_word_in_any_order ... ok
+test every_setting_is_where_the_list_says ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+real	2m37.437s
+user	1m58.568s
+sys	0m17.567s
+without it
+test what_the_hand_test_found_stays_fixed ... FAILED
+
+failures:
+
+--
+thread 'what_the_hand_test_found_stays_fixed' (69658) panicked at app/tests/hand_test.rs:118:28:
+nothing on screen says "Background glow"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 55.67s
+
+error: test failed, to rerun pass `-p deck-app --test hand_test`
