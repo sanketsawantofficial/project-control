@@ -1,0 +1,2 @@
+# limit=1500
+Get feature/after-beta11; cd $W/pc; (time cargo test --locked -p deck-app --test hand_test --test palette) > /tmp/t.txt 2>&1; echo "with the fix"; grep -E "^test |panicked at|^error|^real" -A3 /tmp/t.txt | head -40; sed -i '/found.set_y(-1.0);/d' app/src/ui/settings.rs; cargo test --locked -p deck-app --test hand_test > /tmp/t.txt 2>&1; echo "without it"; grep -E "^test |panicked at|^error" -A3 /tmp/t.txt | head -20; cd ..; git checkout -q -- pc
