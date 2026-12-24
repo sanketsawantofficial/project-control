@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1097 on the PC, 545 on the phone (each with its Hindi), 0 flagged.
+1107 on the PC, 545 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -54,71 +54,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | after | Charge the phone |  |
 | after | Note for next time |  |
 | after | Keep |  |
-| app | Command palette |  |
-| app | Type a key, scene, sound, page or setting |  |
-| app | Find a command |  |
-| app | Nothing matches. Try fewer letters. |  |
 | app | Tip:  |  |
 | app | Got it |  |
-| app | Find anything, Ctrl+K |  |
-| app | Find anything (Ctrl+K) |  |
-| app | Find anything |  |
-| app | Switch mode |  |
-| app | Mode |  |
-| app | No mode |  |
-| app | Settings for modes |  |
-| app | Minimise |  |
-| app | Close |  |
-| app | Not now |  |
-| app | Keep  |  |
-| app | Quit |  |
-| app | Keep running |  |
-| app | Keep running: your phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them. |  |
-| app | Remember my choice (Settings can change it) |  |
-| app | Going live |  |
-| app | Cancel |  |
-| app | Going live in  |  |
-| app | Your phone, with the  |  |
-| app | Step  |  |
-| app | No account |  |
-| app | It works over your own Wi-Fi, between your phone and this PC. |  |
-| app | Panic and Mic Guard are free, always |  |
-| app | One press hides the stream; a warning if you talk while muted. |  |
-| app | You can change everything |  |
-| app | Decks, keys, looks and modules, any time, in Settings. |  |
-| app | I have a deck to bring in |  |
-| app | In this file |  |
-| app | Some keys open programs or websites, or type on this PC. Settings › Backups lists them. |  |
-| app | Add decks |  |
-| app | Always on |  |
-| app | You can change this any time in Settings. |  |
-| app | No app we know was found yet. Apps you install later show up in Settings › Other apps. |  |
-| app | Use  |  |
-| app | We read OBS's own settings file on this PC to find the password. Nothing leaves your PC. If that fails, copy it from Show Connect Info in the same OBS window and type it here. |  |
-| app | OBS's password |  |
-| app | Use it |  |
-| app | Panic cuts to |  |
-| app | Panic can't hide your picture yet |  |
-| app | Pick a scene that shows nothing private, like Be right back. Made one in OBS just now? It's in the list. |  |
-| app | One press puts this scene on air |  |
-| app | QR code to pair a phone with this PC |  |
-| app | Phones can't see this PC yet |  |
-| app | On an iPhone, a tablet or another computer on this Wi-Fi, scan this code with the camera. The deck opens in its browser, with nothing to install. Don't show the code on stream. |  |
-| app | The camera won't open it? Go to  |  |
-| app | ✓ Picked |  |
-| app | See all  |  |
-| app | Next, if you like |  |
-| app | Turn on Mic Guard: talking while muted |  |
-| app | Add your first sound |  |
-| app | Back |  |
-| app | Skip setup |  |
-| app | Pick at least one to go on. |  |
-| app | Open my deck |  |
-| app | Pair  |  |
-| app | No, don't pair |  |
-| app | Yes, pair it |  |
-| app | Anyone on your Wi-Fi could be asking. Choose Yes only if your phone shows this number. |  |
-| app | The number:  |  |
 | app | Main |  |
 | app | Version  |  |
 | app | How to |  |
@@ -345,6 +282,57 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | device-picture | Earlier |  |
 | device-picture | Move  |  |
 | device-picture | Later |  |
+| dialogs | Not now |  |
+| dialogs | Keep  |  |
+| dialogs | Quit |  |
+| dialogs | Keep running |  |
+| dialogs | Keep running: your phones, Panic (Ctrl+Alt+P) and Mic Guard keep working from the tray. Quit stops them. |  |
+| dialogs | Remember my choice (Settings can change it) |  |
+| dialogs | Going live |  |
+| dialogs | Cancel |  |
+| dialogs | Going live in  |  |
+| dialogs | Pair  |  |
+| dialogs | No, don't pair |  |
+| dialogs | Yes, pair it |  |
+| dialogs | Anyone on your Wi-Fi could be asking. Choose Yes only if your phone shows this number. |  |
+| dialogs | The number:  |  |
+| first-run | Your phone, with the  |  |
+| first-run | Step  |  |
+| first-run | No account |  |
+| first-run | It works over your own Wi-Fi, between your phone and this PC. |  |
+| first-run | Panic and Mic Guard are free, always |  |
+| first-run | One press hides the stream; a warning if you talk while muted. |  |
+| first-run | You can change everything |  |
+| first-run | Decks, keys, looks and modules, any time, in Settings. |  |
+| first-run | I have a deck to bring in |  |
+| first-run | In this file |  |
+| first-run | Some keys open programs or websites, or type on this PC. Settings › Backups lists them. |  |
+| first-run | Cancel |  |
+| first-run | Add decks |  |
+| first-run | Always on |  |
+| first-run | You can change this any time in Settings. |  |
+| first-run | No app we know was found yet. Apps you install later show up in Settings › Other apps. |  |
+| first-run | Use  |  |
+| first-run | We read OBS's own settings file on this PC to find the password. Nothing leaves your PC. If that fails, copy it from Show Connect Info in the same OBS window and type it here. |  |
+| first-run | OBS's password |  |
+| first-run | Use it |  |
+| first-run | Panic cuts to |  |
+| first-run | Panic can't hide your picture yet |  |
+| first-run | Pick a scene that shows nothing private, like Be right back. Made one in OBS just now? It's in the list. |  |
+| first-run | One press puts this scene on air |  |
+| first-run | QR code to pair a phone with this PC |  |
+| first-run | Phones can't see this PC yet |  |
+| first-run | On an iPhone, a tablet or another computer on this Wi-Fi, scan this code with the camera. The deck opens in its browser, with nothing to install. Don't show the code on stream. |  |
+| first-run | The camera won't open it? Go to  |  |
+| first-run | ✓ Picked |  |
+| first-run | See all  |  |
+| first-run | Next, if you like |  |
+| first-run | Turn on Mic Guard: talking while muted |  |
+| first-run | Add your first sound |  |
+| first-run | Back |  |
+| first-run | Skip setup |  |
+| first-run | Pick at least one to go on. |  |
+| first-run | Open my deck |  |
 | float | Mic light |  |
 | float | Mini deck |  |
 | float | Hide the mini deck |  |
@@ -388,15 +376,15 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home-widgets | Raises or lowers your hand in  |  |
 | home-widgets | Press Leave now to leave the call. |  |
 | home-widgets | Today's calls |  |
+| home-widgets | Dimmer |  |
+| home-widgets | Make  |  |
+| home-widgets | Brighter |  |
 | home-widgets | Lights |  |
 | home-widgets | Connect Philips Hue or an Elgato light in Settings › Other apps, then switch them here. |  |
 | home-widgets | Set up lights |  |
 | home-widgets | Opens Settings › Other apps |  |
 | home-widgets | Asking your lights how they are… |  |
 | home-widgets | We can't switch it until it answers. |  |
-| home-widgets | Dimmer |  |
-| home-widgets | Make  |  |
-| home-widgets | Brighter |  |
 | home-widgets | Earlier |  |
 | home-widgets | Move  |  |
 | home-widgets | Later |  |
@@ -457,6 +445,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | home | Show figures |  |
 | home | Show deck |  |
 | home | Show chat |  |
+| palette | Command palette |  |
+| palette | Type a key, scene, sound, page or setting |  |
+| palette | Find a command |  |
+| palette | Nothing matches. Try fewer letters. |  |
 | parts | Close  |  |
 | parts | Close (Esc) |  |
 | parts | About  |  |
@@ -573,64 +565,64 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | routines | Turn on |  |
 | routines | Turn off |  |
 | routines | Removes them now; Undo puts them back |  |
-| settings | Test  |  |
-| settings | Asks it something that changes nothing, and says what it answered |  |
+| settings-look | Gameplay |  |
+| settings-look | Clip |  |
+| settings-look | Mic |  |
+| settings-look | Panic stays red |  |
+| settings-look | Panic |  |
+| settings-look | Your own colour |  |
+| settings-look | How to pick |  |
+| settings-look | Colour, column  |  |
+| settings-look | Colour  |  |
+| settings-look | Your own colour, fine |  |
+| settings-look | Colour code: six letters and numbers |  |
+| settings-look | Use code |  |
+| settings-look | Takes the colour code typed in the box |  |
+| settings-look | Button |  |
+| settings-look | How a main button looks in this colour |  |
+| settings-look | A link |  |
+| settings-look | Text size,  |  |
+| settings-look | Look |  |
+| settings-look | Accent |  |
+| settings-look | Key shape |  |
+| settings-look | Spacing |  |
+| settings-look | Text size |  |
+| settings-look | Reduce motion |  |
+| settings-look | Keys and pages stop moving; colours still change |  |
+| settings-panic | Up |  |
+| settings-panic | Run  |  |
+| settings-panic | Down |  |
+| settings-panic | Remove |  |
+| settings-panic | Remove  |  |
+| settings-panic | Start from |  |
+| settings-panic | Hide everything |  |
+| settings-panic | The safe scene, the mic and desktop sound |  |
+| settings-panic | Only mute |  |
+| settings-panic | The mic and desktop sound; the scene stays |  |
+| settings-panic | Only the scene |  |
+| settings-panic | Cuts to the safe scene; sound stays on |  |
+| settings-panic | At once |  |
+| settings-panic | Panic does these together, in one go. Undo puts them back. |  |
+| settings-panic | Safe scene |  |
+| settings-panic | Mute the mic on Panic |  |
+| settings-panic | Use  |  |
+| settings-panic | Mute desktop sound on Panic |  |
+| settings-panic | Then, one by one |  |
+| settings-panic | Add a step |  |
+| settings-panic | Pick what Panic should do |  |
+| settings-panic | Pick a scene |  |
+| settings-panic | Pick a source |  |
+| settings-panic | Name of the scene or source for the new step |  |
+| settings-panic | Add step |  |
+| settings-panic | Pick the  |  |
+| settings-panic | Ask first on phones |  |
+| settings-panic | Off: one tap hides. On: the phone asks "Hide the stream now?" first |  |
+| settings-panic | Undo, on Home and on phones, puts back the scene, mics and sources Panic changed at once. Panic only sends commands to OBS: if this app stops, your stream carries on as it is. |  |
+| settings-rows | Test  |  |
+| settings-rows | Asks it something that changes nothing, and says what it answered |  |
 | settings | Always on |  |
 | settings | Open |  |
 | settings | Open  |  |
-| settings | Gameplay |  |
-| settings | Clip |  |
-| settings | Mic |  |
-| settings | Panic stays red |  |
-| settings | Panic |  |
-| settings | Your own colour |  |
-| settings | How to pick |  |
-| settings | Colour, column  |  |
-| settings | Colour  |  |
-| settings | Your own colour, fine |  |
-| settings | Colour code: six letters and numbers |  |
-| settings | Use code |  |
-| settings | Takes the colour code typed in the box |  |
-| settings | Button |  |
-| settings | How a main button looks in this colour |  |
-| settings | A link |  |
-| settings | Up |  |
-| settings | Run  |  |
-| settings | Down |  |
-| settings | Remove |  |
-| settings | Remove  |  |
-| settings | Text size,  |  |
-| settings | Look |  |
-| settings | Accent |  |
-| settings | Key shape |  |
-| settings | Spacing |  |
-| settings | Text size |  |
-| settings | Reduce motion |  |
-| settings | Keys and pages stop moving; colours still change |  |
-| settings | Start from |  |
-| settings | Hide everything |  |
-| settings | The safe scene, the mic and desktop sound |  |
-| settings | Only mute |  |
-| settings | The mic and desktop sound; the scene stays |  |
-| settings | Only the scene |  |
-| settings | Cuts to the safe scene; sound stays on |  |
-| settings | At once |  |
-| settings | Panic does these together, in one go. Undo puts them back. |  |
-| settings | Safe scene |  |
-| settings | Mute the mic on Panic |  |
-| settings | Use  |  |
-| settings | Mute desktop sound on Panic |  |
-| settings | Then, one by one |  |
-| settings | Add a step |  |
-| settings | Pick what Panic should do |  |
-| settings | Pick a scene |  |
-| settings | Pick a source |  |
-| settings | Name of the scene or source for the new step |  |
-| settings | Add step |  |
-| settings | Pick the  |  |
-| settings | Ask first on phones |  |
-| settings | Off: one tap hides. On: the phone asks "Hide the stream now?" first |  |
-| settings | Undo, on Home and on phones, puts back the scene, mics and sources Panic changed at once. Panic only sends commands to OBS: if this app stops, your stream carries on as it is. |  |
 | settings | Settings |  |
 | settings | Settings categories |  |
 | settings | Each change saves by itself. |  |
@@ -658,10 +650,13 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Quiet alerts |  |
 | settings | Windows pop-ups wait while this mode is on. Mic Guard still warns. |  |
 | settings | Quiet alerts in  |  |
+| settings | Accent |  |
 | settings | Accent in  |  |
 | settings | Earlier |  |
 | settings | Move  |  |
 | settings | Later |  |
+| settings | Remove |  |
+| settings | Remove  |  |
 | settings | New mode |  |
 | settings | You can always switch by hand from the status at the top. A hand switch holds until the next thing that starts a mode. |  |
 | settings | Phones and devices |  |
@@ -778,8 +773,10 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Corner |  |
 | settings | Of your main screen, for the mic light. A game in exclusive full screen hides everything on top: use borderless or windowed |  |
 | settings | Shortcuts |  |
+| settings | Look |  |
 | settings | The PC window's colours |  |
 | settings | Buttons, links and the key you picked:  |  |
+| settings | Your own colour |  |
 | settings | Done |  |
 | settings | Preview |  |
 | settings | Your keys with this look |  |
@@ -790,11 +787,14 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | An accent for each mode |  |
 | settings | A mode can lend its own accent while it's on, and Panic stays red |  |
 | settings | Open Modes |  |
+| settings | Text size |  |
 | settings | Contrast |  |
 | settings | High makes words brighter and lines clearer. Every level stays readable |  |
 | settings | Keys |  |
 | settings | Soft: a gentle fall of the key's colour. Solid: one flat tone. Outline: a thin line on the background |  |
+| settings | Key shape |  |
 | settings | How round the keys' corners are, on the PC and phones that follow it |  |
+| settings | Spacing |  |
 | settings | The room between keys. Compact fits more on a small screen |  |
 | settings | Background glow |  |
 | settings | A soft glow of your accent behind each page, for depth |  |
@@ -905,6 +905,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Download |  |
 | settings | Battery and speed |  |
 | settings | Saver on battery |  |
+| settings | Reduce motion |  |
 | settings | Changes happen at once, with nothing sliding. Windows' own setting is followed too |  |
 | settings | Scene pictures on keys |  |
 | settings | A small still from OBS on each scene key, taken when that scene goes on air. Not on the mini deck |  |
@@ -1091,6 +1092,15 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | streaming | Add a name to Never pick |  |
 | streaming | Add a name |  |
 | streaming | Past giveaways |  |
+| top-bar | Find anything, Ctrl+K |  |
+| top-bar | Find anything (Ctrl+K) |  |
+| top-bar | Find anything |  |
+| top-bar | Switch mode |  |
+| top-bar | Mode |  |
+| top-bar | No mode |  |
+| top-bar | Settings for modes |  |
+| top-bar | Minimise |  |
+| top-bar | Close |  |
 | pages | Home |  |
 | pages | Deck |  |
 | pages | Sounds |  |
