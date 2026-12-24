@@ -1,0 +1,10 @@
+379421f Bigger words: the Deck page's three views keep room for More
+real	6m14.954s
+user	5m20.430s
+sys	0m58.397s
+first-run-decks.png
+first-run-decks.png
+first-run-decks.png
+-rw-r--r-- 1 runner runner 6082560 Dec 24 01:52 /tmp/out/text100.tar
+-rw-r--r-- 1 runner runner 6973440 Dec 24 01:52 /tmp/out/text135.tar
+-rw-r--r-- 1 runner runner 7424000 Dec 24 01:52 /tmp/out/text150.tar
