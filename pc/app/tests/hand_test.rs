@@ -359,7 +359,7 @@ fn what_the_hand_test_found_stays_fixed() {
     assert!(window.get_home().live);
     press(&window, "End stream");
     assert_eq!(window.get_sure_for(), "end-stream");
-    tick(&window, Duration::from_millis(300));
+    settle(&window, &engine);
     press(&window, "Not now");
     settle(&window, &engine);
     assert_eq!(window.get_sure_for(), "");
