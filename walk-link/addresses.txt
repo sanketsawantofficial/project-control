@@ -1,0 +1,136 @@
+dnsmasq[5752]: started, version 2.92 cachesize 150
+dnsmasq[5752]: compile time options: IPv6 GNU-getopt DBus no-UBus i18n IDN2 DHCP DHCPv6 no-Lua TFTP conntrack ipset nftset auth DNSSEC loop-detect inotify dumpfile
+dnsmasq-dhcp[5752]: DHCP, IP range 192.168.77.50 -- 192.168.77.90, lease time 12h
+dnsmasq-dhcp[5752]: DHCP, sockets bound exclusively to interface tap0
+dnsmasq[5752]: reading /etc/resolv.conf
+dnsmasq[5752]: using nameserver 127.0.0.53#53
+dnsmasq[5752]: read /etc/hosts - 11 names
+dnsmasq-dhcp[5752]: 4214426308 available DHCP range: 192.168.77.50 -- 192.168.77.90
+dnsmasq-dhcp[5752]: 4214426308 vendor class: android-dhcp-14
+dnsmasq-dhcp[5752]: 4214426308 DHCPDISCOVER(tap0) 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 4214426308 tags: tap0
+dnsmasq-dhcp[5752]: 4214426308 DHCPOFFER(tap0) 192.168.77.61 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 4214426308 requested options: 1:netmask, 3:router, 6:dns-server, 15:domain-name, 
+dnsmasq-dhcp[5752]: 4214426308 requested options: 26:mtu, 28:broadcast, 51:lease-time, 58:T1, 
+dnsmasq-dhcp[5752]: 4214426308 requested options: 59:T2, 43:vendor-encap, 114:captive-portal, 
+dnsmasq-dhcp[5752]: 4214426308 requested options: 108:ipv6-only
+dnsmasq-dhcp[5752]: 4214426308 next server: 192.168.77.254
+dnsmasq-dhcp[5752]: 4214426308 sent size:  1 option: 53 message-type  2
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 54 server-identifier  192.168.77.254
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 51 lease-time  12h
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 58 T1  6h
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 59 T2  10h30m
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option:  1 netmask  255.255.255.0
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 28 broadcast  192.168.77.255
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option:  6 dns-server  192.168.77.254
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option:  3 router  192.168.77.254
+dnsmasq-dhcp[5752]: 4214426308 available DHCP range: 192.168.77.50 -- 192.168.77.90
+dnsmasq-dhcp[5752]: 4214426308 vendor class: android-dhcp-14
+dnsmasq-dhcp[5752]: 4214426308 DHCPDISCOVER(tap0) 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 4214426308 tags: tap0
+dnsmasq-dhcp[5752]: 4214426308 DHCPOFFER(tap0) 192.168.77.61 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 4214426308 requested options: 1:netmask, 3:router, 6:dns-server, 15:domain-name, 
+dnsmasq-dhcp[5752]: 4214426308 requested options: 26:mtu, 28:broadcast, 51:lease-time, 58:T1, 
+dnsmasq-dhcp[5752]: 4214426308 requested options: 59:T2, 43:vendor-encap, 114:captive-portal, 
+dnsmasq-dhcp[5752]: 4214426308 requested options: 108:ipv6-only
+dnsmasq-dhcp[5752]: 4214426308 next server: 192.168.77.254
+dnsmasq-dhcp[5752]: 4214426308 sent size:  1 option: 53 message-type  2
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 54 server-identifier  192.168.77.254
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 51 lease-time  12h
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 58 T1  6h
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 59 T2  10h30m
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option:  1 netmask  255.255.255.0
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 28 broadcast  192.168.77.255
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option:  6 dns-server  192.168.77.254
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option:  3 router  192.168.77.254
+dnsmasq-dhcp[5752]: 4214426308 available DHCP range: 192.168.77.50 -- 192.168.77.90
+dnsmasq-dhcp[5752]: 4214426308 vendor class: android-dhcp-14
+dnsmasq-dhcp[5752]: 4214426308 DHCPREQUEST(tap0) 192.168.77.61 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 4214426308 tags: tap0
+dnsmasq-dhcp[5752]: 4214426308 DHCPACK(tap0) 192.168.77.61 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 4214426308 requested options: 1:netmask, 3:router, 6:dns-server, 15:domain-name, 
+dnsmasq-dhcp[5752]: 4214426308 requested options: 26:mtu, 28:broadcast, 51:lease-time, 58:T1, 
+dnsmasq-dhcp[5752]: 4214426308 requested options: 59:T2, 43:vendor-encap, 114:captive-portal, 
+dnsmasq-dhcp[5752]: 4214426308 requested options: 108:ipv6-only
+dnsmasq-dhcp[5752]: 4214426308 next server: 192.168.77.254
+dnsmasq-dhcp[5752]: 4214426308 sent size:  1 option: 53 message-type  5
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 54 server-identifier  192.168.77.254
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 51 lease-time  12h
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 58 T1  6h
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 59 T2  10h30m
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option:  1 netmask  255.255.255.0
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option: 28 broadcast  192.168.77.255
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option:  6 dns-server  192.168.77.254
+dnsmasq-dhcp[5752]: 4214426308 sent size:  4 option:  3 router  192.168.77.254
+dnsmasq-dhcp[5752]: 4 available DHCP range: 192.168.77.50 -- 192.168.77.90
+dnsmasq-dhcp[5752]: 4 DHCPDISCOVER(tap0) 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 4 tags: tap0
+dnsmasq-dhcp[5752]: 4 DHCPOFFER(tap0) 192.168.77.61 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 4 requested options: 1:netmask, 3:router, 6:dns-server, 28:broadcast, 
+dnsmasq-dhcp[5752]: 4 requested options: 51:lease-time, 58:T1, 59:T2, 26:mtu
+dnsmasq-dhcp[5752]: 4 next server: 192.168.77.254
+dnsmasq-dhcp[5752]: 4 broadcast response
+dnsmasq-dhcp[5752]: 4 sent size:  1 option: 53 message-type  2
+dnsmasq-dhcp[5752]: 4 sent size:  4 option: 54 server-identifier  192.168.77.254
+dnsmasq-dhcp[5752]: 4 sent size:  4 option: 51 lease-time  12h
+dnsmasq-dhcp[5752]: 4 sent size:  4 option: 58 T1  6h
+dnsmasq-dhcp[5752]: 4 sent size:  4 option: 59 T2  10h30m
+dnsmasq-dhcp[5752]: 4 sent size:  4 option:  1 netmask  255.255.255.0
+dnsmasq-dhcp[5752]: 4 sent size:  4 option: 28 broadcast  192.168.77.255
+dnsmasq-dhcp[5752]: 4 sent size:  4 option:  6 dns-server  192.168.77.254
+dnsmasq-dhcp[5752]: 4 sent size:  4 option:  3 router  192.168.77.254
+dnsmasq-dhcp[5752]: 5 available DHCP range: 192.168.77.50 -- 192.168.77.90
+dnsmasq-dhcp[5752]: 5 DHCPREQUEST(tap0) 192.168.77.61 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 5 tags: tap0
+dnsmasq-dhcp[5752]: 5 DHCPACK(tap0) 192.168.77.61 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 5 requested options: 1:netmask, 3:router, 6:dns-server, 28:broadcast, 
+dnsmasq-dhcp[5752]: 5 requested options: 51:lease-time, 58:T1, 59:T2, 26:mtu
+dnsmasq-dhcp[5752]: 5 next server: 192.168.77.254
+dnsmasq-dhcp[5752]: 5 broadcast response
+dnsmasq-dhcp[5752]: 5 sent size:  1 option: 53 message-type  5
+dnsmasq-dhcp[5752]: 5 sent size:  4 option: 54 server-identifier  192.168.77.254
+dnsmasq-dhcp[5752]: 5 sent size:  4 option: 51 lease-time  12h
+dnsmasq-dhcp[5752]: 5 sent size:  4 option: 58 T1  6h
+dnsmasq-dhcp[5752]: 5 sent size:  4 option: 59 T2  10h30m
+dnsmasq-dhcp[5752]: 5 sent size:  4 option:  1 netmask  255.255.255.0
+dnsmasq-dhcp[5752]: 5 sent size:  4 option: 28 broadcast  192.168.77.255
+dnsmasq-dhcp[5752]: 5 sent size:  4 option:  6 dns-server  192.168.77.254
+dnsmasq-dhcp[5752]: 5 sent size:  4 option:  3 router  192.168.77.254
+dnsmasq-dhcp[5752]: 4182838679 available DHCP range: 192.168.77.50 -- 192.168.77.90
+dnsmasq-dhcp[5752]: 4182838679 vendor class: android-dhcp-14
+dnsmasq-dhcp[5752]: 4182838679 DHCPREQUEST(tap0) 192.168.77.61 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 4182838679 tags: tap0
+dnsmasq-dhcp[5752]: 4182838679 DHCPACK(tap0) 192.168.77.61 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 4182838679 requested options: 1:netmask, 3:router, 6:dns-server, 15:domain-name, 
+dnsmasq-dhcp[5752]: 4182838679 requested options: 26:mtu, 28:broadcast, 51:lease-time, 58:T1, 
+dnsmasq-dhcp[5752]: 4182838679 requested options: 59:T2, 43:vendor-encap, 114:captive-portal, 
+dnsmasq-dhcp[5752]: 4182838679 requested options: 108:ipv6-only
+dnsmasq-dhcp[5752]: 4182838679 next server: 192.168.77.254
+dnsmasq-dhcp[5752]: 4182838679 sent size:  1 option: 53 message-type  5
+dnsmasq-dhcp[5752]: 4182838679 sent size:  4 option: 54 server-identifier  192.168.77.254
+dnsmasq-dhcp[5752]: 4182838679 sent size:  4 option: 51 lease-time  12h
+dnsmasq-dhcp[5752]: 4182838679 sent size:  4 option: 58 T1  6h
+dnsmasq-dhcp[5752]: 4182838679 sent size:  4 option: 59 T2  10h30m
+dnsmasq-dhcp[5752]: 4182838679 sent size:  4 option:  1 netmask  255.255.255.0
+dnsmasq-dhcp[5752]: 4182838679 sent size:  4 option: 28 broadcast  192.168.77.255
+dnsmasq-dhcp[5752]: 4182838679 sent size:  4 option:  6 dns-server  192.168.77.254
+dnsmasq-dhcp[5752]: 4182838679 sent size:  4 option:  3 router  192.168.77.254
+dnsmasq-dhcp[5752]: 1433198996 available DHCP range: 192.168.77.50 -- 192.168.77.90
+dnsmasq-dhcp[5752]: 1433198996 vendor class: android-dhcp-14
+dnsmasq-dhcp[5752]: 1433198996 DHCPREQUEST(tap0) 192.168.77.61 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 1433198996 tags: tap0
+dnsmasq-dhcp[5752]: 1433198996 DHCPACK(tap0) 192.168.77.61 02:15:b2:00:00:00 
+dnsmasq-dhcp[5752]: 1433198996 requested options: 1:netmask, 3:router, 6:dns-server, 15:domain-name, 
+dnsmasq-dhcp[5752]: 1433198996 requested options: 26:mtu, 28:broadcast, 51:lease-time, 58:T1, 
+dnsmasq-dhcp[5752]: 1433198996 requested options: 59:T2, 43:vendor-encap, 114:captive-portal, 
+dnsmasq-dhcp[5752]: 1433198996 requested options: 108:ipv6-only
+dnsmasq-dhcp[5752]: 1433198996 next server: 192.168.77.254
+dnsmasq-dhcp[5752]: 1433198996 sent size:  1 option: 53 message-type  5
+dnsmasq-dhcp[5752]: 1433198996 sent size:  4 option: 54 server-identifier  192.168.77.254
+dnsmasq-dhcp[5752]: 1433198996 sent size:  4 option: 51 lease-time  12h
+dnsmasq-dhcp[5752]: 1433198996 sent size:  4 option: 58 T1  6h
+dnsmasq-dhcp[5752]: 1433198996 sent size:  4 option: 59 T2  10h30m
+dnsmasq-dhcp[5752]: 1433198996 sent size:  4 option:  1 netmask  255.255.255.0
+dnsmasq-dhcp[5752]: 1433198996 sent size:  4 option: 28 broadcast  192.168.77.255
+dnsmasq-dhcp[5752]: 1433198996 sent size:  4 option:  6 dns-server  192.168.77.254
+dnsmasq-dhcp[5752]: 1433198996 sent size:  4 option:  3 router  192.168.77.254

@@ -1,0 +1,30 @@
+== Pair without the camera
+  paired
+  a press reached the PC
+== The Wi-Fi off for 12 seconds
+  back in 4.5 s
+  a press reached the PC
+== The Wi-Fi off for 2 seconds
+  back in 2.4 s
+  a press reached the PC
+== The PC app closed and opened again
+  back in 1.3 s
+  a press reached the PC
+== The PC asleep for 50 seconds
+  back in 1.0 s
+  a press reached the PC
+== The PC gets a new address
+  back in 0.0 s
+  a press reached the PC
+== The PC gets a newer kind of address too (IPv6)
+  back in 0.9 s
+  a press reached the PC
+== The phone app closed and opened again
+  back in 0.5 s
+  a press reached the PC
+== The phone locked for a minute
+  back in 0.0 s
+  a press reached the PC
+== Ten minutes on the deck
+  20 of 20 presses reached the PC, 0 drops
+0 problems
