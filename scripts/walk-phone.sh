@@ -15,7 +15,7 @@ note() { echo "$1" | tee -a "$out/walk.txt"; }
 problem() { problems=$((problems + 1)); note "PROBLEM: $1"; }
 picture() {
   shot=$((shot + 1))
-  local name; name=$(printf "%02d-%s" "$shot" "$1")
+  local name; name=$(printf "%03d-%s" "$shot" "$1")
   adb exec-out screencap -p > "$out/$name.png"
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
   adb shell cat /sdcard/ui.xml > "$out/$name.xml" 2>/dev/null
@@ -46,7 +46,7 @@ started=$(date +%s%N)
 open_app
 in_front || problem "The app isn't on screen after opening it"
 picture first-open
-note "Words on screen: $(wc -l < "$out/$(printf "%02d" "$shot")-first-open.txt")"
+note "Words on screen: $(wc -l < "$out/$(printf "%03d" "$shot")-first-open.txt")"
 crashed
 
 # Every button the app offers, the way a curious person tries them: on each screen,
