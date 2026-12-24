@@ -1,0 +1,26 @@
+05bb338 Edit deck saves its decks over the settings as they are now: what changed meanwhile stays
+M  pc/app/src/editor.rs
+M  pc/app/src/engine.rs
+M  pc/app/src/ui/deck.rs
+M  pc/app/src/ui/deck_files.rs
+M  pc/app/src/ui/mod.rs
+test what_the_hand_test_found_stays_fixed ... FAILED
+
+failures:
+
+---- what_the_hand_test_found_stays_fixed stdout ----
+
+thread 'what_the_hand_test_found_stays_fixed' (59672) panicked at app/tests/hand_test.rs:399:5:
+assertion `left == right` failed: Settings went back
+  left: 100
+ right: 110
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 51.26s
+
+error: test failed, to rerun pass `-p deck-app --test hand_test`
+
+real	2m40.594s
+user	2m15.150s
+sys	0m17.390s
