@@ -439,7 +439,8 @@ export component Button {
     property <brush> ink: root.kind == "primary" ? Theme.on-primary : root.kind == "chosen" ? Theme.on-chosen : root.kind == "destructive" ? Theme.on-solid : root.kind == "danger" ? Theme.live-text : root.kind == "warn" ? Theme.warn-text : Theme.text;
     min-height: root.compact ? 36px : 40px;
     accessible-role: button;
-    accessible-label: root.label != "" ? root.label : root.text;
+    // A bin or a pencil alone still says what it does
+    accessible-label: root.label != "" ? root.label : root.text != "" ? root.text : root.description;
     accessible-description: root.description;
     accessible-item-selected: root.kind == "chosen";
     accessible-enabled: root.enabled;

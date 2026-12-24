@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1107 on the PC, 545 on the phone (each with its Hindi), 0 flagged.
+1109 on the PC, 545 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -1022,6 +1022,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | stats | Shows once OBS answers. |  |
 | stats | Tip |  |
 | streaming | Parts |  |
+| streaming | Stop |  |
+| streaming | Stop the plan |  |
 | streaming | Part  |  |
 | streaming | min |  |
 | streaming | Remove part  |  |

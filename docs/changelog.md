@@ -16,6 +16,7 @@ How to write an entry:
 - Keys that show how busy your PC is: Processor, Graphics card and Memory, live on the phone. Find them in Edit deck under This PC.
 - PC: the whole app works with the keyboard alone: Tab reaches every tile, tab, key and choice, a ring shows where you are, and Enter or Space presses it.
 - PC: words up to 150% for weak eyes, under Settings › Look and feel › Text size. The app starts as big as Windows' own text size.
+- PC: start your show plan, go to its next part and stop it on the Show plan page. Before, that took a key or a phone.
 - PC: setup makes a deck for each thing you pick, before your phone pairs, so the phone opens on your keys at once.
 - Phone: home screen widgets, Quick Settings tiles and the watch work with the app closed: a press reaches the PC first.
 - Phone: the widgets show what they look like in the phone's widget list.
@@ -83,6 +84,7 @@ How to write an entry:
 - PC: after a pop-up closed, the keyboard did nothing until you clicked in the window. Now Ctrl+K and the rest go on working.
 - **Mute every mic** missed OBS's mic when it isn't the one Windows uses, and nothing on screen said so. Now every mic is muted, in Windows and in OBS.
 - Turning your mic on again, on the phone, the PC or in OBS, turns it on in Windows too. Undo after Panic does the same.
+- PC: a button that is only a picture, like a bin, says its name to a screen reader.
 - PC: a routine's name, and a message about what went wrong, are no longer cut off at the end.
 - PC: Find anything took you to a setting only the first time. Now it does every time.
 - PC: an odd letter in a calendar's times could stop your meetings from showing.

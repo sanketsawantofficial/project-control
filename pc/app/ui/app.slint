@@ -815,6 +815,7 @@ export component AppWindow inherits Window {
     callback plan-template(string);
     callback plan-remove(int);
     callback plan-change(int, string, string);
+    callback plan-run(string);
     callback guard-on(bool);
     callback guard-source(string);
     callback silent(string);
@@ -1297,6 +1298,7 @@ export component AppWindow inherits Window {
                 plan-template(name) => { root.plan-template(name); }
                 plan-remove(index) => { root.plan-remove(index); }
                 plan-change(index, field, value) => { root.plan-change(index, field, value); }
+                plan-run(what) => { root.plan-run(what); }
             }
             if root.page == "chat": ChatScreen {
                 // Comes in with a short fade (plan 4.6); at once with Reduce motion or Light effects

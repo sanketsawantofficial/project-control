@@ -74,7 +74,7 @@ All fixed in `develop` unless it says open.
 15. **Number keys showed no number in the web browser deck.** Gain: iPhone users see time live and dropped frames too.
 16. **A Home Assistant key with a mistyped name said it worked.**
 17. **Two saves at the same moment could mix**, and Settings lost your place when something changed.
-18. Smaller: names cut at the edge, two names for one page, the footer's words crossing at 320 px, a dark flash at the phone app's start, and some fifty more.
+18. Smaller: names cut at the edge, two names for one page, no way to start the show plan on the PC, the footer's words crossing at 320 px, a dark flash at the phone app's start, and some fifty more.
 
 ## What could be better, most useful first
 

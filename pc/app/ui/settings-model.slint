@@ -330,4 +330,7 @@ export struct SettingsModel {
     // The show plan: its parts, and the scene choices (the first is no scene)
     plan: [PlanRow],
     plan-scenes: [string],
+    // The part running and the next one ("Game · 90 min"), or "" for none
+    plan-now: string,
+    plan-next: string,
 }

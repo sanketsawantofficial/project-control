@@ -906,6 +906,11 @@ impl Engine {
         self.send(json!({"type": "undo"}));
     }
 
+    /// The show plan, from its page: "start", "next" or "stop", as a phone's Plan sends.
+    pub fn run_plan(&self, what: &str) {
+        self.send(json!({"type": format!("plan_{what}")}));
+    }
+
     /// Press a key of the deck in use, as if on a phone: the Deck page, Ctrl+K and the
     /// mini deck. Counted for favourites like a phone's press.
     /// A bar key on the PC's deck (final design): set its sound's level, as a phone's drag

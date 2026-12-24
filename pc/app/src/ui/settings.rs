@@ -259,8 +259,11 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
             scene: part.scene.as_str().into(),
         })
         .collect();
+    let (plan_now, plan_next, _) = super::home_widgets::plan_words(view);
     let mut m = SettingsModel {
         plan: model(plan),
+        plan_now: plan_now.into(),
+        plan_next: plan_next.into(),
         plan_scenes: model(plan_scenes),
         name: settings.me_name.as_str().into(),
         me_color: settings.me_color.as_str().into(),
@@ -1474,6 +1477,8 @@ fn connect_panic(window: &AppWindow, engine: &Engine) {
 
 /// The stream plan.
 fn connect_plan(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    window.on_plan_run(move |what| doing.run_plan(&what));
     let doing = engine.clone();
     window.on_plan_add(move || change_setting(&doing, |s| deck_core::plan::add_part(&mut s.plan)));
     let doing = engine.clone();
