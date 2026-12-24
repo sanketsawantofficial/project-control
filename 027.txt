@@ -1,0 +1,17 @@
+59ff7dd Walk test: skipping setup leaves a ready deck, seen from the window
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.60s
+
+     Running tests/first_run.rs (target/debug/deps/first_run-ed6e8acff6d56f6a)
+
+--
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.98s
+
+     Running tests/walk.rs (target/debug/deps/walk-f320fa880ba1332b)
+
+--
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.28s
+
+
+real	1m6.985s
+user	0m57.565s
+sys	0m5.877s
