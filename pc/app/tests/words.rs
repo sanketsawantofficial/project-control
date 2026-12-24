@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use chrono::{Local, TimeZone};
 use deck_app::view::{LogEntry, ObsView, PhoneView, StreamStats, View};
-use deck_app::words::{self, clock, greeting, when};
+use deck_app::words::{self, clock, clock_time, greeting, when};
 use deck_core::deck::{Action, Key, Page, Profile, Settings};
 use deck_core::precheck::Check;
 use serde_json::json;
@@ -99,6 +99,18 @@ fn when_says_a_time_today_and_a_day_before() {
     assert_eq!(when(today.timestamp(), now), "10:41 PM");
     let yesterday = Local.with_ymd_and_hms(2026, 11, 27, 9, 0, 0).unwrap();
     assert_eq!(when(yesterday.timestamp(), now), "Yesterday");
+    // A stream that runs past midnight still says its hour
+    let after_midnight = Local.with_ymd_and_hms(2026, 7, 16, 0, 40, 0).unwrap();
+    let started = Local.with_ymd_and_hms(2026, 7, 15, 23, 5, 0).unwrap();
+    assert_eq!(
+        clock_time(started.timestamp(), after_midnight),
+        deck_core::times::of(&started)
+    );
+    let long_ago = after_midnight - chrono::Duration::hours(13);
+    assert_eq!(
+        clock_time(long_ago.timestamp(), after_midnight),
+        "Yesterday"
+    );
     let before = Local.with_ymd_and_hms(2026, 11, 20, 9, 0, 0).unwrap();
     assert_eq!(when(before.timestamp(), now), "20 Nov");
 }

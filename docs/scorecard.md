@@ -87,8 +87,9 @@ Not worth it now: another redesign, or more keys.
 
 ## The code, most useful first
 
+Done in this round: random nonsense from a phone (500 messages at once) and thousands of damaged deck, stream and calendar files; the calendar failed on an odd letter and is fixed. Both now run with every change.
+
 1. **Run this round's connection tests every week by themselves**: Wi-Fi off, PC asleep, new address, an hour live, on GitHub's computers. Gain: the worst bug of beta.11 would have been caught before its release. Medium.
 2. **Split the four largest files** (`hub.rs`, `engine.rs`, `settings.slint`, `app.slint`). Gain: changes break less. Medium; no user sees it.
-3. **Try random input on what a phone may send and on deck files** (fuzzing). Gain: nobody on the Wi-Fi can stop the app. Small.
-4. **A phone change and a save in the window at the same instant**: the later one wins today. A version number on the deck would join them. Small.
-5. **The libraries stay as they are**: checked 22 December, none has a known hole, and no swap would gain a user anything.
+3. **A phone change and a save in the window at the same instant**: the later one wins today. A version number on the deck would join them. Small.
+4. **The libraries stay as they are**: checked 22 December, none has a known hole, and no swap would gain a user anything.

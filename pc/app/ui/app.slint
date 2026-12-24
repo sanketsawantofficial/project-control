@@ -714,6 +714,7 @@ component GoLiveDialog inherits Dialog {
 // End stream, and any key that must be held on a phone, picked with one click here: one
 // question first, so a slip can't end a show
 component SureDialog inherits Dialog {
+    in property <string> why;
     in property <string> yes;
     callback cancel();
     callback go();
@@ -723,6 +724,10 @@ component SureDialog inherits Dialog {
     close => { root.cancel(); }
     quiet => { root.cancel(); }
     main => { root.go(); }
+    Muted {
+        text: root.why;
+        wrap: word-wrap;
+    }
 }
 
 // Closing the window (module 69): keep running in the tray, or quit. Remembered if asked.
@@ -3430,7 +3435,7 @@ export component AppWindow inherits Window {
         width: root.width;
         height: root.height;
         title: root.sure-title;
-        note: root.sure-note;
+        why: root.sure-note;
         yes: root.sure-yes;
         cancel => { root.sure-for = ""; }
         go => {

@@ -239,7 +239,7 @@ fn connect_sure(window: &AppWindow, engine: &Engine) {
                 &window,
                 END_STREAM,
                 "End the stream?",
-                "Viewers see it end at once",
+                "Viewers see it end at once.",
                 "End stream",
             );
         }
@@ -269,7 +269,7 @@ fn press_or_ask(window: &AppWindow, engine: &Engine, id: &str) {
     } else {
         format!("{name}?")
     };
-    let note = "On a phone you hold this key, so a slip can't run it";
+    let note = "On a phone you hold this key, so a slip can't run it.";
     ask_first(window, id, &title, note, "Run it");
 }
 

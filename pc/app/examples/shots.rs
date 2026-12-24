@@ -663,6 +663,8 @@ fn main() {
     camera.window.invoke_edit_deck();
     wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
     // Drag and drop (plan 7.1): the first key on its way to the fourth place
+    // Edit deck in its own shape first: keys glide to their places only during a drag
+    camera.shoot("deck-drag", &engine.snapshot(), 1280, 800);
     camera.window.set_shot_drag_from(0);
     camera.window.set_shot_drag_to(3);
     camera.shoot("deck-drag", &engine.snapshot(), 1280, 800);

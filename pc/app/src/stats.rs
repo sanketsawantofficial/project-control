@@ -5,7 +5,7 @@
 use chrono::{DateTime, Local};
 
 use crate::view::{ObsStats, StreamStats, View};
-use crate::words::{when, StatWords};
+use crate::words::{clock_time, StatWords};
 
 /// The chart's drawing area, in the same units the page's path is drawn in.
 pub const CHART_WIDTH: f64 = 640.0;
@@ -330,13 +330,13 @@ pub fn stats(view: &View, now: DateTime<Local>) -> StatsWords {
             if let Some((began, lasted)) = dip(&view.speeds, usual) {
                 words.dip = format!(
                     "{}: the bitrate fell for {}",
-                    when(began, now),
+                    clock_time(began, now),
                     crate::engine::duration_words(lasted)
                 );
             }
         }
         if let Some((first, _)) = view.speeds.first() {
-            words.chart_from = when(*first, now);
+            words.chart_from = clock_time(*first, now);
         }
     }
 
@@ -737,7 +737,7 @@ pub fn pc_tab(view: &View, tab: usize, now: DateTime<Local>) -> PcTabWords {
             .collect();
         words.cpu_chart = load_chart(&cpu, from, *last);
         words.gpu_chart = load_chart(&gpu, from, *last);
-        words.chart_from = when(from, now);
+        words.chart_from = clock_time(from, now);
     }
 
     // One thing to try: the first the figures show

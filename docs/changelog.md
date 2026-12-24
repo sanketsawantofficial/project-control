@@ -77,6 +77,8 @@ How to write an entry:
 - Stats: frames OBS missed before you went live no longer count against the stream, so a slow start of OBS doesn't warn all evening.
 - A mic you added to a scene in OBS, not in its audio settings, is found. Before, the app said OBS has no mic.
 - PC: after a pop-up closed, the keyboard did nothing until you clicked in the window. Now Ctrl+K and the rest go on working.
+- PC: an odd letter in a calendar's times could stop your meetings from showing.
+- PC: a stream that runs past midnight says the time it started, not "Yesterday".
 - PC: a Home Assistant key with a mistyped name said it worked. Now it says Home Assistant has no such thing.
 - PC: two saves at the same moment could mix.
 - PC: Settings lost the keyboard's place, or a name half typed, when something changed on the page.

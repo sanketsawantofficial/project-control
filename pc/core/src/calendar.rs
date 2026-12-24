@@ -226,7 +226,7 @@ fn weekday(text: &str) -> Option<Weekday> {
 fn by_day(text: &str) -> Option<(i32, Weekday)> {
     let text = text.trim();
     let split = text.len().checked_sub(2)?;
-    let (nth, day) = text.split_at(split);
+    let (nth, day) = text.split_at_checked(split)?;
     let nth = if nth.is_empty() {
         0
     } else {
@@ -243,13 +243,10 @@ fn utc_offset(text: &str) -> Option<i32> {
         '-' => -1,
         _ => return None,
     };
-    let digits = &text[1..];
-    if digits.len() < 4 {
-        return None;
-    }
-    let hours: i32 = digits[0..2].parse().ok()?;
-    let minutes: i32 = digits[2..4].parse().ok()?;
-    let seconds: i32 = digits.get(4..6).and_then(|s| s.parse().ok()).unwrap_or(0);
+    // Someone else's calendar can hold any letters here: `get`, never a slice that panics
+    let hours: i32 = text.get(1..3)?.parse().ok()?;
+    let minutes: i32 = text.get(3..5)?.parse().ok()?;
+    let seconds: i32 = text.get(5..7).and_then(|s| s.parse().ok()).unwrap_or(0);
     Some(sign * (hours * 3600 + minutes * 60 + seconds))
 }
 
@@ -285,7 +282,7 @@ enum Place {
 fn when(value: &str, date_only: bool) -> Option<When> {
     let value = value.trim();
     if date_only || value.len() == 8 {
-        return NaiveDate::parse_from_str(&value[..8.min(value.len())], "%Y%m%d")
+        return NaiveDate::parse_from_str(value.get(..8).unwrap_or(value), "%Y%m%d")
             .ok()
             .map(When::Date);
     }
