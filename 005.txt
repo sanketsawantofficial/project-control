@@ -1,0 +1,10 @@
+5def740 Phone and watch pictures of the changed screens; the browser deck on the scorecard
+  site/pc/phones-pair: 12.5% different
+  site/pc/phones-pair-browser: 7.8% different
+  site/pc/routines: 3.2% different
+  site/pc/settings: 6.9% different
+
+real	6m59.586s
+user	10m51.983s
+sys	1m5.303s
+-rw-r--r-- 1 runner runner 8263680 Dec 24 00:11 /tmp/out/pcshots.tar
