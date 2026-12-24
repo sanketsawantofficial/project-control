@@ -72,7 +72,8 @@ All fixed in `develop` unless it says open.
 13. **Number keys showed no number in the web browser deck.** Gain: iPhone users see time live and dropped frames too.
 14. **A Home Assistant key with a mistyped name said it worked.**
 15. **Two saves at the same moment could mix**, and Settings lost your place when something changed.
-16. Smaller: names cut at the edge, two names for one page, the footer's words crossing at 320 px, a dark flash at the phone app's start, and some fifty more.
+16. **A setting changed while Edit deck was open went back** when the deck next saved; so did everything changed during a stream, when Edit deck was closed while live. Gain: what you set stays set.
+17. Smaller: names cut at the edge, two names for one page, the footer's words crossing at 320 px, a dark flash at the phone app's start, and some fifty more.
 
 ## What could be better, most useful first
 
@@ -91,5 +92,4 @@ Done in this round: random nonsense from a phone (500 messages at once) and thou
 
 1. **Run this round's connection tests every week by themselves**: Wi-Fi off, PC asleep, new address, an hour live, on GitHub's computers. Gain: the worst bug of beta.11 would have been caught before its release. Medium.
 2. **Split the four largest files** (`hub.rs`, `engine.rs`, `settings.slint`, `app.slint`). Gain: changes break less. Medium; no user sees it.
-3. **A phone change and a save in the window at the same instant**: the later one wins today. A version number on the deck would join them. Small.
-4. **The libraries stay as they are**: checked 22 December, none has a known hole, and no swap would gain a user anything.
+3. **The libraries stay as they are**: checked 22 December, none has a known hole, and no swap would gain a user anything.

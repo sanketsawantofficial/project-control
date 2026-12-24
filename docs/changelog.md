@@ -71,6 +71,7 @@ How to write an entry:
 
 ### Fixed
 
+- PC: a setting changed, or a deck a phone switched to, while Edit deck was open no longer goes back when the deck saves.
 - Phone: the app closed by itself, every time, once the PC's address was of the newer kind (IPv6), and only clearing its data helped.
 - PC: a phone that left without a goodbye was shown as connected for minutes.
 - PC: skipping setup left an empty deck. Now there's a ready one.

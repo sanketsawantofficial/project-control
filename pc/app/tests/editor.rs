@@ -1,7 +1,7 @@
 //! The deck editor's working copy: every change, and the check before saving, without
 //! a window.
 
-use deck_app::editor::{ask_for, library, readable, Editor};
+use deck_app::editor::{ask_for, library, over, readable, Editor};
 use deck_core::actions::action_type;
 use deck_core::deck::{Action, Body, Key, Page, Pin, Profile, Settings};
 
@@ -1266,7 +1266,8 @@ fn a_saved_change_leaves_the_key_open_and_undo_still_works() {
     editor.keep_for_undo(before);
     assert!(editor.changed());
     assert!(editor.check().is_ok());
-    editor.mark_saved();
+    let saved = editor.check().unwrap();
+    editor.mark_saved(saved);
     assert!(!editor.changed());
     assert_eq!(editor.key, Some(1));
     assert!(editor.can_undo());
@@ -1275,6 +1276,71 @@ fn a_saved_change_leaves_the_key_open_and_undo_still_works() {
         editor.selected().map(|key| key.label.as_str()),
         Some("Desk mic")
     );
+}
+
+#[test]
+fn a_save_keeps_what_changed_elsewhere_while_edit_deck_was_open() {
+    let opened = deck();
+    let mut editor = Editor::new(opened.clone());
+    editor.select(Some(1));
+    editor.set_label("Desk mic").unwrap();
+    // Meanwhile: bigger text in Settings, a phone switched deck, and a key made from a clip
+    let mut now = opened.clone();
+    now.text_size = 120;
+    now.active = 1;
+    let clip = Key::new("Last clip", Action::new("replay.save", &[]));
+    now.profiles[1].pages[0].keys.push(clip);
+    now.profiles
+        .push(Profile::new("From a file", vec![Page::new("Main", vec![])]));
+    let saved = over(editor.before(), editor.check().unwrap(), now.clone());
+    assert_eq!(saved.text_size, 120);
+    assert_eq!(
+        saved.profile().name,
+        "Meetings",
+        "the phone's deck stays up"
+    );
+    assert_eq!(saved.profiles[0].pages[0].keys[1].label, "Desk mic");
+    assert_eq!(saved.profiles[1].pages[0].keys[0].label, "Last clip");
+    assert_eq!(saved.profiles[2].name, "From a file");
+    // Nothing edited: nothing changes
+    let same = over(&opened, opened.clone(), now.clone());
+    assert_eq!(same.to_json(), now.to_json());
+    // The deck in use, renamed here: still the one in use
+    let mut renamed = opened.clone();
+    renamed.profiles[0].name = "Live".into();
+    let saved = over(&opened, renamed, opened.clone());
+    assert_eq!(saved.profile().name, "Live");
+    assert_eq!(saved.profiles.len(), 2);
+}
+
+#[test]
+fn an_open_edit_deck_takes_a_deck_changed_elsewhere() {
+    let opened = deck();
+    let mut editor = Editor::new(opened.clone());
+    editor.select(Some(2));
+    let before = editor.mark();
+    editor.set_label("Save it").unwrap();
+    editor.keep_for_undo(before);
+    let saved = editor.check().unwrap();
+    // With a change of its own still to save, it waits
+    let mut now = saved.clone();
+    let mark = Key::new("Mark", Action::new("mark", &[]));
+    now.profiles[0].pages[0].keys.push(mark);
+    editor.follow(&now);
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Save it"]);
+    editor.mark_saved(saved);
+    editor.follow(&now);
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Save it", "Mark"]);
+    assert_eq!(editor.key, Some(2), "the open key stays open");
+    assert!(!editor.changed());
+    // Undo takes back the name typed here, and a deck changed elsewhere stays changed
+    let mut now = editor.settings().clone();
+    now.profiles[1].pages[0].name = "Talks".into();
+    editor.follow(&now);
+    editor.undo().unwrap();
+    assert_eq!(editor.page().keys[2].label, "Clip");
+    let saved = over(editor.before(), editor.check().unwrap(), now);
+    assert_eq!(saved.profiles[1].pages[0].name, "Talks");
 }
 
 #[test]
