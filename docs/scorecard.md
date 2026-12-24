@@ -32,6 +32,7 @@ From the second hand test of 1.0.0-beta.11 (23 and 24 December 2026, plan 4.47),
 | Words and Hindi | 8 | 542 texts, each with its Hindi | A Hindi speaker reading all of them |
 | Accessibility | 9 | Android's screen reader on the deck, Panic and its answers; 200% text | A blind user's evening with it |
 | Old phones | 8 | Android 6 at 480 × 800 starts in 0.6 s | A real old phone after a week of use |
+| In a web browser (iPhone, iPad, a second computer) | 8 | Paired in Chrome on Windows; live numbers, the mic's state in words, three keys across from 320 to 430 wide, 44-point buttons | A real iPhone and iPad; **not measured** |
 | Battery | **not measured** | | Step 208 on the owner's phone |
 
 ### Website
