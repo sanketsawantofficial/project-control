@@ -118,9 +118,10 @@ component RoutineLine inherits Rectangle {
                 overflow: elide;
             }
         }
-        // As tall as ever beside a name of two lines
+        // As tall as ever beside a name of two lines, and one under the other in the list
         VerticalLayout {
             alignment: center;
+            horizontal-stretch: 0;
             Button {
                 compact: true;
                 text: "Try it now";
@@ -128,10 +129,14 @@ component RoutineLine inherits Rectangle {
                 clicked => { root.try-it(); }
             }
         }
-        Switch {
-            label: "Turn " + root.item.name + " on or off";
-            on: root.item.on;
-            toggled(on) => { root.turn(on); }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Switch {
+                label: "Turn " + root.item.name + " on or off";
+                on: root.item.on;
+                toggled(on) => { root.turn(on); }
+            }
         }
     }
 }

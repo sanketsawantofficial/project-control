@@ -181,6 +181,8 @@ struct Inner {
     deck_path: PathBuf,
     /// False when the deck file came from a newer app: it is never written over.
     writable: AtomicBool,
+    /// One save at a time: the file and the window end with the hub's own settings.
+    saving: Mutex<()>,
     /// Start with Windows was switched by hand: the look at the start says no more about it.
     start_switched: AtomicBool,
     /// Spin to the end's run: a new number stops the one before (plan 7.8).
@@ -469,6 +471,7 @@ impl Engine {
                 folder: options.folder,
                 deck_path,
                 writable: AtomicBool::new(writable),
+                saving: Mutex::new(()),
                 start_switched: AtomicBool::new(false),
                 spin_run: AtomicU64::new(0),
                 runtime: Handle::current(),
@@ -1128,7 +1131,7 @@ impl Engine {
                     self.news(&message);
                     let _ = phones.send(Outgoing::All(message));
                 }
-                Outgoing::Settings(settings) => self.saved_by_phone(*settings),
+                Outgoing::Settings(_) => self.saved_by_phone(),
                 Outgoing::Recap(recap) => self.keep_recap(*recap),
                 Outgoing::Pressed(deck, key) => self.count_press(&deck, &key),
                 Outgoing::PanicTook(ms) => self.in_report(|report| report.panic(ms)),
@@ -1275,8 +1278,7 @@ impl Engine {
                 self.log_state(&before, message);
             }
             Some("deck") => {
-                let settings = Arc::new(hub.settings());
-                self.change_view(|view| view.settings = settings);
+                self.show_settings();
             }
             Some("alert") => {
                 let kind = message["kind"].as_str().unwrap_or_default().to_string();
@@ -1351,14 +1353,38 @@ impl Engine {
     /// Use and save new settings from the window (the deck editor, Settings).
     /// Change the settings from any thread (a shortcut, a floating window), and save.
     pub fn change_settings(&self, change: impl FnOnce(&mut Settings)) {
-        let mut settings = self.settings();
-        change(&mut settings);
-        if let Err(problem) = self.save_settings(settings) {
+        let changed = self.try_change(|settings| {
+            change(settings);
+            Ok(())
+        });
+        if let Err(problem) = changed {
             self.tell(false, problem);
         }
     }
 
+    /// Change the settings as they are now, with nobody else's change in between: OBS
+    /// arriving and a person finishing setup both change the deck, on threads of their own.
+    /// `change` itself saves nothing.
+    pub fn try_change(
+        &self,
+        change: impl FnOnce(&mut Settings) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let _one = lock(&self.inner.saving);
+        let before = self.settings();
+        let mut settings = before.clone();
+        change(&mut settings)?;
+        if settings == before {
+            return Ok(());
+        }
+        self.save_one(settings)
+    }
+
     pub fn save_settings(&self, settings: Settings) -> Result<(), String> {
+        let _one = lock(&self.inner.saving);
+        self.save_one(settings)
+    }
+
+    fn save_one(&self, settings: Settings) -> Result<(), String> {
         self.write(&settings)?;
         let watch_meters = settings.mic_guard.on != self.inner.hub.settings().mic_guard.on;
         let use_obs = settings.use_obs != self.inner.hub.settings().use_obs;
@@ -1377,9 +1403,8 @@ impl Engine {
                 view.chat_trouble.clear();
             });
         }
-        let shown = Arc::new(settings.clone());
-        self.change_view(|view| view.settings = shown); // the window sees its own save at once
         self.inner.hub.change_settings(settings);
+        self.show_settings(); // the window sees its own save at once
         if watch_meters {
             self.listen_to_meters();
         }
@@ -1387,6 +1412,13 @@ impl Engine {
             self.inner.obs_wake.notify_one();
         }
         Ok(())
+    }
+
+    /// The window shows the settings the hub has now, read as they are put there: read
+    /// before, older ones could come after newer ones.
+    pub(super) fn show_settings(&self) {
+        let hub = &self.inner.hub;
+        self.change_view(|view| view.settings = Arc::new(hub.settings()));
     }
 
     fn write(&self, settings: &Settings) -> Result<(), String> {

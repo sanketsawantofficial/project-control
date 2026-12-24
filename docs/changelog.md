@@ -90,7 +90,7 @@ How to write an entry:
 - PC: an odd letter in a calendar's times could stop your meetings from showing.
 - PC: a stream that runs past midnight says the time it started, not "Yesterday".
 - PC: a Home Assistant key with a mistyped name said it worked. Now it says Home Assistant has no such thing.
-- PC: two saves at the same moment could mix.
+- PC: two changes at the same moment, like a phone switching decks while you change a setting, could undo one another. Now both stay.
 - PC: Settings lost the keyboard's place, or a name half typed, when something changed on the page.
 - Website: on a laptop with a small screen the headline was printed over the line under it.
 - Website: at the foot of the page on a narrow phone, the version was printed over the maker's name.

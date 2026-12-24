@@ -137,12 +137,12 @@ impl Engine {
     /// App keys made before keys had pictures (plan 7.2) take their program's own icon,
     /// once, so phones show the app's logo. Saved only when a key changed.
     pub fn give_app_keys_their_icons(&self) {
-        let mut settings = self.settings();
-        if deck_core::deck::give_app_keys_their_icons(&mut settings.profiles, |path| {
-            self.program_icon(path)
-        }) {
-            let _ = self.save_settings(settings);
-        }
+        let _ = self.try_change(|settings| {
+            deck_core::deck::give_app_keys_their_icons(&mut settings.profiles, |path| {
+                self.program_icon(path)
+            });
+            Ok(())
+        });
     }
 
     /// The program a shortcut starts, as Windows reads it, for an app key.

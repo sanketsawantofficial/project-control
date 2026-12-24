@@ -110,6 +110,11 @@ struct Camera {
 
 impl Camera {
     fn shoot(&self, name: &str, view: &View, width: u32, height: u32) {
+        self.shoot_after(name, view, width, height, Duration::from_secs(10));
+    }
+
+    /// The same, `after` this long: a toast is still there after a second.
+    fn shoot_after(&self, name: &str, view: &View, width: u32, height: u32, after: Duration) {
         let mut view = view.clone();
         if let Some(size) = self.text {
             Arc::make_mut(&mut view.settings).text_size = size;
@@ -129,11 +134,11 @@ impl Camera {
         ui::show(&self.window, view);
         ui::tick(&self.window, view);
         // A first frame makes the parts that just came in (a page, a dialog), whose fade
-        // starts as they are made; ten seconds on, the fades are done and a toast from
-        // earlier has gone, as they would have
+        // starts as they are made; a while on, the fades are done and a toast from earlier
+        // has gone, as they would have
         let _ = self.window.window().take_snapshot();
         slint::platform::update_timers_and_animations();
-        self.clock.set(self.clock.get() + Duration::from_secs(10));
+        self.clock.set(self.clock.get() + after);
         slint::platform::update_timers_and_animations();
         let picture = self.window.window().take_snapshot().expect("a picture");
         save(&self.folder.join(format!("{name}.png")), &picture);
@@ -638,17 +643,13 @@ fn main() {
         camera.shoot("routines", &engine.snapshot(), 1280, 1000);
         camera.window.invoke_routine_done();
         // A step that didn't work: the end of the line says why
-        let words = "When my break scene goes on air, mute every mic: Step 1 of 1: No microphone on this PC";
-        camera.window.set_toast_text(words.into());
-        camera.window.set_toast_ok(false);
-        camera
-            .window
-            .set_toast_serial(camera.window.get_toast_serial() + 1);
-        camera.shoot("routines-problem", &engine.snapshot(), 1280, 800);
-        camera.window.set_toast_text("".into());
-        camera
-            .window
-            .set_toast_serial(camera.window.get_toast_serial() + 1);
+        let mut view = View::clone(&engine.snapshot());
+        view.toast = Some(deck_app::view::Toast {
+            serial: 9000,
+            text: "When my break scene goes on air, mute every mic: Step 1 of 1: No microphone on this PC".into(),
+            ok: false,
+        });
+        camera.shoot_after("routines-problem", &view, 1280, 800, Duration::from_secs(1));
         camera.window.set_page("home".into());
     }
 

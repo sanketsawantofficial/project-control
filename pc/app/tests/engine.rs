@@ -2055,3 +2055,31 @@ async fn the_first_setup_leaves_panic_and_the_scenes_page_ready() {
     assert!(view.settings.panic.is_empty());
     engine.stop();
 }
+
+/// A phone switches decks just as something is saved on the PC: both count, in the file and
+/// on screen. The phone's word was written as it was spoken, over what the PC had just saved.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_phone_and_the_pc_saving_at_once_both_count() {
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    store::save(&folder.join("deck.json"), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, ObsChoice::StandIn))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    for turn in 0..60 {
+        let deck = ["Meetings", "Streaming"][turn % 2];
+        let size = [110, 90][turn % 2];
+        let switch = json!({"type": "profile", "name": deck, "id": turn});
+        engine.hub().handle("phone-1", &switch).await;
+        engine.change_settings(|s| s.text_size = size);
+        let both =
+            |settings: &Settings| settings.text_size == size && settings.profile().name == deck;
+        until(&engine, "both changes", |view| both(&view.settings)).await;
+        tokio::time::sleep(Duration::from_millis(15)).await; // the phone's word, if it's late
+        let saved = store::load(&folder.join("deck.json")).unwrap().settings;
+        assert!(both(&saved), "in the file, turn {turn}");
+        assert!(both(&engine.snapshot().settings), "on screen, turn {turn}");
+    }
+    engine.stop();
+}

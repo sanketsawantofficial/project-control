@@ -3,13 +3,16 @@
 use super::*;
 
 impl Engine {
-    /// A phone changed the settings (switched decks, turned Mic Guard on): save them.
-    pub(super) fn saved_by_phone(&self, settings: Settings) {
+    /// A phone changed the settings (switched decks, turned Mic Guard on): save them, as the
+    /// hub has them now. Something may have been changed on the PC since the phone's word.
+    pub(super) fn saved_by_phone(&self) {
+        let _one = lock(&self.inner.saving);
+        let settings = self.settings();
         let meters = settings.mic_guard.on;
         if let Err(problem) = self.write(&settings) {
             self.toast(false, problem);
         }
-        self.change_view(|view| view.settings = Arc::new(settings));
+        self.show_settings();
         if meters {
             self.listen_to_meters();
         }
@@ -124,14 +127,7 @@ impl Engine {
 
     /// A removed phone's job goes with it.
     pub(super) fn drop_jobs(&self, gone: impl Fn(&str) -> bool) {
-        let mut settings = self.inner.hub.settings();
-        let before = settings.phone_jobs.len();
-        settings.phone_jobs.retain(|id, _| !gone(id));
-        if settings.phone_jobs.len() != before {
-            if let Err(problem) = self.save_settings(settings) {
-                self.tell(false, problem);
-            }
-        }
+        self.change_settings(|settings| settings.phone_jobs.retain(|id, _| !gone(id)));
     }
 
     /// Unpair every phone. Each must pair again.

@@ -110,14 +110,16 @@ impl Engine {
     /// its first steps, and a deck made before OBS was there gets its scene, mic and sound
     /// keys (beta.10's hand test: both stayed empty after the first setup).
     pub(super) fn set_up_from_obs(&self) {
-        let before = self.inner.hub.settings();
-        let mut settings = before.clone();
         let scenes = self.inner.hub.scenes();
         let (mic, desktop) = self.inner.hub.sound_names();
-        let words =
-            crate::setup::first_panic(&mut settings, &scenes, mic.as_deref(), desktop.as_deref());
-        crate::templates::fill_from_obs(&mut settings, &scenes, mic, desktop);
-        if settings == before || self.save_settings(settings).is_err() {
+        let mut words = None;
+        let saved = self.try_change(|settings| {
+            words =
+                crate::setup::first_panic(settings, &scenes, mic.as_deref(), desktop.as_deref());
+            crate::templates::fill_from_obs(settings, &scenes, mic, desktop);
+            Ok(())
+        });
+        if saved.is_err() {
             return;
         }
         if let Some(words) = words {

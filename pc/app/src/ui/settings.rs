@@ -744,9 +744,7 @@ pub(super) fn change_setting(
     change: impl FnOnce(&mut deck_core::deck::Settings) -> Result<(), String>,
 ) {
     // As they are now, not as last drawn: a phone may have changed one a moment ago
-    let mut settings = engine.settings();
-    let saved = change(&mut settings).and_then(|()| engine.save_settings(settings));
-    if let Err(problem) = saved {
+    if let Err(problem) = engine.try_change(change) {
         engine.tell(false, problem);
     }
 }
