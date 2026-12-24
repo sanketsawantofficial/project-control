@@ -118,11 +118,15 @@ component RoutineLine inherits Rectangle {
                 overflow: elide;
             }
         }
-        Button {
-            compact: true;
-            text: "Try it now";
-            description: "Run " + root.item.name + " now";
-            clicked => { root.try-it(); }
+        // As tall as ever beside a name of two lines
+        VerticalLayout {
+            alignment: center;
+            Button {
+                compact: true;
+                text: "Try it now";
+                description: "Run " + root.item.name + " now";
+                clicked => { root.try-it(); }
+            }
         }
         Switch {
             label: "Turn " + root.item.name + " on or off";
