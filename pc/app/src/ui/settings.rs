@@ -927,7 +927,9 @@ fn connect_palette(window: &AppWindow, engine: &Engine) {
         } else if let Some(name) = id.strip_prefix("deck:") {
             doing.use_deck(name);
         } else if let Some(key) = id.strip_prefix("key:") {
-            doing.press(key);
+            if let Some(window) = weak.upgrade() {
+                super::press_or_ask(&window, &doing, key);
+            }
         } else if let Some(key) = id.strip_prefix("snippet:") {
             doing.copy_snippet(key);
         } else if let Some(scene) = id.strip_prefix("scene:") {

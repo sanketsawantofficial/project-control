@@ -33,7 +33,7 @@ mod bulk;
 mod deck;
 mod deck_files;
 pub use deck_files::deck_picture_png;
-pub use sounds::{add_files, take_dropped_files};
+pub use sounds::{add_files, keep_the_keyboard, listen_to_window};
 mod giveaway;
 mod home_widgets;
 mod modes;
@@ -220,6 +220,59 @@ fn home_model(home: &HomeWords) -> HomeModel {
 
 /// The QR code a phone pairs with: one pixel per module, a quiet edge of four, dark on
 /// white (cameras read that best). The window draws it large with sharp edges.
+/// What the question before ending the stream runs; anything else is a key's id.
+const END_STREAM: &str = "end-stream";
+
+fn ask_first(window: &AppWindow, what: &str, title: &str, note: &str, yes: &str) {
+    window.set_sure_title(title.into());
+    window.set_sure_note(note.into());
+    window.set_sure_yes(yes.into());
+    window.set_sure_for(what.into());
+}
+
+/// The question's two askers and its yes.
+fn connect_sure(window: &AppWindow, engine: &Engine) {
+    let weak = window.as_weak();
+    window.on_end_live(move || {
+        if let Some(window) = weak.upgrade() {
+            ask_first(
+                &window,
+                END_STREAM,
+                "End the stream?",
+                "Viewers see it end at once",
+                "End stream",
+            );
+        }
+    });
+    let doing = engine.clone();
+    window.on_sure(move |what| {
+        if what == END_STREAM {
+            doing.end_stream();
+        } else {
+            doing.press(&what);
+        }
+    });
+}
+
+/// Run a key clicked in the window. One that a phone holds (End stream, Shut down) asks
+/// first: here a click or Enter is all it takes, and a slip must never end a show.
+fn press_or_ask(window: &AppWindow, engine: &Engine, id: &str) {
+    let settings = engine.settings();
+    let Some(key) = settings.key(id).filter(|key| key.holds()) else {
+        engine.press(id);
+        return;
+    };
+    let name = key.label.trim();
+    let name = name.strip_suffix("(hold)").unwrap_or(name).trim_end();
+    let title = if name.is_empty() {
+        "Run this key?".to_string()
+    } else {
+        format!("{name}?")
+    };
+    let note = "On a phone you hold this key, so a slip can't run it";
+    ask_first(window, id, &title, note, "Run it");
+}
+
 pub fn qr_image(link: &str) -> Image {
     let Ok(code) = QrCode::encode_text(link, QrCodeEcc::Medium) else {
         return Image::default();
@@ -959,6 +1012,7 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_undo(move || doing.undo());
     let doing = engine.clone();
     window.on_go_live(move || doing.go_live(false));
+    connect_sure(window, engine);
     let doing = engine.clone();
     window.on_fix(move |what| doing.fix(&what));
     let doing = engine.clone();

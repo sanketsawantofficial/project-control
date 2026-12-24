@@ -101,6 +101,7 @@ export component LiveCard inherits Card {
     in property <string> clock;
     in property <string> scene;
     callback go-live();
+    callback end-live();
     accessible-role: AccessibleRole.groupbox;
     accessible-label: root.live ? "On air" : "Off air";
     HorizontalLayout {
@@ -115,12 +116,25 @@ export component LiveCard inherits Card {
             overflow: elide;
         }
     }
-    if root.live: Text {
-        text: root.clock;
-        font-size: Theme.type-timer;
-        font-weight: 500;
-        color: Theme.text;
-        accessible-label: "On air for " + self.text;
+    if root.live: HorizontalLayout {
+        spacing: Theme.space-4;
+        Text {
+            text: root.clock;
+            font-size: Theme.type-timer;
+            font-weight: 500;
+            color: Theme.text;
+            horizontal-stretch: 1;
+            accessible-label: "On air for " + self.text;
+        }
+        // Started here, so it ends here too; it always asks first
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: "End stream";
+                description: "Asks first, then ends your stream in OBS";
+                clicked => { root.end-live(); }
+            }
+        }
     }
     if !root.live: Muted {
         text: "The time on air shows here once OBS says you're live.";

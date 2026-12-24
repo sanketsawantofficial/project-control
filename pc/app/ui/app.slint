@@ -711,6 +711,20 @@ component GoLiveDialog inherits Dialog {
     }
 }
 
+// End stream, and any key that must be held on a phone, picked with one click here: one
+// question first, so a slip can't end a show
+component SureDialog inherits Dialog {
+    in property <string> yes;
+    callback cancel();
+    callback go();
+    quiet-text: "Not now";
+    main-text: root.yes;
+    main-kind: "destructive";
+    close => { root.cancel(); }
+    quiet => { root.cancel(); }
+    main => { root.go(); }
+}
+
 // Closing the window (module 69): keep running in the tray, or quit. Remembered if asked.
 component CloseDialog inherits Dialog {
     in property <string> app-name;
@@ -1769,6 +1783,14 @@ export component AppWindow inherits Window {
     in property <SettingsModel> settings;
     property <bool> toast-shown;
     in-out property <bool> asking;
+    // The one question before a key that must be held runs, or the stream ends: what to run
+    // ("" when nothing is asked) and its words
+    in-out property <string> sure-for;
+    in property <string> sure-title;
+    in property <string> sure-note;
+    in property <string> sure-yes;
+    callback end-live();
+    callback sure(string);
     // Seconds to count down before going live (0: none), and how many are left
     in property <int> countdown;
     in-out property <int> counting;
@@ -1848,6 +1870,11 @@ export component AppWindow inherits Window {
         if (name == "chat") { return Icons.chat; }
         if (name == "gift") { return Icons.gift; }
         return "";
+    }
+    // The keyboard goes back to the window: what had it is gone (a pop-up closed, or the
+    // button pressed went away), and keys would go nowhere
+    public function take-keyboard() {
+        window-keys.focus();
     }
     // "Chat is off" with Turn on, for a while: a link went elsewhere, or the page open was
     // switched off (plan 6.108). An empty name says nothing
@@ -2656,6 +2683,7 @@ export component AppWindow inherits Window {
                         root.start-live();
                     }
                 }
+                end-live => { root.end-live(); }
                 fix(what) => { root.fix(what); }
                 use-deck(name) => { root.use-deck(name); }
                 manage-phones => { root.page = "phones"; }
@@ -3398,6 +3426,19 @@ export component AppWindow inherits Window {
         answer(yes) => { root.answer-pairing(yes); }
     }
 
+    if root.sure-for != "": SureDialog {
+        width: root.width;
+        height: root.height;
+        title: root.sure-title;
+        note: root.sure-note;
+        yes: root.sure-yes;
+        cancel => { root.sure-for = ""; }
+        go => {
+            root.sure(root.sure-for);
+            root.sure-for = "";
+        }
+    }
+
     if root.asking: GoLiveDialog {
         width: root.width;
         height: root.height;
@@ -3441,7 +3482,7 @@ export component AppWindow inherits Window {
         if !root.busy-now { window-keys.focus(); }
     }
     for tip in root.page-tips: FirstTip {
-        visible: tip.page == root.page && !root.busy-now && !root.first-run && !root.closing && !root.asking && root.asking-code == "";
+        visible: tip.page == root.page && !root.busy-now && !root.first-run && !root.closing && !root.asking && root.sure-for == "" && root.asking-code == "";
         x: root.width - self.width - Theme.space-6;
         y: root.height - self.height - Theme.space-6;
         tip: tip;

@@ -49,6 +49,8 @@ How to write an entry:
 - Watch: when you talk while muted, the button to unmute comes right under the warning.
 - PC: setup says once that OBS is ready, with your scenes and mic, and goes on with Enter.
 - PC: one name per page in Settings, and the look's preview sits beside its choices.
+- PC: End stream is on Home while you're live, and it asks first.
+- PC: a key you hold on the phone, like End stream, asks first when you click it on the PC. Before, one click or Enter ended the stream.
 - PC: a new number key is named for what it shows, like Memory.
 - Browser deck: three keys across on most iPhones, the mic's key says Muted or On, and Large makes the words bigger too.
 - PC: in Add a key, Enter takes the first match, and pressing Add a key again starts a new search.
@@ -73,7 +75,8 @@ How to write an entry:
 - PC: skipping setup left an empty deck. Now there's a ready one.
 - PC: setup without OBS opened the phone on an empty page.
 - Stats: frames OBS missed before you went live no longer count against the stream, so a slow start of OBS doesn't warn all evening.
-- A mic you added to a scene in OBS, not in its audio settings, is found. Before, the app said OBS has no mic, and its mic button and Mic Guard did nothing.
+- A mic you added to a scene in OBS, not in its audio settings, is found. Before, the app said OBS has no mic.
+- PC: after a pop-up closed, the keyboard did nothing until you clicked in the window. Now Ctrl+K and the rest go on working.
 - PC: a Home Assistant key with a mistyped name said it worked. Now it says Home Assistant has no such thing.
 - PC: two saves at the same moment could mix.
 - PC: Settings lost the keyboard's place, or a name half typed, when something changed on the page.

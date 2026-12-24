@@ -2,6 +2,7 @@
 //! a window.
 
 use deck_app::editor::{ask_for, library, readable, Editor};
+use deck_core::actions::action_type;
 use deck_core::deck::{Action, Body, Key, Page, Pin, Profile, Settings};
 
 fn deck() -> Settings {

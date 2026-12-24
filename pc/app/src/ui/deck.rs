@@ -1284,7 +1284,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             window.set_deck_timer_for(key.id.clone());
             None
         } else {
-            doing.press(&key.id);
+            super::press_or_ask(&window, &doing, &key.id);
             None
         };
         DESK.with(|desk| {

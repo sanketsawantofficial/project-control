@@ -465,6 +465,7 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         });
     });
     let pressing = engine.clone();
+    let weak = window.as_weak();
     // Home's This call sends its buttons as "call:hand", a wide screen's bar keys their new
     // level as "level:60:<key>", never a key's id
     window.on_home_run_key(move |id| {
@@ -491,8 +492,8 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
                     settings.wide_hidden.push(column.clone());
                 }
             });
-        } else {
-            pressing.press(&id);
+        } else if let Some(window) = weak.upgrade() {
+            super::press_or_ask(&window, &pressing, &id);
         }
     });
     let playing = engine.clone();

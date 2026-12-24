@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1094 on the PC, 545 on the phone (each with its Hindi), 0 flagged.
+1096 on the PC, 545 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -356,6 +356,8 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | float | Clicks on chat go to your game |  |
 | float | Hide chat on screen |  |
 | home-widgets | On air for  |  |
+| home-widgets | End stream |  |
+| home-widgets | Asks first, then ends your stream in OBS |  |
 | home-widgets | The time on air shows here once OBS says you're live. |  |
 | home-widgets | Go live |  |
 | home-widgets | Panic |  |

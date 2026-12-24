@@ -397,11 +397,11 @@ export component MicCard inherits Card {
             spacing: 1px;
             horizontal-stretch: 1;
             Strong {
-                text: !root.model.mic-guard ? "Mic Guard is off" : root.model.obs-connected ? "Mic Guard is watching" : "Mic Guard is watching Windows' mic";
+                text: !root.model.mic-guard ? "Mic Guard is off" : (root.model.mic == "none" && root.model.obs-connected) ? "Mic Guard waits for a mic" : root.model.obs-connected ? "Mic Guard is watching" : "Mic Guard is watching Windows' mic";
                 wrap: word-wrap;
             }
             Caption {
-                text: !root.model.mic-guard ? "It tells you when you talk while muted" : root.model.obs-connected ? "Reads a sound level only" : "Works while another app has the mic open";
+                text: !root.model.mic-guard ? "It tells you when you talk while muted" : (root.model.mic == "none" && root.model.obs-connected) ? "Add one in OBS and it watches at once" : root.model.obs-connected ? "Reads a sound level only" : "Works while another app has the mic open";
                 wrap: word-wrap;
             }
         }
@@ -761,6 +761,7 @@ component HomeWidget inherits VerticalLayout {
     changed over => { root.hover(self.over); }
     callback panic();
     callback go-live();
+    callback end-live();
     callback fix(string);
     callback manage-phones();
     callback add-phone();
@@ -808,6 +809,7 @@ component HomeWidget inherits VerticalLayout {
         clock: root.clock;
         scene: root.model.stats.length > 0 ? root.model.stats[0].sub : root.widgets.scene;
         go-live => { root.go-live(); }
+        end-live => { root.end-live(); }
     }
     if root.cell.kind == "panic": PanicCard {
         panic => { root.panic(); }
@@ -909,6 +911,7 @@ export component HomeScreen inherits Rectangle {
     callback panic();
     callback undo();
     callback go-live();
+    callback end-live();
     callback fix(string);
     callback use-deck(string);
     callback manage-phones();
@@ -1177,6 +1180,7 @@ export component HomeScreen inherits Rectangle {
                         arranging: root.arranging;
                         panic => { root.panic(); }
                         go-live => { root.go-live(); }
+                        end-live => { root.end-live(); }
                         fix(what) => { root.fix(what); }
                         manage-phones => { root.manage-phones(); }
                         add-phone => { root.add-phone(); }
@@ -1209,6 +1213,7 @@ export component HomeScreen inherits Rectangle {
                         arranging: root.arranging;
                         panic => { root.panic(); }
                         go-live => { root.go-live(); }
+                        end-live => { root.end-live(); }
                         fix(what) => { root.fix(what); }
                         manage-phones => { root.manage-phones(); }
                         add-phone => { root.add-phone(); }
@@ -1241,6 +1246,7 @@ export component HomeScreen inherits Rectangle {
                         arranging: root.arranging;
                         panic => { root.panic(); }
                         go-live => { root.go-live(); }
+                        end-live => { root.end-live(); }
                         fix(what) => { root.fix(what); }
                         manage-phones => { root.manage-phones(); }
                         add-phone => { root.add-phone(); }
@@ -1281,6 +1287,7 @@ export component HomeScreen inherits Rectangle {
                     arranging: root.arranging;
                     panic => { root.panic(); }
                     go-live => { root.go-live(); }
+                    end-live => { root.end-live(); }
                     fix(what) => { root.fix(what); }
                     manage-phones => { root.manage-phones(); }
                     add-phone => { root.add-phone(); }

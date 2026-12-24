@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use deck_core::deck::Settings;
+use deck_core::deck::{Action, Settings};
 use deck_core::hub::{Hub, Outgoing};
 use deck_core::laptop::Laptop;
 use deck_core::live::Live;
@@ -1384,6 +1384,26 @@ impl Engine {
     /// Start the stream after the person saw the check.
     pub fn go_live(&self, vertical: bool) {
         self.send(json!({"type": "go_live", "vertical": vertical}));
+    }
+
+    /// End what is on air: the stream, the vertical one, or both, after the person said yes.
+    pub fn end_stream(&self) {
+        let state = self.snapshot().state.clone();
+        let mut ends = Vec::new();
+        if state["live"] == true {
+            ends.push("stream.stop");
+        }
+        if state["vertical"]["live"] == true {
+            ends.push("vertical.stream.stop");
+        }
+        let engine = self.clone();
+        self.inner.runtime.spawn(async move {
+            for id in ends {
+                let runner = &engine.inner.runner;
+                let outcome = runner.run(&Action::new(id, &[]), true).await;
+                engine.tell(outcome.ok, outcome.text);
+            }
+        });
     }
 
     /// One fix from the check: "unmute", "replay" or "micguard".
