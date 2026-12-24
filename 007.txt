@@ -1,0 +1,10 @@
+79c2e31 Damaged files never stop the app: a test with thousands of them, and the calendar's fault it found; the hour a stream started past midnight
+  site/pc/phones-pair: 12.6% different
+  site/pc/phones-pair-browser: 10.2% different
+  site/pc/routines: 3.2% different
+  site/pc/settings: 6.9% different
+
+real	5m53.640s
+user	6m45.172s
+sys	0m40.951s
+-rw-r--r-- 1 runner runner 8273920 Dec 24 00:41 /tmp/out/pcshots.tar
