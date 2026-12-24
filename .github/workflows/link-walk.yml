@@ -11,8 +11,10 @@ on:
   push:
     branches: ["link/**"]
 
+# Write: what it saw goes on the walk-results/link branch too, where a cloud session can
+# read it
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: link-walk-${{ github.ref }}
@@ -50,10 +52,18 @@ jobs:
           scripts/walk-link.sh "$(ls phone/androidApp/build/outputs/apk/release/*.apk | head -1)" walk-link "$(grep -oP 'APP_ID = "\K[^"]+' product.toml)" pc/target/debug/examples/stand_in_pc walk
       - if: always()
         run: cat walk-link/walk.txt >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Keep the results on the walk-results/link branch
+        if: always()
+        shell: bash
+        run: |
+          rm -rf walk-link/pc /tmp/keep && mkdir -p /tmp/keep && cp -r walk-link /tmp/keep/
+          cd /tmp/keep
+          git init -q -b walk-results/link
+          git -c user.name=walk -c user.email=walk@users.noreply.github.com add -A
+          git -c user.name=walk -c user.email=walk@users.noreply.github.com commit -qm "Link walk: run ${{ github.run_id }} on ${{ github.ref_name }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:walk-results/link
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: walk-link
-          path: |
-            walk-link
-            !walk-link/pc
+          path: walk-link
