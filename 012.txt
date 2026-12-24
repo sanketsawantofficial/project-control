@@ -1,0 +1,10 @@
+cfc1465 The end question's test waits for its fade
+  pc/phones-pair-browser: 10.3% different
+  pc/phones-question: 3.9% different
+  site/pc/phones-pair: 7.3% different
+  site/pc/phones-pair-browser: 10.3% different
+
+real	1m41.055s
+user	1m36.852s
+sys	0m4.009s
+-rw-r--r-- 1 runner runner 3215360 Dec 24 00:52 /tmp/out/pcshots.tar
