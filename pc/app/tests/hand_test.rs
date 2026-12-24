@@ -381,5 +381,35 @@ fn what_the_hand_test_found_stays_fixed() {
     settle(&window, &engine);
     settle(&window, &engine);
     assert!(!window.get_home().live, "yes didn't end it");
+
+    // Edit deck stays open while Settings changes: its next save took the change back
+    let label = |engine: &Engine| {
+        let deck = &engine.settings().profiles[0];
+        deck.pages[0].keys[0].label.clone()
+    };
+    window.set_page("deck".into());
+    window.invoke_edit_deck();
+    settle(&window, &engine);
+    window.invoke_set_text_size(110);
+    settle(&window, &engine);
+    window.invoke_key_clicked(0);
+    window.invoke_set_label("Game".into());
+    settle(&window, &engine);
+    assert_eq!(label(&engine), "Game");
+    assert_eq!(engine.settings().text_size, 110, "Settings went back");
+    // Closed while live, the deck waits for the end; what changed meanwhile stays then too
+    fake.set_output("stream", true);
+    settle(&window, &engine);
+    assert!(window.get_home().live);
+    window.invoke_set_label("Game on".into());
+    window.invoke_save_deck();
+    settle(&window, &engine);
+    assert_eq!(label(&engine), "Game", "it went to the phones while live");
+    window.invoke_set_text_size(100);
+    fake.set_output("stream", false);
+    settle(&window, &engine);
+    settle(&window, &engine);
+    assert_eq!(label(&engine), "Game on");
+    assert_eq!(engine.settings().text_size, 100, "Settings went back");
     let _ = std::fs::remove_dir_all(&folder);
 }

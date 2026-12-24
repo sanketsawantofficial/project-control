@@ -342,8 +342,9 @@ struct Desk {
     /// While live, a change to the deck in use waits until the stream ends (final design),
     /// unless the person picks Apply now.
     waiting: bool,
-    /// The deck as Edit deck left it while live, saved when the stream ends.
-    held: Option<deck_core::deck::Settings>,
+    /// The decks as Edit deck left them while live, saved when the stream ends; and the
+    /// settings it had opened, so all that changed meanwhile stays (`editor::over`).
+    held: Option<(deck_core::deck::Settings, deck_core::deck::Settings)>,
     /// The working copy that last failed its check, so it isn't tried again until it
     /// changes.
     failed: Option<serde_json::Value>,
@@ -620,6 +621,12 @@ pub fn show(window: &AppWindow, view: &View) {
     window.set_mode(words::mode(view).into());
     show_phones(window, view);
     window.set_problem(view.problem.clone().unwrap_or_default().into());
+    // Decks changed elsewhere while Edit deck is open: its copy takes them
+    DESK.with(|desk| {
+        if let Some(editor) = desk.borrow_mut().editor.as_mut() {
+            editor.follow(&view.settings);
+        }
+    });
     window.set_first_run(!view.settings.welcomed);
     // Share and add decks' picture (final design): the deck in use's first page
     if window.get_picture_open() {

@@ -626,7 +626,7 @@ impl Engine {
         self.refresh_sounds();
         let renamed = renamed.unwrap_or_else(|| Err("Sounds aren't ready yet".into()))?;
         if let (Some(was), Some(now)) = renamed {
-            let mut settings = (*self.snapshot().settings).clone();
+            let mut settings = self.settings();
             if was != now && settings.follow_rename("board.play", "sound", &was, &now) {
                 self.save_settings(settings)?;
             }
@@ -1323,7 +1323,7 @@ impl Engine {
         let Some(found) = self.favourites() else {
             return;
         };
-        let mut settings = (*self.snapshot().settings).clone();
+        let mut settings = self.settings();
         let Some(profile) = settings.profiles.iter_mut().find(|p| p.id == found.deck) else {
             return;
         };
@@ -1619,7 +1619,7 @@ impl Engine {
     /// App keys made before keys had pictures (plan 7.2) take their program's own icon,
     /// once, so phones show the app's logo. Saved only when a key changed.
     pub fn give_app_keys_their_icons(&self) {
-        let mut settings = (*self.snapshot().settings).clone();
+        let mut settings = self.settings();
         if deck_core::deck::give_app_keys_their_icons(&mut settings.profiles, |path| {
             self.program_icon(path)
         }) {
@@ -2083,7 +2083,7 @@ impl Engine {
             &made.label,
             deck_core::deck::Action::new(made.action, &fields),
         );
-        let mut settings = (*self.snapshot().settings).clone();
+        let mut settings = self.settings();
         let active = settings.active.min(settings.profiles.len() - 1);
         let room = settings.profiles[active]
             .pages
@@ -2186,7 +2186,7 @@ impl Engine {
         let Some(done) = self.snapshot().usage.done.get(index).cloned() else {
             return;
         };
-        let mut settings = (*self.snapshot().settings).clone();
+        let mut settings = self.settings();
         if !deck_core::suggest::undo(&mut settings, &done.undo) {
             self.toast(
                 false,
@@ -2329,7 +2329,7 @@ impl Engine {
     /// Use and save new settings from the window (the deck editor, Settings).
     /// Change the settings from any thread (a shortcut, a floating window), and save.
     pub fn change_settings(&self, change: impl FnOnce(&mut Settings)) {
-        let mut settings = (*self.snapshot().settings).clone();
+        let mut settings = self.settings();
         change(&mut settings);
         if let Err(problem) = self.save_settings(settings) {
             self.tell(false, problem);
