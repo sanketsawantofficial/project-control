@@ -1,0 +1,37 @@
+bb436fe Scorecard: small keys in the light look
+with the fix
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.15s
+
+     Running tests/hand_test.rs (target/debug/deps/hand_test-2592373062c75388)
+
+running 1 test
+--
+thread 'what_the_hand_test_found_stays_fixed' (116605) panicked at app/tests/hand_test.rs:438:5:
+2 pages to open
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 58.77s
+
+error: test failed, to rerun pass `-p deck-app --test hand_test`
+fatal: couldn't find remote ref feature/after-beta11
+fatal: invalid reference: FETCH_HEAD
+without it
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.88s
+
+     Running tests/hand_test.rs (target/debug/deps/hand_test-2592373062c75388)
+
+running 1 test
+--
+thread 'what_the_hand_test_found_stays_fixed' (116646) panicked at app/tests/hand_test.rs:438:5:
+2 pages to open
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 58.51s
+
+error: test failed, to rerun pass `-p deck-app --test hand_test`
+error: 1 target failed:
+    `-p deck-app --test hand_test`
