@@ -1,0 +1,8 @@
+cdbe719 Browser deck: live numbers on their keys, three keys across on an iPhone, the mic's state in words
+error[E0425]: cannot find function `action_type` in this scope
+error[E0425]: cannot find function `action_type` in this scope
+error: could not compile `deck-app` (test "editor") due to 2 previous errors
+real	15m7.159s
+0
+ls: cannot access 'tests/vectors/*.new': No such file or directory
+exit 2
