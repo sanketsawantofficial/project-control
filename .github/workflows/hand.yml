@@ -1,31 +1,70 @@
-# Throwaway: the strict check and every PC test on Linux, for release/1.0.0-beta.12. Not for develop.
+# Throwaway: the published 1.0.0-beta.12 over a used 1.0.0-beta.11, on Windows and Android. Not for develop.
 name: Hand build
 on:
   push:
     branches: ["test/build"]
     paths: [".github/workflows/hand.yml"]
 permissions:
-  contents: read
+  contents: write
+env:
+  GH_TOKEN: ${{ github.token }}
 jobs:
-  go:
-    strategy: { fail-fast: false, matrix: { what: [clippy, app, rest] } }
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
-        with: { ref: release/1.0.0-beta.12, fetch-depth: 1 }
-      - name: Libraries
-        timeout-minutes: 8
+        with: { ref: main, fetch-depth: 1 }
+      - shell: pwsh
         run: |
-          for i in 1 2 3; do timeout 100 sudo apt-get update -q && break; done
-          timeout 300 sudo apt-get install -y -q libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev xvfb libxkbcommon-x11-0
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android; sudo fallocate -l 16G /swap20 && sudo chmod 600 /swap20 && sudo mkswap /swap20 >/dev/null && sudo swapon /swap20
-      - if: matrix.what == 'clippy'
-        working-directory: pc
-        run: cargo fmt --check && cargo clippy --locked --workspace --all-targets -- -D warnings
-      - if: matrix.what == 'app'
-        working-directory: pc
-        run: cargo test --locked --no-fail-fast -p deck-app
-      - if: matrix.what == 'rest'
-        working-directory: pc
-        run: cargo test --locked --no-fail-fast --workspace --exclude deck-app
+          $ErrorActionPreference = "Continue"; mkdir C:\out | Out-Null; $log = "C:\out\windows.txt"
+          function Say($x) { $x | Tee-Object -FilePath $log -Append }
+          gh release download v1.0.0-beta.11 --pattern "*-setup-*.exe" --dir C:\old; gh release download test-build --pattern "*-setup-*.exe" --dir C:\new; gh release download v1.0.0-beta.12 --pattern "*-setup-*.exe" --dir C:\named
+          $old = (Get-Item C:\old\*.exe).FullName; $new = (Get-Item C:\new\*.exe).FullName; $named = (Get-Item C:\named\*.exe).FullName
+          Say "website's file: $(Split-Path $new -Leaf) $((Get-Item $new).Length)  same as the named release: $((Get-FileHash $new).Hash -eq (Get-FileHash $named).Hash)"
+          Say "file version: $((Get-Item $new).VersionInfo.FileVersion)"
+          function Setup($f) { $p = Start-Process $f -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -PassThru; $p.WaitForExit(300000) | Out-Null; "exit $($p.ExitCode)" }
+          function Exe { Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter deck-app.exe | Select-Object -First 1 }
+          $data = "$env:APPDATA\project-control\pc"; mkdir $data -Force | Out-Null
+          '{"version":3,"welcomed":true,"textSize":110,"active":0,"profiles":[{"id":"mydeck01","name":"My own deck","pages":[{"id":"mypage01","name":"First","keys":[{"id":"mykey001","label":"BRB mine","action":{"do":"scene","name":"BRB"}},{"id":"mykey002","label":"Clip mine","action":{"do":"replay.save"}}]}]}]}' | Set-Content "$data\deck.json" -Encoding utf8
+          Say "beta.11 setup: $(Setup $old)"; Start-Process (Exe).FullName; Start-Sleep 12
+          Say "beta.11 runs: $((Get-Process deck-app -ea 0).Count) copy, version $((Exe).VersionInfo.FileVersion)"
+          $cert = Get-FileHash "$data\pc-certificate.pem"
+          Say "beta.12 setup over it: $(Setup $new)"; Start-Sleep 12
+          Say "after: $((Get-Process deck-app -ea 0).Count) copy, version $((Exe).VersionInfo.FileVersion)"
+          if (-not (Get-Process deck-app -ea 0)) { Start-Process (Exe).FullName; Start-Sleep 10 }
+          $j = Get-Content "$data\deck.json" -Raw | ConvertFrom-Json
+          Say "deck kept: $($j.profiles[0].name) / $($j.profiles[0].pages[0].keys.label -join ', ') / text size $($j.textSize)"
+          Say "the PC's own key kept (phones stay paired): $((Get-FileHash "$data\pc-certificate.pem").Hash -eq $cert.Hash)"
+          Say "backups: $((Get-ChildItem "$data\backups" -ea 0).Name -join ', ')"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = New-Object System.Drawing.Bitmap 1920,1080; $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size); $b.Save("C:\out\windows.png")
+          Start-Sleep 20; $p = Get-Process deck-app; Say "20 s later: answers $($p.Responding), $([int]($p.WorkingSet64/1MB)) MB"
+          Get-WinEvent -FilterHashtable @{LogName='Application';StartTime=(Get-Date).AddMinutes(-10)} -ea 0 | ? { $_.LevelDisplayName -eq "Error" -and $_.Message -match "deck-app" } | % { Say "CRASH: $($_.Message)" }
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: C:\out }
+      - shell: bash
+        run: |
+          mkdir /tmp/k && cp /c/out/* /tmp/k && cd /tmp/k && git init -q -b k && git add -A && git -c user.name=walk -c user.email=walk@users.noreply.github.com commit -qm update && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:walk-results/update-pc
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main, fetch-depth: 1 }
+      - run: |
+          gh release download v1.0.0-beta.11 --pattern "*-android-*.apk" --dir old; gh release download test-build --pattern "*-android-*.apk" --dir new
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          cat > up.sh <<'S'
+          PKG=$(grep -oP 'APP_ID = "\K[^"]+' product.toml); mkdir -p /tmp/k; L=/tmp/k/phone.txt
+          say() { echo "$1" | tee -a $L; }; v() { adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' \r'; }
+          go() { adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 6; }
+          say "beta.11: $(adb install old/*.apk | tail -1) $(v)"; go; adb exec-out screencap -p > /tmp/k/old.png
+          say "website's file: $(ls -l new/*.apk | awk '{print $5,$9}')"
+          say "beta.12 over it: $(adb install -r new/*.apk | tail -1) $(v)"; adb logcat -c; go; adb exec-out screencap -p > /tmp/k/new.png
+          say "in front: $(adb shell dumpsys window | grep -m1 mCurrentFocus | grep -c $PKG)  crashes: $(adb logcat -d -b crash | grep -c FATAL)"
+          S
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 30, arch: x86_64, profile: pixel_4, disable-animations: true, script: bash up.sh }
+      - run: |
+          cd /tmp/k && git init -q -b k && git add -A && git -c user.name=walk -c user.email=walk@users.noreply.github.com commit -qm update && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:walk-results/update-phone
