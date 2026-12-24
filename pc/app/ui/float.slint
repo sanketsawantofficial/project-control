@@ -47,6 +47,8 @@ export component MicLight inherits Window {
 // over the name, a scene key's name alone; the scene on air is a white key, and a line along
 // the foot is red on air and green for on. Numbers and clocks keep their words.
 export component MiniKey {
+    // On Home the names follow Text size; the mini deck and the picture keep their own
+    in property <float> words: 1;
     in property <KeyTile> key;
     callback clicked;
     property <bool> live: root.key.tone == "live";
@@ -56,7 +58,7 @@ export component MiniKey {
     longest-word := Text {
         visible: false;
         text: KeyWords.longest(root.key.label);
-        font-size: 12.5px;
+        font-size: 12.5px * root.words;
         font-weight: 600;
         accessible-role: none;
     }
@@ -100,12 +102,12 @@ export component MiniKey {
             Text {
                 accessible-role: none;
                 text: root.key.label;
-                font-size: root.key.scene ? 12.5px * clamp((root.width - 12px) / max(1px, longest-word.preferred-width), 0.7, 1) : 11.5px;
+                font-size: (root.key.scene ? 12.5px * clamp((root.width - 12px) / max(1px, longest-word.preferred-width), 0.7, 1) : 11.5px) * root.words;
                 font-weight: root.key.scene ? 600 : 500;
                 color: root.white ? Theme.bg : root.off || !root.key.scene ? Theme.text-2 : Theme.text;
                 // A long scene's name takes a second line before it's cut
                 wrap: root.key.scene ? word-wrap : no-wrap;
-                max-height: root.key.scene ? 36px : 18px;
+                max-height: (root.key.scene ? 36px : 18px) * max(1, root.words);
                 overflow: elide;
                 horizontal-alignment: center;
             }

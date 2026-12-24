@@ -216,8 +216,9 @@ export component KeysCard inherits Card {
         for column in root.across: Rectangle {
             property <int> at: r * root.across + column;
             horizontal-stretch: 1;
-            height: 64px;
+            height: 64px * Theme.room;
             if self.at < root.model.keys.length: MiniKey {
+                words: Theme.text-scale;
                 width: parent.width;
                 height: parent.height;
                 key: root.model.keys[parent.at];
