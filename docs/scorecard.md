@@ -73,8 +73,9 @@ All fixed in `develop` unless it says open.
 14. **The keyboard did nothing after a pop-up closed**, until a click in the window.
 15. **Number keys showed no number in the web browser deck.** Gain: iPhone users see time live and dropped frames too.
 16. **A Home Assistant key with a mistyped name said it worked.**
-17. **Two saves at the same moment could mix**, and Settings lost your place when something changed.
-18. Smaller: names cut at the edge, two names for one page, no way to start the show plan on the PC, the footer's words crossing at 320 px, a dark flash at the phone app's start, and some fifty more.
+17. **A change on the PC was lost from the file** when a phone switched decks at that moment: the test for it failed on the old code each time. Also, Settings lost your place when something changed.
+18. **In the Daylight look small keys had no edges**, white on white: the picture of your deck, made for posting, was only words. Gain: a picture worth posting.
+19. Smaller: names cut at the edge, two names for one page, no way to start the show plan on the PC, the footer's words crossing at 320 px, a dark flash at the phone app's start, the Open buttons in Modules out of line, and some fifty more.
 
 ## What could be better, most useful first
 

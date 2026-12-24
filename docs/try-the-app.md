@@ -273,6 +273,7 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 223. **An iPhone, iPad or tablet as the deck (4.47):** Phones › Add a phone › **Use a web browser instead**, open the address there, and add a **Time live** or **Processor** key on the PC: the number shows and changes.
 224. **Bigger words (4.47):** Settings › Look and feel › **Text size**, to **Biggest**: walk through every page on your laptop. Is any word cut off? Then set it back to Default.
 225. **The show plan on the PC (4.47):** Streaming › Show plan › **Gaming night**, then **Start the show**: the first part's scene goes on air. **Next part** goes on, **Stop** ends it.
+226. **Save a file and click away (4.47):** Settings › Backups › **Every deck**. Windows' window for saving comes up; click the app behind it. The window stays in front, and the app waits for it. Press Cancel: the app works again at once.
 
 **New after 1.0.0-beta.11: keys, templates and routines (9.28)**
 

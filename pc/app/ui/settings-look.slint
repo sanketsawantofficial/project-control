@@ -117,7 +117,8 @@ export component PreviewKey inherits Rectangle {
     width: 80px * Theme.room;
     height: 52px;
     border-radius: Theme.radius-key * 0.72;
-    border-width: root.state == "picked" ? 2px : Theme.key-style == "outline" ? 1px : 0px;
+    // In a light look the key and its card are both white: a line shows its edge
+    border-width: root.state == "picked" ? 2px : root.state == "" && (Theme.key-style == "outline" || Theme.day) ? 1px : 0px;
     border-color: root.state == "picked" ? Theme.chosen : Theme.line-2;
     background: root.state == "live" ? Theme.text : Theme.key-style == "outline" ? Theme.surface-1 : Theme.surface-2;
     accessible-role: AccessibleRole.image;

@@ -426,5 +426,22 @@ fn what_the_hand_test_found_stays_fixed() {
         window.set_page("home".into());
         tick(&window, Duration::from_millis(100));
     }
+
+    // Settings › Modules: each Open sits right beside its switch, in one line down the page
+    // (they stood in the middle of the row, each somewhere else)
+    window.set_page("settings".into());
+    window.set_settings_category(3);
+    settle(&window, &engine);
+    let right = |e: &ElementHandle| e.absolute_position().x + e.size().width;
+    let opens = shown(&window, "Open");
+    let switch = first(&window, "Show plan, part of Streaming");
+    assert!(opens.len() > 1, "{} pages to open", opens.len());
+    for open in &opens {
+        let gap = switch.absolute_position().x - right(open);
+        assert!(
+            (0.0..=24.0).contains(&gap),
+            "Open is {gap} px from its switch"
+        );
+    }
     let _ = std::fs::remove_dir_all(&folder);
 }

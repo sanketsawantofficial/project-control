@@ -68,7 +68,8 @@ export component MiniKey {
     Rectangle {
         property <bool> outline: Theme.key-style == "outline";
         border-radius: Theme.radius-s;
-        border-width: self.outline && !root.white ? 1px : 0px;
+        // In a light look a key and the card under it are both white: a line shows its edge
+        border-width: (self.outline || Theme.day) && !root.white ? 1px : 0px;
         border-color: Theme.line-2;
         background: root.white ? Theme.text : root.off ? Theme.sunken : self.outline ? (touch.has-hover ? Theme.hover : Theme.surface-1) : touch.has-hover ? Theme.key-hover : Theme.key;
         clip: true;

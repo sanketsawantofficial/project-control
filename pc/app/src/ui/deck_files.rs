@@ -21,7 +21,7 @@ pub(super) fn connect_deck_files(window: &AppWindow, engine: &Engine) {
             format!("{} deck.json", safe_file_name(&deck))
         };
         #[cfg(windows)]
-        if let Some(file) = rfd::FileDialog::new()
+        if let Some(file) = super::picker(&weak_password)
             .add_filter("Decks", &["json"])
             .set_file_name(&name)
             .save_file()
@@ -42,7 +42,7 @@ pub(super) fn connect_deck_files(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     window.on_save_logs(move || {
         #[cfg(windows)]
-        if let Some(file) = rfd::FileDialog::new()
+        if let Some(file) = super::picker(&weak)
             .add_filter("Logs", &["txt"])
             .set_file_name("App logs.txt")
             .save_file()
@@ -63,7 +63,7 @@ pub(super) fn connect_deck_files(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     window.on_open_decks(move || {
         #[cfg(windows)]
-        if let Some(file) = rfd::FileDialog::new()
+        if let Some(file) = super::picker(&weak)
             .add_filter(
                 "Decks, or an Elgato profile",
                 &["json", "streamDeckProfile"],
@@ -443,7 +443,7 @@ fn connect_picture(window: &AppWindow, engine: &Engine) {
             Err(problem) => return doing.tell(false, problem),
         };
         #[cfg(windows)]
-        if let Some(file) = rfd::FileDialog::new()
+        if let Some(file) = super::picker(&weak)
             .add_filter("Picture", &["png"])
             .set_file_name(format!(
                 "{} deck.png",

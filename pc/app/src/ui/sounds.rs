@@ -146,17 +146,18 @@ pub fn listen_to_window(window: &AppWindow, engine: &Engine) {
 pub(super) fn connect_sounds(window: &AppWindow, engine: &Engine) {
     connect_bulk(window, engine);
     let doing = engine.clone();
+    let weak = window.as_weak();
     window.on_sound_add(move |named| {
         // Windows' own file picker; the app never looks through folders by itself
         #[cfg(windows)]
-        if let Some(files) = rfd::FileDialog::new()
+        if let Some(files) = super::picker(&weak)
             .add_filter("Sounds", &deck_core::sounds::KINDS)
             .pick_files()
         {
             add_files(&doing, &files, &named);
         }
         #[cfg(not(windows))]
-        let _ = (&doing, named);
+        let _ = (&doing, named, &weak);
     });
     let doing = engine.clone();
     window.on_sound_play(move |id| doing.play_sound(&id));

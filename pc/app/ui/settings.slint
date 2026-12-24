@@ -146,6 +146,8 @@ component ModuleTile inherits Rectangle {
                     }
                 }
                 Switch {
+                    // Only as wide as it is, so Open stays right beside it on every row
+                    horizontal-stretch: 0;
                     y: (parent.height - self.height) / 2;
                     label: switch.name + ", part of " + root.card.name;
                     on: switch.on;

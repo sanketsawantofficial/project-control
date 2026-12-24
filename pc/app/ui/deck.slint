@@ -1324,6 +1324,8 @@ export component DeckScreen inherits Rectangle {
                         alignment: start;
                         Rectangle {
                             border-radius: Theme.radius-l;
+                            border-width: Theme.day ? 1px : 0px;
+                            border-color: Theme.line;
                             background: Theme.surface-2;
                             width: dock-row.preferred-width;
                             height: 64px;
@@ -1582,6 +1584,8 @@ export component DeckScreen inherits Rectangle {
         for name[i] in root.model.decks: Rectangle {
             height: 56px;
             border-radius: Theme.radius-s;
+            border-width: Theme.day ? 1px : 0px;
+            border-color: Theme.line;
             background: Theme.surface-2;
             HorizontalLayout {
                 padding-left: Theme.space-3;

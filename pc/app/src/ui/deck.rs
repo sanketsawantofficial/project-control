@@ -1735,7 +1735,7 @@ fn connect_key_fields(window: &AppWindow, engine: &Engine) {
         });
         #[cfg(windows)]
         {
-            let dialog = rfd::FileDialog::new();
+            let dialog = super::picker(&weak);
             let picked = match action.as_deref() {
                 Some("folder") => dialog.pick_folder(),
                 Some("app") => dialog.add_filter("Programs", &["exe", "lnk"]).pick_file(),
@@ -1776,7 +1776,7 @@ fn connect_key_fields(window: &AppWindow, engine: &Engine) {
         };
         if name == "own-picture" {
             #[cfg(windows)]
-            if let Some(file) = rfd::FileDialog::new()
+            if let Some(file) = super::picker(&weak)
                 .add_filter("Pictures", &["png", "jpg", "jpeg", "gif"])
                 .pick_file()
             {
