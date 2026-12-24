@@ -21,6 +21,7 @@ export const KEEP = [
   ["home-go-live", "Home: Go live with things to check"],
   ["close-ask", "Closing the window: Keep running or Quit"],
   ["routines", "Routines: When this happens, do these steps"],
+  ["routines-problem", "A routine that stopped says why, on two lines"],
   ["home-live", "Home, live: the figures come from OBS"],
   ["home-end-live", "Home, live: End stream asks first"],
   ["home-wide", "Home on a wide screen: figures, the deck with Panic, and chat side by side"],

@@ -781,6 +781,18 @@ async fn a_pc_without_its_own_mic_mutes_the_ones_in_obs() {
         said(true, "Mic on for every app")
     );
     assert!(!r.fake.world().muted["Mic/Aux"] && !r.fake.world().muted["Guest"]);
+    // Muted one by one, nothing remembered: "on" still means on
+    r.fake.set_muted("Mic/Aux", true);
+    r.fake.set_muted("Guest", true);
+    assert!(r.run("mic.all.toggle", &[]).await.0);
+    assert!(!r.fake.world().muted["Mic/Aux"] && !r.fake.world().muted["Guest"]);
+    // Turned on in OBS while the app was closed: it stays on as the app starts again
+    assert!(r.run("mic.all.mute", &[]).await.0);
+    r.runner.stay_quiet().await;
+    assert!(r.runner.is_quiet());
+    r.fake.set_muted("Mic/Aux", false);
+    r.runner.stay_quiet().await;
+    assert!(!r.fake.world().muted["Mic/Aux"] && !r.runner.is_quiet());
 }
 
 #[tokio::test]
@@ -831,6 +843,18 @@ async fn quiet_mics_are_remembered_when_the_app_starts_again() {
     next.heard_again("Mic/Aux").await;
     assert_eq!(r.laptop.mic_muted(), Some(false));
     assert!(!next.is_quiet() && !file.exists());
+    // OBS gone just as it's asked: Windows is muted all the same, and known to be
+    let lost = Client::connect(&r.fake.url(), None, Events::ALL)
+        .await
+        .unwrap();
+    lost.close().await;
+    next.set_obs(Some(Arc::new(lost)));
+    assert!(!next.run(&Action::new("mic.all.mute", &[]), false).await.ok);
+    assert!(next.is_quiet() && r.laptop.mic_muted() == Some(true));
+    let obs = Client::connect(&r.fake.url(), None, Events::ALL)
+        .await
+        .unwrap();
+    next.set_obs(Some(Arc::new(obs)));
     // Turned on in Windows by hand while OBS was closed: OBS's mic stays on
     assert!(next.run(&Action::new("mic.all.mute", &[]), false).await.ok);
     r.laptop.set_mic(Some(false));

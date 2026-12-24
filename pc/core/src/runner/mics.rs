@@ -123,6 +123,11 @@ impl Runner {
     pub(super) async fn mics_everywhere(&self, change: &str) -> Step {
         let _one = self.quieting.lock().await;
         let windows = self.laptop.mic_everywhere(change);
+        if matches!(windows, Ok(Some(true))) {
+            // Before OBS is asked: even if it doesn't answer, the way back is known
+            let muted = lock(&self.quiet).muted.clone().unwrap_or_default();
+            self.set_quiet(Some(muted));
+        }
         let mics = if self.has_obs() {
             self.mics_in_obs().await?
         } else {
@@ -144,7 +149,12 @@ impl Runner {
         if mute {
             self.quiet_in_obs().await?;
         } else {
-            let muted = lock(&self.quiet).muted.clone().unwrap_or_default();
+            // Without a mic in Windows it's all up to OBS: then every one there, when nothing
+            // is remembered
+            let muted = match lock(&self.quiet).muted.clone() {
+                None if matches!(windows, Ok(None)) => mics.clone(),
+                muted => muted.unwrap_or_default(),
+            };
             for mic in mics.iter().filter(|mic| muted.contains(mic)) {
                 self.call(
                     "SetInputMute",
@@ -183,16 +193,27 @@ impl Runner {
     }
 
     /// OBS opened while every mic is quiet: its mics too, so what the screens say is true.
-    /// Not when somebody turned the mic on in Windows meanwhile.
+    /// Not when somebody turned one on meanwhile, in Windows, or in OBS where Windows has no
+    /// mic.
     pub async fn stay_quiet(&self) {
         let _one = self.quieting.lock().await;
         if !self.is_quiet() {
             return;
         }
-        if self.laptop.mic_muted() == Some(false) {
-            self.set_quiet(None);
-        } else {
+        let still = match self.laptop.mic_muted() {
+            Some(muted) => muted,
+            None => {
+                let mut any_on = false;
+                for mic in self.mics_in_obs().await.unwrap_or_default() {
+                    any_on |= matches!(self.is_on(&mic).await, Ok(true));
+                }
+                !any_on
+            }
+        };
+        if still {
             let _ = self.quiet_in_obs().await;
+        } else {
+            self.set_quiet(None);
         }
     }
 }
