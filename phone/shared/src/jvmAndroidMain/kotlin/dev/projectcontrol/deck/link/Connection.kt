@@ -78,6 +78,9 @@ class Connection(
     }
     @Volatile private var socket: WebSocket? = null
     @Volatile private var closed = false
+    /** The address the PC answered at: the one to try first next time. */
+    @Volatile var answered: String? = null
+        private set
     /** Something answered with another certificate: said only when no other address is the PC. */
     @Volatile private var stranger = false
 
@@ -103,6 +106,7 @@ class Connection(
 
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 opened = true
+                answered = host
                 socket = webSocket
             }
 

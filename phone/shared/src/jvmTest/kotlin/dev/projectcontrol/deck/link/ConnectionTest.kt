@@ -98,6 +98,7 @@ class ConnectionTest {
     fun anAddressThatIsntOneIsSkipped() {
         val (link, heard) = connect(Start.WithTicket(ticket, "Pixel 8"), hosts = listOf("fe80::7e1e:52ff:feb9:b0f6%wlan0", "127.0.0.1"))
         heard.until<Event.Paired>()
+        assertEquals("127.0.0.1", link.answered, "the one to try first next time")
         link.close()
         val (none, nothing) = connect(Start.WithTicket(ticket, "Pixel 8"), hosts = listOf("fe80::1%wlan0"))
         val down = nothing.next()

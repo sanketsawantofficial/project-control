@@ -16,8 +16,8 @@ picture() { shots=$((shots + 1)); adb exec-out screencap -p > "$out/$(printf %02
 now() { date +%s%N; }
 
 # --- A home network: one cable the phone's Wi-Fi hangs on, with addresses given out. The
-# router (.254) stays; the PC's own address (.1) can change. Nobody finds the PC at the
-# router's address
+# router (.254) stays; the PC's own address (.1) can change. The PC is announced at both, and
+# only its own answers: a PC on a cable and on Wi-Fi at once, with one of them out
 lan() {
   sudo ip tuntap add dev tap0 mode tap user "$USER"
   sudo ip addr add 192.168.77.254/24 dev tap0
@@ -28,7 +28,7 @@ lan() {
   sudo iptables -t nat -A POSTROUTING -s 192.168.77.0/24 ! -o tap0 -j MASQUERADE
   sudo iptables -I FORWARD -i tap0 -j ACCEPT
   sudo iptables -I FORWARD -o tap0 -j ACCEPT
-  sudo setsid nohup dnsmasq -k --interface=tap0 --bind-dynamic \
+  sudo setsid nohup dnsmasq -k --interface=tap0 --bind-dynamic --log-facility=- --log-dhcp \
     --dhcp-range=192.168.77.50,192.168.77.90,12h \
     --dhcp-option=3,192.168.77.254 --dhcp-option=6,192.168.77.254 > "$out/addresses.txt" 2>&1 < /dev/null &
 }
@@ -105,8 +105,11 @@ setsid nohup emulator -avd "$avd" -no-window -gpu swangle_indirect -no-snapshot 
 for _ in $(seq 100); do
   [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3
 done
-sleep 10
-adb shell ping -c1 -W3 192.168.77.1 > /dev/null || problem "The phone isn't on the test's Wi-Fi"
+for try in $(seq 20); do
+  adb shell ping -c1 -W2 192.168.77.1 > /dev/null 2>&1 && break
+  [ "$try" = 20 ] && { adb shell ip addr > "$out/phone-network.txt"; problem "The phone isn't on the test's Wi-Fi"; }
+  sleep 2
+done
 adb shell svc data disable  # The phone's own Wi-Fi only: the runner answers on mobile data too
 for size in window transition; do adb shell settings put global ${size}_animation_scale 0; done
 
@@ -116,7 +119,9 @@ adb install -r "$apk" > "$out/install.txt" 2>&1 || problem "Install failed"
 adb logcat -c -b crash; open_app
 start=$(now)
 while [ "$(count paired)" = 0 ] && [ $((($(now) - start) / 1000000000)) -lt 120 ]; do
-  tap "Walk PC" || tap "Pair without" || tap "Continue" || tap "Get started" || tap "Look again"
+  # Picked: a moment for the PC's answer, or a second tap would start it over
+  tap "Walk PC" && { after paired 0 15 > /dev/null; continue; }
+  tap "Pair without" || tap "Continue" || tap "Get started" || tap "Look again"
   sleep 2
 done
 [ "$(count paired)" = 0 ] && { words > "$out/not-paired.txt"; problem "Not paired after two minutes"; note "$problems problems"; exit 1; }

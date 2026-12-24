@@ -11,17 +11,18 @@ import android.os.Handler
 import android.os.Looper
 import dev.projectcontrol.deck.link.homeAddress
 
-/** A PC on the home network, as it announces itself. */
-data class FoundPc(val name: String, val fingerprint: String, val host: String, val port: Int)
+/** A PC on the home network, as it announces itself. On a cable and on Wi-Fi at once it has
+ *  two addresses, and only one may answer this phone. */
+data class FoundPc(val name: String, val fingerprint: String, val hosts: List<String>, val port: Int)
 
 class PcFinder(context: Context) {
     private val nsd = context.getSystemService(Context.NSD_SERVICE) as NsdManager
     private val main = Handler(Looper.getMainLooper())
 
-    /** Look for the PC with `fingerprint`; `found` gets its address and port, or null. */
-    fun find(fingerprint: String, found: (Pair<String, Int>?) -> Unit) {
+    /** Look for the PC with `fingerprint`; `found` gets its addresses and port, or null. */
+    fun find(fingerprint: String, found: (Pair<List<String>, Int>?) -> Unit) {
         var mine: FoundPc? = null
-        look(6000, { pc -> (pc.fingerprint == fingerprint).also { if (it) mine = pc } }) { found(mine?.let { it.host to it.port }) }
+        look(6000, { pc -> (pc.fingerprint == fingerprint).also { if (it) mine = pc } }) { found(mine?.let { it.hosts to it.port }) }
     }
 
     /** Every PC found in about 4 seconds, for pairing without the camera. */
@@ -55,12 +56,12 @@ class PcFinder(context: Context) {
 
                 override fun onServiceResolved(info: NsdServiceInfo) {
                     val print = info.attributes["f"]?.decodeToString()
-                    val host = addressOf(info)
+                    val hosts = addressesOf(info)
                     main.post {
                         resolving = false
-                        if (!over && print != null && host != null) {
+                        if (!over && print != null && hosts.isNotEmpty()) {
                             val name = info.attributes["n"]?.decodeToString() ?: info.serviceName
-                            if (each(FoundPc(name, print, host, info.port))) return@post finish()
+                            if (each(FoundPc(name, print, hosts, info.port))) return@post finish()
                         }
                         next()
                     }
@@ -83,8 +84,8 @@ class PcFinder(context: Context) {
     }
 
     @Suppress("DEPRECATION")
-    private fun addressOf(info: NsdServiceInfo): String? {
+    private fun addressesOf(info: NsdServiceInfo): List<String> {
         val all = if (Build.VERSION.SDK_INT >= 34) info.hostAddresses else listOfNotNull(info.host)
-        return all.firstNotNullOfOrNull { homeAddress(it.hostAddress) }
+        return all.mapNotNull { homeAddress(it.hostAddress) }
     }
 }
