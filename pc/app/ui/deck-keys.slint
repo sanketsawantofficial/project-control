@@ -20,7 +20,9 @@ export component KeyTileView {
     // A big key (a large window): its icon and name grow with it
     property <bool> large: !root.compact && root.height >= 172px;
     // Its name at full size, and as small as its longest word needs to stay whole
-    property <length> name-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px : 10.5px) * Theme.text-scale / Theme.room : (root.large ? 1.15 : 1) * (root.key.scene ? 14.5px : 13px) * Theme.text-scale);
+    // On the picture of a phone, whose keys stay a phone's size, names stop at 120%
+    in property <float> hold: 1;
+    property <length> name-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px : 10.5px) * Theme.text-scale / root.hold : (root.large ? 1.15 : 1) * (root.key.scene ? 14.5px : 13px) * Theme.text-scale);
     property <length> name-room: root.width - 2 * (root.compact ? Theme.space-2 : Theme.space-3);
     property <float> name-fit: longest-word.preferred-width > root.name-room ? max(0.6, root.name-room / longest-word.preferred-width) : 1;
     longest-word := Text {
@@ -798,6 +800,7 @@ export component PhonePreview {
             height: root.grid-h;
             content-height: max(self.height, root.rows * (root.key + root.gap) - root.gap);
             for key[index] in root.keys: KeyTileView {
+                hold: Theme.room;
                 x: mod(index, root.across) * (root.key + root.gap);
                 y: floor(index / root.across) * (root.key + root.gap);
                 width: root.key;

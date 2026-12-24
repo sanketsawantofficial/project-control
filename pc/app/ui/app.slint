@@ -881,7 +881,7 @@ component SetupPhone inherits Rectangle {
                     longest-word := Text {
                         visible: false;
                         text: cell.has ? KeyWords.longest(root.deck.names[cell.at]) : "";
-                        font-size: Theme.type-caption;
+                        font-size: Theme.type-caption / Theme.room;
                         font-weight: 500;
                         accessible-role: none;
                     }
@@ -900,14 +900,14 @@ component SetupPhone inherits Rectangle {
                         Text {
                             accessible-role: none;
                             text: root.deck.names[cell.at];
-                            font-size: Theme.type-caption * min(1, (cell.width - 2 * Theme.space-1) / max(1px, longest-word.preferred-width));
+                            font-size: longest-word.font-size * min(1, (cell.width - 2 * Theme.space-1) / max(1px, longest-word.preferred-width));
                             font-weight: 500;
                             color: Theme.text;
                             horizontal-alignment: center;
                             wrap: word-wrap;
                             overflow: elide;
                             min-height: 16px;
-                            max-height: 34px;
+                            max-height: 34px * Theme.column;
                         }
                     }
                 }
@@ -1124,7 +1124,7 @@ component FirstRun inherits Rectangle {
                             { name: "Core", line: "Deck, phones, Home", icon: "M5 3L8 3Q10 3 10 5L10 8Q10 10 8 10L5 10Q3 10 3 8L3 5Q3 3 5 3Z M16 3L19 3Q21 3 21 5L21 8Q21 10 19 10L16 10Q14 10 14 8L14 5Q14 3 16 3Z M5 14L8 14Q10 14 10 16L10 19Q10 21 8 21L5 21Q3 21 3 19L3 16Q3 14 5 14Z M16 14L19 14Q21 14 21 16L21 19Q21 21 19 21L16 21Q14 21 14 19L14 16Q14 14 16 14Z" },
                             { name: "Safety", line: "Panic and Mic Guard", icon: "M13.87 3.7L18.13 5.3Q20 6 20 8L20 12C20 17 16.5 20 12 21C7.5 20 4 17 4 12L4 8Q4 6 5.87 5.3L10.13 3.7Q12 3 13.87 3.7Z" },
                         ]: Rectangle {
-                            height: 56px;
+                            height: 56px + (Theme.room - 1) * 80px;
                             horizontal-stretch: 1;
                             border-radius: Theme.radius-m;
                             border-width: 1px;
@@ -1816,9 +1816,11 @@ export component AppWindow inherits Window {
     in property <bool> folded;
     callback toggle-fold();
     property <bool> open-small;
-    property <bool> narrow: root.width < 1100px ? !root.open-small : root.folded;
+    // Bigger words need the sidebar's room while the deck is edited beside its panel
+    property <bool> tight: root.width < 1100px || (Theme.room > 1 && root.page == "deck" && root.deck.editing && root.width < 1100px * Theme.room * 1.2);
+    property <bool> narrow: root.tight ? !root.open-small : root.folded;
     function fold() {
-        if root.width < 1100px {
+        if root.tight {
             root.open-small = !root.open-small;
         } else {
             root.toggle-fold();
@@ -2066,7 +2068,7 @@ export component AppWindow inherits Window {
     in-out property <bool> help-open;
     // Help and Panic's panel open beside the page, which makes room for them. On a small
     // window the panel gives up width first, down to 320 px, so the page keeps about 560
-    property <length> side-panel: min(min(420px, root.width * 0.42), max(320px, root.width - root.side-width - 560px));
+    property <length> side-panel: min(min(420px * Theme.room, root.width * 0.42), max(320px * Theme.room, root.width - root.side-width - 560px));
     property <length> side-taken: root.help-open || root.panel != "" ? root.side-panel : 0px;
     // First-time tips still to show (plan 6.73), and Got it on one
     in property <[PageTip]> page-tips;
