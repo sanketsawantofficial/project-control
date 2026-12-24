@@ -1,0 +1,20 @@
+5def740 Phone and watch pictures of the changed screens; the browser deck on the scorecard
+error[E0425]: cannot find function `action_type` in this scope
+    --> app/tests/editor.rs:1416:27
+     |
+1416 |     let name = |id: &str| action_type(id).unwrap().key_name();
+     |                           ^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find function `action_type` in this scope
+    --> app/tests/editor.rs:1421:13
+     |
+1421 |     assert!(action_type("number.live")
+     |             ^^^^^^^^^^^ not found in this scope
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `deck-app` (test "editor") due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+
+real	8m12.156s
+user	10m4.163s
+sys	1m52.250s
