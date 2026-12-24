@@ -186,8 +186,8 @@ fn the_first_run_goes_through_its_six_steps() {
     press(&window, "Next: your phone");
     settle(&window, &engine);
     let names: Vec<String> = decks().into_iter().map(|(name, _)| name).collect();
-    assert_eq!(names, ["Meetings", "Work", "Everyday"]);
-    assert_eq!(engine.snapshot().settings.profile().name, "Meetings");
+    assert_eq!(names, ["Work", "Everyday", "Meetings"]);
+    assert_eq!(engine.snapshot().settings.profile().name, "Work");
     // 4. Your phone: later
     press(&window, "Pair later: your look");
     settle(&window, &engine);
@@ -200,7 +200,7 @@ fn the_first_run_goes_through_its_six_steps() {
     // 6. Your decks: the ones for your picks to choose from, the rest behind See all
     assert!(!shown(
         &window,
-        "Meetings: Mute, camera, hand and leave in Zoom, Teams and Meet, and your desk, picked"
+        "Work: Shortcuts, windows, files and your mic everywhere, picked"
     )
     .is_empty());
     assert!(shown(

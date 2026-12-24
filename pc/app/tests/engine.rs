@@ -917,7 +917,8 @@ async fn live_figures_come_from_obs_and_only_while_live() {
     let obs = view.obs_stats.unwrap();
     assert_eq!(obs.fps, 30.0);
     assert_eq!(obs.fps_set, 30.0, "read from OBS's Video settings");
-    assert_eq!((obs.missed, obs.drawn), (0, 1000));
+    // Counted from the stream's start: the 1,000 frames OBS drew before it aren't in it
+    assert_eq!((obs.missed, obs.drawn), (0, 0));
     fake.set_output("stream", false);
     until(&engine, "the figures gone", |view| {
         view.stream.is_none() && view.speeds.is_empty() && view.obs_stats.is_none()

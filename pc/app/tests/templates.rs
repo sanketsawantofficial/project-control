@@ -142,7 +142,7 @@ fn the_first_run_makes_a_deck_for_each_pick_and_never_one_that_needs_obs_unasked
     assert_eq!(made(&["streaming", "gaming"]), ["streaming", "gaming"]);
     assert_eq!(
         made(&["work", "everyday"]),
-        ["meetings", "work", "everyday"]
+        ["work", "everyday", "meetings"]
     );
     // Sounds has a page of its own, not a deck: everyday keys beside it
     assert_eq!(made(&["sounds"]), ["everyday"]);
