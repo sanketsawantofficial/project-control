@@ -1,0 +1,10 @@
+5ebe2f9 Bigger words: Home's quick keys grow too
+  pc/first-run-look: 4.0% different
+  site/pc/after: 4.9% different
+  site/pc/phones-pair: 11.5% different
+  site/pc/phones-pair-browser: 10.1% different
+
+real	6m51.722s
+user	6m32.314s
+sys	0m53.814s
+-rw-r--r-- 1 runner runner 7997440 Dec 24 02:02 /tmp/out/pcshots.tar
