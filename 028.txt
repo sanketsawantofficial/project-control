@@ -1,0 +1,26 @@
+59ff7dd Walk test: skipping setup leaves a ready deck, seen from the window
+clippy
+real	10m32.745s
+fmt ok
+old: 36d4501
+old code 1
+thread 'a_phone_and_the_pc_saving_at_once_both_count' (100432) panicked at app/tests/engine.rs:2081:9:
+in the file, turn 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.19s
+
+old code 2
+thread 'a_phone_and_the_pc_saving_at_once_both_count' (100449) panicked at app/tests/engine.rs:2081:9:
+in the file, turn 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.03s
+
+old code 3
+thread 'a_phone_and_the_pc_saving_at_once_both_count' (100466) panicked at app/tests/engine.rs:2081:9:
+in the file, turn 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 52 filtered out; finished in 0.29s
+
