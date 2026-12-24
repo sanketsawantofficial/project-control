@@ -1,0 +1,18 @@
+cae490a The keyboard's check knows the folded sidebar
+test what_the_hand_test_found_stays_fixed ... FAILED
+
+failures:
+
+--
+thread 'what_the_hand_test_found_stays_fixed' (35410) panicked at app/tests/hand_test.rs:353:5:
+assertion `left == right` failed: Ctrl+4 went nowhere
+  left: "after"
+ right: "stats"
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 32.81s
+
+error: test failed, to rerun pass `-p deck-app --test hand_test`
+
+real	0m36.617s
+user	0m32.753s
+sys	0m1.232s
