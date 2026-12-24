@@ -11,13 +11,13 @@ From the second hand test of 1.0.0-beta.11 (23 and 24 December 2026, plan 4.47),
 | First setup | 9 | Done with the mouse and with the keyboard alone, with OBS and without; a phone that pairs opens on keys at once | Ten beginners: 8 of 10 make their first key within 3 minutes |
 | Pairing | 9 | QR code, six digits, a wrong code, a phone set up again, a PC set up again | The camera of a real old phone |
 | Connection | 9 | Back in 1 to 6 s after Wi-Fi off, a sleeping PC, OBS restarted, a new address; 3 hours live: 116 taps, none lost, no drop | The owner's Wi-Fi and laptop lid (steps 207 and 208) |
-| Going live | 8 | %GOLIVE% | A real stream to Twitch or YouTube; **not measured** |
+| Going live | 8 | Went live on Windows from Home: the check before, the time, bitrate and frames as OBS itself shows them, Panic and Undo while live, and an end that asks first | A real stream to Twitch or YouTube; **not measured** |
 | Panic | 9 | One key hides the scene, mutes every mic and stops the replay; Undo puts all back; the phone, the PC and Ctrl+Alt+P | A real evening with it |
 | Edit deck | 8 | Adding, naming, moving, folders and Undo by mouse and keyboard | Watching real people use it |
 | Looks | 9 | 45 screens in four looks and at 120% text, none cut or crossing | The owner's own eye on the laptop |
 | Words | 8 | 1,087 texts on one table, none breaks the word rules | Hindi on the PC: only the phone has it |
-| Accessibility | 8 | %A11Y% | Text over 120%, for weak sight |
-| Speed and load | %SPEED% | %LOADPROOF% | A tap under 150 ms with a game running; **not measured** |
+| Accessibility | 8 | Windows' screen reader hears each button's name once; every page by keyboard alone, also after a pop-up closes | Text over 120%, for weak sight |
+| Speed and load | 9 | 62 MB of memory and 0.2% of the processor on Windows, open or minimised; 3 hours live without growing | A tap under 150 ms with a game running; **not measured** |
 | Installing | 7 | Installs, updates and removes cleanly on Windows | A signed installer: Windows still warns "Windows protected your PC" |
 
 ### Phone app
@@ -66,9 +66,13 @@ All fixed in `develop` unless it says open.
 7. **The phone was empty during setup** until the last step.
 8. **Stats warned all evening** about frames OBS missed before the stream.
 9. **Each key's name was read twice** by Android's screen reader.
-10. **A Home Assistant key with a mistyped name said it worked.**
-11. **Two saves at the same moment could mix**, and Settings lost your place when something changed.
-12. Smaller: names cut at the edge, two names for one page, the footer's words crossing at 320 px, a dark flash at the phone app's start, and some fifty more.
+10. **A mic added to a scene in OBS wasn't seen**: the app said OBS has no mic, and Mic Guard, Panic and the mic button missed it. Gain: the mic is guarded however OBS was set up.
+11. **One click or Enter on the PC ended the stream**, though the phone makes you hold that key. Gain: a slip never ends a show.
+12. **The keyboard did nothing after a pop-up closed**, until a click in the window.
+13. **Number keys showed no number in the web browser deck.** Gain: iPhone users see time live and dropped frames too.
+14. **A Home Assistant key with a mistyped name said it worked.**
+15. **Two saves at the same moment could mix**, and Settings lost your place when something changed.
+16. Smaller: names cut at the edge, two names for one page, the footer's words crossing at 320 px, a dark flash at the phone app's start, and some fifty more.
 
 ## What could be better, most useful first
 

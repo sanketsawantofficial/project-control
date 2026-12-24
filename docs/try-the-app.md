@@ -269,6 +269,8 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 208. **A long stream (4.47):** go live for 3 hours with a game running, and use the phone as you always would. Note any key that didn't answer, and how much battery the phone lost.
 209. **With the phone app closed (4.47):** add a widget and the Panic tile, swipe the app away, then press each: OBS answers within a second or two.
 210. **PC load keys (4.47):** Edit deck, **+**, type **processor**, add it, then Graphics card and Memory. Compare the three with Task Manager. Then put the mouse away: Tab, the arrows, Enter and Space reach every key, page and setting.
+222. **Ending a stream on the PC (4.47):** go live, then press **End stream** on Home: it asks first. On the Deck page click your End stream key: it asks too.
+223. **An iPhone, iPad or tablet as the deck (4.47):** Phones › Add a phone › **Use a web browser instead**, open the address there, and add a **Time live** or **Processor** key on the PC: the number shows and changes.
 
 **New after 1.0.0-beta.11: keys, templates and routines (9.28)**
 
