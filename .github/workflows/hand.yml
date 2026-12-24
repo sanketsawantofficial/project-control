@@ -1,17 +1,15 @@
-# Throwaway: the strict check, the new tests with and without the fix, and the pictures of
-# feature/light-keys, side by side. Not for develop.
+# Throwaway: the pictures of feature/light-keys, to branch walk-results/shots. Not for develop.
 name: Hand build
 on:
   push:
     branches: ["test/build"]
     paths: [".github/workflows/hand.yml"]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  go:
-    strategy: { fail-fast: false, matrix: { what: [clippy, tests, shots] } }
+  shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
         with: { ref: feature/light-keys, fetch-depth: 1 }
@@ -20,23 +18,9 @@ jobs:
         run: |
           for i in 1 2 3; do timeout 100 sudo apt-get update -q && break; done
           timeout 300 sudo apt-get install -y -q libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev xvfb imagemagick libxkbcommon-x11-0
-          sudo rm -rf /usr/share/dotnet /opt/ghc; sudo fallocate -l 16G /swap20 && sudo chmod 600 /swap20 && sudo mkswap /swap20 >/dev/null && sudo swapon /swap20
-      - if: matrix.what == 'clippy'
-        working-directory: pc
-        run: cargo fmt --check && cargo clippy --locked --workspace --all-targets -- -D warnings
-      - if: matrix.what == 'tests'
-        working-directory: pc
-        run: |
-          cargo test --locked --no-fail-fast -p deck-app --test deck_picture --test hand_test
-          git fetch -q --depth 1 origin develop; git checkout -q FETCH_HEAD -- app/ui
-          echo "=== without the fix, both must fail"
-          cargo test --locked --no-fail-fast -p deck-app --test deck_picture --test hand_test && exit 1 || true
-      - if: matrix.what == 'shots'
-        working-directory: pc
-        run: |
-          cargo build --locked -q -p deck-app --example shots
+      - run: |
+          cd pc; cargo build --locked -q -p deck-app --example shots
           mkdir -p /tmp/r4 /tmp/o; xvfb-run -a ./target/debug/examples/shots /tmp/r4 1 > /tmp/r4.txt 2>&1 || tail /tmp/r4.txt
           for n in settings-modules-off deck-picture settings-look look-daylight-deck; do convert /tmp/r4/$n.png -quality 80 /tmp/o/$n.jpg; done
-      - if: matrix.what == 'shots'
-        uses: actions/upload-artifact@v4
-        with: { name: shots, path: /tmp/o }
+          cd ..; git config user.name walk; git config user.email walk@users.noreply.github.com
+          git checkout -q --orphan out; git rm -rq --cached .; cp /tmp/o/*.jpg .; git add ./*.jpg; git commit -qm shots; git push -qf origin HEAD:walk-results/shots
