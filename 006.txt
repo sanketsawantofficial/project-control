@@ -1,0 +1,6 @@
+809426f Ending a stream on the PC asks first, the keyboard survives a closed pop-up, Mic Guard says when OBS has no mic
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5m 12s
+
+real	5m12.909s
+user	8m42.440s
+sys	1m28.667s
