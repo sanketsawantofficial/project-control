@@ -1,0 +1,18 @@
+97b4170 By keyboard, a page starts at its own first button, and a found setting takes the keyboard
+test what_the_hand_test_found_stays_fixed ... FAILED
+
+failures:
+
+--
+thread 'what_the_hand_test_found_stays_fixed' (34898) panicked at app/tests/hand_test.rs:318:5:
+Tab went to the sidebar, 189
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.92s
+
+error: test failed, to rerun pass `-p deck-app --test hand_test`
+
+real	4m14.322s
+user	4m57.921s
+sys	0m37.716s
