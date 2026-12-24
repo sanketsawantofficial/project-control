@@ -48,7 +48,7 @@ From the second hand test of 1.0.0-beta.11 (23 and 24 December 2026, plan 4.47),
 
 | Part | Score | Proof | What would raise it most |
 | --- | --- | --- | --- |
-| Tests | 9 | %TESTS% | The connection tests of this round run by themselves every week |
+| Tests | 9 | Almost 1,000 tests of the PC app, 348 of the phone app and 206 checks of code and words run with every change | The connection tests of this round run by themselves every week |
 | Safety | 9 | TLS with a pinned key, tickets that expire, limits on callers and messages, no known hole in any library (weekly check) | Someone outside trying to break it |
 | Shape | 7 | Clean checks, no copied blocks of note | Four files of 3,500 to 4,400 lines split up |
 | Releases | 8 | Every version has its notes, tag and checked sizes; a website fix can go out by itself | A signed installer, a signed store build |
