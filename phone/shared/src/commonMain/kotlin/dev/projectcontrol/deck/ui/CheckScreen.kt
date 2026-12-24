@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -206,13 +207,12 @@ fun CheckScreen(
 private fun Counting(left: Int, onCancel: () -> Unit) {
     val going = t("Going live in")
     Column(
-        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6)
-            .semantics { contentDescription = "$going $left" },
+        Modifier.fillMaxSize().background(Midnight.bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        BasicText(going, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.titleS))
-        BasicText("$left", style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = 120.sp, fontWeight = FontWeight.Bold))
+        BasicText(going, Modifier.clearAndSetSemantics {}, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.titleS))
+        BasicText("$left", Modifier.saysOnly("$going $left"), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = 120.sp, fontWeight = FontWeight.Bold))
         Box(Modifier.padding(top = Space.x7)) { Button("Cancel", Midnight.surface2, Midnight.text, onCancel) }
     }
 }

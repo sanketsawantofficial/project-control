@@ -200,9 +200,32 @@ impl FakeHomeAssistant {
             if asked.method == "GET" && asked.path == "/api/" {
                 return (200, json!({"message": "API running."}).to_string());
             }
+            if let Some(thing) = asked.path.strip_prefix("/api/states/") {
+                return match (asked.method.as_str(), thing) {
+                    ("GET", "light.desk") => {
+                        let state = if *on.lock().unwrap() { "on" } else { "off" };
+                        (200, json!({"entity_id": thing, "state": state}).to_string())
+                    }
+                    ("GET", "scene.film") => (
+                        200,
+                        json!({"entity_id": thing, "state": "2026-12-23T23:15:00+00:00"})
+                            .to_string(),
+                    ),
+                    _ => (404, json!({"message": "Entity not found."}).to_string()),
+                };
+            }
             let body: Value = serde_json::from_str(&asked.body).unwrap_or(Value::Null);
-            if asked.path != "/api/services/light/toggle" || body["entity_id"] != "light.desk" {
+            let known = ["light/toggle", "light/turn_on", "scene/turn_on"];
+            if !known
+                .iter()
+                .any(|s| asked.path == format!("/api/services/{s}"))
+            {
                 return (400, String::new());
+            }
+            // As the real one (2026.12): yes, with nothing changed, to a thing it doesn't
+            // have, and to one that is so already
+            if asked.path != "/api/services/light/toggle" || body["entity_id"] != "light.desk" {
+                return (200, "[]".into());
             }
             let mut on = on.lock().unwrap();
             *on = !*on;
@@ -478,10 +501,27 @@ mod tests {
             run(&at, "light.toggle", "light.desk").await,
             Ok("light.desk is on".into())
         );
-        assert!(run(&at, "light.toggle", "light.attic")
-            .await
-            .unwrap_err()
-            .contains("has no"));
+        for (service, thing, said) in [
+            (
+                "light.toggle",
+                "light.attic",
+                Err("Home Assistant has no light.attic"),
+            ),
+            ("light.turn_on", "light.desk", Ok("light.desk is on")),
+            (
+                "scene.turn_on",
+                "scene.film",
+                Ok("Home Assistant ran scene.turn_on"),
+            ),
+            (
+                "light.dance",
+                "light.desk",
+                Err("Home Assistant has no light.dance for light.desk"),
+            ),
+        ] {
+            let said = said.map(String::from).map_err(String::from);
+            assert_eq!(run(&at, service, thing).await, said);
+        }
         assert_eq!(home.asked()[0].body, r#"{"entity_id":"light.desk"}"#);
         at.token = "bad".into();
         assert!(run(&at, "light.toggle", "light.desk")

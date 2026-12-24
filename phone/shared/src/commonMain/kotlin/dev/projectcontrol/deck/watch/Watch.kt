@@ -42,6 +42,13 @@ const val WATCH_MIC = "/krez/mic"
 const val WATCH_DECK = "/krez/deck"
 const val WATCH_LEVEL = "/krez/level"
 
+/** The watch says hello again this often while its screen is on, so the phone keeps the link
+ *  to the PC open with its own app closed; it lets go soon after the last one. */
+const val WATCH_HELLO_EVERY_MS = 20_000L
+
+/** Nothing heard from the phone by then: the watch says to open the app there. */
+const val WATCH_WAITS_MS = 10_000L
+
 /** Keys on the watch: a few, big enough for a finger on a small round screen. */
 const val WATCH_KEYS = 6
 
@@ -82,10 +89,13 @@ data class WatchDeck(
     val warning: String?,
     /** The phone's language (Look › Language): the watch shows the app's words in it. */
     val language: Language = Language.English,
+    /** The phone has a PC to reach, and is reaching for it now. */
+    val paired: Boolean = false,
+    val trying: Boolean = false,
 ) {
     companion object {
         /** Before the phone has said anything. */
-        val Waiting = WatchDeck(false, false, null, false, emptyList(), null, null)
+        val Waiting = WatchDeck(false, false, null, false, emptyList(), null, null, trying = true)
     }
 }
 
@@ -123,8 +133,12 @@ fun watchDeck(
     alerts: Map<String, String>,
     note: String?,
     language: Language = Language.English,
+    paired: Boolean = false,
+    trying: Boolean = false,
 ): JsonObject =
     buildJsonObject {
+        put("paired", paired)
+        put("trying", trying)
         put("language", language.name)
         put("connected", connected && deck != null)
         put("live", liveAny(state))
@@ -189,11 +203,15 @@ fun readWatchDeck(bytes: ByteArray): WatchDeck {
         note = text(json, "note")?.take(80),
         warning = text(json, "warning")?.take(160),
         language = Language.entries.firstOrNull { it.name == text(json, "language") } ?: Language.English,
+        paired = flag("paired"),
+        trying = flag("trying"),
     )
 }
 
 /** The watch's one line at the top, in plain words. */
 fun watchStatus(deck: WatchDeck): String = when {
+    !deck.connected && deck.trying -> "Reaching your PC…"
+    !deck.connected && deck.paired -> "Can't reach your PC. Is it on?"
     !deck.connected -> "Open the app on your phone"
     deck.live -> "On air"
     else -> "Connected"

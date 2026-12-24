@@ -447,7 +447,7 @@ fun DeckScreen(
                 Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
                     .background(if (showLook) Midnight.surface3 else Color.Transparent)
                     .clickable(role = Role.Button) { showLook = !showLook }
-                    .semantics { contentDescription = settingsWords },
+                    .saysOnly(settingsWords),
                 contentAlignment = Alignment.Center,
             ) {
                 if (deck.mePicture.isNotEmpty() || deck.meName.isNotBlank()) MeAvatar(deck, face) else Mark(face, settingsWords)
@@ -497,7 +497,6 @@ fun DeckScreen(
             Row(
                 Modifier.fillMaxWidth().padding(top = Space.x2)
                     .background(Midnight.surface2, Shapes.m)
-                    .semantics { contentDescription = words }
                     .padding(horizontal = Space.x3, vertical = Space.x2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -642,6 +641,8 @@ fun DeckScreen(
                 // A new PC still in its setup: no page has a key, so say where they come from
                 if (noKeysYet(deck)) item(span = { GridItemSpan(maxLineSpan) }) {
                     BasicText(t(NO_KEYS_YET), modifier = Modifier.padding(vertical = Space.x2), style = TextRole.mutedL)
+                } else if (pageKeys.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                    BasicText(t(PAGE_EMPTY), modifier = Modifier.padding(vertical = Space.x2), style = TextRole.mutedL)
                 }
                 items(pageKeys, key = { it.id }) { key -> tile(key, keyHeight) }
             }

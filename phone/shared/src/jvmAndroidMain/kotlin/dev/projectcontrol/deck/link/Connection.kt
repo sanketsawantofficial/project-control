@@ -6,6 +6,7 @@ package dev.projectcontrol.deck.link
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.X509TrustManager
 import kotlinx.serialization.json.Json
@@ -39,15 +40,21 @@ sealed interface LinkUpdate {
     data class Down(val reason: String) : LinkUpdate
 }
 
+/** The certificate at that address isn't the paired PC's. Another PC may have its old address. */
+const val NOT_YOUR_PC = "This phone doesn't know the app on that PC. That's normal if you set it up again or use another PC. If you didn't, check this is your own Wi-Fi."
+
 /**
  * One connection to the PC at `hosts` (tried in order) on `port`. Updates arrive on
- * OkHttp's thread; the screen moves them to its own.
+ * OkHttp's thread; the screen moves them to its own. `routes`: which of the phone's networks
+ * to go out by, in order (null: the one Android picks), so a Wi-Fi with no internet still
+ * reaches the PC while Android sends everything else over mobile data.
  */
 class Connection(
     private val hosts: List<String>,
     private val port: Int,
     private val fingerprint: String,
     start: Start,
+    routes: List<SocketFactory?> = listOf(null),
     private val onUpdate: (LinkUpdate) -> Unit,
 ) {
     private val session = Session(start, fingerprint)
@@ -60,13 +67,24 @@ class Connection(
             // what proves it's the PC, not a name
             .hostnameVerifier { _, _ -> true }
             .connectTimeout(5, TimeUnit.SECONDS)
-            .pingInterval(15, TimeUnit.SECONDS)
+            // A PC that went to sleep or off the Wi-Fi is noticed in 8 to 16 seconds
+            .pingInterval(8, TimeUnit.SECONDS)
             .build()
+    }
+    /** Every way to try: each address over the first route, then over the next. */
+    private val ways: List<Pair<String, OkHttpClient>> = routes.flatMap { route ->
+        val over = if (route == null) client else client.newBuilder().socketFactory(route).build()
+        hosts.map { it to over }
     }
     @Volatile private var socket: WebSocket? = null
     @Volatile private var closed = false
+    /** The address the PC answered at: the one to try first next time. */
+    @Volatile var answered: String? = null
+        private set
+    /** Something answered with another certificate: said only when no other address is the PC. */
+    @Volatile private var stranger = false
 
-    fun open() = tryHost(0)
+    fun open() = tryWay(0)
 
     /** Send a message the PC understands (the session's own come from it). */
     fun send(message: JsonObject): Boolean = socket?.send(message.toString()) ?: false
@@ -77,14 +95,18 @@ class Connection(
         client.dispatcher.executorService.shutdown()
     }
 
-    private fun tryHost(index: Int) {
-        val host = hosts.getOrNull(index) ?: return onUpdate(LinkUpdate.Down("Can't reach the PC. Check it's on and on the same Wi-Fi."))
-        val request = Request.Builder().url("wss://$host:$port/").build()
-        client.newWebSocket(request, object : WebSocketListener() {
+    private fun tryWay(index: Int) {
+        if (closed) return
+        val (host, over) = ways.getOrNull(index)
+            ?: return onUpdate(LinkUpdate.Down(if (stranger) NOT_YOUR_PC else "Can't reach the PC. Check it's on and on the same Wi-Fi."))
+        // An address that isn't one is skipped, never a crash
+        val request = runCatching { Request.Builder().url("wss://$host:$port/").build() }.getOrNull() ?: return tryWay(index + 1)
+        over.newWebSocket(request, object : WebSocketListener() {
             private var opened = false
 
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 opened = true
+                answered = host
                 socket = webSocket
             }
 
@@ -107,16 +129,17 @@ class Connection(
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                if (!closed) onUpdate(LinkUpdate.Down("The PC app closed. Your stream carries on; this phone tries again by itself."))
+                if (!closed) onUpdate(LinkUpdate.Down(PC_CLOSED))
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 if (closed) return
                 when {
-                    t is javax.net.ssl.SSLHandshakeException || t.cause is CertificateException ->
-                        onUpdate(LinkUpdate.Down("This isn't your PC: its certificate doesn't match. Pair again."))
-                    !opened -> tryHost(index + 1)
-                    else -> onUpdate(LinkUpdate.Down("Lost the PC. Your stream carries on; this phone tries again by itself."))
+                    !opened -> {
+                        if (t is javax.net.ssl.SSLHandshakeException || t.cause is CertificateException) stranger = true
+                        tryWay(index + 1)
+                    }
+                    else -> onUpdate(LinkUpdate.Down(LOST_THE_PC))
                 }
             }
         })

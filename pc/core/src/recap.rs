@@ -32,7 +32,7 @@ impl Moment {
 
     fn from_json(value: &Value) -> Option<Moment> {
         Some(Moment {
-            at: value["at"].as_i64()?.max(0),
+            at: value["at"].as_i64()?.clamp(0, LAST_SECOND),
             name: value["name"].as_str().unwrap_or_default().to_string(),
             from: value["from"].as_str().unwrap_or_default().to_string(),
         })
@@ -89,6 +89,14 @@ fn places(value: &Value) -> Vec<usize> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// The end of the year 9999: no stream is later.
+const LAST_SECOND: i64 = 253_402_300_799;
+
+/// A time a stream can have: a damaged file's others count as none.
+fn seconds(value: &Value) -> Option<i64> {
+    value.as_i64().filter(|at| (0..=LAST_SECOND).contains(at))
 }
 
 fn moments(value: &Value) -> Vec<Moment> {
@@ -448,16 +456,16 @@ impl Recap {
 
     pub fn from_json(value: &Value) -> Option<Recap> {
         Some(Recap {
-            started: value["started"].as_i64()?,
-            ended: value["ended"].as_i64(),
+            started: seconds(&value["started"])?,
+            ended: seconds(&value["ended"]),
             marks: moments(&value["marks"]),
             clips: moments(&value["clips"]),
             catches: moments(&value["catches"]),
             scenes: moments(&value["scenes"]),
-            main_started: value["mainStarted"].as_i64(),
-            main_ended: value["mainEnded"].as_i64(),
-            vertical_started: value["verticalStarted"].as_i64(),
-            vertical_ended: value["verticalEnded"].as_i64(),
+            main_started: seconds(&value["mainStarted"]),
+            main_ended: seconds(&value["mainEnded"]),
+            vertical_started: seconds(&value["verticalStarted"]),
+            vertical_ended: seconds(&value["verticalEnded"]),
             vertical: moments(&value["vertical"]),
             left_out_scenes: places(&value["leftOutScenes"]),
             left_out_vertical: places(&value["leftOutVertical"]),

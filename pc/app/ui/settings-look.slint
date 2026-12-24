@@ -1,0 +1,474 @@
+// Settings › Look and feel, piece by piece: the look tiles, the accent, your own colour,
+// text size; and setup's step with the same pieces
+import { Icons, Theme } from "theme.slint";
+import { Segmented, Slider, Switch, TextField } from "controls.slint";
+import { Button, Hint, Icon, TabStop, TipBox } from "parts.slint";
+import { LookCard, OwnCell, SettingsModel } from "settings-model.slint";
+import { Row } from "settings-rows.slint";
+
+// A look as a small window in its own colours; the picked one ringed with a tick (plan 6.9)
+export component LookTile inherits Rectangle {
+    in property <LookCard> look;
+    // The light look, for System's right half
+    in property <LookCard> day;
+    in property <bool> picked;
+    callback pick();
+    // The arrow keys: the one before or after
+    callback moved(int);
+    // A square (owner, 12 Dec): the grid sets the width, the height follows
+    height: self.width;
+    border-radius: Theme.radius-m;
+    border-width: root.picked ? 2px : 1px;
+    border-color: root.picked ? Theme.chosen : (touch.has-hover ? Theme.line-strong : Theme.line);
+    background: Theme.surface-2;
+    accessible-role: AccessibleRole.radio-button;
+    accessible-label: root.look.name;
+    accessible-checkable: true;
+    accessible-checked: root.picked;
+    accessible-action-default => { root.pick(); }
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: parent.height - 52px;
+        border-radius: Theme.nested(Theme.radius-m, 8px);
+        background: root.look.bg;
+        clip: true;
+        Rectangle {
+            x: 0px;
+            width: 26%;
+            height: parent.height;
+            background: root.look.side;
+            Rectangle { x: 6px; y: 10px; width: parent.width - 12px; height: 4px; border-radius: self.height / 2; background: root.look.muted; }
+            Rectangle { x: 6px; y: 20px; width: parent.width - 16px; height: 4px; border-radius: self.height / 2; background: root.look.muted; opacity: 0.6; }
+            Rectangle { x: 6px; y: 30px; width: parent.width - 14px; height: 4px; border-radius: self.height / 2; background: root.look.muted; opacity: 0.6; }
+        }
+        Rectangle {
+            x: parent.width * 0.26 + 8px;
+            y: 10px;
+            width: parent.width * 0.74 - 16px;
+            height: parent.height - 20px;
+            border-radius: Theme.radius-xs;
+            background: root.look.card;
+            Rectangle { x: 8px; y: 9px; width: 46%; height: 5px; border-radius: Theme.radius-xs; background: root.look.text; }
+            Rectangle { x: 8px; y: 20px; width: 64%; height: 4px; border-radius: self.height / 2; background: root.look.muted; }
+            Rectangle { x: 8px; y: 30px; width: 22%; height: 8px; border-radius: Theme.radius-xs; background: Theme.accent; }
+        }
+        // System: the right half in the light look, split down the middle
+        if root.look.system: Rectangle {
+            x: parent.width / 2;
+            width: parent.width / 2;
+            height: parent.height;
+            clip: true;
+            background: root.day.bg;
+            Rectangle {
+                x: parent.width * 2 * 0.26 + 8px - parent.width;
+                y: 10px;
+                width: parent.width * 2 * 0.74 - 16px;
+                height: parent.height - 20px;
+                border-radius: Theme.radius-xs;
+                background: root.day.card;
+                Rectangle { x: 8px; y: 9px; width: 46%; height: 5px; border-radius: Theme.radius-xs; background: root.day.text; }
+                Rectangle { x: 8px; y: 20px; width: 64%; height: 4px; border-radius: self.height / 2; background: root.day.muted; }
+                Rectangle { x: 8px; y: 30px; width: 22%; height: 8px; border-radius: Theme.radius-xs; background: Theme.accent; }
+            }
+        }
+    }
+    HorizontalLayout {
+        x: 12px;
+        y: parent.height - 40px;
+        width: parent.width - 24px;
+        height: 32px;
+        spacing: Theme.space-2;
+        Text {
+            text: root.look.name;
+            font-size: Theme.type-label;
+            font-weight: root.picked ? 600 : 400;
+            color: Theme.text;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if root.picked: Icon {
+            y: (parent.height - self.height) / 2;
+            path: Icons.check;
+            size: 16px;
+            color: Theme.text;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.pick(); }
+    }
+    TabStop {
+        radius: root.border-radius;
+        one-of: true;
+        chosen: root.picked;
+        pressed => { root.pick(); }
+        moved(by) => { root.moved(by); }
+    }
+}
+
+// Look and feel's preview (final design): three keys as the look draws them, one on air,
+// one picked, one plain, with the keys' own corners and spacing, and Panic
+export component PreviewKey inherits Rectangle {
+    in property <string> label;
+    in property <string> state;
+    width: 80px * Theme.room;
+    height: 52px;
+    border-radius: Theme.radius-key * 0.72;
+    // In a light look the key and its card are both white: a line shows its edge
+    border-width: root.state == "picked" ? 2px : root.state == "" && (Theme.key-style == "outline" || Theme.day) ? 1px : 0px;
+    border-color: root.state == "picked" ? Theme.chosen : Theme.line-2;
+    background: root.state == "live" ? Theme.text : Theme.key-style == "outline" ? Theme.surface-1 : Theme.surface-2;
+    accessible-role: AccessibleRole.image;
+    accessible-label: root.label + (root.state == "live" ? ", on air" : root.state == "picked" ? ", picked" : "");
+    Text {
+        text: root.label;
+        font-size: Theme.type-caption;
+        font-weight: 600;
+        color: root.state == "live" ? Theme.bg : Theme.text;
+        overflow: elide;
+        width: parent.width - 2 * Theme.space-2;
+        horizontal-alignment: center;
+    }
+}
+
+export component LookPreview inherits HorizontalLayout {
+    spacing: Theme.key-gap * 0.72;
+    alignment: end;
+    PreviewKey { label: "Gameplay"; state: "live"; }
+    PreviewKey { label: "Clip"; state: "picked"; }
+    PreviewKey { label: "Mic"; state: ""; }
+    Rectangle {
+        width: 80px;
+        height: 52px;
+        border-radius: Theme.radius-key * 0.72;
+        background: Theme.panic;
+        accessible-role: AccessibleRole.image;
+        accessible-label: "Panic stays red";
+        Text {
+            text: "Panic";
+            font-size: Theme.type-caption;
+            font-weight: 600;
+            color: Theme.on-solid;
+        }
+    }
+}
+
+// Your own colour (plan 4.31): a strip of the real colours it can be (red and green are
+// kept for live and on), a fine slider under it, the code to type or paste, and a preview
+// of a button and a link in it. The contrast guard's change is said plainly.
+export component OwnColour inherits VerticalLayout {
+    in property <SettingsModel> model;
+    callback set-hue(float);
+    callback set-hex(string);
+    callback set-shade(int, int);
+    // Grid first, like the colour pickers people know; Spectrum for the fine slider
+    property <int> way: 0;
+    padding-top: Theme.space-3;
+    padding-bottom: Theme.space-3;
+    spacing: Theme.space-3;
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        Text {
+            text: "Your own colour";
+            color: Theme.text;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Segmented {
+            label: "How to pick";
+            choices: ["Grid", "Spectrum"];
+            picked: root.way;
+            pick(i) => { root.way = i; }
+        }
+    }
+    // The grid: hues across, shades down; the one in use ringed with a tick
+    if root.way == 0: VerticalLayout {
+        spacing: Theme.space-1;
+        for row in 6: HorizontalLayout {
+            height: 32px;
+            spacing: Theme.space-1;
+            for column in 9: Rectangle {
+                property <OwnCell> cell: root.model.own-grid[row * 9 + column];
+                property <bool> here: self.cell.hue == round(root.model.accent-hue) && (self.cell.light == root.model.accent-light || (root.model.accent-light == 0 && row == 0));
+                horizontal-stretch: 1;
+                border-radius: Theme.radius-xs;
+                background: self.cell.colour;
+                border-width: self.here ? 2px : 0px;
+                border-color: Theme.text;
+                accessible-role: button;
+                accessible-label: "Colour, column " + (column + 1) + ", shade " + (row + 1) + (self.here ? ", in use" : "");
+                accessible-action-default => { root.set-shade(self.cell.hue, self.cell.light); }
+                if self.here: Icon {
+                    path: Icons.check;
+                    size: 14px;
+                    color: Theme.on-solid;
+                    stroke: 2.4px;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.set-shade(parent.cell.hue, parent.cell.light); }
+                }
+                TabStop {
+                    radius: parent.border-radius;
+                    pressed => { root.set-shade(parent.cell.hue, parent.cell.light); }
+                }
+            }
+        }
+    }
+    // The strip: each part a colour; click one to take it
+    if root.way == 1: HorizontalLayout {
+        height: 36px;
+        spacing: Theme.space-1;
+        for colour[i] in root.model.own-colours: Rectangle {
+            horizontal-stretch: 1;
+            border-radius: i == 0 || i == root.model.own-colours.length - 1 ? Theme.radius-s : Theme.radius-xs;
+            background: colour;
+            accessible-role: button;
+            accessible-label: "Colour " + (i + 1) + " of " + root.model.own-colours.length;
+            accessible-action-default => { root.set-hue(175 + i * 160 / (root.model.own-colours.length - 1)); }
+            property <bool> near: abs(root.model.accent-hue - (175 + i * 160 / (root.model.own-colours.length - 1))) < 80 / (root.model.own-colours.length - 1);
+            border-width: self.near ? 2px : 0px;
+            border-color: Theme.text;
+            if self.near: Icon {
+                path: Icons.check;
+                size: 16px;
+                color: Theme.on-solid;
+                stroke: 2.4px;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.set-hue(175 + i * 160 / (root.model.own-colours.length - 1)); }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.set-hue(175 + i * 160 / (root.model.own-colours.length - 1)); }
+            }
+        }
+    }
+    if root.way == 1: Slider {
+        minimum: 175;
+        maximum: 335;
+        value: root.model.accent-hue;
+        accessible-label: "Your own colour, fine";
+        released(hue) => { root.set-hue(hue); }
+    }
+    HorizontalLayout {
+        spacing: Theme.space-3;
+        alignment: start;
+        // The swatch and a button and a link in it
+        Rectangle {
+            width: 40px;
+            height: 40px;
+            border-radius: Theme.radius-s;
+            background: Theme.accent;
+            border-width: 1px;
+            border-color: Theme.line-2;
+        }
+        hex := TextField {
+            width: 120px;
+            text: root.model.own-hex;
+            label: "Colour code: six letters and numbers";
+            accepted(text) => { root.set-hex(text); }
+        }
+        Button {
+            text: "Use code";
+            compact: true;
+            description: "Takes the colour code typed in the box";
+            clicked => { root.set-hex(hex.text); }
+        }
+        Rectangle { width: Theme.space-3; }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                kind: "primary";
+                compact: true;
+                text: "Button";
+                description: "How a main button looks in this colour";
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Text {
+                text: "A link";
+                color: Theme.link;
+                font-weight: 600;
+            }
+        }
+    }
+    Hint {
+        text: root.model.guard-note;
+        wrap: word-wrap;
+    }
+}
+
+// An accent as a round dot; the picked one ringed, with a tick on it (plan 6.9)
+export component AccentChoice inherits Rectangle {
+    in property <string> name;
+    in property <brush> tint;
+    in property <bool> picked;
+    callback pick();
+    // The arrow keys: the one before or after
+    callback moved(int);
+    width: 44px;
+    height: 44px;
+    accessible-role: AccessibleRole.radio-button;
+    accessible-label: root.name;
+    accessible-checkable: true;
+    accessible-checked: root.picked;
+    accessible-action-default => { root.pick(); }
+    Rectangle {
+        width: 40px;
+        height: 40px;
+        border-radius: self.height / 2;
+        border-width: root.picked ? 2px : (touch.has-hover ? 1px : 0px);
+        border-color: root.picked ? Theme.text : Theme.line-strong;
+        Rectangle {
+            width: 30px;
+            height: 30px;
+            border-radius: self.height / 2;
+            background: root.tint;
+            // An edge, so White shows on a light page
+            border-width: 1px;
+            border-color: Theme.line-2;
+            if root.picked: Icon {
+                path: Icons.check;
+                size: 16px;
+                color: Theme.on-solid;
+            }
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.pick(); }
+    }
+    TabStop {
+        radius: root.border-radius;
+        one-of: true;
+        chosen: root.picked;
+        pressed => { root.pick(); }
+        moved(by) => { root.moved(by); }
+    }
+    Tooltip {
+        TipBox { text: root.name; }
+    }
+}
+
+// First run's "Your look" (final design, "Onboarding 5: your look"): the look, the
+// accent, key shape, spacing, text size and motion, with the same preview as Settings ›
+// Look and feel. Picks change the preview and the window at once; Settings has the rest.
+// Text size as a slider between a small and a big A, with the size's name in the row's hint
+export component TextSize inherits HorizontalLayout {
+    in property <int> size;
+    callback pick(int);
+    property <[int]> sizes: [90, 100, 110, 120, 135, 150];
+    property <int> step: root.size <= 90 ? 0 : root.size <= 100 ? 1 : root.size <= 110 ? 2 : root.size <= 120 ? 3 : root.size <= 135 ? 4 : 5;
+    out property <string> name: ["Small", "Default", "Large", "Larger", "Very large", "Biggest"][root.step] + " · " + root.size + "%";
+    spacing: Theme.space-3;
+    alignment: end;
+    Text {
+        text: "A";
+        font-size: 12px;
+        color: Theme.text-2;
+        vertical-alignment: center;
+    }
+    Slider {
+        width: 220px;
+        minimum: 0;
+        maximum: 5;
+        step: 1;
+        value: root.step;
+        accessible-label: "Text size, " + root.name;
+        released(step) => { root.pick(root.sizes[round(step)]); }
+    }
+    Text {
+        text: "A";
+        font-size: 20px;
+        font-weight: 600;
+        color: Theme.text-2;
+        vertical-alignment: center;
+    }
+}
+
+export component FirstLook inherits VerticalLayout {
+    in property <SettingsModel> model;
+    callback set-look(string);
+    callback set-accent(string);
+    callback set-key-shape(string);
+    callback set-key-spacing(string);
+    callback set-text-size(int);
+    callback set-reduce-motion(bool);
+    // Each row has room of its own: with none between them, all five fit an 800 px window
+    spacing: 0px;
+    looks := Rectangle {
+        property <int> across: max(2, min(root.model.look-cards.length, 5));
+        property <length> tile: min(116px, (self.width - (self.across - 1) * Theme.gap-row) / self.across);
+        height: ceil(root.model.look-cards.length / self.across) * (self.tile + Theme.gap-row) - Theme.gap-row;
+        accessible-role: AccessibleRole.list;
+        accessible-label: "Look";
+        for look[index] in root.model.look-cards: LookTile {
+            x: mod(index, looks.across) * (looks.tile + Theme.gap-row);
+            y: floor(index / looks.across) * (looks.tile + Theme.gap-row);
+            width: looks.tile;
+            look: look;
+            day: root.model.look-cards[2];
+            picked: look.name == root.model.look;
+            pick => { root.set-look(look.name); }
+            moved(by) => { root.set-look(root.model.look-cards[clamp(index + by, 0, root.model.look-cards.length - 1)].name); }
+        }
+    }
+    Row {
+        label: "Accent";
+        hint: root.model.accent;
+        HorizontalLayout {
+            spacing: Theme.space-1;
+            alignment: end;
+            for dot[index] in root.model.accent-dots: AccentChoice {
+                name: dot.name;
+                tint: dot.tint;
+                picked: dot.name == root.model.accent;
+                pick => { root.set-accent(dot.name); }
+                moved(by) => { root.set-accent(root.model.accent-dots[clamp(index + by, 0, root.model.accent-dots.length - 1)].name); }
+            }
+        }
+    }
+    Row {
+        label: "Key shape";
+        Segmented {
+            label: "Key shape";
+            choices: ["Square", "Rounded", "Round"];
+            picked: root.model.key-shape == "Square" ? 0 : root.model.key-shape == "Round" ? 2 : 1;
+            pick(i) => { root.set-key-shape(["Square", "Rounded", "Round"][i]); }
+        }
+    }
+    Row {
+        label: "Spacing";
+        Segmented {
+            label: "Spacing";
+            choices: ["Compact", "Normal", "Roomy"];
+            picked: root.model.key-spacing == "Compact" ? 0 : root.model.key-spacing == "Roomy" ? 2 : 1;
+            pick(i) => { root.set-key-spacing(["Compact", "Normal", "Roomy"][i]); }
+        }
+    }
+    Row {
+        label: "Text size";
+        hint: first-size.name;
+        first-size := TextSize {
+            size: root.model.text-size;
+            pick(size) => { root.set-text-size(size); }
+        }
+    }
+    Row {
+        label: "Reduce motion";
+        hint: "Keys and pages stop moving; colours still change";
+        Switch {
+            label: "Reduce motion";
+            on: root.model.reduce-motion;
+            toggled(on) => { root.set-reduce-motion(on); }
+        }
+    }
+    // No preview row: the phone beside it wears each pick at once
+}

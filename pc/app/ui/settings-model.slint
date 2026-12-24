@@ -1,0 +1,336 @@
+// What Settings shows, as the engine tells it (pc/app/src/ui/settings.rs)
+import { CheckRow } from "home.slint";
+
+// Suggestions you control (final design): one suggestion, and one thing a suggestion did
+export struct OfferRow {
+    kind: string,
+    title: string,
+    why: string,
+    act: string,
+}
+
+export struct StepItem {
+    index: int,
+    words: string,
+    // Runs in Panic's first group, the one Undo puts back (plan 6.62); its number in
+    // the whole list, and whether it's first or last in its group (for Up and Down)
+    at-once: bool,
+    number: int,
+    first: bool,
+    last: bool,
+    // The step shown above and below it in its group, by place in the file; -1 for none
+    before: int,
+    after: int,
+}
+
+export struct HotkeyRow {
+    keys: string,
+    what: string,
+    place: string,
+}
+
+// One part of the show plan, as the Settings page edits it
+// One line of the test report (plan 8.14): what, and its figure so far
+export struct ReportRow {
+    label: string,
+    value: string,
+}
+
+export struct PlanRow {
+    name: string,
+    minutes: string,
+    scene: string,
+}
+
+// One mode in Settings › Modes (final design): what starts it and what it changes
+export struct ModeRow {
+    id: string,
+    name: string,
+    // "When OBS starts streaming"
+    starts: string,
+    // "Its own Home · Phones: Streaming deck · Quiet alerts"
+    changes: string,
+    // On now
+    on: bool,
+    // "live", "apps" or "hours"
+    kind: string,
+    // The programs, by file name, for "apps"
+    apps: string,
+    // Monday to Sunday, for "hours"
+    days: [bool],
+    from: string,
+    to: string,
+    deck: string,
+    quiet: bool,
+    accent: string,
+}
+
+// One answer to the first run's "What's it for?" (plan 9.2)
+export struct UseChoice {
+    id: string,
+    name: string,
+    on: bool,
+    // The module card's icon and line (plan 6.35)
+    icon: string,
+    line: string,
+}
+
+// A look as a small picture of a window in its colours (plan 6.9)
+export struct LookCard {
+    name: string,
+    // System: half this look, half the light one (plan 4.20)
+    system: bool,
+    bg: color,
+    side: color,
+    card: color,
+    text: color,
+    muted: color,
+}
+
+// An accent as a dot of its colour
+// A ready-made picture for Profile (plan 6.26): its id, name and pixel drawing
+export struct ReadyPicture {
+    id: string,
+    name: string,
+    path: string,
+}
+
+export struct AccentDot {
+    name: string,
+    tint: color,
+}
+
+// A finer switch inside a module (plan 6.9 kept by 6.35): OBS, Mic Guard, Chat and the rest
+export struct FinerSwitch {
+    id: string,
+    name: string,
+    line: string,
+    on: bool,
+    // The page it shows, for Open beside it while it shows, or "" (plan 6.108)
+    page: string,
+    // It sits inside the switch above it: Chat on your screen inside Chat
+    inside: bool,
+}
+
+// One square of Your own colour's grid (plan 4.31): its colour, hue and shade
+export struct OwnCell {
+    colour: color,
+    hue: int,
+    light: int,
+}
+
+// A product module with its big switch (plan 6.35); Core and Safety are locked on
+export struct ModuleCard {
+    id: string,
+    name: string,
+    line: string,
+    icon: string,
+    on: bool,
+    locked: bool,
+    finer: [FinerSwitch],
+    // "Off hides 12 keys", or "12 keys hidden" while off; empty when no key needs it
+    hides: string,
+}
+
+export struct SettingsModel {
+    // Settings › Modes (final design)
+    modes: [ModeRow],
+    modes-auto: bool,
+    modes-full: bool,
+    mode-decks: [string],
+    mode-accents: [string],
+    name: string,
+    me-color: string,
+    // Settings › Profile: the person's own picture on their phones (plan 5.3)
+    has-picture: bool,
+    picture: image,
+    obs-words: string,
+    // What the connection found (final design): scenes, the mic and the replay buffer
+    obs-found: string,
+    obs-password-problem: bool,
+    obs-connected: bool,
+    uses-obs: bool,
+    // What the deck is for, and whether Streaming is among them
+    uses: [UseChoice],
+    picked-any: bool,
+    streaming: bool,
+    safe-scene: string,
+    scenes: [string],
+    mic: string,
+    mute-mic: bool,
+    ask-first: bool,
+    // "Off", "3 seconds"…
+    countdown: string,
+    // "Auto", "Full" or "Light", and what Auto picked on this PC
+    effects: string,
+    on-close: string,
+    effects-note: string,
+    scene-pictures: bool,
+    // Our own tones on this PC's speakers (plan 4.29)
+    tones: bool,
+    reduce-motion: bool,
+    // Look: the shown names, and every choice
+    look: string,
+    accent: string,
+    looks: [string],
+    accents: [string],
+    // "Soft", "Normal" or "High"
+    contrast: string,
+    key-style: string,
+    // Look and feel (final design): "Square", "Rounded" or "Round"; "Compact", "Normal" or "Roomy"
+    key-shape: string,
+    key-spacing: string,
+    // "Your own" accent's hue, 175 to 335
+    accent-hue: float,
+    // What the contrast guard did to it
+    guard-note: string,
+    // The picker (plan 4.31): the real colours along the range, the one in use as #RRGGBB
+    own-colours: [color],
+    own-hex: string,
+    // The grid: nine hues across, six shades down, every one readable (plan 4.31)
+    own-grid: [OwnCell],
+    accent-light: int,
+    look-on-phones: bool,
+    glow: bool,
+    // Festive touches (plan 4.34): the switch, and whether today is in the season
+    festive: bool,
+    festive-season: bool,
+    // "Off", "Calm" or "Full" (final design, seasonal touches)
+    festive-level: string,
+    look-cards: [LookCard],
+    accent-dots: [AccentDot],
+    ready-pictures: [ReadyPicture],
+    // The accent, for the ready-made pictures' previews
+    me-tint: color,
+    // Text size in percent: 90, 100, 110 or 120
+    text-size: int,
+    modules: [ModuleCard],
+    // Whether each module's settings show (off: put away by its switch)
+    show-obs: bool,
+    // Modules on (plan 6.35): Streaming's settings and the Sounds page
+    show-streaming: bool,
+    show-sounds: bool,
+    show-guard: bool,
+    show-chat: bool,
+    show-plan: bool,
+    // Chat on your screen's switch, and what chat needs next (Streaming › Chat, plan 6.108)
+    show-overlay: bool,
+    chat-waiting: string,
+    chat-trouble: string,
+    show-alerts: bool,
+    show-games: bool,
+    show-shortcuts: bool,
+    windows-bar: bool,
+    // Every shortcut: the keys, what they do, where they work
+    hotkeys: [HotkeyRow],
+    // While live, a tray pop-up when OBS stops answering
+    alert-obs: bool,
+    // Starting and updates
+    start-windows: bool,
+    check-updates: bool,
+    // When the update check last heard from the website, or that it couldn't (no internet)
+    update-checked: string,
+    beta-updates: bool,
+    // Other apps › Check (plan 9.8): each app's answer, and a check running now
+    app-checks: [CheckRow],
+    // What each app with an address answered, shown under its own boxes
+    app-answers: [CheckRow],
+    checking-apps: bool,
+    // "Version 0.60.0 is ready", or empty
+    update: string,
+    // "Until I quit", "1 day" or "7 days"
+    log-keep: string,
+    alert-clips: bool,
+    mic-light: string,
+    mini-deck: bool,
+    mini-see-through: bool,
+    // The pages of the deck in use, and the one the mini deck shows
+    mini-pages: [string],
+    mini-page: string,
+    // Favourites: count presses on this PC to suggest them (on), and how many are counted
+    suggestions: bool,
+    counted: string,
+    // Tips and reminders (final design): page tips on, Quiet mode, the favourites
+    // suggestion stopped by three Not nows, and Check for updates
+    // Decks from a file need these switched-off modules: "Gaming", or ""
+    incoming-modules: string,
+    tips-on: bool,
+    // Battery and speed › Saver on battery (final design): on, and what it's doing now
+    saver-on-battery: bool,
+    battery-note: string,
+    quiet-mode: bool,
+    favourites-stopped: bool,
+    // Suggestions you control: up to three now, and what suggestions did, newest first
+    offers: [OfferRow],
+    done: [string],
+    // Test report (plan 8.14): on, and its figures so far
+    report-on: bool,
+    report-rows: [ReportRow],
+    mic-light-at: string,
+    // Chat on top of your games (plan 7.4): Off, Always or Only while live; how solid; text size
+    chat-overlay: string,
+    chat-overlay-opacity: string,
+    chat-overlay-text: string,
+    chat-channels: bool,
+    desktop: string,
+    mute-desktop: bool,
+    other-steps: [StepItem],
+    // Every step Panic may take, by name, for Add a step (plan 6.34)
+    panic-kinds: [string],
+    // "scene", "source" or "" for each of panic-kinds
+    panic-kind-needs: [string],
+    // A scene that looks safe, while none is picked (plan 6.71); only suggested
+    safe-suggest: string,
+    // How many added Panic steps run after the ones at once
+    panic-after: int,
+    guard-on: bool,
+    guard-source: string,
+    sources: [string],
+    silent: string,
+    silent-choices: [string],
+    talk: string,
+    talk-choices: [string],
+    // 0 to 1, where the slider sits
+    threshold: float,
+    // The mic's level now, 0 to 1, while shown
+    level: float,
+    level-shown: bool,
+    hears: bool,
+    file: string,
+    phones: int,
+    // The panel inside OBS: its address, with its key
+    panel: string,
+    // The chats the phones show
+    chat-twitch: string,
+    chat-youtube: string,
+    chat-kick: string,
+    // Other streaming apps (plan 9.6): where each is; on this PC only
+    vmix-at: string,
+    // Panic's safe scene in vMix and Streamlabs, while OBS is closed (plan 6.69)
+    vmix-safe: string,
+    streamlabs-safe: string,
+    streamlabs-at: string,
+    streamlabs-token: string,
+    elgato-at: string,
+    homeassistant-at: string,
+    homeassistant-token: string,
+    hue-at: string,
+    // Your calendar (final design): its private link, and what the last read found
+    calendar-link: string,
+    calendar-words: string,
+    calendar-problem: bool,
+    hue-paired: bool,
+    pairing-hue: bool,
+    // Decks read from a file, waiting for Add decks: one line per deck
+    incoming: [string],
+    // Keys in those decks to look at first: they run programs, type or press keys
+    incoming-check: [string],
+    // Copies of the deck file, newest first: "4 Dec 2026, 21:30 · automatic"
+    backups: [string],
+    // The show plan: its parts, and the scene choices (the first is no scene)
+    plan: [PlanRow],
+    plan-scenes: [string],
+    // The part running and the next one ("Game · 90 min"), or "" for none
+    plan-now: string,
+    plan-next: string,
+}

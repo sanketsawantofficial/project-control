@@ -5,7 +5,7 @@
 use std::time::Duration;
 
 use deck_link::pairing::{b64, code, commit, proof, unb64};
-use deck_link::server::{local_address, LINK_VERSION, MESSAGES_PER_SECOND};
+use deck_link::server::{local_address, LINK_VERSION, MAX_KNOCKING, MESSAGES_PER_SECOND};
 use deck_link::{Identity, Link, LinkEvent, Phones, StandInPhone, Timing};
 use serde_json::{json, Value};
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -289,8 +289,8 @@ async fn a_phone_that_breaks_its_promise_is_refused() {
 #[tokio::test]
 async fn a_pairing_nobody_answers_ends_by_itself() {
     let (link, mut events) = link_with(Timing {
-        first_message: Duration::from_secs(5),
         pairing: Duration::from_millis(300),
+        ..Timing::default()
     })
     .await;
     let mut phone = phone(&link).await;
@@ -370,7 +370,7 @@ async fn only_signing_in_or_pairing_comes_first() {
 async fn a_phone_that_says_nothing_is_closed() {
     let (link, _events) = link_with(Timing {
         first_message: Duration::from_millis(200),
-        pairing: Duration::from_secs(5),
+        ..Timing::default()
     })
     .await;
     let mut silent = phone(&link).await;
@@ -443,12 +443,14 @@ async fn faster_than_a_person_can_tap_is_turned_away() {
     while let Some(message) = phone.next().await {
         if message["kind"] == "too_fast" {
             skipped += 1;
-        }
-        if skipped == 5 {
+            // Said once a burst, not once a message
+            phone.send(&json!({"type": "press", "key": "k"})).await;
             break;
         }
     }
-    assert_eq!(skipped, 5);
+    assert_eq!(skipped, 1);
+    let more = tokio::time::timeout(Duration::from_millis(300), phone.next()).await;
+    assert!(more.is_err(), "one answer for the whole burst: {more:?}");
     let mut reached = 0;
     while let Ok(event) = events.try_recv() {
         reached += usize::from(matches!(event, LinkEvent::Message { .. }));
@@ -495,6 +497,103 @@ async fn a_forgotten_phone_is_closed_and_cant_sign_in_again() {
         again.sign_in(&id, &secret).await.unwrap()["kind"],
         "unknown_phone"
     );
+}
+
+/// A phone that was removed is told to leave; one that stays on the line instead must not
+/// go on pressing keys.
+#[tokio::test]
+async fn a_forgotten_phone_that_stays_on_the_line_is_not_heard() {
+    let (link, mut events) = link().await;
+    let (id, secret) = paired(&link).await;
+    let mut phone = phone(&link).await;
+    phone.sign_in(&id, &secret).await.unwrap();
+    assert!(link.forget(&id));
+    for _ in 0..5 {
+        phone.send(&json!({"type": "press", "key": "k"})).await;
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let mut left = false;
+    while let Ok(Some(event)) =
+        tokio::time::timeout(Duration::from_millis(500), events.recv()).await
+    {
+        assert!(
+            !matches!(event, LinkEvent::Message { .. }),
+            "a removed phone was heard: {event:?}"
+        );
+        left |= matches!(event, LinkEvent::Disconnected { .. });
+    }
+    assert!(left, "the app hears that it left");
+}
+
+/// Out of Wi-Fi range, or the PC slept: no goodbye ever comes, so the PC finds out itself.
+#[tokio::test]
+async fn a_phone_that_vanishes_is_noticed() {
+    let (link, mut events) = link_with(Timing {
+        beat: Duration::from_millis(50),
+        quiet: Duration::from_millis(300),
+        ..Timing::default()
+    })
+    .await;
+    let (id, secret) = paired(&link).await;
+    let mut phone = phone(&link).await;
+    phone.sign_in(&id, &secret).await.unwrap();
+    // While its end is read, it answers the PC's pings by itself and stays
+    let _ = tokio::time::timeout(Duration::from_millis(700), phone.next()).await;
+    assert_eq!(link.connected(), std::slice::from_ref(&id));
+    while events.try_recv().is_ok() {} // the pairing connection's coming and going
+                                       // Nobody reads its end any more: no answer, though the connection is still open
+    wait_for(
+        &mut events,
+        |event| matches!(event, LinkEvent::Disconnected { phone } if *phone == id),
+    )
+    .await;
+    assert!(link.connected().is_empty());
+}
+
+/// The phone comes back on a new connection before the PC gives up on the old one: it
+/// never left, so nothing says it did (push to talk would mute the mic).
+#[tokio::test]
+async fn a_phone_that_came_back_already_is_not_said_to_leave() {
+    let (link, mut events) = link().await;
+    let (id, secret) = paired(&link).await;
+    let mut old = phone(&link).await;
+    old.sign_in(&id, &secret).await.unwrap();
+    let mut new = phone(&link).await;
+    new.sign_in(&id, &secret).await.unwrap();
+    // The pairing connection's, the old one's and the new one's
+    for _ in 0..3 {
+        wait_for(&mut events, |e| matches!(e, LinkEvent::Connected { .. })).await;
+    }
+    drop(old);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(link.connected(), std::slice::from_ref(&id));
+    assert!(events.try_recv().is_err(), "nothing said it left");
+    drop(new);
+    wait_for(&mut events, |e| matches!(e, LinkEvent::Disconnected { .. })).await;
+}
+
+/// Something on the network that opens connections and says nothing can't use up the PC.
+#[tokio::test]
+async fn only_so_many_strangers_may_knock_at_once() {
+    let (link, _events) = link_with(Timing {
+        first_message: Duration::from_millis(700),
+        ..Timing::default()
+    })
+    .await;
+    let mut strangers = Vec::new();
+    for _ in 0..MAX_KNOCKING {
+        strangers.push(
+            tokio::net::TcpStream::connect(local_address(link.port()))
+                .await
+                .unwrap(),
+        );
+    }
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let late = StandInPhone::connect(local_address(link.port()), link.fingerprint(), false).await;
+    assert!(late.is_err(), "the door is full");
+    // The strangers are shown out after a moment, and a phone gets in again
+    tokio::time::sleep(Duration::from_millis(900)).await;
+    paired(&link).await;
 }
 
 #[tokio::test]

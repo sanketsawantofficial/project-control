@@ -14,6 +14,8 @@ use deck_core::deck::{
 #[derive(Clone, Debug)]
 pub struct Editor {
     settings: Settings,
+    /// The settings as this copy was opened, or last saved.
+    before: Settings,
     /// The deck (profile), page and key being edited.
     pub deck: usize,
     pub page: usize,
@@ -144,6 +146,57 @@ pub fn find(settings: &Settings, words: &str) -> Vec<Spot> {
     found
 }
 
+/// The decks as edited, over everything else as it is `now`. Edit deck works on a copy of
+/// all the settings, and may stay open for an hour: a setting changed meanwhile, a deck a
+/// phone switched to or a key made elsewhere stays. `before`: the copy as it was opened, or
+/// last saved. A deck changed on both sides keeps what was edited here.
+pub fn over(before: &Settings, edited: Settings, now: Settings) -> Settings {
+    let named = |settings: &Settings, name: &str| -> Option<Profile> {
+        let found = settings.profiles.iter().find(|deck| deck.name == name);
+        found.cloned()
+    };
+    let deck_in_use = |settings: &Settings| -> Option<String> {
+        let deck = settings.profiles.get(settings.active);
+        deck.map(|deck| deck.name.clone())
+    };
+    let mut joined = now;
+    let in_use = if edited.active == before.active {
+        deck_in_use(&joined)
+    } else {
+        deck_in_use(&edited)
+    };
+    if edited.profiles != before.profiles {
+        // A deck made elsewhere meanwhile isn't in the copy, and isn't lost with it
+        let elsewhere: Vec<Profile> = joined
+            .profiles
+            .iter()
+            .filter(|deck| {
+                named(before, &deck.name).is_none() && named(&edited, &deck.name).is_none()
+            })
+            .cloned()
+            .collect();
+        let decks = edited.profiles.into_iter().map(|deck| {
+            if named(before, &deck.name).as_ref() == Some(&deck) {
+                named(&joined, &deck.name).unwrap_or(deck)
+            } else {
+                deck
+            }
+        });
+        joined.profiles = decks.chain(elsewhere).take(MAX_PROFILES).collect();
+    }
+    let at = |name: String| joined.profiles.iter().position(|deck| deck.name == name);
+    joined.active = in_use
+        .and_then(at)
+        .unwrap_or(edited.active.min(joined.profiles.len().saturating_sub(1)));
+    if edited.edit_all_tools != before.edit_all_tools {
+        joined.edit_all_tools = edited.edit_all_tools;
+    }
+    if edited.recent_actions != before.recent_actions {
+        joined.recent_actions = edited.recent_actions;
+    }
+    joined
+}
+
 /// A name as the person typed it: plain, one line, not too long.
 fn clean(text: &str, what: &str) -> Result<String, String> {
     let text: String = text
@@ -178,6 +231,7 @@ impl Editor {
             .active
             .min(settings.profiles.len().saturating_sub(1));
         Editor {
+            before: settings.clone(),
             settings,
             deck,
             page: 0,
@@ -707,10 +761,55 @@ impl Editor {
         &self.settings
     }
 
-    /// The working copy was saved as it is (final design: Edit deck saves itself), so
+    /// The working copy was saved as `saved` (final design: Edit deck saves itself), so
     /// nothing is waiting. Where the person is, Undo and the key panel stay as they were.
-    pub fn mark_saved(&mut self) {
+    pub fn mark_saved(&mut self, saved: Settings) {
+        self.before = saved;
         self.changed = false;
+    }
+
+    /// The settings as this copy was opened, or last saved: what `over` compares with.
+    pub fn before(&self) -> &Settings {
+        &self.before
+    }
+
+    /// The decks changed elsewhere (a key made from a clip, a phone's switch) while nothing
+    /// here waits to be saved: the copy takes them, at the same deck, page and key.
+    pub fn follow(&mut self, now: &Settings) {
+        let same = now.profiles == self.before.profiles && now.active == self.before.active;
+        if self.changed || same {
+            return;
+        }
+        let deck = self.profile().name.clone();
+        let Some(deck) = now.profiles.iter().position(|other| other.name == deck) else {
+            return;
+        };
+        let open_key = |editor: &Editor| -> Option<String> {
+            let page = editor.pages().get(editor.page)?;
+            page.keys.get(editor.key?).map(|key| key.id.clone())
+        };
+        let was = open_key(self);
+        self.settings = now.clone();
+        let before = std::mem::replace(&mut self.before, now.clone());
+        // Undo and Cancel go back over what was edited here, not over what came from elsewhere
+        let marks = self.history.iter_mut().map(|mark| &mut mark.0);
+        for settings in marks.chain(self.opened.iter_mut().map(|opened| &mut opened.settings)) {
+            *settings = over(&before, settings.clone(), now.clone());
+        }
+        self.deck = deck;
+        let folder_there = self.folder.is_none_or(|(page, key)| {
+            let keys = self.profile().pages.get(page).map(|page| &page.keys);
+            keys.and_then(|keys| keys.get(key))
+                .is_some_and(|key| matches!(key.body, Body::Folder(_)))
+        });
+        if !folder_there {
+            self.folder = None;
+        }
+        self.page = self.page.min(self.pages().len().saturating_sub(1));
+        // Another key in its place, or none: the panel closes rather than show a stranger
+        if open_key(self) != was {
+            self.select(None);
+        }
     }
 
     /// Something was changed since the editor opened.
@@ -1262,7 +1361,7 @@ impl Editor {
             {
                 return Err("That one works on a key of its own".into());
             }
-            steps.push(Action::new(kind.id, &[]));
+            steps.push(new_action(kind));
             last = steps.len() - 1;
             Ok(())
         })?;
@@ -1324,7 +1423,7 @@ impl Editor {
                 "A page holds {MAX_KEYS_PER_PAGE} keys at most. Add a page for more."
             ));
         }
-        let key = Key::new(kind.label, Action::new(kind.id, &[]));
+        let key = Key::new(&kind.key_name(), new_action(kind));
         // Cancel takes a new key away again
         self.remember(None);
         let page = self.page_mut();
@@ -1394,7 +1493,7 @@ impl Editor {
             let action = Action::new(kind.id, &fields);
             let icon = deck_core::actions::icon_of(&action);
             let name = action.field("key").and_then(deck_core::actions::media_name);
-            let mut key = Key::new(name.unwrap_or(kind.label), action);
+            let mut key = Key::new(name.unwrap_or(&kind.key_name()), action);
             key.icon = icon.to_string();
             self.page_mut().keys.push(key);
         }
@@ -1491,7 +1590,7 @@ impl Editor {
                 "The phone's bar holds {MAX_BAR_KEYS} keys. Unpin one first."
             ));
         }
-        let mut key = Key::new(action.label, Action::new(action.id, &[]));
+        let mut key = Key::new(&action.key_name(), Action::new(action.id, &[]));
         key.icon = action.icon.to_string();
         self.pins_mut().push(deck::Pin::Key(key));
         Ok(())
@@ -1730,7 +1829,7 @@ impl Editor {
                         kind.label
                     ));
                 }
-                let job = Key::new(kind.label, Action::new(kind.id, &[]));
+                let job = Key::new(&kind.key_name(), new_action(kind));
                 if job.holds() && slot == DOUBLE_TAP {
                     return Err(
                         "Something you hold to use, like Stop stream, can't be two taps".into(),
@@ -1818,7 +1917,7 @@ impl Editor {
             .steps()
             .first()
             .and_then(|step| action_type(&step.id))
-            .is_some_and(|kind| kind.label == key.label);
+            .is_some_and(|kind| kind.named(&key.label));
         if named_after_action && key.steps().len() == 1 {
             key.label = stem;
         }
@@ -1874,7 +1973,7 @@ pub(crate) fn set_field_of(
 ) -> Result<(), String> {
     // For naming the key after what it does (plan 6.71): the action, the field's kind
     // and what it was before
-    let mut named_from: Option<(&'static str, FieldKind, String)> = None;
+    let mut named_from: Option<(&'static ActionType, FieldKind, String)> = None;
     {
         let one_step = matches!(&key.body, Body::Steps(steps) if steps.len() == 1);
         let Body::Steps(steps) = &mut key.body else {
@@ -1890,12 +1989,12 @@ pub(crate) fn set_field_of(
         if let Some(field) = kind.fields.iter().find(|field| field.name == name) {
             if one_step && action.id != "vertical.scene" {
                 let before = action.field(name).unwrap_or_default().to_string();
-                named_from = Some((kind.label, field.kind, before));
+                named_from = Some((kind, field.kind, before));
             }
         }
         // What an app key does: the editor shows words, the deck keeps the id
         let value = match kind.fields.iter().find(|field| field.name == name) {
-            Some(field) if field.kind == FieldKind::AppMode => app_mode_id(value),
+            Some(field) => word_id(field.kind, value),
             _ => value,
         };
         action.fields.retain(|(field, _)| field != name);
@@ -1929,7 +2028,7 @@ pub(crate) fn set_field_of(
     // A key named after what it does (plan 6.71): while its name is still the action's
     // own, or what it was set to before, picking a scene, source or sound names it.
     // A name you typed stays
-    if let Some((action_label, field_kind, before)) = named_from {
+    if let Some((kind, field_kind, before)) = named_from {
         let shown = |text: &str| match field_kind {
             FieldKind::File => std::path::Path::new(text.trim())
                 .file_stem()
@@ -1939,10 +2038,15 @@ pub(crate) fn set_field_of(
         };
         let names = matches!(
             field_kind,
-            FieldKind::Scene | FieldKind::Source | FieldKind::File
+            FieldKind::Scene
+                | FieldKind::Source
+                | FieldKind::File
+                | FieldKind::BoardSound
+                | FieldKind::Transition
+                | FieldKind::Deck
         );
         let still_ours =
-            key.label == action_label || (!before.is_empty() && key.label == shown(&before));
+            kind.named(&key.label) || (!before.is_empty() && key.label == shown(&before));
         let new_name = shown(value);
         if names && still_ours && !new_name.is_empty() {
             key.label = new_name.chars().take(deck_core::deck::MAX_LABEL).collect();
@@ -1953,7 +2057,7 @@ pub(crate) fn set_field_of(
     if name == "name" && !value.trim().is_empty() {
         if let Some(kind) = action_type("vertical.scene") {
             let vertical = matches!(&key.body, Body::Steps(steps) if steps.len() == 1 && steps[0].id == "vertical.scene");
-            if vertical && (key.label == kind.label || key.label.starts_with("V: ")) {
+            if vertical && (kind.named(&key.label) || key.label.starts_with("V: ")) {
                 key.label = format!("V: {}", value.trim())
                     .chars()
                     .take(deck_core::deck::MAX_LABEL)
@@ -1965,7 +2069,16 @@ pub(crate) fn set_field_of(
 }
 
 /// Ready-made sets an empty deck page offers, added in one click (plan 6.83)
-pub const PAGE_STARTERS: [&str; 3] = ["Streaming keys", "Work keys", "Music keys"];
+pub const PAGE_STARTERS: [&str; 8] = [
+    "Streaming keys",
+    "Work keys",
+    "Music keys",
+    "Call keys",
+    "PC keys",
+    "Browser keys",
+    "Game clip keys",
+    "Timers and scores",
+];
 
 /// One ready-made key: its action, and the action's fields
 pub type StarterKey = (&'static str, Vec<(&'static str, &'static str)>);
@@ -1998,6 +2111,46 @@ pub fn page_starter(index: usize) -> Option<Vec<StarterKey>> {
             media("volume_down"),
             media("volume_mute"),
             media("volume_up"),
+        ],
+        3 => vec![
+            ("call.mute", none()),
+            ("call.camera", none()),
+            ("call.hand", none()),
+            ("call.share", none()),
+            ("call.chat", none()),
+            ("call.leave", none()),
+        ],
+        4 => vec![
+            ("pc.volume.slider", none()),
+            ("work.screenshot", none()),
+            ("work.quick_settings", none()),
+            ("lock", none()),
+            ("pc.sleep", none()),
+            ("pc.shutdown", none()),
+        ],
+        5 => vec![
+            ("browser.back", none()),
+            ("browser.forward", none()),
+            ("browser.reload", none()),
+            ("browser.previous_tab", none()),
+            ("browser.next_tab", none()),
+            ("work.new_tab", none()),
+        ],
+        6 => vec![
+            ("gamebar.clip", none()),
+            ("gamebar.record", none()),
+            ("gamebar.picture", none()),
+            ("discord.mute", none()),
+            ("discord.deafen", none()),
+            ("app.volume.slider", vec![("program", "front")]),
+        ],
+        7 => vec![
+            ("counter", none()),
+            ("countdown", vec![("minutes", "10")]),
+            ("stopwatch", none()),
+            ("value.random", vec![("from", "1 to 6")]),
+            ("value.random", vec![("from", "Heads, Tails")]),
+            ("clock.now", none()),
         ],
         _ => return None,
     })
@@ -2180,6 +2333,20 @@ impl Editor {
         Ok(())
     }
 
+    /// The deck open comes up by itself when an app its keys are for is in front, unless
+    /// another deck already does.
+    pub fn follow_its_app(&mut self) {
+        let taken: Vec<String> = self
+            .settings
+            .profiles
+            .iter()
+            .flat_map(|profile| profile.apps.clone())
+            .collect();
+        let mut programs = crate::templates::programs_for(self.pages());
+        programs.retain(|program| !taken.contains(program));
+        self.profile_mut().apps = programs;
+    }
+
     /// Each deck's name is used once: a phone picks decks by name.
     pub fn rename_deck(&mut self, name: &str) -> Result<(), String> {
         let name = clean(name, "deck")?;
@@ -2192,7 +2359,9 @@ impl Editor {
         if taken {
             return Err("Another deck already has that name".into());
         }
-        self.profile_mut().name = name;
+        let was = std::mem::replace(&mut self.profile_mut().name, name.clone());
+        self.settings
+            .follow_rename("deck.open", "name", &was, &name);
         Ok(())
     }
 
@@ -2378,6 +2547,17 @@ impl Editor {
     }
 }
 
+/// An action as it's added: its boxes empty, but for one that has a usual answer, so the
+/// key works before anyone types. A dice, and a volume in the middle.
+pub fn new_action(kind: &ActionType) -> Action {
+    let filled: &[(&str, &str)] = match kind.id {
+        "value.random" => &[("from", "1 to 6")],
+        id if id.ends_with("volume.set") => &[("level", "50")],
+        _ => &[],
+    };
+    Action::new(kind.id, filled)
+}
+
 /// Every action matching the words (in its name or group), in one group or all ("").
 pub fn library(words: &str, pack: &str) -> Vec<&'static ActionType> {
     actions_matching(words, pack, false)
@@ -2389,19 +2569,13 @@ pub fn step_library(words: &str, pack: &str) -> Vec<&'static ActionType> {
 }
 
 fn actions_matching(words: &str, pack: &str, steps: bool) -> Vec<&'static ActionType> {
-    let words = words.trim().to_lowercase();
-    ACTIONS
+    let kinds = ACTIONS
         .iter()
         .filter(|kind| steps || !kind.step_only)
         .filter(|kind| !steps || !deck_core::actions::KEY_ONLY.contains(&kind.id)) // keys of their own only
         .filter(|kind| pack.is_empty() || kind.pack == pack)
-        .filter(|kind| {
-            words.is_empty()
-                || kind.label.to_lowercase().contains(&words)
-                || pack_name(kind.pack).to_lowercase().contains(&words)
-                || kind.app.to_lowercase().contains(&words)
-        })
-        .collect()
+        .collect();
+    crate::find_action::find(kinds, words, pack_name)
 }
 
 /// One step in words, for its card (plan 6.70): the action and what it's set to, like
@@ -2439,8 +2613,34 @@ pub const APP_MODE_WORDS: [(&str, &str); 3] = [
     ("front", "Bring it to the front"),
 ];
 
-fn app_mode_id(words: &str) -> &str {
-    APP_MODE_WORDS
+/// What an on/off key's tap does ([`deck_core::actions::TURNS`]); empty is both in turn.
+pub const TURN_WORDS: [(&str, &str); 3] = [
+    ("", "Turns it on, then off"),
+    ("on", "Always turns it on"),
+    ("off", "Always turns it off"),
+];
+
+/// What a media source key does ([`deck_core::actions::MEDIA_JOBS`]).
+pub const MEDIA_JOB_WORDS: [(&str, &str); 3] = [
+    ("play or pause", "Plays, then pauses"),
+    ("start again", "Starts it again"),
+    ("stop", "Stops it"),
+];
+
+/// The words a field's choices are shown in, by the id the deck keeps; empty for a field
+/// that keeps what it shows. The first is what an empty field does.
+pub fn choice_words(kind: FieldKind) -> &'static [(&'static str, &'static str)] {
+    match kind {
+        FieldKind::AppMode => &APP_MODE_WORDS,
+        FieldKind::Turn => &TURN_WORDS,
+        FieldKind::MediaJob => &MEDIA_JOB_WORDS,
+        _ => &[],
+    }
+}
+
+/// What the deck keeps for a choice picked by its words.
+fn word_id(kind: FieldKind, words: &str) -> &str {
+    choice_words(kind)
         .iter()
         .find(|(id, said)| *said == words || *id == words)
         .map_or(words, |(id, _)| id)
@@ -2563,7 +2763,10 @@ fn key_rules(key: &Key) -> Result<(), String> {
 /// A step a key taking turns can't run: one that works on a key of its own, or a slider
 /// or push to talk, which the phone opens or holds instead of a tap.
 fn takes_no_turns(step: &Action) -> bool {
-    step.key_only() || step.id.ends_with(".slider") || step.id == "mic.push_to_talk"
+    step.key_only()
+        || step.id.ends_with(".slider")
+        || step.id == deck_core::hub::PUSH_TO_TALK
+        || step.id == deck_core::hub::HOLD_KEYS
 }
 
 /// What's wrong with a key's shortcut, or None when it has none or it's fine: it must

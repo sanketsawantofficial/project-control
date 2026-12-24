@@ -5,7 +5,7 @@
 use chrono::{DateTime, Local};
 
 use crate::view::{ObsStats, StreamStats, View};
-use crate::words::{when, StatWords};
+use crate::words::{clock_time, StatWords};
 
 /// The chart's drawing area, in the same units the page's path is drawn in.
 pub const CHART_WIDTH: f64 = 640.0;
@@ -171,12 +171,12 @@ pub fn widened(path: &str, room: f64) -> String {
 }
 
 /// Frames a second: what OBS draws now, of what it is set to.
-fn fps_card(obs: Option<&ObsStats>) -> StatWords {
+fn fps_card(obs: Option<&ObsStats>, waiting: &str) -> StatWords {
     match obs {
         None => StatWords {
             label: "Frames per second".into(),
             value: "–".into(),
-            sub: "OBS hasn't said".into(),
+            sub: waiting.into(),
             tone: "neutral",
         },
         Some(obs) => {
@@ -201,9 +201,20 @@ fn fps_card(obs: Option<&ObsStats>) -> StatWords {
 pub fn stats(view: &View, now: DateTime<Local>) -> StatsWords {
     let live = view.state["live"] == true;
     let obs = view.obs_stats.as_ref();
+    let uses_obs = deck_core::modules::shows(&view.settings, "obs");
+    // Why a card has no figure yet
+    let waiting = if view.obs.connected {
+        "Waiting for OBS"
+    } else if uses_obs {
+        "OBS is closed"
+    } else {
+        "Streaming is off"
+    };
     let stream: Option<&StreamStats> = if live { view.stream.as_ref() } else { None };
     let mut words = StatsWords {
-        note: if !view.obs.connected {
+        note: if !uses_obs && !view.obs.connected {
+            "Streaming is off, so OBS's figures don't show. Settings › Modules turns it on.".into()
+        } else if !view.obs.connected {
             "OBS is closed. Its figures show here once it's open; nothing is guessed.".into()
         } else if live {
             "From OBS, every 2 seconds, this stream.".into()
@@ -214,7 +225,7 @@ pub fn stats(view: &View, now: DateTime<Local>) -> StatsWords {
     };
     let usual_kbps = usual(&view.speeds);
 
-    words.cards.push(fps_card(obs));
+    words.cards.push(fps_card(obs, waiting));
     words.cards.push(match stream {
         Some(stream) if stream.kbps > 0 || usual_kbps.is_some() => StatWords {
             label: "Bitrate".into(),
@@ -281,7 +292,7 @@ pub fn stats(view: &View, now: DateTime<Local>) -> StatsWords {
         None => StatWords {
             label: "Missed by OBS".into(),
             value: "–".into(),
-            sub: "OBS hasn't said".into(),
+            sub: waiting.into(),
             tone: "neutral",
         },
     });
@@ -302,7 +313,7 @@ pub fn stats(view: &View, now: DateTime<Local>) -> StatsWords {
         None => StatWords {
             label: "Skipped by encoder".into(),
             value: "–".into(),
-            sub: "OBS hasn't said".into(),
+            sub: waiting.into(),
             tone: "neutral",
         },
     });
@@ -319,13 +330,13 @@ pub fn stats(view: &View, now: DateTime<Local>) -> StatsWords {
             if let Some((began, lasted)) = dip(&view.speeds, usual) {
                 words.dip = format!(
                     "{}: the bitrate fell for {}",
-                    when(began, now),
+                    clock_time(began, now),
                     crate::engine::duration_words(lasted)
                 );
             }
         }
         if let Some((first, _)) = view.speeds.first() {
-            words.chart_from = when(*first, now);
+            words.chart_from = clock_time(*first, now);
         }
     }
 
@@ -448,7 +459,8 @@ fn open_one(view: &View, pack: &str) -> Option<(String, bool)> {
 }
 
 /// The tab Stats opens on (the design: "Opens on what you're doing now"): Streaming while
-/// live, Editing with an editing app open, Meetings with a call app open, else Streaming.
+/// live, Editing with an editing app open, Meetings with a call app open, else Streaming, or
+/// This PC for someone who doesn't stream.
 pub fn opens_on(view: &View) -> usize {
     if view.state["live"] == true {
         0
@@ -456,8 +468,10 @@ pub fn opens_on(view: &View) -> usize {
         1
     } else if open_one(view, "meetings").is_some() {
         2
-    } else {
+    } else if deck_core::modules::shows(&view.settings, "obs") || view.obs.connected {
         0
+    } else {
+        3
     }
 }
 
@@ -529,7 +543,7 @@ fn graphics_card(load: Option<&deck_system::load::Load>) -> StatWords {
         None => StatWords {
             label: "Graphics card".into(),
             value: "–".into(),
-            sub: "Windows hasn't said".into(),
+            sub: "Waiting for Windows".into(),
             tone: "neutral",
         },
     }
@@ -554,7 +568,7 @@ fn memory_card(load: Option<&deck_system::load::Load>) -> StatWords {
         None => StatWords {
             label: "Memory".into(),
             value: "–".into(),
-            sub: "Windows hasn't said".into(),
+            sub: "Waiting for Windows".into(),
             tone: "neutral",
         },
     }
@@ -575,7 +589,7 @@ fn space_card(load: Option<&deck_system::load::Load>, editing: bool) -> StatWord
         None => StatWords {
             label: "Free space".into(),
             value: "–".into(),
-            sub: "Windows hasn't said".into(),
+            sub: "Waiting for Windows".into(),
             tone: "neutral",
         },
     }
@@ -692,7 +706,7 @@ pub fn pc_tab(view: &View, tab: usize, now: DateTime<Local>) -> PcTabWords {
                         tone: "ok",
                     },
                 ];
-            } else {
+            } else if view.obs.connected || deck_core::modules::shows(&view.settings, "obs") {
                 words.side_title = "OBS on this PC".into();
                 words.side = vec![StatWords {
                     label: if view.obs.connected {
@@ -723,7 +737,7 @@ pub fn pc_tab(view: &View, tab: usize, now: DateTime<Local>) -> PcTabWords {
             .collect();
         words.cpu_chart = load_chart(&cpu, from, *last);
         words.gpu_chart = load_chart(&gpu, from, *last);
-        words.chart_from = when(from, now);
+        words.chart_from = clock_time(from, now);
     }
 
     // One thing to try: the first the figures show

@@ -45,6 +45,7 @@ The apps ([rebuild.md](rebuild.md)); a test fails if one of their packages has n
 | rcgen | PC | MIT OR Apache-2.0 | The PC's own certificate, made on first start |
 | ring | PC | Apache-2.0 AND ISC | Already in the app through rustls; used directly to lock saved deck files and app logs with a password (PBKDF2, AES-256-GCM; plans 6.74, 6.75) |
 | i-slint-backend-testing | PC (tests only) | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 | Part of Slint, used under the same Royalty-free licence as Slint itself; only in the walk-through tests (plan 8.11), never built into the app |
+| i-slint-core | PC | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 | Part of Slint and already inside it, used under the same Royalty-free licence 2.0 as `slint` itself; asked for one thing, whether anything in the window has the keyboard. Brings nothing new |
 | if-addrs | PC | MIT OR BSD-3-Clause | This PC's addresses on the home network, for the QR code |
 | chrono | PC | MIT OR Apache-2.0 | Local time, for the greeting, "What happened" and a snippet's {date}, {time} and {day} |
 | qrcodegen | PC | MIT | The QR code a phone pairs with |

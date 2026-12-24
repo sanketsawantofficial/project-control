@@ -157,6 +157,29 @@ fn a_deck_becomes_a_picture_and_a_file_asks_for_its_module() {
         (size.width.round() as u32, size.height.round() as u32),
         "cut to the picture, not the whole window"
     );
+    // In every look, a key's edge shows against the card under it: in Daylight both are
+    // white, and the picture was only words (seen on Windows, 24 December 2026)
+    for look in deck_core::looks::LOOKS {
+        engine.change_settings(|s| s.look = look.id.into());
+        settle(&window, &engine);
+        let key = shown(&window, "Clip")
+            .into_iter()
+            .find(|e| {
+                let p = e.absolute_position();
+                p.x >= at.x && p.y >= at.y && p.y < at.y + size.height
+            })
+            .expect("the key in the picture");
+        let shot = window.window().take_snapshot().unwrap();
+        let y = (key.absolute_position().y + key.size().height / 2.0) as usize;
+        let left = key.absolute_position().x as usize;
+        let pixel = |x: usize| shot.as_slice()[y * shot.width() as usize + x];
+        let card = pixel(left - 4);
+        let most = (left - 3..left + 5)
+            .map(|x| pixel(x).g.abs_diff(card.g))
+            .max()
+            .unwrap();
+        assert!(most >= 6, "{}: no edge round a key ({most})", look.id);
+    }
     // The pop-up's own Close (the window's title bar has one too)
     shown(&window, "Close")
         .into_iter()

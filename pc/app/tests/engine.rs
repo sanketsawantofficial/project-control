@@ -917,7 +917,8 @@ async fn live_figures_come_from_obs_and_only_while_live() {
     let obs = view.obs_stats.unwrap();
     assert_eq!(obs.fps, 30.0);
     assert_eq!(obs.fps_set, 30.0, "read from OBS's Video settings");
-    assert_eq!((obs.missed, obs.drawn), (0, 1000));
+    // Counted from the stream's start: the 1,000 frames OBS drew before it aren't in it
+    assert_eq!((obs.missed, obs.drawn), (0, 0));
     fake.set_output("stream", false);
     until(&engine, "the figures gone", |view| {
         view.stream.is_none() && view.speeds.is_empty() && view.obs_stats.is_none()
@@ -1927,7 +1928,11 @@ async fn the_starter_routines_record_the_stream_and_save_the_replay() {
     let (folder, shared) = folders();
     std::fs::create_dir_all(&folder).unwrap();
     let mut deck = streaming_deck();
-    deck.routines = (0..3).filter_map(starter).collect(); // the three about the stream itself
+    // Record, stop recording, and save the replay
+    deck.routines = [0, 1, 3]
+        .into_iter()
+        .filter_map(|index| starter(index, &[]))
+        .collect();
     store::save(&folder.join(store::DECK_FILE), &deck).unwrap();
     let engine = Engine::start(options(&folder, &shared, at(&fake)))
         .await
@@ -2026,7 +2031,8 @@ async fn the_first_setup_leaves_panic_and_the_scenes_page_ready() {
         .pick_starting_deck("streaming", &deck_app::templates::Found::default())
         .unwrap();
     let view = until(&engine, "the scene keys", |view| {
-        !view.settings.profile().pages[0].keys.is_empty() && !view.names.scenes.is_empty()
+        let first = &view.settings.profile().pages[0];
+        first.name == "Scenes" && !first.keys.is_empty() && !view.names.scenes.is_empty()
     })
     .await;
     let labels: Vec<&str> = view.settings.profile().pages[0]
@@ -2047,5 +2053,33 @@ async fn the_first_setup_leaves_panic_and_the_scenes_page_ready() {
     engine.change_settings(|s| s.use_obs = true);
     let view = until(&engine, "OBS on", |view| view.obs.connected).await;
     assert!(view.settings.panic.is_empty());
+    engine.stop();
+}
+
+/// A phone switches decks just as something is saved on the PC: both count, in the file and
+/// on screen. The phone's word was written as it was spoken, over what the PC had just saved.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_phone_and_the_pc_saving_at_once_both_count() {
+    let (folder, shared) = folders();
+    std::fs::create_dir_all(&folder).unwrap();
+    store::save(&folder.join("deck.json"), &streaming_deck()).unwrap();
+    let engine = Engine::start(options(&folder, &shared, ObsChoice::StandIn))
+        .await
+        .unwrap();
+    connected(&engine).await;
+    for turn in 0..60 {
+        let deck = ["Meetings", "Streaming"][turn % 2];
+        let size = [110, 90][turn % 2];
+        let switch = json!({"type": "profile", "name": deck, "id": turn});
+        engine.hub().handle("phone-1", &switch).await;
+        engine.change_settings(|s| s.text_size = size);
+        let both =
+            |settings: &Settings| settings.text_size == size && settings.profile().name == deck;
+        until(&engine, "both changes", |view| both(&view.settings)).await;
+        tokio::time::sleep(Duration::from_millis(15)).await; // the phone's word, if it's late
+        let saved = store::load(&folder.join("deck.json")).unwrap().settings;
+        assert!(both(&saved), "in the file, turn {turn}");
+        assert!(both(&engine.snapshot().settings), "on screen, turn {turn}");
+    }
     engine.stop();
 }

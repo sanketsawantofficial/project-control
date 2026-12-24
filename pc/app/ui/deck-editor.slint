@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check } from "controls.slint";
-import { Icon, Dot, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Label, Body, StepTrack, StepList } from "parts.slint";
+import { Icon, Dot, Chip, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Subheading, Hint, Heading, Label, Body, StepTrack, StepList, TabStop } from "parts.slint";
 import { TemplateCard, FieldItem, DeckModel } from "deck-model.slint";
 
 export component TemplateTile inherits Rectangle {
@@ -21,6 +21,10 @@ export component TemplateTile inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.chosen(); }
+    }
+    TabStop {
+        radius: root.border-radius;
+        pressed => { root.chosen(); }
     }
     focus := FocusScope {
         // One click picks: over the touch area, this scope would keep the first click to itself
@@ -53,15 +57,18 @@ export component TemplateTile inherits Rectangle {
                 alignment: center;
                 spacing: Theme.space-1;
                 Strong {
+                    accessible-role: none;
                     text: root.card.name;
                     overflow: elide;
                 }
                 if root.card.obs: Caption {
+                    accessible-role: none;
                     text: "Needs OBS Studio";
                 }
             }
         }
         Label {
+            accessible-role: none;
             text: root.card.line;
             wrap: word-wrap;
             overflow: elide;
@@ -93,6 +100,7 @@ export component TemplateTile inherits Rectangle {
                     padding-left: Theme.space-2;
                     padding-right: Theme.space-2;
                     Caption {
+                        accessible-role: none;
                         text: chip;
                         vertical-alignment: center;
                     }
@@ -107,6 +115,7 @@ export component TemplateTile inherits Rectangle {
                 }
             }
             if root.card.more > 0: Caption {
+                accessible-role: none;
                 text: "+" + root.card.more + " more";
                 vertical-alignment: center;
             }
@@ -122,9 +131,9 @@ export component TemplateGrid {
     in property <bool> no-obs-only;
     callback chosen(string);
     property <length> gap: 12px;
-    property <int> cols: max(1, floor((root.width + root.gap) / (260px + root.gap)));
+    property <int> cols: max(1, floor((root.width + root.gap) / (260px * Theme.room + root.gap)));
     property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
-    property <length> card-h: 156px;
+    property <length> card-h: 156px + (Theme.room - 1) * 260px;
     preferred-height: ceil(root.count / root.cols) * (root.card-h + root.gap) - root.gap;
     min-height: self.preferred-height;
     for card in root.cards: TemplateTile {
@@ -209,6 +218,7 @@ export component FieldRow {
                 color: Theme.warn-text;
             }
             Text {
+                accessible-role: none;
                 text: root.wrong;
                 font-size: Theme.type-label;
                 color: Theme.warn-text;
@@ -250,6 +260,10 @@ export component Swatch {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+    TabStop {
+        radius: self.height / 2;
+        pressed => { root.clicked(); }
+    }
     Tooltip {
         TipBox { text: root.none ? "No colour" : root.name; }
     }
@@ -261,6 +275,8 @@ export component IconCell {
     in property <string> path;
     in property <bool> picked;
     callback clicked;
+    // The arrow keys: the icon before or after this one
+    callback moved(int);
     width: 44px;
     height: 44px;
     accessible-role: radio-button;
@@ -277,6 +293,7 @@ export component IconCell {
         border-color: root.picked ? Theme.text : touch.has-hover ? Theme.line-2 : Theme.line;
         background: root.picked ? Theme.surface-2 : transparent;
         if root.name == "": Text {
+            accessible-role: none;
             text: "Auto";
             font-size: Theme.type-caption;
             font-weight: 600;
@@ -293,6 +310,13 @@ export component IconCell {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+    }
+    TabStop {
+        inside: true;
+        one-of: true;
+        chosen: root.picked;
+        pressed => { root.clicked(); }
+        moved(by) => { root.moved(by); }
     }
 }
 
@@ -315,6 +339,7 @@ component JobTab inherits Rectangle {
         padding-right: Theme.space-3;
         spacing: Theme.space-1;
         Text {
+            accessible-role: none;
             text: root.text;
             font-size: Theme.type-label;
             font-weight: root.chosen ? 600 : 500;
@@ -330,6 +355,11 @@ component JobTab inherits Rectangle {
     tab-touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+    }
+    TabStop {
+        radius: root.border-radius;
+        inside: true;
+        pressed => { root.clicked(); }
     }
 }
 
@@ -738,6 +768,7 @@ export component KeyEditor inherits Card {
                 name: "";
                 picked: root.model.key-icon == "";
                 clicked => { root.set-icon(""); }
+                moved(by) => { if by > 0 { root.set-icon(root.model.icons[0].name); } }
             }
             for choice[index] in root.model.icons: IconCell {
                 x: mod(index + 1, icon-grid.columns) * 44px;
@@ -746,6 +777,7 @@ export component KeyEditor inherits Card {
                 path: choice.path;
                 picked: root.model.key-icon == choice.name;
                 clicked => { root.set-icon(choice.name); }
+                moved(by) => { root.set-icon(index + by < 0 ? "" : root.model.icons[min(index + by, root.model.icons.length - 1)].name); }
             }
         }
     }
@@ -786,6 +818,14 @@ export component Library inherits Card {
     callback close();
     // In order (plan 6.70): the type first, then the action, then its boxes
     property <bool> typed: root.model.query != "" || root.model.group != root.model.groups[0];
+    // Add a key pressed again with the panel open: a new search, not the last one's words
+    property <string> asked: root.model.query;
+    changed asked => {
+        if (self.asked == "" && find.text != "") {
+            find.text = "";
+            find.focus();
+        }
+    }
     StepTrack {
         steps: ["Type", "Action", "Set it up"];
         step: root.typed ? 1 : 0;
@@ -807,6 +847,10 @@ export component Library inherits Card {
             label: "Find an action";
             search: true;
             edited(text) => { root.search(text); }
+            // Enter takes the first match, as in Find anything
+            accepted(text) => {
+                if (text != "" && root.model.library.length > 0) { root.pick(root.model.library[0].id); }
+            }
             init => { self.focus(); }
         }
         if root.typed: Button {
@@ -852,6 +896,7 @@ export component Library inherits Card {
                         color: Theme.text;
                     }
                     Label {
+                        accessible-role: none;
                         text: root.model.recent[recent.at].label;
                         color: Theme.text;
                         horizontal-stretch: 1;
@@ -862,6 +907,11 @@ export component Library inherits Card {
                 recent-touch := TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.pick(root.model.recent[recent.at].id); }
+                }
+                TabStop {
+                    radius: parent.border-radius;
+                    enabled: recent.visible;
+                    pressed => { root.pick(root.model.recent[recent.at].id); }
                 }
             }
         }
@@ -884,22 +934,29 @@ export component Library inherits Card {
                 border-color: type-touch.has-hover ? Theme.line-strong : Theme.line;
                 background: type-touch.has-hover ? Theme.hover : Theme.surface-2;
                 accessible-role: button;
-                accessible-label: root.model.groups[self.at] + ", " + root.model.group-counts[self.at] + " actions";
+                accessible-label: root.model.groups[self.at] + ", " + (root.model.group-counts[self.at] == 1 ? "1 action" : root.model.group-counts[self.at] + " actions");
                 accessible-action-default => { root.group(root.model.groups[self.at]); }
                 VerticalLayout {
                     padding-left: Theme.space-3;
                     alignment: center;
                     Strong {
+                        accessible-role: none;
                         text: root.model.groups[tile.at];
                         overflow: elide;
                     }
                     Caption {
+                        accessible-role: none;
                         text: root.model.group-counts[tile.at] == 1 ? "1 action" : root.model.group-counts[tile.at] + " actions";
                     }
                 }
                 type-touch := TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.group(root.model.groups[tile.at]); }
+                }
+                TabStop {
+                    radius: parent.border-radius;
+                    enabled: tile.visible;
+                    pressed => { root.group(root.model.groups[tile.at]); }
                 }
             }
         }
@@ -921,12 +978,16 @@ export component Library inherits Card {
                 padding-left: Theme.space-3;
                 padding-right: Theme.space-3;
                 alignment: center;
-                Strong { text: item.label; overflow: elide; }
-                Caption { text: item.group; overflow: elide; }
+                Strong { accessible-role: none; text: item.label; overflow: elide; }
+                Caption { accessible-role: none; text: item.group; overflow: elide; }
             }
             ready-touch := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.pick(item.id); }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.pick(item.id); }
             }
             Tooltip { TipBox { text: item.group; } }
         }
@@ -960,7 +1021,7 @@ export component Library inherits Card {
                     }
                 }
             }
-            for item in root.model.library: Rectangle {
+            for item[index] in root.model.library: Rectangle {
                 height: 52px;
                 border-radius: Theme.radius-s;
                 background: item-touch.has-hover ? Theme.hover : transparent;
@@ -990,12 +1051,19 @@ export component Library inherits Card {
                         alignment: center;
                         horizontal-stretch: 1;
                         Strong {
+                            accessible-role: none;
                             text: item.label;
                             overflow: elide;
                         }
                         Caption {
+                            accessible-role: none;
                             text: item.group;
                         }
+                    }
+                    if index == 0 && root.model.query != "": Caption {
+                        accessible-role: none;
+                        text: "Enter";
+                        vertical-alignment: center;
                     }
                     if item.pc-only: VerticalLayout {
                         alignment: center;
@@ -1009,6 +1077,10 @@ export component Library inherits Card {
                 item-touch := TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.pick(item.id); }
+                }
+                TabStop {
+                    radius: parent.border-radius;
+                    pressed => { root.pick(item.id); }
                 }
             }
         }

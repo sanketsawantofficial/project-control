@@ -68,6 +68,22 @@ class PairingStore(context: Context) : dev.projectcontrol.deck.phone.PhoneKeep {
         get() = prefs.getString("seenVersion", null)
         set(value) = prefs.edit().putString("seenVersion", value).apply()
 
+    /** Whether a PC is paired, without opening its secret: asked at every redraw. */
+    val hasPc: Boolean get() = prefs.contains("phone")
+
+    /** The keys the home screen widget showed last (id and name, a line each), for a phone
+     *  that isn't connected now. */
+    var widgetKeys: List<Pair<String, String>>?
+        get() = prefs.getString("widgetKeys", null)?.lines()?.mapNotNull { line ->
+            line.split('\t', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] }
+        }
+        set(value) = prefs.edit().putString("widgetKeys", value?.joinToString("\n") { (id, name) -> id + "\t" + name.replace(Regex("\\s+"), " ") }).apply()
+
+    /** The PC's last deck message, so the app opens on the deck and not on a waiting page. */
+    var lastDeck: String?
+        get() = prefs.getString("lastDeck", null)
+        set(value) = prefs.edit().putString("lastDeck", value).apply()
+
     /** Look: the scene this phone is the tally light for, or none. */
     override var tallyScene: String?
         get() = prefs.getString("tally", null)

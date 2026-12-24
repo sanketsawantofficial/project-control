@@ -107,7 +107,7 @@ fun TalkScreen(onDeck: () -> Unit) {
             left <= TALK_WARN_SECONDS -> Midnight.warn
             else -> Midnight.accent
         }
-        Box(Modifier.size(size).semantics { contentDescription = talkWords(left) + " " + leftWords }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size).saysOnly(talkWords(left) + " " + leftWords), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val stroke = Stroke(width = 14.dp.toPx(), cap = StrokeCap.Round)
                 drawArc(Midnight.surface2, 0f, 360f, false, style = stroke)

@@ -27,10 +27,13 @@ tokio-tungstenite = { version = "0.30", default-features = false, features = ["h
 # Slint under its Royalty-free licence 2.0, met by Slint's badge on the download page
 # (section 2(b); docs/legal-checklist.md). Software rendering: no
 # graphics driver needed, light on an old laptop.
-slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility", "unstable-winit-030"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility", "unstable-winit-030", "raw-window-handle-06"] }
+# Slint's own core, already in the app through slint and the same licence: asked for one
+# thing, whether anything in the window has the keyboard (src/ui/sounds.rs)
+i-slint-core = { version = "=1.19.1", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
-# Windows' own file picker, for adding a sound (MIT)
+# Windows' own file picker (MIT)
 rfd = { version = "0.15", default-features = false }
 
 [build-dependencies]

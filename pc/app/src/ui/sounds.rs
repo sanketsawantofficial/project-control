@@ -112,17 +112,32 @@ pub fn file_dropped(window: &AppWindow, engine: &Engine, file: &std::path::Path)
     }
 }
 
-/// Listen for files dragged onto the window. Only in the running app: tests have no
-/// window of Windows' own.
-pub fn take_dropped_files(window: &AppWindow, engine: &Engine) {
-    use slint::winit_030::{winit::event::WindowEvent, EventResult, WinitWindowAccessor};
+/// Before a key press: when what had the keyboard is gone (a pop-up closed, or the button
+/// pressed went away), the window takes it, so Ctrl+K, Ctrl+4 and Tab go on working.
+pub fn keep_the_keyboard(window: &AppWindow) {
+    let inner = i_slint_core::window::WindowInner::from_pub(window.window());
+    let gone = inner.focus_item.borrow().upgrade().is_none();
+    if gone {
+        window.invoke_take_keyboard();
+    }
+}
+
+/// Listen to Windows' own events: files dragged onto the window, and key presses. Only in
+/// the running app: tests have no window of Windows' own.
+pub fn listen_to_window(window: &AppWindow, engine: &Engine) {
+    use slint::winit_030::winit::event::{ElementState, WindowEvent};
+    use slint::winit_030::{EventResult, WinitWindowAccessor};
     let weak = window.as_weak();
     let doing = engine.clone();
     window.window().on_winit_window_event(move |_, event| {
-        if let WindowEvent::DroppedFile(file) = event {
-            if let Some(window) = weak.upgrade() {
-                file_dropped(&window, &doing, file);
+        match (event, weak.upgrade()) {
+            (WindowEvent::DroppedFile(file), Some(window)) => file_dropped(&window, &doing, file),
+            (WindowEvent::KeyboardInput { event, .. }, Some(window))
+                if event.state == ElementState::Pressed =>
+            {
+                keep_the_keyboard(&window);
             }
+            _ => {}
         }
         EventResult::Propagate
     });
@@ -131,17 +146,18 @@ pub fn take_dropped_files(window: &AppWindow, engine: &Engine) {
 pub(super) fn connect_sounds(window: &AppWindow, engine: &Engine) {
     connect_bulk(window, engine);
     let doing = engine.clone();
+    let weak = window.as_weak();
     window.on_sound_add(move |named| {
         // Windows' own file picker; the app never looks through folders by itself
         #[cfg(windows)]
-        if let Some(files) = rfd::FileDialog::new()
+        if let Some(files) = super::picker(&weak)
             .add_filter("Sounds", &deck_core::sounds::KINDS)
             .pick_files()
         {
             add_files(&doing, &files, &named);
         }
         #[cfg(not(windows))]
-        let _ = (&doing, named);
+        let _ = (&doing, named, &weak);
     });
     let doing = engine.clone();
     window.on_sound_play(move |id| doing.play_sound(&id));

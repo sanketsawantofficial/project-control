@@ -40,10 +40,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.border
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.serialization.json.JsonArray
@@ -125,7 +127,8 @@ fun PanicSheet(
             failed == 0 -> t("Hidden")
             else -> t("Some didn't hide")
         }
-        BasicText(title, style = TextRole.pageTitle)
+        // Said by itself as Hiding… turns into Hidden, or into what went wrong
+        BasicText(title, Modifier.semantics { heading(); liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Assertive }, style = TextRole.pageTitle)
         items?.forEach { line ->
             val (mark, colour, status) = when {
                 // Drawn marks, not typed ones (plan 5.21)
@@ -139,13 +142,13 @@ fun PanicSheet(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x3)) {
                     Icon(mark, colour, 24.dp)
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                         BasicText(t(line.words), style = TextRole.bodyL)
                         BasicText(status, style = TextStyle(fontFamily = AppFonts.sans, color = colour, fontSize = Type.body))
                     }
                     if (line.ok && !line.back) {
                         // A set width: the button fills only it, never the words beside it
-                        Column(Modifier.width(136.dp)) { Button("Bring back", Midnight.surface3, Midnight.text) { onBringBack(line.item) } }
+                        Column(Modifier.width(136.dp)) { Button("Bring back", Midnight.surface3, Midnight.text, says = t("Bring back") + ": " + t(line.words)) { onBringBack(line.item) } }
                     }
                 }
                 if (!line.ok && line.problem != null) {
@@ -246,8 +249,7 @@ fun HoldToEnd(onEnd: () -> Unit) {
                 .background(Midnight.surface2, Shapes.m)
                 // Outlined in the live red, so it never reads as Done
                 .border(1.dp, Midnight.live, Shapes.m)
-                .semantics {
-                    contentDescription = words
+                .saysOnly(words) {
                     customActions = listOf(CustomAccessibilityAction(words) { onEnd(); true })
                 }
                 .pointerInput(Unit) {
@@ -260,7 +262,8 @@ fun HoldToEnd(onEnd: () -> Unit) {
             contentAlignment = Alignment.CenterStart,
         ) {
             Box(Modifier.fillMaxWidth(fill).heightIn(min = 56.dp).background(Midnight.panic, Shapes.m))
-            BasicText(words, Modifier.padding(Space.x4), style = TextRole.heading.copy(color = if (fill > 0.5f) Color.White else Midnight.liveText))
+            // In the middle, as every other button's words
+            BasicText(words, Modifier.fillMaxWidth().padding(Space.x4), style = TextRole.heading.copy(color = if (fill > 0.5f) Color.White else Midnight.liveText, textAlign = TextAlign.Center))
         }
         BasicText(
             t("Keep your finger down until the bar fills. A quick tap does nothing. Panic is free, always."),
@@ -321,16 +324,15 @@ internal fun StillHiddenStrip(items: List<PanicItem>, onShow: () -> Unit) {
             .fillMaxWidth()
             .padding(top = Space.x2)
             .background(Midnight.surface2, Shapes.m)
-            .semantics(mergeDescendants = true) { contentDescription = words; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
             .padding(start = Space.x3, top = Space.x2, bottom = Space.x2, end = Space.x2)
             .testTag("still-hidden"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
         Icon("eyeOff", Midnight.text2, 20.dp)
-        BasicText(words, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium))
+        BasicText(words, modifier = Modifier.weight(1f).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.Medium))
         val showWords = t("Show what Panic hid")
-        AlertButton(t("Show"), Midnight.surface3, onShow, Modifier.semantics { contentDescription = showWords })
+        AlertButton(t("Show"), Midnight.surface3, onShow, says = showWords)
     }
 }
 

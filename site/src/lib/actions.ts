@@ -12,7 +12,7 @@ export const icons: Record<string, string> = iconsJson;
  *  looks for each one in the app's code). Grouped as the home page lists them. */
 export const APPS = {
   editing: ["Premiere Pro", "DaVinci Resolve", "CapCut", "Photoshop", "Vegas Pro", "Filmora", "Audacity"],
-  work: ["Slack", "PowerPoint", "Google Slides"],
+  work: ["Slack", "PowerPoint", "Google Slides", "VS Code", "Cursor"],
   streaming: ["OBS Studio", "Streamlabs", "VoiceMeeter", "vMix"],
   calls: ["Teams", "Zoom", "Google Meet", "Discord"],
   lights: ["Philips Hue", "Elgato", "Home Assistant"],
@@ -27,7 +27,7 @@ const list = (names: string[], shown = names.length) => {
 
 const GROUPS: [name: string, line: string, packs: string[]][] = [
   ["Editing", list(APPS.editing, 3), ["editing"]],
-  ["Work and your PC", "Windows, Slack, slides, sounds and shortcuts", ["laptop", "work", "present"]],
+  ["Work and your PC", "Windows, YouTube, slides, VS Code and sounds", ["laptop", "work", "present", "browser", "coding"]],
   ["Streaming", list(APPS.streaming), ["obs", "vertical", "streamlabs", "voicemeeter", "vmix"]],
   ["Calls", list(APPS.calls), ["meetings", "gaming"]],
   ["Lights", list(APPS.lights), ["hue", "elgato", "homeassistant"]],

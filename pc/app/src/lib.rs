@@ -5,6 +5,7 @@ pub mod chat_overlay;
 pub mod crash;
 pub mod editor;
 pub mod engine;
+pub mod find_action;
 pub mod floats;
 #[rustfmt::skip]
 pub mod gallery;

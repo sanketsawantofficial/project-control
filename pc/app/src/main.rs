@@ -117,9 +117,16 @@ fn main() -> Result<(), slint::PlatformError> {
                 settings_file: asked.obs_settings,
             }
         };
-        runtime
+        let new_here = !options.folder.join(deck_core::store::DECK_FILE).exists();
+        let engine = runtime
             .block_on(Engine::start(options))
-            .map_err(|error| format!("The app couldn't start: {error}"))
+            .map_err(|error| format!("The app couldn't start: {error}"))?;
+        // Bigger words in Windows' own settings: here too, from the first screen
+        let size = deck_core::deck::text_size_like(deck_system::effects::windows_text_size());
+        if new_here && size > 100 {
+            engine.change_settings(|settings| settings.text_size = size);
+        }
+        Ok(engine)
     });
     let engine = match started {
         Ok(engine) => engine,
@@ -129,7 +136,7 @@ fn main() -> Result<(), slint::PlatformError> {
         }
     };
     ui::connect(&window, &engine);
-    ui::take_dropped_files(&window, &engine);
+    ui::listen_to_window(&window, &engine);
     if let Some(listener) = running {
         let shown = window.as_weak();
         deck_app::one_copy::answer(listener, move || {
@@ -289,7 +296,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     }
                 });
                 // While the window is closed, the tray says what needs you (module 69)
-                use deck_app::tray_alerts::{new_clip, news, Seen};
+                use deck_app::tray_alerts::{new_clip, new_message, news, Seen};
                 let watching = latest.clone();
                 let seen = RefCell::new(Seen::of(&latest.borrow()));
                 let hidden = window.as_weak();
@@ -301,6 +308,7 @@ fn main() -> Result<(), slint::PlatformError> {
                         let view = watching.borrow();
                         let said = news(&seen.borrow(), &view);
                         let clip = new_clip(&seen.borrow(), &view);
+                        let message = new_message(&seen.borrow(), &view);
                         *seen.borrow_mut() = Seen::of(&view);
                         let open = hidden.upgrade().is_some_and(|w| w.window().is_visible());
                         if !open {
@@ -311,6 +319,9 @@ fn main() -> Result<(), slint::PlatformError> {
                             for (title, words) in said {
                                 tray.alert(&title, &words);
                             }
+                        }
+                        if let Some(words) = message {
+                            tray.alert(deck_core::APP_NAME, &words);
                         }
                     },
                 );

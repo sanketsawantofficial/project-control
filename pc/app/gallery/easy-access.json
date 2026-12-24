@@ -1,0 +1,72 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Everyday",
+  "about": "Big jobs in one tap: a bigger screen, captions, voice typing and sound",
+  "profiles": [
+    {
+      "name": "Easy access",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Bigger",
+              "action": {
+                "do": "work.magnify"
+              }
+            },
+            {
+              "label": "Smaller",
+              "action": {
+                "do": "work.magnify_less"
+              }
+            },
+            {
+              "label": "Normal size",
+              "action": {
+                "do": "work.magnify_off"
+              }
+            },
+            {
+              "label": "Captions",
+              "action": {
+                "do": "work.live_captions"
+              }
+            },
+            {
+              "label": "Voice typing",
+              "action": {
+                "do": "work.voice_typing"
+              }
+            },
+            {
+              "label": "PC sound",
+              "action": {
+                "do": "pc.volume.slider"
+              }
+            },
+            {
+              "label": "Read the screen",
+              "action": {
+                "do": "work.narrator"
+              }
+            },
+            {
+              "label": "Quick settings",
+              "action": {
+                "do": "work.quick_settings"
+              }
+            },
+            {
+              "label": "Emoji",
+              "action": {
+                "do": "work.emoji"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

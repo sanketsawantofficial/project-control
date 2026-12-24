@@ -23,16 +23,16 @@
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text2); flex: none; }
   .dot.on { background: var(--on); }
   button { font: inherit; color: inherit; }
-  .chip { background: var(--s2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
-  .chip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .chip { background: var(--s2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-height: 44px; cursor: pointer; }
+  .chip[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
   .chip.off { border-color: var(--danger); color: var(--danger); }
-  .panic { background: var(--danger); color: #000; border: 0; font-weight: 700; border-radius: 10px; padding: 8px 14px; cursor: pointer; }
-  select { font: inherit; color: var(--text); background: var(--s2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 8px; max-width: 40vw; }
+  .panic { background: var(--danger); color: #000; border: 0; font-weight: 700; border-radius: 10px; padding: 8px 14px; min-height: 44px; cursor: pointer; }
+  select { font: inherit; color: var(--text); background: var(--s2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 8px; max-width: 40vw; min-height: 44px; margin-right: auto; font-weight: 600; }
   #bar { display: flex; gap: 8px; padding: 10px 14px 0; }
-  #bar .chip { min-height: 44px; min-width: 96px; }
+  #bar .chip { min-width: 96px; }
   nav { display: flex; gap: 8px; padding: 10px 14px 0; overflow-x: auto; }
   main { flex: 1; overflow: auto; padding: 14px; }
-  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(30vw, 120px), 1fr)); }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(27vw, 120px), 1fr)); }
   .key { position: relative; aspect-ratio: 1; border-radius: 18px; background: var(--s2); border: 1px solid var(--line);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px;
     cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; overflow: hidden; text-align: center; }
@@ -43,7 +43,13 @@
   .key .pic { width: 62%; height: 62%; border-radius: 10px; overflow: hidden; background-repeat: no-repeat; background-size: 100% auto; }
   .key .label { font-size: 13px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .key .words { font-size: 12px; color: var(--text2); max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .key .words.on { color: var(--accent); }
+  .key .number { font-size: 19px; font-weight: 700; color: var(--text); max-width: 100%; overflow: hidden; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .key .number.none { color: var(--text2); }
+  /* A number is what its key is for: a smaller picture and one line of name leave it room */
+  .key.num svg { width: 28%; height: 28%; }
+  .key.num .label { font-size: 12px; -webkit-line-clamp: 1; }
+  .key.muted { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+  .key .words.on { color: var(--text); font-weight: 600; }
   .key .words.over { color: var(--danger); }
   .key .more { position: absolute; top: 7px; right: 9px; font-size: 11px; color: var(--text2); }
   .message { max-width: 34em; margin: 12vh auto 0; text-align: center; color: var(--text2); }
@@ -67,10 +73,16 @@
   #sheet h3 { font-size: 13px; color: var(--text2); text-transform: none; margin: 18px 0 8px; font-weight: 600; }
   #sheet .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   #sheet .note { color: var(--text2); font-size: 13px; margin: 6px 0 0; }
-  #sheet .chip { min-height: 44px; }
   body.dark { --bg: #000000; --s1: #0F0F10; --s2: #161618; --s3: #1F1F22; --line: #2A2A2E; --text: #F5F5F7; --text2: #A1A1A8; }
   body.light { --bg: #F4F4F6; --s1: #FFFFFF; --s2: #FFFFFF; --s3: #EDEDF0; --line: #D9D9DF; --text: #141416; --text2: #55555D; }
+  /* On a light page a paler red can't be read */
+  body.light, body.paper { --danger: #C62828; }
+  body.light .panic, body.paper .panic { color: #FFFFFF; }
+  body.small .key .number { font-size: 15px; }
   body.small .grid { grid-template-columns: repeat(auto-fill, minmax(min(24vw, 92px), 1fr)); }
+  body.large .key .label { font-size: 17px; }
+  body.large .key .words { font-size: 15px; }
+  body.large .key .number { font-size: 26px; }
   body.large .grid { grid-template-columns: repeat(auto-fill, minmax(min(44vw, 160px), 1fr)); }
   body.still *, body.still *::after { transition: none !important; animation: none !important; }
   body.still .key:active, body.still .key.down { transform: none; }
@@ -196,6 +208,7 @@ function connect() {
     show("Pair this browser first", "On your PC, open Phones, choose Add a phone, then Use a web browser, and open the address it shows (or scan its code) here.");
     return;
   }
+  fingers = 0; drawLater = false; // the PC let go of everything when the link dropped
   socket = new WebSocket("wss://" + location.host + "/");
   socket.onmessage = (event) => {
     let message;
@@ -208,6 +221,7 @@ function connect() {
     if (stopped) return;
     if (signedIn) toast("Lost the PC. Trying again…", true);
     signedIn = false;
+    numbers = null; numbersAsked = 0; showNumbers(); // a number is never shown stale
     // Back off a little each time, up to 10 seconds
     waits = Math.min(waits + 1, 5);
     setTimeout(connect, waits * 2000);
@@ -257,7 +271,7 @@ async function hear(message) {
       break;
     case "state":
       state = message;
-      words = message.keyWords || words;
+      words = message.keyWords || {};
       draw();
       break;
     case "key_picture":
@@ -265,6 +279,7 @@ async function hear(message) {
       draw();
       break;
     case "ack": {
+      if (message.id === numbersAsked) { numbers = message.numbers || null; numbersAsked = 0; showNumbers(); break; }
       const key = busy.get(message.id);
       busy.delete(message.id);
       if (key) { const el = document.querySelector('[data-key="' + CSS.escape(key) + '"]'); if (el) { el.classList.remove("busy"); const m = el.querySelector(".more"); if (m) m.textContent = ""; } }
@@ -279,6 +294,9 @@ async function hear(message) {
       if (el) el.textContent = message.step + " of " + message.of;
       break;
     }
+    case "toast":
+      toast(message.text || "", false);
+      break;
     case "alert":
       toast(message.text, true);
       break;
@@ -295,6 +313,8 @@ function look(colours) {
   const s = colours.surfaces || {};
   const set = (name, value) => { if (/^#[0-9A-Fa-f]{6}$/.test(value || "")) root.setProperty(name, value); };
   set("--accent", colours.accent);
+  const [red, green, blue] = [1, 3, 5].map((i) => parseInt((s.bg || "#000000").slice(i, i + 2), 16));
+  document.body.classList.toggle("paper", red * 0.299 + green * 0.587 + blue * 0.114 > 150);
   set("--bg", s.bg); set("--s1", s.surface1); set("--s2", s.surface2); set("--s3", s.surface3);
   set("--line", s.line2); set("--text", s.text); set("--text2", s.text2);
 }
@@ -330,9 +350,14 @@ function panicWords(items) {
   return (done.length ? "Done: " + done.join(", ") + ". " : "") + "Not done: " + not.join(", ") + ".";
 }
 
+// A key for the mic in use: what the PC says it is, in words, as colour alone says too little
+function micWord(key) {
+  if (!/^mute\.|^mic\./.test(key.kind || "") || !key.source || key.source !== state.micName) return "";
+  return state.mic === "muted" ? "Muted" : state.mic === "on" ? "On" : "";
+}
+
 function isOn(key) {
   if (key.scene && state.scene === key.scene) return true;
-  if (/^mute\.|^mic\./.test(key.kind || "") && key.source && key.source === state.micName) return state.mic === "muted";
   if (key.kind === "record.toggle") return !!state.recording;
   if (key.kind === "record.pause.toggle") return !!state.recordPaused;
   if (key.kind === "studio.toggle") return !!state.studio;
@@ -340,8 +365,17 @@ function isOn(key) {
   return false;
 }
 
+// Keys under a finger now. News from the PC draws the deck again: never while a key is
+// down, or its letting go would be lost and a held shortcut or mic would stay on.
+let fingers = 0, drawLater = false;
+function fingerUp() {
+  fingers = Math.max(0, fingers - 1);
+  if (!fingers && drawLater) { drawLater = false; draw(); }
+}
+
 function draw() {
   if (!deck || !signedIn) return;
+  if (fingers) { drawLater = true; return; }
   $("message").classList.add("hidden");
   $("grid").classList.remove("hidden");
   $("title").textContent = deck.profile || pcName || "Deck";
@@ -359,6 +393,8 @@ function draw() {
   const profiles = $("profiles");
   const names = deck.profiles || [];
   profiles.classList.toggle("hidden", names.length < 2);
+  // The list already names the deck in use: never the same name twice in the bar
+  $("title").classList.toggle("hidden", names.length >= 2);
   if (profiles.options.length !== names.length || [...profiles.options].some((o, i) => o.value !== names[i])) {
     profiles.replaceChildren(...names.map((n) => { const o = document.createElement("option"); o.value = n; o.textContent = n; return o; }));
   }
@@ -379,6 +415,50 @@ function draw() {
   // A key kept off phones or tablets on the PC (Show on) leaves its place empty here too
   const place = typeof innerWidth === "number" && Math.min(innerWidth, innerHeight) >= 600 ? "tablet" : "phone";
   $("grid").replaceChildren(...keys.map((key) => (key.hideOn || []).includes(place) ? keptOff() : keyElement(key)));
+  showNumbers();
+  askNumbers();
+}
+
+// Keys with a live number: how busy this PC is, time live, dropped frames and the rest. The
+// PC is asked every 2 seconds, only while such a key is on screen and this page is in view.
+// Dashes until it answers: never a guess, never a stale number.
+let numbers = null, numbersAsked = 0, askedAt = -5000;
+const isNumber = (key) => (key.kind || "").startsWith("number.");
+function askNumbers() {
+  const now = performance.now();
+  if (!signedIn || document.hidden || !document.querySelector(".number")) return;
+  if (now - askedAt < (numbersAsked ? 5000 : 1900)) return;
+  askedAt = now; numbersAsked = nextId++;
+  send({ type: "numbers", id: numbersAsked });
+}
+setInterval(askNumbers, 2000);
+
+function numberWords(kind) {
+  const n = numbers || {};
+  if (n.vertical === true && (kind === "number.speed" || kind === "number.dropped")) return "Not shared";
+  const two = (v) => String(v).padStart(2, "0");
+  const has = (name) => typeof n[name] === "number";
+  switch (kind) {
+    case "number.live": if (has("liveFor")) return Math.floor(n.liveFor / 3600) + ":" + two(Math.floor(n.liveFor / 60) % 60) + ":" + two(n.liveFor % 60); break;
+    case "number.dropped": if (has("dropped") && has("frames")) return n.dropped + (n.frames ? " (" + (Math.floor(n.dropped * 1000 / n.frames) / 10).toFixed(1) + "%)" : ""); break;
+    case "number.speed": if (has("kbps")) return n.kbps + " kbps"; break;
+    case "number.cpu": if (has("cpu")) return n.cpu + "%"; break;
+    case "number.pc.processor": if (has("pcProcessor")) return n.pcProcessor + "%"; break;
+    case "number.pc.graphics": if (has("pcGraphics")) return n.pcGraphics + "%"; break;
+    case "number.pc.memory": if (has("pcMemory")) return n.pcMemory + "%"; break;
+    case "number.clips": if (has("clips")) return n.clips === 1 ? "1 clip" : n.clips + " clips"; break;
+  }
+  return "";
+}
+
+// Only the numbers change: the deck isn't drawn again under a finger or a screen reader
+function showNumbers() {
+  for (const el of document.querySelectorAll(".number")) {
+    const said = numberWords(el.dataset.kind);
+    el.textContent = said || "– –";
+    el.classList.toggle("none", !said);
+    if (el.parentElement) el.parentElement.setAttribute("aria-label", el.dataset.name + ", " + (said || "no number yet"));
+  }
 }
 
 function keptOff() {
@@ -412,9 +492,15 @@ function keyElement(key) {
   label.textContent = way.label || key.label || "";
   label.style.color = "var(--text)";
   if (!key.iconOnly || !icon) el.append(label);
-  el.setAttribute("aria-label", way.label || key.label || "Key");
+  const name = way.label || key.label || "Key";
   const said = words[key.id];
-  if (said && said.text) {
+  if (isNumber(key) && (key.kind.startsWith("number.pc.") || state.obs === "connected")) {
+    const n = document.createElement("span");
+    n.className = "number";
+    n.dataset.kind = key.kind; n.dataset.name = name;
+    el.classList.add("num");
+    el.append(n);
+  } else if (said && said.text) {
     const w = document.createElement("span");
     w.className = "words" + (said.tone ? " " + said.tone : "");
     w.textContent = said.text;
@@ -424,7 +510,16 @@ function keyElement(key) {
     w.className = "words";
     w.textContent = (turn + 1) + " of " + key.ways.length;
     el.append(w);
+  } else if (micWord(key)) {
+    const w = document.createElement("span");
+    w.className = "words" + (micWord(key) === "Muted" ? " over" : " on");
+    w.textContent = micWord(key);
+    el.classList.toggle("muted", micWord(key) === "Muted");
+    el.append(w);
   }
+  // A screen reader hears the name, then what the key shows: its words, and that it's on
+  const shown = el.querySelector(".words");
+  el.setAttribute("aria-label", [name, shown && shown.textContent, isOn(key) && "on"].filter(Boolean).join(", "));
   const more = document.createElement("span");
   more.className = "more";
   el.append(more);
@@ -466,30 +561,43 @@ function press(key, extra) {
   if (el && !extra) el.classList.add("busy");
   // Safari can't buzz: the key flashes instead
   if (el && !navigator.vibrate && choices.flash !== "off") { el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 180); }
-  send(Object.assign({ type: "press", id: id, key: key.id }, extra || {}));
+  // The deck it was pressed on, as the phone app says it: the PC runs no other press
+  send(Object.assign({ type: "press", id: id, deck: deck.id, key: key.id }, extra || {}));
 }
 
+// A first tap waiting to see whether a second comes, by key
+const tapWait = {};
 function wire(el, key) {
   if (key.kind === "group") {
     el.onclick = () => { path.push(key.id); page = 0; draw(); };
     return;
   }
-  if (key.hold) {
-    // Push to talk and anything that ends a stream: held, never a plain tap
-    let held = 0, timer = 0;
+  const whileHeld = key.kind === "mic.push_to_talk" || key.kind === "hotkey.hold";
+  if (key.hold || whileHeld) {
+    // Push to talk, a held shortcut and anything that ends a stream: never a plain tap
+    let isDown = false, timer = 0, typed = false;
     const down = (e) => {
       e.preventDefault();
+      if (isDown) return;
+      isDown = true; typed = e.type === "keydown"; fingers++;
       el.classList.add("down");
-      if (key.kind === "mic.push_to_talk") { press(key, { ptt: "down" }); held = 1; return; }
-      timer = setTimeout(() => { held = 1; press(key); }, 800);
+      if (whileHeld) { press(key, { ptt: "down" }); return; }
+      timer = setTimeout(() => press(key), 800);
       toast("Keep holding…", false);
     };
     const up = () => {
+      if (!isDown) return;
+      isDown = false;
       el.classList.remove("down");
       clearTimeout(timer);
-      if (key.kind === "mic.push_to_talk" && held) press(key, { ptt: "up" });
-      held = 0;
+      if (whileHeld) press(key, { ptt: "up" });
+      fingerUp();
     };
+    // Enter or Space held on a keyboard holds the key too
+    const ours = (e) => e.key === "Enter" || e.key === " ";
+    el.addEventListener("keydown", (e) => { if (ours(e)) down(e); });
+    el.addEventListener("keyup", (e) => { if (ours(e)) up(); });
+    el.addEventListener("blur", () => { if (typed) up(); });
     el.addEventListener("pointerdown", down);
     el.addEventListener("pointerup", up);
     el.addEventListener("pointerleave", up);
@@ -498,23 +606,23 @@ function wire(el, key) {
     return;
   }
   const slots = key.slots || {};
-  let timer = 0, long = false, lastTap = 0, tapWait = 0;
+  let timer = 0, long = false, isDown = false;
   el.addEventListener("pointerdown", () => {
     long = false;
+    if (!isDown) { isDown = true; fingers++; }
     if (slots.long_press) timer = setTimeout(() => { long = true; press(key, { slot: "long_press" }); }, 550);
   });
-  const cancel = () => clearTimeout(timer);
+  const cancel = () => { clearTimeout(timer); if (isDown) { isDown = false; fingerUp(); } };
   el.addEventListener("pointerleave", cancel);
   el.addEventListener("pointercancel", cancel);
   el.addEventListener("contextmenu", (e) => e.preventDefault());
   el.addEventListener("pointerup", () => {
-    clearTimeout(timer);
+    cancel();
     if (long) return;
     if (slots.double_tap) {
-      const now = performance.now();
-      if (now - lastTap < 300) { clearTimeout(tapWait); lastTap = 0; press(key, { slot: "double_tap" }); return; }
-      lastTap = now;
-      tapWait = setTimeout(() => press(key), 300);
+      // By the key's id: the deck may be drawn again between the two taps
+      if (tapWait[key.id]) { clearTimeout(tapWait[key.id]); delete tapWait[key.id]; press(key, { slot: "double_tap" }); return; }
+      tapWait[key.id] = setTimeout(() => { delete tapWait[key.id]; press(key); }, 300);
       return;
     }
     press(key);
@@ -565,6 +673,7 @@ $("gear").onclick = () => {
 };
 $("sheetDone").onclick = () => $("sheet").classList.add("hidden");
 $("sheet").addEventListener("click", (e) => { if (e.target.id === "sheet") $("sheet").classList.add("hidden"); });
+$("sheet").addEventListener("keydown", (e) => { if (e.key === "Escape") { $("sheet").classList.add("hidden"); $("gear").focus(); } });
 $("forget").onclick = () => {
   if ($("forget").dataset.sure !== "1") { $("forget").dataset.sure = "1"; $("forget").textContent = "Tap again to forget"; return; }
   localStorage.removeItem(STORE);

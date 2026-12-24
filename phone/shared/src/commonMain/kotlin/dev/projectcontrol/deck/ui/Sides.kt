@@ -3,6 +3,7 @@
 // don't fit, so a button is never pushed off the screen.
 package dev.projectcontrol.deck.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -30,6 +39,23 @@ internal fun besideWidth(room: Dp): Dp = (room * 0.42f).coerceAtMost(296.dp)
  *  text size, so a time never breaks over two lines. */
 @Composable
 internal fun numberSize(size: Int): TextUnit = with(LocalDensity.current) { size.dp.toSp() }
+
+/** Words that go on below the edge fade out there while there is more to scroll to: cut
+ *  straight across, a sentence reads as finished. */
+internal fun Modifier.fadeBelow(scroll: ScrollState): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        if (scroll.canScrollForward) {
+            val tall = 48.dp.toPx().coerceAtMost(size.height)
+            drawRect(
+                brush = Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = size.height - tall, endY = size.height),
+                topLeft = Offset(0f, size.height - tall),
+                size = Size(size.width, tall),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
 
 /**
  * `modifier` brings the page's colour and margins, so the room measured is what is really
@@ -49,8 +75,9 @@ internal fun WordsAndButtons(
         if (side) {
             val beside = besideWidth(maxWidth)
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Space.x6)) {
+                val more = rememberScrollState()
                 Column(
-                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                    Modifier.weight(1f).fillMaxHeight().fadeBelow(more).verticalScroll(more),
                     verticalArrangement = Arrangement.Center, horizontalAlignment = across,
                 ) { words(true) }
                 Column(
@@ -60,8 +87,9 @@ internal fun WordsAndButtons(
             }
         } else {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Space.x3)) {
+                val more = rememberScrollState()
                 Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    Modifier.weight(1f).fillMaxWidth().fadeBelow(more).verticalScroll(more),
                     verticalArrangement = if (centred) Arrangement.Center else Arrangement.Top, horizontalAlignment = across,
                 ) { words(false) }
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.x3)) { buttons(false) }

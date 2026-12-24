@@ -1,8 +1,9 @@
 //! Pictures of the PC window in each of its states, drawn without a screen: the real
 //! engine against a stand-in OBS and a stand-in phone, and Slint's software renderer.
 //!
-//!     cargo run -p deck-app --example shots -- <folder> [scale]
+//!     cargo run -p deck-app --example shots -- <folder> [scale] [text size]
 //!
+//! A text size (135, 150) draws every screen with it: how each one takes bigger words.
 //! The pictures are for checking each screen (docs/design/build-guide.md, 10); the
 //! names and figures in them come from the stand-ins.
 
@@ -103,10 +104,22 @@ struct Camera {
     window: ui::AppWindow,
     folder: PathBuf,
     scale: f32,
+    /// Every picture in this text size, whatever its own.
+    text: Option<u16>,
 }
 
 impl Camera {
     fn shoot(&self, name: &str, view: &View, width: u32, height: u32) {
+        self.shoot_after(name, view, width, height, Duration::from_secs(10));
+    }
+
+    /// The same, `after` this long: a toast is still there after a second.
+    fn shoot_after(&self, name: &str, view: &View, width: u32, height: u32, after: Duration) {
+        let mut view = view.clone();
+        if let Some(size) = self.text {
+            Arc::make_mut(&mut view.settings).text_size = size;
+        }
+        let view = &view;
         let size = PhysicalSize::new(
             (width as f32 * self.scale) as u32,
             (height as f32 * self.scale) as u32,
@@ -121,11 +134,11 @@ impl Camera {
         ui::show(&self.window, view);
         ui::tick(&self.window, view);
         // A first frame makes the parts that just came in (a page, a dialog), whose fade
-        // starts as they are made; ten seconds on, the fades are done and a toast from
-        // earlier has gone, as they would have
+        // starts as they are made; a while on, the fades are done and a toast from earlier
+        // has gone, as they would have
         let _ = self.window.window().take_snapshot();
         slint::platform::update_timers_and_animations();
-        self.clock.set(self.clock.get() + Duration::from_secs(10));
+        self.clock.set(self.clock.get() + after);
         slint::platform::update_timers_and_animations();
         let picture = self.window.window().take_snapshot().expect("a picture");
         save(&self.folder.join(format!("{name}.png")), &picture);
@@ -153,11 +166,12 @@ fn main() {
     // Always told where: a default folder once filled pc/app/shots with stale pictures
     let Some(folder) = args.next().map(PathBuf::from) else {
         eprintln!(
-            "Say where the pictures go: cargo run -p deck-app --example shots -- <folder> [scale]"
+            "Say where the pictures go: cargo run -p deck-app --example shots -- <folder> [scale] [text size]"
         );
         std::process::exit(2);
     };
     let scale: f32 = args.next().and_then(|s| s.parse().ok()).unwrap_or(1.0);
+    let text: Option<u16> = args.next().and_then(|s| s.parse().ok());
     std::fs::create_dir_all(&folder).expect("a folder for the pictures");
     // A day outside the festive season (plan 4.34), so the pictures don't change with the
     // calendar; the festive picture pins Christmas Eve for itself
@@ -222,7 +236,11 @@ fn main() {
         port: Some(0),
         laptop: Arc::new(FakeLaptop::new()),
         pc_name: "Streaming PC".into(),
-        timing: Timing::default(),
+        // The stand-in phones don't read while the pictures are drawn, so they answer no ping
+        timing: Timing {
+            quiet: Duration::from_secs(3600),
+            ..Timing::default()
+        },
         retry: Duration::from_millis(200),
         stats_every: Duration::from_millis(500),
         announce: false,
@@ -273,6 +291,7 @@ fn main() {
         window,
         folder,
         scale,
+        text,
     };
 
     // Ready
@@ -395,9 +414,20 @@ fn main() {
     fake.set_scene("Gameplay");
     fake.set_output("stream", true);
     wait(&engine, "live figures", |view| view.stream.is_some());
-    camera.shoot("home-live", &engine.snapshot(), 1280, 800);
+    // 1 h 24 min in: a stream that has just begun says 0:00, which reads as broken in a picture
+    let mut on_air = engine.snapshot();
+    for since in ["liveSince", "liveAnySince"] {
+        if let Some(began) = on_air.state[since].as_i64() {
+            on_air.state[since] = (began - 84 * 60 - 7).into();
+        }
+    }
+    camera.shoot("home-live", &on_air, 1280, 800);
+    // End stream asks first (plan 4.47)
+    camera.window.invoke_end_live();
+    camera.shoot("home-end-live", &on_air, 1280, 800);
+    camera.window.set_sure_for("".into());
     // A wide screen (final design): from 2200 pixels, three columns
-    camera.shoot("home-wide", &engine.snapshot(), 2400, 1000);
+    camera.shoot("home-wide", &on_air, 2400, 1000);
     // Arrange Home (final design): each widget's bar, the gallery, Reset and Done
     camera.window.set_home_arranging(true);
     camera.shoot("home-arrange", &engine.snapshot(), 1280, 1700);
@@ -598,6 +628,8 @@ fn main() {
                 steps: vec![Action::new("replay.save", &[])],
                 waits_while_live: true,
             },
+            // A ready-made one, by its own long name
+            deck_app::routine_editor::starter(6, &["BRB".to_string()]).unwrap(),
         ];
         engine.save_settings(settings).unwrap();
         engine.run_routine("calls", deck_app::engine::routines_words::TRIED);
@@ -610,6 +642,14 @@ fn main() {
         wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
         camera.shoot("routines", &engine.snapshot(), 1280, 1000);
         camera.window.invoke_routine_done();
+        // A step that didn't work: the end of the line says why
+        let mut view = View::clone(&engine.snapshot());
+        view.toast = Some(deck_app::view::Toast {
+            serial: 9000,
+            text: "When my break scene goes on air, mute every mic: Step 1 of 1: No microphone on this PC".into(),
+            ok: false,
+        });
+        camera.shoot_after("routines-problem", &view, 1280, 800, Duration::from_secs(1));
         camera.window.set_page("home".into());
     }
 
@@ -652,6 +692,8 @@ fn main() {
     camera.window.invoke_edit_deck();
     wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
     // Drag and drop (plan 7.1): the first key on its way to the fourth place
+    // Edit deck in its own shape first: keys glide to their places only during a drag
+    camera.shoot("deck-drag", &engine.snapshot(), 1280, 800);
     camera.window.set_shot_drag_from(0);
     camera.window.set_shot_drag_to(3);
     camera.shoot("deck-drag", &engine.snapshot(), 1280, 800);
@@ -914,8 +956,11 @@ fn main() {
     camera.window.set_show_own_colour(false);
     // The biggest text size: nothing clips (plan 4.17)
     let mut big = engine.snapshot();
-    std::sync::Arc::make_mut(&mut big.settings).text_size = 120;
+    std::sync::Arc::make_mut(&mut big.settings).text_size = 150;
     camera.shoot("settings-big-text", &big, 1280, 1100);
+    camera.window.set_page("home".into());
+    camera.shoot("home-big-text", &big, 1280, 800);
+    camera.window.set_page("settings".into());
     camera.window.set_settings_category(3);
     // Modules switched off put their settings away; larger text (plan 6.9)
     let mut trimmed = engine.snapshot();

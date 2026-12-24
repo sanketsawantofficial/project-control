@@ -136,4 +136,17 @@ class QuickTest {
         assertEquals(0L, widgetLiveSeconds(live, 900), "a phone clock behind the PC's never counts down")
         assertEquals(null, widgetLiveSeconds(state("""{"obs":"connected","liveAny":false,"liveAnySince":1000}"""), 1125))
     }
+
+    /** With the app closed the link is closed too: widgets and tiles reach the PC on a tap, not only say Not connected. */
+    @Test
+    fun withAPcToReachWidgetsAndTilesStayUsable() {
+        for (tile in listOf(Tile.Clip, Tile.MuteEverywhere, Tile.Mark, Tile.NextSong)) {
+            assertEquals(TileLook(tile.words, TILE_READY, usable = true, on = false), tileLook(tile, false, false, null, paired = true))
+        }
+        assertEquals("Asks first", tileLook(Tile.Panic, false, false, null, paired = true).subtitle)
+        assertTrue(widgetLook(false, null, paired = true).buttons)
+        // The mic isn't known then: the button only ever mutes, so it can't open a mic by surprise
+        val muted = Json.parseToJsonElement("""{"obs":"connected","micName":"Mic","mic":"muted"}""").jsonObject
+        assertEquals("Mute", micWidgetLook(false, muted, paired = true).button)
+    }
 }

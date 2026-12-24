@@ -41,9 +41,9 @@ class ConnectionTest {
         pc.destroy()
     }
 
-    private fun connect(start: Start, print: String = fingerprint): Pair<Connection, LinkedBlockingQueue<LinkUpdate>> {
+    private fun connect(start: Start, print: String = fingerprint, hosts: List<String> = listOf("127.0.0.1")): Pair<Connection, LinkedBlockingQueue<LinkUpdate>> {
         val heard = LinkedBlockingQueue<LinkUpdate>()
-        val connection = Connection(listOf("127.0.0.1"), port, print, start) { heard.put(it) }
+        val connection = Connection(hosts, port, print, start) { heard.put(it) }
         connection.open()
         return connection to heard
     }
@@ -93,12 +93,25 @@ class ConnectionTest {
         second.close()
     }
 
+    /** Hand test of beta.11: the network's list gave the PC's IPv6 address, and the app closed. */
+    @Test
+    fun anAddressThatIsntOneIsSkipped() {
+        val (link, heard) = connect(Start.WithTicket(ticket, "Pixel 8"), hosts = listOf("fe80::7e1e:52ff:feb9:b0f6%wlan0", "127.0.0.1"))
+        heard.until<Event.Paired>()
+        assertEquals("127.0.0.1", link.answered, "the one to try first next time")
+        link.close()
+        val (none, nothing) = connect(Start.WithTicket(ticket, "Pixel 8"), hosts = listOf("fe80::1%wlan0"))
+        val down = nothing.next()
+        assertTrue(down is LinkUpdate.Down && down.reason.startsWith("Can't reach the PC"), "$down")
+        none.close()
+    }
+
     @Test
     fun anotherCertificateIsRefused() {
         val stranger = encode64(ByteArray(32))
         val (connection, heard) = connect(Start.WithTicket(ticket, "Phone"), print = stranger)
         val update = heard.next()
-        assertTrue(update is LinkUpdate.Down && update.reason.startsWith("This isn't your PC"), "$update")
+        assertTrue(update is LinkUpdate.Down && update.reason == NOT_YOUR_PC, "$update")
         connection.close()
     }
 }

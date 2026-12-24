@@ -3,7 +3,7 @@
 // moved, never removed.
 import { TextEdit } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Dot, Card, CardTitle, Button, Label, Caption, Strong, Muted, Hint, Heading } from "parts.slint";
+import { Icon, Dot, Card, CardTitle, Button, Label, Caption, Strong, Muted, Hint, Heading, TabStop } from "parts.slint";
 import { KeyTile } from "deck-model.slint";
 import { MiniKey } from "float.slint";
 import { KeyTileView } from "deck-keys.slint";
@@ -101,6 +101,7 @@ export component LiveCard inherits Card {
     in property <string> clock;
     in property <string> scene;
     callback go-live();
+    callback end-live();
     accessible-role: AccessibleRole.groupbox;
     accessible-label: root.live ? "On air" : "Off air";
     HorizontalLayout {
@@ -115,12 +116,25 @@ export component LiveCard inherits Card {
             overflow: elide;
         }
     }
-    if root.live: Text {
-        text: root.clock;
-        font-size: Theme.type-timer;
-        font-weight: 500;
-        color: Theme.text;
-        accessible-label: "On air for " + self.text;
+    if root.live: HorizontalLayout {
+        spacing: Theme.space-4;
+        Text {
+            text: root.clock;
+            font-size: Theme.type-timer;
+            font-weight: 500;
+            color: Theme.text;
+            horizontal-stretch: 1;
+            accessible-label: "On air for " + self.text;
+        }
+        // Started here, so it ends here too; it always asks first
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: "End stream";
+                description: "Asks first, then ends your stream in OBS";
+                clicked => { root.end-live(); }
+            }
+        }
     }
     if !root.live: Muted {
         text: "The time on air shows here once OBS says you're live.";
@@ -155,6 +169,7 @@ export component PanicCard inherits Card {
                 spacing: Theme.space-2;
                 Icon { y: (parent.height - self.height) / 2; path: Icons.hide; size: 24px; color: Theme.on-solid; }
                 Text {
+                    accessible-role: none;
                     text: "Panic";
                     font-size: Theme.type-body-l;
                     font-weight: 600;
@@ -165,6 +180,10 @@ export component PanicCard inherits Card {
             touch := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.panic(); }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.panic(); }
             }
         }
         Caption {
@@ -197,8 +216,9 @@ export component KeysCard inherits Card {
         for column in root.across: Rectangle {
             property <int> at: r * root.across + column;
             horizontal-stretch: 1;
-            height: 64px;
+            height: 64px * Theme.room;
             if self.at < root.model.keys.length: MiniKey {
+                words: Theme.text-scale;
                 width: parent.width;
                 height: parent.height;
                 key: root.model.keys[parent.at];
@@ -372,7 +392,7 @@ export component TomorrowCard inherits Card {
         spacing: Theme.space-3;
         Caption {
             text: row.time;
-            width: 64px;
+            width: 64px * Theme.column;
             vertical-alignment: center;
         }
         Strong {
@@ -454,7 +474,7 @@ export component CallCard inherits Card {
         spacing: Theme.space-3;
         Caption {
             text: row.time;
-            width: 52px;
+            width: 52px * Theme.column;
             vertical-alignment: center;
         }
         Strong {
@@ -462,6 +482,26 @@ export component CallCard inherits Card {
             overflow: elide;
             vertical-alignment: center;
         }
+    }
+}
+
+// A light's Dimmer and Brighter
+component DimButtons inherits HorizontalLayout {
+    in property <string> name;
+    callback light(string);
+    spacing: Theme.space-2;
+    alignment: start;
+    Button {
+        text: "Dimmer";
+        compact: true;
+        description: "Make " + root.name + " dimmer";
+        clicked => { root.light("dimmer"); }
+    }
+    Button {
+        text: "Brighter";
+        compact: true;
+        description: "Make " + root.name + " brighter";
+        clicked => { root.light("brighter"); }
     }
 }
 
@@ -520,18 +560,15 @@ export component LightsCard inherits Card {
                 description: (row.on ? "Turn off " : "Turn on ") + row.name;
                 clicked => { root.light(row.app, row.room, "toggle"); }
             }
-            Button {
-                text: "Dimmer";
-                compact: true;
-                description: "Make " + row.name + " dimmer";
-                clicked => { root.light(row.app, row.room, "dimmer"); }
+            if Theme.room <= 1: DimButtons {
+                name: row.name;
+                light(how) => { root.light(row.app, row.room, how); }
             }
-            Button {
-                text: "Brighter";
-                compact: true;
-                description: "Make " + row.name + " brighter";
-                clicked => { root.light(row.app, row.room, "brighter"); }
-            }
+        }
+        // Bigger words: a row of their own
+        if row.answered && Theme.room > 1: DimButtons {
+            name: row.name;
+            light(how) => { root.light(row.app, row.room, how); }
         }
     }
 }

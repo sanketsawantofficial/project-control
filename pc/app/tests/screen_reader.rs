@@ -181,6 +181,30 @@ fn narrator_can_name_every_control_on_every_page() {
     settle(&window, &engine);
     missing.extend(nameless(&window, "Routines › a routine"));
 
+    // Streaming's own pages and Stats; the show plan with parts in it, run from its page
+    for page in ["Stats", "Chapters", "Giveaway", "Chat", "Show plan"] {
+        press(&window, page);
+        settle(&window, &engine);
+        missing.extend(nameless(&window, page));
+    }
+    press(&window, "Gaming night");
+    settle(&window, &engine);
+    missing.extend(nameless(&window, "Show plan › a plan"));
+    let part = |engine: &Engine| engine.snapshot().state["planRun"]["index"].as_u64();
+    assert_eq!(part(&engine), None);
+    press(&window, "Start the show");
+    settle(&window, &engine);
+    assert_eq!(part(&engine), Some(0));
+    press(&window, "Next part");
+    settle(&window, &engine);
+    assert_eq!(part(&engine), Some(1));
+    press(&window, "Stop the plan");
+    settle(&window, &engine);
+    assert_eq!(part(&engine), None);
+    press(&window, "Remove part 5");
+    settle(&window, &engine);
+    assert_eq!(engine.settings().plan.len(), 4);
+
     // Adding a phone
     press(&window, "Phones");
     press(&window, "Add a phone");

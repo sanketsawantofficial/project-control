@@ -43,19 +43,22 @@ export component MicLight inherits Window {
     }
 }
 
-// One key of the mini deck, drawn like the Deck page's (plan 4.4): the icon over the name, a
-// scene key's name alone, and the state as a dot (red with a red frame on air, green for on,
-// a hollow ring for off). Numbers and clocks keep their words.
+// One key of the mini deck, drawn as the Deck page draws it (final design): flat, the icon
+// over the name, a scene key's name alone; the scene on air is a white key, and a line along
+// the foot is red on air and green for on. Numbers and clocks keep their words.
 export component MiniKey {
+    // On Home the names follow Text size; the mini deck and the picture keep their own
+    in property <float> words: 1;
     in property <KeyTile> key;
     callback clicked;
     property <bool> live: root.key.tone == "live";
     property <bool> lit: root.live || root.key.tone == "ok";
-    property <bool> marked: root.key.state != "" && root.key.tone != "neutral";
+    property <bool> white: root.live && root.key.scene;
+    property <bool> off: root.key.tone == "off";
     longest-word := Text {
         visible: false;
         text: KeyWords.longest(root.key.label);
-        font-size: 12.5px;
+        font-size: 12.5px * root.words;
         font-weight: 600;
         accessible-role: none;
     }
@@ -65,29 +68,25 @@ export component MiniKey {
     Rectangle {
         property <bool> outline: Theme.key-style == "outline";
         border-radius: Theme.radius-s;
-        border-width: root.live ? 2px : self.outline ? 1px : 0px;
-        border-color: root.live ? Theme.live : Theme.line-2;
-        background: touch.pressed ? Theme.surface-3 : self.outline ? Theme.surface-1 : Theme.surface-2;
-        opacity: root.key.tone == "off" ? 0.6 : 1.0;
+        // In a light look a key and the card under it are both white: a line shows its edge
+        border-width: (self.outline || Theme.day) && !root.white ? 1px : 0px;
+        border-color: Theme.line-2;
+        background: root.white ? Theme.text : root.off ? Theme.sunken : self.outline ? (touch.has-hover ? Theme.hover : Theme.surface-1) : touch.has-hover ? Theme.key-hover : Theme.key;
         clip: true;
-        if Theme.key-style == "soft": Rectangle {
-            background: root.key.has-color
-                ? @linear-gradient(160deg, root.key.color.with-alpha(0.26) 0%, root.key.color.with-alpha(0.06) 100%)
-                : @linear-gradient(180deg, #FFFFFF12 0%, #FFFFFF00 100%);
+        if Theme.key-style == "solid" && root.key.has-color && !root.white: Rectangle {
+            background: root.key.color.with-alpha(0.22);
         }
         // Pressed: a brief tint over the key (Material 3's pressed state layer)
         if touch.pressed: Rectangle {
-            background: Theme.day ? #0000001F : #FFFFFF1F;
+            background: Theme.day || root.white ? #0000001F : #FFFFFF1F;
         }
-        if root.marked: Rectangle {
-            x: parent.width - 14px;
-            y: 8px;
-            width: 6px;
-            height: 6px;
+        if root.lit: Rectangle {
+            x: parent.width * 0.3;
+            y: parent.height - self.height - 5px;
+            width: parent.width * 0.4;
+            height: 3px;
             border-radius: self.height / 2;
-            background: root.lit ? (root.live ? Theme.live : Theme.ok) : transparent;
-            border-width: root.lit ? 0px : 1.5px;
-            border-color: Theme.text-3;
+            background: root.live ? Theme.live : Theme.ok;
         }
         VerticalLayout {
             padding: 6px;
@@ -98,25 +97,27 @@ export component MiniKey {
                 Icon {
                     path: root.key.icon;
                     size: 18px;
-                    color: root.key.has-color ? root.key.color : Theme.text;
+                    color: root.white ? Theme.bg : root.off ? Theme.text-3 : root.key.has-color ? root.key.color : Theme.text;
                 }
             }
             Text {
+                accessible-role: none;
                 text: root.key.label;
-                font-size: root.key.scene ? 12.5px * clamp((root.width - 12px) / max(1px, longest-word.preferred-width), 0.7, 1) : 11.5px;
+                font-size: (root.key.scene ? 12.5px * clamp((root.width - 12px) / max(1px, longest-word.preferred-width), 0.7, 1) : 11.5px) * root.words;
                 font-weight: root.key.scene ? 600 : 500;
-                color: root.key.scene ? Theme.text : Theme.text-2;
+                color: root.white ? Theme.bg : root.off || !root.key.scene ? Theme.text-2 : Theme.text;
                 // A long scene's name takes a second line before it's cut
                 wrap: root.key.scene ? word-wrap : no-wrap;
-                max-height: root.key.scene ? 36px : 18px;
+                max-height: (root.key.scene ? 36px : 18px) * max(1, root.words);
                 overflow: elide;
                 horizontal-alignment: center;
             }
             if root.key.words: Text {
+                accessible-role: none;
                 text: root.key.state;
                 font-size: 12px;
                 font-weight: 600;
-                color: root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-2;
+                color: root.white ? Theme.bg : root.key.tone == "live" ? Theme.live-text : root.key.tone == "ok" ? Theme.ok-text : Theme.text-2;
                 overflow: elide;
                 horizontal-alignment: center;
             }
@@ -190,6 +191,7 @@ export component MiniDeck inherits Window {
                 accessible-role: button;
                 accessible-label: "Hide the mini deck";
                 Text {
+                    accessible-role: none;
                     text: "×";
                     color: Theme.text-2;
                     font-size: 16px;
@@ -239,6 +241,7 @@ export component MiniDeck inherits Window {
                 accessible-description: "Hides everything at once, as Ctrl+Alt+P does";
                 accessible-action-default => { root.panic(); }
                 Text {
+                    accessible-role: none;
                     text: "Panic";
                     color: Theme.on-solid;
                     font-size: 12px;
@@ -345,6 +348,7 @@ export component ChatOverlay inherits Window {
                 accessible-label: "Hide chat on screen";
                 accessible-action-default => { root.put-away(); }
                 Text {
+                    accessible-role: none;
                     text: "×";
                     color: Theme.text-2;
                     font-size: 16px;
@@ -395,6 +399,7 @@ export component ChatOverlay inherits Window {
                         HorizontalLayout {
                             spacing: 6px;
                             Text {
+                                accessible-role: none;
                                 text: line.name;
                                 color: line.has-color ? line.color : Theme.text;
                                 font-size: root.text-px * 0.86;
@@ -403,6 +408,7 @@ export component ChatOverlay inherits Window {
                                 horizontal-stretch: 0;
                             }
                             Text {
+                                accessible-role: none;
                                 text: line.paid ? line.site + " · Paid" : line.site;
                                 color: Theme.text-2;
                                 font-size: root.text-px * 0.72;
@@ -411,6 +417,7 @@ export component ChatOverlay inherits Window {
                             }
                         }
                         Text {
+                            accessible-role: none;
                             text: line.text;
                             color: Theme.text;
                             font-size: root.text-px;

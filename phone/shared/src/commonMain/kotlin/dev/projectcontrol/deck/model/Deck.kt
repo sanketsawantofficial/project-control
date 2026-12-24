@@ -154,6 +154,12 @@ const val LONG_PRESS = "long_press"
 
 /** A key held to talk: the mic is on while it's held (`ptt` down), muted when let go. */
 const val PUSH_TO_TALK = "mic.push_to_talk"
+
+/** Hold a shortcut: the PC keeps its keys down while this key is held (`ptt` too). */
+const val HOLD_KEYS = "hotkey.hold"
+
+/** A key that works for as long as it's held: down does it, letting go undoes it. */
+fun worksWhileHeld(kind: String): Boolean = kind == PUSH_TO_TALK || kind == HOLD_KEYS
 const val PTT_DOWN = "ptt_down"
 const val PTT_UP = "ptt_up"
 const val DOUBLE_TAP = "double_tap"
@@ -290,6 +296,7 @@ private fun actionState(key: Key, state: JsonObject): Pair<String, Tone> {
             false -> "Talking…" to Tone.Live
             else -> "Hold to speak" to Tone.Neutral
         }
+        HOLD_KEYS -> "Hold it down" to Tone.Neutral
         "mute", "unmute", "mute.toggle" -> when (sourceMuted(key.source, state)) {
             true -> "Muted" to Tone.Live
             false -> "On" to Tone.Ok

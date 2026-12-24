@@ -407,6 +407,15 @@ pub fn clock(seconds: i64) -> String {
     }
 }
 
+/// The time of something that goes on or has just happened: "11:05 PM" also past midnight,
+/// when a stream runs into the next day. Older than half a day, it is [`when`]'s words.
+pub fn clock_time(at: i64, now: DateTime<Local>) -> String {
+    match Local.timestamp_opt(at, 0).single() {
+        Some(then) if (now - then).num_hours() < 12 => deck_core::times::of(&then),
+        _ => when(at, now),
+    }
+}
+
 /// When something happened, as the person reads a clock: "10:41 PM", "Yesterday",
 /// "26 Nov".
 pub fn when(at: i64, now: DateTime<Local>) -> String {
@@ -592,7 +601,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
             label: "On air".into(),
             value: clock(since.map(|since| now.timestamp() - since).unwrap_or(0)),
             sub: match since {
-                Some(since) => format!("{scene}, since {}", when(since, now)),
+                Some(since) => format!("{scene}, since {}", clock_time(since, now)),
                 None => scene.to_string(),
             },
             tone: "live",
@@ -728,7 +737,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         .iter()
         .take(HOME_LOG)
         .map(|entry| LogWords {
-            time: when(entry.at, now),
+            time: clock_time(entry.at, now),
             what: entry.what.clone(),
             who: entry.who.clone(),
             tone: entry.tone,
@@ -1471,7 +1480,84 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                 list
             };
             let (kind_word, choices, hint) = match field.kind {
-                FieldKind::Scene | FieldKind::VerticalScene => (
+                FieldKind::VerticalScene => (
+                    "choice",
+                    with_value(view.names.vertical.clone()),
+                    if view.names.vertical.is_empty() {
+                        "Its scenes show here while OBS is open with the Aitum Vertical plugin"
+                    } else {
+                        ""
+                    },
+                ),
+                FieldKind::Filter => {
+                    let source = action.field("source").unwrap_or_default();
+                    let filters = view.names.filters.get(source).cloned().unwrap_or_default();
+                    let hint = if view.names.sources.is_empty() {
+                        "Open OBS to pick from its filters"
+                    } else if source.is_empty() {
+                        "Pick the source first"
+                    } else if filters.is_empty() {
+                        "OBS has no filter on this source: right-click it in OBS › Filters"
+                    } else {
+                        ""
+                    };
+                    ("choice", with_value(filters), hint)
+                }
+                FieldKind::Transition => (
+                    "choice",
+                    with_value(view.names.transitions.clone()),
+                    if view.names.transitions.is_empty() {
+                        "Open OBS to pick from its transitions"
+                    } else {
+                        ""
+                    },
+                ),
+                FieldKind::Turn | FieldKind::MediaJob => (
+                    "choice",
+                    crate::editor::choice_words(field.kind)
+                        .iter()
+                        .map(|(_, words)| words.to_string())
+                        .collect(),
+                    "",
+                ),
+                FieldKind::Level => ("text", Vec::new(), "A whole number, 0 to 100"),
+                FieldKind::BoardSound => (
+                    "choice",
+                    with_value(view.sounds.iter().map(|sound| sound.name.clone()).collect()),
+                    if view.sounds.is_empty() {
+                        "Add a sound on the Sounds page first"
+                    } else {
+                        ""
+                    },
+                ),
+                FieldKind::SoundGroup => {
+                    let mut groups: Vec<String> = Vec::new();
+                    for sound in view.sounds.iter().filter(|sound| !sound.group.is_empty()) {
+                        if !groups.contains(&sound.group) {
+                            groups.push(sound.group.clone());
+                        }
+                    }
+                    let hint = if view.sounds.is_empty() {
+                        "Add sounds on the Sounds page first"
+                    } else if groups.is_empty() {
+                        "Give sounds a group on the Sounds page to pick from one"
+                    } else {
+                        ""
+                    };
+                    ("choice", with_value(groups), hint)
+                }
+                FieldKind::Deck => (
+                    "choice",
+                    with_value(
+                        view.settings
+                            .profiles
+                            .iter()
+                            .map(|deck| deck.name.clone())
+                            .collect(),
+                    ),
+                    "",
+                ),
+                FieldKind::Scene => (
                     "choice",
                     with_value(view.names.scenes.clone()),
                     if view.names.scenes.is_empty() {
@@ -1480,9 +1566,9 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                         ""
                     },
                 ),
-                FieldKind::Source | FieldKind::Filter => (
+                FieldKind::Source => (
                     "choice",
-                    with_value(view.names.sources.clone()),
+                    with_value(sources_for(&action.id, &view.names)),
                     if view.names.sources.is_empty() {
                         "Open OBS to pick from its sources"
                     } else {
@@ -1603,14 +1689,13 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
                     },
                 ),
             };
-            let value = if field.kind == FieldKind::AppMode {
-                APP_MODE_WORDS
-                    .iter()
-                    .find(|(id, _)| *id == mode)
-                    .map_or(value, |(_, words)| words.to_string())
-            } else {
-                value
-            };
+            // A choice kept as an id shows its words; left out, what it does then
+            let choices_said = crate::editor::choice_words(field.kind);
+            let value = choices_said
+                .iter()
+                .find(|(id, _)| *id == value)
+                .or(choices_said.first().filter(|_| value.is_empty()))
+                .map_or(value, |(_, words)| words.to_string());
             FieldWords {
                 name: field.name.to_string(),
                 label: field.label.to_string(),
@@ -1623,6 +1708,20 @@ pub fn fields(action: &Action, view: &View) -> Vec<FieldWords> {
         });
     shown.extend(fields);
     shown
+}
+
+/// The sources worth offering for an action: a refresh needs a browser source, words on
+/// stream a text source, a volume something that makes a sound.
+fn sources_for(action: &str, names: &crate::view::ObsNames) -> Vec<String> {
+    match action {
+        "source.refresh" => names.sources_of(&["browser_source"]),
+        "source.text" => names.sources_of(&["text_"]),
+        "media.source" => names.sources_of(&["ffmpeg_source", "vlc_source"]),
+        "filter.toggle" if !names.filters.is_empty() => names.filters.keys().cloned().collect(),
+        "mute" | "unmute" | "mute.toggle" | deck_core::hub::PUSH_TO_TALK => names.with_sound(),
+        volume if volume.starts_with("volume.") => names.with_sound(),
+        _ => names.sources.clone(),
+    }
 }
 
 /// The editor's list of the Start menu's apps: not a field of the key, but picking from

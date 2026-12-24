@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Switch, Slider } from "controls.slint";
-import { Button, Card, PageHeading, Muted, Heading, Label, Icon, TipBox, Strong, LandingBox, PickTick, PickBar } from "parts.slint";
+import { Button, Card, PageHeading, Muted, Heading, Label, Icon, TipBox, Strong, LandingBox, PickTick, PickBar, TabStop } from "parts.slint";
 
 // A square icon button for the view switch and the pad's options
 component IconToggle inherits Rectangle {
@@ -23,6 +23,10 @@ component IconToggle inherits Rectangle {
     accessible-action-default => { root.clicked(); }
     Icon { path: root.icon; size: 18px; color: root.on || it-touch.has-hover ? Theme.text : Theme.text-3; }
     it-touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    TabStop {
+        radius: root.border-radius;
+        pressed => { root.clicked(); }
+    }
     Tooltip { TipBox { text: root.label; } }
 }
 
@@ -38,6 +42,7 @@ component PadLine inherits Rectangle {
     accessible-label: root.text;
     accessible-action-default => { root.clicked(); }
     Text {
+        accessible-role: none;
         x: 12px;
         text: root.text;
         font-size: Theme.type-label;
@@ -45,6 +50,11 @@ component PadLine inherits Rectangle {
         vertical-alignment: center;
     }
     pl-touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+    TabStop {
+        radius: root.border-radius;
+        inside: true;
+        pressed => { root.clicked(); }
+    }
 }
 
 
@@ -440,6 +450,16 @@ export component SoundsScreen inherits Rectangle {
                             }
                         }
                     }
+                    TabStop {
+                        radius: parent.border-radius;
+                        pressed => {
+                            if root.picking {
+                                root.pick-one(row.id);
+                            } else {
+                                root.play(row.id);
+                            }
+                        }
+                    }
                     if root.renaming != row.id: VerticalLayout {
                         padding: Theme.space-3;
                         padding-right: 36px;
@@ -447,6 +467,7 @@ export component SoundsScreen inherits Rectangle {
                         spacing: Theme.space-1;
                         alignment: center;
                         Heading {
+                            accessible-role: none;
                             text: row.name;
                             horizontal-alignment: center;
                             wrap: word-wrap;
@@ -455,6 +476,7 @@ export component SoundsScreen inherits Rectangle {
                         }
                         // Only what's worth saying: its group, and its volume when it isn't the usual
                         if row.group != "" || row.volume != 100: Label {
+                            accessible-role: none;
                             text: (row.group != "" ? row.group : "") + (row.group != "" && row.volume != 100 ? " · " : "") + (row.volume != 100 ? "Volume " + row.volume + "%" : "");
                             horizontal-alignment: center;
                             overflow: elide;
@@ -498,6 +520,15 @@ export component SoundsScreen inherits Rectangle {
                         dots-touch := TouchArea {
                             mouse-cursor: pointer;
                             clicked => {
+                                root.menu-for = index;
+                                root.menu-x = pad-grid.col-x(index) + root.pad-width - 200px;
+                                root.menu-y = pad-grid.row-y(index) + 40px;
+                                menu-popup.show();
+                            }
+                        }
+                        TabStop {
+                            radius: parent.border-radius;
+                            pressed => {
                                 root.menu-for = index;
                                 root.menu-x = pad-grid.col-x(index) + root.pad-width - 200px;
                                 root.menu-y = pad-grid.row-y(index) + 40px;

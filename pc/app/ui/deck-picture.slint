@@ -34,10 +34,11 @@ export component DeckPictureDialog inherits Dialog {
             spacing: Theme.space-3;
             HorizontalLayout {
                 spacing: Theme.space-2;
-                Strong { text: root.deck; vertical-alignment: center; }
-                Muted { text: root.page; vertical-alignment: center; horizontal-stretch: 1; }
+                Strong { accessible-role: none; text: root.deck; vertical-alignment: center; }
+                Muted { accessible-role: none; text: root.page; vertical-alignment: center; horizontal-stretch: 1; }
             }
             if root.keys.length == 0: Muted {
+                accessible-role: none;
                 text: "This page has no keys yet.";
             }
             for row[r] in Math.ceil(root.keys.length / root.across): HorizontalLayout {
@@ -58,7 +59,7 @@ export component DeckPictureDialog inherits Dialog {
                 alignment: end;
                 spacing: Theme.space-1;
                 Mark { size: 16px; }
-                Caption { text: root.app-name; vertical-alignment: center; }
+                Caption { accessible-role: none; text: root.app-name; vertical-alignment: center; }
             }
         }
     }

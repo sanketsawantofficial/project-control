@@ -10,6 +10,8 @@ use std::sync::Mutex;
 /// The PC itself. Each call is quick; an `Err` is plain words for the phone.
 pub trait Laptop: Send + Sync {
     fn play_sound(&self, file: &str) -> Result<(), String>;
+    /// Stop the sound file play_sound started, if it still plays.
+    fn stop_sound(&self) {}
     fn media(&self, key: &str) -> Result<(), String>;
     fn hotkey(&self, keys: &str) -> Result<(), String>;
     /// Hold these keys down, in order ("ctrl+alt"), for a macro (plan 9.4).
@@ -24,6 +26,15 @@ pub trait Laptop: Send + Sync {
     fn open_website(&self, url: &str) -> Result<(), String>;
     fn type_text(&self, text: &str) -> Result<(), String>;
     fn lock(&self) -> Result<(), String>;
+    /// Sleep ("sleep"), restart ("restart") or turn off ("shutdown"), now, as the Start menu
+    /// does: a program with unsaved work can still hold it.
+    fn power(&self, _what: &str) -> Result<(), String> {
+        Err("Sleep, restart and shut down work on Windows.".into())
+    }
+    /// This user's Pictures folder, where Take a picture of the stream saves.
+    fn pictures_folder(&self) -> Option<std::path::PathBuf> {
+        None
+    }
     /// Windows' own mic mute for every app: "toggle", "mute" or "unmute". Gives what
     /// Windows reads back afterwards, or `None` when there is no microphone.
     fn mic_everywhere(&self, change: &str) -> Result<Option<bool>, String>;
@@ -64,6 +75,11 @@ pub trait Laptop: Send + Sync {
         None
     }
     fn mic_meter(&self) -> Option<(f64, bool)> {
+        None
+    }
+    /// How busy the whole PC is now, for the phone's PC number keys. Read only while a phone
+    /// shows one. `None` where it can't be read (everywhere but Windows).
+    fn pc_load(&self) -> Option<PcLoad> {
         None
     }
     /// Running on its battery now, or with Windows' own battery saver on (final design,
@@ -125,6 +141,15 @@ pub trait Laptop: Send + Sync {
     fn program_icon(&self, _path: &str) -> Option<(u32, u32, Vec<u8>)> {
         None
     }
+}
+
+/// How busy the whole PC is, in percent, as Task Manager's Performance tab shows it. Each
+/// is `None` when Windows doesn't say, or not yet: two of them need two looks.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PcLoad {
+    pub processor: Option<f64>,
+    pub graphics: Option<f64>,
+    pub memory: Option<f64>,
 }
 
 /// An app or game in the Start menu: its name, and the shortcut that opens it.
@@ -214,6 +239,8 @@ struct FakeState {
     public_network: Option<bool>,
     /// The song playing now: title and artist.
     song: Option<(String, String)>,
+    /// How busy the PC is.
+    load: Option<PcLoad>,
     /// What the website says, for the update check; `None`: no answer.
     web: Option<String>,
     /// Unplugged, on its battery.
@@ -230,6 +257,10 @@ struct FakeState {
 }
 
 impl FakeLaptop {
+    pub fn set_load(&self, load: Option<PcLoad>) {
+        self.state().load = load;
+    }
+
     pub fn new() -> FakeLaptop {
         let laptop = FakeLaptop::default();
         laptop.state().mic_muted = Some(false);
@@ -338,8 +369,24 @@ impl Laptop for FakeLaptop {
         self.call("play_sound", file)
     }
 
+    fn stop_sound(&self) {
+        let _ = self.call("stop_sound", "");
+    }
+
+    fn power(&self, what: &str) -> Result<(), String> {
+        self.call("power", what)
+    }
+
+    fn pictures_folder(&self) -> Option<std::path::PathBuf> {
+        Some(std::env::temp_dir())
+    }
+
     fn now_playing(&self) -> Option<(String, String)> {
         self.state().song.clone()
+    }
+
+    fn pc_load(&self) -> Option<PcLoad> {
+        self.state().load
     }
 
     fn media(&self, key: &str) -> Result<(), String> {

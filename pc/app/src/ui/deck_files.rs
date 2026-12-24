@@ -21,7 +21,7 @@ pub(super) fn connect_deck_files(window: &AppWindow, engine: &Engine) {
             format!("{} deck.json", safe_file_name(&deck))
         };
         #[cfg(windows)]
-        if let Some(file) = rfd::FileDialog::new()
+        if let Some(file) = super::picker(&weak_password)
             .add_filter("Decks", &["json"])
             .set_file_name(&name)
             .save_file()
@@ -42,7 +42,7 @@ pub(super) fn connect_deck_files(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     window.on_save_logs(move || {
         #[cfg(windows)]
-        if let Some(file) = rfd::FileDialog::new()
+        if let Some(file) = super::picker(&weak)
             .add_filter("Logs", &["txt"])
             .set_file_name("App logs.txt")
             .save_file()
@@ -63,7 +63,7 @@ pub(super) fn connect_deck_files(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     window.on_open_decks(move || {
         #[cfg(windows)]
-        if let Some(file) = rfd::FileDialog::new()
+        if let Some(file) = super::picker(&weak)
             .add_filter(
                 "Decks, or an Elgato profile",
                 &["json", "streamDeckProfile"],
@@ -244,6 +244,27 @@ pub(super) fn panic_list(
         .collect()
 }
 
+/// Saves the decks as edited over the settings as they are now, and gives what was saved.
+/// `before`: what the copy was opened with; None for the one open in Edit deck.
+fn save_decks(
+    engine: &Engine,
+    before: Option<deck_core::deck::Settings>,
+    edited: deck_core::deck::Settings,
+) -> Result<deck_core::deck::Settings, String> {
+    let now = engine.settings();
+    let before = before
+        .or_else(|| {
+            DESK.with(|desk| {
+                let desk = desk.borrow();
+                desk.editor.as_ref().map(|editor| editor.before().clone())
+            })
+        })
+        .unwrap_or_else(|| now.clone());
+    let joined = crate::editor::over(&before, edited, now);
+    engine.save_settings(joined.clone())?;
+    Ok(joined)
+}
+
 pub(super) fn save_deck(window: &AppWindow, doing: &Engine, keep_editing: bool) {
     let live = LATEST.with(|latest| crate::words::live_any(&latest.borrow().state));
     let checked = DESK.with(|desk| {
@@ -265,14 +286,14 @@ pub(super) fn save_deck(window: &AppWindow, doing: &Engine, keep_editing: bool) 
             } else if let Some(editor) = desk.editor.take() {
                 desk.deck = editor.deck;
                 desk.page = editor.page;
-                desk.held = Some(settings);
+                desk.held = Some((editor.before().clone(), settings));
                 desk.waiting = false;
             }
             desk.library_open = false;
             desk.problems.clear();
         }),
-        Some((Ok(settings), _)) => match doing.save_settings(settings.clone()) {
-            Ok(()) => DESK.with(|desk| {
+        Some((Ok(settings), _)) => match save_decks(doing, None, settings) {
+            Ok(settings) => DESK.with(|desk| {
                 let mut desk = desk.borrow_mut();
                 desk.waiting = false;
                 if let Some(editor) = desk.editor.take() {
@@ -359,7 +380,7 @@ pub(super) fn save_now(window: &AppWindow, apply_now: bool) {
                     desk.held = Some(held);
                     None
                 }
-                held => held.map(|settings| (settings, false)),
+                held => held.map(|(before, settings)| (Some(before), settings)),
             };
         };
         if !editor.changed() {
@@ -372,7 +393,7 @@ pub(super) fn save_now(window: &AppWindow, apply_now: bool) {
                 desk.waiting = true;
                 None
             }
-            Ok(settings) => Some((settings, true)),
+            Ok(settings) => Some((None, settings)),
             // What's wrong shows above the keys; it saves once it's put right
             Err(problems) => {
                 desk.failed = Some(editor.settings().to_json());
@@ -381,16 +402,17 @@ pub(super) fn save_now(window: &AppWindow, apply_now: bool) {
             }
         }
     });
-    if let Some((settings, from_editor)) = ready {
-        match engine.save_settings(settings) {
-            Ok(()) => DESK.with(|desk| {
+    if let Some((held, settings)) = ready {
+        let from_editor = held.is_none();
+        match save_decks(&engine, held, settings.clone()) {
+            Ok(_) => DESK.with(|desk| {
                 let mut desk = desk.borrow_mut();
                 desk.waiting = false;
                 desk.failed = None;
                 desk.problems.clear();
                 if from_editor {
                     if let Some(editor) = desk.editor.as_mut() {
-                        editor.mark_saved();
+                        editor.mark_saved(settings);
                     }
                 }
             }),
@@ -421,7 +443,7 @@ fn connect_picture(window: &AppWindow, engine: &Engine) {
             Err(problem) => return doing.tell(false, problem),
         };
         #[cfg(windows)]
-        if let Some(file) = rfd::FileDialog::new()
+        if let Some(file) = super::picker(&weak)
             .add_filter("Picture", &["png"])
             .set_file_name(format!(
                 "{} deck.png",

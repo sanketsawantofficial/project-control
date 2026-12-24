@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Segmented } from "controls.slint";
-import { Icon, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Hint, Heading, Muted, PageHeading, Label, Body, SidePanel, LandingBox, PickTick } from "parts.slint";
+import { Icon, Card, Button, LinkButton, TipBox, Strong, Caption, LabelStrong, Hint, Heading, Muted, PageHeading, Label, Body, SidePanel, LandingBox, PickTick, TabStop } from "parts.slint";
 import { Stat, HomeModel } from "home.slint";
 import { SoundRow } from "sounds.slint";
 import { DeckPanels, DeckModel } from "deck-model.slint";
@@ -56,8 +56,10 @@ export component DeckScreen inherits Rectangle {
     }
     property <bool> no-obs-only;
     property <string> new-name;
-    // A template's id and the name typed ("" keeps the template's name)
-    callback add-deck-from(string, string);
+    // A template's id, the name typed ("" keeps the template's name), and whether it comes
+    // up by itself with its app
+    callback add-deck-from(string, string, bool);
+    property <bool> with-its-app: true;
     // Viewing
     callback deck-picked(int);
     callback page-picked(int);
@@ -221,9 +223,9 @@ export component DeckScreen inherits Rectangle {
     property <bool> side-open: root.dock-open || (root.model.editing && (root.bar-adding || root.auto-open || root.decks-open || root.shot-auto));
     // On a smaller window the panel gives up width (down to 320 px) before it covers the
     // keys and the page tabs (flow review item 39)
-    property <length> dock-wide: min(420px, root.width * 0.42);
+    property <length> dock-wide: min(420px * Theme.room, root.width * 0.42);
     // (680 px is room for a phone's grid of keys beside it; never wider than before)
-    property <length> dock-width: min(root.dock-wide, max(320px, root.width - 680px));
+    property <length> dock-width: min(root.dock-wide, max(320px * Theme.room, root.width - 680px));
     // Beside the keys, which make room for it, while a narrow column of keys still fits to
     // its left; over the page only on a very small window. A fixed width, not the page's
     // own: the page's width follows the panel, so measuring it here would go round in a loop
@@ -389,14 +391,14 @@ export component DeckScreen inherits Rectangle {
                     property <bool> tight: deck-row.preferred-width > self.width + 1px;
                     function show-chosen() {
                         // The chosen deck is never hidden beside the title (hand test, 23 Dec)
-                        if deck-tabs.chosen-x + deck-flick.viewport-x < 0px {
-                            deck-flick.viewport-x = max(deck-flick.width - deck-flick.content-width, min(0px, -deck-tabs.chosen-x));
-                        } else if deck-tabs.chosen-x + deck-tabs.chosen-width + deck-flick.viewport-x > deck-flick.width {
-                            deck-flick.viewport-x = min(0px, deck-flick.width - deck-tabs.chosen-x - deck-tabs.chosen-width);
+                        if deck-tabs.chosen-x + deck-flick.content-x < 0px {
+                            deck-flick.content-x = max(deck-flick.width - deck-flick.content-width, min(0px, -deck-tabs.chosen-x));
+                        } else if deck-tabs.chosen-x + deck-tabs.chosen-width + deck-flick.content-x > deck-flick.width {
+                            deck-flick.content-x = min(0px, deck-flick.width - deck-tabs.chosen-x - deck-tabs.chosen-width);
                         }
                     }
                     function along(by: length) {
-                        deck-flick.viewport-x = max(deck-flick.width - deck-flick.content-width, min(0px, deck-flick.viewport-x + by));
+                        deck-flick.content-x = max(deck-flick.width - deck-flick.content-width, min(0px, deck-flick.content-x + by));
                     }
                     deck-flick := Flickable {
                         x: 0;
@@ -504,7 +506,9 @@ export component DeckScreen inherits Rectangle {
                 if root.model.editing: VerticalLayout {
                     alignment: center;
                     Button {
-                        text: "Undo";
+                        // Beside the key panel the decks need the room more than the word
+                        text: root.side-open ? "" : "Undo";
+                        label: "Undo";
                         icon: "M9 14L4 9L9 4 M4 9L15 9A5 5 0 0 1 15 19L12 19";
                         enabled: root.model.can-undo;
                         description: "Puts back the last change";
@@ -617,6 +621,10 @@ export component DeckScreen inherits Rectangle {
                     mouse-cursor: pointer;
                     clicked => { root.go("home"); }
                 }
+                TabStop {
+                    radius: parent.border-radius;
+                    pressed => { root.go("home"); }
+                }
                 HorizontalLayout {
                     padding-left: Theme.space-4;
                     padding-right: Theme.space-4;
@@ -714,7 +722,8 @@ export component DeckScreen inherits Rectangle {
                     alignment: center;
                     Segmented {
                         label: "Show the keys, or your phone as you hold it";
-                        choices: ["Keys", "Phone upright", "On its side"];
+                        // Bigger words: shorter ones, so the pages' More keeps its place
+                        choices: Theme.room > 1 ? ["Keys", "Upright", "Sideways"] : ["Keys", "Phone upright", "On its side"];
                         picked: !root.phone-view ? 0 : root.sideways ? 2 : 1;
                         pick(index) => {
                             root.phone-view = index > 0;
@@ -726,7 +735,9 @@ export component DeckScreen inherits Rectangle {
                     alignment: center;
                     Button {
                         compact: true;
-                        text: "New page";
+                        text: root.side-open ? "" : "New page";
+                        label: "New page";
+                        description: "Adds a page to this deck";
                         icon: "M12 5L12 19 M5 12L19 12";
                         clicked => { root.add-page(); }
                     }
@@ -767,7 +778,7 @@ export component DeckScreen inherits Rectangle {
                             text: "Start empty";
                             clicked => {
                                 root.picking-template = false;
-                                root.add-deck-from("blank", root.new-name);
+                                root.add-deck-from("blank", root.new-name, false);
                                 root.new-name = "";
                             }
                         }
@@ -783,9 +794,14 @@ export component DeckScreen inherits Rectangle {
                         }
                         VerticalLayout {
                             alignment: center;
+                            spacing: Theme.space-2;
                             Check {
                                 text: "Only decks that work without OBS";
                                 checked <=> root.no-obs-only;
+                            }
+                            Check {
+                                text: "Show an app's deck when I use that app";
+                                checked <=> root.with-its-app;
                             }
                         }
                     }
@@ -804,7 +820,7 @@ export component DeckScreen inherits Rectangle {
                             no-obs-only: root.no-obs-only;
                             chosen(id) => {
                                 root.picking-template = false;
-                                root.add-deck-from(id, root.new-name);
+                                root.add-deck-from(id, root.new-name, root.with-its-app);
                                 root.new-name = "";
                             }
                         }
@@ -998,11 +1014,19 @@ export component DeckScreen inherits Rectangle {
                                 text: "Start this page with:";
                             }
                         }
-                        for name[i] in root.page-starters: Button {
-                            text: name;
-                            compact: true;
-                            description: "Add six ready-made keys to this empty page";
-                            clicked => { root.fill-page(i); }
+                    }
+                    // Four to a row, so they fit beside the panel on a small window
+                    if root.model.keys.length == 0 && root.model.folder-name == "": VerticalLayout {
+                        spacing: Theme.space-2;
+                        for row in ceil(root.page-starters.length / 4): HorizontalLayout {
+                            spacing: Theme.space-2;
+                            alignment: start;
+                            for i in min(4, root.page-starters.length - row * 4): Button {
+                                text: root.page-starters[row * 4 + i];
+                                compact: true;
+                                description: "Adds these ready-made keys to this empty page";
+                                clicked => { root.fill-page(row * 4 + i); }
+                            }
                         }
                     }
                     // First time here: what to do, in one line, and the rest behind More tools
@@ -1040,7 +1064,7 @@ export component DeckScreen inherits Rectangle {
                                 clicked => { root.edit-device = i; }
                             }
                             Rectangle { horizontal-stretch: 1; }
-                            VerticalLayout {
+                            if Theme.room <= 1: VerticalLayout {
                                 alignment: center;
                                 LinkButton {
                                     text: "Fewer tools";
@@ -1065,6 +1089,18 @@ export component DeckScreen inherits Rectangle {
                                     : root.edit-device == 2
                                     ? "The mini deck shows 5 keys of one page, then Panic: " + self.here + " show here" + (self.here > 5 ? ", so " + (self.here - 5) + " don't fit." : ".")
                                     : self.here + " of this page's " + root.model.keys.length + " keys show on the " + root.show-places[root.edit-device] + ". A key's menu has Show on.";
+                            }
+                            // Bigger text: under the row of devices, which needs its width
+                            if Theme.room > 1: VerticalLayout {
+                                alignment: center;
+                                LinkButton {
+                                    text: "Fewer tools";
+                                    label: "Fewer tools: only what a deck needs. Nothing on your keys changes";
+                                    clicked => {
+                                        root.edit-device = 0;
+                                        root.set-all-tools(false);
+                                    }
+                                }
                             }
                             if root.edit-device == 3: Button {
                                 compact: true;
@@ -1142,24 +1178,34 @@ export component DeckScreen inherits Rectangle {
                             wrap: word-wrap;
                             horizontal-stretch: 1;
                         }
-                        if root.model.obs-missing > 0: Button {
-                            compact: true;
-                            text: root.model.obs-missing == 1 ? "Add OBS's scene" : "Add OBS's " + root.model.obs-missing + " scenes";
-                            description: "One key for each scene in OBS that isn't on a key yet";
-                            clicked => { root.keys-from-obs(); }
+                        // Each beside the words' middle, never as tall as they are
+                        if root.model.obs-missing > 0: VerticalLayout {
+                            alignment: center;
+                            Button {
+                                compact: true;
+                                text: root.model.obs-missing == 1 ? "Add OBS's scene" : "Add OBS's " + root.model.obs-missing + " scenes";
+                                description: "One key for each scene in OBS that isn't on a key yet";
+                                clicked => { root.keys-from-obs(); }
+                            }
                         }
-                        if root.model.copied-count > 0: Button {
-                            compact: true;
-                            text: root.model.copied-count == 1 ? "Paste the key" : "Paste " + root.model.copied-count + " keys";
-                            description: "Paste here";
-                            shortcut: ["Ctrl", "V"];
-                            clicked => { root.keys-paste(); }
+                        if root.model.copied-count > 0: VerticalLayout {
+                            alignment: center;
+                            Button {
+                                compact: true;
+                                text: root.model.copied-count == 1 ? "Paste the key" : "Paste " + root.model.copied-count + " keys";
+                                description: "Paste here";
+                                shortcut: ["Ctrl", "V"];
+                                clicked => { root.keys-paste(); }
+                            }
                         }
-                        if root.model.all-tools: Button {
-                            compact: true;
-                            text: "Select";
-                            description: "Pick several keys at once";
-                            clicked => { root.selecting = true; }
+                        if root.model.all-tools: VerticalLayout {
+                            alignment: center;
+                            Button {
+                                compact: true;
+                                text: "Select";
+                                description: "Pick several keys at once";
+                                clicked => { root.selecting = true; }
+                            }
                         }
                     }
                     // The picked keys' bar (plan 6.59): how many, what can be done to them
@@ -1278,6 +1324,8 @@ export component DeckScreen inherits Rectangle {
                         alignment: start;
                         Rectangle {
                             border-radius: Theme.radius-l;
+                            border-width: Theme.day ? 1px : 0px;
+                            border-color: Theme.line;
                             background: Theme.surface-2;
                             width: dock-row.preferred-width;
                             height: 64px;
@@ -1330,6 +1378,10 @@ export component DeckScreen inherits Rectangle {
                                             }
                                         }
                                     }
+                                    TabStop {
+                                        radius: Theme.nested(Theme.radius-l, Theme.space-2);
+                                        pressed => { root.open-pin(index); }
+                                    }
                                     // The pin's face follows the pointer while it's dragged
                                     Rectangle {
                                         x: parent.dragged ? root.pin-dx : 0px;
@@ -1350,6 +1402,7 @@ export component DeckScreen inherits Rectangle {
                                         padding-right: root.model.editing ? Theme.space-1 : Theme.space-3;
                                         spacing: Theme.space-1;
                                         Text {
+                                            accessible-role: none;
                                             text: name;
                                             font-size: Theme.type-label;
                                             font-weight: 500;
@@ -1377,6 +1430,9 @@ export component DeckScreen inherits Rectangle {
                                     add-touch := TouchArea {
                                         mouse-cursor: pointer;
                                         clicked => { root.bar-adding = true; }
+                                    }
+                                    TabStop {
+                                        pressed => { root.bar-adding = true; }
                                     }
                                     Tooltip {
                                         TipBox { text: "Add a key to the phone's bar"; }
@@ -1450,6 +1506,7 @@ export component DeckScreen inherits Rectangle {
                 color: root.model.bar-full ? Theme.text-3 : Theme.text;
             }
             Text {
+                accessible-role: none;
                 text: drop-zone.said;
                 font-size: Theme.type-body;
                 font-weight: 600;
@@ -1493,12 +1550,19 @@ export component DeckScreen inherits Rectangle {
             VerticalLayout {
                 padding-left: Theme.space-3;
                 alignment: center;
-                Strong { text: choice.label; overflow: elide; }
-                Caption { text: choice.place; }
+                Strong { accessible-role: none; text: choice.label; overflow: elide; }
+                Caption { accessible-role: none; text: choice.place; }
             }
             choice-touch := TouchArea {
                 mouse-cursor: pointer;
                 clicked => {
+                    root.bar-link(choice.id);
+                    root.bar-adding = false;
+                }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => {
                     root.bar-link(choice.id);
                     root.bar-adding = false;
                 }
@@ -1520,6 +1584,8 @@ export component DeckScreen inherits Rectangle {
         for name[i] in root.model.decks: Rectangle {
             height: 56px;
             border-radius: Theme.radius-s;
+            border-width: Theme.day ? 1px : 0px;
+            border-color: Theme.line;
             background: Theme.surface-2;
             HorizontalLayout {
                 padding-left: Theme.space-3;
@@ -1599,7 +1665,10 @@ export component DeckScreen inherits Rectangle {
             checked: root.model.auto-live;
             toggled => { root.set-auto-live(self.checked); }
         }
-        LabelStrong { text: "When these programs are in front"; }
+        LabelStrong {
+            text: "When these programs are in front";
+            wrap: word-wrap;
+        }
         for app[index] in root.model.auto-app-list: HorizontalLayout {
             spacing: Theme.space-2;
             Body {

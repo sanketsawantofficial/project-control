@@ -1,6 +1,7 @@
 // Quick Settings tiles (module 53), Android 7 and newer: Panic, Save clip, Mute everywhere,
 // Focus, Desk sign, Mark and Next song; Android's own edit view picks which show. Each shows only what's true now: with no link to the PC, the tiles
-// that need it say Not connected and can't be tapped. Panic only opens the app's question.
+// that need it reach it first, and with no PC paired can't be tapped. Panic only opens the
+// app's question.
 package dev.projectcontrol.deck
 
 import android.annotation.SuppressLint
@@ -33,10 +34,10 @@ abstract class QuickTile(private val tile: Tile, private val icon: Int) : TileSe
                 phone.askPanic()
                 openApp()
             }
-            Tile.Clip -> phone.quick("clip", ::said)
-            Tile.MuteEverywhere -> phone.quick("mute_everywhere", ::said)
-            Tile.Mark -> phone.quick("mark", ::said)
-            Tile.NextSong -> phone.quick("next_song", ::said)
+            Tile.Clip -> quick("clip")
+            Tile.MuteEverywhere -> quick("mute_everywhere")
+            Tile.Mark -> quick("mark")
+            Tile.NextSong -> quick("next_song")
             Tile.Focus -> {
                 if (phone.showPart.focus == null) phone.showPart.startFocus(TILE_FOCUS)
                 openApp()
@@ -51,6 +52,13 @@ abstract class QuickTile(private val tile: Tile, private val icon: Int) : TileSe
         show()
     }
 
+    private fun quick(what: String) {
+        deck.phone.reach({ sayNotReached(this) }) {
+            deck.phone.quick(what, ::said)
+            show()
+        }
+    }
+
     private fun said(words: String) {
         if (words.isNotBlank()) Toast.makeText(this, translate(words, deck.phone.choices.language), Toast.LENGTH_SHORT).show()
     }
@@ -58,7 +66,7 @@ abstract class QuickTile(private val tile: Tile, private val icon: Int) : TileSe
     private fun show() {
         val shown = qsTile ?: return
         val phone = deck.phone
-        val look = tileLook(tile, phone.connected, phone.showPart.focus != null, phone.choices.deskSign)
+        val look = tileLook(tile, phone.connected, phone.showPart.focus != null, phone.choices.deskSign, phone.paired)
         val language = phone.choices.language
         shown.label = translate(look.label, language)
         shown.icon = Icon.createWithResource(this, icon)

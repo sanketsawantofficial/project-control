@@ -54,6 +54,7 @@ class El {
   get options() { return this.children; }
   querySelector(sel) { return findIn(this.children, sel.trim()); }
   querySelectorAll() { return []; }
+  get parentElement() { return this.parent || null; }
   get isConnected() { let e = this; while (e.parent) e = e.parent; return e.root === true; }
   text() { return [this.textContent, ...this.children.map((c) => c.text())].join(" ").replace(/\s+/g, " ").trim(); }
 }
@@ -74,7 +75,7 @@ const body = new El("body"); body.root = true;
 for (const id of ["awakeNote", "back", "bar", "deviceLine", "dot", "forget", "gear", "grid", "homescreen", "main", "message", "mic", "pages", "panic", "profiles", "sheet", "sheetDone", "thisDevice", "tipDone", "title", "toast", "undo"]) { ids[id] = new El(id === "profiles" ? "select" : "div"); ids[id].id = id; body.append(ids[id]); }
 const docEl = new El("html");
 const document = { getElementById: (id) => ids[id] || null, createElement: (t) => new El(t), createElementNS: (_, t) => new El(t),
-  querySelector: (sel) => findIn([body], sel), querySelectorAll: () => [], documentElement: docEl, title: "", body, addEventListener() {}, hidden: false };
+  querySelector: (sel) => findIn([body], sel), querySelectorAll: (sel) => flat([body]).filter((e) => matches(e, sel)), documentElement: docEl, title: "", body, addEventListener() {}, hidden: false };
 const store = new Map();
 const localStorage = { getItem: (k) => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
 const errors = [];
@@ -105,8 +106,36 @@ if (key) { key.fire("pointerdown"); key.fire("pointerup"); key.fire("click"); }
 for (let i = 0; i < 30 && !sent.some((m) => m.type === "press"); i++) await wait(100);
 await wait(500);
 const presses = sent.filter((m) => m.type === "press");
-check(presses.length === 1 && presses[0].key === "k1", "one press of k1 sent: " + JSON.stringify(presses));
+check(presses.length === 1 && presses[0].key === "k1" && presses[0].deck === "d1", "one press of k1 on its deck sent: " + JSON.stringify(presses));
 check(ids.toast.textContent.includes("Pressed k1"), "toast shows the PC's answer: " + ids.toast.textContent);
+// A held key: news that comes meanwhile never draws the deck again under the finger, or
+// its letting go is lost and the key stays held on the PC
+const talk = findIn([body], '[data-key="k2"]');
+const holds = () => sent.filter((m) => m.key === "k2").map((m) => m.ptt).join(" ");
+talk.fire("pointerdown");
+vm.runInContext("draw()", ctx);
+check(findIn([body], '[data-key="k2"]') === talk && holds() === "down", "a held key stays under the finger: " + holds());
+talk.fire("pointerup"); talk.fire("pointerleave");
+check(holds() === "down up", "letting go is sent once: " + holds());
+check(findIn([body], '[data-key="k2"]') !== talk, "the news that waited is drawn then");
+const typed = findIn([body], '[data-key="k2"]');
+typed.fire("keydown", { key: " " }); typed.fire("keydown", { key: " " }); typed.fire("keyup", { key: " " });
+check(holds() === "down up down up", "Space holds it from a keyboard: " + holds());
+// A key with a live number: the PC is asked for it, and it's read out with the key's name
+const number = () => findIn([body], '[data-key="k3"] .number')?.textContent;
+for (let i = 0; i < 30 && number() !== "37%"; i++) await wait(100);
+check(number() === "37%", "a number key shows the PC's number: " + number());
+check(findIn([body], '[data-key="k3"]')?.attrs["aria-label"] === "Processor, 37%", "a screen reader hears its name and number");
+await wait(2300);
+check(sent.filter((m) => m.type === "numbers").length >= 2, "and is asked for again while it's on screen");
+document.hidden = true;
+const askedSoFar = sent.filter((m) => m.type === "numbers").length;
+await wait(2300);
+check(sent.filter((m) => m.type === "numbers").length === askedSoFar, "not while the page is out of view");
+document.hidden = false;
+// The mic's key says what the PC says the mic is, in words and to a screen reader
+vm.runInContext('deck.pages[0].keys.push({ id: "k4", label: "Mic", icon: "mic", kind: "mute.toggle", source: "Mic/Aux" }); state = { obs: "connected", mic: "muted", micName: "Mic/Aux" }; draw()', ctx);
+check(findIn([body], '[data-key="k4"]')?.attrs["aria-label"] === "Mic, Muted", "a muted mic's key says Muted");
 // Panic
 ids.panic.fire("click");
 await wait(500);

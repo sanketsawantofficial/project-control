@@ -103,6 +103,14 @@ fn key(window: &ui::AppWindow, key: impl Into<slint::SharedString>) {
     mouse(window, WindowEvent::KeyReleased { text });
 }
 
+/// Where the thing with the keyboard is.
+fn keyboard(window: &ui::AppWindow) -> (f32, f32) {
+    let inner = i_slint_core::window::WindowInner::from_pub(window.window());
+    let item = inner.focus_item.borrow().upgrade().expect("a focus");
+    let at = item.map_to_window(item.geometry().origin);
+    (at.x, at.y)
+}
+
 fn first(window: &ui::AppWindow, label: &str) -> ElementHandle {
     shown(window, label)
         .into_iter()
@@ -303,5 +311,138 @@ fn what_the_hand_test_found_stays_fixed() {
         (0.0..700.0).contains(&y),
         "Text size is out of sight at {y}"
     );
+
+    // The keyboard came along: Tab goes on from the setting, not from the top of the window
+    key(&window, slint::platform::Key::Tab);
+    let (x, at) = keyboard(&window);
+    // The sidebar is folded at this width: its icons end at 64
+    assert!(x > 100.0, "Tab went to the sidebar, {x}");
+    assert!((at - y).abs() < 80.0, "Tab went to {at}, the row is at {y}");
+    // And a page just opened starts with its own first thing
+    window.set_page("stats".into());
+    settle(&window, &engine);
+    key(&window, slint::platform::Key::Tab);
+    let (x, _) = keyboard(&window);
+    assert!(x > 70.0, "Tab went to the sidebar, {x}");
+
+    // A pop-up closes and takes the button that had the keyboard with it: Ctrl+4 still works
+    window.set_page("home".into());
+    window.set_asking(true);
+    tick(&window, Duration::from_millis(300));
+    key(&window, slint::platform::Key::Tab);
+    window.set_asking(false);
+    tick(&window, Duration::from_millis(300));
+    let control: slint::SharedString = slint::platform::Key::Control.into();
+    let four = |window: &ui::AppWindow| {
+        mouse(
+            window,
+            WindowEvent::KeyPressed {
+                text: control.clone(),
+            },
+        );
+        key(window, "4");
+        mouse(
+            window,
+            WindowEvent::KeyReleased {
+                text: control.clone(),
+            },
+        );
+    };
+    ui::keep_the_keyboard(&window); // as before every key press in the running app
+    four(&window);
+    assert_ne!(window.get_page(), "home", "Ctrl+4 went nowhere");
+
+    // Ending the stream asks first: from Home's button, and from a key that a phone holds
+    fake.set_output("stream", true);
+    window.set_page("home".into());
+    settle(&window, &engine);
+    assert!(window.get_home().live);
+    press(&window, "End stream");
+    assert_eq!(window.get_sure_for(), "end-stream");
+    settle(&window, &engine);
+    press(&window, "Not now");
+    settle(&window, &engine);
+    assert_eq!(window.get_sure_for(), "");
+    let mut settings = engine.settings();
+    let end = Key::new("End stream (hold)", Action::new("stream.stop", &[]));
+    let id = end.id.clone();
+    settings.profiles[0].pages[0].keys.push(end);
+    engine.save_settings(settings).unwrap();
+    window.invoke_palette_run(format!("key:{id}").into());
+    settle(&window, &engine);
+    assert_eq!(
+        window.get_sure_for(),
+        id.as_str(),
+        "one Enter ended a stream"
+    );
+    assert_eq!(window.get_sure_title(), "End stream?");
+    assert!(window.get_home().live, "it ended before the answer");
+    press(&window, "Run it");
+    settle(&window, &engine);
+    settle(&window, &engine);
+    assert!(!window.get_home().live, "yes didn't end it");
+
+    // Edit deck stays open while Settings changes: its next save took the change back
+    let label = |engine: &Engine| {
+        let deck = &engine.settings().profiles[0];
+        deck.pages[0].keys[0].label.clone()
+    };
+    window.set_page("deck".into());
+    window.invoke_edit_deck();
+    settle(&window, &engine);
+    window.invoke_set_text_size(110);
+    settle(&window, &engine);
+    window.invoke_key_clicked(0);
+    window.invoke_set_label("Game".into());
+    settle(&window, &engine);
+    assert_eq!(label(&engine), "Game");
+    assert_eq!(engine.settings().text_size, 110, "Settings went back");
+    // Closed while live, the deck waits for the end; what changed meanwhile stays then too
+    fake.set_output("stream", true);
+    settle(&window, &engine);
+    assert!(window.get_home().live);
+    window.invoke_set_label("Game on".into());
+    window.invoke_save_deck();
+    settle(&window, &engine);
+    assert_eq!(label(&engine), "Game", "it went to the phones while live");
+    window.invoke_set_text_size(100);
+    fake.set_output("stream", false);
+    settle(&window, &engine);
+    settle(&window, &engine);
+    assert_eq!(label(&engine), "Game on");
+    assert_eq!(engine.settings().text_size, 100, "Settings went back");
+
+    // Ctrl+K brings a setting into sight every time: once Settings was left while the row
+    // was still lit, the next one stayed out of sight
+    let bottom = window.window().size().height as f32 / window.window().scale_factor();
+    for time in ["first", "second"] {
+        window.set_page("settings".into());
+        window.invoke_palette_run("setting:1:Background glow".into());
+        for _ in 0..4 {
+            tick(&window, Duration::from_millis(100));
+        }
+        let y = first(&window, "Background glow").absolute_position().y;
+        assert!((0.0..bottom - 40.0).contains(&y), "the {time} time: at {y}");
+        window.set_page("home".into());
+        tick(&window, Duration::from_millis(100));
+    }
+
+    // Settings › Modules: each Open sits right beside its switch, in one line down the page
+    // (they stood in the middle of the row, each somewhere else)
+    window.set_page("settings".into());
+    window.set_settings_category(3);
+    settle(&window, &engine);
+    let right = |e: &ElementHandle| e.absolute_position().x + e.size().width;
+    let opens = shown(&window, "Open");
+    // The row ends where its switch does, however wide the switch itself is
+    let end = right(&first(&window, "Show plan, part of Streaming"));
+    assert!(opens.len() > 1, "{} pages to open", opens.len());
+    for open in &opens {
+        let gap = end - right(open);
+        assert!(
+            (60.0..=140.0).contains(&gap),
+            "Open is {gap} px from the row's end"
+        );
+    }
     let _ = std::fs::remove_dir_all(&folder);
 }

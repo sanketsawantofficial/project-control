@@ -19,11 +19,39 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 24 December 2026: the second hand test (plan 4.47)
+
+- **A press from a widget, a tile or the watch opens the link by itself**, does its job and lets go half a minute later. Staying connected all day would cost battery; saying Not connected made them useless.
+- **The phone opens on its last deck, dimmed and not pressable**, until the PC answers. Old states are never shown as true: the keys' lights stay off.
+- **Setup makes the decks as you pick**, not at its last step, so a phone that pairs in the middle has keys.
+- **One Tab stop per group, arrows inside it**, as Windows' own apps do. Tab through 40 keys one by one was no way to work.
+- **Counts start with the stream.** OBS counts missed frames from its own start, so a slow start hours ago warned all evening.
+- **A key that a phone holds asks once on the PC.** Holding a mouse button is no habit on a PC, and one click or Enter ended a stream. A question with a named answer is.
+- **The mic is wherever OBS has it:** its audio settings first, then a mic in the scene on air, then any other. A scene without the mic is quiet on purpose, so Mic Guard says nothing there.
+- **Only the Windows app reads the PC's load**, the way Task Manager does; elsewhere the keys show dashes.
+- **Text on the PC goes up to 150%** (90 to 120% before), in six steps on one slider, in setup too. On a new PC it starts at the step nearest under Windows' own text size. Past 120%, boxes with a set width get wider by `Theme.room` instead of cutting words; at 120% and under nothing moved.
+- **Edit deck joins, it doesn't replace.** It keeps the settings as it opened them, and a save changes only what differs from that. A deck changed both there and elsewhere keeps what was edited in Edit deck.
+- **Mute the mic everywhere means every mic**: Windows' own mute, and each mic in OBS that is on. OBS often listens to another mic than Windows does, and every screen shows OBS's mute, so one without the other left a mic live or a screen wrong. Any way a mic comes back on in OBS (a key, the phone, Undo, OBS itself) turns it on in Windows too. Mics that were muted before stay muted. In Windows only its default mic is muted, not each device: virtual cables that carry game sound or music are "mics" to Windows as well.
+- **One change of the settings at a time.** A phone, OBS arriving and the person at the PC each change them on a thread of their own. A change is made on the settings as they are at that moment, and the file and the window follow what the hub has, never what somebody said a moment ago.
+- **What it muted is kept in a file** (`muted-mics.json`), so a mic muted as the stream ended is found again the next day.
+- **The connection is tested on a real Android system every week**, not with every change: it takes half an hour. A branch named `link/…` runs it too.
+
 ## 24 December 2026: the website without animations
 
 - **Less movement is respected, and offered back.** Windows' Animation effects switch is often turned off for speed, so the still page says movement is off and has one button for it. The choice is kept on that device and applies to every page.
 - **The still page is a design of its own**, not the moving one with parts missing: every hour of the day gets its picture.
 - **A change to the website alone needs no new version**, so a fix like this one doesn't wait for the apps, and nobody is told to update an app that hasn't changed (docs/versions.md).
+
+## 23 December 2026: better keys, templates and routines (plan 9.28)
+
+- **A key earns its place by a job someone does.** Each new one answers a thing people do with other decks or ask those apps for; none was added to raise the number.
+- **Call keys find the call by themselves:** the call app in front, else Zoom, Meet, Teams, then Discord. One page replaces three pages of the same keys. The keys for one app stay, for those who want them.
+- **Sleep, Restart and Shut down are held, and refused while live or recording.** Restart and Shut down wait 15 seconds in the app itself, and a second press stops them; Windows is then asked as the Start menu asks, never by force, so unsaved work can still hold it: a wrong tap on a phone in a pocket must never end a stream.
+- **No key turns only the screens off.** On many newer laptops Windows then goes to sleep, and a stream would end.
+- **Clips of a game without OBS use Windows' own Game Bar shortcuts.** They need one Windows setting, which the key's help names.
+- **Browser and VS Code keys press the apps' own shortcuts**, like the editing keys: no plugin, no account.
+- **An app's deck comes up with its app, on from the start** for a deck made for one app, with a tick to turn it off. A browser or a chat app that's always open never does it. The deck from before comes back when the app closes, and a stream keeps its live deck.
+- **Bigger ideas left to the owner**, each needing an account, an app registration, or a change to a rule: a Twitch marker and clip, Discord's own mute state on the key, plugins, sharing decks online, the iPhone app.
 
 ## 23 December 2026: the hand test's fixes (plan 4.46)
 

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The example words in the widget picker -->
+<resources>
+    <string name="preview_mic_on">Mic on</string>
+    <string name="preview_mute">Mute</string>
+    <string name="preview_open">Open</string>
+    <string name="preview_mic">Mic</string>
+    <string name="preview_clip">Save clip</string>
+    <string name="preview_brb" translatable="false">BRB</string>
+    <string name="preview_next_song">Next song</string>
+    <string name="preview_on_air">On air</string>
+    <string name="preview_healthy">Stream looks healthy</string>
+    <string name="preview_dot" translatable="false">●</string>
+</resources>

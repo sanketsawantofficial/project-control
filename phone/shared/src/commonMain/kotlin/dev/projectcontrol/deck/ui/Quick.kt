@@ -28,10 +28,13 @@ const val TILE_SIGN = "In a meeting"
 /** Minutes of focus a tile starts. */
 const val TILE_FOCUS = 25
 
-fun tileLook(tile: Tile, connected: Boolean, focusRunning: Boolean, deskSign: String?): TileLook = when (tile) {
+/** `paired`: this phone has a PC. A tap then reaches it first, so with the app closed the
+ *  tile still works; it only says Not connected with no PC to reach. */
+fun tileLook(tile: Tile, connected: Boolean, focusRunning: Boolean, deskSign: String?, paired: Boolean = false): TileLook = when (tile) {
     // These need the PC: with no link they say so, never the last thing they knew
     Tile.Panic, Tile.Clip, Tile.MuteEverywhere, Tile.Mark, Tile.NextSong ->
         if (connected) TileLook(tile.words, if (tile == Tile.Panic) "Asks first" else "", usable = true, on = false)
+        else if (paired) TileLook(tile.words, if (tile == Tile.Panic) "Asks first" else TILE_READY, usable = true, on = false)
         else TileLook(tile.words, "Not connected", usable = false, on = false)
     // These are the phone's own: they work without the PC
     Tile.Focus -> TileLook(tile.words, if (focusRunning) "Running" else "$TILE_FOCUS min", usable = true, on = focusRunning)
@@ -69,6 +72,17 @@ fun micMuted(state: JsonObject?): Boolean? {
     }
 }
 
+/** A widget or a tile with the app closed: the link is closed too, and a tap opens it. */
+const val TAP_REACHES = "A tap reaches your PC"
+
+/** The same on a tile, whose line has room for two or three short words. */
+const val TILE_READY = "Tap to use"
+
+/** How long a tap from outside the app waits for the PC, and how long the link then stays:
+ *  long enough to press again (Mute, then Unmute), short enough to cost no battery. */
+const val REACH_MS = 8000L
+const val REACHED_STAYS_MS = 30_000L
+
 /** The notification and its background link start once OBS says live. */
 fun startsBackgroundLink(connected: Boolean, state: JsonObject?): Boolean =
     connected && state != null && (onAir(state, false) || onAir(state, true))
@@ -88,8 +102,10 @@ fun endsBackgroundLink(connected: Boolean, state: JsonObject?): Boolean =
  *  the last state it heard. */
 data class WidgetLook(val title: String, val line: String, val buttons: Boolean)
 
-fun widgetLook(connected: Boolean, state: JsonObject?, warning: String? = null): WidgetLook {
-    if (!connected || state == null) return WidgetLook("Not connected", "Open the app to connect", buttons = false)
+fun widgetLook(connected: Boolean, state: JsonObject?, warning: String? = null, paired: Boolean = false): WidgetLook {
+    if (!connected || state == null) {
+        return if (paired) WidgetLook("Not connected now", TAP_REACHES, buttons = true) else WidgetLook("Not connected", "Open the app to connect", buttons = false)
+    }
     val (title, line) = liveNotice(true, state, warning)
     return WidgetLook(title, line, buttons = true)
 }
@@ -98,8 +114,9 @@ fun widgetLook(connected: Boolean, state: JsonObject?, warning: String? = null):
  *  (Mute or Unmute), or none when there's nothing to press. Open always shows. */
 data class MicWidgetLook(val line: String, val button: String?)
 
-fun micWidgetLook(connected: Boolean, state: JsonObject?): MicWidgetLook {
-    if (!connected || state == null) return MicWidgetLook("Not connected", null)
+fun micWidgetLook(connected: Boolean, state: JsonObject?, paired: Boolean = false): MicWidgetLook {
+    // Out of touch it doesn't know the mic, so its button only ever mutes: never unmutes by surprise
+    if (!connected || state == null) return if (paired) MicWidgetLook(TAP_REACHES, "Mute") else MicWidgetLook("Not connected", null)
     if ((state["obs"] as? JsonPrimitive)?.contentOrNull != "connected") return MicWidgetLook("OBS is closed", null)
     return when (micMuted(state)) {
         true -> MicWidgetLook("Mic muted", "Unmute")

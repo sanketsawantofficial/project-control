@@ -9,24 +9,105 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
-## Unreleased
+## 1.0.0-beta.12 · 24 December 2026
 
 ### New
 
+- Keys that show how busy your PC is: Processor, Graphics card and Memory, live on the phone. Find them in Edit deck under This PC.
+- PC: the whole app works with the keyboard alone: Tab reaches every tile, tab, key and choice, a ring shows where you are, and Enter or Space presses it.
+- PC: words up to 150% for weak eyes, under Settings › Look and feel › Text size. The app starts as big as Windows' own text size.
+- PC: start your show plan, go to its next part and stop it on the Show plan page. Before, that took a key or a phone.
+- PC: setup makes a deck for each thing you pick, before your phone pairs, so the phone opens on your keys at once.
+- Phone: home screen widgets, Quick Settings tiles and the watch work with the app closed: a press reaches the PC first.
+- Phone: the widgets show what they look like in the phone's widget list.
 - Website: with animations off on your PC or phone, Turn movement on starts it here, and Movement off at the foot of every page stops it.
+- Keys for the call you're in: one set of mute, camera, hand, share, chat and leave keys works in Zoom, Google Meet, Teams and Discord.
+- Keys for the browser and YouTube: tabs, captions, speed, and 10 seconds back or on.
+- Keys for VS Code and Cursor: run, stop, terminal, find and tidy the code.
+- Keys that sleep, restart or shut down the PC. You hold them, and they never work while you're live or recording.
+- Hold a shortcut: the keys stay down while you hold the key, for push to talk in Discord or a game.
+- Set a volume: OBS, the PC or one app goes to the same level every time.
+- Back to the last scene, Use a transition, Take a picture of the stream, Play a video or sound source, Refresh a browser source, and Change text on stream.
+- Replay buffer on/off, so Save a clip always has something to save.
+- Clips and recordings of a game without OBS, with Windows' own Game Bar.
+- Keys that play a sound from your sound board, or a random one, and a key that stops them all.
+- Pick at random: dice, a coin, or a name from your list, shown on the key.
+- A clock on a key, and a key that switches to another deck.
+- Show a message: your words on every phone and in a pop-up on the PC.
+- Keys for the Magnifier, live captions, voice typing and Narrator, with a ready deck called Easy access.
+- Five ready decks: Recording videos, Study, Coding, Browser and YouTube, and Games and scores. Also one for vMix.
+- Routines can start every so many minutes, when a program closes, when recording starts or stops, or when a scene goes on air.
+- Eight ready-made routines, like a stretch reminder every hour.
 
 ### Improved
 
+- Phone: the app opens on your deck at once, dimmed until the PC answers, instead of a waiting page.
+- Phone: when the PC drops out, the deck stays on screen while the phone looks for it, and it's back sooner.
+- Phone: Android's screen reader says each key's name once, which page you're on, and what Panic did as it happens.
+- Phone: the row of pages starts with a whole name, and names fade at the edge instead of being cut.
+- Phone: in the list view, each key says its state at the end of its row.
+- Phone: after your PC was set up again, the phone says so in plain words and offers to pair.
+- Watch: when it can't reach your PC or phone, it says so in the middle of the screen, with Try again.
+- Watch: when you talk while muted, the button to unmute comes right under the warning.
+- PC: setup says once that OBS is ready, with your scenes and mic, and goes on with Enter.
+- PC: one name per page in Settings, and the look's preview sits beside its choices.
+- PC: with the keyboard, Tab starts at a new page's own first button, and at the setting you found with Ctrl+K, not at the sidebar again.
+- PC: End stream is on Home while you're live, and it asks first.
+- PC: a key you hold on the phone, like End stream, asks first when you click it on the PC. Before, one click or Enter ended the stream.
+- PC: a new number key is named for what it shows, like Memory.
+- Browser deck: three keys across on most iPhones, the mic's key says Muted or On, and Large makes the words bigger too.
+- PC: in Add a key, Enter takes the first match, and pressing Add a key again starts a new search.
+- PC: a screen reader hears each button's name once.
 - Website: with animations off, each hour of "one day" shows the phone and the PC as they are at that moment, instead of words alone.
 - Website: on a low laptop window the whole first screen fits, down to the Panic key.
 - Website: tables, the pages on a narrow phone and What's new are shorter and easier to read.
+- Finding a key works with everyday words: "clip that", "turn off my PC", "bigger text".
+- The Meetings deck has one page of call keys, not the same keys on three pages.
+- The Editing deck has a page for each editor on your PC.
+- The Gaming deck's clips work without OBS too.
+- A deck made for one app comes up by itself when you use that app. You can turn this off when you add the deck.
+- Close that app and the deck you had comes back.
+- Opening a program never takes your live deck away while you stream.
+- Good night stops the music too.
+- A filter key can turn its filter on, off, or switch it.
 
 ### Fixed
 
+- Phone: when the PC is on a cable and on Wi-Fi at once, the phone tries both addresses, and next time first the one that answered.
+- PC: a setting changed, or a deck a phone switched to, while Edit deck was open no longer goes back when the deck saves.
+- Phone: the app closed by itself, every time, once the PC's address was of the newer kind (IPv6), and only clearing its data helped.
+- PC: a phone that left without a goodbye was shown as connected for minutes.
+- PC: skipping setup left an empty deck. Now there's a ready one.
+- PC: setup without OBS opened the phone on an empty page.
+- Stats: frames OBS missed before you went live no longer count against the stream, so a slow start of OBS doesn't warn all evening.
+- A mic you added to a scene in OBS, not in its audio settings, is found. Before, the app said OBS has no mic.
+- PC: after a pop-up closed, the keyboard did nothing until you clicked in the window. Now Ctrl+K and the rest go on working.
+- **Mute every mic** missed OBS's mic when it isn't the one Windows uses, and nothing on screen said so. Now every mic is muted, in Windows and in OBS.
+- Turning your mic on again, on the phone, the PC or in OBS, turns it on in Windows too. Undo after Panic does the same.
+- PC: a button that is only a picture, like a bin, says its name to a screen reader.
+- PC: a routine's name, and a message about what went wrong, are no longer cut off at the end.
+- PC: a first-time tip no longer lies over a message at the bottom of the window.
+- PC: in the Daylight look, small keys on a white card have an edge: in the picture of your deck, on Home and in Look and feel.
+- PC: in Settings › Modules, each Open button sits beside its switch.
+- PC: Windows' window for opening or saving a file stays in front of the app; one click could put it behind, out of sight.
+- PC: Find anything took you to a setting only the first time. Now it does every time.
+- PC: an odd letter in a calendar's times could stop your meetings from showing.
+- PC: a stream that runs past midnight says the time it started, not "Yesterday".
+- PC: a Home Assistant key with a mistyped name said it worked. Now it says Home Assistant has no such thing.
+- PC: two changes at the same moment, like a phone switching decks while you change a setting, could undo one another. Now both stay.
+- PC: Settings lost the keyboard's place, or a name half typed, when something changed on the page.
 - Website: on a laptop with a small screen the headline was printed over the line under it.
 - Website: at the foot of the page on a narrow phone, the version was printed over the maker's name.
 - Both apps and the website: the Christmas hat sits on the logo's corner, tilted, at every size.
 - Website: on a narrow phone, KreZ Control in the top bar stays close together and lines up with the logo.
+- PC: Hold keys down works with Shift, or with Ctrl and Alt together.
+- PC: a shortcut key presses the right keys in games that read the keyboard directly.
+- PC: the filter list shows filters, not sources, and the vertical stream's list shows its own scenes.
+- PC: the desk sign and Notes work as a step in a key and in a routine.
+- Browser deck: keys with a live number, like time live, show it. Before, they showed only their name.
+- Browser deck: keys work again. Before, each press said "The deck changed".
+- Browser deck: Push to talk works, and a held key always lets go when you do.
+- Browser deck: words on keys no longer stay when they are out of date.
 
 ## 1.0.0-beta.11 · 23 December 2026
 

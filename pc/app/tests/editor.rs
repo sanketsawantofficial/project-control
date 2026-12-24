@@ -1,7 +1,8 @@
 //! The deck editor's working copy: every change, and the check before saving, without
 //! a window.
 
-use deck_app::editor::{ask_for, library, readable, Editor};
+use deck_app::editor::{ask_for, library, over, readable, Editor};
+use deck_core::actions::action_type;
 use deck_core::deck::{Action, Body, Key, Page, Pin, Profile, Settings};
 
 fn deck() -> Settings {
@@ -39,7 +40,7 @@ fn a_new_key_does_what_was_picked_and_is_named_after_it() {
     editor.add_key("record.toggle").unwrap();
     assert!(editor.changed());
     let key = editor.selected().unwrap();
-    assert_eq!(key.label, "Recording on/off");
+    assert_eq!(key.label, "Recording");
     assert_eq!(key.steps()[0].id, "record.toggle");
     assert_eq!(editor.key, Some(3));
     assert!(editor.add_key("nonsense").is_err());
@@ -553,7 +554,7 @@ fn find_a_key_looks_in_every_deck_page_and_folder() {
     editor.close_folder();
     let found = deck_app::editor::find(editor.settings(), "record");
     assert_eq!(found.len(), 1);
-    assert_eq!(found[0].words, "Streaming › Main › Clip › Recording on/off");
+    assert_eq!(found[0].words, "Streaming › Main › Clip › Recording");
     let found = deck_app::editor::find(editor.settings(), "gameplay");
     assert_eq!(found[0].words, "Streaming › Main › Gameplay");
     assert!(deck_app::editor::find(editor.settings(), " ").is_empty());
@@ -563,7 +564,7 @@ fn find_a_key_looks_in_every_deck_page_and_folder() {
     let spot = deck_app::editor::find(editor.settings(), "record")[0].clone();
     other.go_to(&spot);
     assert_eq!(other.folder_name(), Some("Clip"));
-    assert_eq!(other.selected().unwrap().label, "Recording on/off");
+    assert_eq!(other.selected().unwrap().label, "Recording");
 }
 
 #[test]
@@ -1080,12 +1081,14 @@ fn an_empty_page_starts_with_a_ready_made_set() {
     assert!(editor.check().is_ok(), "every set loads");
     assert!(editor.fill_page(9).is_err());
     // Each music key says and shows what it does, not "Music control" and a note five times
+    editor.add_page().unwrap();
+    editor.fill_page(2).unwrap();
     let play = editor
         .page()
         .keys
         .iter()
         .find(|key| key.label == "Play/pause")
-        .expect("the last set has Play/pause");
+        .expect("the music set has Play/pause");
     assert_eq!(play.icon, "play");
     let mut labels: Vec<&str> = editor
         .page()
@@ -1263,7 +1266,8 @@ fn a_saved_change_leaves_the_key_open_and_undo_still_works() {
     editor.keep_for_undo(before);
     assert!(editor.changed());
     assert!(editor.check().is_ok());
-    editor.mark_saved();
+    let saved = editor.check().unwrap();
+    editor.mark_saved(saved);
     assert!(!editor.changed());
     assert_eq!(editor.key, Some(1));
     assert!(editor.can_undo());
@@ -1272,6 +1276,71 @@ fn a_saved_change_leaves_the_key_open_and_undo_still_works() {
         editor.selected().map(|key| key.label.as_str()),
         Some("Desk mic")
     );
+}
+
+#[test]
+fn a_save_keeps_what_changed_elsewhere_while_edit_deck_was_open() {
+    let opened = deck();
+    let mut editor = Editor::new(opened.clone());
+    editor.select(Some(1));
+    editor.set_label("Desk mic").unwrap();
+    // Meanwhile: bigger text in Settings, a phone switched deck, and a key made from a clip
+    let mut now = opened.clone();
+    now.text_size = 120;
+    now.active = 1;
+    let clip = Key::new("Last clip", Action::new("replay.save", &[]));
+    now.profiles[1].pages[0].keys.push(clip);
+    now.profiles
+        .push(Profile::new("From a file", vec![Page::new("Main", vec![])]));
+    let saved = over(editor.before(), editor.check().unwrap(), now.clone());
+    assert_eq!(saved.text_size, 120);
+    assert_eq!(
+        saved.profile().name,
+        "Meetings",
+        "the phone's deck stays up"
+    );
+    assert_eq!(saved.profiles[0].pages[0].keys[1].label, "Desk mic");
+    assert_eq!(saved.profiles[1].pages[0].keys[0].label, "Last clip");
+    assert_eq!(saved.profiles[2].name, "From a file");
+    // Nothing edited: nothing changes
+    let same = over(&opened, opened.clone(), now.clone());
+    assert_eq!(same.to_json(), now.to_json());
+    // The deck in use, renamed here: still the one in use
+    let mut renamed = opened.clone();
+    renamed.profiles[0].name = "Live".into();
+    let saved = over(&opened, renamed, opened.clone());
+    assert_eq!(saved.profile().name, "Live");
+    assert_eq!(saved.profiles.len(), 2);
+}
+
+#[test]
+fn an_open_edit_deck_takes_a_deck_changed_elsewhere() {
+    let opened = deck();
+    let mut editor = Editor::new(opened.clone());
+    editor.select(Some(2));
+    let before = editor.mark();
+    editor.set_label("Save it").unwrap();
+    editor.keep_for_undo(before);
+    let saved = editor.check().unwrap();
+    // With a change of its own still to save, it waits
+    let mut now = saved.clone();
+    let mark = Key::new("Mark", Action::new("mark", &[]));
+    now.profiles[0].pages[0].keys.push(mark);
+    editor.follow(&now);
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Save it"]);
+    editor.mark_saved(saved);
+    editor.follow(&now);
+    assert_eq!(labels(&editor), ["Gameplay", "Mic", "Save it", "Mark"]);
+    assert_eq!(editor.key, Some(2), "the open key stays open");
+    assert!(!editor.changed());
+    // Undo takes back the name typed here, and a deck changed elsewhere stays changed
+    let mut now = editor.settings().clone();
+    now.profiles[1].pages[0].name = "Talks".into();
+    editor.follow(&now);
+    editor.undo().unwrap();
+    assert_eq!(editor.page().keys[2].label, "Clip");
+    let saved = over(editor.before(), editor.check().unwrap(), now);
+    assert_eq!(saved.profiles[1].pages[0].name, "Talks");
 }
 
 #[test]
@@ -1407,4 +1476,16 @@ fn every_ready_made_key_goes_on_the_page_and_loads() {
         ready_key("brb", &Found::default()).is_none(),
         "no break scene in OBS: muting alone isn't Be right back"
     );
+}
+
+#[test]
+fn a_new_number_key_is_named_for_what_it_shows() {
+    let name = |id: &str| action_type(id).unwrap().key_name();
+    assert_eq!(name("number.pc.processor"), "Processor");
+    assert_eq!(name("number.pc.graphics"), "Graphics card");
+    assert_eq!(name("number.live"), "Time live");
+    assert_eq!(name("number.cpu"), "OBS's processor use");
+    assert!(action_type("number.live")
+        .unwrap()
+        .named("Number: time live"));
 }

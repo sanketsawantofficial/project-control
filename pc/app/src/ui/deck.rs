@@ -948,7 +948,14 @@ pub(super) fn redraw_deck(window: &AppWindow, whole: bool) {
     // screen, and the one being dragged lost its drag and stayed stuck half-way (owner,
     // 13 Dec). OBS's state or a phone's battery redraws the deck every few seconds
     let now = window.get_deck();
-    next.keys = refresh(now.keys.clone(), next.keys.iter().collect());
+    // So do the tabs, tiles and lists, which would lose the keyboard's place; not the
+    // editor's fields, which are the next key's when another key is picked
+    same_lists!(now, next:
+        keys, device_counts, device_previews, decks, deck_lines, deck_ticks, deck_icons,
+        tab_icons, pages, move_choices, tabs, icons, icon_groups, found, library, recent,
+        ready, groups, group_counts, auto_day_on, auto_app_list, running_apps, problems, bar,
+        picked, bar_choices,
+    );
     if whole {
         window.set_deck(next);
     } else {
@@ -1078,6 +1085,14 @@ pub(super) fn found(view: &View) -> crate::templates::Found {
         .iter()
         .find(|light| light.problem.is_empty())
         .map(|light| (light.app.clone(), light.room.clone()));
+    // Only a source OBS itself says is of that kind: never a guess
+    let first_of = |start: &str| {
+        let named = |name: &&String| {
+            let kind = view.names.kinds.get(*name);
+            kind.is_some_and(|kind| kind.starts_with(start))
+        };
+        view.names.sources.iter().find(named).cloned()
+    };
     crate::templates::Found {
         scenes: if view.obs.connected {
             view.names.scenes.clone()
@@ -1087,6 +1102,13 @@ pub(super) fn found(view: &View) -> crate::templates::Found {
         mic: (!mic.is_empty()).then_some(mic),
         desktop: (!desktop.is_empty()).then_some(desktop),
         light,
+        obs: view.settings.use_obs || view.obs.connected,
+        apps: crate::setup::apps_found(&view.apps)
+            .into_iter()
+            .map(|(name, ..)| name)
+            .collect(),
+        browser: first_of("browser_source"),
+        text: first_of("text_"),
     }
 }
 
@@ -1140,17 +1162,18 @@ pub(super) fn template_card(
         obs,
         at: 0,
         at_no_obs: 0,
+        first: false,
     }
 }
 
 /// A starting deck's icon: its module's.
 pub(super) fn template_icon(id: &str) -> &'static str {
     match id {
-        "streaming" => module_icon("streaming"),
-        "meetings" | "work" | "presenting" => module_icon("work"),
+        "streaming" | "recording" => module_icon("streaming"),
+        "meetings" | "work" | "presenting" | "coding" => module_icon("work"),
         "editing" => module_icon("editing"),
-        "gaming" => module_icon("gaming"),
-        "everyday" => module_icon("everyday"),
+        "gaming" | "scores" => module_icon("gaming"),
+        "everyday" | "study" | "browser" => module_icon("everyday"),
         _ => module_icon("core"),
     }
 }
@@ -1261,7 +1284,7 @@ pub(super) fn connect_deck(window: &AppWindow, engine: &Engine) {
             window.set_deck_timer_for(key.id.clone());
             None
         } else {
-            doing.press(&key.id);
+            super::press_or_ask(&window, &doing, &key.id);
             None
         };
         DESK.with(|desk| {
@@ -1327,7 +1350,7 @@ fn connect_editing(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_edit_deck(move || {
-        let settings = LATEST.with(|latest| (*latest.borrow().settings).clone());
+        let settings = doing.settings();
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
             let mut editor = Editor::new(settings);
@@ -1712,7 +1735,7 @@ fn connect_key_fields(window: &AppWindow, engine: &Engine) {
         });
         #[cfg(windows)]
         {
-            let dialog = rfd::FileDialog::new();
+            let dialog = super::picker(&weak);
             let picked = match action.as_deref() {
                 Some("folder") => dialog.pick_folder(),
                 Some("app") => dialog.add_filter("Programs", &["exe", "lnk"]).pick_file(),
@@ -1753,7 +1776,7 @@ fn connect_key_fields(window: &AppWindow, engine: &Engine) {
         };
         if name == "own-picture" {
             #[cfg(windows)]
-            if let Some(file) = rfd::FileDialog::new()
+            if let Some(file) = super::picker(&weak)
                 .add_filter("Pictures", &["png", "jpg", "jpeg", "gif"])
                 .pick_file()
             {
@@ -2168,11 +2191,15 @@ fn connect_pages_and_decks(window: &AppWindow) {
     });
     window.on_add_deck(on(window, |window| edit(window, true, Editor::add_deck)));
     let weak = window.as_weak();
-    window.on_add_deck_from(move |id, name| {
+    window.on_add_deck_from(move |id, name, with_its_app| {
         if let Some(window) = weak.upgrade() {
             let found = LATEST.with(|latest| found(&latest.borrow()));
             edit(&window, true, |editor| {
-                editor.add_deck_from(&id, &name, &found)
+                editor.add_deck_from(&id, &name, &found)?;
+                if with_its_app {
+                    editor.follow_its_app();
+                }
+                Ok(())
             });
         }
     });

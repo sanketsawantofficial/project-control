@@ -4,7 +4,7 @@
 // list on a raised panel with the row under the mouse lit, and every state in words or
 // shape as well as colour.
 import { Theme, Icons } from "theme.slint";
-import { Icon, Body, Strong, TipBox, KeyCaps, Hint } from "parts.slint";
+import { Icon, Body, Strong, TipBox, KeyCaps, Hint, TabStop } from "parts.slint";
 
 // The field's look, shared by the text box and the drop-down
 component FieldBox inherits Rectangle {
@@ -169,6 +169,7 @@ export component TextField inherits Rectangle {
             accessible-label: root.showing ? "Hide " + root.label : "Show " + root.label;
             accessible-action-default => { root.showing = !root.showing; }
             show-words := Text {
+                accessible-role: none;
                 text: root.showing ? "Hide" : "Show";
                 font-size: Theme.type-label;
                 font-weight: 600;
@@ -178,6 +179,9 @@ export component TextField inherits Rectangle {
             show-touch := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.showing = !root.showing; }
+            }
+            TabStop {
+                pressed => { root.showing = !root.showing; }
             }
         }
     }
@@ -233,6 +237,7 @@ export component Select inherits Rectangle {
         padding-right: Theme.pad-field;
         spacing: Theme.gap-inline;
         Body {
+            accessible-role: none;
             horizontal-stretch: 1;
             text: root.current-value != "" ? root.current-value : root.placeholder;
             color: root.current-value != "" ? Theme.text : Theme.text-3;
@@ -437,6 +442,7 @@ export component Check inherits Rectangle {
             }
         }
         if root.text != "": Body {
+            accessible-role: none;
             text: root.text;
             vertical-alignment: center;
             wrap: word-wrap;
@@ -499,6 +505,7 @@ export component Segmented inherits Rectangle {
                 root.pick(index);
             }
             seg-text := Text {
+                accessible-role: none;
                 text: choice;
                 font-size: Theme.type-label;
                 font-weight: parent.on ? 600 : 500;
@@ -510,6 +517,21 @@ export component Segmented inherits Rectangle {
                 clicked => {
                     root.picked = index;
                     root.pick(index);
+                }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                inside: true;
+                enabled: root.enabled;
+                one-of: true;
+                chosen: parent.on || (index == 0 && (root.picked < 0 || root.picked >= root.choices.length));
+                pressed => {
+                    root.picked = index;
+                    root.pick(index);
+                }
+                moved(by) => {
+                    root.picked = clamp(index + by, 0, root.choices.length - 1);
+                    root.pick(root.picked);
                 }
             }
         }
@@ -543,13 +565,14 @@ export component Stepper inherits Rectangle {
             border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
             background: minus.has-hover ? Theme.hover : transparent;
             opacity: root.value > root.minimum ? 1 : 0.4;
-            Text { text: "−"; font-size: Theme.type-subtitle; color: Theme.text; }
+            Text { accessible-role: none; text: "−"; font-size: Theme.type-subtitle; color: Theme.text; }
             minus := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.changed-to(max(root.minimum, root.value - root.step)); }
             }
         }
         Strong {
+            accessible-role: none;
             horizontal-stretch: 1;
             text: root.value + (root.unit == "" ? "" : " " + root.unit);
             horizontal-alignment: center;
@@ -560,12 +583,20 @@ export component Stepper inherits Rectangle {
             border-radius: Theme.nested(Theme.radius-s, Theme.space-1);
             background: plus.has-hover ? Theme.hover : transparent;
             opacity: root.value < root.maximum ? 1 : 0.4;
-            Text { text: "+"; font-size: Theme.type-subtitle; color: Theme.text; }
+            Text { accessible-role: none; text: "+"; font-size: Theme.type-subtitle; color: Theme.text; }
             plus := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.changed-to(min(root.maximum, root.value + root.step)); }
             }
         }
+    }
+    // The arrow keys: left and down for less, right and up for more
+    TabStop {
+        radius: root.border-radius;
+        one-of: true;
+        chosen: true;
+        up-is-more: true;
+        moved(by) => { root.changed-to(clamp(root.value + by * root.step, root.minimum, root.maximum)); }
     }
 }
 
@@ -603,6 +634,10 @@ export component Tag inherits Rectangle {
                 mouse-cursor: pointer;
                 clicked => { root.remove(); }
             }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.remove(); }
+            }
             Tooltip {
                 TipBox { text: "Remove " + root.text; }
             }
@@ -628,6 +663,7 @@ export component Switch {
         spacing: Theme.space-3;
         alignment: end;
         Text {
+            accessible-role: none;
             text: root.on ? "On" : "Off";
             font-size: Theme.type-label;
             font-weight: 600;

@@ -36,11 +36,11 @@ On Android 7 and newer, pull down from the top of the screen twice, tap the penc
 
 Pick the ones you want in Android's own edit view; three fit the first row. The live notification keeps **Mute**, **Save clip** and **Stop**, as Android shows three buttons there; **Mark** is a tile.
 
-Panic, Save clip, Mute everywhere, Mark and Next song need the PC: while the phone isn't connected they say **Not connected** and can't be tapped. Focus and Desk sign are the phone's own and always work. With the app closed, the phone stays connected only while you're live.
+Panic, Save clip, Mute everywhere, Mark and Next song need the PC. With the app closed they say **Tap to use**: a tap reaches your PC first, does its job, and lets go again half a minute later. If the PC is off or on another network, the phone says it can't reach it. Focus and Desk sign are the phone's own and always work.
 
 ## Home screen widgets
 
-Hold an empty spot on your home screen, tap **Widgets**, and drag one of the app's four widgets in. Each shows only what your PC last confirmed. Without the PC each says **Not connected** and offers only **Open**: none shows the last thing it knew. Panic is never on a widget: **Open** takes you to it, where it asks first.
+Hold an empty spot on your home screen, tap **Widgets**, and drag one of the app's four widgets in. Each shows only what your PC confirms now, never the last thing it knew. With the app closed the buttons still work: a tap reaches your PC first. Panic is never on a widget: **Open** takes you to it, where it asks first.
 
 - **Live** (4×2): **On air** with how long you've been live, or **Off air**, and your mic or Mic Guard's warning, with **Save clip**, **Mute everywhere** and **Open**.
 - **Mic** (2×2): **Mic on** or **Mic muted** as OBS says, with **Mute** or **Unmute** and **Open**.

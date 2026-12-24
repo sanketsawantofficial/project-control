@@ -421,6 +421,14 @@ pub enum Pin {
 }
 
 impl Pin {
+    /// The key made just for the bar; None for a link to one of the deck's.
+    fn key_mut(&mut self) -> Option<&mut Key> {
+        match self {
+            Pin::Key(key) => Some(key),
+            Pin::Link(_) => None,
+        }
+    }
+
     pub fn to_json(&self) -> Value {
         match self {
             Pin::Link(id) => json!({"key": id}),
@@ -896,9 +904,15 @@ impl Default for MicGuard {
 /// The longest After the stream › Next time note, in characters.
 pub const NOTE_MAX: usize = 200;
 
-/// What a deck can be for (the first run's question, plan 9.2), in the order it asks.
 /// Settings › Look › Text size's steps, in percent (plan 6.9).
-pub const TEXT_SIZES: [u16; 4] = [90, 100, 110, 120];
+pub const TEXT_SIZES: [u16; 6] = [90, 100, 110, 120, 135, 150];
+
+/// The step nearest under Windows' own Text size (100 to 225): someone who already told
+/// Windows they need bigger words gets them here from the first screen.
+pub fn text_size_like(windows: u32) -> u16 {
+    let fits = |size: &&u16| u32::from(**size) <= windows.max(100);
+    *TEXT_SIZES.iter().rfind(fits).unwrap_or(&100)
+}
 
 /// The panels the Deck page can show beside the phone (plan 6.10), in the order drawn.
 /// What happened stays on Home only (owner, 11 December 2026, plan 6.14).
@@ -920,6 +934,7 @@ pub const MODULES: [&str; 8] = [
     "chapters",
 ];
 
+/// What a deck can be for (the first run's question, plan 9.2), in the order it asks.
 pub const USES: [&str; 7] = [
     "work",
     "editing",
@@ -1068,7 +1083,8 @@ pub struct Settings {
     /// Windows' own title bar instead of the app's (plan 6.6): a way back if the
     /// app's bar gives trouble on some PC. Off: the app's bar.
     pub windows_bar: bool,
-    /// Settings › Look › Text size (plan 6.9), in percent: 90, 100 (the default), 110, 120.
+    /// Settings › Look › Text size (plan 6.9), in percent: one of TEXT_SIZES, 100
+    /// unless Windows' own text size is bigger at the first start.
     pub text_size: u16,
     /// Settings' modules switched off (plan 6.9): their settings are put away. "chat",
     /// "plan", "alerts", "games", "shortcuts"; OBS and Mic Guard have their own switches.
@@ -1345,7 +1361,59 @@ impl Default for Settings {
     }
 }
 
+impl Key {
+    /// Every action this key can run: its steps, a folder's keys, later taps, and what a
+    /// long press, two taps and Shift run.
+    fn each_action(&mut self, change: &mut dyn FnMut(&mut Action)) {
+        match &mut self.body {
+            Body::Steps(steps) => steps.iter_mut().for_each(&mut *change),
+            Body::Folder(pages) => {
+                for key in pages.iter_mut().flat_map(|page| &mut page.keys) {
+                    key.each_action(change);
+                }
+            }
+        }
+        for key in &mut self.turns {
+            key.each_action(change);
+        }
+        let others = [&mut self.long_press, &mut self.double_tap, &mut self.shift];
+        for key in others.into_iter().flatten() {
+            key.each_action(change);
+        }
+    }
+}
+
 impl Settings {
+    /// Keys and routines that name a deck or a sound follow it when it gets a new name.
+    /// True when one did.
+    pub fn follow_rename(&mut self, action: &str, field: &str, was: &str, now: &str) -> bool {
+        let mut changed = false;
+        let mut change = |step: &mut Action| {
+            if step.id != action {
+                return;
+            }
+            for (name, value) in &mut step.fields {
+                if name == field && value == was {
+                    *value = now.to_string();
+                    changed = true;
+                }
+            }
+        };
+        for profile in &mut self.profiles {
+            let own = profile.pages.iter_mut().flat_map(|page| {
+                let pinned = page.bar.iter_mut().flatten();
+                page.keys.iter_mut().chain(pinned.filter_map(Pin::key_mut))
+            });
+            for key in own.chain(profile.bar.iter_mut().filter_map(Pin::key_mut)) {
+                key.each_action(&mut change);
+            }
+        }
+        for routine in &mut self.routines {
+            routine.steps.iter_mut().for_each(&mut change);
+        }
+        changed
+    }
+
     /// The profile the phone shows.
     pub fn profile(&self) -> &Profile {
         &self.profiles[self.active.min(self.profiles.len() - 1)]
@@ -3251,6 +3319,16 @@ fn field_problem(kind: FieldKind, name: &str, value: &Value) -> Option<String> {
                 && (text.contains(['/', '\\', ':']) || !text.to_lowercase().ends_with(".exe")) =>
         {
             Some("must be a program's file name, like zoom.exe, or front.".into())
+        }
+        FieldKind::Turn if !crate::actions::TURNS.contains(&text) => {
+            Some("is on or off, or left out for both.".into())
+        }
+        FieldKind::MediaJob if !crate::actions::MEDIA_JOBS.contains(&text) => Some(format!(
+            "must be one of {}.",
+            crate::actions::MEDIA_JOBS.join(", ")
+        )),
+        FieldKind::Level if !text.trim().parse::<u8>().is_ok_and(|level| level <= 100) => {
+            Some("must be a whole number from 0 to 100.".into())
         }
         FieldKind::Seconds => {
             let seconds = text.trim().parse::<f64>().unwrap_or(f64::NAN);

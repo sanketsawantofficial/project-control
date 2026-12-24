@@ -31,12 +31,22 @@ pub struct Found {
     /// The first light set up: "elgato", or "hue" and its room. None: the light keys
     /// still come, and say Set up a light until one is.
     pub light: Option<(String, String)>,
+    /// OBS is used on this PC: clips and recording go through it. Without it, a deck's
+    /// clip keys are Windows' own Game Bar.
+    pub obs: bool,
+    /// The known apps on this PC, by the names in `setup::KNOWN_APPS`.
+    pub apps: Vec<&'static str>,
+    /// The first browser source (an alert or overlay) and text source in OBS.
+    pub browser: Option<String>,
+    pub text: Option<String>,
 }
 
 // A key in a template, as text (final design's decks): an action id; "media:next" for a
 // music key; or "Label|id|field=value" to name it and fill its fields. "$mic" and
-// "$desktop" are OBS's own names, "$break" its break scene, and "$light" the light set up. Steps run in order
-// when joined by "+", as in "Good night|light.off+work.minimize_all+lock".
+// "$desktop" are OBS's own names, "$break" its break scene, "$browser" and "$text" its first
+// browser and text source, and "$light" the light set up. Steps run in order when joined
+// by "+", as in "Good night|media:stop+light.off+work.minimize_all+lock". "(obs)" in front makes the
+// key only where OBS is used, "(no obs)" only where it isn't.
 
 pub static TEMPLATES: &[Template] = &[
     Template {
@@ -49,12 +59,15 @@ pub static TEMPLATES: &[Template] = &[
                 "Controls",
                 &[
                     "mute.toggle",
+                    "Replay buffer|replay.toggle",
                     "replay.save",
-                    "record.toggle",
+                    "Record|record.toggle",
                     "stream.start",
                     "stream.stop",
                     "chapter.add",
                     "record.pause.toggle",
+                    "Last scene|scene.back",
+                    "Refresh overlay|source.refresh|source=$browser",
                     "studio.toggle",
                 ],
             ),
@@ -77,39 +90,51 @@ pub static TEMPLATES: &[Template] = &[
         uses: &["streaming"],
     },
     Template {
+        id: "recording",
+        name: "Recording videos",
+        line: "Your scenes, record, pause, mark a good take and a picture for the thumbnail",
+        pages: &[
+            ("Scenes", &[]),
+            (
+                "Record",
+                &[
+                    "Record|record.toggle",
+                    "record.pause.toggle",
+                    "Good take|chapter.add",
+                    "mute.toggle",
+                    "Thumbnail|stream.picture",
+                    "Last scene|scene.back",
+                    "Takes|counter",
+                    "Stopwatch|stopwatch",
+                    "Mic|volume.slider|source=$mic",
+                ],
+            ),
+        ],
+        scenes: true,
+        obs: true,
+        uses: &["streaming"],
+    },
+    Template {
         id: "meetings",
         name: "Meetings",
-        line: "Mute, camera, hand and leave in Zoom, Teams and Meet, and your desk",
+        line: "One set of call keys for Zoom, Teams, Meet and Discord, and your desk",
         pages: &[
             (
-                "Zoom",
+                "Call",
                 &[
-                    "zoom.mute",
-                    "zoom.camera",
-                    "zoom.hand",
-                    "zoom.share",
-                    "zoom.chat",
-                    "zoom.leave",
+                    "Mute|call.mute",
+                    "Camera|call.camera",
+                    "Raise hand|call.hand",
+                    "Share screen|call.share",
+                    "Chat|call.chat",
+                    "Leave|call.leave",
+                    "Mute everywhere|mic.all.toggle",
+                    "Captions|work.live_captions",
                 ],
-            ),
-            (
-                "Teams",
-                &[
-                    "teams.mute",
-                    "teams.camera",
-                    "teams.hand",
-                    "teams.share",
-                    "teams.leave",
-                ],
-            ),
-            (
-                "Meet",
-                &["meet.mute", "meet.camera", "meet.hand", "meet.chat"],
             ),
             (
                 "Desk",
                 &[
-                    "Mute everywhere|mic.all.toggle",
                     "Notes|notes.mark",
                     "Focus 25 min|countdown|minutes=25",
                     "Light|light.toggle",
@@ -177,6 +202,118 @@ pub static TEMPLATES: &[Template] = &[
         uses: &["work", "everyday"],
     },
     Template {
+        id: "study",
+        name: "Study",
+        line: "Focus and break timers, captions, voice typing and video lessons",
+        pages: &[
+            (
+                "Focus",
+                &[
+                    "Focus 25 min|countdown|minutes=25",
+                    "Break 5 min|countdown|minutes=5",
+                    "Stopwatch|stopwatch",
+                    "Pages done|counter",
+                    "Clock|clock.now",
+                    "Notes|notes.mark",
+                    "Voice typing|work.voice_typing",
+                    "work.screenshot",
+                    "PC sound|pc.volume.slider",
+                ],
+            ),
+            (
+                "Lessons",
+                &[
+                    "Play/pause|youtube.play",
+                    "Back 10 s|youtube.back",
+                    "Skip 10 s|youtube.forward",
+                    "Slower|youtube.slower",
+                    "Faster|youtube.faster",
+                    "Captions|youtube.captions",
+                    "Full screen|youtube.full",
+                    "Any captions|work.live_captions",
+                ],
+            ),
+        ],
+        scenes: false,
+        obs: false,
+        uses: &["everyday"],
+    },
+    Template {
+        id: "coding",
+        name: "Coding",
+        line: "Run, terminal, find and tidy in VS Code or Cursor, and your windows",
+        pages: &[
+            (
+                "Code",
+                &[
+                    "Run|code.run",
+                    "Stop|code.stop",
+                    "Terminal|code.terminal",
+                    "Go to file|code.file",
+                    "Find in files|code.find",
+                    "All commands|code.palette",
+                    "Tidy up|code.format",
+                    "Comment|code.comment",
+                    "Side bar|code.sidebar",
+                ],
+            ),
+            (
+                "Windows",
+                &[
+                    "work.switch_app",
+                    "work.snap_left",
+                    "work.snap_right",
+                    "work.next_desktop",
+                    "work.previous_desktop",
+                    "work.screenshot",
+                    "work.clipboard",
+                    "Focus 25 min|countdown|minutes=25",
+                    "media:play_pause",
+                ],
+            ),
+        ],
+        scenes: false,
+        obs: false,
+        uses: &["work"],
+    },
+    Template {
+        id: "browser",
+        name: "Browser and YouTube",
+        line: "Tabs, back and forward, and YouTube from across the room",
+        pages: &[
+            (
+                "YouTube",
+                &[
+                    "Play/pause|youtube.play",
+                    "Back 10 s|youtube.back",
+                    "Skip 10 s|youtube.forward",
+                    "Next video|youtube.next",
+                    "Full screen|youtube.full",
+                    "Captions|youtube.captions",
+                    "PC sound|pc.volume.slider",
+                    "media:volume_mute",
+                ],
+            ),
+            (
+                "Browser",
+                &[
+                    "Back|browser.back",
+                    "Forward|browser.forward",
+                    "Reload|browser.reload",
+                    "Tab before|browser.previous_tab",
+                    "Next tab|browser.next_tab",
+                    "work.new_tab",
+                    "work.close_tab",
+                    "work.reopen_tab",
+                    "work.find",
+                ],
+            ),
+        ],
+        scenes: false,
+        obs: false,
+        uses: &["everyday"],
+    },
+    Template {
         id: "presenting",
         name: "Presenting",
         line: "Start, next, back, black screen and end your slides",
@@ -198,7 +335,7 @@ pub static TEMPLATES: &[Template] = &[
     Template {
         id: "editing",
         name: "Editing",
-        line: "Cut, colour and audio in DaVinci Resolve",
+        line: "Shortcuts for the video editors on this PC, or DaVinci Resolve",
         pages: &[
             (
                 "Cut",
@@ -263,16 +400,49 @@ pub static TEMPLATES: &[Template] = &[
                 ],
             ),
             ("Discord", &["discord.mute", "discord.deafen"]),
-            ("Clips", &["replay.save", "chapter.add", "record.toggle"]),
+            (
+                "Clips",
+                &[
+                    "(obs)Replay buffer|replay.toggle",
+                    "(obs)replay.save",
+                    "(obs)chapter.add",
+                    "(obs)Record|record.toggle",
+                    "(no obs)Clip: last 30 s|gamebar.clip",
+                    "(no obs)gamebar.record",
+                    "(no obs)gamebar.picture",
+                ],
+            ),
         ],
         scenes: false,
         obs: false,
         uses: &["gaming"],
     },
     Template {
+        id: "scores",
+        name: "Games and scores",
+        line: "Score counters, a round number, dice, a coin and a timer for game night",
+        pages: &[(
+            "Scores",
+            &[
+                "Team A|counter",
+                "Team B|counter",
+                "Round|words.show|name=Round",
+                "Next round|value.add|name=Round|by=1",
+                "Round on stream|source.text|source=$text|text=Round {Round}",
+                "Dice|value.random|from=1 to 6",
+                "Coin|value.random|from=Heads, Tails",
+                "Timer 1 min|countdown|minutes=1",
+                "Stopwatch|stopwatch",
+            ],
+        )],
+        scenes: false,
+        obs: false,
+        uses: &["gaming", "everyday"],
+    },
+    Template {
         id: "everyday",
         name: "Everyday",
-        line: "Lights, music, a timer, your desk and Good night",
+        line: "Lights, music, a timer, your PC and Good night",
         pages: &[
             (
                 "Home",
@@ -281,27 +451,31 @@ pub static TEMPLATES: &[Template] = &[
                     "Warmth|light.warmth",
                     "Light|light.toggle",
                     "Timer 10 min|countdown|minutes=10",
-                    "Good night|light.off+work.minimize_all+lock",
+                    "Good night|media:stop+light.off+work.minimize_all+lock",
                 ],
             ),
             (
                 "Music",
                 &[
-                    "media:play_pause",
+                    "Now playing|media.now",
                     "media:previous",
+                    "media:play_pause",
                     "media:next",
                     "PC sound|pc.volume.slider",
                     "media:volume_mute",
                 ],
             ),
             (
-                "Desk",
+                "PC",
                 &[
                     "work.screenshot",
                     "work.explorer",
                     "work.clipboard",
                     "work.show_desktop",
+                    "work.quick_settings",
                     "lock",
+                    "Sleep|pc.sleep",
+                    "Shut down|pc.shutdown",
                 ],
             ),
         ],
@@ -330,10 +504,22 @@ pub const READY_KEYS: &[(&str, &str, &str, bool)] = &[
         true,
     ),
     (
+        "live-ready",
+        "Turns the replay buffer on, so Save a clip works, then goes live",
+        "Go live, clips on|replay.toggle+stream.start|turn=on",
+        true,
+    ),
+    (
         "clip-mark",
         "Saves the last moments and marks the place in your stream",
         "Clip and mark|replay.save+chapter.add",
         true,
+    ),
+    (
+        "call-ready",
+        "Sets the PC's volume to 50 and mutes every mic until you want to talk",
+        "Ready for a call|pc.volume.set+mic.all.mute|level=50",
+        false,
     ),
     (
         "focus",
@@ -343,8 +529,14 @@ pub const READY_KEYS: &[(&str, &str, &str, bool)] = &[
     ),
     (
         "good-night",
-        "Hides all windows, turns a Hue light off and locks this PC",
-        "Good night|light.off+work.minimize_all+lock",
+        "Stops the music, hides all windows, turns a Hue light off and locks this PC",
+        "Good night|media:stop+light.off+work.minimize_all+lock",
+        false,
+    ),
+    (
+        "pc-asleep",
+        "Stops the music, turns a Hue light off and puts this PC to sleep",
+        "Everything off|media:stop+light.off+pc.sleep",
         false,
     ),
 ];
@@ -359,19 +551,36 @@ pub fn ready_key(id: &str, found: &Found) -> Option<Key> {
     key(spec, found)
 }
 
-/// The templates for the uses picked: those made for nothing else first (Everyday picked
-/// means the Everyday deck, not Work, which suits it too), then those that also fit, then
-/// the rest, each in its own order.
+/// The templates for the uses picked: each use's own deck first (Everyday picked means the
+/// Everyday deck), then those made for nothing else, those that also fit, and the rest,
+/// each in its own order.
 pub fn for_uses(uses: &[String]) -> Vec<&'static Template> {
     let picked = |of: &&str| uses.iter().any(|one| one.as_str() == *of);
+    // Sounds alone has no deck of its own: everyday keys, never one that needs OBS
+    let nothing_fits = !(TEMPLATES.iter())
+        .any(|template| !template.uses.is_empty() && template.uses.iter().all(&picked));
     let place = |template: &Template| match template.uses {
-        [] => 2,
-        own if own.iter().all(&picked) => 0,
-        own if own.iter().any(&picked) => 1,
-        _ => 2,
+        [] => 3,
+        _ if picked(&template.id) => 0,
+        _ if template.id == "everyday" && nothing_fits => 0,
+        own if own.iter().all(&picked) => 1,
+        own if own.iter().any(&picked) => 2,
+        _ => 3,
     };
     let mut list: Vec<&'static Template> = TEMPLATES.iter().collect();
     list.sort_by_key(|template| place(template)); // a stable sort: their own order stays
+    list
+}
+
+/// The decks first run makes: one for each pick that has its own, Work's calls with it, or
+/// everyday keys when none has. The rest (Study, Coding, …) wait under New deck.
+pub fn for_picks(uses: &[String]) -> Vec<&'static Template> {
+    let picked = |of: &str| uses.iter().any(|one| one == of);
+    let mut list = for_uses(uses);
+    list.retain(|t| picked(t.id) || (t.id == "meetings" && picked("work")));
+    if list.is_empty() {
+        list.extend(template("everyday"));
+    }
     list
 }
 
@@ -383,8 +592,18 @@ pub fn template(id: &str) -> Option<&'static Template> {
 impl Template {
     /// Its pages, with keys for what OBS has. An action whose required fields can't be
     /// filled (a mic key with no mic found) is left out rather than left broken.
+    /// Before OBS's scenes are known their page goes last: the deck opens on keys, not on an
+    /// empty page.
     pub fn pages(&self, found: &Found) -> Vec<Page> {
-        self.pages
+        // The Editing deck is for the editors on this PC; DaVinci Resolve when none was found
+        if self.id == "editing" {
+            let editors = editor_pages(found);
+            if !editors.is_empty() {
+                return editors;
+            }
+        }
+        let mut pages: Vec<Page> = self
+            .pages
             .iter()
             .enumerate()
             .map(|(index, (name, ids))| {
@@ -395,10 +614,22 @@ impl Template {
                         keys.push(Key::new(&label, Action::new("scene", &[("name", scene)])));
                     }
                 }
-                keys.extend(ids.iter().filter_map(|id| key(id, found)));
+                keys.extend(ids.iter().filter_map(|id| {
+                    let id = match (id.strip_prefix("(obs)"), id.strip_prefix("(no obs)")) {
+                        (Some(id), _) if found.obs => id,
+                        (_, Some(id)) if !found.obs => id,
+                        (None, None) => id,
+                        _ => return None,
+                    };
+                    key(id, found)
+                }));
                 Page::new(name, keys)
             })
-            .collect()
+            .collect();
+        if self.scenes && pages.len() > 1 && pages[0].keys.is_empty() {
+            pages.rotate_left(1);
+        }
+        pages
     }
 
     /// The names on its keys, for the card's preview.
@@ -406,6 +637,17 @@ impl Template {
         self.pages(found)
             .iter()
             .flat_map(|page| page.keys.iter().map(|key| key.label.clone()))
+            .collect()
+    }
+
+    /// The names on its first page's keys: what the phone shows when the deck opens.
+    pub fn first_page(&self, found: &Found) -> Vec<String> {
+        let pages = self.pages(found);
+        let first = pages.first().map(|page| page.keys.as_slice());
+        first
+            .unwrap_or_default()
+            .iter()
+            .map(|key| key.label.clone())
             .collect()
     }
 
@@ -421,6 +663,62 @@ impl Template {
             })
             .collect()
     }
+}
+
+/// The editors with a ready deck: the name first run finds them by, and the deck's file.
+const EDITORS: [(&str, &str); 4] = [
+    ("Premiere Pro", "premiere"),
+    ("CapCut", "capcut"),
+    ("Photoshop", "photoshop"),
+    ("Audacity", "audacity"),
+];
+
+/// The Editing deck's pages for the editors on this PC: DaVinci Resolve's own three, then
+/// one page for each other, named after it. Empty when none was found.
+fn editor_pages(found: &Found) -> Vec<Page> {
+    let mut pages = Vec::new();
+    if found.apps.contains(&"DaVinci Resolve") {
+        if let Some(editing) = template("editing") {
+            let bare = Found {
+                apps: Vec::new(),
+                ..found.clone()
+            };
+            pages = editing.pages(&bare);
+        }
+    }
+    for (name, file) in EDITORS {
+        if !found.apps.contains(&name) {
+            continue;
+        }
+        let ready = crate::gallery::get(file).and_then(|ready| ready.deck.pages.into_iter().next());
+        if let Some(page) = ready {
+            pages.push(Page {
+                name: name.into(),
+                ..page
+            });
+        }
+    }
+    pages
+}
+
+/// The programs these pages are for, so their deck can come up by itself when one is in
+/// front: those the keys press shortcuts in. A browser, or a chat app that's always open,
+/// says nothing about what the person is doing, so neither counts.
+pub fn programs_for(pages: &[Page]) -> Vec<String> {
+    let mut programs: Vec<String> = Vec::new();
+    let keys = pages.iter().flat_map(|page| &page.keys);
+    for step in keys.flat_map(|key| key.steps()) {
+        let Some(kind) = action_type(&step.id) else {
+            continue;
+        };
+        for program in kind.focus {
+            let named = !program.contains('|') && !deck_core::hub::BROWSERS.contains(program);
+            if named && !programs.iter().any(|p| p == program) {
+                programs.push(program.to_string());
+            }
+        }
+    }
+    programs
 }
 
 /// The deck the first run made before OBS was there gets what OBS has now. Untouched since,
@@ -458,14 +756,16 @@ pub fn fill_from_obs(
         scenes: scenes.to_vec(),
         mic,
         desktop,
-        light: None,
+        obs: true,
+        ..Found::default()
     });
     if shape(&profile.pages) == shape(&template.pages(&Found::default())) {
         profile.pages = full;
-    } else if let (Some(first), Some(filled)) = (profile.pages.first_mut(), full.into_iter().next())
-    {
-        if first.keys.is_empty() && first.name == filled.name {
-            first.keys = filled.keys;
+    } else if let Some(filled) = full.into_iter().next() {
+        // It waits at the end until now; the pages stay in the order the person left them
+        let waiting = |page: &&mut Page| page.keys.is_empty() && page.name == filled.name;
+        if let Some(page) = profile.pages.iter_mut().find(waiting) {
+            page.keys = filled.keys;
         }
     }
 }
@@ -517,6 +817,8 @@ fn step(spec: &str, extra: &[(&str, &str)], found: &Found) -> Option<Action> {
             "$mic" => found.mic.clone()?,
             "$desktop" => found.desktop.clone()?,
             "$break" => crate::setup::suggest_safe_scene(&found.scenes)?,
+            "$browser" => found.browser.clone()?,
+            "$text" => found.text.clone()?,
             other => other.to_string(),
         };
         fields.push((name.to_string(), value));
@@ -564,12 +866,12 @@ fn key(spec: &str, found: &Found) -> Option<Key> {
     let first = actions.first()?.clone();
     let media = steps.split_once(':').map(|(_, value)| value);
     let label = match (label, first.id.as_str(), media) {
-        (Some(label), _, _) => label,
-        (None, "mute.toggle", _) => "Mic",
-        (None, "media", Some(key)) => deck_core::actions::media_name(key)?,
-        (None, id, _) => action_type(id)?.label,
+        (Some(label), _, _) => label.to_string(),
+        (None, "mute.toggle", _) => "Mic".to_string(),
+        (None, "media", Some(key)) => deck_core::actions::media_name(key)?.to_string(),
+        (None, id, _) => action_type(id)?.key_name(),
     };
-    let mut key = Key::new(label, first);
+    let mut key = Key::new(&label, first);
     if actions.len() > 1 {
         key.body = deck_core::deck::Body::Steps(actions);
     }

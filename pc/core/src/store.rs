@@ -133,18 +133,47 @@ pub fn save(path: &Path, settings: &Settings) -> io::Result<()> {
     write_whole_file(path, text.as_bytes())
 }
 
-/// Write a file all at once: to a temporary file beside it, then renamed over it.
+/// How often a file that something else holds is tried, and the wait before each next try:
+/// about half a second in all.
+const SWAP_TRIES: u32 = 6;
+
+/// Put `temporary` in the place of `path`. On Windows a virus scanner, a sync app or a
+/// preview may hold the old file for a moment: that passes, so it is tried again.
+fn swap_in(temporary: &Path, path: &Path) -> io::Result<()> {
+    let mut wait = std::time::Duration::from_millis(15);
+    for _ in 1..SWAP_TRIES {
+        match fs::rename(temporary, path) {
+            Err(error) if error.kind() == io::ErrorKind::PermissionDenied || held(&error) => {
+                std::thread::sleep(wait);
+                wait *= 2;
+            }
+            done => return done,
+        }
+    }
+    fs::rename(temporary, path)
+}
+
+/// Windows' "another process is using this file".
+fn held(error: &io::Error) -> bool {
+    cfg!(windows) && matches!(error.raw_os_error(), Some(32 | 33))
+}
+
+/// Write a file all at once: to a temporary file beside it, then renamed over it. Each write
+/// has a temporary file of its own, so the window and a phone saving at the same moment
+/// never write into each other's.
 pub fn write_whole_file(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    static WRITES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     if let Some(folder) = path.parent() {
         fs::create_dir_all(folder)?;
     }
-    let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
+    let number = WRITES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let temporary = path.with_extension(format!("{}-{number}.tmp", std::process::id()));
     let written = (|| {
         let mut file = fs::File::create(&temporary)?;
         file.write_all(bytes)?;
         file.sync_all()
     })();
-    if let Err(error) = written.and_then(|_| fs::rename(&temporary, path)) {
+    if let Err(error) = written.and_then(|_| swap_in(&temporary, path)) {
         let _ = fs::remove_file(&temporary);
         return Err(error);
     }
@@ -381,6 +410,56 @@ mod tests {
         // An app from before this marker existed counts as an update too
         fs::remove_file(folder.join(LAST_VERSION_FILE)).unwrap();
         assert!(keep_before_update(&deck, "1.0.0-beta.2").is_some());
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn two_saves_at_once_never_mix() {
+        let folder = std::env::temp_dir().join(format!("deck-at-once-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        let deck = folder.join(DECK_FILE);
+        std::thread::scope(|scope| {
+            for letter in b"abcdefgh" {
+                let deck = &deck;
+                scope.spawn(move || {
+                    for _ in 0..20 {
+                        write_whole_file(deck, &vec![*letter; 20_000]).unwrap();
+                    }
+                });
+            }
+        });
+        let kept = fs::read(&deck).unwrap();
+        assert_eq!(kept.len(), 20_000);
+        assert!(kept.iter().all(|byte| *byte == kept[0]), "two saves mixed");
+        assert_eq!(
+            fs::read_dir(&folder).unwrap().count(),
+            1,
+            "a temporary file stayed"
+        );
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    /// A virus scanner or a sync app holding the file for a moment doesn't lose the change.
+    #[cfg(windows)]
+    #[test]
+    fn a_file_held_for_a_moment_is_still_saved() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let folder = std::env::temp_dir().join(format!("deck-held-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        let deck = folder.join(DECK_FILE);
+        write_whole_file(&deck, b"old").unwrap();
+        let held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&deck)
+            .unwrap();
+        let letting_go = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(120));
+            drop(held);
+        });
+        write_whole_file(&deck, b"new").unwrap();
+        letting_go.join().unwrap();
+        assert_eq!(fs::read(&deck).unwrap(), b"new");
         let _ = fs::remove_dir_all(&folder);
     }
 }

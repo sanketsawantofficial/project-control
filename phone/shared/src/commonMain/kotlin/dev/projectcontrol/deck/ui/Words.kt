@@ -5,6 +5,8 @@ package dev.projectcontrol.deck.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import dev.projectcontrol.deck.link.LOST_THE_PC
+import dev.projectcontrol.deck.link.PC_CLOSED
 
 /** A language, named in itself so anyone can find their own. */
 enum class Language(val words: String) {
@@ -52,6 +54,10 @@ fun translate(english: String, language: Language): String {
     FRONT.matchEntire(english)?.let { return "${it.groupValues[1]} सामने आया" }
     CLOCK.matchEntire(english)?.let { return "${it.groupValues[1]} बज गए" }
     // A key whose app isn't open on the PC: the app's name stays as it is
+    // What a long press says a key does
+    SWITCHES.matchEntire(english)?.let { return "${it.groupValues[1]} पर ले जाता है" }
+    MUTES.matchEntire(english)?.let { return "${it.groupValues[1]} को म्यूट या चालू करता है" }
+    RUNS.matchEntire(english)?.let { return "एक के बाद एक ${it.groupValues[1]} चरण चलाता है" }
     OPEN_APP.matchEntire(english)?.let { return "${it.groupValues[1]} खोलें" }
     // "On air: Scene": the app's words before the colon, the person's own after it
     val colon = english.indexOf(": ")
@@ -68,6 +74,9 @@ private val MODE = Regex("(.+) mode")
 private val STAY = Regex("Stay on (.+)")
 private val SWITCH_TO = Regex("Switch to (.+)")
 private val LIVE_STAYS = Regex("You're live, so (.+) stays on")
+private val SWITCHES = Regex("Switches to (.+)")
+private val MUTES = Regex("Mutes or unmutes (.+)")
+private val RUNS = Regex("Runs (\\d+) steps, one after another")
 private val OPEN_APP = Regex("Open (Teams|Zoom|Discord|DaVinci Resolve|Premiere Pro|Photoshop|CapCut|Audacity|Slack)")
 private val FRONT = Regex("(.+) came to the front")
 private val CLOCK = Regex("It's (\\d{1,2}(?::\\d\\d)? ?(?:[AaPp][Mm]))")
@@ -133,7 +142,7 @@ private val HINDI = mapOf(
     "What it does" to "यह क्या करता है",
     "Change it on your PC, in Edit deck" to "इसे अपने PC पर, Edit deck में बदलें",
     "Reconnecting…" to "फिर से जुड़ रहा है…",
-    "Trying again every 3 seconds." to "हर 3 सेकंड में फिर कोशिश हो रही है।",
+    "Trying again by itself. You don't have to do anything." to "अपने आप फिर कोशिश हो रही है। आपको कुछ नहीं करना है।",
     "Open OBS on your PC. In OBS, Tools › WebSocket Server Settings: turn on the server. If it asks for a password, type it in the PC app's Settings › OBS Studio." to "अपने PC पर OBS खोलें। OBS में Tools › WebSocket Server Settings: सर्वर चालू करें। पासवर्ड माँगे तो PC ऐप की Settings › OBS Studio में लिखें।",
     "Waiting for PC" to "PC का इंतज़ार",
     "Back" to "वापस",
@@ -224,7 +233,8 @@ private val HINDI = mapOf(
     "Draw a winner" to "विजेता चुनें",
     "Hold to draw a winner" to "विजेता चुनने के लिए दबाए रखें",
     "Hidden on this phone" to "इस फ़ोन पर छिपाया",
-    "No keys yet. Finish setup on your PC and they come here by themselves." to "अभी कोई key नहीं है। PC पर सेटअप पूरा करें, keys यहाँ अपने आप आ जाएँगी।",
+    PAGE_EMPTY to "इस पेज पर अभी कुछ नहीं है। PC पर इसमें keys जोड़ें।",
+    "No keys yet. Add some on your PC and they come here by themselves." to "अभी कोई key नहीं है। PC पर कुछ जोड़ें, वे यहाँ अपने आप आ जाएँगी।",
     "Nothing here yet" to "अभी यहाँ कुछ नहीं",
     "Skip" to "छोड़ें",
     "Plan" to "प्लान",
@@ -431,6 +441,22 @@ private val HINDI = mapOf(
     "No new messages for over an hour" to "एक घंटे से ज़्यादा से कोई नया संदेश नहीं",
     "No new messages for {n} minutes" to "{n} मिनट से कोई नया संदेश नहीं",
     "Can't reach the PC" to "PC तक नहीं पहुँच पा रहे",
+    TILE_READY to "दबाकर चलाएँ",
+    TAP_REACHES to "दबाने पर आपके PC तक पहुँचता है",
+    "Not connected now" to "अभी जुड़ा नहीं है",
+    "Open the app once to get your keys" to "अपनी keys पाने के लिए ऐप एक बार खोलें",
+    "That key isn't on the deck any more" to "वह key अब डेक पर नहीं है",
+    PC_CLOSED to "PC ऐप बंद हो गया। आपकी स्ट्रीम चलती रहेगी।",
+    LOST_THE_PC to "PC से संपर्क टूट गया। आपकी स्ट्रीम चलती रहेगी।",
+    "Can't reach the PC. Check it's on and on the same Wi-Fi." to "PC तक नहीं पहुँच पा रहे। देखें कि वह चालू है और उसी Wi-Fi पर है।",
+    "Trying…" to "कोशिश हो रही है…",
+    "Module off" to "मॉड्यूल बंद है",
+    "Entries are closed." to "नाम लेना बंद है।",
+    "The mic test didn't work." to "माइक की जाँच नहीं हो पाई।",
+    "Merry Christmas" to "क्रिसमस मुबारक",
+    "Your note from last time" to "पिछली बार का आपका नोट",
+    "Does nothing yet: set it up on the PC" to "अभी कुछ नहीं करता: इसे PC पर सेट करें",
+    "Runs 1 step" to "1 चरण चलाता है",
     "Your PC may be asleep, or off this Wi-Fi." to "आपका PC शायद सो रहा है, या इस वाई-फ़ाई पर नहीं है।",
     "Panic can't reach the PC" to "पैनिक PC तक नहीं पहुँच सकता",
     "Next song" to "अगला गाना",
@@ -451,9 +477,11 @@ private val HINDI = mapOf(
     "What to remind you of" to "किस बात की याद दिलाएँ",
     "Add reminder" to "रिमाइंडर जोड़ें",
     "Remove" to "हटाएँ",
+    "One minute less" to "एक मिनट कम",
+    "One minute more" to "एक मिनट ज़्यादा",
     "Down" to "नीचे",
     "Up" to "ऊपर",
-    "No keys show on Widgets. On the PC, a key's menu has Show on." to "Widgets पर कोई key नहीं है। PC पर key के मेनू में Show on है।",
+    "No keys for widgets yet. Pick some on your PC." to "Widgets के लिए अभी कोई key नहीं है। PC पर कुछ चुनें।",
     "Starting now" to "अभी शुरू हो रही है",
     "Type here. Mark adds the call's time." to "यहाँ लिखें। Mark कॉल का समय जोड़ता है।",
     "Turn it off" to "इसे बंद करें",
@@ -526,6 +554,8 @@ private val HINDI = mapOf(
     "Kick chat stopped: the site changed" to "Kick चैट रुक गई: साइट बदल गई",
     "Kick chat stopped: Kick isn't letting the phone in" to "Kick चैट रुक गई: Kick फ़ोन को अंदर नहीं आने दे रहा",
     "Twitch chat stopped: the phone can't reach Twitch" to "Twitch चैट रुक गई: फ़ोन Twitch तक नहीं पहुँच पा रहा",
+    "Pair with your PC again" to "अपने PC से फिर से जोड़ें",
+    "This phone doesn't know the app on that PC. That's normal if you set it up again or use another PC. If you didn't, check this is your own Wi-Fi." to "यह फ़ोन उस PC के ऐप को नहीं पहचानता। ऐप दोबारा सेट किया हो या PC बदला हो तो यह सामान्य है। ऐसा नहीं किया तो देखें कि यह आपका अपना Wi-Fi है।",
     "Check these:" to "ये देखें:",
     "Your phone and PC are on the same Wi-Fi" to "फ़ोन और PC एक ही Wi-Fi पर हों",
     "{app} is open on the PC" to "PC पर {app} खुला हो",
@@ -591,6 +621,9 @@ private val HINDI = mapOf(
     "Hold to speak" to "बोलने के लिए दबाए रखें",
     "Start talking" to "बोलना शुरू करें",
     "Stop talking" to "बोलना बंद करें",
+    "Hold it down" to "दबाए रखें",
+    "Hold the keys down" to "कीज़ दबाए रखें",
+    "Let the keys go" to "कीज़ छोड़ें",
     // The stream's health and the tablet's Live panel (owner's pick, 16 Dec)
     "Stream health" to "स्ट्रीम की सेहत",
     "OBS lost the stream server and is trying to reconnect." to "OBS का स्ट्रीम सर्वर से संपर्क टूट गया, वह फिर से जुड़ने की कोशिश कर रहा है।",
@@ -605,7 +638,10 @@ private val HINDI = mapOf(
     // The vertical stream's plugin shares no speed or dropped frames (17 Dec)
     "Not shared" to "साझा नहीं",
     // The watch deck (owner's pick, 16 Dec)
+    "Reaching your PC…" to "आपके PC तक पहुँच रहे हैं…",
+    "Can't reach your PC. Is it on?" to "आपके PC तक नहीं पहुँच पा रहे। क्या वह चालू है?",
     "Open the app on your phone" to "अपने फ़ोन पर ऐप खोलें",
+    "Tap to unmute" to "अनम्यूट करने के लिए टैप करें",
     "No phone in reach" to "कोई फ़ोन पास नहीं",
     "Hold for Panic" to "पैनिक के लिए दबाए रखें",
     // Stats on the phone (final design, "Phone: Stats screen")

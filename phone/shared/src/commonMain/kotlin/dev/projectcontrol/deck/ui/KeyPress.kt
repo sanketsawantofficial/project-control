@@ -38,7 +38,7 @@ const val NOTE_FOR = 4000L
 fun hasLight(key: Key): Boolean {
     val kind = key.kind
     return kind == "scene" || kind == "vertical.scene" || kind == "mute" || kind == "unmute" || kind == "mute.toggle" ||
-        kind == dev.projectcontrol.deck.model.PUSH_TO_TALK || kind == "show" || kind == "hide" || kind == "show.toggle" ||
+        dev.projectcontrol.deck.model.worksWhileHeld(kind) || kind == "show" || kind == "hide" || kind == "show.toggle" ||
         kind == "filter.toggle" || kind == "virtualcam.toggle" || kind == "studio.toggle" ||
         listOf("record.", "stream.", "vertical.stream.", "vertical.record.", "mic.all.", "number.").any { kind.startsWith(it) } ||
         kind == "group" || kind == "steps"

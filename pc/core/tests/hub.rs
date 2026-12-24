@@ -17,6 +17,7 @@ const MIC: &str = "Mic/Aux";
 const PHONE: &str = "phone-1";
 
 struct Rig {
+    laptop: Arc<FakeLaptop>,
     fake: FakeObs,
     obs: Arc<Client>,
     events: broadcast::Receiver<deck_obs::Event>,
@@ -107,7 +108,8 @@ async fn rig_on(fake: FakeObs, wall: Arc<std::sync::atomic::AtomicU64>) -> Rig {
             .unwrap(),
     );
     let events = obs.events();
-    let runner = Arc::new(Runner::new(Some(obs.clone()), Arc::new(FakeLaptop::new())));
+    let laptop = Arc::new(FakeLaptop::new());
+    let runner = Arc::new(Runner::new(Some(obs.clone()), laptop.clone()));
     let settings = settings();
     let (hub, out) = Hub::new(settings.clone(), runner);
     let live = Live::start(
@@ -120,6 +122,7 @@ async fn rig_on(fake: FakeObs, wall: Arc<std::sync::atomic::AtomicU64>) -> Rig {
     .unwrap();
     hub.attach(live);
     let mut rig = Rig {
+        laptop,
         fake,
         obs,
         events,
@@ -1482,6 +1485,49 @@ async fn a_number_key_says_its_number_when_pressed() {
     assert_eq!(r.press("Live for").await.0["toast"], "Live for 1:02:05");
 }
 
+/// The PC's own load needs no OBS and no stream, and is read only for a deck that shows it.
+#[tokio::test]
+async fn how_busy_the_pc_is_comes_with_obs_closed_too() {
+    use deck_core::laptop::PcLoad;
+    let mut r = rig().await;
+    r.laptop.set_load(Some(PcLoad {
+        processor: Some(36.6),
+        graphics: None,
+        memory: Some(61.2),
+    }));
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    assert_eq!(ack["numbers"], json!({}), "no key shows it: not read");
+    let mut settings = r.hub.settings();
+    for (label, id) in [
+        ("Processor", "number.pc.processor"),
+        ("Graphics", "number.pc.graphics"),
+    ] {
+        settings.profiles[0].pages[0]
+            .keys
+            .push(key(label, Action::new(id, &[])));
+    }
+    r.hub.change_settings(settings);
+    r.drain();
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    let said = json!({"pcProcessor": 37, "pcMemory": 61});
+    assert_eq!(
+        ack["numbers"], said,
+        "what Windows doesn't say stays out: dashes"
+    );
+    assert_eq!(
+        r.press("Processor").await.0["toast"],
+        "The processor is 37% busy"
+    );
+    assert_eq!(
+        r.press("Graphics").await.0["toast"],
+        "The graphics card: Windows hasn't said yet"
+    );
+    r.hub.detach("OBS is closed");
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    assert_eq!(ack["ok"], json!(true));
+    assert_eq!(ack["numbers"], said);
+}
+
 // The show plan's Next (module 52)
 
 #[tokio::test]
@@ -1653,16 +1699,22 @@ async fn obs_processor_use_and_clips_saved_are_numbers_too() {
     assert_eq!(r.press("Clips").await.0["toast"], "Not live");
     let (ack, _) = r.ask(json!({"type": "numbers"})).await;
     assert!(ack["numbers"].get("cpu").is_none(), "off: dashes");
+    r.fake.world().missed_frames = 3887; // OBS was slow to open, hours before
     r.fake.set_output("stream", true);
     r.fake.world().stream_started = Some(tokio::time::Instant::now() - Duration::from_secs(5));
     r.settle().await;
     r.drain();
     let (ack, _) = r.ask(json!({"type": "numbers"})).await;
     assert_eq!(ack["numbers"]["cpu"], 3, "OBS's own 3.2%, rounded");
-    // The phone's Stats: OBS's frames a second, and frames drawn late of all drawn
+    // The phone's Stats: OBS's frames a second, and frames drawn late of all drawn, both
+    // since the stream began, not since OBS was opened
     assert_eq!(ack["numbers"]["fps"], 30);
     assert_eq!(ack["numbers"]["missed"], 0);
-    assert_eq!(ack["numbers"]["drawn"], 1000);
+    r.fake.world().missed_frames += 9;
+    r.fake.world().drawn_frames += 1800;
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    assert_eq!(ack["numbers"]["missed"], 9);
+    assert_eq!(ack["numbers"]["drawn"], 1800);
     assert_eq!(ack["numbers"]["clips"], 0);
     assert_eq!(
         r.press("CPU").await.0["toast"],
@@ -3752,4 +3804,89 @@ fn a_long_silence_is_said_in_minutes() {
     assert_eq!(long_words(45), "45 seconds");
     assert_eq!(long_words(908), "15 minutes");
     assert_eq!(long_words(9000), "2 hours");
+}
+
+// Noise: what a broken or hostile phone could send
+
+/// A small repeatable stand-in for chance: the same numbers in every run, so a failure here
+/// can be run again.
+struct Dice(u64);
+
+impl Dice {
+    fn roll(&mut self, sides: usize) -> usize {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 % sides as u64) as usize
+    }
+
+    fn value(&mut self, known: &[String]) -> Value {
+        match self.roll(14) {
+            0 => Value::Null,
+            1 => json!(true),
+            2 => json!(-1),
+            3 => json!(i64::MIN),
+            4 => json!(u64::MAX),
+            5 => json!(f64::MAX),
+            6 => json!(0.1),
+            7 => json!(""),
+            8 => json!("é".repeat(3000)),
+            9 => json!("\u{0}\n<b>{date}</b>"),
+            10 => json!([self.roll(9), "a", null]),
+            11 => json!({"name": "x", "id": 3, "parts": [{"title": "a", "minutes": -5}]}),
+            _ => json!(known[self.roll(known.len())]),
+        }
+    }
+}
+
+#[tokio::test]
+async fn whatever_a_phone_sends_is_answered_and_nothing_stops() {
+    const TYPES: &str = "press panic undo bring_back panic_again giveaway mic_guard profile level \
+        timer mic quick go_live sound sound_stop transition sound_test fix mic_test opened chat \
+        picture preview_first preview_scene scene numbers desk_sign mode plan call_both call_step \
+        present mark plan_start plan_next plan_stop break on_air nonsense";
+    const FIELDS: &str = "deck key slot what name kind level set value step minutes seconds parts \
+        scene sign on text job page hold id source width volume part answer reason muted delta";
+    let types: Vec<&str> = TYPES.split_whitespace().collect();
+    let fields: Vec<&str> = FIELDS.split_whitespace().collect();
+    let mut r = rig().await;
+    let mut known: Vec<String> = ["Gameplay", MIC, "BRB", "tap", "long_press", "start", "stop"]
+        .map(String::from)
+        .to_vec();
+    known.push(r.deck_id());
+    for label in ["Gameplay", "Mic", "Cam", "More", "Chat"] {
+        known.push(r.key_id(label));
+    }
+    let mut dice = Dice(0x5eed_1224);
+    // A hundred at a time, as several phones would, so what they do also crosses
+    for batch in 0..5 {
+        let mut asking = tokio::task::JoinSet::new();
+        for turn in 0..100 {
+            let mut message = json!({"type": types[dice.roll(types.len())]});
+            for _ in 0..dice.roll(6) {
+                let field = fields[dice.roll(fields.len())];
+                message[field] = dice.value(&known);
+            }
+            if message["type"] == "press" && dice.roll(2) == 0 {
+                message["deck"] = json!(r.deck_id());
+            }
+            message["id"] = json!(batch * 100 + turn);
+            let hub = r.hub.clone();
+            asking.spawn(async move {
+                let answer =
+                    tokio::time::timeout(Duration::from_secs(60), hub.handle(PHONE, &message));
+                assert!(answer.await.is_ok(), "never answered: {message}");
+            });
+        }
+        while let Some(done) = asking.join_next().await {
+            done.expect("a message stopped the app");
+        }
+        r.drain();
+    }
+    // And a real tap still works
+    let deck = r.hub.deck_message();
+    assert_eq!(deck["type"], "deck");
+    r.settle().await;
+    let (ack, _) = r.ask(json!({"type": "numbers"})).await;
+    assert_eq!(ack["ok"], true, "{ack}");
 }

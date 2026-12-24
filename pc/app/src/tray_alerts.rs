@@ -16,6 +16,8 @@ pub struct Seen {
     live: bool,
     /// Clips OBS saved in the stream that's live now.
     clips: usize,
+    /// The last message a Show a message step sent, by its count.
+    message: u64,
 }
 
 /// The stream that's live now, if OBS says so.
@@ -39,6 +41,7 @@ impl Seen {
                 .collect(),
             live: crate::words::live_any(&view.state),
             clips: live_recap(view).map_or(0, |recap| recap.clips.len()),
+            message: view.message.as_ref().map_or(0, |message| message.serial),
         }
     }
 }
@@ -88,6 +91,13 @@ pub fn news(before: &Seen, view: &View) -> Vec<(String, String)> {
         }
     }
     said
+}
+
+/// The words a Show a message step sent since the last look: your own, so they show
+/// whatever is quiet and whether the window is open or not.
+pub fn new_message(before: &Seen, view: &View) -> Option<String> {
+    let message = view.message.as_ref()?;
+    (message.serial > before.message).then(|| message.text.clone())
 }
 
 /// A clip OBS saved since the last look, while live: (title, words, the file), so a

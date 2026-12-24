@@ -199,7 +199,7 @@ fun StatsPage(numbers: JsonObject?, modifier: Modifier) {
 private fun FigureCard(figure: StatFigure, stale: Boolean, modifier: Modifier) {
     val said = t(figure.label) + ": " + figure.value + ", " + t(figure.sub)
     Column(
-        modifier.background(Midnight.surface2, Shapes.m).padding(Space.x4).semantics { contentDescription = said },
+        modifier.background(Midnight.surface2, Shapes.m).padding(Space.x4).saysOnly(said),
         verticalArrangement = Arrangement.spacedBy(Space.x1),
     ) {
         BasicText(t(figure.label), style = TextRole.label)

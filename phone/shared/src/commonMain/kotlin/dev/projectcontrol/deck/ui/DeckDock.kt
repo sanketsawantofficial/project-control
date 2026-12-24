@@ -324,7 +324,7 @@ internal fun BarButton(
         modifier
             .background(back, nested(Radius.l, Space.x2))
             .then(gestures ?: Modifier.combinedClickable(role = Role.Button, onLongClick = { tip = true }, onClick = onClick))
-            .semantics { contentDescription = said }
+            .saysOnly(said)
             .padding(horizontal = if (face == Face.Icon) Space.x2 else Space.x1, vertical = Space.x1),
         contentAlignment = Alignment.Center,
     ) {
@@ -354,11 +354,12 @@ internal fun BarButton(
  */
 @Composable
 internal fun pinGestures(key: Key, onPress: (Key) -> Unit, onSlot: (Key, String) -> Unit): Modifier? {
-    val talkStart = t("Start talking")
-    val talkStop = t("Stop talking")
+    val talks = key.kind == dev.projectcontrol.deck.model.PUSH_TO_TALK
+    val talkStart = if (talks) t("Start talking") else t("Hold the keys down")
+    val talkStop = if (talks) t("Stop talking") else t("Let the keys go")
     val twoTaps = t("Two taps")
     return when {
-    key.kind == dev.projectcontrol.deck.model.PUSH_TO_TALK ->
+    dev.projectcontrol.deck.model.worksWhileHeld(key.kind) ->
         Modifier
             .pointerInput(key.id) {
                 detectTapGestures(

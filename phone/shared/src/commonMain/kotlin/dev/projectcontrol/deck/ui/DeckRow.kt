@@ -1,6 +1,8 @@
 // The deck's one row: tool and deck chips, page tabs and dots, and the bottom sheet.
 package dev.projectcontrol.deck.ui
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 
 import androidx.compose.foundation.background
@@ -69,6 +71,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -116,7 +119,7 @@ internal fun ToolChip(icon: String, words: String, chosen: Boolean, onClick: () 
             .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
             .then(if (chosen) Modifier.border(1.dp, Midnight.line2, Shapes.s) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = said; selected = chosen }
+            .semantics { contentDescription = said; if (chosen) selected = true }
             .padding(horizontal = Space.x2, vertical = Space.x1),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -141,19 +144,17 @@ private fun Modifier.markChosen(chosen: Boolean): Modifier {
     return if (chosen) onGloballyPositioned { spot.chip = it } else this
 }
 
-/** How far to scroll so a chip `width` long that starts at `x` shows whole in `view`: 0 when it does. */
-fun intoView(x: Float, width: Float, view: Float, edge: Float): Float = when {
-    x < edge -> x - edge
-    x + width > view - edge -> minOf(x + width - view + edge, x - edge)
-    else -> 0f
-}
+/** How far to scroll a chip `width` long that starts at `x`: 0 when it shows whole, clear of
+ *  the faded `edge`. Otherwise it comes to the start of `view`, in line with the keys, so no
+ *  half of another chip stands before it. */
+fun intoView(x: Float, width: Float, view: Float, edge: Float): Float = if (x >= 0 && x + width <= view - edge) 0f else x
 
-/** A deck in the one row: its name, with a small deck mark so it reads apart from the pages. */
+/** A deck in the one row: its name, with a small deck mark so it reads apart from the pages.
+ *  Not a chip the row moves to (markChosen): that is the page you're on. */
 @Composable
 internal fun DeckChip(name: String, chosen: Boolean, icon: String = "", onClick: () -> Unit) {
     Row(
         Modifier
-            .markChosen(chosen)
             .heightIn(min = ROW_CHIP)
             .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
             .then(if (chosen) Modifier.border(1.dp, Midnight.line2, Shapes.s) else Modifier)
@@ -225,7 +226,8 @@ internal fun PageDots(names: List<String>, current: Int, onPick: (Int) -> Unit) 
         }
         Row(
             Modifier
-                .semantics { contentDescription = said }
+                // One stop for a screen reader, not one a dot: the row above has a tab for each page
+                .saysOnly(said)
                 .pointerInput(count, current) {
                     var moved = 0f
                     detectHorizontalDragGestures(
@@ -293,7 +295,7 @@ internal fun LoopRow(modifier: Modifier, chosen: Any? = null, content: @Composab
                 val spot = remember { RowSpot() }
                 var view by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
                 val moving = LocalEffects.current
-                val edge = with(androidx.compose.ui.platform.LocalDensity.current) { 24.dp.toPx() }
+                val edge = with(androidx.compose.ui.platform.LocalDensity.current) { ROW_FADE.toPx() }
                 LaunchedEffect(chosen, lap) {
                     repeat(2) { androidx.compose.runtime.withFrameNanos { } }
                     val row = view?.takeIf { it.isAttached } ?: return@LaunchedEffect
@@ -301,7 +303,7 @@ internal fun LoopRow(modifier: Modifier, chosen: Any? = null, content: @Composab
                     val by = intoView(row.localPositionOf(chip, androidx.compose.ui.geometry.Offset.Zero).x, chip.size.width.toFloat(), row.size.width.toFloat(), edge)
                     if (by != 0f) { if (moving) scroll.animateScrollBy(by) else scroll.scrollBy(by) }
                 }
-                Row(Modifier.onGloballyPositioned { view = it }.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
+                Row(Modifier.onGloballyPositioned { view = it }.fadeRight().horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) {
                     Row(Modifier.clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
                     CompositionLocalProvider(LocalRowSpot provides spot) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { content() }
@@ -315,6 +317,22 @@ internal fun LoopRow(modifier: Modifier, chosen: Any? = null, content: @Composab
         layout(w, h) { shown.forEach { it.place(0, 0) } }
     }
 }
+
+/** A row that goes on past the edge fades out there: a name cut in half reads as a fault. */
+private fun Modifier.fadeRight(): Modifier = this
+    .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        val wide = ROW_FADE.toPx()
+        drawRect(
+            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - wide, endX = size.width),
+            topLeft = androidx.compose.ui.geometry.Offset(size.width - wide, 0f),
+            size = androidx.compose.ui.geometry.Size(wide, size.height),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }
+
+private val ROW_FADE = 40.dp
 
 /** The gap between the row's groups: a short line. */
 @Composable
@@ -331,6 +349,7 @@ internal fun TabChip(tab: Tab, chosen: Boolean, onClick: () -> Unit) {
             .background(if (chosen) Midnight.surface3 else Midnight.surface1, Shapes.s)
             .then(if (chosen) Modifier.border(1.dp, Midnight.line2, Shapes.s) else Modifier)
             .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { selected = chosen }
             .padding(horizontal = Space.x4, vertical = Space.x3),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.x2),
@@ -386,6 +405,8 @@ fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> U
                 .widthIn(max = 640.dp)
                 .heightIn(max = tall)
                 .background(Midnight.surface2, RoundedCornerShape(topStart = Radius.l, topEnd = Radius.l))
+                // A screen reader says the sheet's name as it opens
+                .semantics { paneTitle = title }
                 // Taps on the sheet itself stay on the sheet
                 .pointerInput(Unit) { detectTapGestures { } }
                 // The phone's bars only below and beside: the sheet starts low on the
@@ -395,9 +416,9 @@ fun BottomSheet(title: String, onClose: () -> Unit, header: (@Composable () -> U
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).padding(top = Space.x3).size(width = 36.dp, height = 4.dp).background(Midnight.line2, RoundedCornerShape(2.dp)))
             Row(Modifier.padding(top = Space.x1), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(title, modifier = Modifier.weight(1f), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
+                BasicText(title, modifier = Modifier.weight(1f).semantics { heading() }, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))
                 Box(
-                    Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClose).semantics { contentDescription = closeWords },
+                    Modifier.size(48.dp).clickable(role = Role.Button, onClick = onClose).saysOnly(closeWords),
                     contentAlignment = Alignment.Center,
                 ) { BasicText("✕", style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.subtitle)) }
             }
@@ -426,8 +447,10 @@ fun callStatusWords(app: String, seconds: Long): String = t("In a call") + " · 
  */
 @Composable
 internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Boolean, modifier: Modifier) {
+    // The deck and what it's doing are one thing to hear, unless a part of it can be tapped
+    val whole = note.isNullOrBlank() && statusWords(state) != "OBS is closed"
     Column(
-        modifier.heightIn(min = 44.dp),
+        modifier.heightIn(min = 44.dp).then(if (whole) Modifier.semantics(mergeDescendants = true) {} else Modifier),
         verticalArrangement = Arrangement.Center,
     ) {
         // A note too long for its line has the name's line too while it shows: "Can't pause:
@@ -461,7 +484,8 @@ internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Bool
             val fixable = status == "OBS is closed"
             BasicText(
                 t(status) + if (fixable) "  ›" else "",
-                maxLines = 1,
+                // The largest text: which scene is on air still shows, on a second line
+                maxLines = if (LocalDensity.current.fontScale >= 1.3f && !side) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = if (fixable) Modifier.heightIn(min = 24.dp).clickable(role = Role.Button, onClickLabel = t("What to do")) { why = !why } else Modifier,
                 style = TextStyle(fontFamily = AppFonts.sans, color = if (fixable) Midnight.link else Midnight.text2, fontSize = if (side) Type.caption else Type.body),
@@ -478,7 +502,7 @@ internal fun DeckTitle(deck: Deck, state: JsonObject?, note: String?, side: Bool
             BasicText(
                 said, maxLines = if (twoLines) 2 else 1, overflow = TextOverflow.Ellipsis,
                 onTextLayout = { if (it.hasVisualOverflow) twoLines = true },
-                modifier = Modifier.semantics { contentDescription = said; liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+                modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
                 style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = if (side) Type.caption else Type.body, fontWeight = FontWeight.Medium),
             )
         }
