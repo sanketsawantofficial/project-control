@@ -1,8 +1,9 @@
 //! Pictures of the PC window in each of its states, drawn without a screen: the real
 //! engine against a stand-in OBS and a stand-in phone, and Slint's software renderer.
 //!
-//!     cargo run -p deck-app --example shots -- <folder> [scale]
+//!     cargo run -p deck-app --example shots -- <folder> [scale] [text size]
 //!
+//! A text size (135, 150) draws every screen with it: how each one takes bigger words.
 //! The pictures are for checking each screen (docs/design/build-guide.md, 10); the
 //! names and figures in them come from the stand-ins.
 
@@ -103,10 +104,17 @@ struct Camera {
     window: ui::AppWindow,
     folder: PathBuf,
     scale: f32,
+    /// Every picture in this text size, whatever its own.
+    text: Option<u16>,
 }
 
 impl Camera {
     fn shoot(&self, name: &str, view: &View, width: u32, height: u32) {
+        let mut view = view.clone();
+        if let Some(size) = self.text {
+            Arc::make_mut(&mut view.settings).text_size = size;
+        }
+        let view = &view;
         let size = PhysicalSize::new(
             (width as f32 * self.scale) as u32,
             (height as f32 * self.scale) as u32,
@@ -153,11 +161,12 @@ fn main() {
     // Always told where: a default folder once filled pc/app/shots with stale pictures
     let Some(folder) = args.next().map(PathBuf::from) else {
         eprintln!(
-            "Say where the pictures go: cargo run -p deck-app --example shots -- <folder> [scale]"
+            "Say where the pictures go: cargo run -p deck-app --example shots -- <folder> [scale] [text size]"
         );
         std::process::exit(2);
     };
     let scale: f32 = args.next().and_then(|s| s.parse().ok()).unwrap_or(1.0);
+    let text: Option<u16> = args.next().and_then(|s| s.parse().ok());
     std::fs::create_dir_all(&folder).expect("a folder for the pictures");
     // A day outside the festive season (plan 4.34), so the pictures don't change with the
     // calendar; the festive picture pins Christmas Eve for itself
@@ -277,6 +286,7 @@ fn main() {
         window,
         folder,
         scale,
+        text,
     };
 
     // Ready
@@ -931,8 +941,11 @@ fn main() {
     camera.window.set_show_own_colour(false);
     // The biggest text size: nothing clips (plan 4.17)
     let mut big = engine.snapshot();
-    std::sync::Arc::make_mut(&mut big.settings).text_size = 120;
+    std::sync::Arc::make_mut(&mut big.settings).text_size = 150;
     camera.shoot("settings-big-text", &big, 1280, 1100);
+    camera.window.set_page("home".into());
+    camera.shoot("home-big-text", &big, 1280, 800);
+    camera.window.set_page("settings".into());
     camera.window.set_settings_category(3);
     // Modules switched off put their settings away; larger text (plan 6.9)
     let mut trimmed = engine.snapshot();

@@ -95,6 +95,7 @@ export const KEEP = [
   ["settings-look", "Settings › Look: the looks as squares"],
   ["settings-own-colour", "Settings › Look: Your own colour, with its strip, code and preview"],
   ["first-tip", "The first time a page opens: one short tip with Got it"],
+  ["home-big-text", "Home at the biggest text size, 150%"],
   ["settings-big-text", "Settings at the biggest text size: nothing clips"],
   ["settings-modules-off", "Settings with five modules switched off and larger text: their sections put away"],
   ["sounds", "Sounds: the person's own sound board"],
