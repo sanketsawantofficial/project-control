@@ -1,0 +1,2 @@
+# limit=1700
+Get feature/light-keys; cd $W/pc; cargo build --locked -q -p deck-app --example shots 2>&1 | grep -E "^error" -A6; mkdir -p /tmp/r4; xvfb-run -a ./target/debug/examples/shots /tmp/r4 1 > /tmp/r4.txt 2>&1; for n in settings-modules-off deck-picture settings-look look-daylight-deck; do convert /tmp/r4/$n.png -quality 80 $OUT/$n.jpg; done; ls /tmp/r4 | wc -l; (cargo clippy --locked --workspace --all-targets -- -D warnings; cargo fmt --check) 2>&1 | grep -E "^(warning|error)|^Diff" -A6 | head -30; echo "clippy and fmt over"
