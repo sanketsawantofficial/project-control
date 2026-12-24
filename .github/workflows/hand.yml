@@ -1,4 +1,4 @@
-# Throwaway: hand_test of feature/open-test, with and without Modules' fix. Not for develop.
+# Throwaway: the strict check and every PC test on Linux, for release/1.0.0-beta.12. Not for develop.
 name: Hand build
 on:
   push:
@@ -8,24 +8,24 @@ permissions:
   contents: read
 jobs:
   go:
-    strategy: { fail-fast: false, matrix: { what: [with, without] } }
+    strategy: { fail-fast: false, matrix: { what: [clippy, app, rest] } }
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
-        with: { ref: feature/open-test, fetch-depth: 1 }
+        with: { ref: release/1.0.0-beta.12, fetch-depth: 1 }
       - name: Libraries
         timeout-minutes: 8
         run: |
           for i in 1 2 3; do timeout 100 sudo apt-get update -q && break; done
-          timeout 300 sudo apt-get install -y -q libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev
-          sudo rm -rf /usr/share/dotnet /opt/ghc; sudo fallocate -l 16G /swap20 && sudo chmod 600 /swap20 && sudo mkswap /swap20 >/dev/null && sudo swapon /swap20
-      - if: matrix.what == 'without'
-        run: |
-          grep -n "so Open stays right beside it" -A1 pc/app/ui/settings.slint
-          sed -i '/so Open stays right beside it/,+1d' pc/app/ui/settings.slint; git diff --stat; git diff | grep "^-  "
-      - working-directory: pc
-        run: |
-          cargo test --locked -p deck-app --test hand_test; r=$?
-          if [ ${{ matrix.what }} = with ]; then cargo clippy --locked -p deck-app --test hand_test -- -D warnings && exit $r; else [ $r -ne 0 ]; fi
-        shell: bash {0}
+          timeout 300 sudo apt-get install -y -q libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev xvfb libxkbcommon-x11-0
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android; sudo fallocate -l 16G /swap20 && sudo chmod 600 /swap20 && sudo mkswap /swap20 >/dev/null && sudo swapon /swap20
+      - if: matrix.what == 'clippy'
+        working-directory: pc
+        run: cargo fmt --check && cargo clippy --locked --workspace --all-targets -- -D warnings
+      - if: matrix.what == 'app'
+        working-directory: pc
+        run: cargo test --locked --no-fail-fast -p deck-app
+      - if: matrix.what == 'rest'
+        working-directory: pc
+        run: cargo test --locked --no-fail-fast --workspace --exclude deck-app
