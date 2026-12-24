@@ -391,7 +391,7 @@ export component TomorrowCard inherits Card {
         spacing: Theme.space-3;
         Caption {
             text: row.time;
-            width: 64px;
+            width: 64px * Theme.column;
             vertical-alignment: center;
         }
         Strong {
@@ -473,7 +473,7 @@ export component CallCard inherits Card {
         spacing: Theme.space-3;
         Caption {
             text: row.time;
-            width: 52px;
+            width: 52px * Theme.column;
             vertical-alignment: center;
         }
         Strong {
@@ -481,6 +481,26 @@ export component CallCard inherits Card {
             overflow: elide;
             vertical-alignment: center;
         }
+    }
+}
+
+// A light's Dimmer and Brighter
+component DimButtons inherits HorizontalLayout {
+    in property <string> name;
+    callback light(string);
+    spacing: Theme.space-2;
+    alignment: start;
+    Button {
+        text: "Dimmer";
+        compact: true;
+        description: "Make " + root.name + " dimmer";
+        clicked => { root.light("dimmer"); }
+    }
+    Button {
+        text: "Brighter";
+        compact: true;
+        description: "Make " + root.name + " brighter";
+        clicked => { root.light("brighter"); }
     }
 }
 
@@ -539,18 +559,15 @@ export component LightsCard inherits Card {
                 description: (row.on ? "Turn off " : "Turn on ") + row.name;
                 clicked => { root.light(row.app, row.room, "toggle"); }
             }
-            Button {
-                text: "Dimmer";
-                compact: true;
-                description: "Make " + row.name + " dimmer";
-                clicked => { root.light(row.app, row.room, "dimmer"); }
+            if Theme.room <= 1: DimButtons {
+                name: row.name;
+                light(how) => { root.light(row.app, row.room, how); }
             }
-            Button {
-                text: "Brighter";
-                compact: true;
-                description: "Make " + row.name + " brighter";
-                clicked => { root.light(row.app, row.room, "brighter"); }
-            }
+        }
+        // Bigger words: a row of their own
+        if row.answered && Theme.room > 1: DimButtons {
+            name: row.name;
+            light(how) => { root.light(row.app, row.room, how); }
         }
     }
 }

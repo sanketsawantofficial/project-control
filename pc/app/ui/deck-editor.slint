@@ -131,9 +131,9 @@ export component TemplateGrid {
     in property <bool> no-obs-only;
     callback chosen(string);
     property <length> gap: 12px;
-    property <int> cols: max(1, floor((root.width + root.gap) / (260px + root.gap)));
+    property <int> cols: max(1, floor((root.width + root.gap) / (260px * Theme.room + root.gap)));
     property <length> card-w: (root.width - (root.cols - 1) * root.gap) / root.cols;
-    property <length> card-h: 156px;
+    property <length> card-h: 156px + (Theme.room - 1) * 260px;
     preferred-height: ceil(root.count / root.cols) * (root.card-h + root.gap) - root.gap;
     min-height: self.preferred-height;
     for card in root.cards: TemplateTile {

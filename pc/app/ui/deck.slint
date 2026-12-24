@@ -223,9 +223,9 @@ export component DeckScreen inherits Rectangle {
     property <bool> side-open: root.dock-open || (root.model.editing && (root.bar-adding || root.auto-open || root.decks-open || root.shot-auto));
     // On a smaller window the panel gives up width (down to 320 px) before it covers the
     // keys and the page tabs (flow review item 39)
-    property <length> dock-wide: min(420px, root.width * 0.42);
+    property <length> dock-wide: min(420px * Theme.room, root.width * 0.42);
     // (680 px is room for a phone's grid of keys beside it; never wider than before)
-    property <length> dock-width: min(root.dock-wide, max(320px, root.width - 680px));
+    property <length> dock-width: min(root.dock-wide, max(320px * Theme.room, root.width - 680px));
     // Beside the keys, which make room for it, while a narrow column of keys still fits to
     // its left; over the page only on a very small window. A fixed width, not the page's
     // own: the page's width follows the panel, so measuring it here would go round in a loop
@@ -1177,24 +1177,34 @@ export component DeckScreen inherits Rectangle {
                             wrap: word-wrap;
                             horizontal-stretch: 1;
                         }
-                        if root.model.obs-missing > 0: Button {
-                            compact: true;
-                            text: root.model.obs-missing == 1 ? "Add OBS's scene" : "Add OBS's " + root.model.obs-missing + " scenes";
-                            description: "One key for each scene in OBS that isn't on a key yet";
-                            clicked => { root.keys-from-obs(); }
+                        // Each beside the words' middle, never as tall as they are
+                        if root.model.obs-missing > 0: VerticalLayout {
+                            alignment: center;
+                            Button {
+                                compact: true;
+                                text: root.model.obs-missing == 1 ? "Add OBS's scene" : "Add OBS's " + root.model.obs-missing + " scenes";
+                                description: "One key for each scene in OBS that isn't on a key yet";
+                                clicked => { root.keys-from-obs(); }
+                            }
                         }
-                        if root.model.copied-count > 0: Button {
-                            compact: true;
-                            text: root.model.copied-count == 1 ? "Paste the key" : "Paste " + root.model.copied-count + " keys";
-                            description: "Paste here";
-                            shortcut: ["Ctrl", "V"];
-                            clicked => { root.keys-paste(); }
+                        if root.model.copied-count > 0: VerticalLayout {
+                            alignment: center;
+                            Button {
+                                compact: true;
+                                text: root.model.copied-count == 1 ? "Paste the key" : "Paste " + root.model.copied-count + " keys";
+                                description: "Paste here";
+                                shortcut: ["Ctrl", "V"];
+                                clicked => { root.keys-paste(); }
+                            }
                         }
-                        if root.model.all-tools: Button {
-                            compact: true;
-                            text: "Select";
-                            description: "Pick several keys at once";
-                            clicked => { root.selecting = true; }
+                        if root.model.all-tools: VerticalLayout {
+                            alignment: center;
+                            Button {
+                                compact: true;
+                                text: "Select";
+                                description: "Pick several keys at once";
+                                clicked => { root.selecting = true; }
+                            }
                         }
                     }
                     // The picked keys' bar (plan 6.59): how many, what can be done to them
@@ -1650,7 +1660,10 @@ export component DeckScreen inherits Rectangle {
             checked: root.model.auto-live;
             toggled => { root.set-auto-live(self.checked); }
         }
-        LabelStrong { text: "When these programs are in front"; }
+        LabelStrong {
+            text: "When these programs are in front";
+            wrap: word-wrap;
+        }
         for app[index] in root.model.auto-app-list: HorizontalLayout {
             spacing: Theme.space-2;
             Body {

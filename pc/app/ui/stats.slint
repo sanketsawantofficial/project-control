@@ -359,11 +359,12 @@ export component StatsScreen inherits Rectangle {
                             text: "Bitrate, last 30 minutes";
                             horizontal-stretch: 1;
                         }
-                        if root.model.usual != "": Hint {
+                        if root.model.usual != "" && Theme.room <= 1: Hint {
                             text: "Dashed line: the usual";
                             vertical-alignment: center;
                         }
                     }
+                    if root.model.usual != "" && Theme.room > 1: Hint { text: "Dashed line: the usual"; }
                     if root.model.chart == "": Rectangle {
                         height: 180px;
                         Label {
