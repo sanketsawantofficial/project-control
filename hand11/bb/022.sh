@@ -1,0 +1,3 @@
+# limit=3000
+Get feature/after-beta11; cd $W/pc; (time cargo clippy -q --locked --workspace --all-targets -- -D warnings) > /tmp/c.txt 2>&1; echo "clippy"; grep -E "^error|^warning|-->|^real" /tmp/c.txt | head -20; cargo fmt --all --check > /dev/null && echo "fmt ok"
+(time cargo build --locked -q -p deck-app --example shots) 2>&1 | grep -E "^error|real" -A6; mkdir -p /tmp/r1 /tmp/r2; xvfb-run -a ./target/debug/examples/shots /tmp/r1 1 > /tmp/r1.txt 2>&1 & xvfb-run -a ./target/debug/examples/shots /tmp/r2 1 150 > /tmp/r2.txt 2>&1; wait; for n in routines routines-problem; do convert /tmp/r1/$n.png -quality 85 $OUT/$n.jpg; convert /tmp/r2/$n.png -quality 85 $OUT/$n-150.jpg; done; ls $OUT/routines*
