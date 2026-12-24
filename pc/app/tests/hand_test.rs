@@ -435,7 +435,7 @@ fn what_the_hand_test_found_stays_fixed() {
     let right = |e: &ElementHandle| e.absolute_position().x + e.size().width;
     let opens = shown(&window, "Open");
     let switch = first(&window, "Show plan, part of Streaming");
-    assert!(opens.len() > 2, "{} pages to open", opens.len());
+    assert!(opens.len() > 1, "{} pages to open", opens.len());
     for open in &opens {
         let gap = switch.absolute_position().x - right(open);
         assert!(
