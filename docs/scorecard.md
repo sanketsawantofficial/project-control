@@ -15,8 +15,8 @@ From the second hand test of 1.0.0-beta.11 (23 and 24 December 2026, plan 4.47),
 | Panic | 9 | One key hides the scene, mutes every mic and stops the replay; Undo puts all back; the phone, the PC and Ctrl+Alt+P | A real evening with it |
 | Edit deck | 8 | Adding, naming, moving, folders and Undo by mouse and keyboard | Watching real people use it |
 | Looks | 9 | 45 screens in four looks and at 120% text, none cut or crossing | The owner's own eye on the laptop |
-| Words | 8 | 1,087 texts on one table, none breaks the word rules | Hindi on the PC: only the phone has it |
-| Accessibility | 8 | Windows' screen reader hears each button's name once; every page by keyboard alone, also after a pop-up closes | Text over 120%, for weak sight |
+| Words | 8 | 1,097 texts on one table, none breaks the word rules | Hindi on the PC: only the phone has it |
+| Accessibility | 9 | Windows' screen reader hears each button's name once; every page by keyboard alone, also after a pop-up closes; text up to 150%, seen on all 91 pictures | Someone with weak sight using it for an evening |
 | Speed and load | 9 | 62 MB of memory and 0.2% of the processor on Windows, open or minimised; 3 hours live without growing | A tap under 150 ms with a game running; **not measured** |
 | Installing | 7 | Installs, updates and removes cleanly on Windows | A signed installer: Windows still warns "Windows protected your PC" |
 
@@ -29,7 +29,7 @@ From the second hand test of 1.0.0-beta.11 (23 and 24 December 2026, plan 4.47),
 | Connection | 9 | See above; with 3 in 10 packets lost it stays on | The owner's Wi-Fi |
 | With the app closed | 9 | Widgets 0.35 to 0.7 s, tiles 0.9 s, the watch too | A real watch and a phone that saves battery hard; **not measured** |
 | Looks | 9 | 24 screens, upright and on their side, down to 320 × 568, three looks | The owner's own eye |
-| Words and Hindi | 8 | 542 texts, each with its Hindi | A Hindi speaker reading all of them |
+| Words and Hindi | 8 | 545 texts, each with its Hindi | A Hindi speaker reading all of them |
 | Accessibility | 9 | Android's screen reader on the deck, Panic and its answers; 200% text | A blind user's evening with it |
 | Old phones | 8 | Android 6 at 480 × 800 starts in 0.6 s | A real old phone after a week of use |
 | In a web browser (iPhone, iPad, a second computer) | 8 | Paired in Chrome on Windows; live numbers, the mic's state in words, three keys across from 320 to 430 wide, 44-point buttons | A real iPhone and iPad; **not measured** |
@@ -78,10 +78,11 @@ All fixed in `develop` unless it says open.
 
 1. **Sign the Windows installer.** Windows stops warning people away at the very first step. Costs money each year; the owner decides. Small work.
 2. **Ten beginners and ten streamers try it**, before the launch: first key within 3 minutes, 3 hours with no lost phone. Finds what no test computer can.
-3. **Hindi on the PC app.** The phone speaks it; the PC's 1,087 texts don't. Large.
-4. **Text on the PC up to 150%, starting at Windows' own text size**, for weak sight. It stops at 120% now; Windows' display scale works on top of it. Medium.
-5. **Short films in the help pages** for the five main jobs. Medium.
-6. **The phone says how much battery an evening took.** Small, after it's measured.
+3. **Hindi on the PC app.** The phone speaks it; the PC's 1,097 texts don't. Large.
+4. **Short films in the help pages** for the five main jobs. Medium.
+5. **The phone says how much battery an evening took.** Small, after it's measured.
+
+Built from this list already: text on the PC up to 150%, starting at Windows' own text size.
 
 Not worth it now: another redesign, or more keys.
 

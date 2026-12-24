@@ -15,6 +15,7 @@ How to write an entry:
 
 - Keys that show how busy your PC is: Processor, Graphics card and Memory, live on the phone. Find them in Edit deck under This PC.
 - PC: the whole app works with the keyboard alone: Tab reaches every tile, tab, key and choice, a ring shows where you are, and Enter or Space presses it.
+- PC: words up to 150% for weak eyes, under Settings › Look and feel › Text size. The app starts as big as Windows' own text size.
 - PC: setup makes a deck for each thing you pick, before your phone pairs, so the phone opens on your keys at once.
 - Phone: home screen widgets, Quick Settings tiles and the watch work with the app closed: a press reaches the PC first.
 - Phone: the widgets show what they look like in the phone's widget list.

@@ -271,6 +271,7 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 210. **PC load keys (4.47):** Edit deck, **+**, type **processor**, add it, then Graphics card and Memory. Compare the three with Task Manager. Then put the mouse away: Tab, the arrows, Enter and Space reach every key, page and setting.
 222. **Ending a stream on the PC (4.47):** go live, then press **End stream** on Home: it asks first. On the Deck page click your End stream key: it asks too.
 223. **An iPhone, iPad or tablet as the deck (4.47):** Phones › Add a phone › **Use a web browser instead**, open the address there, and add a **Time live** or **Processor** key on the PC: the number shows and changes.
+224. **Bigger words (4.47):** Settings › Look and feel › **Text size**, to **Biggest**: walk through every page on your laptop. Is any word cut off? Then set it back to Default.
 
 **New after 1.0.0-beta.11: keys, templates and routines (9.28)**
 

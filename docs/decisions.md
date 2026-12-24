@@ -29,6 +29,7 @@ Decisions up to 22 November 2026, from the first app, are in [decisions-archive.
 - **A key that a phone holds asks once on the PC.** Holding a mouse button is no habit on a PC, and one click or Enter ended a stream. A question with a named answer is.
 - **The mic is wherever OBS has it:** its audio settings first, then a mic in the scene on air, then any other. A scene without the mic is quiet on purpose, so Mic Guard says nothing there.
 - **Only the Windows app reads the PC's load**, the way Task Manager does; elsewhere the keys show dashes.
+- **Text on the PC goes up to 150%** (90 to 120% before), in six steps on one slider, in setup too. On a new PC it starts at the step nearest under Windows' own text size. Past 120%, boxes with a set width get wider by `Theme.room` instead of cutting words; at 120% and under nothing moved.
 
 ## 24 December 2026: the website without animations
 
