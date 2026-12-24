@@ -315,14 +315,15 @@ fn what_the_hand_test_found_stays_fixed() {
     // The keyboard came along: Tab goes on from the setting, not from the top of the window
     key(&window, slint::platform::Key::Tab);
     let (x, at) = keyboard(&window);
-    assert!(x > 400.0, "Tab went to the sidebar, {x}");
+    // The sidebar is folded at this width: its icons end at 64
+    assert!(x > 100.0, "Tab went to the sidebar, {x}");
     assert!((at - y).abs() < 80.0, "Tab went to {at}, the row is at {y}");
     // And a page just opened starts with its own first thing
     window.set_page("stats".into());
     settle(&window, &engine);
     key(&window, slint::platform::Key::Tab);
     let (x, _) = keyboard(&window);
-    assert!(x > 200.0, "Tab went to the sidebar, {x}");
+    assert!(x > 70.0, "Tab went to the sidebar, {x}");
 
     // A pop-up closes and takes the button that had the keyboard with it: Ctrl+4 still works
     window.set_page("home".into());

@@ -79,7 +79,7 @@ All fixed in `develop` unless it says open.
 1. **Sign the Windows installer.** Windows stops warning people away at the very first step. Costs money each year; the owner decides. Small work.
 2. **Ten beginners and ten streamers try it**, before the launch: first key within 3 minutes, 3 hours with no lost phone. Finds what no test computer can.
 3. **Hindi on the PC app.** The phone speaks it; the PC's 1,087 texts don't. Large.
-4. **Everything on the PC up to 150%**, for weak sight. Text stops at 120% now. Medium.
+4. **Text on the PC up to 150%, starting at Windows' own text size**, for weak sight. It stops at 120% now; Windows' display scale works on top of it. Medium.
 5. **Short films in the help pages** for the five main jobs. Medium.
 6. **The phone says how much battery an evening took.** Small, after it's measured.
 
