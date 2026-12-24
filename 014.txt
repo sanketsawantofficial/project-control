@@ -1,0 +1,6 @@
+cae490a The keyboard's check knows the folded sidebar
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8m 28s
+
+real	8m32.733s
+user	8m20.368s
+sys	1m35.793s
