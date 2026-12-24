@@ -1,0 +1,36 @@
+385eba0 Tests know the joined code: decks in the order picked, frames from the stream's start
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/engine.rs (target/debug/deps/engine-c24c37a87d3e38d5)
+
+--
+
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.22s
+
+     Running tests/first_run.rs (target/debug/deps/first_run-ed6e8acff6d56f6a)
+
+--
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.12s
+
+     Running tests/hand_test.rs (target/debug/deps/hand_test-2592373062c75388)
+
+--
+test what_the_hand_test_found_stays_fixed ... FAILED
+
+failures:
+
+--
+thread 'what_the_hand_test_found_stays_fixed' (37481) panicked at app/tests/hand_test.rs:66:28:
+nothing on screen says "Not now"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.24s
+
+error: test failed, to rerun pass `-p deck-app --test hand_test`
+
+real	1m11.785s
+user	1m17.370s
+sys	0m4.918s
