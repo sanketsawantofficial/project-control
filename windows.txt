@@ -1,0 +1,10 @@
+website's file: KreZ-Control-setup-1.0.0-beta.12.exe 19476851  same as the named release: True
+file version: 1.0.0.112           
+beta.11 setup: exit 0
+beta.11 runs: 1 copy, version 1.0.0-beta.11
+beta.12 setup over it: exit 0
+after: 1 copy, version 1.0.0-beta.12
+deck kept: My own deck / BRB mine, Clip mine / text size 110
+the PC's own key kept (phones stay paired): True
+backups: deck.20261224-072522-kept-update-1.0.0-beta.11.json, deck.20261224-072537-kept-update-1.0.0-beta.12.json
+20 s later: answers True, 33 MB
