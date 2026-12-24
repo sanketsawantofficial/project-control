@@ -1178,17 +1178,19 @@ impl Engine {
         found: &crate::templates::Found,
     ) -> Result<String, String> {
         let template = crate::templates::template(id).ok_or("That deck isn't in the list")?;
-        let mut settings = self.inner.hub.settings();
-        let at = put_deck(&mut settings, template, found)?;
-        settings.active = at;
-        // Made before OBS's list was here: its scene keys come when OBS does
-        settings.deck_waits_for_obs = if template.obs && found.scenes.is_empty() {
-            settings.profiles[at].id.clone()
-        } else {
-            String::new()
-        };
-        let name = settings.profiles[at].name.clone();
-        self.save_settings(settings)?;
+        let mut name = String::new();
+        self.try_change(|settings| {
+            let at = put_deck(settings, template, found)?;
+            settings.active = at;
+            // Made before OBS's list was here: its scene keys come when OBS does
+            settings.deck_waits_for_obs = if template.obs && found.scenes.is_empty() {
+                settings.profiles[at].id.clone()
+            } else {
+                String::new()
+            };
+            name = settings.profiles[at].name.clone();
+            Ok(())
+        })?;
         self.change_view(|view| view.first_tap = None);
         Ok(name)
     }
@@ -1201,22 +1203,32 @@ impl Engine {
         uses: &[String],
         found: &crate::templates::Found,
     ) -> Result<(), String> {
+        self.try_change(|settings| self.start_with(settings, uses, found))?;
+        self.change_view(|view| view.first_tap = None);
+        Ok(())
+    }
+
+    fn start_with(
+        &self,
+        settings: &mut Settings,
+        uses: &[String],
+        found: &crate::templates::Found,
+    ) -> Result<(), String> {
         let wanted = crate::templates::for_picks(uses);
-        let mut settings = self.inner.hub.settings();
         let filled = |settings: &Settings| -> Vec<String> {
             (settings.profiles.iter())
                 .filter(|deck| deck.pages.iter().any(|page| !page.keys.is_empty()))
                 .map(|deck| deck.name.clone())
                 .collect()
         };
-        let before = filled(&settings);
+        let before = filled(settings);
         for template in &wanted {
-            put_deck(&mut settings, template, found)?;
+            put_deck(settings, template, found)?;
         }
         // By name: a new deck gets its id only as it's saved
         let mut started = lock(&self.inner.started);
         started.extend(
-            filled(&settings)
+            filled(settings)
                 .into_iter()
                 .filter(|name| !before.contains(name)),
         );
@@ -1239,8 +1251,6 @@ impl Engine {
             })
             .map(|deck| deck.id.clone())
             .unwrap_or_default();
-        self.save_settings(settings)?;
-        self.change_view(|view| view.first_tap = None);
         Ok(())
     }
 
