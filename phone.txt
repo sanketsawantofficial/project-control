@@ -1,0 +1,4 @@
+beta.11: Success versionName=1.0.0-beta.11
+website's file: 2105653 new/KreZ-Control-android-1.0.0-beta.12.apk
+beta.12 over it: Success versionName=1.0.0-beta.12
+in front: 1  crashes: 0
