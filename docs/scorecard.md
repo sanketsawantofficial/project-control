@@ -58,22 +58,23 @@ From the second hand test of 1.0.0-beta.11 (23 and 24 December 2026, plan 4.47),
 All fixed in `develop` unless it says open.
 
 1. **The phone app closed by itself for good** after the PC app was closed or the PC got a new address. Gain: nobody loses their phone deck on a stream.
-2. **A phone that vanished stayed "connected"** on the PC for minutes. Gain: what the PC says is true.
-3. **Setup couldn't be finished with the keyboard**, and Tab skipped most of the app. Gain: it works without a mouse.
-4. **Widgets, tiles and the watch did nothing with the app closed.** Gain: Panic from the lock screen works.
-5. **Setup without OBS, or skipped, left an empty phone.** Gain: keys from the first minute.
-6. **A setting changed while Edit deck was open went back** when the deck next saved; so did everything changed during a stream, when Edit deck was closed while live. Gain: what you set stays set.
-7. **The website's headline lay over its text** on a small laptop, and without animations the page lost its pictures. Gain: the first thing a visitor sees is right.
-8. **The phone was empty during setup** until the last step.
-9. **Stats warned all evening** about frames OBS missed before the stream.
-10. **Each key's name was read twice** by Android's screen reader.
-11. **A mic added to a scene in OBS wasn't seen**: the app said OBS has no mic, and Mic Guard, Panic and the mic button missed it. Gain: the mic is guarded however OBS was set up.
-12. **One click or Enter on the PC ended the stream**, though the phone makes you hold that key. Gain: a slip never ends a show.
-13. **The keyboard did nothing after a pop-up closed**, until a click in the window.
-14. **Number keys showed no number in the web browser deck.** Gain: iPhone users see time live and dropped frames too.
-15. **A Home Assistant key with a mistyped name said it worked.**
-16. **Two saves at the same moment could mix**, and Settings lost your place when something changed.
-17. Smaller: names cut at the edge, two names for one page, the footer's words crossing at 320 px, a dark flash at the phone app's start, and some fifty more.
+2. **"Mute every mic" left the stream's mic on** when OBS listens to another mic than Windows does, and the key said "Mic muted for every app". Where it is the same mic, every screen still said "Mic on". Gain: muted means muted, on the break and after the stream.
+3. **A phone that vanished stayed "connected"** on the PC for minutes. Gain: what the PC says is true.
+4. **Setup couldn't be finished with the keyboard**, and Tab skipped most of the app. Gain: it works without a mouse.
+5. **Widgets, tiles and the watch did nothing with the app closed.** Gain: Panic from the lock screen works.
+6. **Setup without OBS, or skipped, left an empty phone.** Gain: keys from the first minute.
+7. **A setting changed while Edit deck was open went back** when the deck next saved; so did everything changed during a stream, when Edit deck was closed while live. Gain: what you set stays set.
+8. **The website's headline lay over its text** on a small laptop, and without animations the page lost its pictures. Gain: the first thing a visitor sees is right.
+9. **The phone was empty during setup** until the last step.
+10. **Stats warned all evening** about frames OBS missed before the stream.
+11. **Each key's name was read twice** by Android's screen reader.
+12. **A mic added to a scene in OBS wasn't seen**: the app said OBS has no mic, and Mic Guard, Panic and the mic button missed it. Gain: the mic is guarded however OBS was set up.
+13. **One click or Enter on the PC ended the stream**, though the phone makes you hold that key. Gain: a slip never ends a show.
+14. **The keyboard did nothing after a pop-up closed**, until a click in the window.
+15. **Number keys showed no number in the web browser deck.** Gain: iPhone users see time live and dropped frames too.
+16. **A Home Assistant key with a mistyped name said it worked.**
+17. **Two saves at the same moment could mix**, and Settings lost your place when something changed.
+18. Smaller: names cut at the edge, two names for one page, the footer's words crossing at 320 px, a dark flash at the phone app's start, and some fifty more.
 
 ## What could be better, most useful first
 

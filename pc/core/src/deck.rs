@@ -914,8 +914,6 @@ pub fn text_size_like(windows: u32) -> u16 {
     *TEXT_SIZES.iter().rfind(fits).unwrap_or(&100)
 }
 
-/// What a deck can be for (the first run's question, plan 9.2), in the order it asks.
-
 /// The panels the Deck page can show beside the phone (plan 6.10), in the order drawn.
 /// What happened stays on Home only (owner, 11 December 2026, plan 6.14).
 pub const DECK_PANELS: [&str; 3] = ["mic", "sounds", "check"];
@@ -936,6 +934,7 @@ pub const MODULES: [&str; 8] = [
     "chapters",
 ];
 
+/// What a deck can be for (the first run's question, plan 9.2), in the order it asks.
 pub const USES: [&str; 7] = [
     "work",
     "editing",

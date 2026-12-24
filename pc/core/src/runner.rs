@@ -17,6 +17,9 @@ use crate::deck::Action;
 use crate::laptop::{Laptop, PcLoad};
 use crate::live::{vendor, Vertical};
 
+mod mics;
+pub use mics::turned_on;
+
 /// One tap of Volume up or down.
 pub const VOLUME_STEP_DB: f64 = 3.0;
 /// How long a key waits for OBS before saying it didn't answer.
@@ -155,6 +158,9 @@ pub struct Runner {
     /// Values by name (plan 6.51 and 9.18), in lowercase: what Set words and Add to a
     /// value keys gave them. Kept in memory: a restart starts them empty.
     values: Mutex<std::collections::BTreeMap<String, String>>,
+    /// Every mic muted at once, until something takes it back; one change at a time.
+    quiet: Mutex<mics::Quiet>,
+    quieting: tokio::sync::Mutex<()>,
 }
 
 /// One app's check (plan 9.8): passed when every step did, and its steps in words.
@@ -240,6 +246,8 @@ impl Runner {
             window_wait: Mutex::new(WINDOW_WAIT),
             stop_waiting: Notify::new(),
             values: Mutex::new(Default::default()),
+            quiet: Mutex::new(Default::default()),
+            quieting: tokio::sync::Mutex::new(()),
         }
     }
 
@@ -377,7 +385,7 @@ impl Runner {
     }
 
     pub fn can_undo(&self) -> bool {
-        !lock(&self.undo).is_empty()
+        !lock(&self.undo).is_empty() || self.is_quiet_by_panic()
     }
 
     /// The check before going live, from the app.
@@ -1001,6 +1009,9 @@ impl Runner {
                 Outcome::failed(words)
             });
         }
+        if let Some(change) = id.strip_prefix("mic.all.") {
+            return self.mics_everywhere(change).await;
+        }
         if kind.pack != "obs" {
             return self.on_the_pc(action, kind);
         }
@@ -1046,26 +1057,12 @@ impl Runner {
             // Mute all (final design, the Mix page): every mic and desktop sound in OBS, all
             // muted or, when all are, all unmuted; muting keeps each one's level
             "mix.mute_all" => {
-                let special = self.call("GetSpecialInputs", json!({})).await?;
-                let mut names: Vec<String> =
-                    ["desktop1", "desktop2", "mic1", "mic2", "mic3", "mic4"]
-                        .iter()
-                        .filter_map(|slot| special[*slot].as_str())
-                        .filter(|name| !name.is_empty())
-                        .map(String::from)
-                        .collect();
-                // The ones added to scenes, not in OBS's audio settings
-                let listed = self.call("GetInputList", json!({})).await?;
-                for kinds in [
-                    crate::live::DESKTOP_KINDS.as_slice(),
-                    crate::live::MIC_KINDS.as_slice(),
-                ] {
-                    for name in crate::live::inputs_of(&listed, kinds) {
-                        if !names.contains(&name) {
-                            names.push(name);
-                        }
-                    }
-                }
+                let names = self
+                    .sounds_in_obs(
+                        &["desktop1", "desktop2", "mic1", "mic2", "mic3", "mic4"],
+                        &[&crate::live::DESKTOP_KINDS, &crate::live::MIC_KINDS],
+                    )
+                    .await?;
                 if names.is_empty() {
                     return Ok(Outcome::failed("OBS has no mic or desktop sound set up"));
                 }
@@ -1739,15 +1736,6 @@ impl Runner {
             "words.show" => Ok(Outcome::done(
                 "Shows the value a Set words or Add to a value key gives it".to_string(),
             )),
-            "mic.all.toggle" | "mic.all.mute" | "mic.all.unmute" => {
-                let change = action.id.trim_start_matches("mic.all.");
-                match laptop.mic_everywhere(change).map_err(Fail::Laptop)? {
-                    None => Ok(Outcome::failed("No microphone on this PC")),
-                    // What Windows read back, never what was asked
-                    Some(true) => Ok(Outcome::done("Mic muted for every app")),
-                    Some(false) => Ok(Outcome::done("Mic on for every app")),
-                }
-            }
             "present.start" | "present.from_here" => {
                 // PowerPoint starts its show with F5; Google Slides in a browser needs
                 // Ctrl too (Google's own shortcut), since F5 alone reloads the page
@@ -1818,10 +1806,14 @@ impl Runner {
             };
             let elsewhere = lock(&self.elsewhere).clone();
             let doing = elsewhere.and_then(|does| does(step));
+            let was_quiet = self.is_quiet();
             let done = match doing {
                 Some(doing) => Ok(doing.await),
                 None => self.act(step, kind).await,
             };
+            if !was_quiet && self.is_quiet() {
+                self.panic_made_it_quiet();
+            }
             let done = match done {
                 Ok(done) => done,
                 Err(Fail::Laptop(words)) => Outcome::failed(words),
@@ -2116,7 +2108,8 @@ impl Runner {
     pub async fn undo(&self) -> Outcome {
         let _guard = self.lock.lock().await;
         let undo = lock(&self.undo).clone();
-        if undo.is_empty() {
+        let quiet = self.is_quiet_by_panic();
+        if undo.is_empty() && !quiet {
             return Outcome::failed("Nothing to undo");
         }
         let Ok(obs) = self.obs() else {
@@ -2126,13 +2119,18 @@ impl Runner {
             .iter()
             .map(|(_, _, (kind, data))| (kind.as_str(), data.clone()))
             .collect();
-        let results = match obs.batch_within(&requests, false, self.timeout).await {
-            Ok(results) => results,
-            Err(RequestError::TimedOut) => return Outcome::failed("OBS didn't answer in time"),
-            Err(_) => return Outcome::failed("OBS is closed"),
+        let results = if requests.is_empty() {
+            Vec::new()
+        } else {
+            match obs.batch_within(&requests, false, self.timeout).await {
+                Ok(results) => results,
+                Err(RequestError::TimedOut) => return Outcome::failed("OBS didn't answer in time"),
+                Err(_) => return Outcome::failed("OBS is closed"),
+            }
         };
         lock(&self.undo).clear();
-        if !results.is_empty() && results.iter().all(succeeded) {
+        let heard = !quiet || self.mics_everywhere("unmute").await.is_ok();
+        if heard && results.len() == requests.len() && results.iter().all(succeeded) {
             Outcome::done("Back as it was")
         } else {
             Outcome::failed("Some things couldn't be put back. Check OBS.")

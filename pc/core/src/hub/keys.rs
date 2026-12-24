@@ -195,15 +195,22 @@ impl Hub {
         };
         match ptt {
             Some("down") => {
+                // Every mic was quiet: they all are again once the key is let go
+                let after = if self.inner.runner.is_quiet() {
+                    Action::new("mic.all.mute", &[])
+                } else {
+                    with("mute")
+                };
                 let outcome = self.inner.runner.run(&with("unmute"), false).await;
                 if outcome.ok {
-                    self.state().talking.insert(phone.to_string(), with("mute"));
+                    self.state().talking.insert(phone.to_string(), after);
                 }
                 outcome
             }
             Some("up") => {
-                self.state().talking.remove(phone);
-                self.inner.runner.run(&with("mute"), false).await
+                let after = self.state().talking.remove(phone);
+                let after = after.unwrap_or_else(|| with("mute"));
+                self.inner.runner.run(&after, false).await
             }
             _ => Outcome::failed("Hold to talk: the mic is on only while you hold the key."),
         }

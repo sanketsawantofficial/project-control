@@ -623,6 +623,8 @@ fn main() {
                 steps: vec![Action::new("replay.save", &[])],
                 waits_while_live: true,
             },
+            // A ready-made one, by its own long name
+            deck_app::routine_editor::starter(6, &["BRB".to_string()]).unwrap(),
         ];
         engine.save_settings(settings).unwrap();
         engine.run_routine("calls", deck_app::engine::routines_words::TRIED);
@@ -635,6 +637,18 @@ fn main() {
         wait(&engine, "OBS's names", |view| !view.names.scenes.is_empty());
         camera.shoot("routines", &engine.snapshot(), 1280, 1000);
         camera.window.invoke_routine_done();
+        // A step that didn't work: the end of the line says why
+        let words = "When my break scene goes on air, mute every mic: Step 1 of 1: No microphone on this PC";
+        camera.window.set_toast_text(words.into());
+        camera.window.set_toast_ok(false);
+        camera
+            .window
+            .set_toast_serial(camera.window.get_toast_serial() + 1);
+        camera.shoot("routines-problem", &engine.snapshot(), 1280, 800);
+        camera.window.set_toast_text("".into());
+        camera
+            .window
+            .set_toast_serial(camera.window.get_toast_serial() + 1);
         camera.window.set_page("home".into());
     }
 

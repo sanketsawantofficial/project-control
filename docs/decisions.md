@@ -31,6 +31,8 @@ Decisions up to 22 November 2026, from the first app, are in [decisions-archive.
 - **Only the Windows app reads the PC's load**, the way Task Manager does; elsewhere the keys show dashes.
 - **Text on the PC goes up to 150%** (90 to 120% before), in six steps on one slider, in setup too. On a new PC it starts at the step nearest under Windows' own text size. Past 120%, boxes with a set width get wider by `Theme.room` instead of cutting words; at 120% and under nothing moved.
 - **Edit deck joins, it doesn't replace.** It keeps the settings as it opened them, and a save changes only what differs from that. A deck changed both there and elsewhere keeps what was edited in Edit deck.
+- **Mute the mic everywhere means every mic**: Windows' own mute, and each mic in OBS that is on. OBS often listens to another mic than Windows does, and every screen shows OBS's mute, so one without the other left a mic live or a screen wrong. Any way a mic comes back on in OBS (a key, the phone, Undo, OBS itself) turns it on in Windows too. Mics that were muted before stay muted. In Windows only its default mic is muted, not each device: virtual cables that carry game sound or music are "mics" to Windows as well.
+- **What it muted is kept in a file** (`muted-mics.json`), so a mic muted as the stream ended is found again the next day.
 - **The connection is tested on a real Android system every week**, not with every change: it takes half an hour. A branch named `link/…` runs it too.
 
 ## 24 December 2026: the website without animations

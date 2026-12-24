@@ -104,6 +104,8 @@ fn save_log(folder: &Path, days: u32, log: &[LogEntry]) {
 /// How often the stream's sending speed and dropped frames are read from OBS, while live.
 pub const STATS_EVERY: Duration = Duration::from_secs(2);
 pub const PHONES_FILE: &str = "phones.json";
+/// Which mics "Mute the mic everywhere" muted, until they are on again.
+pub const QUIET_FILE: &str = "muted-mics.json";
 
 /// Which OBS to follow.
 #[derive(Clone)]
@@ -367,6 +369,7 @@ impl Engine {
         };
         // The hub, and the stand-in OBS if that's the choice
         let runner = Arc::new(Runner::new(None, options.laptop.clone()));
+        runner.remember_quiet_in(options.folder.join(QUIET_FILE));
         let (hub, out) = Hub::new(settings.clone(), runner.clone());
         let stand_in = match options.obs {
             ObsChoice::StandIn => Some(FakeObs::start().await?),

@@ -449,6 +449,7 @@ impl Engine {
             self.inner.runner.set_obs(Some(client.clone()));
             *lock(&self.inner.obs) = Some(client.clone());
             self.inner.hub.attach(live);
+            self.inner.runner.stay_quiet().await;
             let practice = self.inner.stand_in.is_some();
             let version = client.obs_version().to_string();
             if practice {

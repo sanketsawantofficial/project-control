@@ -1110,6 +1110,11 @@ impl Hub {
         if changes.state {
             self.send_state();
         }
+        let on = crate::runner::turned_on(&event.kind, &event.data);
+        if let Some(mic) = on.filter(|_| self.inner.runner.is_quiet()) {
+            let runner = self.inner.runner.clone();
+            tokio::spawn(async move { runner.heard_again(&mic).await });
+        }
     }
 
     /// A show the app kept open when it last quit: picked up again by the next look at

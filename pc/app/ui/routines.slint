@@ -102,7 +102,7 @@ component RoutineLine inherits Rectangle {
                 alignment: start;
                 Strong {
                     text: root.item.name;
-                    overflow: elide;
+                    wrap: word-wrap;
                 }
                 if root.item.waiting: Chip {
                     text: "Waiting for the stream to end";

@@ -268,6 +268,7 @@ Built in step R2b (`pc/core`: `deck.rs`, `store.rs`, `actions.rs`).
 
 - **Where:** `%APPDATA%\project-control\pc\deck.json`. The current app keeps its own files in `%APPDATA%\project-control\`, so the two never touch each other's.
 - **The deck file** is the current app's settings file (version 2) plus one thing, version 3: every deck, page and key has its own random id, not a position. Moving a key never breaks a phone's view, an Undo or the favourites count.
+- **Every mic at once** (`pc/core/src/runner/mics.rs`): what "Mute the mic everywhere" muted lives in `muted-mics.json`, beside `deck.json`, as the names of OBS's mics, and is gone once they are on again.
 - **Favourites' counts** (`pc/core/src/usage.rs`, 0.64.0) live in their own file, `usage.json`, beside `deck.json`: per deck and per key id, how many times it was pressed and the day of the last press, nothing else. Never in the deck file, so never in a backup or a shared deck. The hub sends a count only after the phone's answer; the engine writes the file off to the side, one change at a time. Settings › Privacy › Forget the counts and Start over delete it.
   - A missing or broken id is given a new one, and so is the second of two keys with the same id (a copy made by hand). The file is then saved, so ids never change from one start to the next.
 - **Every value is checked as the current app checks it**, with the same words for each problem, so a deck that loads in one loads in the other.

@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use deck_core::deck::{Action, Body, Key, Page, PhoneJob, Pin, Profile, Settings};
 use deck_core::hub::{Hub, Outgoing};
-use deck_core::laptop::FakeLaptop;
+use deck_core::laptop::{FakeLaptop, Laptop};
 use deck_core::live::Live;
 use deck_core::routines::{Routine, When};
 use deck_core::runner::{choices, Runner};
@@ -22,6 +22,7 @@ async fn obs() -> FakeObs {
     let inputs = [
         ("Desktop Audio", "wasapi_output_capture"),
         ("Mic/Aux", "wasapi_input_capture"),
+        ("Guest", "asio_input_capture"),
         ("Alerts", "browser_source"),
         ("Score", "text_gdiplus_v3"),
         ("Intro", "ffmpeg_source"),
@@ -703,4 +704,138 @@ async fn closing_the_app_lets_a_held_shortcut_go() {
     assert_eq!(calls(&d.laptop, "keys_up"), ["ctrl+space"]);
     d.hub.let_shortcuts_go();
     assert_eq!(calls(&d.laptop, "keys_up").len(), 1, "once only");
+}
+
+// Every mic at once
+
+/// Which of the two mics are muted in OBS, and Windows' own.
+fn muted(desk: &Desk) -> (bool, bool, bool) {
+    let world = desk.fake.world();
+    let in_windows = desk.laptop.mic_muted().unwrap();
+    (world.muted["Mic/Aux"], world.muted["Guest"], in_windows)
+}
+
+/// Let OBS's word reach the hub, and what the hub does about it reach Windows.
+async fn heard(desk: &mut Desk) {
+    for _ in 0..20 {
+        desk.settle().await;
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+}
+
+#[tokio::test]
+async fn mute_everywhere_is_every_mic_in_windows_and_in_obs() {
+    let mut desk = desk(vec![
+        key("All", "mic.all.toggle", &[]),
+        key("Mute all", "mic.all.mute", &[]),
+        key("Talk", "mic.push_to_talk", &[("source", "Mic/Aux")]),
+    ])
+    .await;
+    let (ok, quiet) = ((false, false, false), (true, true, true));
+    assert_eq!(muted(&desk), ok);
+    // On and off with one key; what was muted before stays so
+    desk.fake.set_muted("Guest", true);
+    assert_eq!(
+        desk.press("All", None).await,
+        said(true, "Mic muted for every app")
+    );
+    assert_eq!(muted(&desk), quiet);
+    assert_eq!(
+        desk.press("All", None).await,
+        said(true, "Mic on for every app")
+    );
+    assert_eq!(muted(&desk), (false, true, false));
+    // The mic turned on by the phone's own mic key: Windows lets go too
+    desk.fake.set_muted("Guest", false);
+    assert!(desk.press("Mute all", None).await.0);
+    assert_eq!(muted(&desk), quiet);
+    assert!(desk.tell(json!({"type": "mic", "id": 8})).await.0);
+    heard(&mut desk).await;
+    assert_eq!(muted(&desk), (false, true, false));
+    // Turned on in OBS itself: the same
+    assert!(desk.press("Mute all", None).await.0);
+    desk.fake.set_muted("Mic/Aux", false);
+    heard(&mut desk).await;
+    assert_eq!(muted(&desk), (false, true, false));
+    // Push to talk while all are quiet: heard while held, all quiet again after
+    assert!(desk.press("Mute all", None).await.0);
+    assert!(desk.press("Talk", Some("down")).await.0);
+    heard(&mut desk).await;
+    assert_eq!(muted(&desk), (false, true, false));
+    assert!(desk.press("Talk", Some("up")).await.0);
+    heard(&mut desk).await;
+    assert_eq!(muted(&desk), quiet);
+}
+
+#[tokio::test]
+async fn a_pc_without_its_own_mic_mutes_the_ones_in_obs() {
+    let r = rig().await;
+    r.laptop.set_mic(None);
+    assert_eq!(
+        r.run("mic.all.toggle", &[]).await,
+        said(true, "Mic muted for every app")
+    );
+    assert!(r.fake.world().muted["Mic/Aux"] && r.fake.world().muted["Guest"]);
+    assert_eq!(
+        r.run("mic.all.toggle", &[]).await,
+        said(true, "Mic on for every app")
+    );
+    assert!(!r.fake.world().muted["Mic/Aux"] && !r.fake.world().muted["Guest"]);
+}
+
+#[tokio::test]
+async fn panics_undo_turns_every_mic_on_again() {
+    let r = rig().await;
+    let steps = [Action::new("mic.all.mute", &[])];
+    assert!(r.runner.panic(&steps).await.ok);
+    assert_eq!(r.laptop.mic_muted(), Some(true));
+    assert!(r.fake.world().muted["Guest"]);
+    assert!(r.runner.can_undo());
+    let undone = r.runner.undo().await;
+    assert_eq!((undone.ok, undone.text.as_str()), (true, "Back as it was"));
+    assert_eq!(r.laptop.mic_muted(), Some(false));
+    assert!(!r.fake.world().muted["Guest"]);
+    assert!(!r.runner.can_undo());
+    // Muted by hand before Panic: Undo leaves that alone
+    assert!(r.run("mic.all.mute", &[]).await.0);
+    assert!(r.runner.panic(&steps).await.ok);
+    assert!(!r.runner.can_undo());
+}
+
+#[tokio::test]
+async fn quiet_mics_are_remembered_when_the_app_starts_again() {
+    let folder = std::env::temp_dir().join(format!("deck-quiet-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("muted-mics.json");
+    let r = rig().await;
+    r.runner.remember_quiet_in(file.clone());
+    assert!(!r.runner.is_quiet());
+    // Muted with OBS closed: OBS's mics join as it opens, so every screen says muted
+    let obs = Client::connect(&r.fake.url(), None, Events::ALL)
+        .await
+        .unwrap();
+    r.runner.set_obs(None);
+    assert!(r.run("mic.all.mute", &[]).await.0);
+    assert!(!r.fake.world().muted["Mic/Aux"]);
+    r.runner.set_obs(Some(Arc::new(obs)));
+    r.runner.stay_quiet().await;
+    assert!(r.fake.world().muted["Mic/Aux"]);
+    // The next day: a new start of the app still knows why, and lets go in both places
+    let obs = Client::connect(&r.fake.url(), None, Events::ALL)
+        .await
+        .unwrap();
+    let next = Runner::new(Some(Arc::new(obs)), r.laptop.clone());
+    next.remember_quiet_in(file.clone());
+    assert!(next.is_quiet());
+    r.fake.set_muted("Mic/Aux", false);
+    next.heard_again("Mic/Aux").await;
+    assert_eq!(r.laptop.mic_muted(), Some(false));
+    assert!(!next.is_quiet() && !file.exists());
+    // Turned on in Windows by hand while OBS was closed: OBS's mic stays on
+    assert!(next.run(&Action::new("mic.all.mute", &[]), false).await.ok);
+    r.laptop.set_mic(Some(false));
+    r.fake.set_muted("Mic/Aux", false);
+    next.stay_quiet().await;
+    assert!(!r.fake.world().muted["Mic/Aux"] && !next.is_quiet());
+    let _ = std::fs::remove_dir_all(&folder);
 }

@@ -71,7 +71,7 @@ async fn main() {
     );
     // Dropped at the end, so phones stop listing it
     let _listed = asked("--announce")
-        .then(|| Announcer::start(&name, link.port(), &link.fingerprint()).expect("a network"));
+        .then(|| Announcer::start(&name, link.port(), link.fingerprint()).expect("a network"));
     let (yes, saying) = (asked("--yes"), asked("--say"));
     // Stop when the test closes our input
     let (done, mut stopped) = tokio::sync::oneshot::channel::<()>();
