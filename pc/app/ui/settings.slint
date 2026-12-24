@@ -1105,6 +1105,39 @@ component PanicStepCard inherits Rectangle {
 // First run's "Your look" (final design, "Onboarding 5: your look"): the look, the
 // accent, key shape, spacing, text size and motion, with the same preview as Settings ›
 // Look and feel. Picks change the preview and the window at once; Settings has the rest.
+// Text size as a slider between a small and a big A, with the size's name in the row's hint
+export component TextSize inherits HorizontalLayout {
+    in property <int> size;
+    callback pick(int);
+    property <[int]> sizes: [90, 100, 110, 120, 135, 150];
+    property <int> step: root.size <= 90 ? 0 : root.size <= 100 ? 1 : root.size <= 110 ? 2 : root.size <= 120 ? 3 : root.size <= 135 ? 4 : 5;
+    out property <string> name: ["Small", "Default", "Large", "Larger", "Very large", "Biggest"][root.step] + " · " + root.size + "%";
+    spacing: Theme.space-3;
+    alignment: end;
+    Text {
+        text: "A";
+        font-size: 12px;
+        color: Theme.text-2;
+        vertical-alignment: center;
+    }
+    Slider {
+        width: 220px;
+        minimum: 0;
+        maximum: 5;
+        step: 1;
+        value: root.step;
+        accessible-label: "Text size, " + root.name;
+        released(step) => { root.pick(root.sizes[round(step)]); }
+    }
+    Text {
+        text: "A";
+        font-size: 20px;
+        font-weight: 600;
+        color: Theme.text-2;
+        vertical-alignment: center;
+    }
+}
+
 export component FirstLook inherits VerticalLayout {
     in property <SettingsModel> model;
     callback set-look(string);
@@ -1113,7 +1146,6 @@ export component FirstLook inherits VerticalLayout {
     callback set-key-spacing(string);
     callback set-text-size(int);
     callback set-reduce-motion(bool);
-    property <int> size-step: root.model.text-size <= 90 ? 0 : root.model.text-size <= 100 ? 1 : root.model.text-size <= 110 ? 2 : 3;
     // Each row has room of its own: with none between them, all five fit an 800 px window
     spacing: 0px;
     looks := Rectangle {
@@ -1168,11 +1200,10 @@ export component FirstLook inherits VerticalLayout {
     }
     Row {
         label: "Text size";
-        Segmented {
-            label: "Text size";
-            choices: ["Small", "Default", "Large", "Larger"];
-            picked: root.size-step;
-            pick(i) => { root.set-text-size([90, 100, 110, 120][i]); }
+        hint: first-size.name;
+        first-size := TextSize {
+            size: root.model.text-size;
+            pick(size) => { root.set-text-size(size); }
         }
     }
     Row {
@@ -1559,8 +1590,8 @@ export component SettingsScreen inherits Rectangle {
     in-out property <int> category: 0;
     // Kept for the window's binding; every setting is now one category away
     in-out property <bool> more;
-    property <int> size-step: root.model.text-size <= 90 ? 0 : root.model.text-size <= 100 ? 1 : root.model.text-size <= 110 ? 2 : 3;
-    property <bool> side-list: root.width >= 1000px;
+    property <bool> side-list: root.width >= 1000px * Theme.room;
+    property <length> side-list-width: 208px * Theme.room;
     // About, the last item, is a page of its own shown beside the same list: it's here once,
     // and not in the side menu too
     in property <bool> about;
@@ -1588,7 +1619,7 @@ export component SettingsScreen inherits Rectangle {
 
     if root.side-list: Rectangle {
         x: 0px;
-        width: 208px;
+        width: root.side-list-width;
         height: root.height;
         accessible-role: AccessibleRole.list;
         accessible-label: "Settings categories";
@@ -1667,7 +1698,7 @@ export component SettingsScreen inherits Rectangle {
     }
 
     if root.about: AboutScreen {
-        x: root.side-list ? 208px : 0px;
+        x: root.side-list ? root.side-list-width : 0px;
         width: root.width - self.x;
         height: root.height;
         app-name: root.app-name;
@@ -1686,7 +1717,7 @@ export component SettingsScreen inherits Rectangle {
     }
     sv := ScrollView {
         visible: !root.about;
-        x: root.side-list ? 208px : 0px;
+        x: root.side-list ? root.side-list-width : 0px;
         width: root.width - self.x;
         content-width: self.visible-width;
         content-height: page.preferred-height;
@@ -2825,9 +2856,9 @@ export component SettingsScreen inherits Rectangle {
                         }
                     }
                     own-pop := PopupWindow {
-                        x: accent-row.width - 480px;
+                        x: accent-row.width - self.width;
                         y: accent-row.height + Theme.space-1;
-                        width: 480px;
+                        width: 480px * Theme.room;
                         close-policy: close-on-click-outside;
                         Rectangle {
                             border-radius: Theme.radius-l;
@@ -2892,32 +2923,10 @@ export component SettingsScreen inherits Rectangle {
                 Row {
                     label: "Text size";
                     info: "Makes every word in this window bigger or smaller. Each phone has its own text size in its Look sheet.";
-                    hint: ["Small", "Default", "Large", "Larger"][root.size-step] + " · " + root.model.text-size + "%";
-                    HorizontalLayout {
-                        spacing: Theme.space-3;
-                        alignment: end;
-                        Text {
-                            text: "A";
-                            font-size: 12px;
-                            color: Theme.text-2;
-                            vertical-alignment: center;
-                        }
-                        Slider {
-                            width: 180px;
-                            minimum: 0;
-                            maximum: 3;
-                            step: 1;
-                            value: root.size-step;
-                            accessible-label: "Text size";
-                            released(step) => { root.set-text-size([90, 100, 110, 120][round(step)]); }
-                        }
-                        Text {
-                            text: "A";
-                            font-size: 20px;
-                            font-weight: 600;
-                            color: Theme.text-2;
-                            vertical-alignment: center;
-                        }
+                    hint: look-size.name;
+                    look-size := TextSize {
+                        size: root.model.text-size;
+                        pick(size) => { root.set-text-size(size); }
                     }
                 }
                 Line { }

@@ -468,7 +468,7 @@ export component RoutinesScreen inherits Rectangle {
                 // No room for both (Help open in a small window): the open routine alone,
                 // and Done brings the list back
                 // The two sides share the width, however long a name or a run's words are
-                if !(root.model.draft.open && root.width < 860px): VerticalLayout {
+                if !(root.model.draft.open && root.width < 860px * Theme.room): VerticalLayout {
                     preferred-width: 0px;
                     horizontal-stretch: 3;
                     spacing: Theme.space-4;

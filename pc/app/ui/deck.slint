@@ -1063,7 +1063,7 @@ export component DeckScreen inherits Rectangle {
                                 clicked => { root.edit-device = i; }
                             }
                             Rectangle { horizontal-stretch: 1; }
-                            VerticalLayout {
+                            if Theme.room <= 1: VerticalLayout {
                                 alignment: center;
                                 LinkButton {
                                     text: "Fewer tools";
@@ -1088,6 +1088,18 @@ export component DeckScreen inherits Rectangle {
                                     : root.edit-device == 2
                                     ? "The mini deck shows 5 keys of one page, then Panic: " + self.here + " show here" + (self.here > 5 ? ", so " + (self.here - 5) + " don't fit." : ".")
                                     : self.here + " of this page's " + root.model.keys.length + " keys show on the " + root.show-places[root.edit-device] + ". A key's menu has Show on.";
+                            }
+                            // Bigger text: under the row of devices, which needs its width
+                            if Theme.room > 1: VerticalLayout {
+                                alignment: center;
+                                LinkButton {
+                                    text: "Fewer tools";
+                                    label: "Fewer tools: only what a deck needs. Nothing on your keys changes";
+                                    clicked => {
+                                        root.edit-device = 0;
+                                        root.set-all-tools(false);
+                                    }
+                                }
                             }
                             if root.edit-device == 3: Button {
                                 compact: true;

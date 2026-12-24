@@ -1166,12 +1166,13 @@ component FirstRun inherits Rectangle {
                     }
                     if root.step == 1: Rectangle {
                         property <length> tile: (self.width - 24px) / 3;
-                        height: 2 * 100px + 12px;
+                        property <length> tall: 100px + (Theme.room - 1) * 240px;
+                        height: 2 * self.tall + 12px;
                         for choice[index] in root.settings.uses: Rectangle {
                             x: mod(index, 3) * (parent.tile + 12px);
-                            y: floor(index / 3) * 112px;
+                            y: floor(index / 3) * (parent.tall + 12px);
                             width: parent.tile;
-                            height: 100px;
+                            height: parent.tall;
                             border-radius: Theme.radius-m;
                             border-width: choice.on ? 2px : 1px;
                             border-color: choice.on ? Theme.chosen : use-touch.has-hover ? Theme.line-strong : Theme.line;
@@ -1233,7 +1234,7 @@ component FirstRun inherits Rectangle {
                                     color: Theme.text-2;
                                     wrap: word-wrap;
                                     overflow: elide;
-                                    max-height: 36px;
+                                    max-height: 36px + (Theme.room - 1) * 220px;
                                 }
                             }
                         }
@@ -1851,11 +1852,11 @@ export component AppWindow inherits Window {
     // Where the bar's parts are, for Windows to know what is the caption
     out property <length> bar-buttons-x: root.own-bar ? root.width - 3 * Bar.button : root.width;
     property <length> bar-chip-x: root.bar-buttons-x - 12px - root.island-width;
-    property <length> side-width: root.narrow ? 76px : 232px;
+    property <length> side-width: root.narrow ? 76px : 232px * Theme.room;
     out property <length> bar-fold-x: root.side-width + 8px;
     out property <length> bar-search-x: root.bar-fold-x + Bar.fold + 8px;
     // Room is kept for the page's name between search and the chip
-    property <length> bar-search-room: min(Bar.search-max, root.bar-chip-x - root.bar-search-x - 180px);
+    property <length> bar-search-room: min(Bar.search-max, root.bar-chip-x - root.bar-search-x - 180px * Theme.room);
     // Too narrow for its words, search is its magnifier alone: it never reaches the page's name
     out property <length> bar-search-w: root.bar-search-room < 150px * Theme.text-scale ? 40px : root.bar-search-room;
     property <string> page-title: root.page-name(root.page);
@@ -2617,6 +2618,7 @@ export component AppWindow inherits Window {
                                 Caption {
                                     accessible-role: none;
                                     text: "Version " + root.version;
+                                    overflow: elide;
                                 }
                             }
                         }

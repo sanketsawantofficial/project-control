@@ -117,9 +117,16 @@ fn main() -> Result<(), slint::PlatformError> {
                 settings_file: asked.obs_settings,
             }
         };
-        runtime
+        let new_here = !options.folder.join(deck_core::store::DECK_FILE).exists();
+        let engine = runtime
             .block_on(Engine::start(options))
-            .map_err(|error| format!("The app couldn't start: {error}"))
+            .map_err(|error| format!("The app couldn't start: {error}"))?;
+        // Bigger words in Windows' own settings: here too, from the first screen
+        let size = deck_core::deck::text_size_like(deck_system::effects::windows_text_size());
+        if new_here && size > 100 {
+            engine.change_settings(|settings| settings.text_size = size);
+        }
+        Ok(engine)
     });
     let engine = match started {
         Ok(engine) => engine,

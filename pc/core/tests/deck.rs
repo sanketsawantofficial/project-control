@@ -1006,17 +1006,25 @@ fn deck_panels_start_with_the_mic_and_choices_are_kept() {
 }
 
 #[test]
+fn the_text_starts_as_big_as_windows_own() {
+    let like = deck_core::deck::text_size_like;
+    assert_eq!([like(0), like(100), like(109)], [100; 3]);
+    assert_eq!([like(110), like(130), like(140)], [110, 120, 135]);
+    assert_eq!([like(150), like(225)], [150, 150]);
+}
+
+#[test]
 fn text_size_and_put_away_modules_are_kept_and_odd_ones_dropped() {
     let settings = read(&with_key(json!({"do": "replay.save"})));
     assert_eq!(settings.text_size, 100);
     assert!(settings.hidden_modules.is_empty());
     assert!(settings.to_json().get("textSize").is_none());
     let mut bigger = settings.clone();
-    bigger.text_size = 120;
+    bigger.text_size = 150;
     bigger.hidden_modules = vec!["chat".into(), "games".into(), "giveaway".into()];
     let data = bigger.to_json();
     let back = read(&data);
-    assert_eq!(back.text_size, 120);
+    assert_eq!(back.text_size, 150);
     assert_eq!(back.hidden_modules, ["chat", "games", "giveaway"]);
     let mut odd = data.clone();
     odd["textSize"] = json!(500);
