@@ -30,10 +30,10 @@
  M docs/design/pc/deck-undo-panic.jpg
  M docs/design/pc/deck-upright.jpg
  M docs/design/pc/deck.jpg
- M docs/design/pc/first-run-look.jpg
  M docs/design/pc/help.jpg
  M docs/design/pc/home-arrange.jpg
  M docs/design/pc/home-bar-tip.jpg
+ M docs/design/pc/home-big-text.jpg
  M docs/design/pc/home-both.jpg
  M docs/design/pc/home-check.jpg
  M docs/design/pc/home-crash.jpg
@@ -64,7 +64,6 @@
  M docs/design/pc/settings-look.jpg
  M docs/design/pc/settings-modes.jpg
  M docs/design/pc/settings-modules-off.jpg
- M docs/design/pc/settings-more.jpg
  M docs/design/pc/settings-own-colour.jpg
  M docs/design/pc/settings-report.jpg
  M docs/design/pc/settings-small.jpg
@@ -89,5 +88,4 @@
  M site/public/img/pc/phones-pair.jpg
  M site/public/img/pc/routines.jpg
  M site/public/img/pc/settings.jpg
-?? docs/design/pc/home-big-text.jpg
 ?? tests/vectors/actions.json.new

@@ -1,0 +1,10 @@
+5535991 Setup's own decks go in the same way: one change at a time
+  site/pc/home-live: 2.1% different
+  site/pc/phones-pair: 11.4% different
+  site/pc/phones-pair-browser: 10.0% different
+  site/pc/routines: 7.7% different
+
+real	3m44.806s
+user	2m56.374s
+sys	0m17.727s
+-rw-r--r-- 1 runner runner 7782400 Dec 24 03:46 /tmp/out/pcshots.tar
