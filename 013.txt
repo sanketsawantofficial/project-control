@@ -1,0 +1,13 @@
+cfc1465 The end question's test waits for its fade
+real	0m3.407s
+user	0m3.813s
+sys	0m1.104s
+error: unexpected argument '-2' found
+
+  tip: to pass '-2' as a value, use '-- -2'
+
+Usage: tail [OPTION]... [FILE]...
+
+For more information, try '--help'.
+-rw-r--r-- 1 runner runner 7137280 Dec 24 00:56 /tmp/out/text135.tar
+-rw-r--r-- 1 runner runner 7649280 Dec 24 00:56 /tmp/out/text150.tar
