@@ -2019,10 +2019,12 @@ export component AppWindow inherits Window {
     changed busy-now => {
         if !root.busy-now { window-keys.focus(); }
     }
+    // A message at the bottom is read whole: the tip steps up over it meanwhile
+    property <length> tip-lift: root.toast-shown || root.undo-shown || root.off-shown ? 72px * Theme.room : 0px;
     for tip in root.page-tips: FirstTip {
         visible: tip.page == root.page && !root.busy-now && !root.first-run && !root.closing && !root.asking && root.sure-for == "" && root.asking-code == "";
         x: root.width - self.width - Theme.space-6;
-        y: root.height - self.height - Theme.space-6;
+        y: root.height - self.height - Theme.space-6 - root.tip-lift;
         tip: tip;
         seen => { root.tip-seen(tip.page); }
         help => { root.open-help(); }
@@ -2030,7 +2032,7 @@ export component AppWindow inherits Window {
     // What's new, once after an update (plan 6.94); never while live
     if root.updated != "" && !root.home.live && !root.first-run && !root.closing && !root.busy-now: FirstTip {
         x: root.width - self.width - Theme.space-6;
-        y: root.height - self.height - Theme.space-6;
+        y: root.height - self.height - Theme.space-6 - root.tip-lift;
         news: true;
         tip: {
             page: "",

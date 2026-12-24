@@ -86,6 +86,7 @@ How to write an entry:
 - Turning your mic on again, on the phone, the PC or in OBS, turns it on in Windows too. Undo after Panic does the same.
 - PC: a button that is only a picture, like a bin, says its name to a screen reader.
 - PC: a routine's name, and a message about what went wrong, are no longer cut off at the end.
+- PC: a first-time tip no longer lies over a message at the bottom of the window.
 - PC: Find anything took you to a setting only the first time. Now it does every time.
 - PC: an odd letter in a calendar's times could stop your meetings from showing.
 - PC: a stream that runs past midnight says the time it started, not "Yesterday".
