@@ -127,8 +127,10 @@ test("the PC draws corners from the theme, and Settings types no colours (plan 2
     const raw = text.match(/border-radius: \d+(\.\d+)?px;/g) ?? [];
     assert.deepEqual(raw, [], `${file}: corners come from Theme.radius-*, or half the size for round ends`);
   }
-  const settings = readFileSync(join(ui, "settings.slint"), "utf8");
-  assert.deepEqual(settings.match(/#[0-9a-fA-F]{6}/g) ?? [], [], "settings.slint: colours come from Theme");
+  for (const file of readdirSync(ui).filter((f) => f.startsWith("settings"))) {
+    const settings = readFileSync(join(ui, file), "utf8");
+    assert.deepEqual(settings.match(/#[0-9a-fA-F]{6}/g) ?? [], [], `${file}: colours come from Theme`);
+  }
 });
 
 // Spacing by role (plan 4.17): every padding and gap comes from the theme, so the same kind

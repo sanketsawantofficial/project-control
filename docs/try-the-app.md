@@ -271,6 +271,8 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 210. **PC load keys (4.47):** Edit deck, **+**, type **processor**, add it, then Graphics card and Memory. Compare the three with Task Manager. Then put the mouse away: Tab, the arrows, Enter and Space reach every key, page and setting.
 222. **Ending a stream on the PC (4.47):** go live, then press **End stream** on Home: it asks first. On the Deck page click your End stream key: it asks too.
 223. **An iPhone, iPad or tablet as the deck (4.47):** Phones › Add a phone › **Use a web browser instead**, open the address there, and add a **Time live** or **Processor** key on the PC: the number shows and changes.
+224. **Bigger words (4.47):** Settings › Look and feel › **Text size**, to **Biggest**: walk through every page on your laptop. Is any word cut off? Then set it back to Default.
+225. **The show plan on the PC (4.47):** Streaming › Show plan › **Gaming night**, then **Start the show**: the first part's scene goes on air. **Next part** goes on, **Stop** ends it.
 
 **New after 1.0.0-beta.11: keys, templates and routines (9.28)**
 
@@ -282,6 +284,6 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 216. **A game's clip without OBS:** turn on Settings › Gaming › Captures › **Record what happened** in Windows. In a game, press **Game clip**: the clip is in Videos › Captures.
 217. **Sound keys:** add **Play a random sound** and **Stop all sounds**: a different sound each time, then silence.
 218. **An app's deck:** New deck › pick one for an app you have, like CapCut. Open that app: its deck comes up on the phone. Close it: the deck you had is back within 5 seconds. While you stream with your live deck up, opening the app changes nothing.
-219. **Routines:** on an empty Routines page, pick **When my break scene goes on air, mute every mic**. Put your break scene on air: Windows shows your mic as muted, and the PC app's Recent runs says so.
+219. **Routines:** on an empty Routines page, pick **When my break scene goes on air, mute every mic**. Put your break scene on air: Windows and OBS both show your mic as muted, and the PC app's Recent runs says so. Tap the mic on the phone: it's on again in both.
 220. **YouTube from across the room:** New deck › **Browser and YouTube**. Play a video in Chrome and press **Play/pause**, **10 seconds back** and **Captions**.
 221. **Deck in a web browser:** Phones › Add a phone › **Use a web browser instead**, and open the address on a tablet or another computer. Tap a key: it works, and the page says what the PC did.

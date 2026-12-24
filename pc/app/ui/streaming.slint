@@ -6,7 +6,8 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
 import { Button, Caption, Muted, PageHeading, Strong, Icon } from "parts.slint";
-import { SettingsModel, Section, Row, Line, Note } from "settings.slint";
+import { SettingsModel } from "settings-model.slint";
+import { Section, Row, Line, Note } from "settings-rows.slint";
 
 // A Streaming page: its name, one line on what it's for, then its cards
 component StreamingPage inherits Rectangle {
@@ -51,6 +52,8 @@ export component ShowPlanScreen inherits Rectangle {
     callback plan-remove(int);
     // A part's index, "name", "minutes" or "scene", and the new value
     callback plan-change(int, string, string);
+    // "start", "next" or "stop"
+    callback plan-run(string);
     StreamingPage {
         heading: "Show plan";
         line: "The parts of your show, in order. Kept on this PC, shown on every phone.";
@@ -61,6 +64,26 @@ export component ShowPlanScreen inherits Rectangle {
                 text: root.model.plan.length == 0
                     ? "Plan your show in parts. A Show plan: next part key, or Next on the phone's Plan, starts the next part and puts its scene on air."
                     : "A Show plan: next part key, or Next on the phone's Plan, starts the next part and puts its scene on air. Keys and phones show the time left.";
+            }
+            // The show, run from here too: not only from a key or a phone
+            if root.model.plan.length > 0: Row {
+                label: root.model.plan-now != "" ? "Now: " + root.model.plan-now : "Not started";
+                hint: root.model.plan-next != "" ? "Next: " + root.model.plan-next : "This is the last part.";
+                HorizontalLayout {
+                    spacing: Theme.space-2;
+                    if root.model.plan-now != "": Button {
+                        compact: true;
+                        text: "Stop";
+                        label: "Stop the plan";
+                        clicked => { root.plan-run("stop"); }
+                    }
+                    Button {
+                        compact: true;
+                        kind: "primary";
+                        text: root.model.plan-now == "" ? "Start the show" : root.model.plan-next != "" ? "Next part" : "Finish";
+                        clicked => { root.plan-run(root.model.plan-now == "" ? "start" : "next"); }
+                    }
+                }
             }
             for part[index] in root.model.plan: VerticalLayout {
                 Line { }

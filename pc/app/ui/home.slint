@@ -378,7 +378,7 @@ export component MicCard inherits Card {
             text: root.model.hears ? "Hears you" : "Quiet";
             font-size: Theme.type-caption;
             color: root.model.hears ? Theme.ok-text : Theme.text-3;
-            width: 70px;
+            width: 70px * Theme.room;
         }
     }
     Rectangle {
@@ -498,7 +498,7 @@ component LogLine {
     HorizontalLayout {
         spacing: Theme.space-3;
         Text {
-            width: 64px;
+            width: 64px * Theme.column;
             text: root.item.time;
             font-family: Theme.mono;
             font-size: Theme.type-caption;

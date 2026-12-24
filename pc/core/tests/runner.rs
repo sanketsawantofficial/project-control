@@ -551,6 +551,7 @@ async fn the_mic_for_every_app_says_what_windows_read_back() {
         done("Mic on for every app")
     );
     r.laptop.set_mic(None);
+    r.runner.set_obs(None);
     assert_eq!(
         r.run(act("mic.all.toggle", &[])).await,
         failed("No microphone on this PC")

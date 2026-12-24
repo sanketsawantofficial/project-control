@@ -131,6 +131,9 @@ fn a_person_walks_through_the_window() {
     // The first start is the whole page: past it first, as a person goes
     press(&window, "Skip setup");
     settle(&window, &engine);
+    // A ready deck, never an empty page: OBS's scenes first
+    let scenes = engine.settings().profile().pages[0].keys.len();
+    assert_eq!(scenes, 5, "skipping setup left an empty deck");
 
     // The sidebar takes you to each page
     for (words, page) in [
@@ -519,7 +522,8 @@ fn a_person_walks_through_the_window() {
         .set_size(slint::LogicalSize::new(1280.0, 800.0));
     press(&window, "Deck");
     press(&window, "Edit deck");
-    // Six keys, enough for a row that runs under the panel
+    // Six keys on a new page, enough for a row that runs under the panel
+    press(&window, "New page");
     press(&window, deck_app::editor::PAGE_STARTERS[0]);
     settle(&window, &engine);
     window.invoke_key_clicked(0);

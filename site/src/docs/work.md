@@ -19,7 +19,7 @@
 | Open a folder or a file | Today's project folder, a price list |
 | Media | Play/pause, next track, volume |
 | Now playing | Shows the song and artist playing on your PC (Spotify, a browser, any player that shows in Windows' media box); press to play or pause. The song's name stays on your PC and phone |
-| Your mic, everywhere | **Mic everywhere on/off**: Windows' own mute, so calls, games and OBS all stop hearing you at once |
+| Your mic, everywhere | **Mic everywhere on/off**: every mic, in Windows and in OBS, so calls, games and your stream all stop hearing you at once |
 | Ready-made work keys | Copy, paste, undo, switch app, show desktop, lock |
 | Windows | Snap a window left or right, make it full size, move it to your other screen, the next or the previous desktop, a second screen, quick settings, Task Manager, record the screen |
 | Easier to see and hear | Magnifier, live captions, voice typing, Narrator. The **Easy access** ready deck has them all |

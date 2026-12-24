@@ -4,19 +4,57 @@
 //! and stops when its standard input closes.
 //!
 //!     cargo run -q -p deck-link --example stand_in_pc
+//!
+//! For the link's walk on an Android phone (scripts/walk-link.sh) it can also be a PC that
+//! stays itself after a restart: `--folder` keeps its identity and phones, `--port` its
+//! port, `--announce` a name phones find, `--yes` answers a pairing question, and `--say`
+//! prints what phones do, a line each.
 
 use std::io::Read;
 
-use deck_link::{Identity, Link, LinkEvent, Phones, Timing};
+use deck_link::{Announcer, Identity, Link, LinkEvent, Phones, Timing};
 use serde_json::json;
+
+/// The word after `--name`, when it is there.
+fn after(name: &str) -> Option<String> {
+    let mut words = std::env::args().skip_while(|word| word != name);
+    words.next()?;
+    words.next()
+}
+
+fn asked(name: &str) -> bool {
+    std::env::args().any(|word| word == name)
+}
+
+/// What a phone did, for a script to read.
+fn say(event: &LinkEvent) {
+    match event {
+        LinkEvent::Paired { .. } => println!("paired"),
+        LinkEvent::Connected { .. } => println!("connected"),
+        LinkEvent::Disconnected { .. } => println!("gone"),
+        LinkEvent::Message { message, .. } if message["type"] == "press" => {
+            println!("press {}", message["key"].as_str().unwrap_or_default());
+        }
+        _ => {}
+    }
+}
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
+    let (identity, phones) = match after("--folder").map(std::path::PathBuf::from) {
+        Some(folder) => (
+            Identity::load_or_make(&folder),
+            Phones::load(&folder.join("phones.json")),
+        ),
+        None => (Identity::in_memory(), Phones::in_memory()),
+    };
+    let port = after("--port").map_or(0, |port| port.parse().expect("a port"));
+    let name = after("--announce").unwrap_or("Stand-in PC".into());
     let (link, mut events) = Link::start(
-        Identity::in_memory().expect("an identity"),
-        Phones::in_memory(),
-        "Stand-in PC",
-        Some(0),
+        identity.expect("an identity"),
+        phones,
+        &name,
+        Some(port),
         Timing::default(),
     )
     .await
@@ -31,6 +69,10 @@ async fn main() {
             "web": link.web_link(&link.new_ticket(), "127.0.0.1"),
         })
     );
+    // Dropped at the end, so phones stop listing it
+    let _listed = asked("--announce")
+        .then(|| Announcer::start(&name, link.port(), link.fingerprint()).expect("a network"));
+    let (yes, saying) = (asked("--yes"), asked("--say"));
     // Stop when the test closes our input
     let (done, mut stopped) = tokio::sync::oneshot::channel::<()>();
     std::thread::spawn(move || {
@@ -40,7 +82,10 @@ async fn main() {
     loop {
         tokio::select! {
             _ = &mut stopped => return,
-            event = events.recv() => match event {
+            event = events.recv() => match event.inspect(|event| if saying { say(event) }) {
+                Some(LinkEvent::PairingAsked { .. }) if yes => {
+                    link.answer_pairing(true);
+                }
                 Some(LinkEvent::Connected { phone, .. }) => link.send(&phone, &json!({
                     "type": "deck", "id": "d1", "profile": "Streaming", "profiles": ["Streaming"],
                     "pages": [{"id": "p1", "name": "Main", "keys": [

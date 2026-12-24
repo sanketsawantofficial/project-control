@@ -48,6 +48,41 @@ pub fn wants_light() -> bool {
     false
 }
 
+/// Windows' own Text size (Settings › Accessibility), in percent: 100 to 225. Windows
+/// keeps it in the registry; anything it can't answer counts as 100.
+#[cfg(windows)]
+pub fn windows_text_size() -> u32 {
+    use windows::core::w;
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
+
+    let mut percent: u32 = 100;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    // SAFETY: one DWORD is written to `percent`, whose size is told; both live on this
+    // stack for the call.
+    let asked = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            w!("Software\\Microsoft\\Accessibility"),
+            w!("TextScaleFactor"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some(&mut percent as *mut u32 as *mut core::ffi::c_void),
+            Some(&mut size),
+        )
+    };
+    if asked.is_ok() {
+        percent.clamp(100, 225)
+    } else {
+        100
+    }
+}
+
+/// Not Windows: nothing to ask.
+#[cfg(not(windows))]
+pub fn windows_text_size() -> u32 {
+    100
+}
+
 /// Saver on battery (final design): Windows' power status says the PC is unplugged, or
 /// its own battery saver is on. `ac_line` 0 is on battery; `flags` 128 is no battery.
 pub fn battery_from(ac_line: u8, battery_flags: u8, saver_on: bool) -> bool {

@@ -86,7 +86,7 @@ pub static TOPICS: &[Topic] = &[
         steps: [
             "Make a plan, or start from a ready-made one.",
             "Give each part a name, its minutes and the scene it puts on air.",
-            "While live, Next on a key or the phone starts the next part.",
+            "Start the show here, on a key or on the phone; Next part goes on.",
         ],
         words: &[
             ("Part", "One piece of your show, like Starting soon or Main."),

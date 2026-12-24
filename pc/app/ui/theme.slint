@@ -7,8 +7,13 @@
 
 export global Theme {
     // Settings › Look › Text size (plan 6.9): every word in the window grows or shrinks
-    // by this; 1.0 is the default, steps at 0.9, 1.1 and 1.2
+    // by this; 1.0 is the default, steps at 0.9, 1.1, 1.2, 1.35 and 1.5
     in-out property <float> text-scale: 1.0;
+    // How much wider a box of a set width gets for the two biggest sizes: up to 1.2 the
+    // boxes hold their words as they are
+    out property <float> room: max(1.0, root.text-scale / 1.2);
+    // A column that holds only a time or a short word: it grows with every bigger size
+    out property <float> column: max(1.0, root.text-scale);
     // Look and feel (final design): the keys' corners (Square 0.35, Rounded 1, Round 1.8)
     // and the room between them (Compact 0.6, Normal 1, Roomy 1.4)
     in-out property <float> key-round: 1.0;

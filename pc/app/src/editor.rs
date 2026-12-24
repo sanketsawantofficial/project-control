@@ -14,6 +14,8 @@ use deck_core::deck::{
 #[derive(Clone, Debug)]
 pub struct Editor {
     settings: Settings,
+    /// The settings as this copy was opened, or last saved.
+    before: Settings,
     /// The deck (profile), page and key being edited.
     pub deck: usize,
     pub page: usize,
@@ -144,6 +146,57 @@ pub fn find(settings: &Settings, words: &str) -> Vec<Spot> {
     found
 }
 
+/// The decks as edited, over everything else as it is `now`. Edit deck works on a copy of
+/// all the settings, and may stay open for an hour: a setting changed meanwhile, a deck a
+/// phone switched to or a key made elsewhere stays. `before`: the copy as it was opened, or
+/// last saved. A deck changed on both sides keeps what was edited here.
+pub fn over(before: &Settings, edited: Settings, now: Settings) -> Settings {
+    let named = |settings: &Settings, name: &str| -> Option<Profile> {
+        let found = settings.profiles.iter().find(|deck| deck.name == name);
+        found.cloned()
+    };
+    let deck_in_use = |settings: &Settings| -> Option<String> {
+        let deck = settings.profiles.get(settings.active);
+        deck.map(|deck| deck.name.clone())
+    };
+    let mut joined = now;
+    let in_use = if edited.active == before.active {
+        deck_in_use(&joined)
+    } else {
+        deck_in_use(&edited)
+    };
+    if edited.profiles != before.profiles {
+        // A deck made elsewhere meanwhile isn't in the copy, and isn't lost with it
+        let elsewhere: Vec<Profile> = joined
+            .profiles
+            .iter()
+            .filter(|deck| {
+                named(before, &deck.name).is_none() && named(&edited, &deck.name).is_none()
+            })
+            .cloned()
+            .collect();
+        let decks = edited.profiles.into_iter().map(|deck| {
+            if named(before, &deck.name).as_ref() == Some(&deck) {
+                named(&joined, &deck.name).unwrap_or(deck)
+            } else {
+                deck
+            }
+        });
+        joined.profiles = decks.chain(elsewhere).take(MAX_PROFILES).collect();
+    }
+    let at = |name: String| joined.profiles.iter().position(|deck| deck.name == name);
+    joined.active = in_use
+        .and_then(at)
+        .unwrap_or(edited.active.min(joined.profiles.len().saturating_sub(1)));
+    if edited.edit_all_tools != before.edit_all_tools {
+        joined.edit_all_tools = edited.edit_all_tools;
+    }
+    if edited.recent_actions != before.recent_actions {
+        joined.recent_actions = edited.recent_actions;
+    }
+    joined
+}
+
 /// A name as the person typed it: plain, one line, not too long.
 fn clean(text: &str, what: &str) -> Result<String, String> {
     let text: String = text
@@ -178,6 +231,7 @@ impl Editor {
             .active
             .min(settings.profiles.len().saturating_sub(1));
         Editor {
+            before: settings.clone(),
             settings,
             deck,
             page: 0,
@@ -707,10 +761,55 @@ impl Editor {
         &self.settings
     }
 
-    /// The working copy was saved as it is (final design: Edit deck saves itself), so
+    /// The working copy was saved as `saved` (final design: Edit deck saves itself), so
     /// nothing is waiting. Where the person is, Undo and the key panel stay as they were.
-    pub fn mark_saved(&mut self) {
+    pub fn mark_saved(&mut self, saved: Settings) {
+        self.before = saved;
         self.changed = false;
+    }
+
+    /// The settings as this copy was opened, or last saved: what `over` compares with.
+    pub fn before(&self) -> &Settings {
+        &self.before
+    }
+
+    /// The decks changed elsewhere (a key made from a clip, a phone's switch) while nothing
+    /// here waits to be saved: the copy takes them, at the same deck, page and key.
+    pub fn follow(&mut self, now: &Settings) {
+        let same = now.profiles == self.before.profiles && now.active == self.before.active;
+        if self.changed || same {
+            return;
+        }
+        let deck = self.profile().name.clone();
+        let Some(deck) = now.profiles.iter().position(|other| other.name == deck) else {
+            return;
+        };
+        let open_key = |editor: &Editor| -> Option<String> {
+            let page = editor.pages().get(editor.page)?;
+            page.keys.get(editor.key?).map(|key| key.id.clone())
+        };
+        let was = open_key(self);
+        self.settings = now.clone();
+        let before = std::mem::replace(&mut self.before, now.clone());
+        // Undo and Cancel go back over what was edited here, not over what came from elsewhere
+        let marks = self.history.iter_mut().map(|mark| &mut mark.0);
+        for settings in marks.chain(self.opened.iter_mut().map(|opened| &mut opened.settings)) {
+            *settings = over(&before, settings.clone(), now.clone());
+        }
+        self.deck = deck;
+        let folder_there = self.folder.is_none_or(|(page, key)| {
+            let keys = self.profile().pages.get(page).map(|page| &page.keys);
+            keys.and_then(|keys| keys.get(key))
+                .is_some_and(|key| matches!(key.body, Body::Folder(_)))
+        });
+        if !folder_there {
+            self.folder = None;
+        }
+        self.page = self.page.min(self.pages().len().saturating_sub(1));
+        // Another key in its place, or none: the panel closes rather than show a stranger
+        if open_key(self) != was {
+            self.select(None);
+        }
     }
 
     /// Something was changed since the editor opened.

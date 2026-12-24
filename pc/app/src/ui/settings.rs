@@ -259,8 +259,11 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
             scene: part.scene.as_str().into(),
         })
         .collect();
+    let (plan_now, plan_next, _) = super::home_widgets::plan_words(view);
     let mut m = SettingsModel {
         plan: model(plan),
+        plan_now: plan_now.into(),
+        plan_next: plan_next.into(),
         plan_scenes: model(plan_scenes),
         name: settings.me_name.as_str().into(),
         me_color: settings.me_color.as_str().into(),
@@ -740,9 +743,8 @@ pub(super) fn change_setting(
     engine: &Engine,
     change: impl FnOnce(&mut deck_core::deck::Settings) -> Result<(), String>,
 ) {
-    let mut settings = LATEST.with(|latest| (*latest.borrow().settings).clone());
-    let saved = change(&mut settings).and_then(|()| engine.save_settings(settings));
-    if let Err(problem) = saved {
+    // As they are now, not as last drawn: a phone may have changed one a moment ago
+    if let Err(problem) = engine.try_change(change) {
         engine.tell(false, problem);
     }
 }
@@ -916,7 +918,9 @@ fn connect_palette(window: &AppWindow, engine: &Engine) {
             // Settings opens on that row, lit for a moment
             if let Some(window) = weak.upgrade() {
                 window.set_settings_category(category);
+                // Where the last one was doesn't count: the page may have closed while it was lit
                 let found = window.global::<FoundSetting>();
+                found.set_y(-1.0);
                 found.set_name("".into());
                 found.set_name(name.into());
             }
@@ -1471,6 +1475,8 @@ fn connect_panic(window: &AppWindow, engine: &Engine) {
 
 /// The stream plan.
 fn connect_plan(window: &AppWindow, engine: &Engine) {
+    let doing = engine.clone();
+    window.on_plan_run(move |what| doing.run_plan(&what));
     let doing = engine.clone();
     window.on_plan_add(move || change_setting(&doing, |s| deck_core::plan::add_part(&mut s.plan)));
     let doing = engine.clone();

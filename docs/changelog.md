@@ -15,6 +15,8 @@ How to write an entry:
 
 - Keys that show how busy your PC is: Processor, Graphics card and Memory, live on the phone. Find them in Edit deck under This PC.
 - PC: the whole app works with the keyboard alone: Tab reaches every tile, tab, key and choice, a ring shows where you are, and Enter or Space presses it.
+- PC: words up to 150% for weak eyes, under Settings › Look and feel › Text size. The app starts as big as Windows' own text size.
+- PC: start your show plan, go to its next part and stop it on the Show plan page. Before, that took a key or a phone.
 - PC: setup makes a deck for each thing you pick, before your phone pairs, so the phone opens on your keys at once.
 - Phone: home screen widgets, Quick Settings tiles and the watch work with the app closed: a press reaches the PC first.
 - Phone: the widgets show what they look like in the phone's widget list.
@@ -71,6 +73,8 @@ How to write an entry:
 
 ### Fixed
 
+- Phone: when the PC is on a cable and on Wi-Fi at once, the phone tries both addresses, and next time first the one that answered.
+- PC: a setting changed, or a deck a phone switched to, while Edit deck was open no longer goes back when the deck saves.
 - Phone: the app closed by itself, every time, once the PC's address was of the newer kind (IPv6), and only clearing its data helped.
 - PC: a phone that left without a goodbye was shown as connected for minutes.
 - PC: skipping setup left an empty deck. Now there's a ready one.
@@ -78,10 +82,16 @@ How to write an entry:
 - Stats: frames OBS missed before you went live no longer count against the stream, so a slow start of OBS doesn't warn all evening.
 - A mic you added to a scene in OBS, not in its audio settings, is found. Before, the app said OBS has no mic.
 - PC: after a pop-up closed, the keyboard did nothing until you clicked in the window. Now Ctrl+K and the rest go on working.
+- **Mute every mic** missed OBS's mic when it isn't the one Windows uses, and nothing on screen said so. Now every mic is muted, in Windows and in OBS.
+- Turning your mic on again, on the phone, the PC or in OBS, turns it on in Windows too. Undo after Panic does the same.
+- PC: a button that is only a picture, like a bin, says its name to a screen reader.
+- PC: a routine's name, and a message about what went wrong, are no longer cut off at the end.
+- PC: a first-time tip no longer lies over a message at the bottom of the window.
+- PC: Find anything took you to a setting only the first time. Now it does every time.
 - PC: an odd letter in a calendar's times could stop your meetings from showing.
 - PC: a stream that runs past midnight says the time it started, not "Yesterday".
 - PC: a Home Assistant key with a mistyped name said it worked. Now it says Home Assistant has no such thing.
-- PC: two saves at the same moment could mix.
+- PC: two changes at the same moment, like a phone switching decks while you change a setting, could undo one another. Now both stay.
 - PC: Settings lost the keyboard's place, or a name half typed, when something changed on the page.
 - Website: on a laptop with a small screen the headline was printed over the line under it.
 - Website: at the foot of the page on a narrow phone, the version was printed over the maker's name.

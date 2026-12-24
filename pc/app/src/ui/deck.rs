@@ -1350,7 +1350,7 @@ fn connect_editing(window: &AppWindow, engine: &Engine) {
     let weak = window.as_weak();
     let doing = engine.clone();
     window.on_edit_deck(move || {
-        let settings = LATEST.with(|latest| (*latest.borrow().settings).clone());
+        let settings = doing.settings();
         DESK.with(|desk| {
             let mut desk = desk.borrow_mut();
             let mut editor = Editor::new(settings);

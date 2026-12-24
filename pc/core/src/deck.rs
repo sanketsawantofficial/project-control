@@ -904,9 +904,15 @@ impl Default for MicGuard {
 /// The longest After the stream › Next time note, in characters.
 pub const NOTE_MAX: usize = 200;
 
-/// What a deck can be for (the first run's question, plan 9.2), in the order it asks.
 /// Settings › Look › Text size's steps, in percent (plan 6.9).
-pub const TEXT_SIZES: [u16; 4] = [90, 100, 110, 120];
+pub const TEXT_SIZES: [u16; 6] = [90, 100, 110, 120, 135, 150];
+
+/// The step nearest under Windows' own Text size (100 to 225): someone who already told
+/// Windows they need bigger words gets them here from the first screen.
+pub fn text_size_like(windows: u32) -> u16 {
+    let fits = |size: &&u16| u32::from(**size) <= windows.max(100);
+    *TEXT_SIZES.iter().rfind(fits).unwrap_or(&100)
+}
 
 /// The panels the Deck page can show beside the phone (plan 6.10), in the order drawn.
 /// What happened stays on Home only (owner, 11 December 2026, plan 6.14).
@@ -928,6 +934,7 @@ pub const MODULES: [&str; 8] = [
     "chapters",
 ];
 
+/// What a deck can be for (the first run's question, plan 9.2), in the order it asks.
 pub const USES: [&str; 7] = [
     "work",
     "editing",
@@ -1076,7 +1083,8 @@ pub struct Settings {
     /// Windows' own title bar instead of the app's (plan 6.6): a way back if the
     /// app's bar gives trouble on some PC. Off: the app's bar.
     pub windows_bar: bool,
-    /// Settings › Look › Text size (plan 6.9), in percent: 90, 100 (the default), 110, 120.
+    /// Settings › Look › Text size (plan 6.9), in percent: one of TEXT_SIZES, 100
+    /// unless Windows' own text size is bigger at the first start.
     pub text_size: u16,
     /// Settings' modules switched off (plan 6.9): their settings are put away. "chat",
     /// "plan", "alerts", "games", "shortcuts"; OBS and Mic Guard have their own switches.

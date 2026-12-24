@@ -234,9 +234,9 @@ class PhoneController(
     /** The person picked their PC: both screens will show the same six digits. */
     fun pairWith(pc: FoundPc) {
         val nonce = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
-        pendingHosts = listOf(pc.host) to pc.port
+        pendingHosts = pc.hosts to pc.port
         pairingWith = pc.name
-        connect(listOf(pc.host), pc.port, pc.fingerprint, Start.WithNumbers(phoneName(), nonce), pc.name)
+        connect(pc.hosts, pc.port, pc.fingerprint, Start.WithNumbers(phoneName(), nonce), pc.name)
     }
 
     fun unpair() {
@@ -313,11 +313,12 @@ class PhoneController(
             is LinkUpdate.Heard -> when (val event = update.event) {
                 is Event.Paired -> {
                     val (hosts, port) = pendingHosts ?: return
-                    store.save(Saved(event.pairing, hosts, port))
+                    store.save(Saved(event.pairing, addressesNow(listOfNotNull(connection?.answered), hosts), port))
                 }
                 is Event.SignedIn -> {
                     log.step("Connected")
                     screen = Screen.Live
+                    answeredAt(connection?.answered)
                     sendHealth()
                 }
                 is Event.Code -> screen = Screen.Code(event.digits, pairingWith)
@@ -335,6 +336,14 @@ class PhoneController(
                 is Event.Send -> Unit
             }
         }
+    }
+
+    /** The address that answered goes first: one that never does (a cable that's out, a
+     *  virtual network on the PC) cost 5 seconds at every start. */
+    private fun answeredAt(host: String?) {
+        val saved = store.load() ?: return
+        val hosts = addressesNow(listOfNotNull(host), saved.hosts)
+        if (hosts != saved.hosts) store.save(saved.copy(hosts = hosts))
     }
 
     private fun linkDown(reason: String) {
@@ -356,7 +365,7 @@ class PhoneController(
             if (found != null) {
                 store.save(saved.copy(hosts = addressesNow(found.first, saved.hosts), port = found.second))
                 // A PC that is there but turned this phone away just now gets a moment
-                pace.later(if (found.first in saved.hosts.take(1)) 1000 else 0) { start() }
+                pace.later(if (saved.hosts.firstOrNull() in found.first) 1000 else 0) { start() }
             } else if (!stranger) {
                 pace.later(3000) { start() }
             }
