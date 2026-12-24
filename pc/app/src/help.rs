@@ -23,7 +23,7 @@ pub static TOPICS: &[Topic] = &[
         steps: [
             "Open OBS Studio: Home says when it's connected.",
             "Press Check before you go live, and fix what it finds.",
-            "Go live in OBS, or with Go live here. Panic and Undo stay on this page.",
+            "Go live and End stream are here too, or use OBS. Panic and Undo stay on this page.",
         ],
         words: &[
             ("The check", "A look at your mic, scenes and sending speed before you go live."),
@@ -35,7 +35,7 @@ pub static TOPICS: &[Topic] = &[
     Topic {
         page: "deck",
         title: "Deck",
-        line: "Your keys, as your phones show them. A click runs a key, as a tap on the phone does.",
+        line: "Your keys, as your phones show them. A click runs a key, as a tap on the phone does. One you hold there asks first.",
         steps: [
             "Pick a deck, then a page, from the tabs.",
             "Click a key to run it. Press Edit deck to change it, or right-click it to rename it.",

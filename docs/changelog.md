@@ -49,6 +49,7 @@ How to write an entry:
 - Watch: when you talk while muted, the button to unmute comes right under the warning.
 - PC: setup says once that OBS is ready, with your scenes and mic, and goes on with Enter.
 - PC: one name per page in Settings, and the look's preview sits beside its choices.
+- PC: with the keyboard, Tab starts at a new page's own first button, and at the setting you found with Ctrl+K, not at the sidebar again.
 - PC: End stream is on Home while you're live, and it asks first.
 - PC: a key you hold on the phone, like End stream, asks first when you click it on the PC. Before, one click or Enter ended the stream.
 - PC: a new number key is named for what it shows, like Memory.

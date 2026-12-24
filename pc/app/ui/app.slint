@@ -2333,8 +2333,9 @@ export component AppWindow inherits Window {
 
     // Leaving Phones puts the QR code away
     changed page => {
-        // A new page: the keyboard stays with the window (Edit deck takes it for its own keys)
-        if (root.page != "deck") { window-keys.focus(); }
+        // A new page: the keyboard goes to its top, inside the window's own keys (Edit deck
+        // takes it for its own)
+        if (root.page != "deck") { page-start.focus(); }
         if (root.page != "phones" && root.pairing) {
             root.close-pairing();
         }
@@ -2648,6 +2649,16 @@ export component AppWindow inherits Window {
             border-color: Theme.sidebar-edge;
             background: Theme.bg;
             clip: true;
+            // Where the keyboard is on a page just opened: the next Tab is the page's first
+            // thing, not the top bar and the whole sidebar again
+            page-start := FocusScope {
+                focus-on-tab-navigation: false;
+                focus-on-click: false;
+                x: 0;
+                y: 0;
+                width: 0px;
+                height: 0px;
+            }
             // As tall as it is wide: a round glow in a short box was cut off in a hard
             // line about 260 px down (plan 4.23)
             if Theme.glow: Rectangle {

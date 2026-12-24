@@ -103,6 +103,14 @@ fn key(window: &ui::AppWindow, key: impl Into<slint::SharedString>) {
     mouse(window, WindowEvent::KeyReleased { text });
 }
 
+/// Where the thing with the keyboard is.
+fn keyboard(window: &ui::AppWindow) -> (f32, f32) {
+    let inner = i_slint_core::window::WindowInner::from_pub(window.window());
+    let item = inner.focus_item.borrow().upgrade().expect("a focus");
+    let at = item.map_to_window(item.geometry().origin);
+    (at.x, at.y)
+}
+
 fn first(window: &ui::AppWindow, label: &str) -> ElementHandle {
     shown(window, label)
         .into_iter()
@@ -303,6 +311,18 @@ fn what_the_hand_test_found_stays_fixed() {
         (0.0..700.0).contains(&y),
         "Text size is out of sight at {y}"
     );
+
+    // The keyboard came along: Tab goes on from the setting, not from the top of the window
+    key(&window, slint::platform::Key::Tab);
+    let (x, at) = keyboard(&window);
+    assert!(x > 400.0, "Tab went to the sidebar, {x}");
+    assert!((at - y).abs() < 80.0, "Tab went to {at}, the row is at {y}");
+    // And a page just opened starts with its own first thing
+    window.set_page("stats".into());
+    settle(&window, &engine);
+    key(&window, slint::platform::Key::Tab);
+    let (x, _) = keyboard(&window);
+    assert!(x > 200.0, "Tab went to the sidebar, {x}");
 
     // A pop-up closes and takes the button that had the keyboard with it: Ctrl+4 still works
     window.set_page("home".into());

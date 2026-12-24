@@ -356,7 +356,19 @@ export component Row {
     Timer {
         interval: 60ms;
         running: root.found && FoundSetting.y < 0px;
-        triggered => { FoundSetting.y = max(0px, root.absolute-position.y); }
+        triggered => {
+            FoundSetting.y = max(0px, root.absolute-position.y);
+            here.focus();
+        }
+    }
+    // The keyboard comes along: the next Tab is this setting's own control
+    here := FocusScope {
+        focus-on-tab-navigation: false;
+        focus-on-click: false;
+        x: 0;
+        y: 0;
+        width: 0px;
+        height: 0px;
     }
     Timer {
         interval: 3s;
