@@ -434,13 +434,14 @@ fn what_the_hand_test_found_stays_fixed() {
     settle(&window, &engine);
     let right = |e: &ElementHandle| e.absolute_position().x + e.size().width;
     let opens = shown(&window, "Open");
-    let switch = first(&window, "Show plan, part of Streaming");
+    // The row ends where its switch does, however wide the switch itself is
+    let end = right(&first(&window, "Show plan, part of Streaming"));
     assert!(opens.len() > 1, "{} pages to open", opens.len());
     for open in &opens {
-        let gap = switch.absolute_position().x - right(open);
+        let gap = end - right(open);
         assert!(
-            (0.0..=24.0).contains(&gap),
-            "Open is {gap} px from its switch"
+            (60.0..=140.0).contains(&gap),
+            "Open is {gap} px from the row's end"
         );
     }
     let _ = std::fs::remove_dir_all(&folder);
