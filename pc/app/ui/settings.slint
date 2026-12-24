@@ -801,7 +801,7 @@ component LookTile inherits Rectangle {
 component PreviewKey inherits Rectangle {
     in property <string> label;
     in property <string> state;
-    width: 80px;
+    width: 80px * Theme.room;
     height: 52px;
     border-radius: Theme.radius-key * 0.72;
     border-width: root.state == "picked" ? 2px : Theme.key-style == "outline" ? 1px : 0px;

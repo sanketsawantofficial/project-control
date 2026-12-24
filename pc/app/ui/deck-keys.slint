@@ -20,7 +20,7 @@ export component KeyTileView {
     // A big key (a large window): its icon and name grow with it
     property <bool> large: !root.compact && root.height >= 172px;
     // Its name at full size, and as small as its longest word needs to stay whole
-    property <length> name-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px * Theme.text-scale : 10.5px * Theme.text-scale) : (root.large ? 1.15 : 1) * (root.key.scene ? 14.5px : 13px) * Theme.text-scale);
+    property <length> name-size: (root.key.long ? 0.88 : 1) * (root.compact ? (root.key.scene ? 11.5px : 10.5px) * Theme.text-scale / Theme.room : (root.large ? 1.15 : 1) * (root.key.scene ? 14.5px : 13px) * Theme.text-scale);
     property <length> name-room: root.width - 2 * (root.compact ? Theme.space-2 : Theme.space-3);
     property <float> name-fit: longest-word.preferred-width > root.name-room ? max(0.6, root.name-room / longest-word.preferred-width) : 1;
     longest-word := Text {

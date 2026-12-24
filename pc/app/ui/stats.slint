@@ -335,16 +335,16 @@ export component StatsScreen inherits Rectangle {
 
             // Five figures in a row, each the same width whatever its number; in the two
             // biggest text sizes three, then the other two
-            if root.model.tab == 0: VerticalLayout {
+            if root.model.tab == 0: figures := VerticalLayout {
                 property <int> across: Theme.room > 1 ? 3 : max(1, root.model.cards.length);
                 spacing: Theme.space-3;
-                for row in ceil(root.model.cards.length / self.across): HorizontalLayout {
+                for row in ceil(root.model.cards.length / figures.across): HorizontalLayout {
                     spacing: Theme.space-3;
-                    for i in min(parent.across, root.model.cards.length - row * parent.across): Figure {
+                    for i in min(figures.across, root.model.cards.length - row * figures.across): Figure {
                         horizontal-stretch: 1;
                         preferred-width: 0px;
                         min-width: 0px;
-                        stat: root.model.cards[row * parent.across + i];
+                        stat: root.model.cards[row * figures.across + i];
                     }
                 }
             }
