@@ -1,0 +1,8 @@
+36d4501 The show plan starts, goes on and stops on its own page; picture buttons say their name
+test a_person_walks_through_the_window ... FAILED
+thread 'a_person_walks_through_the_window' (93043) panicked at app/tests/walk.rs:41:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.82s
+error: test failed, to rerun pass `-p deck-app --test walk`
+error: 1 target failed:
+real	36m22.432s
+1002
