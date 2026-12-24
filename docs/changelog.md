@@ -89,6 +89,7 @@ How to write an entry:
 - PC: a first-time tip no longer lies over a message at the bottom of the window.
 - PC: in the Daylight look, small keys on a white card have an edge: in the picture of your deck, on Home and in Look and feel.
 - PC: in Settings › Modules, each Open button sits beside its switch.
+- PC: Windows' window for opening or saving a file stays in front of the app; one click could put it behind, out of sight.
 - PC: Find anything took you to a setting only the first time. Now it does every time.
 - PC: an odd letter in a calendar's times could stop your meetings from showing.
 - PC: a stream that runs past midnight says the time it started, not "Yesterday".

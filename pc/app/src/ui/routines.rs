@@ -495,7 +495,7 @@ fn connect_routine_editor(window: &AppWindow, engine: &Engine) {
                         .map(|step| step.id.clone())
                 })
             });
-            let dialog = rfd::FileDialog::new();
+            let dialog = super::picker(&weak);
             let picked = match action.as_deref() {
                 Some("folder") => dialog.pick_folder(),
                 Some("app") => dialog.add_filter("Programs", &["exe", "lnk"]).pick_file(),

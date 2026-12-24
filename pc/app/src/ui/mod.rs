@@ -1361,6 +1361,17 @@ pub fn paint(theme: &Theme, settings: &deck_core::deck::Settings) {
     }
 }
 
+/// Windows' own file picker, held by the app's window: it stays in front, and the window
+/// waits for it. With nothing holding it, one click on the app put it behind, out of sight,
+/// and the app looked stuck (seen on Windows, 24 December 2026).
+#[cfg(windows)]
+fn picker(window: &slint::Weak<AppWindow>) -> rfd::FileDialog {
+    match window.upgrade() {
+        Some(window) => rfd::FileDialog::new().set_parent(&window.window().window_handle()),
+        None => rfd::FileDialog::new(),
+    }
+}
+
 thread_local! {
     /// The app's folder, where key pictures are kept, and the ones already read.
     static PICTURES: RefCell<(std::path::PathBuf, std::collections::HashMap<String, Option<Shown>>)> =

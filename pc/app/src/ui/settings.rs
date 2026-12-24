@@ -810,9 +810,10 @@ fn connect_you(window: &AppWindow, engine: &Engine) {
     let doing = engine.clone();
     window.on_set_me_color(move |color| change_setting(&doing, |s| setup::set_me_color(s, &color)));
     let doing = engine.clone();
+    let weak = window.as_weak();
     window.on_pick_picture(move || {
         #[cfg(windows)]
-        if let Some(file) = rfd::FileDialog::new()
+        if let Some(file) = super::picker(&weak)
             .add_filter("Pictures", &["png", "jpg", "jpeg"])
             .pick_file()
         {
@@ -825,7 +826,7 @@ fn connect_you(window: &AppWindow, engine: &Engine) {
             }
         }
         #[cfg(not(windows))]
-        let _ = &doing;
+        let _ = (&doing, &weak);
     });
     let doing = engine.clone();
     window.on_pick_ready(move |id| match doing.ready_picture(&id) {
