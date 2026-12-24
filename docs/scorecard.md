@@ -15,7 +15,7 @@ From the second hand test of 1.0.0-beta.11 (23 and 24 December 2026, plan 4.47),
 | Panic | 9 | One key hides the scene, mutes every mic and stops the replay; Undo puts all back; the phone, the PC and Ctrl+Alt+P | A real evening with it |
 | Edit deck | 8 | Adding, naming, moving, folders and Undo by mouse and keyboard | Watching real people use it |
 | Looks | 9 | 45 screens in four looks and at 120% text, none cut or crossing | The owner's own eye on the laptop |
-| Words | 8 | 1,097 texts on one table, none breaks the word rules | Hindi on the PC: only the phone has it |
+| Words | 8 | 1,107 texts on one table, none breaks the word rules | Hindi on the PC: only the phone has it |
 | Accessibility | 9 | Windows' screen reader hears each button's name once; every page by keyboard alone, also after a pop-up closes; text up to 150%, seen on all 91 pictures | Someone with weak sight using it for an evening |
 | Speed and load | 9 | 62 MB of memory and 0.2% of the processor on Windows, open or minimised; 3 hours live without growing | A tap under 150 ms with a game running; **not measured** |
 | Installing | 7 | Installs, updates and removes cleanly on Windows | A signed installer: Windows still warns "Windows protected your PC" |
@@ -50,7 +50,7 @@ From the second hand test of 1.0.0-beta.11 (23 and 24 December 2026, plan 4.47),
 | --- | --- | --- | --- |
 | Tests | 9 | Almost 1,000 tests of the PC app, 348 of the phone app and 206 checks of code and words run with every change | The connection tests of this round run by themselves every week |
 | Safety | 9 | TLS with a pinned key, tickets that expire, limits on callers and messages, no known hole in any library (weekly check) | Someone outside trying to break it |
-| Shape | 7 | Clean checks, no copied blocks of note | Four files of 3,500 to 4,400 lines split up |
+| Shape | 8 | Clean checks, no copied blocks of note; the four largest files split by subject, the largest now 2,500 lines | The Settings page as one file for each category |
 | Releases | 8 | Every version has its notes, tag and checked sizes; a website fix can go out by itself | A signed installer, a signed store build |
 
 ## What was wrong, worst first
@@ -79,7 +79,7 @@ All fixed in `develop` unless it says open.
 
 1. **Sign the Windows installer.** Windows stops warning people away at the very first step. Costs money each year; the owner decides. Small work.
 2. **Ten beginners and ten streamers try it**, before the launch: first key within 3 minutes, 3 hours with no lost phone. Finds what no test computer can.
-3. **Hindi on the PC app.** The phone speaks it; the PC's 1,097 texts don't. Large.
+3. **Hindi on the PC app.** The phone speaks it; the PC's 1,107 texts don't. Large.
 4. **Short films in the help pages** for the five main jobs. Medium.
 5. **The phone says how much battery an evening took.** Small, after it's measured.
 
@@ -89,8 +89,7 @@ Not worth it now: another redesign, or more keys.
 
 ## The code, most useful first
 
-Done in this round: random nonsense from a phone (500 messages at once) and thousands of damaged deck, stream and calendar files; the calendar failed on an odd letter and is fixed. Both now run with every change.
+Done in this round: random nonsense from a phone (500 messages at once) and thousands of damaged deck, stream and calendar files; the calendar failed on an odd letter and is fixed. Both now run with every change. The four largest files (`hub.rs`, `engine.rs`, `settings.slint`, `app.slint`, 3,500 to 4,700 lines each) are split by subject, so a change touches less.
 
 1. **Run this round's connection tests every week by themselves**: Wi-Fi off, PC asleep, new address, an hour live, on GitHub's computers. Gain: the worst bug of beta.11 would have been caught before its release. Medium.
-2. **Split the four largest files** (`hub.rs`, `engine.rs`, `settings.slint`, `app.slint`). Gain: changes break less. Medium; no user sees it.
-3. **The libraries stay as they are**: checked 22 December, none has a known hole, and no swap would gain a user anything.
+2. **The libraries stay as they are**: checked 22 December, none has a known hole, and no swap would gain a user anything.
