@@ -411,5 +411,20 @@ fn what_the_hand_test_found_stays_fixed() {
     settle(&window, &engine);
     assert_eq!(label(&engine), "Game on");
     assert_eq!(engine.settings().text_size, 100, "Settings went back");
+
+    // Ctrl+K brings a setting into sight every time: once Settings was left while the row
+    // was still lit, the next one stayed out of sight
+    let bottom = window.window().size().height as f32 / window.window().scale_factor();
+    for time in ["first", "second"] {
+        window.set_page("settings".into());
+        window.invoke_palette_run("setting:1:Background glow".into());
+        for _ in 0..4 {
+            tick(&window, Duration::from_millis(100));
+        }
+        let y = first(&window, "Background glow").absolute_position().y;
+        assert!((0.0..bottom - 40.0).contains(&y), "the {time} time: at {y}");
+        window.set_page("home".into());
+        tick(&window, Duration::from_millis(100));
+    }
     let _ = std::fs::remove_dir_all(&folder);
 }

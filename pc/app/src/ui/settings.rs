@@ -917,7 +917,9 @@ fn connect_palette(window: &AppWindow, engine: &Engine) {
             // Settings opens on that row, lit for a moment
             if let Some(window) = weak.upgrade() {
                 window.set_settings_category(category);
+                // Where the last one was doesn't count: the page may have closed while it was lit
                 let found = window.global::<FoundSetting>();
+                found.set_y(-1.0);
                 found.set_name("".into());
                 found.set_name(name.into());
             }
