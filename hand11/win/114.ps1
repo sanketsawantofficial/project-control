@@ -1,0 +1,2 @@
+# limit=110
+Get-Content C:\build.txt | sls "error|Finished|denied"; Start-Process C:\second\pc\target\release\deck-app.exe; Zz 7; Front; Keys "^k"; Zz .6; Keys "modules{ENTER}"; Zz 1.6; Shot modules; Keys "^k"; Zz .6; Keys "look{ENTER}"; Zz 1.6; Shot look; Keys "^k"; Zz .6; Keys "backup{ENTER}"; Zz 1.8; Tap "Make a picture…"; Zz 1.5; Shot picture; Tap "Save picture…"; Zz 2.5; Keys "{ENTER}"; Zz 2.5; Shot saved; Get-ChildItem $env:USERPROFILE\Documents,$env:USERPROFILE\Pictures -File | % { "$($_.Name) $($_.Length)" }
