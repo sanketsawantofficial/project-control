@@ -1,0 +1,63 @@
+5535991 Setup's own decks go in the same way: one change at a time
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.56s
+
+     Running tests/engine.rs (target/debug/deps/engine-c24c37a87d3e38d5)
+
+--
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.58s
+
+     Running tests/evening_and_updates.rs (target/debug/deps/evening_and_updates-763887f0a27c6d7b)
+
+--
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/first_run.rs (target/debug/deps/first_run-ed6e8acff6d56f6a)
+
+--
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.39s
+
+     Running tests/hand_test.rs (target/debug/deps/hand_test-2592373062c75388)
+
+--
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 61.85s
+
+     Running tests/screen_reader.rs (target/debug/deps/screen_reader-276e02853e3822de)
+
+--
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.26s
+
+     Running tests/setup.rs (target/debug/deps/setup-04d49a23a3ac454b)
+
+--
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+real	4m39.220s
+user	3m40.494s
+sys	0m25.737s
+fatal: invalid object name 'HEAD~1'.
+fatal: invalid object name 'HEAD~1'.
+fatal: invalid object name 'HEAD~1'.
+fatal: invalid object name 'HEAD~1'.
+fatal: invalid object name 'HEAD~1'.
+old code 1
+error[E0432]: unresolved import `crate::engine::Engine`
+  --> app/src/ui/mod.rs:17:5
+   |
+--
+error[E0432]: unresolved import `crate::engine::Engine`
+  --> app/src/ui/home_widgets.rs:15:5
+old code 2
+error[E0432]: unresolved import `crate::engine::Engine`
+  --> app/src/ui/mod.rs:17:5
+   |
+--
+error[E0432]: unresolved import `crate::engine::Engine`
+  --> app/src/ui/home_widgets.rs:15:5
+old code 3
+error[E0432]: unresolved import `crate::engine::Engine`
+  --> app/src/ui/mod.rs:17:5
+   |
+--
+error[E0432]: unresolved import `crate::engine::Engine`
+  --> app/src/ui/home_widgets.rs:15:5
