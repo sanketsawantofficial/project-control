@@ -1,0 +1,10 @@
+70cdacd Bigger words: the figures in two rows, the preview phone's names hold
+real	4m15.807s
+user	4m47.364s
+sys	0m43.117s
+first-run-decks.png
+first-run-decks.png
+first-run-decks.png
+-rw-r--r-- 1 runner runner 6092800 Dec 24 01:12 /tmp/out/text100.tar
+-rw-r--r-- 1 runner runner 7024640 Dec 24 01:12 /tmp/out/text135.tar
+-rw-r--r-- 1 runner runner 7475200 Dec 24 01:13 /tmp/out/text150.tar
