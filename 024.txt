@@ -1,0 +1,21 @@
+c0e21cd Docs: the plan and the status of the last fixes
+DUMP [("Streaming", [("Scenes", 5), ("Controls", 10), ("Mix", 8)])] scenes ["Starting soon", "Gameplay", "Just Chatting", "BRB", "Ending"]
+page 0 keys 5
+DUMP [("Streaming", [("Scenes", 5), ("Controls", 10), ("Mix", 8)])] scenes ["Starting soon", "Gameplay", "Just Chatting", "BRB", "Ending"]
+page 3 keys 0
+DUMP [("Streaming", [("Scenes", 5), ("Controls", 10), ("Mix", 8), ("Page 4", 6)])] scenes ["Starting soon", "Gameplay", "Just Chatting", "BRB", "Ending"]
+page 0 keys 5
+thread 'a_person_walks_through_the_window' (94769) panicked at app/tests/walk.rs:41:9:
+nothing on screen says "Streaming keys"; near it: []
+test a_person_walks_through_the_window ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.69s
+DUMP [("Streaming", [("Scenes", 5), ("Controls", 10), ("Mix", 8)])] scenes ["Starting soon", "Gameplay", "Just Chatting", "BRB", "Ending"]
+page 0 keys 5
+DUMP [("Streaming", [("Scenes", 5), ("Controls", 10), ("Mix", 8)])] scenes ["Starting soon", "Gameplay", "Just Chatting", "BRB", "Ending"]
+page 3 keys 0
+DUMP [("Streaming", [("Scenes", 5), ("Controls", 10), ("Mix", 8), ("Page 4", 6)])] scenes ["Starting soon", "Gameplay", "Just Chatting", "BRB", "Ending"]
+page 0 keys 5
+thread 'a_person_walks_through_the_window' (94788) panicked at app/tests/walk.rs:41:9:
+nothing on screen says "Streaming keys"; near it: []
+test a_person_walks_through_the_window ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.35s
