@@ -407,6 +407,10 @@ fn main() {
         }
     }
     camera.shoot("home-live", &on_air, 1280, 800);
+    // End stream asks first (plan 4.47)
+    camera.window.invoke_end_live();
+    camera.shoot("home-end-live", &on_air, 1280, 800);
+    camera.window.set_sure_for("".into());
     // A wide screen (final design): from 2200 pixels, three columns
     camera.shoot("home-wide", &on_air, 2400, 1000);
     // Arrange Home (final design): each widget's bar, the gallery, Reset and Done
