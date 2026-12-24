@@ -1,0 +1,11 @@
+c6adf9e Mute the mic everywhere mutes every mic, in Windows and in OBS
+clippy
+real	12m25.707s
+fmt ok
+real	4m52.669s
+user	4m34.350s
+sys	0m42.042s
+/tmp/out/routines-150.jpg
+/tmp/out/routines-problem-150.jpg
+/tmp/out/routines-problem.jpg
+/tmp/out/routines.jpg
