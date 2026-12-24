@@ -262,7 +262,7 @@ For each step: worked, or what you saw instead (a photo of the screen is best). 
 203. **Find a setting (4.46):** press **Ctrl+K** on the PC and type "text size", then Enter: Settings opens at that row.
 204. **Edit deck (4.46):** it opens with few things on it. **More tools** shows the rest, **Fewer tools** puts them away.
 205. **Large keys (4.46):** Settings › Look on the phone, key size **Large**: two keys across, with bigger names.
-**In the next version**
+**New in 1.0.0-beta.12**
 
 206. **The website without animations (3.13):** on the laptop with Windows' animations off, open the home page: the headline stands clear of the line under it, and each hour of the day has a picture. Press **Turn movement on**: the page moves. **Movement off** at the foot of the page stops it again.
 207. **The connection, for real (4.47):** with the phone on its deck, do each of these and count the seconds until the keys are bright again: turn the phone's Wi-Fi off and on; close the laptop's lid for a minute and open it; restart OBS; restart the Wi-Fi router. It was 1 to 6 seconds on the test computers.
