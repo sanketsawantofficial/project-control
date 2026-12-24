@@ -1,0 +1,1754 @@
+[
+  {
+    "name": "Switch scene",
+    "pack": "obs",
+    "icon": "scene",
+    "needsObs": true
+  },
+  {
+    "name": "Back to the last scene",
+    "pack": "obs",
+    "icon": "previous",
+    "needsObs": true
+  },
+  {
+    "name": "Mute on/off",
+    "pack": "obs",
+    "icon": "mic",
+    "needsObs": true
+  },
+  {
+    "name": "Push to talk",
+    "pack": "obs",
+    "icon": "mic",
+    "needsObs": true
+  },
+  {
+    "name": "Mute",
+    "pack": "obs",
+    "icon": "mic",
+    "needsObs": true
+  },
+  {
+    "name": "Unmute",
+    "pack": "obs",
+    "icon": "mic",
+    "needsObs": true
+  },
+  {
+    "name": "Show/hide a source",
+    "pack": "obs",
+    "icon": "eye",
+    "needsObs": true
+  },
+  {
+    "name": "Hide a source",
+    "pack": "obs",
+    "icon": "eye",
+    "needsObs": true
+  },
+  {
+    "name": "Show a source",
+    "pack": "obs",
+    "icon": "eye",
+    "needsObs": true
+  },
+  {
+    "name": "Save a clip",
+    "pack": "obs",
+    "icon": "scissors",
+    "needsObs": true
+  },
+  {
+    "name": "Replay buffer on/off",
+    "pack": "obs",
+    "icon": "rewind",
+    "needsObs": true
+  },
+  {
+    "name": "Recording on/off",
+    "pack": "obs",
+    "icon": "record",
+    "needsObs": true
+  },
+  {
+    "name": "Start recording",
+    "pack": "obs",
+    "icon": "record",
+    "needsObs": true
+  },
+  {
+    "name": "Stop recording",
+    "pack": "obs",
+    "icon": "record",
+    "needsObs": true
+  },
+  {
+    "name": "Go live",
+    "pack": "obs",
+    "icon": "stream",
+    "needsObs": true
+  },
+  {
+    "name": "End stream (hold)",
+    "pack": "obs",
+    "icon": "streamOff",
+    "needsObs": true
+  },
+  {
+    "name": "Volume up",
+    "pack": "obs",
+    "icon": "volumeUp",
+    "needsObs": true
+  },
+  {
+    "name": "Volume slider",
+    "pack": "obs",
+    "icon": "volumeUp",
+    "needsObs": true
+  },
+  {
+    "name": "Mute all sounds",
+    "pack": "obs",
+    "icon": "soundOff",
+    "needsObs": true
+  },
+  {
+    "name": "Transition length bar",
+    "pack": "obs",
+    "icon": "film",
+    "needsObs": true
+  },
+  {
+    "name": "Volume down",
+    "pack": "obs",
+    "icon": "volumeDown",
+    "needsObs": true
+  },
+  {
+    "name": "Set a volume",
+    "pack": "obs",
+    "icon": "volumeUp",
+    "needsObs": true
+  },
+  {
+    "name": "Filter on/off",
+    "pack": "obs",
+    "icon": "filter",
+    "needsObs": true
+  },
+  {
+    "name": "Studio Mode on/off",
+    "pack": "obs",
+    "icon": "studio",
+    "needsObs": true
+  },
+  {
+    "name": "Studio Mode: transition",
+    "pack": "obs",
+    "icon": "next",
+    "needsObs": true
+  },
+  {
+    "name": "Use a transition",
+    "pack": "obs",
+    "icon": "film",
+    "needsObs": true
+  },
+  {
+    "name": "Play a video or sound source",
+    "pack": "obs",
+    "icon": "play",
+    "needsObs": true
+  },
+  {
+    "name": "Refresh a browser source",
+    "pack": "obs",
+    "icon": "redo",
+    "needsObs": true
+  },
+  {
+    "name": "Change text on stream",
+    "pack": "obs",
+    "icon": "text",
+    "needsObs": true
+  },
+  {
+    "name": "Take a picture of the stream",
+    "pack": "obs",
+    "icon": "image",
+    "needsObs": true
+  },
+  {
+    "name": "Number: time live",
+    "pack": "obs",
+    "icon": "clock",
+    "needsObs": true
+  },
+  {
+    "name": "Number: dropped frames",
+    "pack": "obs",
+    "icon": "levels",
+    "needsObs": true
+  },
+  {
+    "name": "Number: sending speed",
+    "pack": "obs",
+    "icon": "upload",
+    "needsObs": true
+  },
+  {
+    "name": "Number: OBS's processor use",
+    "pack": "obs",
+    "icon": "gauge",
+    "needsObs": true
+  },
+  {
+    "name": "Show plan: next part",
+    "pack": "obs",
+    "icon": "list",
+    "needsObs": false
+  },
+  {
+    "name": "Start giveaway",
+    "pack": "obs",
+    "icon": "gift",
+    "needsObs": false
+  },
+  {
+    "name": "Draw winner",
+    "pack": "obs",
+    "icon": "trophy",
+    "needsObs": false
+  },
+  {
+    "name": "End giveaway",
+    "pack": "obs",
+    "icon": "stop",
+    "needsObs": false
+  },
+  {
+    "name": "Break with a timer",
+    "pack": "obs",
+    "icon": "coffee",
+    "needsObs": true
+  },
+  {
+    "name": "Words on a key",
+    "pack": "clocks",
+    "icon": "note",
+    "needsObs": false
+  },
+  {
+    "name": "Set words",
+    "pack": "clocks",
+    "icon": "edit",
+    "needsObs": false
+  },
+  {
+    "name": "Add to a value",
+    "pack": "clocks",
+    "icon": "plus",
+    "needsObs": false
+  },
+  {
+    "name": "Pick at random",
+    "pack": "clocks",
+    "icon": "dice",
+    "needsObs": false
+  },
+  {
+    "name": "Counter",
+    "pack": "clocks",
+    "icon": "plus",
+    "needsObs": false
+  },
+  {
+    "name": "Stopwatch",
+    "pack": "clocks",
+    "icon": "clock",
+    "needsObs": false
+  },
+  {
+    "name": "Countdown",
+    "pack": "clocks",
+    "icon": "hourglass",
+    "needsObs": false
+  },
+  {
+    "name": "Clock",
+    "pack": "clocks",
+    "icon": "clock",
+    "needsObs": false
+  },
+  {
+    "name": "Number: PC's processor",
+    "pack": "laptop",
+    "icon": "chip",
+    "needsObs": false
+  },
+  {
+    "name": "Number: PC's graphics card",
+    "pack": "laptop",
+    "icon": "graphicsCard",
+    "needsObs": false
+  },
+  {
+    "name": "Number: PC's memory",
+    "pack": "laptop",
+    "icon": "memory",
+    "needsObs": false
+  },
+  {
+    "name": "Number: clips saved",
+    "pack": "obs",
+    "icon": "scissors",
+    "needsObs": true
+  },
+  {
+    "name": "Virtual camera on/off",
+    "pack": "obs",
+    "icon": "camera",
+    "needsObs": true
+  },
+  {
+    "name": "Pause recording on/off",
+    "pack": "obs",
+    "icon": "record",
+    "needsObs": true
+  },
+  {
+    "name": "Mark this moment",
+    "pack": "obs",
+    "icon": "flag",
+    "needsObs": true
+  },
+  {
+    "name": "Play a sound file",
+    "pack": "laptop",
+    "icon": "sound",
+    "needsObs": false
+  },
+  {
+    "name": "Play from the sound board",
+    "pack": "laptop",
+    "icon": "sound",
+    "needsObs": false
+  },
+  {
+    "name": "Play a random sound",
+    "pack": "laptop",
+    "icon": "shuffle",
+    "needsObs": false
+  },
+  {
+    "name": "Stop all sounds",
+    "pack": "laptop",
+    "icon": "stop",
+    "needsObs": false
+  },
+  {
+    "name": "Music control",
+    "pack": "laptop",
+    "icon": "music",
+    "needsObs": false
+  },
+  {
+    "name": "Now playing",
+    "pack": "laptop",
+    "icon": "music",
+    "needsObs": false
+  },
+  {
+    "name": "Press a shortcut",
+    "pack": "laptop",
+    "icon": "keyboard",
+    "needsObs": false
+  },
+  {
+    "name": "Up and down bar",
+    "pack": "laptop",
+    "icon": "sliders",
+    "needsObs": false
+  },
+  {
+    "name": "Hold a shortcut",
+    "pack": "laptop",
+    "icon": "keyboard",
+    "needsObs": false
+  },
+  {
+    "name": "Open an app",
+    "pack": "laptop",
+    "icon": "app",
+    "needsObs": false
+  },
+  {
+    "name": "Open a website",
+    "pack": "laptop",
+    "icon": "globe",
+    "needsObs": false
+  },
+  {
+    "name": "Web request",
+    "pack": "laptop",
+    "icon": "globe",
+    "needsObs": false
+  },
+  {
+    "name": "Type a text snippet",
+    "pack": "laptop",
+    "icon": "text",
+    "needsObs": false
+  },
+  {
+    "name": "Open a folder",
+    "pack": "laptop",
+    "icon": "folder",
+    "needsObs": false
+  },
+  {
+    "name": "Open a file",
+    "pack": "laptop",
+    "icon": "file",
+    "needsObs": false
+  },
+  {
+    "name": "Lock this PC",
+    "pack": "laptop",
+    "icon": "lock",
+    "needsObs": false
+  },
+  {
+    "name": "Sleep (hold)",
+    "pack": "laptop",
+    "icon": "moon",
+    "needsObs": false
+  },
+  {
+    "name": "Restart this PC (hold)",
+    "pack": "laptop",
+    "icon": "redo",
+    "needsObs": false
+  },
+  {
+    "name": "Shut down this PC (hold)",
+    "pack": "laptop",
+    "icon": "power",
+    "needsObs": false
+  },
+  {
+    "name": "Show a message",
+    "pack": "laptop",
+    "icon": "info",
+    "needsObs": false
+  },
+  {
+    "name": "Switch to a deck",
+    "pack": "laptop",
+    "icon": "switch",
+    "needsObs": false
+  },
+  {
+    "name": "Mic everywhere on/off",
+    "pack": "laptop",
+    "icon": "micOff",
+    "needsObs": false
+  },
+  {
+    "name": "Mute the mic everywhere",
+    "pack": "laptop",
+    "icon": "micOff",
+    "needsObs": false
+  },
+  {
+    "name": "Unmute the mic everywhere",
+    "pack": "laptop",
+    "icon": "mic",
+    "needsObs": false
+  },
+  {
+    "name": "Vertical: switch scene",
+    "pack": "vertical",
+    "icon": "vertical",
+    "needsObs": true
+  },
+  {
+    "name": "Vertical: go live",
+    "pack": "vertical",
+    "icon": "stream",
+    "needsObs": true
+  },
+  {
+    "name": "Vertical: end stream (hold)",
+    "pack": "vertical",
+    "icon": "streamOff",
+    "needsObs": true
+  },
+  {
+    "name": "Vertical: record on/off",
+    "pack": "vertical",
+    "icon": "record",
+    "needsObs": true
+  },
+  {
+    "name": "Vertical: save a clip",
+    "pack": "vertical",
+    "icon": "scissors",
+    "needsObs": true
+  },
+  {
+    "name": "Copy",
+    "pack": "work",
+    "icon": "copy",
+    "needsObs": false
+  },
+  {
+    "name": "Paste",
+    "pack": "work",
+    "icon": "paste",
+    "needsObs": false
+  },
+  {
+    "name": "Cut",
+    "pack": "work",
+    "icon": "scissors",
+    "needsObs": false
+  },
+  {
+    "name": "Undo",
+    "pack": "work",
+    "icon": "undo",
+    "needsObs": false
+  },
+  {
+    "name": "Redo",
+    "pack": "work",
+    "icon": "redo",
+    "needsObs": false
+  },
+  {
+    "name": "Select all",
+    "pack": "work",
+    "icon": "text",
+    "needsObs": false
+  },
+  {
+    "name": "Save",
+    "pack": "work",
+    "icon": "save",
+    "needsObs": false
+  },
+  {
+    "name": "Find",
+    "pack": "work",
+    "icon": "search",
+    "needsObs": false
+  },
+  {
+    "name": "New tab",
+    "pack": "work",
+    "icon": "tab",
+    "needsObs": false
+  },
+  {
+    "name": "Close tab",
+    "pack": "work",
+    "icon": "tab",
+    "needsObs": false
+  },
+  {
+    "name": "Reopen closed tab",
+    "pack": "work",
+    "icon": "tab",
+    "needsObs": false
+  },
+  {
+    "name": "Switch app",
+    "pack": "work",
+    "icon": "switch",
+    "needsObs": false
+  },
+  {
+    "name": "All windows",
+    "pack": "work",
+    "icon": "grid",
+    "needsObs": false
+  },
+  {
+    "name": "Show desktop",
+    "pack": "work",
+    "icon": "desktop",
+    "needsObs": false
+  },
+  {
+    "name": "Set the desk sign",
+    "pack": "work",
+    "icon": "sign",
+    "needsObs": false
+  },
+  {
+    "name": "Mark in my notes",
+    "pack": "work",
+    "icon": "text",
+    "needsObs": false
+  },
+  {
+    "name": "Snap window left",
+    "pack": "work",
+    "icon": "snapLeft",
+    "needsObs": false
+  },
+  {
+    "name": "Snap window right",
+    "pack": "work",
+    "icon": "snapRight",
+    "needsObs": false
+  },
+  {
+    "name": "Make window full size",
+    "pack": "work",
+    "icon": "maximize",
+    "needsObs": false
+  },
+  {
+    "name": "Shrink window",
+    "pack": "work",
+    "icon": "down",
+    "needsObs": false
+  },
+  {
+    "name": "Chat on screen: show or hide",
+    "pack": "laptop",
+    "icon": "chat",
+    "needsObs": false
+  },
+  {
+    "name": "Mini deck: show or hide",
+    "pack": "laptop",
+    "icon": "grid",
+    "needsObs": false
+  },
+  {
+    "name": "Hide all windows",
+    "pack": "work",
+    "icon": "desktop",
+    "needsObs": false
+  },
+  {
+    "name": "Close the window (hold)",
+    "pack": "work",
+    "icon": "close",
+    "needsObs": false
+  },
+  {
+    "name": "Choose sound output",
+    "pack": "work",
+    "icon": "volumeUp",
+    "needsObs": false
+  },
+  {
+    "name": "Second screen",
+    "pack": "work",
+    "icon": "screens",
+    "needsObs": false
+  },
+  {
+    "name": "Voice typing",
+    "pack": "work",
+    "icon": "mic",
+    "needsObs": false
+  },
+  {
+    "name": "Live captions",
+    "pack": "work",
+    "icon": "chat",
+    "needsObs": false
+  },
+  {
+    "name": "Magnifier: bigger",
+    "pack": "work",
+    "icon": "zoomIn",
+    "needsObs": false
+  },
+  {
+    "name": "Magnifier: smaller",
+    "pack": "work",
+    "icon": "zoomOut",
+    "needsObs": false
+  },
+  {
+    "name": "Magnifier: off",
+    "pack": "work",
+    "icon": "close",
+    "needsObs": false
+  },
+  {
+    "name": "Narrator on/off",
+    "pack": "work",
+    "icon": "sound",
+    "needsObs": false
+  },
+  {
+    "name": "Quick settings",
+    "pack": "work",
+    "icon": "sliders",
+    "needsObs": false
+  },
+  {
+    "name": "Notifications",
+    "pack": "work",
+    "icon": "bell",
+    "needsObs": false
+  },
+  {
+    "name": "Task Manager",
+    "pack": "work",
+    "icon": "gauge",
+    "needsObs": false
+  },
+  {
+    "name": "App volume up",
+    "pack": "laptop",
+    "icon": "volumeUp",
+    "needsObs": false
+  },
+  {
+    "name": "App volume down",
+    "pack": "laptop",
+    "icon": "volumeDown",
+    "needsObs": false
+  },
+  {
+    "name": "App mute on/off",
+    "pack": "laptop",
+    "icon": "soundOff",
+    "needsObs": false
+  },
+  {
+    "name": "App volume slider",
+    "pack": "laptop",
+    "icon": "volumeUp",
+    "needsObs": false
+  },
+  {
+    "name": "Set an app's volume",
+    "pack": "laptop",
+    "icon": "volumeUp",
+    "needsObs": false
+  },
+  {
+    "name": "PC volume slider",
+    "pack": "laptop",
+    "icon": "volumeUp",
+    "needsObs": false
+  },
+  {
+    "name": "Set the PC's volume",
+    "pack": "laptop",
+    "icon": "volumeUp",
+    "needsObs": false
+  },
+  {
+    "name": "Window to the other screen",
+    "pack": "work",
+    "icon": "screens",
+    "needsObs": false
+  },
+  {
+    "name": "Next desktop",
+    "pack": "work",
+    "icon": "right",
+    "needsObs": false
+  },
+  {
+    "name": "Previous desktop",
+    "pack": "work",
+    "icon": "left",
+    "needsObs": false
+  },
+  {
+    "name": "Screenshot",
+    "pack": "work",
+    "icon": "screenshot",
+    "needsObs": false
+  },
+  {
+    "name": "Record the screen",
+    "pack": "work",
+    "icon": "record",
+    "needsObs": false
+  },
+  {
+    "name": "Clipboard history",
+    "pack": "work",
+    "icon": "paste",
+    "needsObs": false
+  },
+  {
+    "name": "Emoji",
+    "pack": "work",
+    "icon": "emoji",
+    "needsObs": false
+  },
+  {
+    "name": "File Explorer",
+    "pack": "work",
+    "icon": "folder",
+    "needsObs": false
+  },
+  {
+    "name": "Slack: jump to",
+    "pack": "work",
+    "icon": "search",
+    "needsObs": false
+  },
+  {
+    "name": "Slack: all unreads",
+    "pack": "work",
+    "icon": "chat",
+    "needsObs": false
+  },
+  {
+    "name": "Slack: set status",
+    "pack": "work",
+    "icon": "chat",
+    "needsObs": false
+  },
+  {
+    "name": "Slack: huddle",
+    "pack": "work",
+    "icon": "headphones",
+    "needsObs": false
+  },
+  {
+    "name": "Slack: mute in a huddle",
+    "pack": "work",
+    "icon": "micOff",
+    "needsObs": false
+  },
+  {
+    "name": "Call: mute on/off",
+    "pack": "meetings",
+    "icon": "mic",
+    "needsObs": false
+  },
+  {
+    "name": "Call: camera on/off",
+    "pack": "meetings",
+    "icon": "camera",
+    "needsObs": false
+  },
+  {
+    "name": "Call: raise hand",
+    "pack": "meetings",
+    "icon": "hand",
+    "needsObs": false
+  },
+  {
+    "name": "Call: share screen",
+    "pack": "meetings",
+    "icon": "share",
+    "needsObs": false
+  },
+  {
+    "name": "Call: chat",
+    "pack": "meetings",
+    "icon": "chat",
+    "needsObs": false
+  },
+  {
+    "name": "Call: leave (hold)",
+    "pack": "meetings",
+    "icon": "leave",
+    "needsObs": false
+  },
+  {
+    "name": "Teams: mute on/off",
+    "pack": "meetings",
+    "icon": "mic",
+    "needsObs": false
+  },
+  {
+    "name": "Teams: camera on/off",
+    "pack": "meetings",
+    "icon": "camera",
+    "needsObs": false
+  },
+  {
+    "name": "Teams: raise hand",
+    "pack": "meetings",
+    "icon": "hand",
+    "needsObs": false
+  },
+  {
+    "name": "Teams: share screen",
+    "pack": "meetings",
+    "icon": "share",
+    "needsObs": false
+  },
+  {
+    "name": "Teams: leave (hold)",
+    "pack": "meetings",
+    "icon": "leave",
+    "needsObs": false
+  },
+  {
+    "name": "Teams: answer a call",
+    "pack": "meetings",
+    "icon": "phoneCall",
+    "needsObs": false
+  },
+  {
+    "name": "Teams: decline a call",
+    "pack": "meetings",
+    "icon": "close",
+    "needsObs": false
+  },
+  {
+    "name": "Zoom: mute on/off",
+    "pack": "meetings",
+    "icon": "mic",
+    "needsObs": false
+  },
+  {
+    "name": "Zoom: camera on/off",
+    "pack": "meetings",
+    "icon": "camera",
+    "needsObs": false
+  },
+  {
+    "name": "Zoom: raise hand",
+    "pack": "meetings",
+    "icon": "hand",
+    "needsObs": false
+  },
+  {
+    "name": "Zoom: share screen",
+    "pack": "meetings",
+    "icon": "share",
+    "needsObs": false
+  },
+  {
+    "name": "Zoom: chat",
+    "pack": "meetings",
+    "icon": "chat",
+    "needsObs": false
+  },
+  {
+    "name": "Zoom: record on/off",
+    "pack": "meetings",
+    "icon": "record",
+    "needsObs": false
+  },
+  {
+    "name": "Zoom: end or leave (hold)",
+    "pack": "meetings",
+    "icon": "leave",
+    "needsObs": false
+  },
+  {
+    "name": "Meet: mute on/off",
+    "pack": "meetings",
+    "icon": "mic",
+    "needsObs": false
+  },
+  {
+    "name": "Meet: camera on/off",
+    "pack": "meetings",
+    "icon": "camera",
+    "needsObs": false
+  },
+  {
+    "name": "Meet: raise hand",
+    "pack": "meetings",
+    "icon": "hand",
+    "needsObs": false
+  },
+  {
+    "name": "Meet: chat",
+    "pack": "meetings",
+    "icon": "chat",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: play/stop",
+    "pack": "editing",
+    "icon": "play",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: split clip",
+    "pack": "editing",
+    "icon": "scissors",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: mark in",
+    "pack": "editing",
+    "icon": "previous",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: mark out",
+    "pack": "editing",
+    "icon": "next",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: add marker",
+    "pack": "editing",
+    "icon": "flag",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: undo",
+    "pack": "editing",
+    "icon": "undo",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: save project",
+    "pack": "editing",
+    "icon": "save",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: redo",
+    "pack": "editing",
+    "icon": "redo",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: blade tool",
+    "pack": "editing",
+    "icon": "scissors",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: selection tool",
+    "pack": "editing",
+    "icon": "pointer",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: snapping on/off",
+    "pack": "editing",
+    "icon": "magnet",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: zoom to fit",
+    "pack": "editing",
+    "icon": "fit",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: full-screen viewer",
+    "pack": "editing",
+    "icon": "maximize",
+    "needsObs": false
+  },
+  {
+    "name": "DaVinci Resolve: go to start",
+    "pack": "editing",
+    "icon": "skipBack",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: play/stop",
+    "pack": "editing",
+    "icon": "play",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: add edit",
+    "pack": "editing",
+    "icon": "scissors",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: ripple trim before",
+    "pack": "editing",
+    "icon": "previous",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: ripple trim after",
+    "pack": "editing",
+    "icon": "next",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: add marker",
+    "pack": "editing",
+    "icon": "flag",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: undo",
+    "pack": "editing",
+    "icon": "undo",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: export",
+    "pack": "editing",
+    "icon": "share",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: redo",
+    "pack": "editing",
+    "icon": "redo",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: razor tool",
+    "pack": "editing",
+    "icon": "scissors",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: selection tool",
+    "pack": "editing",
+    "icon": "pointer",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: ripple delete",
+    "pack": "editing",
+    "icon": "leave",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: snapping on/off",
+    "pack": "editing",
+    "icon": "magnet",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: zoom to sequence",
+    "pack": "editing",
+    "icon": "fit",
+    "needsObs": false
+  },
+  {
+    "name": "Premiere Pro: render in to out",
+    "pack": "editing",
+    "icon": "record",
+    "needsObs": false
+  },
+  {
+    "name": "CapCut: play/pause",
+    "pack": "editing",
+    "icon": "play",
+    "needsObs": false
+  },
+  {
+    "name": "CapCut: split",
+    "pack": "editing",
+    "icon": "scissors",
+    "needsObs": false
+  },
+  {
+    "name": "CapCut: undo",
+    "pack": "editing",
+    "icon": "undo",
+    "needsObs": false
+  },
+  {
+    "name": "CapCut: redo",
+    "pack": "editing",
+    "icon": "redo",
+    "needsObs": false
+  },
+  {
+    "name": "CapCut: add marker",
+    "pack": "editing",
+    "icon": "flag",
+    "needsObs": false
+  },
+  {
+    "name": "CapCut: delete clip",
+    "pack": "editing",
+    "icon": "leave",
+    "needsObs": false
+  },
+  {
+    "name": "CapCut: export",
+    "pack": "editing",
+    "icon": "share",
+    "needsObs": false
+  },
+  {
+    "name": "Vegas Pro: play/pause",
+    "pack": "editing",
+    "icon": "play",
+    "needsObs": false
+  },
+  {
+    "name": "Vegas Pro: split",
+    "pack": "editing",
+    "icon": "scissors",
+    "needsObs": false
+  },
+  {
+    "name": "Vegas Pro: undo",
+    "pack": "editing",
+    "icon": "undo",
+    "needsObs": false
+  },
+  {
+    "name": "Vegas Pro: redo",
+    "pack": "editing",
+    "icon": "redo",
+    "needsObs": false
+  },
+  {
+    "name": "Vegas Pro: marker",
+    "pack": "editing",
+    "icon": "flag",
+    "needsObs": false
+  },
+  {
+    "name": "Vegas Pro: delete clip",
+    "pack": "editing",
+    "icon": "leave",
+    "needsObs": false
+  },
+  {
+    "name": "Filmora: play/pause",
+    "pack": "editing",
+    "icon": "play",
+    "needsObs": false
+  },
+  {
+    "name": "Filmora: split",
+    "pack": "editing",
+    "icon": "scissors",
+    "needsObs": false
+  },
+  {
+    "name": "Filmora: undo",
+    "pack": "editing",
+    "icon": "undo",
+    "needsObs": false
+  },
+  {
+    "name": "Filmora: redo",
+    "pack": "editing",
+    "icon": "redo",
+    "needsObs": false
+  },
+  {
+    "name": "Filmora: marker",
+    "pack": "editing",
+    "icon": "flag",
+    "needsObs": false
+  },
+  {
+    "name": "Filmora: delete clip",
+    "pack": "editing",
+    "icon": "leave",
+    "needsObs": false
+  },
+  {
+    "name": "Filmora: export",
+    "pack": "editing",
+    "icon": "share",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: undo",
+    "pack": "editing",
+    "icon": "undo",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: redo",
+    "pack": "editing",
+    "icon": "redo",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: brush",
+    "pack": "editing",
+    "icon": "text",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: move",
+    "pack": "editing",
+    "icon": "move",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: duplicate layer",
+    "pack": "editing",
+    "icon": "copy",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: fit on screen",
+    "pack": "editing",
+    "icon": "fit",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: save",
+    "pack": "editing",
+    "icon": "save",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: eraser",
+    "pack": "editing",
+    "icon": "text",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: crop",
+    "pack": "editing",
+    "icon": "scissors",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: free transform",
+    "pack": "editing",
+    "icon": "transform",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: new layer",
+    "pack": "editing",
+    "icon": "copy",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: deselect",
+    "pack": "editing",
+    "icon": "deselect",
+    "needsObs": false
+  },
+  {
+    "name": "Photoshop: save as",
+    "pack": "editing",
+    "icon": "save",
+    "needsObs": false
+  },
+  {
+    "name": "Audacity: record",
+    "pack": "editing",
+    "icon": "record",
+    "needsObs": false
+  },
+  {
+    "name": "Audacity: play/stop",
+    "pack": "editing",
+    "icon": "play",
+    "needsObs": false
+  },
+  {
+    "name": "Audacity: split",
+    "pack": "editing",
+    "icon": "scissors",
+    "needsObs": false
+  },
+  {
+    "name": "Audacity: undo",
+    "pack": "editing",
+    "icon": "undo",
+    "needsObs": false
+  },
+  {
+    "name": "Audacity: redo",
+    "pack": "editing",
+    "icon": "redo",
+    "needsObs": false
+  },
+  {
+    "name": "Audacity: export audio",
+    "pack": "editing",
+    "icon": "share",
+    "needsObs": false
+  },
+  {
+    "name": "Start the slideshow",
+    "pack": "present",
+    "icon": "present",
+    "needsObs": false
+  },
+  {
+    "name": "Start from this slide",
+    "pack": "present",
+    "icon": "present",
+    "needsObs": false
+  },
+  {
+    "name": "Next slide",
+    "pack": "present",
+    "icon": "next",
+    "needsObs": false
+  },
+  {
+    "name": "Previous slide",
+    "pack": "present",
+    "icon": "previous",
+    "needsObs": false
+  },
+  {
+    "name": "Black screen on/off",
+    "pack": "present",
+    "icon": "blank",
+    "needsObs": false
+  },
+  {
+    "name": "End the slideshow",
+    "pack": "present",
+    "icon": "leave",
+    "needsObs": false
+  },
+  {
+    "name": "Discord: mute on/off",
+    "pack": "gaming",
+    "icon": "mic",
+    "needsObs": false
+  },
+  {
+    "name": "Discord: deafen on/off",
+    "pack": "gaming",
+    "icon": "headphones",
+    "needsObs": false
+  },
+  {
+    "name": "Game clip: last 30 seconds",
+    "pack": "gaming",
+    "icon": "scissors",
+    "needsObs": false
+  },
+  {
+    "name": "Record the game",
+    "pack": "gaming",
+    "icon": "record",
+    "needsObs": false
+  },
+  {
+    "name": "Picture of the game",
+    "pack": "gaming",
+    "icon": "screenshot",
+    "needsObs": false
+  },
+  {
+    "name": "Browser: back",
+    "pack": "browser",
+    "icon": "left",
+    "needsObs": false
+  },
+  {
+    "name": "Browser: forward",
+    "pack": "browser",
+    "icon": "right",
+    "needsObs": false
+  },
+  {
+    "name": "Browser: reload",
+    "pack": "browser",
+    "icon": "redo",
+    "needsObs": false
+  },
+  {
+    "name": "Browser: next tab",
+    "pack": "browser",
+    "icon": "tab",
+    "needsObs": false
+  },
+  {
+    "name": "Browser: tab before",
+    "pack": "browser",
+    "icon": "tab",
+    "needsObs": false
+  },
+  {
+    "name": "Browser: full screen",
+    "pack": "browser",
+    "icon": "maximize",
+    "needsObs": false
+  },
+  {
+    "name": "YouTube: play/pause",
+    "pack": "browser",
+    "icon": "play",
+    "needsObs": false
+  },
+  {
+    "name": "YouTube: back 10 seconds",
+    "pack": "browser",
+    "icon": "rewind",
+    "needsObs": false
+  },
+  {
+    "name": "YouTube: forward 10 seconds",
+    "pack": "browser",
+    "icon": "fastForward",
+    "needsObs": false
+  },
+  {
+    "name": "YouTube: captions on/off",
+    "pack": "browser",
+    "icon": "chat",
+    "needsObs": false
+  },
+  {
+    "name": "YouTube: full screen",
+    "pack": "browser",
+    "icon": "maximize",
+    "needsObs": false
+  },
+  {
+    "name": "YouTube: slower",
+    "pack": "browser",
+    "icon": "down",
+    "needsObs": false
+  },
+  {
+    "name": "YouTube: faster",
+    "pack": "browser",
+    "icon": "right",
+    "needsObs": false
+  },
+  {
+    "name": "YouTube: next video",
+    "pack": "browser",
+    "icon": "skipNext",
+    "needsObs": false
+  },
+  {
+    "name": "VS Code: all commands",
+    "pack": "coding",
+    "icon": "terminal",
+    "needsObs": false
+  },
+  {
+    "name": "VS Code: go to a file",
+    "pack": "coding",
+    "icon": "search",
+    "needsObs": false
+  },
+  {
+    "name": "VS Code: terminal",
+    "pack": "coding",
+    "icon": "terminal",
+    "needsObs": false
+  },
+  {
+    "name": "VS Code: run",
+    "pack": "coding",
+    "icon": "play",
+    "needsObs": false
+  },
+  {
+    "name": "VS Code: stop running",
+    "pack": "coding",
+    "icon": "stop",
+    "needsObs": false
+  },
+  {
+    "name": "VS Code: tidy the code",
+    "pack": "coding",
+    "icon": "code",
+    "needsObs": false
+  },
+  {
+    "name": "VS Code: comment on/off",
+    "pack": "coding",
+    "icon": "text",
+    "needsObs": false
+  },
+  {
+    "name": "VS Code: find in all files",
+    "pack": "coding",
+    "icon": "search",
+    "needsObs": false
+  },
+  {
+    "name": "VS Code: side bar",
+    "pack": "coding",
+    "icon": "list",
+    "needsObs": false
+  },
+  {
+    "name": "Run a routine",
+    "pack": "work",
+    "icon": "clock",
+    "needsObs": false
+  },
+  {
+    "name": "vMix function",
+    "pack": "vmix",
+    "icon": "studio",
+    "needsObs": false
+  },
+  {
+    "name": "Streamlabs scene",
+    "pack": "streamlabs",
+    "icon": "scene",
+    "needsObs": false
+  },
+  {
+    "name": "Streamlabs stream on/off (hold)",
+    "pack": "streamlabs",
+    "icon": "stream",
+    "needsObs": false
+  },
+  {
+    "name": "Streamlabs recording on/off",
+    "pack": "streamlabs",
+    "icon": "record",
+    "needsObs": false
+  },
+  {
+    "name": "Streamlabs save replay",
+    "pack": "streamlabs",
+    "icon": "bookmark",
+    "needsObs": false
+  },
+  {
+    "name": "VoiceMeeter mute on/off",
+    "pack": "voicemeeter",
+    "icon": "soundOff",
+    "needsObs": false
+  },
+  {
+    "name": "VoiceMeeter louder",
+    "pack": "voicemeeter",
+    "icon": "volumeUp",
+    "needsObs": false
+  },
+  {
+    "name": "VoiceMeeter quieter",
+    "pack": "voicemeeter",
+    "icon": "volumeDown",
+    "needsObs": false
+  },
+  {
+    "name": "Light on/off",
+    "pack": "elgato",
+    "icon": "lightbulb",
+    "needsObs": false
+  },
+  {
+    "name": "Light brighter",
+    "pack": "elgato",
+    "icon": "sun",
+    "needsObs": false
+  },
+  {
+    "name": "Light level bar",
+    "pack": "elgato",
+    "icon": "sun",
+    "needsObs": false
+  },
+  {
+    "name": "Light warmth bar",
+    "pack": "elgato",
+    "icon": "sun",
+    "needsObs": false
+  },
+  {
+    "name": "Light dimmer",
+    "pack": "elgato",
+    "icon": "moon",
+    "needsObs": false
+  },
+  {
+    "name": "Home Assistant",
+    "pack": "homeassistant",
+    "icon": "home",
+    "needsObs": false
+  },
+  {
+    "name": "Hue lights on/off",
+    "pack": "hue",
+    "icon": "lightbulb",
+    "needsObs": false
+  },
+  {
+    "name": "Hue lights on",
+    "pack": "hue",
+    "icon": "sun",
+    "needsObs": false
+  },
+  {
+    "name": "Hue lights off",
+    "pack": "hue",
+    "icon": "moon",
+    "needsObs": false
+  },
+  {
+    "name": "Hue lights brighter",
+    "pack": "hue",
+    "icon": "sun",
+    "needsObs": false
+  },
+  {
+    "name": "Hue level bar",
+    "pack": "hue",
+    "icon": "sun",
+    "needsObs": false
+  },
+  {
+    "name": "Hue warmth bar",
+    "pack": "hue",
+    "icon": "sun",
+    "needsObs": false
+  },
+  {
+    "name": "Hue lights dimmer",
+    "pack": "hue",
+    "icon": "moon",
+    "needsObs": false
+  },
+  {
+    "name": "Hue scene",
+    "pack": "hue",
+    "icon": "lightbulb",
+    "needsObs": false
+  },
+  {
+    "name": "Hold keys down",
+    "pack": "steps",
+    "icon": "keyboard",
+    "needsObs": false
+  },
+  {
+    "name": "Let keys go",
+    "pack": "steps",
+    "icon": "keyboard",
+    "needsObs": false
+  },
+  {
+    "name": "Repeat the steps above",
+    "pack": "steps",
+    "icon": "repeat",
+    "needsObs": false
+  },
+  {
+    "name": "Only if a program…",
+    "pack": "steps",
+    "icon": "window",
+    "needsObs": false
+  },
+  {
+    "name": "Only if a value…",
+    "pack": "steps",
+    "icon": "note",
+    "needsObs": false
+  },
+  {
+    "name": "Wait",
+    "pack": "steps",
+    "icon": "hourglass",
+    "needsObs": false
+  }
+]

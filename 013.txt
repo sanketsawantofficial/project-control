@@ -1,0 +1,25 @@
+809426f Ending a stream on the PC asks first, the keyboard survives a closed pop-up, Mic Guard says when OBS has no mic
+test the_websites_wall_of_keys_matches_the_code ... FAILED
+thread 'the_websites_wall_of_keys_matches_the_code' (37349) panicked at app/tests/counts.rs:85:9:
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+error: test failed, to rerun pass `-p deck-app --test counts`
+test live_figures_come_from_obs_and_only_while_live ... FAILED
+thread 'live_figures_come_from_obs_and_only_while_live' (37488) panicked at app/tests/engine.rs:920:5:
+test result: FAILED. 51 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.46s
+error: test failed, to rerun pass `-p deck-app --test engine`
+test the_first_run_goes_through_its_six_steps ... FAILED
+thread 'the_first_run_goes_through_its_six_steps' (37560) panicked at app/tests/first_run.rs:189:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.03s
+error: test failed, to rerun pass `-p deck-app --test first_run`
+test what_the_hand_test_found_stays_fixed ... FAILED
+thread 'what_the_hand_test_found_stays_fixed' (37575) panicked at app/tests/hand_test.rs:332:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.47s
+error: test failed, to rerun pass `-p deck-app --test hand_test`
+test the_first_run_makes_a_deck_for_each_pick_and_never_one_that_needs_obs_unasked ... FAILED
+thread 'the_first_run_makes_a_deck_for_each_pick_and_never_one_that_needs_obs_unasked' (37800) panicked at app/tests/templates.rs:143:5:
+test result: FAILED. 14 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+error: test failed, to rerun pass `-p deck-app --test templates`
+error: 5 targets failed:
+real	26m20.590s
+989
+tests/vectors/actions.json.new
