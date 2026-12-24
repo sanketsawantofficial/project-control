@@ -722,7 +722,8 @@ export component DeckScreen inherits Rectangle {
                     alignment: center;
                     Segmented {
                         label: "Show the keys, or your phone as you hold it";
-                        choices: ["Keys", "Phone upright", "On its side"];
+                        // Bigger words: shorter ones, so the pages' More keeps its place
+                        choices: Theme.room > 1 ? ["Keys", "Upright", "Sideways"] : ["Keys", "Phone upright", "On its side"];
                         picked: !root.phone-view ? 0 : root.sideways ? 2 : 1;
                         pick(index) => {
                             root.phone-view = index > 0;
