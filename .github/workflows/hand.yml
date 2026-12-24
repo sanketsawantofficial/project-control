@@ -1,25 +1,42 @@
-# Throwaway: builds and tests feature/second-round step by step (hand11/bld and hand11/tst).
-# Not for develop.
+# Throwaway: the strict check, the new tests with and without the fix, and the pictures of
+# feature/light-keys, side by side. Not for develop.
 name: Hand build
 on:
   push:
     branches: ["test/build"]
     paths: [".github/workflows/hand.yml"]
 permissions:
-  contents: write
+  contents: read
 jobs:
   go:
-    strategy: { fail-fast: false, matrix: { which: [bb, bc] } }
+    strategy: { fail-fast: false, matrix: { what: [clippy, tests, shots] } }
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
-        with: { ref: test/hand-beta10, fetch-depth: 1 }
+        with: { ref: feature/light-keys, fetch-depth: 1 }
       - name: Libraries
         timeout-minutes: 8
         run: |
           for i in 1 2 3; do timeout 100 sudo apt-get update -q && break; done
-          timeout 300 sudo apt-get install -y -q libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev xvfb xdotool openbox imagemagick x11-utils libxkbcommon-x11-0
-      - run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc; sudo fallocate -l 20G /swap20 && sudo chmod 600 /swap20 && sudo mkswap /swap20 >/dev/null && sudo swapon /swap20; free -g
-          bash hand11/loop.sh ${{ matrix.which }} walk-results/${{ matrix.which }}
+          timeout 300 sudo apt-get install -y -q libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev xvfb imagemagick libxkbcommon-x11-0
+          sudo rm -rf /usr/share/dotnet /opt/ghc; sudo fallocate -l 16G /swap20 && sudo chmod 600 /swap20 && sudo mkswap /swap20 >/dev/null && sudo swapon /swap20
+      - if: matrix.what == 'clippy'
+        working-directory: pc
+        run: cargo fmt --check && cargo clippy --locked --workspace --all-targets -- -D warnings
+      - if: matrix.what == 'tests'
+        working-directory: pc
+        run: |
+          cargo test --locked --no-fail-fast -p deck-app --test deck_picture --test hand_test
+          git fetch -q --depth 1 origin develop; git checkout -q FETCH_HEAD -- app/ui
+          echo "=== without the fix, both must fail"
+          cargo test --locked --no-fail-fast -p deck-app --test deck_picture --test hand_test && exit 1 || true
+      - if: matrix.what == 'shots'
+        working-directory: pc
+        run: |
+          cargo build --locked -q -p deck-app --example shots
+          mkdir -p /tmp/r4 /tmp/o; xvfb-run -a ./target/debug/examples/shots /tmp/r4 1 > /tmp/r4.txt 2>&1 || tail /tmp/r4.txt
+          for n in settings-modules-off deck-picture settings-look look-daylight-deck; do convert /tmp/r4/$n.png -quality 80 /tmp/o/$n.jpg; done
+      - if: matrix.what == 'shots'
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: /tmp/o }
