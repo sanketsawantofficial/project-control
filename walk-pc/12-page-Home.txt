@@ -1,0 +1,44 @@
+WINDOW: KreZ Control
+Button	Open the sidebar
+Image	Logo
+Text	Home
+Button	Find anything, Ctrl+K
+Custom	Find anything
+Text	Ctrl
+Text	K
+Text	Ready. OBS isn't needed. No phone paired.
+Text	Ready
+Button	Minimise
+Button	Maximise
+Button	Close
+Group	Main
+TabItem	Home
+TabItem	Deck
+TabItem	Stats
+TabItem	Routines
+TabItem	Phones
+TabItem	Settings
+Button	Your profile
+Group	Home
+Text	Good morning
+Button	Help for this page
+Text	Your deck is ready. It doesn't need OBS.
+Text	Merry Christmas from KreZ Control
+Button	Arrange
+Text	Mic
+Text	Windows' mic
+Text	Mic Guard is watching Windows' mic
+Text	Works while another app has the mic open
+Text	What happened
+Text	Nothing yet. OBS coming and going, Panic, Mic Guard and phones show here.
+Text	Phones
+Text	No phone paired yet. Pair one to press your keys from it.
+Button	Add a phone
+Group	Tip: Home shows what matters now
+Text	New here
+Text	Home shows what matters now
+Button	Close tip
+Text	OBS, your mic and your phones at a glance. When something needs you, it shows here first.
+Button	Help for this page
+Button	Got it
+WINDOW: 

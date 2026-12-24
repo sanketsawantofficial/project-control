@@ -1,0 +1,44 @@
+== Install
+Setup exit code: 0
+Settings folder before the first start: False
+== First start
+Copies running: 1
+Names on screen: 27
+Window: 1008 x 688 at 8,1; screen's room: 1024 x 720
+Window: 16 x 16 at 0,0; screen's room: 1024 x 720
+== The first steps
+Pressed: Next: your apps
+Pressed: Everyday
+Pressed: Next: your apps
+Pressed: Next: your phone
+Pressed: Pair later: your look
+Pressed: Next: your decks
+Pressed: Open my deck
+Pressed: Deck
+Pressed: Phones
+Sounds isn't in the side bar: its module is off
+Pressed: Routines
+Pressed: Settings
+Pressed: Home
+== The first key press
+Pressed: Deck
+Pressed: Music
+Pressed: Play/pause
+The key ran, and a note said so
+Pressed: Home
+== Open it a second time
+Copies running: 1
+== Try without OBS, while the app runs
+Copies running: 1
+== Close the window
+== Install over the running app
+Setup exit code over the running app: 0
+Copies running after setup: 1
+== Start again
+Settings folder: pc
+== Setup with Start when Windows starts
+Setup exit code: 0
+Run entry: "C:\Users\runneradmin\AppData\Local\Programs\KreZ Control\PC app\deck-app.exe" --tray; startup-folder shortcut: False
+== Uninstall
+Copies running after uninstall: 0
+== Problems found: 0

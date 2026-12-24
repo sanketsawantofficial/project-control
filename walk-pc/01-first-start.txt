@@ -1,0 +1,27 @@
+WINDOW: KreZ Control
+Image	Logo
+Button	Minimise
+Button	Maximise
+Button	Close
+Group	Step 1 of 6
+Text	Step 1 of 6: Welcome, now
+Text	Step 2 of 6: What it's for
+Text	Step 3 of 6: Your apps
+Text	Step 4 of 6: Your phone
+Text	Step 5 of 6: Your look
+Text	Step 6 of 6: Try it
+Text	Welcome to KreZ Control
+Text	Your phone becomes a deck of keys for your PC.
+Text	No account. It works over your own Wi-Fi, between your phone and this PC.
+Text	No account
+Text	It works over your own Wi-Fi, between your phone and this PC.
+Text	Panic and Mic Guard are free, always. One press hides the stream; a warning if you talk while muted.
+Text	Panic and Mic Guard are free, always
+Text	One press hides the stream; a warning if you talk while muted.
+Text	You can change everything. Decks, keys, looks and modules, any time, in Settings.
+Text	You can change everything
+Text	Decks, keys, looks and modules, any time, in Settings.
+Button	I have a deck to bring in
+Button	Skip setup
+Button	Get started
+WINDOW: 

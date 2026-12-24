@@ -1,0 +1,47 @@
+WINDOW: KreZ Control
+Button	Open the sidebar
+Image	Logo
+Text	Routines
+Button	Find anything, Ctrl+K
+Custom	Find anything
+Text	Ctrl
+Text	K
+Text	Ready. OBS isn't needed. No phone paired.
+Text	Ready
+Button	Minimise
+Button	Maximise
+Button	Close
+Group	Main
+TabItem	Home
+TabItem	Deck
+TabItem	Stats
+TabItem	Routines
+TabItem	Phones
+TabItem	Settings
+Button	Your profile
+Group	Routines
+Text	Routines
+Button	Help for this page
+Text	When this happens, do these steps. Each step waits for OBS; Panic stops a routine.
+Button	New routine
+Text	Your routines
+Text	None yet. Start with one of these, or New routine makes your own: say When, then add its steps.
+Button	When I go live, start recording
+Button	When the stream ends, stop recording
+Button	When I go live, turn the replay buffer on
+Button	When the stream ends, save the replay
+Button	When the stream ends, mute every mic
+Button	When Zoom opens, set the PC's volume to 50
+Button	When my break scene goes on air, mute every mic
+Button	Every hour, remind me to stretch and drink water
+Text	Recent runs
+Text	Nothing ran yet. Each run shows here: what started it and how it went.
+Text	Kept until the app quits.
+Group	Tip: Routines run keys for you
+Text	New here
+Text	Routines run keys for you
+Button	Close tip
+Text	When a program opens, at a time, or when you go live: pick when, then the keys to run.
+Button	Help for this page
+Button	Got it
+WINDOW: 
