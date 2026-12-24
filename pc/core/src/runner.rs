@@ -1043,16 +1043,29 @@ impl Runner {
                     None => Outcome::done("This transition has no length to set"),
                 })
             }
-            // Mute all (final design, the Mix page): OBS's own mic and desktop sounds, all
+            // Mute all (final design, the Mix page): every mic and desktop sound in OBS, all
             // muted or, when all are, all unmuted; muting keeps each one's level
             "mix.mute_all" => {
                 let special = self.call("GetSpecialInputs", json!({})).await?;
-                let names: Vec<String> = ["desktop1", "desktop2", "mic1", "mic2", "mic3", "mic4"]
-                    .iter()
-                    .filter_map(|slot| special[*slot].as_str())
-                    .filter(|name| !name.is_empty())
-                    .map(String::from)
-                    .collect();
+                let mut names: Vec<String> =
+                    ["desktop1", "desktop2", "mic1", "mic2", "mic3", "mic4"]
+                        .iter()
+                        .filter_map(|slot| special[*slot].as_str())
+                        .filter(|name| !name.is_empty())
+                        .map(String::from)
+                        .collect();
+                // The ones added to scenes, not in OBS's audio settings
+                let listed = self.call("GetInputList", json!({})).await?;
+                for kinds in [
+                    crate::live::DESKTOP_KINDS.as_slice(),
+                    crate::live::MIC_KINDS.as_slice(),
+                ] {
+                    for name in crate::live::inputs_of(&listed, kinds) {
+                        if !names.contains(&name) {
+                            names.push(name);
+                        }
+                    }
+                }
                 if names.is_empty() {
                     return Ok(Outcome::failed("OBS has no mic or desktop sound set up"));
                 }

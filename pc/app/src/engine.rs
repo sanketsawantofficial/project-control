@@ -3805,6 +3805,14 @@ impl Engine {
                             ) {
                                 self.fetch_names();
                             }
+                            // A mic added after the app found OBS: used at once, not at the
+                            // next start. OBS gives it its place a moment after making it
+                            if self.inner.hub.mic_came_or_went(&event) {
+                                tokio::time::sleep(Duration::from_millis(400)).await;
+                                if let Some(live) = self.obs_live(&client).await {
+                                    self.inner.hub.attach(live);
+                                }
+                            }
                         }
                         Err(RecvError::Lagged(_)) => {
                             // Fell behind OBS: ask it for everything again

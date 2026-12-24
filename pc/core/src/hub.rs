@@ -1497,6 +1497,15 @@ impl Hub {
         self.send_state();
     }
 
+    /// A mic or the PC's sound came or went in OBS: whoever follows OBS asks it again.
+    pub fn mic_came_or_went(&self, event: &Event) -> bool {
+        let state = self.state();
+        state
+            .live
+            .as_ref()
+            .is_some_and(|live| live.mic_came_or_went(event))
+    }
+
     /// One event from OBS: the phones hear only what changed.
     pub fn obs_event(&self, event: &Event) {
         let changes = {
