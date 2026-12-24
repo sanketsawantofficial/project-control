@@ -1,0 +1,8 @@
+190 592 | Left hand
+443 837 | Medium
+670 837 | Small
+651 1082 | While live
+242 1225 | Phone's setting
+540 1401 | Buzz when a tap works Off
+540 1818 | Continue
+540 2005 | Skip

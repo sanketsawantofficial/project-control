@@ -1,0 +1,17 @@
+Get started
+Left hand
+Right hand
+Large
+Medium
+Small
+While live
+While connected
+Phone's setting
+Buzz when a tap works Off
+Buzz when a tap works On
+Continue
+No Wi-Fi? Use a USB cable: turn on USB tethering
+Scan the QR code
+Allow the camera
+Pair without the camera
+Cancel

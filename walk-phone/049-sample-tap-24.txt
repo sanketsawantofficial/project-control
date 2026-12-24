@@ -1,0 +1,12 @@
+Back
+Hotspot &amp; tethering
+Search settings
+Wi‑Fi hotspot
+Not sharing internet or content with other devices
+USB tethering
+Share phone’s internet connection via USB
+Bluetooth tethering
+Share phone’s internet connection via Bluetooth
+Ethernet tethering
+Share phone’s internet connection via USB Ethernet
+Use hotspot and tethering to provide internet to other devices through your mobile data connection. Apps can also create a hotspot to share content with nearby devices.

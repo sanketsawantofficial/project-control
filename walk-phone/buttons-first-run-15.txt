@@ -1,0 +1,3 @@
+540 1631 | Allow the camera
+540 1818 | Pair without the camera
+540 2005 | Cancel

@@ -1,0 +1,765 @@
+  bash arg: -p
+  bash arg: com.imarjja.krezcontrol
+  bash arg: --pct-syskeys
+  bash arg: 0
+  bash arg: --throttle
+  bash arg: 120
+  bash arg: -s
+  bash arg: 42
+  bash arg: -v
+  bash arg: 3000
+args: [-p, com.imarjja.krezcontrol, --pct-syskeys, 0, --throttle, 120, -s, 42, -v, 3000]
+ arg: "-p"
+ arg: "com.imarjja.krezcontrol"
+ arg: "--pct-syskeys"
+ arg: "0"
+ arg: "--throttle"
+ arg: "120"
+ arg: "-s"
+ arg: "42"
+ arg: "-v"
+ arg: "3000"
+data="com.imarjja.krezcontrol"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=3 argwas="--pct-syskeys" nextarg="0"
+data="0"
+arg="--throttle" mCurArgData="null" mNextArg=5 argwas="--throttle" nextarg="120"
+data="120"
+data="42"
+:Monkey: seed=42 count=3000
+:AllowPackage: com.imarjja.krezcontrol
+:IncludeCategory: android.intent.category.LAUNCHER
+:IncludeCategory: android.intent.category.MONKEY
+// Event percentages:
+//   0: 15.306122%
+//   1: 10.204082%
+//   2: 2.0408163%
+//   3: 15.306122%
+//   4: -0.0%
+//   5: -0.0%
+//   6: 25.510204%
+//   7: 15.306122%
+//   8: -0.0%
+//   9: 2.0408163%
+//   10: 1.0204082%
+//   11: 13.265306%
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(1008.0,1688.0)
+:Sending Touch (ACTION_UP): 0:(1005.35004,1703.6431)
+    // Allowing start of Intent { act=com.google.zxing.client.android.SCAN cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.ScanActivity } in package com.imarjja.krezcontrol
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(493.0,385.0)
+:Sending Touch (ACTION_UP): 0:(457.87582,403.7989)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(753.0,1689.0)
+:Sending Touch (ACTION_UP): 0:(763.9854,1688.4431)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(1006.0,739.0)
+:Sending Touch (ACTION_UP): 0:(985.07526,664.85547)
+:Sending Touch (ACTION_DOWN): 0:(173.0,215.0)
+:Sending Touch (ACTION_UP): 0:(172.13771,218.9968)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(383.0,1897.0)
+:Sending Touch (ACTION_UP): 0:(378.01694,1886.4639)
+    //[calendar_time:2026-12-24 06:46:56.309  system_uptime:610746]
+    // Sending event #100
+    //[calendar_time:2026-12-24 06:46:56.436  system_uptime:610868]
+    // Sending event #100
+:Sending Touch (ACTION_DOWN): 0:(750.0,889.0)
+:Sending Touch (ACTION_UP): 0:(750.8976,883.488)
+    // activityResuming(com.imarjja.krezcontrol)
+:Sending Touch (ACTION_DOWN): 0:(563.0,357.0)
+:Sending Touch (ACTION_UP): 0:(544.16754,369.37735)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(907.0,894.0)
+:Sending Touch (ACTION_UP): 0:(916.1878,899.82935)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(921.0,37.0)
+:Sending Touch (ACTION_UP): 0:(1009.73535,66.57244)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(738.0,463.0)
+:Sending Touch (ACTION_UP): 0:(734.5878,463.32736)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(976.0,1080.0)
+:Sending Touch (ACTION_UP): 0:(1018.1666,1025.981)
+:Sending Touch (ACTION_DOWN): 0:(1002.0,1451.0)
+    //[calendar_time:2026-12-24 06:47:01.544  system_uptime:615977]
+    // Sending event #200
+:Sending Touch (ACTION_UP): 0:(1016.28845,1475.2755)
+:Sending Touch (ACTION_DOWN): 0:(307.0,695.0)
+:Sending Touch (ACTION_UP): 0:(306.41153,728.9469)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(497.0,847.0)
+:Sending Touch (ACTION_UP): 0:(496.63596,844.3357)
+:Sending Touch (ACTION_DOWN): 0:(639.0,768.0)
+:Sending Touch (ACTION_UP): 0:(600.9898,769.37384)
+:Sending Touch (ACTION_DOWN): 0:(687.0,938.0)
+:Sending Touch (ACTION_UP): 0:(679.07306,959.8533)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(607.0,235.0)
+:Sending Touch (ACTION_UP): 0:(610.75507,239.20836)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(636.0,1987.0)
+:Sending Touch (ACTION_UP): 0:(629.0353,1976.3516)
+:Sending Touch (ACTION_DOWN): 0:(813.0,1706.0)
+:Sending Touch (ACTION_UP): 0:(790.81824,1701.1023)
+:Sending Touch (ACTION_DOWN): 0:(565.0,779.0)
+    //[calendar_time:2026-12-24 06:47:04.284  system_uptime:618716]
+    // Sending event #300
+:Sending Touch (ACTION_UP): 0:(627.6952,709.3596)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(804.0,913.0)
+:Sending Touch (ACTION_UP): 0:(791.73615,1029.5864)
+:Sending Touch (ACTION_DOWN): 0:(669.0,967.0)
+:Sending Touch (ACTION_UP): 0:(671.9807,981.00824)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(701.0,1337.0)
+:Sending Touch (ACTION_UP): 0:(702.5406,1340.8798)
+:Sending Touch (ACTION_DOWN): 0:(258.0,576.0)
+:Sending Touch (ACTION_UP): 0:(258.859,575.40765)
+:Sending Touch (ACTION_DOWN): 0:(631.0,468.0)
+:Sending Touch (ACTION_UP): 0:(606.0755,501.4201)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(659.0,722.0)
+:Sending Touch (ACTION_UP): 0:(658.27313,717.9479)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-4.0)
+    //[calendar_time:2026-12-24 06:47:06.288  system_uptime:620720]
+    // Sending event #400
+:Sending Touch (ACTION_DOWN): 0:(161.0,2044.0)
+:Sending Touch (ACTION_UP): 0:(176.4128,2058.74)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(771.0,684.0)
+:Sending Touch (ACTION_UP): 0:(750.7931,660.9786)
+:Sending Touch (ACTION_DOWN): 0:(666.0,704.0)
+:Sending Touch (ACTION_UP): 0:(661.03625,721.36945)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(199.0,1589.0)
+:Sending Touch (ACTION_UP): 0:(205.3869,1591.4998)
+:Sending Touch (ACTION_DOWN): 0:(762.0,214.0)
+:Sending Touch (ACTION_UP): 0:(757.8108,209.24214)
+:Sending Touch (ACTION_DOWN): 0:(126.0,1818.0)
+:Sending Touch (ACTION_UP): 0:(137.45807,1814.4111)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Trackball (ACTION_MOVE): 0:(3.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(451.0,920.0)
+:Sending Touch (ACTION_UP): 0:(437.23087,919.0673)
+:Sending Touch (ACTION_DOWN): 0:(444.0,1328.0)
+:Sending Touch (ACTION_UP): 0:(451.1419,1332.5605)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-3.0)
+    //[calendar_time:2026-12-24 06:47:08.759  system_uptime:623191]
+    // Sending event #500
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(79.0,1927.0)
+:Sending Touch (ACTION_UP): 0:(4.2439137,1983.741)
+:Sending Touch (ACTION_DOWN): 0:(155.0,1655.0)
+:Sending Touch (ACTION_UP): 0:(31.92422,1776.0889)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,0.0)
+    //[calendar_time:2026-12-24 06:47:10.305  system_uptime:624738]
+    // Sending event #600
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(606.0,1380.0)
+:Sending Touch (ACTION_UP): 0:(599.39874,1374.7758)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(8.0,1603.0)
+:Sending Touch (ACTION_UP): 0:(5.965501,1599.1953)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,0.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(939.0,1554.0)
+:Sending Touch (ACTION_UP): 0:(972.77716,1554.1472)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(29.0,689.0)
+:Sending Touch (ACTION_UP): 0:(0.0,626.5615)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(17.0,1927.0)
+:Sending Touch (ACTION_UP): 0:(17.949873,1907.4254)
+    //[calendar_time:2026-12-24 06:47:12.827  system_uptime:627259]
+    // Sending event #700
+    //[calendar_time:2026-12-24 06:47:12.948  system_uptime:627380]
+    // Sending event #700
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(711.0,2035.0)
+:Sending Touch (ACTION_UP): 0:(715.4358,2032.0107)
+:Sending Touch (ACTION_DOWN): 0:(1058.0,469.0)
+:Sending Touch (ACTION_UP): 0:(1066.9797,480.51468)
+:Sending Touch (ACTION_DOWN): 0:(26.0,1889.0)
+:Sending Touch (ACTION_UP): 0:(91.77583,1848.0454)
+:Sending Touch (ACTION_DOWN): 0:(381.0,1341.0)
+:Sending Touch (ACTION_UP): 0:(367.53296,1356.5197)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(66.0,2109.0)
+:Sending Touch (ACTION_UP): 0:(106.35076,2093.284)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(286.0,1462.0)
+:Sending Touch (ACTION_UP): 0:(279.0279,1465.4412)
+:Sending Touch (ACTION_DOWN): 0:(467.0,0.0)
+:Sending Touch (ACTION_UP): 0:(393.99155,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-4.0)
+    //[calendar_time:2026-12-24 06:47:14.974  system_uptime:629406]
+    // Sending event #800
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(483.0,2006.0)
+:Sending Touch (ACTION_UP): 0:(438.5928,1983.5802)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(932.0,1249.0)
+:Sending Touch (ACTION_UP): 0:(925.4985,1250.397)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(351.0,313.0)
+:Sending Touch (ACTION_UP): 0:(384.8496,325.3602)
+:Sending Touch (ACTION_DOWN): 0:(947.0,1213.0)
+:Sending Touch (ACTION_UP): 0:(853.60504,1288.0051)
+:Sending Touch (ACTION_DOWN): 0:(1055.0,355.0)
+:Sending Touch (ACTION_UP): 0:(1080.0,450.08127)
+:Sending Touch (ACTION_DOWN): 0:(977.0,171.0)
+:Sending Touch (ACTION_UP): 0:(956.4757,156.1089)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-5.0)
+    //[calendar_time:2026-12-24 06:47:17.199  system_uptime:631631]
+    // Sending event #900
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(739.0,1600.0)
+:Sending Touch (ACTION_UP): 0:(772.6329,1597.8574)
+    // Allowing start of Intent { act=com.google.zxing.client.android.SCAN cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.ScanActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(188.0,495.0)
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+:Sending Touch (ACTION_UP): 0:(138.12874,549.62683)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(262.0,1333.0)
+:Sending Touch (ACTION_UP): 0:(275.6639,1325.5809)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,1.0)
+    // activityResuming(com.imarjja.krezcontrol)
+:Sending Touch (ACTION_DOWN): 0:(877.0,1502.0)
+:Sending Touch (ACTION_UP): 0:(879.3451,1492.5876)
+:Sending Touch (ACTION_DOWN): 0:(548.0,1239.0)
+:Sending Touch (ACTION_UP): 0:(580.6102,1207.2)
+:Sending Touch (ACTION_DOWN): 0:(728.0,1042.0)
+:Sending Touch (ACTION_UP): 0:(663.38293,1034.4817)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(992.0,384.0)
+:Sending Touch (ACTION_UP): 0:(1080.0,287.60367)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+    //[calendar_time:2026-12-24 06:47:21.220  system_uptime:635652]
+    // Sending event #1000
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(936.0,219.0)
+:Sending Touch (ACTION_UP): 0:(995.53015,278.6253)
+:Sending Touch (ACTION_DOWN): 0:(1004.0,15.0)
+:Sending Touch (ACTION_UP): 0:(1016.96716,24.973509)
+:Sending Touch (ACTION_DOWN): 0:(167.0,1225.0)
+:Sending Touch (ACTION_UP): 0:(108.506134,1179.6467)
+:Sending Touch (ACTION_DOWN): 0:(745.0,195.0)
+:Sending Touch (ACTION_UP): 0:(743.45184,195.15186)
+:Sending Touch (ACTION_DOWN): 0:(248.0,2038.0)
+:Sending Touch (ACTION_UP): 0:(255.9637,2028.0239)
+:Sending Touch (ACTION_DOWN): 0:(591.0,301.0)
+:Sending Touch (ACTION_UP): 0:(663.80756,359.5421)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(507.0,215.0)
+:Sending Touch (ACTION_UP): 0:(524.4207,133.87381)
+:Sending Touch (ACTION_DOWN): 0:(1038.0,1888.0)
+:Sending Touch (ACTION_UP): 0:(1027.3989,1865.6964)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+    //[calendar_time:2026-12-24 06:47:24.078  system_uptime:638510]
+    // Sending event #1100
+:Sending Trackball (ACTION_MOVE): 0:(0.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(876.0,744.0)
+:Sending Touch (ACTION_UP): 0:(874.3459,741.652)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(827.0,621.0)
+:Sending Touch (ACTION_UP): 0:(827.58813,610.52216)
+:Sending Touch (ACTION_DOWN): 0:(73.0,660.0)
+:Sending Touch (ACTION_UP): 0:(74.63241,659.38385)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(962.0,874.0)
+:Sending Touch (ACTION_UP): 0:(1038.9039,910.5484)
+:Sending Touch (ACTION_DOWN): 0:(984.0,307.0)
+:Sending Touch (ACTION_UP): 0:(974.0636,306.988)
+:Sending Touch (ACTION_DOWN): 0:(671.0,130.0)
+:Sending Touch (ACTION_UP): 0:(668.41235,129.23878)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(765.0,2005.0)
+:Sending Touch (ACTION_UP): 0:(763.03394,2021.0367)
+    //[calendar_time:2026-12-24 06:47:26.571  system_uptime:641003]
+    // Sending event #1200
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(994.0,646.0)
+:Sending Touch (ACTION_UP): 0:(996.919,643.72107)
+:Sending Touch (ACTION_DOWN): 0:(182.0,17.0)
+:Sending Touch (ACTION_UP): 0:(216.9197,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(168.0,1647.0)
+:Sending Touch (ACTION_UP): 0:(272.40677,1613.2831)
+    // Allowing start of Intent { act=com.google.zxing.client.android.SCAN cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.ScanActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(391.0,1892.0)
+:Sending Touch (ACTION_UP): 0:(389.48218,1892.751)
+:Sending Touch (ACTION_DOWN): 0:(868.0,1286.0)
+:Sending Touch (ACTION_UP): 0:(858.9772,1285.766)
+:Sending Touch (ACTION_DOWN): 0:(497.0,1031.0)
+:Sending Touch (ACTION_UP): 0:(491.83536,1029.4618)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(162.0,772.0)
+:Sending Touch (ACTION_UP): 0:(152.94644,776.53827)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+    //[calendar_time:2026-12-24 06:47:30.453  system_uptime:644885]
+    // Sending event #1300
+:Sending Trackball (ACTION_MOVE): 0:(4.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(18.0,733.0)
+:Sending Touch (ACTION_UP): 0:(2.4358902,734.75793)
+:Sending Touch (ACTION_DOWN): 0:(984.0,1843.0)
+:Sending Touch (ACTION_UP): 0:(939.9658,1875.8558)
+:Sending Touch (ACTION_DOWN): 0:(787.0,378.0)
+:Sending Touch (ACTION_UP): 0:(794.7242,374.1458)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(160.0,452.0)
+:Sending Touch (ACTION_UP): 0:(159.83028,450.355)
+:Sending Touch (ACTION_DOWN): 0:(487.0,1334.0)
+:Sending Touch (ACTION_UP): 0:(471.08826,1344.1041)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(884.0,316.0)
+:Sending Touch (ACTION_UP): 0:(887.4986,304.8305)
+:Sending Touch (ACTION_DOWN): 0:(936.0,166.0)
+:Sending Touch (ACTION_UP): 0:(940.5962,153.39009)
+:Sending Touch (ACTION_DOWN): 0:(53.0,1138.0)
+:Sending Touch (ACTION_UP): 0:(55.837284,1137.7202)
+:Sending Touch (ACTION_DOWN): 0:(537.0,1630.0)
+:Sending Touch (ACTION_UP): 0:(549.1454,1628.3082)
+    // Allowing start of Intent { act=com.google.zxing.client.android.SCAN cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.ScanActivity } in package com.imarjja.krezcontrol
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    //[calendar_time:2026-12-24 06:47:34.294  system_uptime:648726]
+    // Sending event #1400
+    // activityResuming(com.imarjja.krezcontrol)
+    //[calendar_time:2026-12-24 06:47:34.416  system_uptime:648848]
+    // Sending event #1400
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(121.0,799.0)
+:Sending Touch (ACTION_UP): 0:(139.68692,799.4515)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(943.0,601.0)
+:Sending Touch (ACTION_UP): 0:(947.86945,609.5738)
+:Sending Touch (ACTION_DOWN): 0:(716.0,1686.0)
+:Sending Touch (ACTION_UP): 0:(716.87524,1685.5482)
+    // Allowing start of Intent { act=com.google.zxing.client.android.SCAN cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.ScanActivity } in package com.imarjja.krezcontrol
+:Sending Trackball (ACTION_MOVE): 0:(2.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(6.0,249.0)
+:Sending Touch (ACTION_UP): 0:(6.870966,248.7881)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(678.0,1589.0)
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+    // Injection Failed
+:Sending Touch (ACTION_UP): 0:(673.878,1538.3071)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(890.0,1422.0)
+:Sending Touch (ACTION_UP): 0:(897.4428,1428.4733)
+:Sending Touch (ACTION_DOWN): 0:(190.0,249.0)
+:Sending Touch (ACTION_UP): 0:(183.48587,223.57101)
+:Sending Touch (ACTION_DOWN): 0:(115.0,649.0)
+:Sending Touch (ACTION_UP): 0:(113.42606,630.1495)
+:Sending Touch (ACTION_DOWN): 0:(854.0,1529.0)
+:Sending Touch (ACTION_UP): 0:(853.50006,1527.2037)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+    //[calendar_time:2026-12-24 06:47:38.846  system_uptime:653278]
+    // Sending event #1500
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(604.0,394.0)
+:Sending Touch (ACTION_UP): 0:(585.8161,430.76562)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(300.0,884.0)
+:Sending Touch (ACTION_UP): 0:(319.91132,917.21533)
+:Sending Touch (ACTION_DOWN): 0:(1074.0,1265.0)
+:Sending Touch (ACTION_UP): 0:(1080.0,1300.3768)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(439.0,199.0)
+:Sending Touch (ACTION_UP): 0:(428.00388,196.87277)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,0.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Trackball (ACTION_MOVE): 0:(1.0,4.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(831.0,1349.0)
+:Sending Touch (ACTION_UP): 0:(829.0187,1349.976)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(198.0,1625.0)
+    //[calendar_time:2026-12-24 06:47:41.208  system_uptime:655640]
+    // Sending event #1600
+:Sending Touch (ACTION_UP): 0:(102.54129,1648.3368)
+    // Allowing start of Intent { act=com.google.zxing.client.android.SCAN cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.ScanActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(1009.0,1444.0)
+    // Injection Failed
+:Sending Touch (ACTION_UP): 0:(1010.1805,1455.6013)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(364.0,290.0)
+:Sending Touch (ACTION_UP): 0:(371.43045,331.76263)
+:Sending Touch (ACTION_DOWN): 0:(696.0,1986.0)
+:Sending Touch (ACTION_UP): 0:(697.05994,1978.3347)
+    // activityResuming(com.imarjja.krezcontrol)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,0.0)
+    // Allowing start of Intent { act=com.google.zxing.client.android.SCAN cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.ScanActivity } in package com.imarjja.krezcontrol
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+    // Allowing start of Intent { act=com.google.zxing.client.android.SCAN cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.ScanActivity } in package com.imarjja.krezcontrol
+    // activityResuming(com.imarjja.krezcontrol)
+    // Allowing start of Intent { act=com.google.zxing.client.android.SCAN cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.ScanActivity } in package com.imarjja.krezcontrol
+    // activityResuming(com.imarjja.krezcontrol)
+:Sending Touch (ACTION_DOWN): 0:(263.0,1121.0)
+:Sending Touch (ACTION_UP): 0:(267.53854,1119.6208)
+:Sending Touch (ACTION_DOWN): 0:(488.0,1830.0)
+:Sending Touch (ACTION_UP): 0:(476.65945,1823.9983)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,4.0)
+    //[calendar_time:2026-12-24 06:47:45.876  system_uptime:660308]
+    // Sending event #1700
+:Sending Touch (ACTION_DOWN): 0:(705.0,1638.0)
+:Sending Touch (ACTION_UP): 0:(707.99365,1637.5443)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(792.0,2111.0)
+:Sending Touch (ACTION_UP): 0:(759.6951,2118.5828)
+:Sending Touch (ACTION_DOWN): 0:(290.0,1184.0)
+:Sending Touch (ACTION_UP): 0:(287.84103,1193.1846)
+:Sending Touch (ACTION_DOWN): 0:(218.0,1394.0)
+:Sending Touch (ACTION_UP): 0:(217.92108,1409.3966)
+:Sending Touch (ACTION_DOWN): 0:(494.0,184.0)
+:Sending Touch (ACTION_UP): 0:(511.4698,175.16893)
+:Sending Touch (ACTION_DOWN): 0:(327.0,354.0)
+:Sending Touch (ACTION_UP): 0:(394.00424,328.08688)
+:Sending Touch (ACTION_DOWN): 0:(844.0,1183.0)
+:Sending Touch (ACTION_UP): 0:(851.351,1197.5961)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(575.0,1681.0)
+:Sending Touch (ACTION_UP): 0:(577.0336,1668.7206)
+:Sending Touch (ACTION_DOWN): 0:(395.0,780.0)
+:Sending Touch (ACTION_UP): 0:(395.50198,797.22705)
+:Sending Touch (ACTION_DOWN): 0:(142.0,102.0)
+:Sending Touch (ACTION_UP): 0:(130.60588,107.43824)
+:Sending Touch (ACTION_DOWN): 0:(241.0,1956.0)
+:Sending Touch (ACTION_UP): 0:(255.32417,1965.6707)
+:Sending Touch (ACTION_DOWN): 0:(89.0,365.0)
+    //[calendar_time:2026-12-24 06:47:48.243  system_uptime:662675]
+    // Sending event #1800
+:Sending Touch (ACTION_UP): 0:(88.33027,367.2423)
+:Sending Touch (ACTION_DOWN): 0:(983.0,2059.0)
+:Sending Touch (ACTION_UP): 0:(967.638,2057.661)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(741.0,1074.0)
+:Sending Touch (ACTION_UP): 0:(749.3148,1076.5819)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(71.0,1393.0)
+:Sending Touch (ACTION_UP): 0:(63.41346,1344.8076)
+:Sending Touch (ACTION_DOWN): 0:(122.0,585.0)
+:Sending Touch (ACTION_UP): 0:(122.150246,585.3898)
+:Sending Touch (ACTION_DOWN): 0:(1018.0,2036.0)
+:Sending Touch (ACTION_UP): 0:(1004.7318,2033.0925)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-5.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(487.0,1286.0)
+:Sending Touch (ACTION_UP): 0:(506.299,1295.3921)
+:Sending Touch (ACTION_DOWN): 0:(357.0,2104.0)
+:Sending Touch (ACTION_UP): 0:(356.60593,2101.2466)
+:Sending Touch (ACTION_DOWN): 0:(91.0,1191.0)
+:Sending Touch (ACTION_UP): 0:(106.865616,1179.8184)
+:Sending Touch (ACTION_DOWN): 0:(554.0,278.0)
+:Sending Touch (ACTION_UP): 0:(548.6676,275.556)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+    //[calendar_time:2026-12-24 06:47:50.836  system_uptime:665268]
+    // Sending event #1900
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(928.0,695.0)
+:Sending Touch (ACTION_UP): 0:(928.14233,688.51624)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(979.0,1980.0)
+:Sending Touch (ACTION_UP): 0:(979.23486,1983.352)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Touch (ACTION_DOWN): 0:(10.0,378.0)
+:Sending Touch (ACTION_UP): 0:(108.47617,438.4101)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(417.0,86.0)
+:Sending Touch (ACTION_UP): 0:(414.1807,61.509533)
+:Sending Touch (ACTION_DOWN): 0:(1020.0,1216.0)
+:Sending Touch (ACTION_UP): 0:(1023.28827,1178.9875)
+:Sending Touch (ACTION_DOWN): 0:(1036.0,793.0)
+:Sending Touch (ACTION_UP): 0:(1041.092,787.5484)
+:Sending Touch (ACTION_DOWN): 0:(24.0,462.0)
+    //[calendar_time:2026-12-24 06:47:52.849  system_uptime:667281]
+    // Sending event #2000
+:Sending Touch (ACTION_UP): 0:(121.75427,445.10968)
+:Sending Touch (ACTION_DOWN): 0:(635.0,1998.0)
+:Sending Touch (ACTION_UP): 0:(627.5424,2001.6327)
+:Sending Touch (ACTION_DOWN): 0:(59.0,1913.0)
+:Sending Touch (ACTION_UP): 0:(64.589775,1944.7493)
+:Sending Touch (ACTION_DOWN): 0:(425.0,867.0)
+:Sending Touch (ACTION_UP): 0:(413.47324,865.5139)
+:Sending Touch (ACTION_DOWN): 0:(601.0,910.0)
+:Sending Touch (ACTION_UP): 0:(600.5994,893.25604)
+:Sending Touch (ACTION_DOWN): 0:(1073.0,1064.0)
+:Sending Touch (ACTION_UP): 0:(1063.3083,1053.6863)
+:Sending Touch (ACTION_DOWN): 0:(396.0,965.0)
+:Sending Touch (ACTION_UP): 0:(408.63455,971.5589)
+:Sending Touch (ACTION_DOWN): 0:(588.0,1834.0)
+:Sending Touch (ACTION_UP): 0:(655.0076,1770.29)
+:Sending Touch (ACTION_DOWN): 0:(140.0,2024.0)
+:Sending Touch (ACTION_UP): 0:(143.72093,2009.1027)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(136.0,1730.0)
+:Sending Touch (ACTION_UP): 0:(137.5025,1740.3832)
+:Sending Touch (ACTION_DOWN): 0:(253.0,2078.0)
+:Sending Touch (ACTION_UP): 0:(249.16495,2090.8584)
+:Sending Touch (ACTION_DOWN): 0:(154.0,420.0)
+:Sending Touch (ACTION_UP): 0:(159.60144,437.80884)
+:Sending Touch (ACTION_DOWN): 0:(533.0,108.0)
+:Sending Touch (ACTION_UP): 0:(478.31152,134.461)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,1.0)
+    //[calendar_time:2026-12-24 06:47:57.240  system_uptime:671672]
+    // Sending event #2100
+:Sending Touch (ACTION_DOWN): 0:(786.0,1435.0)
+:Sending Touch (ACTION_UP): 0:(781.95984,1509.6632)
+:Sending Touch (ACTION_DOWN): 0:(740.0,476.0)
+:Sending Touch (ACTION_UP): 0:(747.459,457.35083)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,3.0)
+    //[calendar_time:2026-12-24 06:47:59.491  system_uptime:673923]
+    // Sending event #2200
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(488.0,132.0)
+:Sending Touch (ACTION_UP): 0:(486.8237,131.40958)
+:Sending Touch (ACTION_DOWN): 0:(151.0,1455.0)
+:Sending Touch (ACTION_UP): 0:(196.6776,1462.3832)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(556.0,1191.0)
+:Sending Touch (ACTION_UP): 0:(555.58685,1189.5159)
+:Sending Touch (ACTION_DOWN): 0:(313.0,1393.0)
+:Sending Touch (ACTION_UP): 0:(268.66238,1348.2886)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-5.0)
+    //[calendar_time:2026-12-24 06:48:02.005  system_uptime:676437]
+    // Sending event #2300
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(79.0,1940.0)
+:Sending Touch (ACTION_UP): 0:(90.55388,1946.3497)
+:Sending Touch (ACTION_DOWN): 0:(688.0,1811.0)
+:Sending Touch (ACTION_UP): 0:(736.6354,1911.6643)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-3.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(399.0,933.0)
+:Sending Touch (ACTION_UP): 0:(381.11853,910.2887)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(539.0,1594.0)
+:Sending Touch (ACTION_UP): 0:(544.07684,1599.3367)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+    //[calendar_time:2026-12-24 06:48:06.052  system_uptime:680484]
+    // Sending event #2400
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(40.0,573.0)
+:Sending Touch (ACTION_UP): 0:(37.73103,549.7067)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(411.0,199.0)
+:Sending Touch (ACTION_UP): 0:(410.7348,202.59372)
+:Sending Touch (ACTION_DOWN): 0:(475.0,59.0)
+:Sending Touch (ACTION_UP): 0:(468.4203,75.85706)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.MainActivity } in package com.imarjja.krezcontrol
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-4.0)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(928.0,1772.0)
+:Sending Touch (ACTION_UP): 0:(921.7322,1775.874)
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+    // Rejecting start of Intent { cmp=com.android.settings/.TetherSettings } in package com.android.settings
+    // Allowing start of Intent { act=com.google.zxing.client.android.SCAN cmp=com.imarjja.krezcontrol/dev.projectcontrol.deck.ScanActivity } in package com.imarjja.krezcontrol
+    // activityResuming(com.imarjja.krezcontrol)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(131.0,1741.0)
+:Sending Touch (ACTION_UP): 0:(122.30253,1721.4177)
+    //[calendar_time:2026-12-24 06:48:10.514  system_uptime:684946]
+    // Sending event #2500
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(739.0,727.0)
+:Sending Touch (ACTION_UP): 0:(748.3892,712.2163)
+:Sending Touch (ACTION_DOWN): 0:(310.0,84.0)
+:Sending Touch (ACTION_UP): 0:(324.885,84.03398)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(44.0,887.0)
+:Sending Touch (ACTION_UP): 0:(23.281446,906.0731)
+:Sending Touch (ACTION_DOWN): 0:(594.0,1477.0)
+:Sending Touch (ACTION_UP): 0:(597.9164,1484.9662)
+:Sending Touch (ACTION_DOWN): 0:(991.0,2055.0)
+:Sending Touch (ACTION_UP): 0:(979.0324,2053.7737)
+:Sending Touch (ACTION_DOWN): 0:(46.0,635.0)
+:Sending Touch (ACTION_UP): 0:(58.39401,625.7046)
+:Sending Touch (ACTION_DOWN): 0:(1018.0,2072.0)
+:Sending Touch (ACTION_UP): 0:(1015.84106,2092.1045)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(393.0,624.0)
+:Sending Touch (ACTION_UP): 0:(474.20782,582.6515)
+:Sending Touch (ACTION_DOWN): 0:(1044.0,817.0)
+:Sending Touch (ACTION_UP): 0:(1057.2767,813.65497)
+    //[calendar_time:2026-12-24 06:48:14.329  system_uptime:688761]
+    // Sending event #2600
+    //[calendar_time:2026-12-24 06:48:14.449  system_uptime:688882]
+    // Sending event #2600
+:Sending Touch (ACTION_DOWN): 0:(826.0,614.0)
+:Sending Touch (ACTION_UP): 0:(818.4552,636.9096)
+:Sending Touch (ACTION_DOWN): 0:(437.0,1470.0)
+:Sending Touch (ACTION_UP): 0:(501.43036,1446.1488)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(333.0,1064.0)
+:Sending Touch (ACTION_UP): 0:(322.04236,1078.8846)
+:Sending Touch (ACTION_DOWN): 0:(939.0,268.0)
+:Sending Touch (ACTION_UP): 0:(907.6625,285.34692)
+:Sending Touch (ACTION_DOWN): 0:(835.0,1191.0)
+:Sending Touch (ACTION_UP): 0:(750.07916,1251.2797)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(481.0,422.0)
+:Sending Touch (ACTION_UP): 0:(479.26797,415.45953)
+:Sending Touch (ACTION_DOWN): 0:(663.0,609.0)
+    //[calendar_time:2026-12-24 06:48:17.506  system_uptime:691938]
+    // Sending event #2700
+:Sending Touch (ACTION_UP): 0:(571.74194,580.69275)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(1008.0,515.0)
+:Sending Touch (ACTION_UP): 0:(984.5929,518.2229)
+:Sending Touch (ACTION_DOWN): 0:(282.0,605.0)
+:Sending Touch (ACTION_UP): 0:(304.93347,626.13324)
+:Sending Touch (ACTION_DOWN): 0:(129.0,66.0)
+:Sending Touch (ACTION_UP): 0:(104.7079,76.945526)
+:Sending Touch (ACTION_DOWN): 0:(203.0,21.0)
+:Sending Touch (ACTION_UP): 0:(213.26425,18.96991)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(308.0,658.0)
+:Sending Touch (ACTION_UP): 0:(315.79874,664.9889)
+:Sending Touch (ACTION_DOWN): 0:(148.0,1560.0)
+:Sending Touch (ACTION_UP): 0:(120.769196,1580.9094)
+:Sending Touch (ACTION_DOWN): 0:(210.0,1479.0)
+:Sending Touch (ACTION_UP): 0:(193.20302,1515.052)
+:Sending Touch (ACTION_DOWN): 0:(13.0,1393.0)
+:Sending Touch (ACTION_UP): 0:(50.375523,1466.3412)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-4.0)
+    //[calendar_time:2026-12-24 06:48:19.045  system_uptime:693477]
+    // Sending event #2800
+:Sending Touch (ACTION_DOWN): 0:(670.0,356.0)
+:Sending Touch (ACTION_UP): 0:(600.4489,363.0773)
+:Sending Touch (ACTION_DOWN): 0:(380.0,1511.0)
+:Sending Touch (ACTION_UP): 0:(394.79486,1519.218)
+:Sending Touch (ACTION_DOWN): 0:(1069.0,1637.0)
+:Sending Touch (ACTION_UP): 0:(994.2648,1644.7672)
+:Sending Touch (ACTION_DOWN): 0:(93.0,471.0)
+:Sending Touch (ACTION_UP): 0:(89.4734,475.52844)
+:Sending Touch (ACTION_DOWN): 0:(674.0,1136.0)
+:Sending Touch (ACTION_UP): 0:(673.99634,1138.3032)
+:Sending Touch (ACTION_DOWN): 0:(502.0,1817.0)
+:Sending Touch (ACTION_UP): 0:(491.52133,1799.0673)
+:Sending Touch (ACTION_DOWN): 0:(341.0,1061.0)
+:Sending Touch (ACTION_UP): 0:(348.29297,1073.5582)
+:Sending Touch (ACTION_DOWN): 0:(318.0,201.0)
+:Sending Touch (ACTION_UP): 0:(318.21655,201.66496)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+    //[calendar_time:2026-12-24 06:48:23.349  system_uptime:697781]
+    // Sending event #2900
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(711.0,162.0)
+:Sending Touch (ACTION_UP): 0:(713.13696,162.11385)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(198.0,441.0)
+:Sending Touch (ACTION_UP): 0:(197.70604,431.11752)
+:Sending Touch (ACTION_DOWN): 0:(110.0,1438.0)
+:Sending Touch (ACTION_UP): 0:(113.61447,1433.0707)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(452.0,776.0)
+:Sending Touch (ACTION_UP): 0:(460.64853,780.2397)
+:Sending Touch (ACTION_DOWN): 0:(1074.0,1953.0)
+:Sending Touch (ACTION_UP): 0:(1009.6207,1856.4645)
+:Sending Touch (ACTION_DOWN): 0:(550.0,1226.0)
+Events injected: 3000
+:Sending rotation degree=0, persist=false
+:Dropped: keys=0 pointers=19 trackballs=0 flips=2 rotations=0
+## Network stats: elapsed time=92423ms (0ms mobile, 0ms wifi, 92423ms not connected)
+// Monkey finished

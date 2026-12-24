@@ -1,0 +1,12 @@
+213 486 | Starting soon
+540 486 | Gameplay, On air
+867 486 | Just chatting
+213 783 | Mic, On
+540 783 | Clip
+867 783 | Mark
+213 1080 | Record
+540 1080 | Break
+867 1080 | Camera
+376 1658 | Mic on
+623 1658 | Panic: hide the stream
+540 2005 | Pair with your PC

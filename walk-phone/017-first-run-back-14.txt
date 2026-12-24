@@ -1,0 +1,6 @@
+KreZ Control
+The camera is off for this app
+The QR code needs the camera. Tap Allow the camera. If the phone's settings open, pick Permissions, then Camera.
+Allow the camera
+Pair without the camera
+Cancel
