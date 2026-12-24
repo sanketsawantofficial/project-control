@@ -48,7 +48,7 @@ From the second hand test of 1.0.0-beta.11 (23 and 24 December 2026, plan 4.47),
 
 | Part | Score | Proof | What would raise it most |
 | --- | --- | --- | --- |
-| Tests | 9 | Almost 1,000 tests of the PC app, 348 of the phone app and 206 checks of code and words run with every change | The connection tests of this round run by themselves every week |
+| Tests | 9 | Almost 1,000 tests of the PC app, 348 of the phone app and 206 checks of code and words run with every change; the connection on a real Android system every week | Tests on a real old phone, a real watch and a real iPhone |
 | Safety | 9 | TLS with a pinned key, tickets that expire, limits on callers and messages, no known hole in any library (weekly check) | Someone outside trying to break it |
 | Shape | 8 | Clean checks, no copied blocks of note; the four largest files split by subject, the largest now 2,500 lines | The Settings page as one file for each category |
 | Releases | 8 | Every version has its notes, tag and checked sizes; a website fix can go out by itself | A signed installer, a signed store build |
@@ -89,7 +89,7 @@ Not worth it now: another redesign, or more keys.
 
 ## The code, most useful first
 
-Done in this round: random nonsense from a phone (500 messages at once) and thousands of damaged deck, stream and calendar files; the calendar failed on an odd letter and is fixed. Both now run with every change. The four largest files (`hub.rs`, `engine.rs`, `settings.slint`, `app.slint`, 3,500 to 4,700 lines each) are split by subject, so a change touches less.
+Done in this round: the connection is tested every week by itself, on a real Android system and the real link (Wi-Fi off, PC asleep, a new address, ten minutes on the deck): the worst fault of beta.11 would have failed there. Random nonsense from a phone (500 messages at once) and thousands of damaged deck, stream and calendar files; the calendar failed on an odd letter and is fixed. Both now run with every change. The four largest files (`hub.rs`, `engine.rs`, `settings.slint`, `app.slint`, 3,500 to 4,700 lines each) are split by subject, so a change touches less.
 
-1. **Run this round's connection tests every week by themselves**: Wi-Fi off, PC asleep, new address, an hour live, on GitHub's computers. Gain: the worst bug of beta.11 would have been caught before its release. Medium.
+1. **The Settings page as one file for each category**: it is the largest file left. Gain: changes break less. Medium; no user sees it.
 2. **The libraries stay as they are**: checked 22 December, none has a known hole, and no swap would gain a user anything.

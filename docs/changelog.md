@@ -72,6 +72,7 @@ How to write an entry:
 
 ### Fixed
 
+- Phone: when the PC is on a cable and on Wi-Fi at once, the phone tries both addresses, and next time first the one that answered.
 - PC: a setting changed, or a deck a phone switched to, while Edit deck was open no longer goes back when the deck saves.
 - Phone: the app closed by itself, every time, once the PC's address was of the newer kind (IPv6), and only clearing its data helped.
 - PC: a phone that left without a goodbye was shown as connected for minutes.
