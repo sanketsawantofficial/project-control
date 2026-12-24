@@ -407,6 +407,15 @@ pub fn clock(seconds: i64) -> String {
     }
 }
 
+/// The time of something that goes on or has just happened: "11:05 PM" also past midnight,
+/// when a stream runs into the next day. Older than half a day, it is [`when`]'s words.
+pub fn clock_time(at: i64, now: DateTime<Local>) -> String {
+    match Local.timestamp_opt(at, 0).single() {
+        Some(then) if (now - then).num_hours() < 12 => deck_core::times::of(&then),
+        _ => when(at, now),
+    }
+}
+
 /// When something happened, as the person reads a clock: "10:41 PM", "Yesterday",
 /// "26 Nov".
 pub fn when(at: i64, now: DateTime<Local>) -> String {
@@ -592,7 +601,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
             label: "On air".into(),
             value: clock(since.map(|since| now.timestamp() - since).unwrap_or(0)),
             sub: match since {
-                Some(since) => format!("{scene}, since {}", when(since, now)),
+                Some(since) => format!("{scene}, since {}", clock_time(since, now)),
                 None => scene.to_string(),
             },
             tone: "live",
@@ -728,7 +737,7 @@ pub fn home(view: &View, now: DateTime<Local>) -> HomeWords {
         .iter()
         .take(HOME_LOG)
         .map(|entry| LogWords {
-            time: when(entry.at, now),
+            time: clock_time(entry.at, now),
             what: entry.what.clone(),
             who: entry.who.clone(),
             tone: entry.tone,

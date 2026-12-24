@@ -37,6 +37,8 @@ While it counts, a big **Cancel** stops it: OBS hasn't been asked anything yet, 
 
 **Settings › Before you go live › Count down first** sets the PC's own countdown: **Off** (to start), **3**, **5** or **10 seconds**. **Go live** on Home then counts down with **Cancel** (or Esc) before asking OBS to start.
 
+While you're live, **End stream** beside the time on Home ends it, and asks first. A key that you hold on the phone, like End stream or Shut down, asks first when you click it on the PC.
+
 ## Keys with several steps
 
 A **Go live** key that unmutes your mic and then starts the stream passes the check, because the check happens at the step that starts the stream. If that step is held back, the phone says which step stopped and shows what to fix.

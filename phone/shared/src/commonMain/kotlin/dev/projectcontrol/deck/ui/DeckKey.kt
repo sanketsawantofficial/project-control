@@ -124,7 +124,7 @@ internal fun KeyTile(
             "Done" -> Tone.Ok
             else -> Tone.Neutral
         }
-    } else if (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected") {
+    } else if (isPcNumber(key.kind) || (isNumberKey(key.kind) && (state?.get("obs") as? JsonPrimitive)?.contentOrNull == "connected")) {
         numberWords(key.kind, numbers) to Tone.Neutral
     } else {
         keyState(key, state)
@@ -291,7 +291,7 @@ internal fun KeyTile(
         // The state, only when it means something (plan 5.14): the tally line along the foot,
         // red on air and green when on (TalkBack hears the state, and Show words says it);
         // a scene OBS doesn't have, a warning sign top right
-        if (tone == Tone.Live || tone == Tone.Ok) Box(
+        if (!list && (tone == Tone.Live || tone == Tone.Ok)) Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.4f).height(if (height < 96) 3.dp else 4.dp)
                 .background(if (tone == Tone.Live) Midnight.live else Midnight.ok, CircleShape),
         )
@@ -319,7 +319,7 @@ internal fun KeyTile(
         // List view: the icon beside the name, as a list reads, so the name never sits on the
         // line at the foot of a low row
         if (list) Row(
-            Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = Space.x4),
+            Modifier.align(Alignment.Center).fillMaxWidth().clearAndSetSemantics {}.padding(horizontal = Space.x4),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Space.x3),
         ) {
@@ -328,9 +328,14 @@ internal fun KeyTile(
                 if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) Icon(key.icon.ifEmpty { "app" }, if (white) ink else keyColour(key.color) ?: Midnight.text, 20.dp)
             }
             Box(Modifier.weight(1f)) { KeyLabel(key.label, strong = scene, small = height < 96, ink = ink) }
-            if (wordsHere) BasicText(said, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.caption))
+            // A row has room for the state itself: its words, and a dot where a key has its line
+            val on = tone == Tone.Live || tone == Tone.Ok
+            val rowWords = if (wordsHere) said else if (on) t(words) else ""
+            if (rowWords.isNotEmpty()) BasicText(rowWords, maxLines = 1, style = TextStyle(fontFamily = AppFonts.sans, color = if (white) ink else Midnight.text2, fontSize = Type.caption))
+            if (on) Box(Modifier.size(8.dp).background(if (tone == Tone.Live) Midnight.live else Midnight.ok, CircleShape))
         } else Column(
-            Modifier.align(Alignment.Center).fillMaxWidth(),
+            // The key says its name and state itself (saysOnly)
+            Modifier.align(Alignment.Center).fillMaxWidth().clearAndSetSemantics {},
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Space.x2),
         ) {
@@ -338,7 +343,10 @@ internal fun KeyTile(
             val large = height >= LARGE_KEY
             // A key whose icon says it all shows it alone, a size up (plan 5.6)
             val alone = key.iconOnly && key.icon.isNotEmpty() && !showWords && !wordsHere
-            if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) {
+            // A number key with a long name leaves its icon out: the name's two lines and the
+            // number fill the key, which stays as high as the ones beside it
+            val drawn = !scene && (key.icon.isNotEmpty() || key.color.isNotEmpty()) && !(big && key.label.length > 14)
+            if (drawn) {
                 // An app's own logo (plan 7.2) shows bigger than a line icon: it is the whole key
                 val logo = alone && key.icon.startsWith("picture:")
                 val size = when {
@@ -351,7 +359,7 @@ internal fun KeyTile(
             }
             // What the icon leaves for the name, so a two-line name keeps the row's height
             // (plan 5.27). With words under it a key may grow instead: nothing is cut there
-            val icon = if (!scene && (key.icon.isNotEmpty() || key.color.isNotEmpty())) (if (large) 40 else if (height >= 96) 28 else 20) + 8 else 0
+            val icon = if (drawn) (if (large) 40 else if (height >= 96) 28 else 20) + 8 else 0
             val room = if (wordsHere) null else (height - 2 * (if (height < 96) 6 else 10) - icon).dp
             if (!alone) KeyLabel(key.label, centred = true, strong = scene, small = height < 96, ink = ink, high = room, big = large)
             if (wordsHere) BasicText(
@@ -470,8 +478,8 @@ internal fun SoundTile(name: String, status: String?, height: Int, onPlay: () ->
             .background(keyFill(style, null), shape)
             // A ring round the key while its sound plays (plan 5.17), with the dot and Playing
             .border(if (status == "Playing") 2.dp else 1.dp, if (status == "Playing") Midnight.ok else if (style == "outline") Midnight.line2 else Color.Transparent, shape)
-            .semantics { contentDescription = said }
             .clickable(role = Role.Button, onClick = onPlay)
+            .saysOnly(said)
             .padding(if (height < 96) 6.dp else 10.dp),
     ) {
         if (status == "Playing") Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(Midnight.ok, CircleShape))

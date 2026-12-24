@@ -3,7 +3,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { TextField, Select, Check, Switch } from "controls.slint";
-import { Button, Card, CardTitle, Chip, Icon, Strong, Label, Body, Caption, LabelStrong, Hint, Muted, PageHeading, StepList, PickTick, PickBar } from "parts.slint";
+import { Button, Card, CardTitle, Chip, Icon, Strong, Label, Body, Caption, LabelStrong, Hint, Muted, PageHeading, StepList, PickTick, PickBar, TabStop } from "parts.slint";
 import { FieldItem, FieldRow } from "deck.slint";
 
 
@@ -76,6 +76,11 @@ component RoutineLine inherits Rectangle {
         clicked => {
             if root.picking || self.with-ctrl { root.pick(); } else { root.edit(); }
         }
+    }
+    TabStop {
+        radius: root.border-radius;
+        enabled: !root.picking;
+        pressed => { root.edit(); }
     }
     HorizontalLayout {
         padding: Theme.space-3;
@@ -438,16 +443,22 @@ export component RoutinesScreen inherits Rectangle {
                         wrap: word-wrap;
                     }
                 }
-                if root.model.routines.length > 1 && !root.picking: Button {
-                    text: "Select";
-                    description: "Pick several routines, then turn them on, off or remove them together";
-                    clicked => { root.picking = true; }
+                if root.model.routines.length > 1 && !root.picking: VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "Select";
+                        description: "Pick several routines, then turn them on, off or remove them together";
+                        clicked => { root.picking = true; }
+                    }
                 }
-                Button {
-                    text: "New routine";
-                    kind: "primary";
-                    icon: "M12 5L12 19 M5 12L19 12";
-                    clicked => { root.new-routine(); }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "New routine";
+                        kind: "primary";
+                        icon: "M12 5L12 19 M5 12L19 12";
+                        clicked => { root.new-routine(); }
+                    }
                 }
             }
 

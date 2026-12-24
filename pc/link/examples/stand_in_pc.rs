@@ -47,7 +47,9 @@ async fn main() {
                         {"id": "k1", "label": "Gameplay", "icon": "scene", "kind": "scene",
                          "needsObs": true, "hold": false, "scene": "Gameplay"},
                         {"id": "k2", "label": "Talk", "icon": "mic", "kind": "hotkey.hold",
-                         "needsObs": false, "hold": false}]}],
+                         "needsObs": false, "hold": false},
+                        {"id": "k3", "label": "Processor", "icon": "cpu",
+                         "kind": "number.pc.processor", "needsObs": false, "hold": false}]}],
                     "bar": [], "panic": true, "usesObs": true,
                 })),
                 Some(LinkEvent::Message { phone, message }) if message["type"] == "press" => {
@@ -58,6 +60,10 @@ async fn main() {
                         _ => "The deck changed. Try again.".into(),
                     };
                     link.send(&phone, &json!({"type": "ack", "id": message["id"], "ok": ok, "toast": toast}))
+                }
+                Some(LinkEvent::Message { phone, message }) if message["type"] == "numbers" => {
+                    link.send(&phone, &json!({"type": "ack", "id": message["id"], "ok": true,
+                        "toast": "", "numbers": {"pcProcessor": 37}}))
                 }
                 Some(LinkEvent::Message { phone, message }) if message["type"] == "panic" => {
                     link.send(&phone, &json!({"type": "ack", "id": message["id"], "ok": true}))

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Four cells by one. Redrawn by the app as the PC's word changes, and by Android every 30
-     minutes, so a closed app soon says Not connected. -->
+     minutes, so an app closed by force soon shows it. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_health"
+    android:previewLayout="@layout/preview_health"
     android:minWidth="250dp"
     android:minHeight="40dp"
     android:targetCellWidth="4"

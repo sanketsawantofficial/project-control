@@ -5,7 +5,7 @@
 //! Only the PC's name, the port and the certificate's fingerprint are announced (the
 //! fingerprint is public: it identifies the certificate, it opens nothing).
 
-use mdns_sd::{ServiceDaemon, ServiceInfo};
+use mdns_sd::{IfKind, ServiceDaemon, ServiceInfo};
 
 use crate::server::LINK_VERSION;
 
@@ -73,6 +73,10 @@ impl Announcer {
         let info = service_info(pc_name, port, fingerprint)?;
         let fullname = info.get_fullname().to_string();
         let daemon = ServiceDaemon::new().map_err(|error| error.to_string())?;
+        // This PC listens on IPv4 only (server.rs): an IPv6 address would lead a phone nowhere
+        daemon
+            .disable_interface(IfKind::IPv6)
+            .map_err(|error| error.to_string())?;
         daemon.register(info).map_err(|error| error.to_string())?;
         Ok(Announcer { daemon, fullname })
     }

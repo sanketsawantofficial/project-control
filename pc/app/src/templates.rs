@@ -556,15 +556,31 @@ pub fn ready_key(id: &str, found: &Found) -> Option<Key> {
 /// each in its own order.
 pub fn for_uses(uses: &[String]) -> Vec<&'static Template> {
     let picked = |of: &&str| uses.iter().any(|one| one.as_str() == *of);
+    // Sounds alone has no deck of its own: everyday keys, never one that needs OBS
+    let nothing_fits = !(TEMPLATES.iter())
+        .any(|template| !template.uses.is_empty() && template.uses.iter().all(&picked));
     let place = |template: &Template| match template.uses {
         [] => 3,
         _ if picked(&template.id) => 0,
+        _ if template.id == "everyday" && nothing_fits => 0,
         own if own.iter().all(&picked) => 1,
         own if own.iter().any(&picked) => 2,
         _ => 3,
     };
     let mut list: Vec<&'static Template> = TEMPLATES.iter().collect();
     list.sort_by_key(|template| place(template)); // a stable sort: their own order stays
+    list
+}
+
+/// The decks first run makes: one for each pick that has its own, Work's calls with it, or
+/// everyday keys when none has. The rest (Study, Coding, …) wait under New deck.
+pub fn for_picks(uses: &[String]) -> Vec<&'static Template> {
+    let picked = |of: &str| uses.iter().any(|one| one == of);
+    let mut list = for_uses(uses);
+    list.retain(|t| picked(t.id) || (t.id == "meetings" && picked("work")));
+    if list.is_empty() {
+        list.extend(template("everyday"));
+    }
     list
 }
 
@@ -576,6 +592,8 @@ pub fn template(id: &str) -> Option<&'static Template> {
 impl Template {
     /// Its pages, with keys for what OBS has. An action whose required fields can't be
     /// filled (a mic key with no mic found) is left out rather than left broken.
+    /// Before OBS's scenes are known their page goes last: the deck opens on keys, not on an
+    /// empty page.
     pub fn pages(&self, found: &Found) -> Vec<Page> {
         // The Editing deck is for the editors on this PC; DaVinci Resolve when none was found
         if self.id == "editing" {
@@ -584,7 +602,8 @@ impl Template {
                 return editors;
             }
         }
-        self.pages
+        let mut pages: Vec<Page> = self
+            .pages
             .iter()
             .enumerate()
             .map(|(index, (name, ids))| {
@@ -606,7 +625,11 @@ impl Template {
                 }));
                 Page::new(name, keys)
             })
-            .collect()
+            .collect();
+        if self.scenes && pages.len() > 1 && pages[0].keys.is_empty() {
+            pages.rotate_left(1);
+        }
+        pages
     }
 
     /// The names on its keys, for the card's preview.
@@ -614,6 +637,17 @@ impl Template {
         self.pages(found)
             .iter()
             .flat_map(|page| page.keys.iter().map(|key| key.label.clone()))
+            .collect()
+    }
+
+    /// The names on its first page's keys: what the phone shows when the deck opens.
+    pub fn first_page(&self, found: &Found) -> Vec<String> {
+        let pages = self.pages(found);
+        let first = pages.first().map(|page| page.keys.as_slice());
+        first
+            .unwrap_or_default()
+            .iter()
+            .map(|key| key.label.clone())
             .collect()
     }
 
@@ -727,10 +761,11 @@ pub fn fill_from_obs(
     });
     if shape(&profile.pages) == shape(&template.pages(&Found::default())) {
         profile.pages = full;
-    } else if let (Some(first), Some(filled)) = (profile.pages.first_mut(), full.into_iter().next())
-    {
-        if first.keys.is_empty() && first.name == filled.name {
-            first.keys = filled.keys;
+    } else if let Some(filled) = full.into_iter().next() {
+        // It waits at the end until now; the pages stay in the order the person left them
+        let waiting = |page: &&mut Page| page.keys.is_empty() && page.name == filled.name;
+        if let Some(page) = profile.pages.iter_mut().find(waiting) {
+            page.keys = filled.keys;
         }
     }
 }
@@ -831,12 +866,12 @@ fn key(spec: &str, found: &Found) -> Option<Key> {
     let first = actions.first()?.clone();
     let media = steps.split_once(':').map(|(_, value)| value);
     let label = match (label, first.id.as_str(), media) {
-        (Some(label), _, _) => label,
-        (None, "mute.toggle", _) => "Mic",
-        (None, "media", Some(key)) => deck_core::actions::media_name(key)?,
+        (Some(label), _, _) => label.to_string(),
+        (None, "mute.toggle", _) => "Mic".to_string(),
+        (None, "media", Some(key)) => deck_core::actions::media_name(key)?.to_string(),
         (None, id, _) => action_type(id)?.key_name(),
     };
-    let mut key = Key::new(label, first);
+    let mut key = Key::new(&label, first);
     if actions.len() > 1 {
         key.body = deck_core::deck::Body::Steps(actions);
     }

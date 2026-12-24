@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -92,6 +93,14 @@ fun StepSlider(stops: List<Int>, value: Int, label: String, words: @Composable (
     }
 }
 
+/**
+ * What a screen reader says for this whole thing, in place of the words drawn in it: given
+ * both, TalkBack reads the name twice ("BRB, BRB, button"; heard 23 Dec). Goes after
+ * `clickable`, whose tap and role stay.
+ */
+internal fun Modifier.saysOnly(words: String, more: androidx.compose.ui.semantics.SemanticsPropertyReceiver.() -> Unit = {}): Modifier =
+    clearAndSetSemantics { contentDescription = words; more() }
+
 /** A square 44 dp button with a short word or sign (−, +), on a raised surface. */
 @Composable
 fun SquareButton(words: String, label: String, onClick: () -> Unit, chosen: Boolean = false) {
@@ -100,8 +109,8 @@ fun SquareButton(words: String, label: String, onClick: () -> Unit, chosen: Bool
         Modifier
             .size(TapTarget)
             .background(if (chosen) Midnight.chosenFill else Midnight.surface3, Shapes.s)
-            .semantics { contentDescription = said }
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .saysOnly(said),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(words, style = TextStyle(fontFamily = AppFonts.sans, color = if (chosen) Midnight.onChosen else Midnight.text, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold))

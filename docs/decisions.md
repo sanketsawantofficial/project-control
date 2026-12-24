@@ -19,6 +19,17 @@ From the review of 15 November 2026; on hold until there is a working product (C
 
 Decisions up to 22 November 2026, from the first app, are in [decisions-archive.md](decisions-archive.md).
 
+## 24 December 2026: the second hand test (plan 4.47)
+
+- **A press from a widget, a tile or the watch opens the link by itself**, does its job and lets go half a minute later. Staying connected all day would cost battery; saying Not connected made them useless.
+- **The phone opens on its last deck, dimmed and not pressable**, until the PC answers. Old states are never shown as true: the keys' lights stay off.
+- **Setup makes the decks as you pick**, not at its last step, so a phone that pairs in the middle has keys.
+- **One Tab stop per group, arrows inside it**, as Windows' own apps do. Tab through 40 keys one by one was no way to work.
+- **Counts start with the stream.** OBS counts missed frames from its own start, so a slow start hours ago warned all evening.
+- **A key that a phone holds asks once on the PC.** Holding a mouse button is no habit on a PC, and one click or Enter ended a stream. A question with a named answer is.
+- **The mic is wherever OBS has it:** its audio settings first, then a mic in the scene on air, then any other. A scene without the mic is quiet on purpose, so Mic Guard says nothing there.
+- **Only the Windows app reads the PC's load**, the way Task Manager does; elsewhere the keys show dashes.
+
 ## 24 December 2026: the website without animations
 
 - **Less movement is respected, and offered back.** Windows' Animation effects switch is often turned off for speed, so the still page says movement is off and has one button for it. The choice is kept on that device and applies to every page.

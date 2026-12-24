@@ -27,6 +27,6 @@ While you're live, a mic that has been **silent for 2 minutes** gets a calm warn
 
 ## Set it for your mic
 
-In the PC app, open **Settings › Mic Guard**: pick the mic to watch, how long before it warns, and how loud counts as talking. **Try it: say something** shows your level against the line as you talk.
+In the PC app, open **Settings › Mic Guard**: pick the mic to watch (left alone, it is the one in OBS's audio settings, or else the mic you added to your scenes), how long before it warns, and how loud counts as talking. **Try it: say something** shows your level against the line as you talk.
 
 You can switch Mic Guard off there too. It stays free, always.

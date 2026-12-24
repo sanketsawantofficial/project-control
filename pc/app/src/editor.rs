@@ -1324,7 +1324,7 @@ impl Editor {
                 "A page holds {MAX_KEYS_PER_PAGE} keys at most. Add a page for more."
             ));
         }
-        let key = Key::new(kind.key_name(), new_action(kind));
+        let key = Key::new(&kind.key_name(), new_action(kind));
         // Cancel takes a new key away again
         self.remember(None);
         let page = self.page_mut();
@@ -1394,7 +1394,7 @@ impl Editor {
             let action = Action::new(kind.id, &fields);
             let icon = deck_core::actions::icon_of(&action);
             let name = action.field("key").and_then(deck_core::actions::media_name);
-            let mut key = Key::new(name.unwrap_or(kind.key_name()), action);
+            let mut key = Key::new(name.unwrap_or(&kind.key_name()), action);
             key.icon = icon.to_string();
             self.page_mut().keys.push(key);
         }
@@ -1491,7 +1491,7 @@ impl Editor {
                 "The phone's bar holds {MAX_BAR_KEYS} keys. Unpin one first."
             ));
         }
-        let mut key = Key::new(action.label, Action::new(action.id, &[]));
+        let mut key = Key::new(&action.key_name(), Action::new(action.id, &[]));
         key.icon = action.icon.to_string();
         self.pins_mut().push(deck::Pin::Key(key));
         Ok(())
@@ -1730,7 +1730,7 @@ impl Editor {
                         kind.label
                     ));
                 }
-                let job = Key::new(kind.key_name(), new_action(kind));
+                let job = Key::new(&kind.key_name(), new_action(kind));
                 if job.holds() && slot == DOUBLE_TAP {
                     return Err(
                         "Something you hold to use, like Stop stream, can't be two taps".into(),

@@ -103,6 +103,14 @@ fn key(window: &ui::AppWindow, key: impl Into<slint::SharedString>) {
     mouse(window, WindowEvent::KeyReleased { text });
 }
 
+/// Where the thing with the keyboard is.
+fn keyboard(window: &ui::AppWindow) -> (f32, f32) {
+    let inner = i_slint_core::window::WindowInner::from_pub(window.window());
+    let item = inner.focus_item.borrow().upgrade().expect("a focus");
+    let at = item.map_to_window(item.geometry().origin);
+    (at.x, at.y)
+}
+
 fn first(window: &ui::AppWindow, label: &str) -> ElementHandle {
     shown(window, label)
         .into_iter()
@@ -303,5 +311,75 @@ fn what_the_hand_test_found_stays_fixed() {
         (0.0..700.0).contains(&y),
         "Text size is out of sight at {y}"
     );
+
+    // The keyboard came along: Tab goes on from the setting, not from the top of the window
+    key(&window, slint::platform::Key::Tab);
+    let (x, at) = keyboard(&window);
+    // The sidebar is folded at this width: its icons end at 64
+    assert!(x > 100.0, "Tab went to the sidebar, {x}");
+    assert!((at - y).abs() < 80.0, "Tab went to {at}, the row is at {y}");
+    // And a page just opened starts with its own first thing
+    window.set_page("stats".into());
+    settle(&window, &engine);
+    key(&window, slint::platform::Key::Tab);
+    let (x, _) = keyboard(&window);
+    assert!(x > 70.0, "Tab went to the sidebar, {x}");
+
+    // A pop-up closes and takes the button that had the keyboard with it: Ctrl+4 still works
+    window.set_page("home".into());
+    window.set_asking(true);
+    tick(&window, Duration::from_millis(300));
+    key(&window, slint::platform::Key::Tab);
+    window.set_asking(false);
+    tick(&window, Duration::from_millis(300));
+    let control: slint::SharedString = slint::platform::Key::Control.into();
+    let four = |window: &ui::AppWindow| {
+        mouse(
+            window,
+            WindowEvent::KeyPressed {
+                text: control.clone(),
+            },
+        );
+        key(window, "4");
+        mouse(
+            window,
+            WindowEvent::KeyReleased {
+                text: control.clone(),
+            },
+        );
+    };
+    ui::keep_the_keyboard(&window); // as before every key press in the running app
+    four(&window);
+    assert_ne!(window.get_page(), "home", "Ctrl+4 went nowhere");
+
+    // Ending the stream asks first: from Home's button, and from a key that a phone holds
+    fake.set_output("stream", true);
+    window.set_page("home".into());
+    settle(&window, &engine);
+    assert!(window.get_home().live);
+    press(&window, "End stream");
+    assert_eq!(window.get_sure_for(), "end-stream");
+    settle(&window, &engine);
+    press(&window, "Not now");
+    settle(&window, &engine);
+    assert_eq!(window.get_sure_for(), "");
+    let mut settings = engine.settings();
+    let end = Key::new("End stream (hold)", Action::new("stream.stop", &[]));
+    let id = end.id.clone();
+    settings.profiles[0].pages[0].keys.push(end);
+    engine.save_settings(settings).unwrap();
+    window.invoke_palette_run(format!("key:{id}").into());
+    settle(&window, &engine);
+    assert_eq!(
+        window.get_sure_for(),
+        id.as_str(),
+        "one Enter ended a stream"
+    );
+    assert_eq!(window.get_sure_title(), "End stream?");
+    assert!(window.get_home().live, "it ended before the answer");
+    press(&window, "Run it");
+    settle(&window, &engine);
+    settle(&window, &engine);
+    assert!(!window.get_home().live, "yes didn't end it");
     let _ = std::fs::remove_dir_all(&folder);
 }

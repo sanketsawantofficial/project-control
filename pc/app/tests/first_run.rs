@@ -69,6 +69,15 @@ fn press(window: &ui::AppWindow, label: &str) {
         .invoke_accessible_default_action();
 }
 
+/// A card to pick, by its tick box: a deck behind setup can have the same name by now.
+fn pick(window: &ui::AppWindow, label: &str) {
+    shown(window, label)
+        .into_iter()
+        .find(|element| element.accessible_checked().is_some())
+        .unwrap_or_else(|| panic!("no card to pick says \"{label}\""))
+        .invoke_accessible_default_action();
+}
+
 #[test]
 fn the_first_run_goes_through_its_six_steps() {
     let adapter = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
@@ -152,6 +161,33 @@ fn the_first_run_goes_through_its_six_steps() {
     assert!(!shown(&window, "Use Discord").is_empty());
     press(&window, "Next: your phone");
     settle(&window, &engine);
+    // The decks for your picks are there before the phone is, so it opens on keys
+    let decks = || -> Vec<(String, bool)> {
+        (engine.snapshot().settings.profiles.iter())
+            .map(|deck| {
+                let keys = deck.pages.iter().any(|page| !page.keys.is_empty());
+                (deck.name.clone(), keys)
+            })
+            .collect()
+    };
+    assert_eq!(decks(), [("Gaming".to_string(), true)]);
+    // Back, other picks: their decks, and none left over from the old pick
+    press(&window, "Back");
+    settle(&window, &engine);
+    press(&window, "Back");
+    settle(&window, &engine);
+    for name in ["Gaming", "Work", "Everyday"] {
+        pick(&window, name);
+        settle(&window, &engine);
+    }
+    assert_eq!(engine.snapshot().settings.uses, ["work", "everyday"]);
+    press(&window, "Next: your apps");
+    settle(&window, &engine);
+    press(&window, "Next: your phone");
+    settle(&window, &engine);
+    let names: Vec<String> = decks().into_iter().map(|(name, _)| name).collect();
+    assert_eq!(names, ["Work", "Everyday", "Meetings"]);
+    assert_eq!(engine.snapshot().settings.profile().name, "Work");
     // 4. Your phone: later
     press(&window, "Pair later: your look");
     settle(&window, &engine);
@@ -161,7 +197,17 @@ fn the_first_run_goes_through_its_six_steps() {
     assert_eq!(engine.snapshot().settings.key_shape, "round");
     press(&window, "Next: your decks");
     settle(&window, &engine);
-    // 6. Your decks: the first deck for your picks is made, with keys to try
+    // 6. Your decks: the ones for your picks to choose from, the rest behind See all
+    assert!(!shown(
+        &window,
+        "Work: Shortcuts, windows, files and your mic everywhere, picked"
+    )
+    .is_empty());
+    assert!(shown(
+        &window,
+        "Streaming: Your scenes, mic, clip, record, going live and a Mix page of bars"
+    )
+    .is_empty());
     let settings = engine.snapshot().settings.clone();
     assert!(
         settings

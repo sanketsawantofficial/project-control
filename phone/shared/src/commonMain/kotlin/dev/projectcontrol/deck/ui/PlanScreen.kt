@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.serialization.json.JsonArray
@@ -138,7 +139,7 @@ fun PlanPage(
                 BasicText("${run.index + 1}/${plan.size}  " + (part?.name ?: ""), style = TextRole.muted)
                 BasicText(
                     if (left > 0) leftWords(left) else t("Over by") + " " + leftWords(left).removePrefix("Over by "),
-                    modifier = Modifier.semantics { contentDescription = leftWords(left) },
+                    modifier = Modifier.saysOnly(leftWords(left)),
                     style = TextStyle(fontFamily = AppFonts.sans, color = if (left > 0) Midnight.text else Midnight.liveText, fontSize = Type.display, fontWeight = FontWeight.Bold),
                 )
                 plan.getOrNull(run.index + 1)?.let { following ->
@@ -153,14 +154,14 @@ fun PlanPage(
             plan.forEachIndexed { index, part -> PartRow(part, scenes, { changed -> onPlan(plan.toMutableList().also { it[index] = changed }) }) { onPlan(plan - part) } }
             val partWord = t("Part")
             Row(horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-                PlanButton(t("Add a part"), false, Modifier.weight(1f)) { onPlan(plan + Part(partWord + " ${plan.size + 1}", 10)) }
+                PlanButton(t("Add a part"), false, Modifier.weight(1f), { onPlan(plan + Part(partWord + " ${plan.size + 1}", 10)) })
                 if (plan.isNotEmpty()) PlanButton(t("Start the show"), true, Modifier.weight(1f), onStart)
             }
         }
         BasicText(t("Reminder: a buzz every few minutes"), style = TextRole.label)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
             REMINDERS.forEach { every ->
-                PlanButton(if (every == 0) t("Off") else "$every min", every == reminder, Modifier) { onReminder(every) }
+                PlanButton(if (every == 0) t("Off") else "$every min", every == reminder, Modifier, { onReminder(every) })
             }
         }
     }
@@ -178,29 +179,30 @@ private fun PartRow(part: Part, scenes: List<String>, onChange: (Part) -> Unit, 
                 textStyle = TextRole.bodyL,
                 cursorBrush = SolidColor(Midnight.accent),
             )
-            PlanButton("−", false, Modifier) { onChange(part.copy(minutes = (part.minutes - 1).coerceAtLeast(1))) }
+            PlanButton("−", false, Modifier, { onChange(part.copy(minutes = (part.minutes - 1).coerceAtLeast(1))) }, says = t("One minute less"))
             BasicText("${part.minutes} min", style = TextRole.bodyL)
-            PlanButton("+", false, Modifier) { onChange(part.copy(minutes = (part.minutes + 1).coerceAtMost(240))) }
-            PlanButton("✕", false, Modifier.semantics { contentDescription = "Remove" }, onRemove)
+            PlanButton("+", false, Modifier, { onChange(part.copy(minutes = (part.minutes + 1).coerceAtMost(240))) }, says = t("One minute more"))
+            PlanButton("✕", false, Modifier, onRemove, says = t("Remove"))
         }
         if (scenes.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Space.x2)) {
-                PlanButton(t("No scene"), part.scene == null, Modifier) { onChange(part.copy(scene = null)) }
-                scenes.forEach { scene -> PlanButton(scene, scene == part.scene, Modifier) { onChange(part.copy(scene = scene)) } }
+                PlanButton(t("No scene"), part.scene == null, Modifier, { onChange(part.copy(scene = null)) })
+                scenes.forEach { scene -> PlanButton(scene, scene == part.scene, Modifier, { onChange(part.copy(scene = scene)) }) }
             }
         }
     }
 }
 
 @Composable
-private fun PlanButton(words: String, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun PlanButton(words: String, main: Boolean, modifier: Modifier, onClick: () -> Unit, says: String? = null) {
     BasicText(
         words,
-        style = TextStyle(fontFamily = AppFonts.sans, color = if (main) Midnight.bg else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium),
+        style = TextStyle(fontFamily = AppFonts.sans, color = if (main) Midnight.bg else Midnight.text, fontSize = Type.bodyL, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
         modifier = modifier
             .heightIn(min = 44.dp)
             .background(if (main) Midnight.accent else Midnight.surface3, Shapes.s)
             .clickable(role = Role.Button, onClick = onClick)
+            .then(if (says != null) Modifier.saysOnly(says) else Modifier)
             .padding(horizontal = Space.x4, vertical = Space.x3),
     )
 }

@@ -28,7 +28,7 @@ object WatchBridge {
     fun now(context: Context): ByteArray {
         val phone = context.deck.phone
         val part = phone.deckPart
-        return watchDeck(phone.connected, part.deck, part.state, part.alerts, part.toast, phone.choices.language)
+        return watchDeck(phone.connected, part.deck, part.state, part.alerts, part.toast, phone.choices.language, phone.paired, phone.reaching)
             .toString().encodeToByteArray()
     }
 
@@ -47,8 +47,17 @@ object WatchBridge {
     /** A message from the watch, on the main thread, as the phone's own tap. */
     fun heard(context: Context, path: String, data: ByteArray) {
         val phone = context.deck.phone
+        // With the phone's app closed its link is closed too: each message reaches the PC
+        // first, so Panic held on the watch never goes nowhere
+        phone.reach({ send(context) }) {
+            done(phone, path, data)
+            send(context)
+        }
+        send(context) // "Reaching your PC…" meanwhile
+    }
+
+    private fun done(phone: PhoneController, path: String, data: ByteArray) {
         when (path) {
-            WATCH_HELLO -> phone.startIfNeeded()
             // Only a key the watch shows now; an old id after a deck change does nothing
             WATCH_PRESS -> watchKey(phone.deckPart.deck, data.decodeToString())?.let { phone.deckPart.press(it) }
             // Held on the watch on purpose: no second question on the phone
@@ -62,9 +71,7 @@ object WatchBridge {
                     asked.step?.let { part.step(asked.which, it) }
                 }
             }
-            else -> return
         }
-        send(context)
     }
 }
 

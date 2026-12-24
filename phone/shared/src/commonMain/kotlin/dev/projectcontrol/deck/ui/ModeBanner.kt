@@ -106,13 +106,12 @@ fun ModeBanner(state: JsonObject?, modifier: Modifier = Modifier) {
             .padding(top = Space.x2)
             .background(Midnight.surface2, Shapes.m)
             .border(1.dp, Midnight.accent, Shapes.m)
-            .semantics(mergeDescendants = false) { contentDescription = said; liveRegion = LiveRegionMode.Polite }
             .padding(start = Space.x3, top = Space.x2, bottom = Space.x2, end = Space.x2)
             .testTag("mode-banner"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.x3),
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).saysOnly(said) { liveRegion = LiveRegionMode.Polite }) {
             BasicText(t(modeTitle(note)), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text, fontSize = Type.body, fontWeight = FontWeight.SemiBold))
             if (note.why.isNotEmpty()) BasicText(t(note.why), style = TextStyle(fontFamily = AppFonts.sans, color = Midnight.text2, fontSize = Type.label))
         }

@@ -26,7 +26,7 @@ fun BoxScope.LockedCover(onUnlock: () -> Unit) {
         Modifier.matchParentSize()
             .background(Midnight.bg.copy(alpha = 0.72f), Shapes.l)
             .pointerInput(Unit) { detectTapGestures(onLongPress = { onUnlock() }) }
-            .semantics { contentDescription = unlockWords; onLongClick(label = unlockLabel) { onUnlock(); true } },
+            .saysOnly(unlockWords) { onLongClick(label = unlockLabel) { onUnlock(); true } },
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Space.x2)) {

@@ -2,6 +2,18 @@ package dev.projectcontrol.deck.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsConfiguration
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -53,7 +65,52 @@ class PhoneStatesTest {
         runDesktopComposeUiTest(390, 844) {
             setContent { DeckScreen(deck, state, onPress = {}, onPanic = {}, keySize = KeySize.List) }
             waitForIdle()
-            assertTrue(onAllNodesWithText("Save clip").fetchSemanticsNodes().isNotEmpty(), "List view dropped an icon-only key's name")
+            assertTrue(onAllNodesWithContentDescription("Save clip").fetchSemanticsNodes().isNotEmpty(), "List view dropped an icon-only key's name")
+        }
+    }
+
+    @Test
+    fun theLastDeckShowsAndTakesNoTapsWhileThePhoneReachesItsPc() {
+        val deck = readDeck(
+            json("""{"type": "deck", "id": "d1", "profile": "Streaming", "panic": true, "pages": [{"id": "p1", "name": "Clips", "keys": [{"id": "k1", "label": "Save clip", "icon": "scissors", "kind": "replay.save"}]}]}"""),
+        )!!
+        var pressed = 0
+        runDesktopComposeUiTest(390, 844) {
+            setContent { ReachingDeck("Reaching Studio PC…") { DeckScreen(deck, null, onPress = { pressed++ }, onPanic = { pressed++ }, toast = "Reaching Studio PC…") } }
+            waitForIdle()
+            onAllNodesWithContentDescription("Reaching Studio PC…").assertCountEquals(1)
+            onRoot().performTouchInput { for (y in 0..8) { click(Offset(width * 0.2f, height * y / 8.5f)); click(Offset(width * 0.6f, height * y / 8.5f)) } }
+            waitForIdle()
+        }
+        assertEquals(0, pressed, "a tap went to a PC that isn't there")
+    }
+
+    /** What TalkBack stops at says its name once: words of its own and the words drawn in it
+     *  are both read ("BRB, BRB, button"; heard on the emulator, 23 Dec). */
+    @Test
+    fun aScreenReaderHearsEveryNameOnce() {
+        val deck = readDeck(
+            json(
+                """{"type": "deck", "id": "d1", "profile": "Streaming", "panic": true, "bar": ["mic", "panic"],
+                    "pages": [
+                      {"id": "p1", "name": "Scenes", "keys": [
+                        {"id": "k1", "label": "BRB", "icon": "scene", "kind": "scene", "scene": "BRB", "needsObs": true},
+                        {"id": "k2", "label": "Save clip", "icon": "scissors", "kind": "replay.save", "needsObs": true},
+                        {"id": "k3", "label": "Processor", "icon": "chip", "kind": "number.pc.processor"}]},
+                      {"id": "p2", "name": "Work", "keys": [{"id": "k4", "label": "Lock", "icon": "lock", "kind": "lock"}]}]}""",
+            ),
+        )!!
+        val state = json("""{"type": "state", "obs": "connected", "live": false, "scene": "BRB", "scenes": ["BRB"]}""")
+        for (size in listOf(KeySize.Small, KeySize.List)) runDesktopComposeUiTest(390, 844) {
+            setContent { DeckScreen(deck, state, onPress = {}, onPanic = {}, keySize = size) }
+            waitForIdle()
+            fun all(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::all)
+            val nodes = onAllNodes(isRoot()).fetchSemanticsNodes().flatMap(::all).map { it.config }
+            fun said(config: SemanticsConfiguration) = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString()
+            assertEquals(emptyList(), nodes.filter { SemanticsProperties.Text in it && said(it).isNotEmpty() }.map(::said), "$size: said twice")
+            assertTrue(nodes.any { said(it) == "BRB, Showing" }, "$size: a key says its name and its state")
+            val chosen = nodes.filter { it.getOrNull(SemanticsProperties.Role) == Role.Tab && it.getOrNull(SemanticsProperties.Selected) == true }
+            assertEquals(listOf("Scenes"), chosen.map { it[SemanticsProperties.Text].joinToString() }.distinct(), "$size: the page you're on is said")
         }
     }
 

@@ -4,6 +4,7 @@
      by force mid-stream, it then says Not connected instead of the last state it had. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_deck"
+    android:previewLayout="@layout/preview_live"
     android:minWidth="250dp"
     android:minHeight="110dp"
     android:resizeMode="horizontal"

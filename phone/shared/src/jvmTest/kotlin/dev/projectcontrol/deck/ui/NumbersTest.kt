@@ -47,6 +47,17 @@ class NumbersTest {
     }
 
     @Test
+    fun howBusyThePcIsShowsOffAirToo() {
+        val off = numbers("""{"pcProcessor":37,"pcMemory":62}""")
+        assertEquals("37%", numberWords("number.pc.processor", off))
+        assertEquals("62%", numberWords("number.pc.memory", off))
+        // Windows doesn't say how busy this graphics card is
+        assertEquals(NO_NUMBER, numberWords("number.pc.graphics", off))
+        assertEquals(NO_NUMBER, numberWords("number.cpu", off))
+        assertEquals("8%", numberWords("number.pc.graphics", numbers("""{"pcGraphics":8}""")))
+    }
+
+    @Test
     fun theVerticalStreamAloneShowsItsTimeAndSaysWhatItsPluginDoesntShare() {
         val vertical = numbers("""{"liveFor":65,"vertical":true,"cpu":9}""")
         assertEquals("0:01:05", numberWords("number.live", vertical))

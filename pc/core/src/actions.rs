@@ -219,10 +219,18 @@ pub struct ActionType {
 impl ActionType {
     /// What a new key for it is called: its own words, without "on/off" and "(hold)". The
     /// key lights up when it's on and shows a hand when it's held, and the shorter name
-    /// fits a phone whole.
-    pub fn key_name(&self) -> &'static str {
+    /// fits a phone whole. A number's goes without the list's "Number: " and "PC's ": the
+    /// key says "Processor" over its number.
+    pub fn key_name(&self) -> String {
         let name = self.label.trim_end_matches(" (hold)");
-        name.trim_end_matches(" on/off")
+        let name = name.trim_end_matches(" on/off");
+        let Some(number) = name.strip_prefix("Number: ") else {
+            return name.to_string();
+        };
+        let mut letters = number.strip_prefix("PC's ").unwrap_or(number).chars();
+        letters.next().map_or_else(String::new, |first| {
+            first.to_uppercase().chain(letters).collect()
+        })
     }
 
     /// The key still has the name this gave it, now or in an older version.

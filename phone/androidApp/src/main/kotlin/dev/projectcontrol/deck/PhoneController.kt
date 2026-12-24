@@ -10,8 +10,10 @@ import androidx.compose.runtime.setValue
 import dev.projectcontrol.deck.link.Connection
 import dev.projectcontrol.deck.link.Event
 import dev.projectcontrol.deck.link.LinkUpdate
+import dev.projectcontrol.deck.link.NOT_YOUR_PC
 import dev.projectcontrol.deck.link.Start
 import dev.projectcontrol.deck.link.ToPc
+import dev.projectcontrol.deck.link.addressesNow
 import dev.projectcontrol.deck.link.readInvite
 import dev.projectcontrol.deck.model.readDeck
 import dev.projectcontrol.deck.phone.ChatPart
@@ -41,6 +43,8 @@ class PhoneController(
     private val about: () -> JsonObject = { JsonObject(emptyMap()) },
     /** Look › Buzz when I tap, on the PC's answer to a key (plan 6.86): true when it worked. */
     private val answered: (Boolean) -> Unit = {},
+    /** Which of the phone's networks to reach the PC by, first to last (DeckApp). */
+    private val routes: () -> List<javax.net.SocketFactory?> = { listOf(null) },
 ) {
     private val pace: Pace = MainPace()
     private val outbox: Outbox = Outbox { deckPart.note("Waiting for PC") }
@@ -90,7 +94,12 @@ class PhoneController(
 
     // Snapshot state, so the home screen widget hears when the link goes
     private var connection: Connection? by mutableStateOf(null)
+    /** Counts connections, so an answer that comes late (the PC found again, say) can't
+     *  close the one that is up by then. */
+    private var attempt = 0
     private var healthSentAt = 0L
+    /** This link's first state came: what the last one said may be hours old. */
+    private var heardState = false
     private var pendingHosts: Pair<List<String>, Int>? = null
     private var pairingWith = ""
     /** Unpairing from this phone: the PC lets it go, then this phone forgets the PC. */
@@ -127,6 +136,55 @@ class PhoneController(
     /** Connected to the PC now: signed in, the link up. */
     val connected: Boolean get() = connection != null && screen == Screen.Live
 
+    /** This phone has a PC to reach. */
+    val paired: Boolean get() = connected || store.hasPc
+
+    /** The keys the widget shows: the deck's now, or the last ones known; null before the first. */
+    fun widgetKeys(): List<Pair<String, String>>? =
+        if (connected && deckPart.deck != null) dev.projectcontrol.deck.ui.widgetKeys(deckPart.deck).map { it.id to it.label }.also { if (it != store.widgetKeys) store.widgetKeys = it }
+        else store.widgetKeys
+
+    /** On its way to the PC, for a watch that waits. */
+    val reaching: Boolean get() = connection != null && !connected && (screen is Screen.Reaching || (screen as? Screen.Problem)?.trying == true)
+
+    private val outside = android.os.Handler(android.os.Looper.getMainLooper())
+    private val letGo = Runnable { if (!windowShown && !LinkService.holdsLink) stop() }
+
+    private fun lingerFor(ms: Long) {
+        outside.removeCallbacks(letGo)
+        outside.postDelayed(letGo, ms)
+    }
+
+    /**
+     * A tap from a widget or a tile. With the app closed the link is closed too: reach the
+     * PC, do it, and let the link go again half a minute later. `failed` when there's no PC
+     * to reach, or it doesn't answer in time.
+     */
+    fun reach(failed: () -> Unit, act: () -> Unit) {
+        fun ready() = connected && heardState && deckPart.deck != null
+        if (ready()) {
+            act()
+            // Another press while the link is open only for the last one: it stays a while longer
+            if (!windowShown) lingerFor(dev.projectcontrol.deck.ui.REACHED_STAYS_MS)
+            return
+        }
+        if (!store.hasPc) return failed()
+        startIfNeeded()
+        outside.removeCallbacks(letGo)
+        val until = android.os.SystemClock.elapsedRealtime() + dev.projectcontrol.deck.ui.REACH_MS
+        outside.post(object : Runnable {
+            override fun run() {
+                val here = ready()
+                if (!here && android.os.SystemClock.elapsedRealtime() < until) {
+                    outside.postDelayed(this, 50)
+                    return
+                }
+                if (here) act() else failed()
+                lingerFor(if (here) dev.projectcontrol.deck.ui.REACHED_STAYS_MS else 0)
+            }
+        })
+    }
+
     /** A tile or the notification: `clip` or `mute_everywhere`, nothing else (the PC
      *  refuses any other). The PC's answer goes to `answered`. */
     fun quick(what: String, answered: (String) -> Unit = {}) {
@@ -145,9 +203,7 @@ class PhoneController(
     }
 
     /** The Panic tile: the app opens on the question, never straight to Panic. */
-    fun askPanic() {
-        if (connected) livePart.askingPanic = true
-    }
+    fun askPanic() = reach({}) { livePart.askingPanic = true }
 
     fun start() {
         val saved = store.load() ?: return run { screen = Screen.Unpaired }
@@ -198,10 +254,7 @@ class PhoneController(
     }
 
     /** The welcome screen shows once, before the first pairing (plan 6.73). */
-    fun welcome(sample: Boolean = false) {
-        choices.welcomeSeen()
-        if (sample) skipPairing()
-    }
+    fun welcome() = choices.welcomeSeen()
 
     /** Skip for now: look at an example deck; Pair with your PC comes back here, and so does
      *  Cancel while looking for the PC. */
@@ -229,15 +282,26 @@ class PhoneController(
         outbox.linkGone()
         livePart.linkGone()
         outbox.link = null
+        attempt++
         connection?.close()
         connection = null
+    }
+
+    /** The Wi-Fi is back: try the PC now, not at the next turn. */
+    fun networkBack() {
+        if (connection != null && (screen as? Screen.Problem)?.canRetry == true) start()
     }
 
     private fun connect(hosts: List<String>, port: Int, fingerprint: String, start: Start, pcName: String) {
         stop()
         log.step("Connecting to the PC")
-        screen = Screen.Reaching(pcName)
-        val link = Connection(hosts, port, fingerprint, start) { update -> pace.later(0) { heard(update) } }
+        // With a deck on screen it stays there while each try runs: a page of its own every
+        // few seconds, and back, read as a fault (hand test, 23 Dec)
+        val lost = (screen as? Screen.Problem)?.takeIf { it.canRetry && deckPart.deck != null }
+        screen = lost?.copy(trying = true) ?: Screen.Reaching(pcName, known = start is Start.SignIn)
+        heardState = false
+        val mine = attempt
+        val link = Connection(hosts, port, fingerprint, start, routes()) { update -> pace.later(0) { if (mine == attempt) heard(update) } }
         connection = link
         outbox.link = link::send
         link.open()
@@ -276,22 +340,41 @@ class PhoneController(
     private fun linkDown(reason: String) {
         if (leaving) return left()
         val saved = store.load()
-        val pairAgain = reason.startsWith("This isn't your PC")
+        val stranger = reason == NOT_YOUR_PC
         log.step("Link down: $reason")
         // Not paired yet: nothing here tries again by itself, so it doesn't say so
-        val words = if (saved == null && !pairAgain && !reason.startsWith("Can't reach")) NOT_PAIRED_YET else reason
-        screen = Screen.Problem(words, canRetry = saved != null && !pairAgain, paired = saved != null)
-        if (saved == null || pairAgain) return
-        // The router may have given the PC a new address: look it up by its
-        // fingerprint, keep the new address, and try again; otherwise every 3 s
-        val search = finder ?: return pace.later(3000) { start() }
+        val words = if (saved == null && !stranger && !reason.startsWith("Can't reach")) NOT_PAIRED_YET else reason
+        screen = Screen.Problem(words, canRetry = saved != null && !stranger, paired = saved != null, stranger = stranger)
+        if (saved == null) return
+        // The router may have given the PC a new address (and its old one to another PC with
+        // this app): look it up by its fingerprint. Found, wherever it is: it's on, so try at
+        // once. Not found: again in 3 s, unless another PC answered in its place
+        val mine = attempt
+        val search = finder ?: return if (stranger) Unit else pace.later(3000) { start() }
         search.find(saved.pairing.fingerprint) { found ->
-            if (found != null && (found.first !in saved.hosts || found.second != saved.port)) {
-                store.save(saved.copy(hosts = listOf(found.first) + saved.hosts, port = found.second))
-                start()
-            } else {
+            if (mine != attempt) return@find
+            if (found != null) {
+                store.save(saved.copy(hosts = addressesNow(found.first, saved.hosts), port = found.second))
+                // A PC that is there but turned this phone away just now gets a moment
+                pace.later(if (found.first in saved.hosts.take(1)) 1000 else 0) { start() }
+            } else if (!stranger) {
                 pace.later(3000) { start() }
             }
+        }
+    }
+
+    /** The deck as the PC last sent it, for the next time the app opens. */
+    private fun keep(deck: JsonObject) {
+        val words = deck.toString()
+        if (words.length <= LAST_DECK_MOST && words != store.lastDeck) store.lastDeck = words
+    }
+
+    init {
+        // Opened again: the last deck and its look at once, dimmed until the PC answers
+        val last = store.takeIf { it.hasPc }?.lastDeck?.let { runCatching { kotlinx.serialization.json.Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
+        if (last != null) {
+            deckPart.deck = readDeck(last)
+            dev.projectcontrol.deck.ui.Midnight.follow(last["look"] as? JsonObject)
         }
     }
 
@@ -303,12 +386,14 @@ class PhoneController(
                 deckPart.deck = deck
                 livePart.panicAskFirst = text("panicAskFirst") == "true"
                 dev.projectcontrol.deck.ui.Midnight.follow(message["look"] as? JsonObject)
+                keep(message)
                 chatPart.onPc = text("chatOnPc") == "true"
                 if (windowShown) chatPart.follow(deck?.twitch, deck?.youtube, deck?.kick)
                 showPart.followPlan(message["plan"] as? JsonArray)
             }
             "state" -> {
                 deckPart.state = message
+                heardState = true
                 showPart.followPlanRun(message["planRun"] as? JsonObject)
                 previewPart.keepNumbersComing()
                 showPart.keepTicking()
@@ -357,3 +442,6 @@ class PhoneController(
         }
     }
 }
+
+/** A deck longer than this isn't kept for the next start (its keys are names and icons). */
+private const val LAST_DECK_MOST = 300_000

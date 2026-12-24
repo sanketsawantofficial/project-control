@@ -165,4 +165,15 @@ class WatchTest {
         assertNull(watchLevel(deck, said, "k5|0"))
         assertNull(watchLevel(deck, said, "k5"))
     }
+
+    /** The phone's app closed: the watch says it's on its way, then why not, never only "Open the app". */
+    @Test
+    fun theWatchSaysItIsReachingThePc() {
+        fun said(paired: Boolean, trying: Boolean) =
+            watchStatus(readWatchDeck(watchDeck(false, null, null, emptyMap(), null, paired = paired, trying = trying).toString().encodeToByteArray()))
+        assertEquals("Reaching your PC…", said(paired = true, trying = true))
+        assertEquals("Can't reach your PC. Is it on?", said(paired = true, trying = false))
+        assertEquals("Open the app on your phone", said(paired = false, trying = false))
+        assertEquals("Reaching your PC…", watchStatus(WatchDeck.Waiting))
+    }
 }

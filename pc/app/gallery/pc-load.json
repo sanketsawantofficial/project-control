@@ -1,0 +1,54 @@
+{
+  "version": 2,
+  "kind": "decks",
+  "group": "Everyday",
+  "about": "How busy the PC is: its processor, graphics card and memory, live",
+  "profiles": [
+    {
+      "name": "PC load",
+      "pages": [
+        {
+          "name": "Main",
+          "keys": [
+            {
+              "label": "Processor",
+              "action": {
+                "do": "number.pc.processor"
+              }
+            },
+            {
+              "label": "Graphics",
+              "action": {
+                "do": "number.pc.graphics"
+              }
+            },
+            {
+              "label": "Memory",
+              "action": {
+                "do": "number.pc.memory"
+              }
+            },
+            {
+              "label": "PC volume",
+              "action": {
+                "do": "pc.volume.slider"
+              }
+            },
+            {
+              "label": "Show desktop",
+              "action": {
+                "do": "work.show_desktop"
+              }
+            },
+            {
+              "label": "Lock PC",
+              "action": {
+                "do": "lock"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

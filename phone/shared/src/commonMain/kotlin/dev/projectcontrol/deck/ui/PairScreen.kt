@@ -29,6 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -103,11 +105,11 @@ fun PairScreen(
                 // The picture beside the title: the height goes to the words
                 Row(Modifier.padding(top = Space.x3), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.x4)) {
                     picture(48.dp)
-                    BasicText(t(title), style = heading)
+                    BasicText(t(title), Modifier.semantics { heading() }, style = heading)
                 }
             } else {
                 Box(Modifier.padding(top = Space.x7)) { picture(64.dp) }
-                BasicText(t(title), modifier = Modifier.padding(top = Space.x6), style = heading)
+                BasicText(t(title), modifier = Modifier.padding(top = Space.x6).semantics { heading() }, style = heading)
             }
             BasicText(
                 // No empty lines on its side, where the height is short
@@ -160,13 +162,18 @@ internal fun BusyLine(modifier: Modifier = Modifier) {
 private const val BUSY_MS = 1_400L
 
 @Composable
-internal fun Button(words: String, back: Color, front: Color, onClick: () -> Unit) {
+internal fun Button(words: String, back: Color, front: Color, onClick: () -> Unit) = Button(words, back, front, null, onClick)
+
+/** `says`: for a screen reader, when the words alone don't say of what ("Bring back"). */
+@Composable
+internal fun Button(words: String, back: Color, front: Color, says: String?, onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = Final.buttonMain)
             .background(back, Shapes.m)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (says != null) Modifier.saysOnly(says) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(t(words), style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.subtitle, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center))

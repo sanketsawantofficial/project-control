@@ -264,6 +264,66 @@ component FocusRing inherits Rectangle {
     border-color: Theme.focus;
 }
 
+// The arrow keys are moving a choice along: the one they reach takes the keyboard (TabStop)
+global Arrows {
+    in-out property <bool> moving;
+}
+
+// Puts something that isn't one of the controls here (a tile, a row, a key) in Tab's way:
+// Enter and Space press it, and a ring shows where the keyboard is. Goes in the thing itself,
+// over all of it. `one-of`: one of several to choose from (looks, tabs, a list of pages) is
+// one stop for all of them, at the chosen one, and the arrow keys move the choice.
+export component TabStop inherits Rectangle {
+    in property <bool> enabled: true;
+    in property <length> radius: 8px;
+    // For a thing at the edge of a box that cuts off what stands out: the ring inside it
+    in property <bool> inside;
+    in property <bool> one-of;
+    in property <bool> chosen;
+    // For an amount: up is more, not the one before
+    in property <bool> up-is-more;
+    callback pressed;
+    // The arrow keys: -1 for left and up, 1 for right and down
+    callback moved(int);
+    property <bool> keyboard;
+    width: 100%;
+    height: 100%;
+    changed chosen => {
+        if (root.one-of && root.chosen && Arrows.moving) {
+            Arrows.moving = false;
+            focus.focus();
+        }
+    }
+    focus := FocusScope {
+        enabled: root.enabled && (root.chosen || !root.one-of);
+        focus-on-click: false;
+        focus-gained(reason) => {
+            root.keyboard = reason == FocusReason.tab-navigation || (root.one-of && reason == FocusReason.programmatic);
+        }
+        focus-lost => { root.keyboard = false; }
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.pressed();
+                return accept;
+            }
+            if (root.one-of && (event.text == Key.LeftArrow || event.text == Key.UpArrow || event.text == Key.RightArrow || event.text == Key.DownArrow)) {
+                Arrows.moving = !root.up-is-more;
+                root.moved(event.text == Key.RightArrow || event.text == (root.up-is-more ? Key.UpArrow : Key.DownArrow) ? 1 : -1);
+                return accept;
+            }
+            return reject;
+        }
+    }
+    FocusRing {
+        shown: focus.has-focus && root.keyboard;
+        radius: root.inside ? root.radius - 5px : root.radius;
+        x: root.inside ? 2px : -3px;
+        y: root.inside ? 2px : -3px;
+        around-width: root.inside ? root.width - 10px : root.width;
+        around-height: root.inside ? root.height - 10px : root.height;
+    }
+}
+
 // Words that act like a link: "Manage", "New"
 export component LinkButton {
     in property <string> text;
@@ -284,6 +344,7 @@ export component LinkButton {
     preferred-width: words.preferred-width;
     horizontal-stretch: 0;
     words := Text {
+        accessible-role: none;
         text: root.text;
         font-size: Theme.type-body;
         font-weight: 600;
@@ -420,6 +481,7 @@ export component Button {
                 stroke: root.icon != "" ? 1.8px : 2.4px;
             }
             if root.text != "": Text {
+                accessible-role: none;
                 text: root.text;
                 color: root.ink;
                 font-size: Theme.type-body;
@@ -559,6 +621,7 @@ export component NavItem {
                 }
             }
             if !root.narrow: Text {
+                accessible-role: none;
                 text: root.label;
                 font-size: Theme.type-body;
                 font-weight: root.selected ? 600 : 500;
@@ -591,6 +654,7 @@ export component NavItem {
                 border-radius: self.height / 2;
                 background: root.badge-ok ? Theme.ok-soft : Theme.surface-2;
                 count := Text {
+                    accessible-role: none;
                     text: root.badge;
                     font-size: Theme.type-caption;
                     font-weight: 600;
@@ -619,10 +683,14 @@ export component NavItem {
             return reject;
         }
     }
+    // Inside the row: the sidebar's list cuts off what stands out of it
     FocusRing {
         shown: focus.has-focus && root.keyboard;
-        around-width: root.width;
-        around-height: root.height;
+        radius: Theme.radius-s - 5px;
+        x: 2px;
+        y: 2px;
+        around-width: root.width - 10px;
+        around-height: root.height - 10px;
     }
 }
 
@@ -673,6 +741,7 @@ export component Ring {
         stroke-line-cap: round;
     }
     Strong {
+        accessible-role: none;
         text: root.done + "/" + root.total;
         font-family: Theme.mono;
         horizontal-alignment: center;
@@ -732,6 +801,7 @@ export component Toast inherits Rectangle {
             accessible-label: root.action;
             accessible-action-default => { root.acted(); }
             act := Text {
+                accessible-role: none;
                 text: root.action;
                 color: root.ok ? Theme.bg : Theme.link;
                 font-size: Theme.type-body;
@@ -741,6 +811,10 @@ export component Toast inherits Rectangle {
             act-touch := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.acted(); }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.acted(); }
             }
         }
     }
@@ -1218,6 +1292,9 @@ export component PickTick inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+    TabStop {
+        pressed => { root.clicked(); }
+    }
 }
 
 // The bar for everything picked: how many, what the page can do with them, All and Done.
@@ -1423,6 +1500,10 @@ export component SidePanel inherits Rectangle {
                             mouse-cursor: pointer;
                             clicked => { root.more-asked(more-button.absolute-position.x + more-button.width, more-button.absolute-position.y + more-button.height); }
                         }
+                        TabStop {
+                            radius: parent.border-radius;
+                            pressed => { root.more-asked(more-button.absolute-position.x + more-button.width, more-button.absolute-position.y + more-button.height); }
+                        }
                         Tooltip { TipBox { text: "Duplicate, move and more"; } }
                     }
                 }
@@ -1574,6 +1655,7 @@ export component StepTrack {
                 background: index <= root.step ? Theme.chosen : Theme.line-2;
             }
             Text {
+                accessible-role: none;
                 y: 10px;
                 x: 0px;
                 width: parent.width;
@@ -1640,6 +1722,7 @@ export component HelpButton inherits Rectangle {
     accessible-description: "F1";
     accessible-action-default => { PageHelp.open(); }
     Text {
+        accessible-role: none;
         text: "?";
         font-size: Theme.type-body;
         font-weight: 700;
@@ -1650,6 +1733,10 @@ export component HelpButton inherits Rectangle {
     help-touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { PageHelp.open(); }
+    }
+    TabStop {
+        radius: root.border-radius;
+        pressed => { PageHelp.open(); }
     }
     Tooltip {
         TipBox {
@@ -1751,6 +1838,10 @@ export component StepList inherits VerticalLayout {
                 }
             }
         }
+        TabStop {
+            radius: parent.border-radius;
+            pressed => { root.pick(i); }
+        }
         HorizontalLayout {
             padding-left: Theme.space-3;
             padding-right: Theme.space-1;
@@ -1758,16 +1849,19 @@ export component StepList inherits VerticalLayout {
             padding-bottom: Theme.space-1;
             spacing: Theme.space-2;
             Strong {
+                accessible-role: none;
                 text: (i + 1) + ".";
                 vertical-alignment: center;
             }
             Body {
+                accessible-role: none;
                 text: step;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
                 overflow: elide;
             }
             if i == root.picked: Caption {
+                accessible-role: none;
                 text: "Changing";
                 vertical-alignment: center;
             }

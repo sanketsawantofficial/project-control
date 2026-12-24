@@ -1,7 +1,7 @@
 // The keys: one key, the grid of keys, the phone's bar and the phone's picture.
 
 import { Theme, Icons, KeyWords } from "theme.slint";
-import { Icon, TipBox, Strong, Hint, LandingBox } from "parts.slint";
+import { Icon, TipBox, Strong, Hint, LandingBox, TabStop } from "parts.slint";
 import { KeyTile } from "deck-model.slint";
 
 // One key, as the phone draws it (plan 4.4): a soft square, the icon over the name, centred.
@@ -15,6 +15,8 @@ export component KeyTileView {
     // A phone-sized key (the phone preview): smaller words and icon, as the phone shrinks
     // names before they wrap
     in property <bool> compact;
+    // Off where a key is only a picture of one (the phone preview while setting up)
+    in property <bool> reachable: true;
     // A big key (a large window): its icon and name grow with it
     property <bool> large: !root.compact && root.height >= 172px;
     // Its name at full size, and as small as its longest word needs to stay whole
@@ -109,6 +111,7 @@ export component KeyTileView {
             background: root.key.timer-fill == 0 ? Theme.live.with-alpha(0.3) : Theme.accent.with-alpha(0.22);
         }
         if root.barring && !root.key.steps: Text {
+            accessible-role: none;
             x: parent.width - self.width - 10px;
             y: 8px;
             text: root.key.muted ? "Muted" : root.shown-level + "";
@@ -235,6 +238,7 @@ export component KeyTileView {
                 }
             }
             if !root.key.divider: Text {
+                accessible-role: none;
                 text: root.key.label;
                 font-size: root.name-size * root.name-fit;
                 font-weight: root.key.scene ? 600 : 500;
@@ -246,6 +250,7 @@ export component KeyTileView {
                 max-height: (root.compact ? 30px : (root.large ? 1.15 : 1) * (root.key.scene ? 44px : 36px)) * max(1, Theme.text-scale);
             }
             if root.key.words: Text {
+                accessible-role: none;
                 text: root.key.state;
                 font-size: Theme.type-caption;
                 font-weight: 600;
@@ -297,6 +302,24 @@ export component KeyTileView {
                 // The bar goes back to what the PC reads once it has heard the last level
                 root.drag-level = -1;
             }
+        }
+    }
+    // A key works from the keyboard as with the pointer; a bar moves with the arrow keys
+    TabStop {
+        radius: root.compact ? Theme.radius-key * 0.72 : Theme.radius-key;
+        enabled: root.visible && !root.key.divider && root.reachable;
+        one-of: root.barring;
+        chosen: true;
+        up-is-more: true;
+        pressed => {
+            root.ctrl = false;
+            root.shift = false;
+            root.press();
+            root.clicked();
+            root.release();
+        }
+        moved(by) => {
+            root.set-level(root.key.steps ? (by > 0 ? 101 : -1) : clamp(root.key.level + by * max(1, root.key.bar-step), 0, 100));
         }
     }
 }
@@ -521,6 +544,7 @@ export component KeyGrid {
                 }
             }
             Text {
+                accessible-role: none;
                 text: "Add a key";
                 font-size: Theme.type-body;
                 font-weight: 600;
@@ -531,6 +555,10 @@ export component KeyGrid {
         add-touch := TouchArea {
             mouse-cursor: pointer;
             clicked => { root.add(); }
+        }
+        TabStop {
+            radius: parent.border-radius;
+            pressed => { root.add(); }
         }
     }
 }
@@ -592,6 +620,7 @@ export component BarRow inherits HorizontalLayout {
                 color: root.mic == "muted" ? Theme.live-text : Theme.text;
             }
             if root.mic == "muted": Text {
+                accessible-role: none;
                 text: "Muted";
                 font-size: Theme.type-caption;
                 font-weight: 600;
@@ -610,6 +639,7 @@ export component BarRow inherits HorizontalLayout {
         accessible-role: text;
         accessible-label: name + ", on the phone's bar";
         Text {
+            accessible-role: none;
             text: name;
             width: parent.width - 8px;
             font-size: Theme.type-caption;
@@ -633,6 +663,10 @@ export component BarRow inherits HorizontalLayout {
         panic-touch := TouchArea {
             mouse-cursor: pointer;
             clicked => { root.panic(); }
+        }
+        TabStop {
+            radius: parent.border-radius;
+            pressed => { root.panic(); }
         }
         if panic-touch.has-hover: Tooltip {
             TipBox { text: "Change what Panic does"; }

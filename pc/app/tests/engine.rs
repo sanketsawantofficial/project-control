@@ -917,7 +917,8 @@ async fn live_figures_come_from_obs_and_only_while_live() {
     let obs = view.obs_stats.unwrap();
     assert_eq!(obs.fps, 30.0);
     assert_eq!(obs.fps_set, 30.0, "read from OBS's Video settings");
-    assert_eq!((obs.missed, obs.drawn), (0, 1000));
+    // Counted from the stream's start: the 1,000 frames OBS drew before it aren't in it
+    assert_eq!((obs.missed, obs.drawn), (0, 0));
     fake.set_output("stream", false);
     until(&engine, "the figures gone", |view| {
         view.stream.is_none() && view.speeds.is_empty() && view.obs_stats.is_none()
@@ -2030,7 +2031,8 @@ async fn the_first_setup_leaves_panic_and_the_scenes_page_ready() {
         .pick_starting_deck("streaming", &deck_app::templates::Found::default())
         .unwrap();
     let view = until(&engine, "the scene keys", |view| {
-        !view.settings.profile().pages[0].keys.is_empty() && !view.names.scenes.is_empty()
+        let first = &view.settings.profile().pages[0];
+        first.name == "Scenes" && !first.keys.is_empty() && !view.names.scenes.is_empty()
     })
     .await;
     let labels: Vec<&str> = view.settings.profile().pages[0]

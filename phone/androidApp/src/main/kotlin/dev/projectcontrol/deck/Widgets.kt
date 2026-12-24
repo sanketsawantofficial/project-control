@@ -1,6 +1,6 @@
 // The home screen widgets beside the live one (final design, "Home screen widgets"): a 2×2
-// mic, a 2×2 four keys and a 4×1 health line. Each shows what the PC last confirmed; with
-// no link it says Not connected and offers only Open. Panic is never on a widget: Open
+// mic, a 2×2 four keys and a 4×1 health line. Each shows what the PC last confirmed. With
+// the app closed the link is closed too, and a press reaches the PC first. Panic is never on a widget: Open
 // takes you to it, where it asks first.
 package dev.projectcontrol.deck
 
@@ -35,6 +35,12 @@ internal fun widgetPress(context: Context, receiver: Class<*>, action: String, c
 
 private const val KEY_ID = "dev.projectcontrol.deck.widget.KEY_ID"
 
+/** A press that couldn't reach the PC says so: nothing on the PC was done. */
+internal fun sayNotReached(context: Context) {
+    val words = if (context.deck.phone.paired) "Can't reach the PC" else "Not connected"
+    Toast.makeText(context, translate(words, context.deck.phone.choices.language), Toast.LENGTH_SHORT).show()
+}
+
 /** Every home screen widget drawn again, from what the PC last confirmed. */
 object Widgets {
     fun refreshAll(context: Context) {
@@ -58,9 +64,17 @@ class MicWidget : AppWidgetProvider() {
         super.onReceive(context, intent)
         if (intent.action != MIC) return
         val phone = context.deck.phone
-        // Mute or unmute the mic in OBS, as the live notification's button does
-        if (!phone.connected || !phone.deckPart.mic()) {
-            Toast.makeText(context, translate("Not connected", phone.choices.language), Toast.LENGTH_SHORT).show()
+        // Mute or unmute the mic in OBS, as the live notification's button does. Out of touch
+        // the button said Mute, so a mic that turns out to be muted stays muted
+        val knew = phone.connected
+        val done = goAsync()
+        phone.reach({ sayNotReached(context); done.finish() }) {
+            when {
+                !knew && dev.projectcontrol.deck.ui.micMuted(phone.deckPart.state) != false ->
+                    Toast.makeText(context, translate(micWidgetLook(true, phone.deckPart.state).line, phone.choices.language), Toast.LENGTH_SHORT).show()
+                !phone.deckPart.mic() -> sayNotReached(context)
+            }
+            done.finish()
         }
         Widgets.refreshAll(context)
     }
@@ -71,7 +85,7 @@ class MicWidget : AppWidgetProvider() {
         fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val phone = context.deck.phone
             val language = phone.choices.language
-            val look = micWidgetLook(phone.connected, phone.deckPart.state)
+            val look = micWidgetLook(phone.connected, phone.deckPart.state, phone.paired)
             val views = RemoteViews(context.packageName, R.layout.widget_mic)
             views.setTextViewText(R.id.mic_line, translate(look.line, language))
             views.setViewVisibility(R.id.mic_button, if (look.button != null) View.VISIBLE else View.GONE)
@@ -92,14 +106,15 @@ class KeysWidget : AppWidgetProvider() {
         if (intent.action != PRESS) return
         val phone = context.deck.phone
         val id = intent.getStringExtra(KEY_ID) ?: return
-        // Only a key the widget shows now: a stale button never runs a key that moved away
-        val key = widgetKeys(phone.deckPart.deck).firstOrNull { it.id == id }
-        if (!phone.connected || key == null) {
-            Toast.makeText(context, translate("Not connected", phone.choices.language), Toast.LENGTH_SHORT).show()
-        } else {
-            phone.deckPart.press(key)
+        val done = goAsync()
+        phone.reach({ sayNotReached(context); done.finish() }) {
+            // Only a key the deck still has: a stale button never runs a key that moved away
+            val key = widgetKeys(phone.deckPart.deck).firstOrNull { it.id == id }
+            if (key != null) phone.deckPart.press(key)
+            else Toast.makeText(context, translate("That key isn't on the deck any more", phone.choices.language), Toast.LENGTH_SHORT).show()
+            Widgets.refreshAll(context)
+            done.finish()
         }
-        Widgets.refreshAll(context)
     }
 
     companion object {
@@ -109,14 +124,15 @@ class KeysWidget : AppWidgetProvider() {
         fun draw(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val phone = context.deck.phone
             val language = phone.choices.language
-            val keys = if (phone.connected) widgetKeys(phone.deckPart.deck) else emptyList()
+            val known = if (phone.paired) phone.widgetKeys() else emptyList()
+            val keys = known.orEmpty()
             val views = RemoteViews(context.packageName, R.layout.widget_keys)
             val empty = keys.isEmpty()
             views.setViewVisibility(R.id.keys_grid, if (empty) View.GONE else View.VISIBLE)
             views.setViewVisibility(R.id.keys_empty, if (empty) View.VISIBLE else View.GONE)
             views.setTextViewText(
                 R.id.keys_line,
-                translate(if (!phone.connected) "Not connected" else "No keys show on Widgets. On the PC, a key's menu has Show on.", language),
+                translate(if (!phone.paired) "Not connected" else if (known == null) "Open the app once to get your keys" else "No keys for widgets yet. Pick some on your PC.", language),
             )
             views.setTextViewText(R.id.keys_open, translate("Open", language))
             views.setOnClickPendingIntent(R.id.keys_open, openApp(context))
@@ -124,8 +140,9 @@ class KeysWidget : AppWidgetProvider() {
                 val key = keys.getOrNull(slot)
                 views.setViewVisibility(KEYS[slot], if (key != null) View.VISIBLE else View.INVISIBLE)
                 if (key != null) {
-                    views.setTextViewText(KEYS[slot], key.label)
-                    views.setOnClickPendingIntent(KEYS[slot], widgetPress(context, KeysWidget::class.java, PRESS, 10 + slot, key.id))
+                    val (id, label) = key
+                    views.setTextViewText(KEYS[slot], label)
+                    views.setOnClickPendingIntent(KEYS[slot], widgetPress(context, KeysWidget::class.java, PRESS, 10 + slot, id))
                 }
             }
             manager.updateAppWidget(ids, views)

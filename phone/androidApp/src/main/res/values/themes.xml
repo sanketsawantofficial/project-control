@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Midnight from the first frame, so the app never flashes white while it starts -->
-    <color name="midnight_bg">#0A0912</color>
+    <!-- The first frame wears the deck's own background, light or dark as the phone is
+         (values-night), so nothing flashes while the app starts -->
+    <color name="start_bg">#F4F4F6</color>
 
     <style name="Theme.Deck" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/midnight_bg</item>
-        <item name="android:colorBackground">@color/midnight_bg</item>
+        <item name="android:windowBackground">@color/start_bg</item>
+        <item name="android:colorBackground">@color/start_bg</item>
     </style>
 </resources>

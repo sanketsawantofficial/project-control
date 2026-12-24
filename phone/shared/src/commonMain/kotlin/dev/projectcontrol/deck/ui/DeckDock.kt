@@ -324,7 +324,7 @@ internal fun BarButton(
         modifier
             .background(back, nested(Radius.l, Space.x2))
             .then(gestures ?: Modifier.combinedClickable(role = Role.Button, onLongClick = { tip = true }, onClick = onClick))
-            .semantics { contentDescription = said }
+            .saysOnly(said)
             .padding(horizontal = if (face == Face.Icon) Space.x2 else Space.x1, vertical = Space.x1),
         contentAlignment = Alignment.Center,
     ) {

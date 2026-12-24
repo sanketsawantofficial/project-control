@@ -3,7 +3,7 @@
 // moved, never removed.
 import { TextEdit } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Icon, Dot, Card, CardTitle, Button, Label, Caption, Strong, Muted, Hint, Heading } from "parts.slint";
+import { Icon, Dot, Card, CardTitle, Button, Label, Caption, Strong, Muted, Hint, Heading, TabStop } from "parts.slint";
 import { KeyTile } from "deck-model.slint";
 import { MiniKey } from "float.slint";
 import { KeyTileView } from "deck-keys.slint";
@@ -101,6 +101,7 @@ export component LiveCard inherits Card {
     in property <string> clock;
     in property <string> scene;
     callback go-live();
+    callback end-live();
     accessible-role: AccessibleRole.groupbox;
     accessible-label: root.live ? "On air" : "Off air";
     HorizontalLayout {
@@ -115,12 +116,25 @@ export component LiveCard inherits Card {
             overflow: elide;
         }
     }
-    if root.live: Text {
-        text: root.clock;
-        font-size: Theme.type-timer;
-        font-weight: 500;
-        color: Theme.text;
-        accessible-label: "On air for " + self.text;
+    if root.live: HorizontalLayout {
+        spacing: Theme.space-4;
+        Text {
+            text: root.clock;
+            font-size: Theme.type-timer;
+            font-weight: 500;
+            color: Theme.text;
+            horizontal-stretch: 1;
+            accessible-label: "On air for " + self.text;
+        }
+        // Started here, so it ends here too; it always asks first
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: "End stream";
+                description: "Asks first, then ends your stream in OBS";
+                clicked => { root.end-live(); }
+            }
+        }
     }
     if !root.live: Muted {
         text: "The time on air shows here once OBS says you're live.";
@@ -155,6 +169,7 @@ export component PanicCard inherits Card {
                 spacing: Theme.space-2;
                 Icon { y: (parent.height - self.height) / 2; path: Icons.hide; size: 24px; color: Theme.on-solid; }
                 Text {
+                    accessible-role: none;
                     text: "Panic";
                     font-size: Theme.type-body-l;
                     font-weight: 600;
@@ -165,6 +180,10 @@ export component PanicCard inherits Card {
             touch := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.panic(); }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.panic(); }
             }
         }
         Caption {

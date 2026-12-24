@@ -253,6 +253,63 @@ async fn a_named_mic_wins_over_obs_default() {
     );
 }
 
+fn event(kind: &str, data: Value) -> deck_obs::Event {
+    deck_obs::Event {
+        kind: kind.into(),
+        intent: 0,
+        data,
+    }
+}
+
+/// OBS with nothing in its audio settings: the mics are sources in the scenes.
+fn scene_mics(names: &[&str]) -> FakeOptions {
+    let kind = "wasapi_input_capture";
+    let mics = names.iter().map(|name| (name.to_string(), kind.into()));
+    FakeOptions {
+        inputs: [("Webcam".to_string(), "dshow_input".to_string())]
+            .into_iter()
+            .chain(mics)
+            .collect(),
+        mic: String::new(),
+        ..FakeOptions::default()
+    }
+}
+
+#[tokio::test]
+async fn a_mic_added_to_the_scenes_is_found() {
+    let fake = FakeObs::with(scene_mics(&["Blue Yeti"])).await.unwrap();
+    let w = watch_with(fake, settings()).await;
+    assert_eq!(w.last()["micName"], "Blue Yeti");
+    assert_eq!(w.last()["mic"], "on");
+    // It is added while the app runs, or taken out: whoever follows OBS asks again
+    let made = json!({"inputName": "New", "unversionedInputKind": "wasapi_input_capture"});
+    assert!(w.live.mic_came_or_went(&event("InputCreated", made)));
+    let camera = json!({"inputName": "Cam", "unversionedInputKind": "dshow_input"});
+    assert!(!w.live.mic_came_or_went(&event("InputCreated", camera)));
+    let gone = json!({"inputName": "Blue Yeti"});
+    assert!(w.live.mic_came_or_went(&event("InputRemoved", gone)));
+    let other = json!({"inputName": "Webcam"});
+    assert!(!w.live.mic_came_or_went(&event("InputRemoved", other)));
+}
+
+#[tokio::test]
+async fn a_scene_without_its_mic_is_not_a_silent_mic() {
+    let fake = FakeObs::with(scene_mics(&["Blue Yeti"])).await.unwrap();
+    let one_minute = MicGuard {
+        silent_minutes: 1.0,
+        ..settings()
+    };
+    let mut w = watch_with(fake, one_minute).await;
+    w.fake.set_output("stream", true);
+    w.settle().await;
+    // OBS leaves a source that is in no scene on air out of its meters
+    let nothing = event("InputVolumeMeters", json!({"inputs": []}));
+    for _ in 0..3 {
+        *w.now.lock().unwrap() += 50.0;
+        assert_eq!(w.live.handle(&nothing).alerts, []);
+    }
+}
+
 #[tokio::test]
 async fn a_mic_missing_from_obs_shows_as_none() {
     let w = watch(MicGuard {

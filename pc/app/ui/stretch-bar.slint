@@ -3,7 +3,7 @@
 // name under it a switch that leaves that scene change out of the chapters or puts it
 // back (owner, 18 Dec). The tip shows for keyboard focus on a name too.
 import { Theme } from "theme.slint";
-import { Label, Caption } from "parts.slint";
+import { Label, Caption, TabStop } from "parts.slint";
 
 export struct StretchRow {
     scene: string,
@@ -119,6 +119,10 @@ component SceneName inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.toggled(); }
+    }
+    TabStop {
+        radius: root.border-radius;
+        pressed => { root.toggled(); }
     }
     focus := FocusScope {
         focus-on-click: false;

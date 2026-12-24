@@ -6,7 +6,7 @@ import { TextField, Select, Switch, Slider, Segmented } from "controls.slint";
 import { CheckRow, CheckLine } from "home.slint";
 import { AboutScreen } from "about.slint";
 import { FestiveLights } from "festive.slint";
-import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageHeading, Muted } from "parts.slint";
+import { Icon, Dot, Chip, Button, LinkButton, InfoButton, TipBox, Strong, Body, Hint, Subheading, Caption, Label, PageHeading, Muted, TabStop } from "parts.slint";
 
 // Suggestions you control (final design): one suggestion, and one thing a suggestion did
 export struct OfferRow {
@@ -356,7 +356,19 @@ export component Row {
     Timer {
         interval: 60ms;
         running: root.found && FoundSetting.y < 0px;
-        triggered => { FoundSetting.y = max(0px, root.absolute-position.y); }
+        triggered => {
+            FoundSetting.y = max(0px, root.absolute-position.y);
+            here.focus();
+        }
+    }
+    // The keyboard comes along: the next Tab is this setting's own control
+    here := FocusScope {
+        focus-on-tab-navigation: false;
+        focus-on-click: false;
+        x: 0;
+        y: 0;
+        width: 0px;
+        height: 0px;
     }
     Timer {
         interval: 3s;
@@ -495,6 +507,8 @@ export component Section inherits VerticalLayout {
     in property <string> note;
     in property <string> icon;
     in property <bool> shown: true;
+    // The page has this name at its top: the card starts with its line, not the name again
+    in property <bool> plain;
     padding-bottom: root.shown ? Theme.space-6 : 0px;
     height: root.shown ? card.preferred-height + Theme.space-6 : 0px;
     card := Rectangle {
@@ -511,13 +525,14 @@ export component Section inherits VerticalLayout {
         HorizontalLayout {
             spacing: Theme.space-3;
             padding-bottom: Theme.space-2;
-            Icon {
-                y: (parent.height - self.height) / 2;
+            if !root.plain: Icon {
+                // On the title's middle, not the row's: the row has room under it
+                y: (parent.height - Theme.space-2 - self.height) / 2;
                 path: root.icon;
                 size: 20px;
                 color: Theme.text-2;
             }
-            Subheading {
+            if !root.plain: Subheading {
                 text: root.title;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
@@ -525,6 +540,7 @@ export component Section inherits VerticalLayout {
             if root.note != "": Caption {
                 text: root.note;
                 vertical-alignment: center;
+                horizontal-stretch: root.plain ? 1 : 0;
             }
         }
         @children
@@ -657,12 +673,14 @@ component ModuleTile inherits Rectangle {
                         overflow: elide;
                     }
                 }
-                if switch.page != "": Button {
-                    y: (parent.height - self.height) / 2;
-                    compact: true;
-                    text: "Open";
-                    description: "Open " + root.card.name + " › " + switch.name;
-                    clicked => { root.open(switch.page); }
+                if switch.page != "": VerticalLayout {
+                    alignment: center;
+                    Button {
+                        compact: true;
+                        text: "Open";
+                        description: "Open " + root.card.name + " › " + switch.name;
+                        clicked => { root.open(switch.page); }
+                    }
                 }
                 Switch {
                     y: (parent.height - self.height) / 2;
@@ -682,6 +700,8 @@ component LookTile inherits Rectangle {
     in property <LookCard> day;
     in property <bool> picked;
     callback pick();
+    // The arrow keys: the one before or after
+    callback moved(int);
     // A square (owner, 12 Dec): the grid sets the width, the height follows
     height: self.width;
     border-radius: Theme.radius-m;
@@ -767,6 +787,13 @@ component LookTile inherits Rectangle {
         mouse-cursor: pointer;
         clicked => { root.pick(); }
     }
+    TabStop {
+        radius: root.border-radius;
+        one-of: true;
+        chosen: root.picked;
+        pressed => { root.pick(); }
+        moved(by) => { root.moved(by); }
+    }
 }
 
 // Look and feel's preview (final design): three keys as the look draws them, one on air,
@@ -838,7 +865,6 @@ component OwnColour inherits VerticalLayout {
             horizontal-stretch: 1;
         }
         Segmented {
-            width: 220px;
             label: "How to pick";
             choices: ["Grid", "Spectrum"];
             picked: root.way;
@@ -872,6 +898,10 @@ component OwnColour inherits VerticalLayout {
                     mouse-cursor: pointer;
                     clicked => { root.set-shade(parent.cell.hue, parent.cell.light); }
                 }
+                TabStop {
+                    radius: parent.border-radius;
+                    pressed => { root.set-shade(parent.cell.hue, parent.cell.light); }
+                }
             }
         }
     }
@@ -898,6 +928,10 @@ component OwnColour inherits VerticalLayout {
             TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.set-hue(175 + i * 160 / (root.model.own-colours.length - 1)); }
+            }
+            TabStop {
+                radius: parent.border-radius;
+                pressed => { root.set-hue(175 + i * 160 / (root.model.own-colours.length - 1)); }
             }
         }
     }
@@ -963,6 +997,8 @@ component AccentChoice inherits Rectangle {
     in property <brush> tint;
     in property <bool> picked;
     callback pick();
+    // The arrow keys: the one before or after
+    callback moved(int);
     width: 44px;
     height: 44px;
     accessible-role: AccessibleRole.radio-button;
@@ -994,6 +1030,13 @@ component AccentChoice inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.pick(); }
+    }
+    TabStop {
+        radius: root.border-radius;
+        one-of: true;
+        chosen: root.picked;
+        pressed => { root.pick(); }
+        moved(by) => { root.moved(by); }
     }
     Tooltip {
         TipBox { text: root.name; }
@@ -1071,7 +1114,8 @@ export component FirstLook inherits VerticalLayout {
     callback set-text-size(int);
     callback set-reduce-motion(bool);
     property <int> size-step: root.model.text-size <= 90 ? 0 : root.model.text-size <= 100 ? 1 : root.model.text-size <= 110 ? 2 : 3;
-    spacing: Theme.space-3;
+    // Each row has room of its own: with none between them, all five fit an 800 px window
+    spacing: 0px;
     looks := Rectangle {
         property <int> across: max(2, min(root.model.look-cards.length, 5));
         property <length> tile: min(116px, (self.width - (self.across - 1) * Theme.gap-row) / self.across);
@@ -1086,6 +1130,7 @@ export component FirstLook inherits VerticalLayout {
             day: root.model.look-cards[2];
             picked: look.name == root.model.look;
             pick => { root.set-look(look.name); }
+            moved(by) => { root.set-look(root.model.look-cards[clamp(index + by, 0, root.model.look-cards.length - 1)].name); }
         }
     }
     Row {
@@ -1094,11 +1139,12 @@ export component FirstLook inherits VerticalLayout {
         HorizontalLayout {
             spacing: Theme.space-1;
             alignment: end;
-            for dot in root.model.accent-dots: AccentChoice {
+            for dot[index] in root.model.accent-dots: AccentChoice {
                 name: dot.name;
                 tint: dot.tint;
                 picked: dot.name == root.model.accent;
                 pick => { root.set-accent(dot.name); }
+                moved(by) => { root.set-accent(root.model.accent-dots[clamp(index + by, 0, root.model.accent-dots.length - 1)].name); }
             }
         }
     }
@@ -1138,11 +1184,7 @@ export component FirstLook inherits VerticalLayout {
             toggled(on) => { root.set-reduce-motion(on); }
         }
     }
-    Row {
-        label: "Preview";
-        hint: "Panic stays red whatever you pick";
-        LookPreview { }
-    }
+    // No preview row: the phone beside it wears each pick at once
 }
 
 export component PanicSettings inherits VerticalLayout {
@@ -1536,6 +1578,14 @@ export component SettingsScreen inherits Rectangle {
         }
     }
 
+    // The page at `at`, or the next one that way that is shown; past the ends, the one here
+    pure function shown-from(at: int, by: int) -> int {
+        return at < 0 || at >= root.cats.length ? root.chosen
+            : root.cat-shown[at] ? at
+            : at + by >= 0 && at + by < root.cats.length && root.cat-shown[at + by] ? at + by
+            : at + 2 * by >= 0 && at + 2 * by < root.cats.length ? at + 2 * by : root.chosen;
+    }
+
     if root.side-list: Rectangle {
         x: 0px;
         width: 208px;
@@ -1601,6 +1651,14 @@ export component SettingsScreen inherits Rectangle {
                         jump-touch := TouchArea {
                             mouse-cursor: pointer;
                             clicked => { root.pick(index); }
+                        }
+                        TabStop {
+                            radius: parent.border-radius;
+                            enabled: root.cat-shown[index];
+                            one-of: true;
+                            chosen: parent.here;
+                            pressed => { root.pick(index); }
+                            moved(by) => { root.pick(root.shown-from(index + by, by)); }
                         }
                     }
                 }
@@ -1704,6 +1762,11 @@ export component SettingsScreen inherits Rectangle {
                                         mouse-cursor: pointer;
                                         clicked => { root.pick(index); }
                                     }
+                                    TabStop {
+                                        radius: parent.border-radius;
+                                        enabled: root.cat-shown[index];
+                                        pressed => { root.pick(index); }
+                                    }
                                 }
                             }
                         }
@@ -1716,6 +1779,7 @@ export component SettingsScreen inherits Rectangle {
             smodes := Section {
                 shown: root.category == 4;
                 title: "Modes";
+                plain: true;
                 note: "Kept on this PC";
                 icon: "M12 3V5 M12 19V21 M5.6 5.6L7 7 M17 17L18.4 18.4 M3 12H5 M19 12H21 M5.6 18.4L7 17 M17 7L18.4 5.6 M12 8A4 4 0 1 0 12 16A4 4 0 0 0 12 8Z";
                 Row {
@@ -1937,6 +2001,7 @@ export component SettingsScreen inherits Rectangle {
             sp := Section {
                 shown: root.category == 8;
                 title: "Phones and devices";
+                plain: true;
                 icon: Icons.phone;
                 Row {
                     label: "Phones, tablets, watches and browsers";
@@ -1953,6 +2018,7 @@ export component SettingsScreen inherits Rectangle {
             s0 := Section {
                 shown: root.category == 0;
                 title: "Profile";
+                plain: true;
                 note: "Shown on your phones";
                 icon: "M12 12A4 4 0 1 0 12 4A4 4 0 0 0 12 12Z M4 21A8 8 0 0 1 20 21";
                 Row {
@@ -2031,6 +2097,10 @@ export component SettingsScreen inherits Rectangle {
                                 mouse-cursor: pointer;
                                 clicked => { root.pick-ready(ready.id); }
                             }
+                            TabStop {
+                                radius: parent.border-radius;
+                                pressed => { root.pick-ready(ready.id); }
+                            }
                             ready-focus := FocusScope {
                                 focus-on-click: false; // one click picks
                                 key-pressed(event) => {
@@ -2049,6 +2119,7 @@ export component SettingsScreen inherits Rectangle {
             sm := Section {
                 shown: root.category == 3;
                 title: "Modules";
+                plain: true;
                 note: "Turn off what you don't use. It is hidden, never deleted";
                 icon: Icons.deck;
                 VerticalLayout {
@@ -2202,6 +2273,7 @@ export component SettingsScreen inherits Rectangle {
             sx := Section {
                 shown: root.category == 7;
                 title: "Other apps";
+                plain: true;
                 note: "On this PC or your home network, never the internet";
                 icon: "M6 6L18 6Q20 6 20 8L20 14Q20 16 18 16L6 16Q4 16 4 14L4 8Q4 6 6 6Z M8 20L16 20 M12 16L12 20";
                 Row {
@@ -2667,6 +2739,7 @@ export component SettingsScreen inherits Rectangle {
             s11 := Section {
                 shown: root.category == 14 && root.model.show-shortcuts;
                 title: "Shortcuts";
+                plain: true;
                 note: "Only these keys: the app never watches your keyboard";
                 icon: "M5 6L19 6Q21 6 21 8L21 16Q21 18 19 18L5 18Q3 18 3 16L3 8Q3 6 5 6Z M7 10L7.01 10 M11 10L11.01 10 M15 10L15.01 10 M7 14L17 14";
                 for hotkey in root.model.hotkeys: Row {
@@ -2721,6 +2794,7 @@ export component SettingsScreen inherits Rectangle {
                         day: root.model.look-cards[2];
                         picked: look.name == root.model.look;
                         pick => { root.set-look(look.name); }
+                        moved(by) => { root.set-look(root.model.look-cards[clamp(index + by, 0, root.model.look-cards.length - 1)].name); }
                     }
                 }
                 Rectangle { height: 12px; }
@@ -2731,11 +2805,12 @@ export component SettingsScreen inherits Rectangle {
                     HorizontalLayout {
                         spacing: Theme.space-1;
                         alignment: end;
-                        for dot in root.model.accent-dots: AccentChoice {
+                        for dot[index] in root.model.accent-dots: AccentChoice {
                             name: dot.name;
                             tint: dot.tint;
                             picked: dot.name == root.model.accent;
                             pick => { root.set-accent(dot.name); }
+                            moved(by) => { root.set-accent(root.model.accent-dots[clamp(index + by, 0, root.model.accent-dots.length - 1)].name); }
                         }
                         AccentChoice {
                             name: "Your own";
@@ -2746,6 +2821,7 @@ export component SettingsScreen inherits Rectangle {
                                 root.set-accent("Your own");
                                 own-pop.show();
                             }
+                            moved(by) => { if by < 0 { root.set-accent(root.model.accent-dots[root.model.accent-dots.length - 1].name); } }
                         }
                     }
                     own-pop := PopupWindow {
@@ -2784,6 +2860,12 @@ export component SettingsScreen inherits Rectangle {
                             }
                         }
                     }
+                }
+                Line { }
+                Row {
+                    label: "Preview";
+                    hint: "Your keys with this look";
+                    LookPreview { }
                 }
                 Line { }
                 Row {
@@ -2888,12 +2970,6 @@ export component SettingsScreen inherits Rectangle {
                 }
                 Line { }
                 Row {
-                    label: "Preview";
-                    hint: "Your keys with this look";
-                    LookPreview { }
-                }
-                Line { }
-                Row {
                     label: "Background glow";
                     hint: "A soft glow of your accent behind each page, for depth";
                     Switch {
@@ -2910,7 +2986,6 @@ export component SettingsScreen inherits Rectangle {
                         ? "Christmas lights, a little snow and a Santa hat, until 6 January"
                         : "Christmas lights, a little snow and a Santa hat, from 1 December to 6 January";
                     Segmented {
-                        width: 220px;
                         label: "Festive touches";
                         choices: ["Off", "Calm", "Full"];
                         picked: root.model.festive-level == "Off" ? 0 : root.model.festive-level == "Calm" ? 1 : 2;
@@ -2948,6 +3023,7 @@ export component SettingsScreen inherits Rectangle {
             Section {
                 shown: root.category == 2;
                 title: "Tips and reminders";
+                plain: true;
                 note: "Nothing repeats until it annoys. Problems with the stream always show";
                 icon: "M18 8A6 6 0 0 0 6 8C6 15 3 17 3 17L21 17S18 15 18 8Z M13.73 21A2 2 0 0 1 10.27 21";
                 Row {
@@ -3152,6 +3228,7 @@ export component SettingsScreen inherits Rectangle {
             Section {
                 shown: root.category == 17;
                 title: "Test report";
+                plain: true;
                 note: "Times taps and Panic on this PC only. Nothing leaves it";
                 icon: "M12 4A9 9 0 1 0 12.01 4Z M12 8L12 11.2Q12 13 13.5 14L15 15";
                 Row {
@@ -3201,6 +3278,7 @@ export component SettingsScreen inherits Rectangle {
             s7 := Section {
                 shown: root.category == 11;
                 title: "Security";
+                plain: true;
                 icon: "M7 11L7 8A5 5 0 0 1 17 8L17 11 M6 11L18 11A1 1 0 0 1 19 12L19 20A1 1 0 0 1 18 21L6 21A1 1 0 0 1 5 20L5 12A1 1 0 0 1 6 11Z";
                 Lock {
                     label: "Encrypted link";
@@ -3461,6 +3539,7 @@ export component SettingsScreen inherits Rectangle {
             s13 := Section {
                 shown: root.category == 15;
                 title: "Starting and updates";
+                plain: true;
                 note: "Both off until you turn them on";
                 icon: "M12 3L12 12 M7 7A7 7 0 1 0 17 7";
                 Row {
@@ -3511,6 +3590,7 @@ export component SettingsScreen inherits Rectangle {
             s14 := Section {
                 shown: root.category == 9;
                 title: "Battery and speed";
+                plain: true;
                 note: "Saver is kinder to an old PC";
                 icon: "M12 3L12 6 M12 18L12 21 M3 12L6 12 M18 12L21 12 M5.6 5.6L7.7 7.7 M16.3 16.3L18.4 18.4 M5.6 18.4L7.7 16.3 M16.3 7.7L18.4 5.6";
                 Row {
@@ -3576,6 +3656,7 @@ export component SettingsScreen inherits Rectangle {
             s18 := Section {
                 shown: root.category == 16;
                 title: "Remove and reset";
+                plain: true;
                 note: "Asks before it does anything";
                 icon: "M20 11A8 8 0 1 0 17.7 16.7 M20 4L20 9Q20 11 18 11L13 11";
                 if !root.asking-phones: Row {

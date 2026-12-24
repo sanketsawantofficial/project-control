@@ -22,6 +22,7 @@ export const KEEP = [
   ["close-ask", "Closing the window: Keep running or Quit"],
   ["routines", "Routines: When this happens, do these steps"],
   ["home-live", "Home, live: the figures come from OBS"],
+  ["home-end-live", "Home, live: End stream asks first"],
   ["home-wide", "Home on a wide screen: figures, the deck with Panic, and chat side by side"],
   ["home-arrange", "Arrange Home: each widget with Drag, Earlier, Later, S, M, L and Remove; the gallery"],
   ["home-evening", "Home in Evening mode: Now playing, lights, quick keys, tomorrow and this week"],

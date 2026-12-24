@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -77,13 +78,12 @@ fun TallyScreen(scene: String, tally: Tally, onOff: () -> Unit) {
     val words = t(tally.words).uppercase()
     val buttons = rememberButtonsShown()
     Column(
-        Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6)
-            .semantics { contentDescription = "$words: $scene" },
+        Modifier.fillMaxSize().background(back).tapToShow(buttons).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Space.x6),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText(words, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = 64.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp, textAlign = TextAlign.Center))
-        BasicText(scene, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.titleS))
+        BasicText(words, Modifier.saysOnly("$words: $scene"), style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = 64.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.sp, textAlign = TextAlign.Center))
+        BasicText(scene, Modifier.clearAndSetSemantics {}, style = TextStyle(fontFamily = AppFonts.sans, color = front, fontSize = Type.titleS))
         if (tally == Tally.NoLink) {
             BasicText(
                 t("The phone can't reach your PC, so it can't say what's on air."),

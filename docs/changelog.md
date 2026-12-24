@@ -13,6 +13,11 @@ How to write an entry:
 
 ### New
 
+- Keys that show how busy your PC is: Processor, Graphics card and Memory, live on the phone. Find them in Edit deck under This PC.
+- PC: the whole app works with the keyboard alone: Tab reaches every tile, tab, key and choice, a ring shows where you are, and Enter or Space presses it.
+- PC: setup makes a deck for each thing you pick, before your phone pairs, so the phone opens on your keys at once.
+- Phone: home screen widgets, Quick Settings tiles and the watch work with the app closed: a press reaches the PC first.
+- Phone: the widgets show what they look like in the phone's widget list.
 - Website: with animations off on your PC or phone, Turn movement on starts it here, and Movement off at the foot of every page stops it.
 - Keys for the call you're in: one set of mute, camera, hand, share, chat and leave keys works in Zoom, Google Meet, Teams and Discord.
 - Keys for the browser and YouTube: tabs, captions, speed, and 10 seconds back or on.
@@ -34,6 +39,23 @@ How to write an entry:
 
 ### Improved
 
+- Phone: the app opens on your deck at once, dimmed until the PC answers, instead of a waiting page.
+- Phone: when the PC drops out, the deck stays on screen while the phone looks for it, and it's back sooner.
+- Phone: Android's screen reader says each key's name once, which page you're on, and what Panic did as it happens.
+- Phone: the row of pages starts with a whole name, and names fade at the edge instead of being cut.
+- Phone: in the list view, each key says its state at the end of its row.
+- Phone: after your PC was set up again, the phone says so in plain words and offers to pair.
+- Watch: when it can't reach your PC or phone, it says so in the middle of the screen, with Try again.
+- Watch: when you talk while muted, the button to unmute comes right under the warning.
+- PC: setup says once that OBS is ready, with your scenes and mic, and goes on with Enter.
+- PC: one name per page in Settings, and the look's preview sits beside its choices.
+- PC: with the keyboard, Tab starts at a new page's own first button, and at the setting you found with Ctrl+K, not at the sidebar again.
+- PC: End stream is on Home while you're live, and it asks first.
+- PC: a key you hold on the phone, like End stream, asks first when you click it on the PC. Before, one click or Enter ended the stream.
+- PC: a new number key is named for what it shows, like Memory.
+- Browser deck: three keys across on most iPhones, the mic's key says Muted or On, and Large makes the words bigger too.
+- PC: in Add a key, Enter takes the first match, and pressing Add a key again starts a new search.
+- PC: a screen reader hears each button's name once.
 - Website: with animations off, each hour of "one day" shows the phone and the PC as they are at that moment, instead of words alone.
 - Website: on a low laptop window the whole first screen fits, down to the Panic key.
 - Website: tables, the pages on a narrow phone and What's new are shorter and easier to read.
@@ -49,6 +71,18 @@ How to write an entry:
 
 ### Fixed
 
+- Phone: the app closed by itself, every time, once the PC's address was of the newer kind (IPv6), and only clearing its data helped.
+- PC: a phone that left without a goodbye was shown as connected for minutes.
+- PC: skipping setup left an empty deck. Now there's a ready one.
+- PC: setup without OBS opened the phone on an empty page.
+- Stats: frames OBS missed before you went live no longer count against the stream, so a slow start of OBS doesn't warn all evening.
+- A mic you added to a scene in OBS, not in its audio settings, is found. Before, the app said OBS has no mic.
+- PC: after a pop-up closed, the keyboard did nothing until you clicked in the window. Now Ctrl+K and the rest go on working.
+- PC: an odd letter in a calendar's times could stop your meetings from showing.
+- PC: a stream that runs past midnight says the time it started, not "Yesterday".
+- PC: a Home Assistant key with a mistyped name said it worked. Now it says Home Assistant has no such thing.
+- PC: two saves at the same moment could mix.
+- PC: Settings lost the keyboard's place, or a name half typed, when something changed on the page.
 - Website: on a laptop with a small screen the headline was printed over the line under it.
 - Website: at the foot of the page on a narrow phone, the version was printed over the maker's name.
 - Both apps and the website: the Christmas hat sits on the logo's corner, tilted, at every size.
@@ -57,6 +91,7 @@ How to write an entry:
 - PC: a shortcut key presses the right keys in games that read the keyboard directly.
 - PC: the filter list shows filters, not sources, and the vertical stream's list shows its own scenes.
 - PC: the desk sign and Notes work as a step in a key and in a routine.
+- Browser deck: keys with a live number, like time live, show it. Before, they showed only their name.
 - Browser deck: keys work again. Before, each press said "The deck changed".
 - Browser deck: Push to talk works, and a held key always lets go when you do.
 - Browser deck: words on keys no longer stay when they are out of date.

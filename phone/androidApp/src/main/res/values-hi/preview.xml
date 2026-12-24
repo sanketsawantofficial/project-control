@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The example words in the widget picker -->
+<resources>
+    <string name="preview_mic_on">माइक चालू</string>
+    <string name="preview_mute">म्यूट</string>
+    <string name="preview_open">खोलें</string>
+    <string name="preview_mic">माइक</string>
+    <string name="preview_clip">क्लिप सेव करें</string>
+    <string name="preview_next_song">अगला गाना</string>
+    <string name="preview_on_air">ऑन एयर</string>
+    <string name="preview_healthy">स्ट्रीम ठीक चल रही है</string>
+</resources>

@@ -2,10 +2,53 @@
 
 use super::*;
 
+/// First setup's cards, three to a row, in the order they stand (and so in Tab's order).
+const SETUP_USES: [&str; 6] = [
+    "streaming",
+    "sounds",
+    "gaming",
+    "work",
+    "editing",
+    "everyday",
+];
+
 /// Settings drawn again from the last view, after a change to files or backups.
 pub(super) fn redraw_settings(window: &AppWindow) {
     let model = LATEST.with(|latest| settings_model(&latest.borrow()));
-    window.set_settings(model);
+    window.set_settings(in_place(window, model));
+}
+
+/// The new values in the lists already on screen: a new list would make every tile, switch
+/// and box again, and the keyboard's place on it (or a name half typed) would be gone.
+pub(super) fn in_place(window: &AppWindow, mut next: SettingsModel) -> SettingsModel {
+    let now = window.get_settings();
+    // A module's own switches first: with the same list inside, its row counts as unchanged
+    let modules = (next.modules.iter().enumerate())
+        .map(|(at, mut card)| {
+            if let Some(shown) = now.modules.row_data(at).filter(|shown| shown.id == card.id) {
+                card.finer = refresh(shown.finer, card.finer.iter().collect());
+            }
+            card
+        })
+        .collect();
+    next.modules = refresh(now.modules.clone(), modules);
+    // A mode's row holds a name being typed: kept while the modes stay in their places
+    if now
+        .modes
+        .iter()
+        .map(|mode| mode.id)
+        .eq(next.modes.iter().map(|mode| mode.id))
+    {
+        same_lists!(now, next: modes);
+    }
+    // Not the plan: its parts have no names of their own to tell them apart
+    same_lists!(now, next:
+        mode_decks, mode_accents, uses, scenes, looks, accents, own_colours, own_grid,
+        look_cards, accent_dots, ready_pictures, hotkeys, app_checks, app_answers, mini_pages,
+        offers, done, report_rows, other_steps, panic_kinds, panic_kind_needs, sources,
+        silent_choices, talk_choices, incoming, incoming_check, backups, plan_scenes,
+    );
+    next
 }
 
 pub(super) fn read_backups(engine: &Engine) {
@@ -247,7 +290,7 @@ pub(super) fn settings_model(view: &View) -> SettingsModel {
         obs_connected: view.obs.connected,
         uses_obs: settings.use_obs,
         uses: model(
-            deck_core::deck::USES
+            SETUP_USES
                 .iter()
                 .map(|id| UseChoice {
                     id: (*id).into(),
@@ -884,7 +927,9 @@ fn connect_palette(window: &AppWindow, engine: &Engine) {
         } else if let Some(name) = id.strip_prefix("deck:") {
             doing.use_deck(name);
         } else if let Some(key) = id.strip_prefix("key:") {
-            doing.press(key);
+            if let Some(window) = weak.upgrade() {
+                super::press_or_ask(&window, &doing, key);
+            }
         } else if let Some(key) = id.strip_prefix("snippet:") {
             doing.copy_snippet(key);
         } else if let Some(scene) = id.strip_prefix("scene:") {

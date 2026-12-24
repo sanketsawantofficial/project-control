@@ -272,9 +272,9 @@ private fun SmallButton(words: String, label: String?, onClick: () -> Unit) {
         words,
         style = TextRole.bodyL,
         modifier = Modifier
-            .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
             .background(Midnight.surface3, Shapes.s)
             .clickable(role = Role.Button, onClick = onClick)
+            .then(if (label != null) Modifier.saysOnly(label) else Modifier)
             .padding(horizontal = Space.x4, vertical = Space.x3),
     )
 }

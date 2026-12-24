@@ -21,12 +21,19 @@ use crate::words::{self, CheckWords, HomeWords, SideWords};
 
 slint::include_modules!();
 
+/// These lists of a page's new model, put into the lists already on screen (see [`refresh`]).
+macro_rules! same_lists {
+    ($now:ident, $next:ident: $($list:ident),+ $(,)?) => {
+        $($next.$list = refresh($now.$list.clone(), $next.$list.iter().collect());)+
+    };
+}
+
 mod after;
 mod bulk;
 mod deck;
 mod deck_files;
 pub use deck_files::deck_picture_png;
-pub use sounds::{add_files, take_dropped_files};
+pub use sounds::{add_files, keep_the_keyboard, listen_to_window};
 mod giveaway;
 mod home_widgets;
 mod modes;
@@ -116,7 +123,7 @@ fn stat_model(stat: &words::StatWords) -> Stat {
 /// The figures that need a look, as they are now.
 fn show_needs_look(window: &AppWindow, stats: &[words::StatWords]) {
     let shown = words::needs_look(stats).into_iter().map(stat_model);
-    window.set_needs_look(rows(window.get_needs_look(), shown.collect()));
+    window.set_needs_look(refresh(window.get_needs_look(), shown.collect()));
 }
 
 fn home_model(home: &HomeWords) -> HomeModel {
@@ -213,6 +220,59 @@ fn home_model(home: &HomeWords) -> HomeModel {
 
 /// The QR code a phone pairs with: one pixel per module, a quiet edge of four, dark on
 /// white (cameras read that best). The window draws it large with sharp edges.
+/// What the question before ending the stream runs; anything else is a key's id.
+const END_STREAM: &str = "end-stream";
+
+fn ask_first(window: &AppWindow, what: &str, title: &str, note: &str, yes: &str) {
+    window.set_sure_title(title.into());
+    window.set_sure_note(note.into());
+    window.set_sure_yes(yes.into());
+    window.set_sure_for(what.into());
+}
+
+/// The question's two askers and its yes.
+fn connect_sure(window: &AppWindow, engine: &Engine) {
+    let weak = window.as_weak();
+    window.on_end_live(move || {
+        if let Some(window) = weak.upgrade() {
+            ask_first(
+                &window,
+                END_STREAM,
+                "End the stream?",
+                "Viewers see it end at once.",
+                "End stream",
+            );
+        }
+    });
+    let doing = engine.clone();
+    window.on_sure(move |what| {
+        if what == END_STREAM {
+            doing.end_stream();
+        } else {
+            doing.press(&what);
+        }
+    });
+}
+
+/// Run a key clicked in the window. One that a phone holds (End stream, Shut down) asks
+/// first: here a click or Enter is all it takes, and a slip must never end a show.
+fn press_or_ask(window: &AppWindow, engine: &Engine, id: &str) {
+    let settings = engine.settings();
+    let Some(key) = settings.key(id).filter(|key| key.holds()) else {
+        engine.press(id);
+        return;
+    };
+    let name = key.label.trim();
+    let name = name.strip_suffix("(hold)").unwrap_or(name).trim_end();
+    let title = if name.is_empty() {
+        "Run this key?".to_string()
+    } else {
+        format!("{name}?")
+    };
+    let note = "On a phone you hold this key, so a slip can't run it.";
+    ask_first(window, id, &title, note, "Run it");
+}
+
 pub fn qr_image(link: &str) -> Image {
     let Ok(code) = QrCode::encode_text(link, QrCodeEcc::Medium) else {
         return Image::default();
@@ -431,6 +491,10 @@ fn show_home(window: &AppWindow, view: &View) {
         .unwrap_or_default()
         .into();
     home_shown.crashed = view.crash.is_some();
+    let now = window.get_home();
+    same_lists!(now, home_shown:
+        stats, rings, checks_left, checks_right, problems, phones, decks, log, ticks, last_counts,
+    );
     window.set_home(home_shown);
     show_needs_look(window, &home.stats);
     let now = home_widgets::Now {
@@ -446,24 +510,6 @@ pub fn draw_whole() {
     DRAWN.with(|drawn| drawn.set(None));
 }
 
-/// Rows drawn again in place: only the rows that changed are drawn again, and the list
-/// itself stays, so nothing around it is laid out anew (plan 6.39).
-fn rows<T: Clone + PartialEq + 'static>(old: ModelRc<T>, new: Vec<T>) -> ModelRc<T> {
-    if let Some(list) = old.as_any().downcast_ref::<VecModel<T>>() {
-        if list.row_count() == new.len() {
-            for (at, row) in new.into_iter().enumerate() {
-                if list.row_data(at).as_ref() != Some(&row) {
-                    list.set_row_data(at, row);
-                }
-            }
-        } else {
-            list.set_vec(new);
-        }
-        return old;
-    }
-    model(new)
-}
-
 /// Home's live figures and the mic's level, the rest of Home as it was.
 fn show_figures(window: &AppWindow, view: &View) {
     let words = words::home(view, Local::now());
@@ -472,8 +518,8 @@ fn show_figures(window: &AppWindow, view: &View) {
     }
     let fresh = home_model(&words);
     let mut home = window.get_home();
-    home.stats = rows(home.stats, fresh.stats.iter().collect());
-    home.rings = rows(home.rings, fresh.rings.iter().collect());
+    home.stats = refresh(home.stats, fresh.stats.iter().collect());
+    home.rings = refresh(home.rings, fresh.rings.iter().collect());
     show_needs_look(window, &words.stats);
     // The island's "Sent 100%" moves with the figures
     window.set_side(side_model(&words::side(view)));
@@ -505,12 +551,12 @@ fn show_stats(window: &AppWindow, view: &View) {
         tab: tab as i32,
         pc_line: pc.line.as_str().into(),
         pc_line_tone: pc.line_tone.into(),
-        pc_cards: rows(old.pc_cards, pc.cards.iter().map(stat).collect()),
+        pc_cards: refresh(old.pc_cards, pc.cards.iter().map(stat).collect()),
         cpu_chart: line(&pc.cpu_chart),
         gpu_chart: line(&pc.gpu_chart),
         pc_chart_from: pc.chart_from.as_str().into(),
         side_title: pc.side_title.as_str().into(),
-        side: rows(old.side, pc.side.iter().map(stat).collect()),
+        side: refresh(old.side, pc.side.iter().map(stat).collect()),
         pc_tip: pc.tip.as_str().into(),
         pc_tip_tone: pc.tip_tone.into(),
         on_phones: !view
@@ -520,14 +566,14 @@ fn show_stats(window: &AppWindow, view: &View) {
             .iter()
             .any(|tab| tab == "stats"),
         note: words.note.as_str().into(),
-        cards: rows(old.cards, words.cards.iter().map(stat).collect()),
+        cards: refresh(old.cards, words.cards.iter().map(stat).collect()),
         chart: line(&words.chart),
         chart_room: room as f32,
         chart_top: words.chart_top.as_str().into(),
         usual: line(&words.usual),
         chart_from: words.chart_from.as_str().into(),
         dip: words.dip.as_str().into(),
-        pc: rows(old.pc, words.pc.iter().map(stat).collect()),
+        pc: refresh(old.pc, words.pc.iter().map(stat).collect()),
         tip: words.tip.as_str().into(),
         tip_tone: words.tip_tone.into(),
     });
@@ -598,7 +644,7 @@ pub fn show(window: &AppWindow, view: &View) {
         show_first_run(window, view);
     }
     show_nav(window, view);
-    window.set_settings(settings_model(view));
+    window.set_settings(settings::in_place(window, settings_model(view)));
     window.set_countdown(view.settings.countdown as i32);
     window.global::<Theme>().set_light(
         words::effects_light(&view.settings.effects, pc_asks_light()) || words::battery_saver(view),
@@ -677,10 +723,10 @@ fn show_nav(window: &AppWindow, view: &View) {
         .iter()
         .filter(|page| page.end && page.id != "about")
         .map(|page| row(page));
-    window.set_nav_main(rows(window.get_nav_main(), wide));
-    window.set_nav_top(rows(window.get_nav_top(), top));
-    window.set_nav_under(rows(window.get_nav_under(), under));
-    window.set_nav_end(rows(window.get_nav_end(), end.collect()));
+    window.set_nav_main(refresh(window.get_nav_main(), wide));
+    window.set_nav_top(refresh(window.get_nav_top(), top));
+    window.set_nav_under(refresh(window.get_nav_under(), under));
+    window.set_nav_end(refresh(window.get_nav_end(), end.collect()));
     // The page open now was switched off (here or from a phone): it goes where a link to it
     // would, and nothing in it is lost (plan 6.108)
     let now = window.get_page();
@@ -764,6 +810,8 @@ fn show_phones(window: &AppWindow, view: &View) {
 /// First run: the starting decks and the first tap to try.
 fn show_first_run(window: &AppWindow, view: &View) {
     let found = found(view);
+    // The decks for your picks, made on the way to Your phone; the rest behind See all
+    let yours = crate::templates::for_picks(&view.settings.uses).len();
     let decks: Vec<TemplateCard> = crate::templates::for_uses(&view.settings.uses)
         .into_iter()
         .filter(|template| template.id != "blank")
@@ -781,14 +829,23 @@ fn show_first_run(window: &AppWindow, view: &View) {
                 template.name,
                 template.line,
                 template_icon(template.id),
-                template.preview(&found),
+                template.first_page(&found),
                 template.obs,
             )
         })
+        .enumerate()
+        .map(|(at, card)| TemplateCard {
+            first: at < yours,
+            ..card
+        })
         .collect();
-    // The phone's picture: the deck picked, or the first one for your picks
-    let name = view.settings.profile().name.as_str();
-    let shown = decks.iter().find(|deck| deck.name == name);
+    // The phone's picture: the deck picked, or the first one for your picks. A deck counts
+    // as picked once it has keys: the empty one an app starts with has a name too
+    let deck = view.settings.profile();
+    let filled = deck.pages.iter().any(|page| !page.keys.is_empty());
+    let shown = decks
+        .iter()
+        .find(|card| filled && card.name == deck.name.as_str());
     window.set_starting_shown(shown.or(decks.first()).cloned().unwrap_or_default());
     window.set_starting_decks(model(decks));
     // Your apps: those found in the Start menu, each with its use picked or not
@@ -803,9 +860,6 @@ fn show_first_run(window: &AppWindow, view: &View) {
             })
             .collect(),
     ));
-    // A deck counts as picked once it has keys
-    let deck = view.settings.profile();
-    let filled = deck.pages.iter().any(|page| !page.keys.is_empty());
     window.set_starting_deck(if filled {
         deck.name.as_str().into()
     } else {
@@ -958,6 +1012,7 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     window.on_undo(move || doing.undo());
     let doing = engine.clone();
     window.on_go_live(move || doing.go_live(false));
+    connect_sure(window, engine);
     let doing = engine.clone();
     window.on_fix(move |what| doing.fix(&what));
     let doing = engine.clone();
@@ -981,10 +1036,34 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
         });
     });
     window.on_first_run_done(move || {
+        // Setup skipped before a deck was picked: a ready one all the same, never an empty
+        // page (hand test: the phone then said to finish a setup that had gone)
+        let (bare, found) = LATEST.with(|latest| {
+            let latest = latest.borrow();
+            let bare = (latest.settings.profiles.iter())
+                .all(|deck| deck.pages.iter().all(|page| page.keys.is_empty()));
+            (bare, found(&latest))
+        });
+        if bare {
+            let id = first_deck(&found);
+            if let Err(problem) = doing.pick_starting_deck(id, &found) {
+                doing.tell(false, problem);
+            }
+        }
         change_setting(&doing, |settings| {
             settings.welcomed = true;
             Ok(())
         });
+    });
+    let doing = engine.clone();
+    window.on_make_starting_decks(move || {
+        let (uses, found) = LATEST.with(|latest| {
+            let latest = latest.borrow();
+            (latest.settings.uses.clone(), found(&latest))
+        });
+        if let Err(problem) = doing.make_starting_decks(&uses, &found) {
+            doing.tell(false, problem);
+        }
     });
     let doing = engine.clone();
     window.on_pick_starting_deck(move |id| {
@@ -1003,6 +1082,15 @@ pub fn connect(window: &AppWindow, engine: &Engine) {
     connect_settings(window, engine);
     modes::connect(window, engine);
     home_widgets::connect(window, engine);
+}
+
+/// The deck for who skipped setup: their scenes where OBS is open, everyday keys elsewhere.
+fn first_deck(found: &crate::templates::Found) -> &'static str {
+    if found.scenes.is_empty() {
+        "everyday"
+    } else {
+        "streaming"
+    }
 }
 
 /// Phones and Add a phone.

@@ -130,6 +130,26 @@ fn the_first_run_offers_the_decks_for_what_you_picked_first() {
 }
 
 #[test]
+fn the_first_run_makes_a_deck_for_each_pick_and_never_one_that_needs_obs_unasked() {
+    let made = |uses: &[&str]| -> Vec<&str> {
+        let uses: Vec<String> = uses.iter().map(|u| u.to_string()).collect();
+        deck_app::templates::for_picks(&uses)
+            .iter()
+            .map(|t| t.id)
+            .collect()
+    };
+    assert_eq!(made(&["streaming"]), ["streaming"]);
+    assert_eq!(made(&["streaming", "gaming"]), ["streaming", "gaming"]);
+    assert_eq!(
+        made(&["work", "everyday"]),
+        ["work", "everyday", "meetings"]
+    );
+    // Sounds has a page of its own, not a deck: everyday keys beside it
+    assert_eq!(made(&["sounds"]), ["everyday"]);
+    assert_eq!(made(&[]), ["everyday"]);
+}
+
+#[test]
 fn the_editing_deck_is_for_the_editors_on_this_pc() {
     let editing = template("editing").unwrap();
     let names = |apps: &[&'static str]| -> Vec<String> {
@@ -270,6 +290,44 @@ fn the_decks_are_in_the_designs_pages_with_their_bars_and_good_night() {
             .id,
         "elgato.level"
     );
+}
+
+/// Hand test, 23 Dec: set up with OBS closed, the phone opened on an empty page.
+#[test]
+fn without_obs_the_deck_opens_on_keys_and_the_scenes_come_when_it_does() {
+    use deck_app::templates::fill_from_obs;
+    let names = |pages: &[deck_core::deck::Page]| -> Vec<String> {
+        pages.iter().map(|page| page.name.clone()).collect()
+    };
+    let streaming = template("streaming").unwrap();
+    let pages = streaming.pages(&Found::default());
+    assert_eq!(names(&pages), ["Controls", "Mix", "Scenes"]);
+    assert!(!streaming.first_page(&Found::default()).is_empty());
+
+    let waiting = || {
+        let deck = deck_core::deck::Profile::new("Streaming", streaming.pages(&Found::default()));
+        Settings {
+            deck_waits_for_obs: deck.id.clone(),
+            profiles: vec![deck],
+            ..Settings::default()
+        }
+    };
+    let scenes = ["Gameplay".to_string(), "BRB".to_string()];
+    // Untouched: made again whole, its scenes first
+    let mut settings = waiting();
+    fill_from_obs(&mut settings, &scenes, Some("Mic".into()), None);
+    assert_eq!(
+        names(&settings.profiles[0].pages),
+        ["Scenes", "Controls", "Mix"]
+    );
+    // Changed by hand: the pages stay in their places, and the waiting one gets its scenes
+    let mut settings = waiting();
+    settings.profiles[0].pages[0].keys.pop();
+    fill_from_obs(&mut settings, &scenes, Some("Mic".into()), None);
+    let pages = &settings.profiles[0].pages;
+    assert_eq!(names(pages), ["Controls", "Mix", "Scenes"]);
+    let labels: Vec<&str> = pages[2].keys.iter().map(|key| key.label.as_str()).collect();
+    assert_eq!(labels, ["Gameplay", "BRB"]);
 }
 
 #[test]

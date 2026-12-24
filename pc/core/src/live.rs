@@ -226,6 +226,32 @@ pub struct Changes {
     pub replay_saved: Option<String>,
 }
 
+/// OBS's kinds of source that are a microphone, on Windows, macOS and Linux.
+pub const MIC_KINDS: [&str; 5] = [
+    "wasapi_input_capture",
+    "asio_input_capture",
+    "coreaudio_input_capture",
+    "pulse_input_capture",
+    "alsa_input_capture",
+];
+/// OBS's kinds of source that are the computer's own sound.
+pub const DESKTOP_KINDS: [&str; 3] = [
+    "wasapi_output_capture",
+    "coreaudio_output_capture",
+    "pulse_output_capture",
+];
+
+/// The names of the sources of these kinds, from OBS's GetInputList, in its order.
+pub fn inputs_of(listed: &Value, kinds: &[&str]) -> Vec<String> {
+    let all = listed["inputs"].as_array().into_iter().flatten();
+    all.filter(|input| {
+        let kind = input["unversionedInputKind"].as_str();
+        kind.is_some_and(|kind| kinds.contains(&kind))
+    })
+    .filter_map(|input| text(input, "inputName"))
+    .collect()
+}
+
 /// Confirmed OBS state plus Mic Guard, for one OBS connection.
 pub struct Live {
     state: LiveState,
@@ -234,6 +260,9 @@ pub struct Live {
     /// Alerts showing now: kind and words.
     alerts: BTreeMap<&'static str, String>,
     last_sound: f64,
+    /// The mic is a source in the scenes, not one of OBS's audio settings: a scene
+    /// without it is quiet on purpose.
+    mic_in_scenes: bool,
     /// No silent-mic alert before this time (Mic Guard paused).
     silent_paused_until: f64,
     /// The mic's latest level from OBS's meters, in dB: a number only, nothing kept.
@@ -261,6 +290,7 @@ impl Live {
             guard: MicGuard::new(detector, false),
             alerts: BTreeMap::new(),
             last_sound: clock(),
+            mic_in_scenes: false,
             silent_paused_until: 0.0,
             level: None,
             listening: None,
@@ -337,10 +367,15 @@ impl Live {
     }
 
     async fn find_mic(&mut self, obs: &Client, special: &Value) -> Result<(), RequestError> {
-        let name = if self.settings.source.is_empty() {
-            text(special, "mic1").unwrap_or_default()
-        } else {
+        let slots = ["mic1", "mic2", "mic3", "mic4"];
+        let name = if !self.settings.source.is_empty() {
             self.settings.source.clone()
+        } else if let Some(name) = slots.iter().find_map(|slot| text(special, slot)) {
+            name
+        } else {
+            // Many people add their mic to their scenes instead of OBS's audio settings
+            self.mic_in_scenes = true;
+            self.in_scenes(obs, &MIC_KINDS).await?.unwrap_or_default()
         };
         if name.is_empty() {
             return Ok(());
@@ -357,11 +392,58 @@ impl Live {
         }
     }
 
-    /// Desktop Audio, as OBS's settings name it: the second slider on the phone.
+    /// The first source of these kinds that OBS has: one in the scene on air comes first.
+    async fn in_scenes(
+        &self,
+        obs: &Client,
+        kinds: &[&str],
+    ) -> Result<Option<String>, RequestError> {
+        let listed = match obs.call("GetInputList", json!({})).await {
+            Err(RequestError::Refused { .. }) => return Ok(None),
+            answer => answer?,
+        };
+        let names = inputs_of(&listed, kinds);
+        if names.len() < 2 {
+            return Ok(names.into_iter().next());
+        }
+        let here = match obs
+            .call("GetSceneItemList", json!({"sceneName": self.state.scene}))
+            .await
+        {
+            Err(RequestError::Refused { .. }) => Value::Null,
+            answer => answer?,
+        };
+        let on_air = |name: &String| {
+            let items = here["sceneItems"].as_array();
+            items.is_some_and(|all| all.iter().any(|item| item["sourceName"] == name.as_str()))
+        };
+        let first = names.iter().position(on_air).unwrap_or(0);
+        Ok(names.into_iter().nth(first))
+    }
+
+    /// A mic or the PC's sound was added to OBS or taken out of it: ask OBS again.
+    pub fn mic_came_or_went(&self, event: &Event) -> bool {
+        let name = text(&event.data, "inputName");
+        match event.kind.as_str() {
+            "InputCreated" => text(&event.data, "unversionedInputKind").is_some_and(|kind| {
+                MIC_KINDS.contains(&kind.as_str()) || DESKTOP_KINDS.contains(&kind.as_str())
+            }),
+            "InputRemoved" => {
+                name.is_some() && (name == self.state.mic || name == self.state.desktop)
+            }
+            _ => false,
+        }
+    }
+
+    /// Desktop Audio, as OBS's settings name it, or a scene's own: the second slider on
+    /// the phone.
     async fn find_desktop(&mut self, obs: &Client, special: &Value) -> Result<(), RequestError> {
-        let Some(name) =
-            text(special, "desktop1").filter(|name| Some(name) != self.state.mic.as_ref())
-        else {
+        let slots = ["desktop1", "desktop2"];
+        let name = match slots.iter().find_map(|slot| text(special, slot)) {
+            Some(name) => Some(name),
+            None => self.in_scenes(obs, &DESKTOP_KINDS).await?,
+        };
+        let Some(name) = name.filter(|name| Some(name) != self.state.mic.as_ref()) else {
             return Ok(());
         };
         match obs.call("GetInputMute", json!({"inputName": name})).await {
@@ -672,6 +754,9 @@ impl Live {
         }
         let now = (self.clock)();
         let mut alerts = Vec::new();
+        if self.mic_in_scenes && meter.is_none() {
+            self.last_sound = now; // the scene on air has no mic: nothing to warn about
+        }
         if self.guard.feed(now, level).is_some() {
             alerts.extend(self.raise("mic_guard", TALKING_WHILE_MUTED.to_string()));
         }

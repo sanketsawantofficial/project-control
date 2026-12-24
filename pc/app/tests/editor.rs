@@ -2,6 +2,7 @@
 //! a window.
 
 use deck_app::editor::{ask_for, library, readable, Editor};
+use deck_core::actions::action_type;
 use deck_core::deck::{Action, Body, Key, Page, Pin, Profile, Settings};
 
 fn deck() -> Settings {
@@ -1409,4 +1410,16 @@ fn every_ready_made_key_goes_on_the_page_and_loads() {
         ready_key("brb", &Found::default()).is_none(),
         "no break scene in OBS: muting alone isn't Be right back"
     );
+}
+
+#[test]
+fn a_new_number_key_is_named_for_what_it_shows() {
+    let name = |id: &str| action_type(id).unwrap().key_name();
+    assert_eq!(name("number.pc.processor"), "Processor");
+    assert_eq!(name("number.pc.graphics"), "Graphics card");
+    assert_eq!(name("number.live"), "Time live");
+    assert_eq!(name("number.cpu"), "OBS's processor use");
+    assert!(action_type("number.live")
+        .unwrap()
+        .named("Number: time live"));
 }
