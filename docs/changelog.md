@@ -87,6 +87,8 @@ How to write an entry:
 - PC: a button that is only a picture, like a bin, says its name to a screen reader.
 - PC: a routine's name, and a message about what went wrong, are no longer cut off at the end.
 - PC: a first-time tip no longer lies over a message at the bottom of the window.
+- PC: in the Daylight look, small keys on a white card have an edge: in the picture of your deck, on Home and in Look and feel.
+- PC: in Settings › Modules, each Open button sits beside its switch.
 - PC: Find anything took you to a setting only the first time. Now it does every time.
 - PC: an odd letter in a calendar's times could stop your meetings from showing.
 - PC: a stream that runs past midnight says the time it started, not "Yesterday".
