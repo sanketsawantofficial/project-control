@@ -94,6 +94,8 @@ export function problems(text) {
       for (const point of points) {
         if (/\(\d+\.\d+[a-z]?(,|\)| to)/.test(point)) said.push(`${name}: a plan number in "${point}"`);
         if (/`|\.(rs|kt|mjs|md|json|slint)\b/.test(point)) said.push(`${name}: code or a file name in "${point}"`);
+        // The website and the release show a point as plain words, so its marks would show too.
+        if (/\*\*|\]\(/.test(point)) said.push(`${name}: bold or a link in "${point}", shown as typed`);
         if (point.length > 160) said.push(`${name}: "${point.slice(0, 40)}…" is over 160 characters`);
         if (!/[.!?)]$/.test(point)) said.push(`${name}: "${point}" doesn't end its sentence`);
       }

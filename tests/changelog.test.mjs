@@ -38,9 +38,10 @@ test("release notes and the next version come from the entries", () => {
 });
 
 test("points that read like code or plan numbers are caught", () => {
-  const bad = "## Unreleased\n\n### Fixed\n\n- Fixed `deck.rs` (6.98).\n\n### New\n\n- Out of order.\n";
+  const bad = "## Unreleased\n\n### Fixed\n\n- Fixed `deck.rs` (6.98).\n- **Mute** works.\n\n### New\n\n- Out of order.\n";
   const said = problems(bad);
   assert.ok(said.some((s) => /plan number/.test(s)));
   assert.ok(said.some((s) => /file name/.test(s)));
+  assert.ok(said.some((s) => /bold or a link/.test(s)));
   assert.ok(said.some((s) => /New, Improved, Fixed/.test(s)));
 });
