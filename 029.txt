@@ -1,0 +1,10 @@
+1a6ab65 A first-time tip steps up while a message shows
+as develop has it
+thread 'a_person_walks_through_the_window' (101838) panicked at app/tests/walk.rs:136:5:
+assertion `left == right` failed: skipping setup left an empty deck
+  left: 0
+ right: 5
+--
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+
+error: test failed, to rerun pass `-p deck-app --test walk`
