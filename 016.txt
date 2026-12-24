@@ -1,0 +1,22 @@
+48d4b11 The words' table, with the new files
+error[E0425]: cannot find type `Bar` in this scope
+   --> app/src/ui/mod.rs:385:31
+    |
+385 |     let bar = window.global::<Bar>();
+    |                               ^^^ not found in this scope
+    |
+help: you might be missing a type parameter
+    |
+381 | pub fn bar_shape<Bar>(window: &AppWindow) -> Option<deck_system::frame::Bar> {
+--
+error: could not compile `deck-app` (lib) due to 1 previous error
+
+real	3m40.440s
+user	2m38.532s
+sys	0m40.353s
+first-run-decks.png
+first-run-decks.png
+first-run-decks.png
+-rw-r--r-- 1 runner runner 6041600 Dec 24 01:33 /tmp/out/text100.tar
+-rw-r--r-- 1 runner runner 6031360 Dec 24 01:33 /tmp/out/text135.tar
+-rw-r--r-- 1 runner runner 6041600 Dec 24 01:33 /tmp/out/text150.tar
