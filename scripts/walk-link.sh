@@ -15,17 +15,22 @@ problem() { problems=$((problems + 1)); note "PROBLEM: $1"; picture problem; }
 picture() { shots=$((shots + 1)); adb exec-out screencap -p > "$out/$(printf %02d $shots)-$1.png"; }
 now() { date +%s%N; }
 
-# --- A home network: one cable the phone's Wi-Fi hangs on, with addresses given out
+# --- A home network: one cable the phone's Wi-Fi hangs on, with addresses given out. The
+# router (.254) stays; the PC's own address (.1) can change. Nobody finds the PC at the
+# router's address
 lan() {
   sudo ip tuntap add dev tap0 mode tap user "$USER"
+  sudo ip addr add 192.168.77.254/24 dev tap0
   sudo ip addr add 192.168.77.1/24 dev tap0
+  sudo iptables -I INPUT -d 192.168.77.254 -p tcp --dport 8780 -j REJECT
   sudo ip link set tap0 up
   sudo sh -c 'echo 1 > /proc/sys/net/ipv4/ip_forward'
   sudo iptables -t nat -A POSTROUTING -s 192.168.77.0/24 ! -o tap0 -j MASQUERADE
   sudo iptables -I FORWARD -i tap0 -j ACCEPT
   sudo iptables -I FORWARD -o tap0 -j ACCEPT
   sudo setsid nohup dnsmasq -k --interface=tap0 --bind-dynamic \
-    --dhcp-range=192.168.77.50,192.168.77.90,12h > "$out/addresses.txt" 2>&1 < /dev/null &
+    --dhcp-range=192.168.77.50,192.168.77.90,12h \
+    --dhcp-option=3,192.168.77.254 --dhcp-option=6,192.168.77.254 > "$out/addresses.txt" 2>&1 < /dev/null &
 }
 
 # --- The PC: the real link, keeping its identity and phones in a folder
@@ -75,17 +80,22 @@ press() {
   [ -n "$ms" ] && note "  a press reached the PC" || problem "$1: a press never reached the PC"
 }
 
-# $1 what happens, $2 the seconds it may take, $3 breaks it, $4 mends it
+# $1 what happens, $2 the seconds it may take, $3 breaks it, $4 mends it. A short gap can
+# leave the link standing: then a press that works says so
 comes_back() {
   note "== $1"
-  local before ms; before=$(count connected)
+  local before pressed ms; before=$(count connected); pressed=$(count "press k1")
   eval "$3"; picture "$(echo "$1" | tr -cs 'A-Za-z0-9' '-')"
   eval "$4"
   ms=$(after connected "$before" "$2")
   running || problem "$1: the phone app closed"
-  if [ -z "$ms" ]; then problem "$1: not back after $2 s"; return; fi
-  note "  back in $((ms / 1000)).$((ms % 1000 / 100)) s"
-  sleep 2; press "$1"
+  if [ -n "$ms" ]; then
+    note "  back in $((ms / 1000)).$((ms % 1000 / 100)) s"; sleep 2; press "$1"
+  elif tap "Gameplay" && [ -n "$(after "press k1" "$pressed" 6)" ]; then
+    note "  the link held, and a press reached the PC"
+  else
+    problem "$1: not back after $2 s"
+  fi
 }
 
 lan
@@ -97,6 +107,7 @@ for _ in $(seq 100); do
 done
 sleep 10
 adb shell ping -c1 -W3 192.168.77.1 > /dev/null || problem "The phone isn't on the test's Wi-Fi"
+adb shell svc data disable  # The phone's own Wi-Fi only: the runner answers on mobile data too
 for size in window transition; do adb shell settings put global ${size}_animation_scale 0; done
 
 note "== Pair without the camera"
@@ -116,7 +127,7 @@ picture deck; press "The first press"
 
 comes_back "The Wi-Fi off for 12 seconds" 25 \
   'adb shell svc wifi disable; sleep 12' 'adb shell svc wifi enable'
-comes_back "The Wi-Fi off for 2 seconds" 25 \
+comes_back "The Wi-Fi off for 2 seconds" 12 \
   'adb shell svc wifi disable; sleep 2' 'adb shell svc wifi enable'
 comes_back "The PC app closed and opened again" 25 'pc_stop; sleep 15' 'pc_start'
 comes_back "The PC asleep for 50 seconds" 25 'kill -STOP "$pc_id"; sleep 50' 'kill -CONT "$pc_id"'
