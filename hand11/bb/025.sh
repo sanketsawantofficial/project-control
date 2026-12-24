@@ -1,0 +1,3 @@
+# limit=2400
+Get feature/after-beta11; cd $W/pc; (time cargo test --locked -p deck-app --no-fail-fast --test engine --test screen_reader --test hand_test --test first_run --test calendar --test evening_and_updates --test setup) > /tmp/t.txt 2>&1; grep -E "FAILED|panicked at|^test result|^error|^real" -A3 /tmp/t.txt | head -60
+git show HEAD~1:pc/app/src/engine.rs > app/src/engine.rs; for f in obs day phones; do git show HEAD~1:pc/app/src/engine/$f.rs > app/src/engine/$f.rs; done; git show HEAD~1:pc/app/src/ui/settings.rs > app/src/ui/settings.rs; for i in 1 2 3; do cargo test --locked -p deck-app --test engine both_count > /tmp/t2.txt 2>&1; echo "old code $i"; grep -E "panicked at|^test result|^error" -A2 /tmp/t2.txt | head -6; done; git checkout -q -- app; cd ..
