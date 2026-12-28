@@ -1,6 +1,6 @@
 # Throwaway: the style check of feature/fewer-doubles, as it is and with the short-word
 # rule written another way, saying every minute what it is doing. Not for develop.
-name: Hand fewer doubles
+name: Hand fewer doubles, in parts
 on:
   push:
     branches: ["test/fewer-doubles"]
@@ -8,10 +8,10 @@ on:
 permissions:
   contents: write
 jobs:
-  lint:
-    strategy: { fail-fast: false, matrix: { which: [asis, plain] } }
+  lint3:
+    strategy: { fail-fast: false, matrix: { which: [parts] } }
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env: { CARGO_PROFILE_DEV_DEBUG: "0", CARGO_TERM_COLOR: never }
     steps:
       - uses: actions/checkout@v5
@@ -25,6 +25,6 @@ jobs:
           cd /tmp/k; git init -q -b k; git config user.name walk; git config user.email walk@users.noreply.github.com; cd - > /dev/null
           say() { (cd /tmp/k && git add -A && git commit -qm "$1" && timeout 60 git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:walk-results/fewer-lint-${{ matrix.which }}); }
           cd pc; (cargo fmt --check; echo "fmt: $?") >> $L 2>&1; say start
-          (timeout 1300 cargo clippy --locked --all-targets -- -D warnings > /tmp/clippy.txt 2>&1; echo "clippy: $? $(date +%T)" >> /tmp/done.txt) &
+          (set -o pipefail; { timeout 1300 cargo clippy --locked -p deck-app --lib -- -D warnings && CARGO_BUILD_JOBS=1 timeout 1300 cargo clippy --locked --all-targets -- -D warnings; } > /tmp/clippy.txt 2>&1; echo "clippy: $? $(date +%T)" >> /tmp/done.txt) &
           while [ ! -f /tmp/done.txt ]; do sleep 60; { date +%T; tail -2 /tmp/clippy.txt; ps -eo etimes,rss,args --sort=-etimes | grep -E "clippy-driver|rustc" | grep -o "^ *[0-9]* *[0-9]*\|--crate-name [a-z_0-9]*\|--test" | tr '\n' ' '; echo; } > /tmp/k/now.txt; say now; done
           cat /tmp/done.txt >> $L; grep -A12 "^error\|^warning" /tmp/clippy.txt | head -60 >> $L; say done
