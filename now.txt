@@ -1,4 +1,4 @@
-07:55:29
-    Checking xkeysym v0.2.1
-    Checking linux-raw-sys v0.4.15
-      2 327616 --crate-name zbus_macros       0 207296 --crate-name xkeysym       0  2284 
+07:56:30
+   Compiling slint-macros v1.19.1
+    Checking slint v1.19.1
+      0  2280 
