@@ -1,0 +1,70 @@
+=== the new app: Add a key, searching
+tapped: Calls at 526,163
+shot: 021-01-page.png
+tapped: Add a key at 168,322
+shot: 021-02-library.png
+-- typed zoom
+Button 848,326 271x52 | Zoom: record on/off, Meetings
+Custom 815,318 92x19 | Zoom: record on/off
+Custom 815,335 92x16 | Meetings
+Button 848,382 271x52 | Call: mute on/off, Meetings
+Custom 836,374 133x19 | Call: mute on/off
+Custom 836,391 133x16 | Meetings
+Button 848,438 271x52 | Call: camera on/off, Meetings
+Custom 836,430 133x19 | Call: camera on/off
+Custom 836,447 133x16 | Meetings
+Button 848,494 271x52 | Call: raise hand, Meetings
+Custom 836,486 133x19 | Call: raise hand
+Custom 836,503 133x16 | Meetings
+Button 848,550 271x52 | Call: share screen, Meetings
+Custom 836,542 133x19 | Call: share screen
+Custom 836,559 133x16 | Meetings
+Button 848,606 271x52 | Call: chat, Meetings
+shot: 021-03-typed-zoom.png
+-- typed teams
+Button 848,326 271x52 | Teams: answer a call, Meetings
+Custom 815,318 92x19 | Teams: answer a call
+Custom 815,335 92x16 | Meetings
+Button 848,382 271x52 | Teams: decline a call, Meetings
+Custom 836,374 133x19 | Teams: decline a call
+Custom 836,391 133x16 | Meetings
+Button 848,438 271x52 | Call: mute on/off, Meetings
+Custom 836,430 133x19 | Call: mute on/off
+Custom 836,447 133x16 | Meetings
+Button 848,494 271x52 | Call: camera on/off, Meetings
+Custom 836,486 133x19 | Call: camera on/off
+Custom 836,503 133x16 | Meetings
+Button 848,550 271x52 | Call: raise hand, Meetings
+Custom 836,542 133x19 | Call: raise hand
+Custom 836,559 133x16 | Meetings
+Button 848,606 271x52 | Call: share screen, Meetings
+shot: 021-04-typed-teams.png
+-- typed google meet
+Button 848,326 271x52 | Call: mute on/off, Meetings
+Custom 815,318 92x19 | Call: mute on/off
+Custom 815,335 92x16 | Meetings
+Button 848,382 271x52 | Call: camera on/off, Meetings
+Custom 836,374 133x19 | Call: camera on/off
+Custom 836,391 133x16 | Meetings
+Button 848,438 271x52 | Call: raise hand, Meetings
+Custom 836,430 133x19 | Call: raise hand
+Custom 836,447 133x16 | Meetings
+Button 848,494 271x52 | Call: share screen, Meetings
+Custom 836,486 133x19 | Call: share screen
+Custom 836,503 133x16 | Meetings
+Button 848,550 271x52 | Call: chat, Meetings
+Custom 836,542 133x19 | Call: chat
+Custom 836,559 133x16 | Meetings
+Button 848,606 271x52 | Call: leave (hold), Meetings
+shot: 021-05-typed-google-meet.png
+-- typed mute zoom
+Button 848,326 271x52 | Call: mute on/off, Meetings
+Custom 815,318 92x19 | Call: mute on/off
+Custom 815,335 92x16 | Meetings
+shot: 021-06-typed-mute-zoom.png
+-- typed teams chat
+Button 848,326 271x52 | Call: chat, Meetings
+Custom 815,318 92x19 | Call: chat
+Custom 815,335 92x16 | Meetings
+shot: 021-07-typed-teams-chat.png
+shot: 021-08-closed.png
