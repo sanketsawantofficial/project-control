@@ -1,0 +1,20 @@
+diff --git a/pc/app/src/find_action.rs b/pc/app/src/find_action.rs
+index dc98b6bc..5e104cf7 100644
+--- a/pc/app/src/find_action.rs
++++ b/pc/app/src/find_action.rs
+@@ -271,9 +271,12 @@ fn place(kind: &ActionType, group: &str, typed: &str, words: &[&str]) -> Option<
+     // letter or two would start nearly every word, so they count only as a whole one
+     let also = |word: &str| {
+         ALSO.iter()
+-            .filter(|(said, _)| match word.len() {
+-                0..3 => said.split(' ').any(|one| one == word), // "hang up", "tv"
+-                _ => starts_a_word(said, word),
++            .filter(|(said, _)| {
++                if word.len() < 3 {
++                    said.split(' ').any(|one| one == word) // "hang up", "tv"
++                } else {
++                    starts_a_word(said, word)
++                }
+             })
+             .filter_map(|(_, actions)| actions.iter().position(|entry| names(entry, kind.id)))
+             .min()
