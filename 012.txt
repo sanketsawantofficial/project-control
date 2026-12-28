@@ -1,0 +1,49 @@
+=== old Zoom keys in the new app, with a Zoom meeting open
+tapped: Deck at 474,25
+tapped: Zoom at 140,163
+shot: 012-01-zoom.png
+Z mute -> zoom got: alt+a
+Z camera -> zoom got: alt+v
+Z hand -> zoom got: alt+y
+Z share -> zoom got: alt+s
+Z chat -> zoom got: alt+h
+Z leave -> zoom got: alt+q (asked first: Run it)
+Z both -> zoom got: alt+a alt+v
+shot: 012-02-zoom-after.png
+Button 112,25 40x40 | Open the sidebar
+Text 474,25 33x48 | Deck
+Button 291,25 302x34 | Find anything, Ctrl+K
+Text 390,25 29x16 | Ctrl
+Text 424,25 8x16 | K
+Text 744,25 244x32 | Off air. OBS is closed. No phone paired.
+Text 729,25 38x32 | Off air
+Button 901,25 46x48 | Minimise
+Button 947,25 46x48 | Maximise
+Button 993,25 46x48 | Close
+Button 46,643 32x44 | Your profile: Sam
+Text 140,101 64x40 | Deck
+Button 196,101 32x32 | Help for this page
+Text 287,99 56x36 | Old calls
+Button 833,101 40x40 | Find a key
+Button 924,101 119x40 | Edit deck
+Text 138,163 37x36 | Zoom
+Text 210,163 42x36 | Teams
+Text 280,163 33x36 | Meet
+Text 348,163 40x36 | Slides
+Text 416,163 32x36 | Calls
+Text 511,163 48x36 | Sounds
+Text 605,163 30x36 | Chat
+Button 702,165 83x40 | More
+Button 176,277 136x136 | Z mute [=]
+Button 324,277 136x136 | Z camera [=]
+Button 472,277 136x136 | Z hand [=]
+Button 620,277 136x136 | Z share [=]
+Button 768,277 136x136 | Z chat [=]
+Button 916,277 136x136 | Z leave, hold to use [=]
+Button 176,425 136x136 | Z both, 3 steps [=]
+Text 152,537 88x56 | Phone's bar
+Text 232,537 56x56 | Mic, on the phone's bar
+Button 328,537 120x56 | Panic: hides the stream. Open to change what it does
+Text 342,537 36x56 | Panic
+Text 550,641 144x48 | Z both: done
+Text 565,641 82x32 | Z both: done
