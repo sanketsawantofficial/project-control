@@ -1,0 +1,14 @@
+=== beta.12, Meet's chat key: old and new
+tapped: Deck at 46,129
+tapped: Meet at 282,163
+M mute -> chrome got: ctrl+d
+M chat -> chrome got: (nothing)
+front now: Meet - abc-defg-hij - Google Chrome
+shot: 022-01-after-old.png
+tapped: Deck at 46,129
+tapped: Calls at 418,163
+(front is Chat on screen)
+C mute -> chrome got: ctrl+d
+(front is Chat on screen)
+C chat -> chrome got: (nothing)
+front now: Meet - abc-defg-hij - Google Chrome
