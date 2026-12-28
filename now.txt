@@ -1,4 +1,4 @@
-08:04:30
-    Checking deck-link v0.0.0 (/home/runner/work/project-control/project-control/pc/link)
-    Checking slint v1.19.1
-      0  2304 
+08:05:31
+warning: deck-app@0.0.0: 594 |     callback open-help <=> PageHelp.open;
+warning: deck-app@0.0.0:     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     54 3660572 --crate-name deck_app       0  2260 
