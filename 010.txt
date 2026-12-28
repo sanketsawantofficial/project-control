@@ -1,0 +1,95 @@
+backups
+deck.broken-20261228-070542.json
+last-version.txt
+panel.key
+pc-certificate.pem
+pc-key.pem
+seen-version.txt
+deck written C:\Users\runneradmin\AppData\Roaming\project-control\pc
+=== beta.12: 1.0.0-beta.12
+tapped: Deck at 46,129
+shot: 010-01-beta12.png
+Button 112,25 40x40 | Open the sidebar
+Button 291,25 302x34 | Find anything, Ctrl+K
+Button 901,25 46x48 | Minimise
+Button 947,25 46x48 | Maximise
+Button 993,25 46x48 | Close
+TabItem 46,85 52x40 | Home
+TabItem 46,129 52x40 | Deck
+TabItem 46,173 52x40 | Sounds
+TabItem 46,217 52x40 | Streaming
+TabItem 46,261 52x40 | Stats
+TabItem 46,305 52x40 | Routines
+TabItem 46,363 52x40 | Phones
+TabItem 46,597 52x40 | Settings
+Button 46,643 32x44 | Your profile: Sam
+Button 196,101 32x32 | Help for this page
+Tab 278,101 107x40 | Decks
+TabItem 278,99 107x36 | Old calls
+Button 833,101 40x40 | Find a key
+Button 924,101 119x40 | Edit deck
+Tab 426,165 635x40 | Pages on the phone
+TabItem 140,163 65x36 | Zoom
+TabItem 212,163 70x36 | Teams
+TabItem 282,163 61x36 | Meet
+TabItem 350,163 68x36 | Slides
+TabItem 418,163 60x36 | Calls
+TabItem 502,163 99x36 | Sounds
+TabItem 596,163 81x36 | Chat
+Button 702,165 83x40 | More
+Tab 846,165 276x40 | Show the keys, or your phone as you hold it
+TabItem 740,165 57x32 | Keys
+TabItem 829,165 112x32 | Phone upright
+TabItem 934,165 91x32 | On its side
+Button 176,277 136x136 | Z mute, Open Zoom [=]
+Button 324,277 136x136 | Z camera, Open Zoom [=]
+Button 472,277 136x136 | Z hand, Open Zoom [=]
+Button 620,277 136x136 | Z share, Open Zoom [=]
+Button 768,277 136x136 | Z chat, Open Zoom [=]
+Button 916,277 136x136 | Z leave, Open Zoom, hold to use [=]
+Button 176,425 136x136 | Z both, 3 steps [=]
+Button 328,537 120x56 | Panic: hides the stream. Open to change what it does
+=== the new app over the same data
+tapped: Deck at 46,129
+shot: 010-02-new.png
+Button 112,25 40x40 | Open the sidebar
+Button 291,25 302x34 | Find anything, Ctrl+K
+Button 901,25 46x48 | Minimise
+Button 947,25 46x48 | Maximise
+Button 993,25 46x48 | Close
+TabItem 46,85 52x40 | Home
+TabItem 46,129 52x40 | Deck
+TabItem 46,173 52x40 | Sounds
+TabItem 46,217 52x40 | Streaming
+TabItem 46,261 52x40 | Stats
+TabItem 46,305 52x40 | Routines
+TabItem 46,363 52x40 | Phones
+TabItem 46,597 52x40 | Settings
+Button 46,643 32x44 | Your profile: Sam
+Button 196,101 32x32 | Help for this page
+Tab 278,101 107x40 | Decks
+TabItem 278,99 107x36 | Old calls
+Button 833,101 40x40 | Find a key
+Button 924,101 119x40 | Edit deck
+Tab 426,165 635x40 | Pages on the phone
+TabItem 140,163 65x36 | Zoom
+TabItem 212,163 70x36 | Teams
+TabItem 282,163 61x36 | Meet
+TabItem 350,163 68x36 | Slides
+TabItem 418,163 60x36 | Calls
+TabItem 502,163 99x36 | Sounds
+TabItem 596,163 81x36 | Chat
+Button 702,165 83x40 | More
+Tab 846,165 276x40 | Show the keys, or your phone as you hold it
+TabItem 740,165 57x32 | Keys
+TabItem 829,165 112x32 | Phone upright
+TabItem 934,165 91x32 | On its side
+Button 176,277 136x136 | Z mute, Open Zoom [=]
+Button 324,277 136x136 | Z camera, Open Zoom [=]
+Button 472,277 136x136 | Z hand, Open Zoom [=]
+Button 620,277 136x136 | Z share, Open Zoom [=]
+Button 768,277 136x136 | Z chat, Open Zoom [=]
+Button 916,277 136x136 | Z leave, Open Zoom, hold to use [=]
+Button 176,425 136x136 | Z both, 3 steps [=]
+Button 328,537 120x56 | Panic: hides the stream. Open to change what it does
+same keys in the file: true

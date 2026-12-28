@@ -1,0 +1,243 @@
+{
+  "version": 3,
+  "activeProfile": "Old calls",
+  "welcomed": true,
+  "me": {
+    "name": "Sam",
+    "color": "teal"
+  },
+  "seenTips": [
+    "home",
+    "deck"
+  ],
+  "profiles": [
+    {
+      "id": "wUE7Boc1",
+      "name": "Old calls",
+      "pages": [
+        {
+          "id": "BCt9e9z9",
+          "name": "Zoom",
+          "keys": [
+            {
+              "id": "RCyzCVbr",
+              "label": "Z mute",
+              "action": {
+                "do": "zoom.mute"
+              }
+            },
+            {
+              "id": "ZGdNcIAQ",
+              "label": "Z camera",
+              "action": {
+                "do": "zoom.camera"
+              }
+            },
+            {
+              "id": "lnERluXV",
+              "label": "Z hand",
+              "action": {
+                "do": "zoom.hand"
+              }
+            },
+            {
+              "id": "O-TmmqKH",
+              "label": "Z share",
+              "action": {
+                "do": "zoom.share"
+              }
+            },
+            {
+              "id": "DsZEjwTt",
+              "label": "Z chat",
+              "action": {
+                "do": "zoom.chat"
+              }
+            },
+            {
+              "id": "ybgtjcjA",
+              "label": "Z leave",
+              "action": {
+                "do": "zoom.leave"
+              }
+            },
+            {
+              "id": "A66zYGjt",
+              "label": "Z both",
+              "steps": [
+                {
+                  "do": "zoom.mute"
+                },
+                {
+                  "do": "wait",
+                  "seconds": "0.3"
+                },
+                {
+                  "do": "zoom.camera"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rxzuprZQ",
+          "name": "Teams",
+          "keys": [
+            {
+              "id": "vBiYt_ul",
+              "label": "T mute",
+              "action": {
+                "do": "teams.mute"
+              }
+            },
+            {
+              "id": "pRLYL99m",
+              "label": "T camera",
+              "action": {
+                "do": "teams.camera"
+              }
+            },
+            {
+              "id": "TGxgNuto",
+              "label": "T hand",
+              "action": {
+                "do": "teams.hand"
+              }
+            },
+            {
+              "id": "k6VDfDMe",
+              "label": "T share",
+              "action": {
+                "do": "teams.share"
+              }
+            },
+            {
+              "id": "1OSzYQml",
+              "label": "T leave",
+              "action": {
+                "do": "teams.leave"
+              }
+            }
+          ]
+        },
+        {
+          "id": "GeVFGPjT",
+          "name": "Meet",
+          "keys": [
+            {
+              "id": "4Jdy-zVc",
+              "label": "M mute",
+              "action": {
+                "do": "meet.mute"
+              }
+            },
+            {
+              "id": "ifCAipl3",
+              "label": "M camera",
+              "action": {
+                "do": "meet.camera"
+              }
+            },
+            {
+              "id": "0f7vjkoN",
+              "label": "M hand",
+              "action": {
+                "do": "meet.hand"
+              }
+            },
+            {
+              "id": "4ef_NZ5T",
+              "label": "M chat",
+              "action": {
+                "do": "meet.chat"
+              }
+            },
+            {
+              "id": "bLMPmKg-",
+              "label": "M sign",
+              "action": {
+                "do": "sign.set",
+                "sign": "In a meeting"
+              }
+            }
+          ]
+        },
+        {
+          "id": "wuADHjPS",
+          "name": "Slides",
+          "keys": [
+            {
+              "id": "CgXjIfMt",
+              "label": "Start",
+              "action": {
+                "do": "present.start"
+              }
+            },
+            {
+              "id": "5I9le4tK",
+              "label": "Next",
+              "action": {
+                "do": "present.next"
+              }
+            }
+          ]
+        },
+        {
+          "id": "VfGsWSvp",
+          "name": "Calls",
+          "keys": [
+            {
+              "id": "QRJxge58",
+              "label": "C mute",
+              "action": {
+                "do": "call.mute"
+              }
+            },
+            {
+              "id": "mhRzae3l",
+              "label": "C camera",
+              "action": {
+                "do": "call.camera"
+              }
+            },
+            {
+              "id": "wz-zH0zE",
+              "label": "C hand",
+              "action": {
+                "do": "call.hand"
+              }
+            },
+            {
+              "id": "lVDGFpO-",
+              "label": "C share",
+              "action": {
+                "do": "call.share"
+              }
+            },
+            {
+              "id": "kzflJ3Wi",
+              "label": "C chat",
+              "action": {
+                "do": "call.chat"
+              }
+            },
+            {
+              "id": "qRtZuJHu",
+              "label": "C leave",
+              "action": {
+                "do": "call.leave"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "panic": [],
+  "micGuard": {
+    "on": true,
+    "talkSeconds": 3.0,
+    "silentMinutes": 2.0,
+    "thresholdDb": -40.0
+  }
+}
