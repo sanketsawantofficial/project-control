@@ -1,0 +1,4 @@
+07:55:29
+    Checking xkeysym v0.2.1
+    Checking linux-raw-sys v0.4.15
+      2 327616 --crate-name zbus_macros       0 207296 --crate-name xkeysym       0  2284 
