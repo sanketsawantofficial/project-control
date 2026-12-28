@@ -7,3 +7,16 @@ warn: the missing active toolchain `1.97.0-x86_64-unknown-linux-gnu` has been au
 warn: this might cause rustup commands to take longer time to finish than expected
 info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
 fmt: 0
+clippy: 0 08:03:34
+warning: deck-app@0.0.0: 'maximized' shadows the builtin property of the same name
+warning: deck-app@0.0.0:    --> /home/runner/work/project-control/project-control/pc/app/ui/app.slint:349:24
+warning: deck-app@0.0.0:     |
+warning: deck-app@0.0.0: 349 |     in property <bool> maximized;
+warning: deck-app@0.0.0:     |                        ^^^^^^^^^
+warning: deck-app@0.0.0:     |
+warning: deck-app@0.0.0: Aliases to global callback are deprecated. Export the global to access the global callback directly from native code
+warning: deck-app@0.0.0:    --> /home/runner/work/project-control/project-control/pc/app/ui/app.slint:594:5
+warning: deck-app@0.0.0:     |
+warning: deck-app@0.0.0: 594 |     callback open-help <=> PageHelp.open;
+warning: deck-app@0.0.0:     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    Finished `dev` profile [unoptimized] target(s) in 9m 02s
