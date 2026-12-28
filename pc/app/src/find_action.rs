@@ -268,13 +268,13 @@ fn place(kind: &ActionType, group: &str, typed: &str, words: &[&str]) -> Option<
         return Some((3, 0));
     }
     // How far down a word's own list this action is: the likeliest is first there. A
-    // letter or two of a word people use would match nearly everything
+    // letter or two would start nearly every word, so they count only as a whole one
     let also = |word: &str| {
-        if word.len() < 3 {
-            return None;
-        }
         ALSO.iter()
-            .filter(|(said, _)| starts_a_word(said, word))
+            .filter(|(said, _)| match word.len() {
+                0..3 => said.split(' ').any(|one| one == word), // "hang up", "tv"
+                _ => starts_a_word(said, word),
+            })
             .filter_map(|(_, actions)| actions.iter().position(|entry| names(entry, kind.id)))
             .min()
     };
@@ -374,6 +374,7 @@ mod tests {
             ("share screen teams", "call.share"),
             ("leave zoom", "call.leave"),
             ("hang up", "call.leave"),
+            ("pick up", "teams.answer"),
             ("record zoom", "zoom.record"),
             ("webcam", "call.camera"),
             ("music", "media"),
