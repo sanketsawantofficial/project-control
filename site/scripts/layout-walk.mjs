@@ -1,11 +1,14 @@
 // Looks at every page of the built website in a real Chrome and fails when words lie over
-// other words, or a page is wider than its window:
+// other words, a page is wider than its window, or words are too close in colour to what is
+// behind them:
 //
 //   npm run build && node scripts/layout-walk.mjs     CHROME=/path/to/chrome picks another
 //
 // At the window sizes people have (a 1366 x 768 laptop leaves a page only about 650 px of
 // height), with movement on and off: on 24 December 2026 the owner's laptop showed the home
 // page's headline printed over the line under it, because each was placed from its own end.
+// On 28 December 2026 it showed the headline black on black: the lamp was off in the light
+// look, and only the room had gone dark.
 import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -71,6 +74,49 @@ function crossing() {
   return [...found].slice(0, 5);
 }
 
+/** In the page: words that don't reach 4.5 to 1 on what is behind them (3 to 1 when large). */
+function faint() {
+  const read = (colour) => {
+    const [r, g, b, a = 1] = colour.match(/[\d.]+/g).map(Number);
+    return { r, g, b, a };
+  };
+  const over = (top, under) => ({ ...Object.fromEntries(["r", "g", "b"].map((c) => [c, top[c] * top.a + under[c] * (1 - top.a)])), a: 1 });
+  const light = (colour) => {
+    const [r, g, b] = [colour.r, colour.g, colour.b].map((c) => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  /** What an element's words sit on: its own fill, or the first solid one around it. */
+  const behind = (e) => {
+    const fills = [];
+    for (let x = e; x; x = x.parentElement) {
+      const s = getComputedStyle(x);
+      if (s.backgroundImage !== "none") return null; // a picture: not for this check
+      const fill = read(s.backgroundColor);
+      if (fill.a > 0) fills.push(fill);
+      if (fill.a === 1) break;
+    }
+    return fills.reverse().reduce((under, top) => over(top, under), { r: 255, g: 255, b: 255, a: 1 });
+  };
+  const found = new Set();
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const e = walk.currentNode.parentElement;
+    const words = walk.currentNode.textContent.trim();
+    // The drawn PC and phone keep their own colours, and home.js turns the dimmer's as it fills
+    if (!words || e.closest("script, style, noscript, .rig, .dimmer, .sr-only") || !e.checkVisibility({ visibilityProperty: true })) continue;
+    let clear = 1;
+    for (let x = e; x; x = x.parentElement) clear *= Number(getComputedStyle(x).opacity);
+    const back = clear < 1 ? null : behind(e); // coming or going
+    if (!back) continue;
+    const { color, fontSize, fontWeight } = getComputedStyle(e);
+    const size = parseFloat(fontSize);
+    const [high, low] = [light(over(read(color), back)), light(back)].sort((x, y) => y - x);
+    const ratio = (high + 0.05) / (low + 0.05);
+    if (ratio < (size >= 24 || (size >= 18.66 && Number(fontWeight) >= 700) ? 3 : 4.5)) found.add(`"${words.slice(0, 30)}" ${ratio.toFixed(1)} to 1`);
+  }
+  return [...found];
+}
+
 const scratch = mkdtempSync(join(tmpdir(), "layout-walk-"));
 const { online, stop } = netlify(PORT, () => dist);
 const { send, attach, kill } = chrome(join(scratch, "profile"), HOME);
@@ -107,6 +153,30 @@ async function look(tab, path, sizes, still) {
   return [...new Set(wrong)];
 }
 
+/** The home page in both looks, the lamp over the desk on and off: words that can't be read. */
+async function lamp(tab, [width, height], still) {
+  const wrong = [];
+  await movement(tab, still);
+  await tab.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  await tab.run(`localStorage.setItem("theme", "light")`);
+  await tab.open("");
+  // Off and on in the light look; then the look turns while the lamp is off
+  for (const [on, press] of [[true, ""], [false, "lamp"], [true, "lamp"], [false, "lamp"], [false, "look"], [true, "lamp"]]) {
+    if (press === "look") await tab.run(`document.querySelector(".look").click()`);
+    // The page plays by itself until a key is pressed, so its own press may have come first
+    await until("the lamp", () => tab.run(`(() => {
+      const right = document.querySelector("#hero").classList.contains("lon") === ${on};
+      if (!right) document.querySelector('#rig1 [data-k="lamp"]').click();
+      return right || new Promise((done) => setTimeout(() => done(false), 600));
+    })()`));
+    await sleep(1000); // the room takes 0.7 seconds to turn
+    const now = await tab.run(`document.documentElement.dataset.theme + " look, lamp " + (document.querySelector("#hero").classList.contains("lon") ? "on" : "off")`);
+    for (const words of await tab.run(`(${faint})()`)) wrong.push(`${width} x ${height}, ${now}: ${words}`);
+  }
+  await tab.run(`localStorage.removeItem("theme")`);
+  return [...new Set(wrong)];
+}
+
 try {
   await online();
   const { targetId } = await send("Target.createTarget", { url: "about:blank" });
@@ -120,6 +190,12 @@ try {
   const wrong = [];
   for (const name of pages) wrong.push(...(await look(tab, name, [LAPTOP, PHONE, [320, 568]], true)).map((what) => `${name} at ${what}`));
   check(`the other ${pages.length} pages: the same`, wrong.length === 0, wrong);
+
+  // The lamp turns the first screen dark in the light look too: its words must turn with it
+  for (const still of [true, false]) {
+    const dim = [...(await lamp(tab, LAPTOP, still)), ...(await lamp(tab, PHONE, still))];
+    check(`the home page with movement ${still ? "off" : "on"}: every word reads, light and dark, lamp on and off`, dim.length === 0, dim);
+  }
 
   // With movement off the day keeps its pictures, and the visitor can turn movement on, and off again
   await movement(tab, true);
@@ -143,5 +219,5 @@ try {
   await sleep(500);
   rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });
 }
-console.log(failed ? `${failed} failed` : "Every page keeps its words apart");
+console.log(failed ? `${failed} failed` : "Every page keeps its words apart, and they can be read");
 process.exit(failed ? 1 : 0);

@@ -116,6 +116,10 @@
   color: var(--ink);
   font-weight: 500;
 }
+/* with the lamp off the room is as dark as --bg: the button keeps its shape */
+.hero:not(.lon) .hint button {
+  background: var(--line);
+}
 
 /* the lamp over the desk */
 .pend {

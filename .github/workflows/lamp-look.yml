@@ -1,0 +1,48 @@
+# One-off: the lamp fix looked at in Chrome and Firefox. Only on this test branch.
+name: Lamp look
+on:
+  push:
+    branches: [test/lamp-words]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: site
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22.23.5"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm run build
+      - name: The old style files, from develop
+        run: |
+          git fetch -q --depth 1 origin develop
+          cp -r dist ../old
+          for f in site.css home.css; do git show FETCH_HEAD:site/public/$f > ../old/$f; done
+      - name: The new check on the fixed page
+        run: xvfb-run -a npm run layout
+      - name: The new check on the old page (it has to fail)
+        run: |
+          mv dist ../new && cp -r ../old dist
+          if xvfb-run -a npm run layout; then echo "::error::the check missed the fault"; exit 1; else echo "it fails, as it should"; fi
+      - name: Pictures, old
+        if: always()
+        run: node scripts/look.mjs ../old ../look/old first
+      - name: Pictures, new
+        if: always()
+        run: node scripts/look.mjs ../new ../look/new all
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look
+          path: look
