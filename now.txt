@@ -1,0 +1,4 @@
+07:55:28
+   Compiling num_enum_derive v0.7.6
+   Compiling ahash v0.8.14
+      5 607016 --crate-name x11rb_protocol       3 362424 --crate-name moxcms       0 250956 --crate-name num_enum_derive       0 116328 --crate-name build_script_build       0  2316 
