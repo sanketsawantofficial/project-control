@@ -1,0 +1,1176 @@
+41513d4 Search: a short word counts when it's a whole one, so hang up finds Leave
+info: syncing channel updates for 1.97.0-x86_64-unknown-linux-gnu
+info: latest update on 2026-07-09 for version 1.97.0 (2d8144b78 2026-07-07)
+info: downloading 5 components
+warn: the missing active toolchain `1.97.0-x86_64-unknown-linux-gnu` has been auto-installed
+warn: this might cause rustup commands to take longer time to finish than expected
+info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded asn1-rs-impl v0.2.0
+  Downloaded asn1-rs-derive v0.6.0
+  Downloaded autocfg v1.5.1
+  Downloaded adler2 v2.0.1
+  Downloaded asn1-rs v0.7.2
+  Downloaded base64 v0.23.1
+  Downloaded block-buffer v0.12.1
+  Downloaded equivalent v1.0.3
+  Downloaded futures-core v0.3.34
+  Downloaded untrusted v0.9.0
+  Downloaded byteorder-lite v0.1.0
+  Downloaded color_quant v1.1.0
+  Downloaded cpufeatures v0.3.1
+  Downloaded cfg-if v1.0.5
+  Downloaded crypto-common v0.2.2
+  Downloaded futures-sink v0.3.34
+  Downloaded futures-task v0.3.34
+  Downloaded num-conv v0.2.2
+  Downloaded if-addrs v0.15.0
+  Downloaded scopeguard v1.2.0
+  Downloaded time-core v0.1.9
+  Downloaded powerfmt v0.2.1
+  Downloaded rusticata-macros v4.1.0
+  Downloaded subtle v2.6.1
+  Downloaded socket-pktinfo v0.4.2
+  Downloaded itoa v1.0.19
+  Downloaded lazy_static v1.5.1
+  Downloaded cmov v0.5.4
+  Downloaded bit-vec v0.9.1
+  Downloaded displaydoc v0.2.7
+  Downloaded fdeflate v0.3.7
+  Downloaded tokio-macros v2.7.2
+  Downloaded sha1 v0.11.0
+  Downloaded lock_api v0.4.14
+  Downloaded pem v4.0.0
+  Downloaded data-encoding v2.11.1
+  Downloaded oid-registry v0.8.1
+  Downloaded quote v1.0.47
+  Downloaded shlex v2.0.1
+  Downloaded synstructure v0.13.2
+  Downloaded fastrand v2.5.0
+  Downloaded slab v0.4.12
+  Downloaded simd-adler32 v0.3.10
+  Downloaded num-integer v0.1.47
+  Downloaded digest v0.11.3
+  Downloaded rand_core v0.10.1
+  Downloaded ctutils v0.4.8
+  Downloaded chacha20 v0.10.2
+  Downloaded gif v0.14.2
+  Downloaded sha2 v0.11.3
+  Downloaded bitflags v2.13.2
+  Downloaded deranged v0.5.9
+  Downloaded getrandom v0.2.17
+  Downloaded httparse v1.10.1
+  Downloaded hybrid-array v0.4.15
+  Downloaded pin-project-lite v0.2.19
+  Downloaded rustls-pki-types v1.16.0
+  Downloaded spin v0.9.9
+  Downloaded find-msvc-tools v0.1.16
+  Downloaded once_cell v1.21.4
+  Downloaded hmac v0.13.0
+  Downloaded const-oid v0.10.3
+  Downloaded tokio-rustls v0.26.6
+  Downloaded foldhash v0.2.0
+  Downloaded bytemuck v1.25.2
+  Downloaded crc32fast v1.5.6
+  Downloaded iana-time-zone v0.1.65
+  Downloaded rcgen v0.14.10
+  Downloaded getrandom v0.4.3
+  Downloaded serde_derive v1.0.230
+  Downloaded socket2 v0.6.5
+  Downloaded proc-macro2 v1.0.107
+  Downloaded thiserror-impl v2.0.21
+  Downloaded miniz_oxide v0.8.9
+  Downloaded der-parser v10.0.0
+  Downloaded log v0.4.35
+  Downloaded miniz_oxide v0.9.1
+  Downloaded serde_core v1.0.230
+  Downloaded num-traits v0.2.19
+  Downloaded bytes v1.12.2
+  Downloaded flate2 v1.1.11
+  Downloaded serde v1.0.230
+  Downloaded minimal-lexical v0.2.1
+  Downloaded rustls-webpki v0.103.17
+  Downloaded http v1.5.0
+  Downloaded memchr v2.8.3
+  Downloaded zmij v1.0.23
+  Downloaded flume v0.12.0
+  Downloaded mio v1.2.5
+  Downloaded rand v0.10.4
+  Downloaded indexmap v2.14.2
+  Downloaded nom v7.1.3
+  Downloaded num-bigint v0.4.8
+  Downloaded png v0.18.1
+  Downloaded thiserror v2.0.21
+  Downloaded tokio-tungstenite v0.30.0
+  Downloaded zune-core v0.5.3
+  Downloaded cc v1.12.0
+  Downloaded chrono v0.4.45
+  Downloaded serde_json v1.0.157
+  Downloaded unicode-ident v1.0.27
+  Downloaded weezl v0.1.12
+  Downloaded futures-util v0.3.34
+  Downloaded hashbrown v0.17.2
+  Downloaded mdns-sd v0.21.7
+  Downloaded moxcms v0.8.1
+  Downloaded time-macros v0.2.32
+  Downloaded syn v2.0.119
+  Downloaded image v0.25.10
+  Downloaded rustls v0.23.46
+  Downloaded zeroize v1.9.2
+  Downloaded yasna v0.6.0
+  Downloaded tungstenite v0.30.0
+  Downloaded zune-jpeg v0.5.15
+  Downloaded libc v0.2.191
+  Downloaded typenum v1.20.1
+  Downloaded pxfm v0.1.30
+  Downloaded ring v0.17.14
+  Downloaded x509-parser v0.18.1
+  Downloaded syn v3.0.10
+  Downloaded zlib-rs v0.6.9
+  Downloaded time v0.3.55
+  Downloaded tokio v1.54.1
+   Compiling libc v0.2.191
+   Compiling cfg-if v1.0.5
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling typenum v1.20.1
+   Compiling cmov v0.5.4
+   Compiling log v0.4.35
+   Compiling ctutils v0.4.8
+   Compiling const-oid v0.10.3
+   Compiling hybrid-array v0.4.15
+   Compiling syn v3.0.10
+   Compiling cpufeatures v0.3.1
+   Compiling rand_core v0.10.1
+   Compiling bytes v1.12.2
+   Compiling socket2 v0.6.5
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling getrandom v0.4.3
+   Compiling mio v1.2.5
+   Compiling futures-core v0.3.34
+   Compiling itoa v1.0.19
+   Compiling futures-sink v0.3.34
+   Compiling digest v0.11.3
+   Compiling pin-project-lite v0.2.19
+   Compiling httparse v1.10.1
+   Compiling thiserror v2.0.21
+   Compiling chacha20 v0.10.2
+   Compiling serde_core v1.0.230
+   Compiling zmij v1.0.23
+   Compiling rand v0.10.4
+   Compiling sha1 v0.11.0
+   Compiling http v1.5.0
+   Compiling serde_json v1.0.157
+   Compiling hashbrown v0.17.2
+   Compiling slab v0.4.12
+   Compiling equivalent v1.0.3
+   Compiling futures-task v0.3.34
+   Compiling data-encoding v2.11.1
+   Compiling futures-util v0.3.34
+   Compiling indexmap v2.14.2
+   Compiling foldhash v0.2.0
+   Compiling memchr v2.8.3
+   Compiling tokio-macros v2.7.2
+   Compiling thiserror-impl v2.0.21
+   Compiling tokio v1.54.1
+   Compiling base64 v0.23.1
+   Compiling sha2 v0.11.3
+   Compiling tungstenite v0.30.0
+   Compiling simd-adler32 v0.3.10
+   Compiling autocfg v1.5.1
+   Compiling crc32fast v1.5.6
+   Compiling num-traits v0.2.19
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling flate2 v1.1.11
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling bitflags v2.13.2
+   Compiling pxfm v0.1.30
+   Compiling color_quant v1.1.0
+   Compiling weezl v0.1.12
+   Compiling zune-core v0.5.3
+   Compiling gif v0.14.2
+   Compiling tokio-tungstenite v0.30.0
+   Compiling deck-obs v0.0.0 (/home/runner/work/project-control/project-control/pc/obs)
+   Compiling deck-apps v0.0.0 (/home/runner/work/project-control/project-control/pc/apps)
+   Compiling zune-jpeg v0.5.15
+   Compiling png v0.18.1
+   Compiling moxcms v0.8.1
+   Compiling bytemuck v1.25.2
+   Compiling deck-core v0.0.0 (/home/runner/work/project-control/project-control/pc/core)
+   Compiling byteorder-lite v0.1.0
+   Compiling iana-time-zone v0.1.65
+   Compiling hmac v0.13.0
+   Compiling find-msvc-tools v0.1.16
+   Compiling chrono v0.4.45
+   Compiling shlex v2.0.1
+   Compiling cc v1.12.0
+   Compiling getrandom v0.2.17
+   Compiling zeroize v1.9.2
+   Compiling untrusted v0.9.0
+   Compiling rustls-pki-types v1.16.0
+   Compiling scopeguard v1.2.0
+   Compiling lock_api v0.4.14
+   Compiling num-conv v0.2.2
+   Compiling powerfmt v0.2.1
+   Compiling rustls v0.23.46
+   Compiling time-core v0.1.9
+   Compiling deranged v0.5.9
+   Compiling spin v0.9.9
+   Compiling subtle v2.6.1
+   Compiling once_cell v1.21.4
+   Compiling ring v0.17.14
+   Compiling flume v0.12.0
+   Compiling pem v4.0.0
+   Compiling socket-pktinfo v0.4.2
+   Compiling time v0.3.55
+   Compiling if-addrs v0.15.0
+   Compiling fastrand v2.5.0
+   Compiling image v0.25.10
+   Compiling yasna v0.6.0
+   Compiling mdns-sd v0.21.7
+   Compiling deck-system v0.0.0 (/home/runner/work/project-control/project-control/pc/system)
+   Compiling rustls-webpki v0.103.17
+   Compiling rcgen v0.14.10
+   Compiling tokio-rustls v0.26.6
+   Compiling deck-link v0.0.0 (/home/runner/work/project-control/project-control/pc/link)
+    Finished `test` profile [unoptimized] target(s) in 33.74s
+     Running unittests src/lib.rs (target/debug/deps/deck_apps-393d4aa16cd09b43)
+
+running 29 tests
+test check::tests::an_app_that_isnt_open_says_so ... ok
+test check::tests::an_elgato_light_is_read_and_left_as_it_was ... ok
+test check::tests::home_assistant_is_asked_whether_it_runs ... ok
+test check::tests::vmix_inputs_by_title_and_number ... ok
+test check::tests::the_hue_bridge_lists_its_rooms_and_knows_this_pc ... ok
+test elgato::tests::its_state_and_changes ... ok
+test check::tests::vmix_is_read_and_never_told_to_do_anything ... ok
+test elgato::tests::warmth_runs_from_warm_to_cool ... ok
+test fake::tests::a_closed_app_says_so ... ok
+test fake::tests::an_elgato_light_flips_and_brightens ... ok
+test fake::tests::home_assistant_needs_its_token ... ok
+test fake::tests::hue_pairs_after_its_button_and_switches_rooms_and_scenes ... ok
+test fake::tests::vmix_runs_a_function_and_says_why_not ... ok
+test homeassistant::tests::services_things_and_words ... ok
+test http::tests::status_and_body ... ok
+test hue::tests::rooms_and_zones_for_the_lights_card ... ok
+test hue::tests::rooms_scenes_and_what_is_sent ... ok
+test hue::tests::the_bridges_no_is_in_its_answer ... ok
+test streamlabs::tests::requests_and_answers ... ok
+test tests::addresses_as_people_type_them ... ok
+test tests::only_home_addresses_are_connected_to ... ok
+test tests::only_this_pc_or_the_home_network ... ok
+test tests::query_text_is_encoded ... ok
+test vmix::tests::a_function_with_its_input_and_value ... ok
+test vmix::tests::its_answers ... ok
+test vmix::tests::streaming_is_read_from_its_state_never_guessed ... ok
+test check::tests::streamlabs_is_signed_in_to_and_read_only ... ok
+test fake::tests::streamlabs_signs_in_then_switches_scene ... ok
+test fake::tests::streamlabs_says_whether_it_starts_or_stops ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+     Running unittests src/lib.rs (target/debug/deps/deck_core-50793ee3d2527709)
+
+running 64 tests
+test actions::tests::a_shortcut_key_always_says_which_program_gets_it ... ok
+test actions::tests::every_action_is_in_a_known_pack ... ok
+test actions::tests::an_action_that_left_the_list_has_a_call_key_that_does_the_same ... ok
+test actions::tests::every_id_is_listed_once ... ok
+test actions::tests::panic_steps_never_run_programs ... ok
+test chat::tests::the_overlay_says_the_one_thing_to_do_next ... ok
+test chat::tests::a_line_is_plain_short_text ... ok
+test chat::tests::trouble_is_kept_until_the_phone_clears_it ... ok
+test health::tests::a_few_dropped_frames_at_the_start_are_not_enough ... ok
+test health::tests::a_low_bitrate_stream_is_not_judged ... ok
+test health::tests::a_new_stream_in_obs_starts_afresh ... ok
+test health::tests::dropped_frames_warn_with_the_share_and_clear_once_they_stop ... ok
+test health::tests::no_speed_judgement_while_the_stream_settles ... ok
+test chat::tests::one_phone_at_a_time_and_only_the_last_lines ... ok
+test health::tests::reconnecting_warns_while_obs_says_so ... ok
+test health::tests::nothing_sent_warns_after_six_seconds ... ok
+test health::tests::a_falling_speed_warns_against_its_usual_and_clears_when_back ... ok
+test health::tests::stopping_clears_every_warning_and_starts_afresh ... ok
+test health::tests::words_read_well ... ok
+test import::tests::a_zip_without_a_profile_says_so ... ok
+test health::tests::a_healthy_stream_never_warns ... ok
+test import::tests::a_packed_profile_is_added_like_any_deck_file_and_runs_nothing ... ok
+test import::tests::a_stream_deck_profile_becomes_a_deck_and_names_what_it_leaves_out ... ok
+test levels::tests::every_step_comes_back_as_itself ... ok
+test levels::tests::the_ends_of_the_fader ... ok
+test levels::tests::silence_comes_as_no_decibels_at_all ... ok
+test levels::tests::the_fader_only_goes_up_with_the_volume ... ok
+test levels::tests::the_middle_of_the_fader_is_where_obs_puts_it ... ok
+test order::tests::a_selection_follows_its_item ... ok
+test order::tests::neighbours_swap ... ok
+test order::tests::same_place_or_outside_moves_nothing ... ok
+test order::tests::first_to_last_and_back ... ok
+test pictures::tests::only_a_picture_id_names_a_picture ... ok
+test plan::tests::bad_parts_are_left_out_and_numbers_kept_in_range ... ok
+test plan::tests::keys_say_the_part_and_time_left ... ok
+test plan::tests::parts_are_added_and_changed_within_limits ... ok
+test ppm::tests::a_ppm_reads_and_anything_else_does_not ... ok
+test recap::make_it_a_key_tests::it_suggests_scenes_used_twice_clips_and_marks ... ok
+test recap::make_it_a_key_tests::nothing_the_deck_already_has ... ok
+test pictures::tests::a_part_of_the_window_becomes_a_png ... ok
+test report::tests::cpu_counts_every_processor ... ok
+test report::tests::nearest_rank_on_known_numbers ... ok
+test report::tests::every_row_is_one_of_results_md_rows ... ok
+test report::tests::a_long_stream_keeps_its_latest_numbers ... ok
+test report::tests::the_report_fills_every_row_in_order ... ok
+test season::tests::the_window_runs_over_new_year ... ok
+test season::tests::the_switch_turns_it_off ... ok
+test runner::tests::frame_counts_start_with_the_stream ... ok
+test store::tests::dates_come_out_right ... ok
+test times::tests::a_time_is_written_the_way_the_pc_writes_it ... ok
+test times::tests::a_time_reads_however_it_is_typed ... ok
+test usage::tests::a_full_first_page_never_overflows ... ok
+test usage::tests::it_suggests_the_most_pressed_keys_after_two_weeks ... ok
+test usage::tests::nothing_before_two_weeks_while_live_or_resting ... ok
+test usage::tests::not_now_three_times_stops_it_until_turned_back_on ... ok
+test usage::tests::nothing_from_too_few_presses_or_one_favourite ... ok
+test usage::tests::nothing_once_the_favourites_lead_the_first_page ... ok
+test usage::tests::scene_keys_never_count ... ok
+test web::tests::a_request_is_get_or_post_with_its_data ... ok
+test usage::tests::the_file_keeps_counts_and_the_rest ... ok
+test web::tests::only_devices_on_your_own_network ... ok
+test web::tests::it_sends_and_reads_the_devices_answer ... ok
+test store::tests::a_new_version_keeps_the_deck_as_it_was_once ... ok
+test store::tests::two_saves_at_once_never_mix ... ok
+
+test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/autoswitch.rs (target/debug/deps/autoswitch-82db3ea043066b36)
+
+running 7 tests
+test a_program_in_front_brings_its_deck_once ... ok
+test a_deck_changed_by_hand_while_live_stays ... ok
+test a_program_never_takes_the_live_deck_away_mid_stream ... ok
+test closing_the_program_brings_the_deck_from_before_back ... ok
+test going_live_brings_the_live_deck_and_ending_puts_the_last_one_back ... ok
+test programs_have_names_people_know ... ok
+test working_hours_start_and_end_but_never_while_live ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/calendar.rs (target/debug/deps/calendar-3d54497ed61340d3)
+
+running 5 tests
+test links_are_https_and_webcal_reads_as_https ... ok
+test not_a_calendar_says_so ... ok
+test tomorrow_the_next_call_and_all_day_events ... ok
+test repeats_follow_their_rule_and_the_clock_change ... ok
+test one_off_events_in_utc_and_in_a_zone ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/damaged_files.rs (target/debug/deps/damaged_files-a2bdb5d24a8d8953)
+
+running 2 tests
+test damaged_streams_and_calendars_never_stop_the_app ... ok
+test a_damaged_deck_file_never_stops_the_app ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
+
+     Running tests/deck.rs (target/debug/deps/deck-64e7a5e42276b36d)
+
+running 84 tests
+test a_copied_key_keeps_its_id_and_the_copy_gets_a_new_one ... ok
+test a_bar_keys_options_go_to_the_phones_and_odd_ones_are_said ... ok
+test a_file_from_a_newer_app_is_left_alone ... ok
+test a_bad_action_is_named_with_where_it_is ... ok
+test a_broken_file_is_moved_aside_never_lost ... ok
+test a_folded_sidebar_is_kept_and_open_is_not_written ... ok
+test a_folder_holds_keys_and_never_another_folder ... ok
+test a_file_saved_by_notepad_with_a_byte_order_mark_reads ... ok
+test a_key_can_do_something_else_on_shift_but_nothing_you_hold ... ok
+test a_key_is_shown_again_and_an_unknown_screen_is_left_alone ... ok
+test a_key_can_do_something_else_on_a_long_press_or_two_taps ... ok
+test a_key_takes_turns_between_up_to_five_jobs ... ok
+test a_line_goes_after_a_tab_and_comes_away ... ok
+test a_macro_cannot_leave_a_key_held_or_wait_too_long ... ok
+test a_new_page_lands_before_the_tools ... ok
+test a_newer_version_says_so ... ok
+test a_phone_may_move_rename_copy_or_delete_laptop_keys ... ok
+test a_phone_may_not_add_or_change_what_a_laptop_key_runs ... ok
+test a_key_is_found_by_its_id_wherever_it_is ... ok
+test a_tab_never_moves_off_the_ends ... ok
+test a_phone_cant_sneak_a_laptop_key_into_another_profile ... ok
+test a_web_request_key_is_made_on_the_pc_only ... ok
+test a_two_way_key_has_two_jobs_and_no_more ... ok
+test a_wrong_show_on_list_is_refused_with_the_screens_it_takes ... ok
+test an_app_key_that_finds_a_window_must_know_its_program ... ok
+test an_unknown_version_is_refused ... ok
+test app_keys_on_the_plain_icon_get_their_programs_icon_once ... ok
+test closed_tips_are_kept ... ok
+test closing_the_window_asks_unless_remembered ... ok
+test deck_panels_start_with_the_mic_and_choices_are_kept ... ok
+test an_older_file_is_kept_as_a_backup_and_saved_with_ids ... ok
+test effects_are_kept_and_anything_odd_is_auto ... ok
+test every_key_type_is_accepted ... ok
+test every_deck_page_and_key_gets_its_own_id ... ok
+test every_plan_template_loads_and_takes_obs_scenes_by_name ... ok
+test every_problem_is_listed_not_just_the_first ... ok
+test keys_are_soft_unless_another_style_is_picked ... ok
+test labels_are_kept_as_plain_text ... ok
+test labels_must_be_short_text ... ok
+test macro_steps_are_checked ... ok
+test mic_guard_can_name_its_mic_and_level ... ok
+test mic_guard_timings_stay_sensible ... ok
+test missing_parts_take_defaults ... ok
+test moving_a_page_past_a_page_swaps_them_in_the_deck ... ok
+test moving_sounds_earlier_passes_a_page ... ok
+test no_file_gives_a_fresh_deck ... ok
+test only_sounds_and_chat_can_be_hidden ... ok
+test other_apps_stay_on_this_pc ... ok
+test page_and_key_counts_are_capped ... ok
+test panic_steps_always_end_in_the_same_place ... ok
+test phone_jobs_are_kept_and_anything_unknown_is_dropped ... ok
+test ids_stay_put_from_one_save_to_the_next ... ok
+test profile_names_are_unique ... ok
+test pins_are_links_old_copies_still_load_and_a_page_may_have_its_own ... ok
+test recent_actions_are_kept_and_unknown_ones_dropped ... ok
+test steps_wait_but_never_too_long_and_never_only_wait ... ok
+test tabs_follow_the_order_and_keep_pages_left_out ... ok
+test tabs_put_sounds_and_chat_after_the_pages_at_first ... ok
+test text_size_and_put_away_modules_are_kept_and_odd_ones_dropped ... ok
+test the_active_profile_is_the_one_in_use ... ok
+test the_bottom_bar_holds_two_keys_and_no_folder ... ok
+test the_countdown_is_kept_and_only_a_listed_choice_is_read ... ok
+test saved_settings_read_back_the_same ... ok
+test a_picked_picture_is_made_key_sized_and_kept_by_the_app ... ok
+test the_documented_example_reads_and_writes_back_unchanged ... ok
+test the_mic_light_is_off_in_the_top_right_unless_set ... ok
+test the_look_and_accent_are_kept_and_unknown_ones_dropped ... ok
+test the_new_app_keeps_its_files_apart_from_the_current_one ... ok
+test the_current_apps_decks_come_over_whole ... ok
+test the_mini_deck_and_where_it_was_left_are_kept ... ok
+test the_obs_tray_alert_is_on_unless_turned_off ... ok
+test the_order_survives_saving_and_reading ... ok
+test the_start_menu_lists_apps_once_each_without_uninstallers ... ok
+test the_text_starts_as_big_as_windows_own ... ok
+test tools_hide_like_sounds_and_chat ... ok
+test there_must_be_a_page ... ok
+test two_broken_files_in_one_second_keep_both ... ok
+test what_the_deck_is_for_is_kept_in_order_and_obs_follows_streaming ... ok
+test where_a_key_shows_is_kept_and_read_back ... ok
+test wide_screen_columns_hidden_are_kept_and_unknown_ones_dropped ... ok
+test working_hours_can_run_past_midnight ... ok
+test windows_own_title_bar_is_kept_and_the_apps_bar_is_not_written ... ok
+test the_persons_picture_is_kept_only_when_it_names_a_picture_this_pc_made ... ok
+test a_gif_moves_on_its_key_and_shows_its_first_frame_where_pictures_stand_still ... ok
+
+test result: ok. 84 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/every_action.rs (target/debug/deps/every_action-acb06563563d2c50)
+
+running 1 test
+test every_action_answers_in_time_with_words ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.97s
+
+     Running tests/giveaway.rs (target/debug/deps/giveaway-dabb76e63cdb18a1)
+
+running 16 tests
+test entries_stop_at_end_and_at_the_time_limit_and_only_from_its_sites ... ok
+test draw_again_never_repeats_and_stops_when_everyone_is_drawn ... ok
+test first_name_picked_wins_on_the_spot_and_the_wheel_lands_on_it ... ok
+test last_one_left_knocks_names_out_until_one_wins ... ok
+test knocked_out_names_are_kept_with_the_giveaway ... ok
+test last_one_left_with_one_name_makes_them_the_winner ... ok
+test one_entry_per_name_per_site_with_the_keyword_in_any_letter_case ... ok
+test never_pick_names_never_enter_and_are_never_drawn ... ok
+test the_announcement_says_how_to_enter_and_twitch_s_line ... ok
+test the_stream_page_gets_the_wheel_and_hides_after_five_minutes ... ok
+test the_wheel_waits_while_it_turns ... ok
+test the_winner_s_next_lines_show_they_are_there ... ok
+test win_modes_and_spin_lengths_clean_up ... ok
+test the_draw_is_even_over_ten_thousand_draws ... ok
+test an_open_giveaway_comes_back_after_a_restart_and_only_twenty_are_kept ... ok
+test a_big_giveaway_shows_24_names_and_still_picks_from_everyone ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+
+     Running tests/hub.rs (target/debug/deps/hub-af036b9b248000c4)
+
+running 114 tests
+test a_deleted_stopwatch_stops_counting ... ok
+test a_break_key_puts_brb_on_air_counts_down_and_comes_back ... ok
+test a_double_tap_plays_once_and_play_both_uses_the_second_source ... ok
+test a_game_volume_bar_follows_the_program_in_front ... ok
+test a_giveaway_from_keys_takes_chat_entries_draws_and_ends ... ok
+test a_key_inside_a_folder_runs ... ok
+test a_finished_sound_leaves_no_file_for_obs_to_play_when_it_next_opens ... ok
+test a_key_that_isnt_there_or_is_a_folder_says_so ... ok
+test a_fix_puts_one_problem_right_and_says_what_is_left ... ok
+test a_key_that_starts_the_stream_asks_the_check_first ... ok
+test a_light_bar_shows_and_sets_the_lamp_as_it_says ... ok
+test a_light_bar_without_a_light_set_up_says_so ... ok
+test a_key_with_steps_says_each_step_then_its_answer ... ok
+test a_long_silence_is_said_in_minutes ... ok
+test a_module_switched_off_marks_its_keys_hides_its_tabs_and_refuses_the_tap ... ok
+test a_new_phone_gets_the_deck_and_the_state ... ok
+test a_now_playing_key_shows_the_song_and_plays_or_pauses ... ok
+test a_key_takes_turns_between_three_jobs_and_says_which_is_next ... ok
+test a_number_key_says_its_number_when_pressed ... ok
+test a_page_switched_off_stops_what_it_runs_and_its_keys_say_so ... ok
+test a_long_press_and_two_taps_run_their_own_jobs ... ok
+test a_phone_that_was_away_goes_back_to_its_keys_when_it_signs_in ... ok
+test a_phone_with_a_job_hears_it_when_it_signs_in_and_when_it_changes ... ok
+test a_phone_picks_a_transition_obs_has ... ok
+test a_press_on_an_old_deck_is_refused ... ok
+test a_press_runs_its_key_and_the_state_follows_obs ... ok
+test a_private_snippet_keeps_its_name_on_the_pc_and_waits_for_an_unlocked_pc ... ok
+test a_press_is_counted_after_its_answer_and_scenes_never ... ok
+test a_routine_key_runs_the_routine_by_its_name ... ok
+test a_running_countdown_says_how_much_is_left_for_its_bar ... ok
+test a_routine_key_tells_the_phone_each_step ... ok
+test a_silent_mic_opens_its_settings_in_obs ... ok
+test a_slider_key_shows_and_sets_only_its_own_sounds_volume ... ok
+test a_show_kept_open_when_the_app_quit_goes_on_or_ends ... ok
+test a_tile_mutes_the_mic_everywhere_with_obs_closed ... ok
+test a_tile_saves_a_clip_and_names_nothing_else ... ok
+test a_timer_key_starts_for_a_length_picked_from_its_list ... ok
+test a_transition_length_reads_in_ms_then_seconds ... ok
+test a_fading_sound_comes_up_and_music_goes_quieter_while_it_plays ... ok
+test a_value_key_counts_on_its_words_key_and_a_later_step_checks_it ... ok
+test a_stream_keeps_its_marks_clips_and_catches_for_after_the_stream ... ok
+test all_good_means_nothing_held_back ... ok
+test an_app_key_whose_program_is_gone_says_not_found ... ok
+test an_app_key_with_its_programs_icon_shows_the_logo_alone ... ok
+test an_apps_keys_say_open_it_while_it_is_closed ... ok
+test an_unknown_message_is_answered_plainly ... ok
+test an_up_and_down_bar_shows_a_dash_and_steps_with_its_shortcuts ... ok
+test a_two_way_key_takes_turns ... ok
+test ask_first_reaches_the_phone_with_the_deck ... ok
+test counter_stopwatch_and_countdown_keys_count_on_the_key ... ok
+test every_key_goes_to_the_phone_with_its_name_shown ... ok
+test each_problem_is_named_with_its_fix ... ok
+test how_busy_the_pc_is_comes_with_obs_closed_too ... ok
+test in_a_call_mic_guard_names_it_and_the_phone_hears_your_voice_level ... ok
+test into_my_mic_finds_a_virtual_cable_among_obs_sound_outputs ... ok
+test fix_the_safe_ones_puts_them_all_right_and_leaves_the_rest ... ok
+test a_vertical_stream_alone_has_its_own_chapters_and_time_on_air ... ok
+test low_recording_space_is_named_before_mic_guard ... ok
+test mark_from_chat_needs_a_stream ... ok
+test mic_guard_meant_it_clears_the_alert_for_every_phone ... ok
+test levels_move_the_mic_and_desktop_and_nothing_else ... ok
+test numbers_come_only_from_obs_and_only_while_live ... ok
+test listening_on_the_pc_plays_only_to_the_streamer ... ok
+test obs_closing_mid_stream_doesnt_end_the_recap ... ok
+test obs_processor_use_and_clips_saved_are_numbers_too ... ok
+test opening_obs_hands_mic_guard_back_to_obs ... ok
+test our_own_tones_are_short_wav_files ... ok
+test obs_reconnecting_mid_stream_keeps_the_same_show ... ok
+test panic_asked_first_does_only_the_part_picked_and_never_a_new_step ... ok
+test mute_all_mutes_obs_sounds_and_keeps_their_levels ... ok
+test panic_and_undo_from_the_phone ... ok
+test pause_keeps_mic_guard_quiet_names_it_in_the_check_and_resume_ends_it ... ok
+test panic_cuts_into_a_key_running_its_steps ... ok
+test pc_slider_keys_show_and_set_windows_and_a_programs_volume ... ok
+test phones_get_each_key_picture_once_and_never_by_path ... ok
+test phones_hear_a_newer_version_and_its_three_changes ... ok
+test phones_hear_the_mode_and_stay_on_picks_the_one_before ... ok
+test phones_take_the_pcs_accent_and_contrast_unless_turned_off ... ok
+test panic_lists_each_step_and_brings_back_one ... ok
+test set_words_keys_put_your_own_words_on_keys_with_that_name ... ok
+test steps_keep_the_part_of_a_step_not_reached ... ok
+test switching_decks_is_saved_too ... ok
+test switching_decks_sends_the_new_deck_to_every_phone ... ok
+test test_mode_is_said_in_the_state_and_starts_off ... ok
+test the_bars_mic_mutes_and_unmutes_the_mic_mic_guard_watches ... ok
+test the_desk_sign_follows_a_key_or_a_focus_block_and_is_saved ... ok
+test the_hub_sends_linked_pins_as_whole_keys_and_a_pages_own_bar ... ok
+test push_to_talk_is_on_only_while_held_and_a_lost_phone_mutes_it ... ok
+test the_mic_test_listens_only_while_it_runs_and_says_how_the_mic_sounded ... ok
+test the_note_from_last_time_shows_in_the_check_and_holds_nothing_back ... ok
+test the_notes_key_marks_the_time_in_homes_notes ... ok
+test the_persons_own_picture_goes_to_phones_like_a_key_picture ... ok
+test the_phone_sees_labels_and_kinds_never_what_a_key_runs ... ok
+test the_picture_is_whats_on_air_and_goes_only_to_the_phone_that_asked ... ok
+test preview_first_puts_a_scene_in_preview_then_on_air ... ok
+test the_plans_next_puts_a_scene_obs_has_on_air ... ok
+test the_stream_s_health_warns_every_phone_a_new_one_too_and_clears_off_air ... ok
+test the_last_stream_ending_ends_the_recap ... ok
+test the_tablet_hears_the_next_call_and_nothing_else_of_the_calendar ... ok
+test the_tablet_sees_the_call_and_switches_its_mic_and_camera ... ok
+test the_talk_timer_moves_the_slides_and_nothing_else ... ok
+test the_wheel_spins_one_at_a_time_and_last_one_left_knocks_out ... ok
+test turning_mic_guard_on_from_the_check_is_saved ... ok
+test the_show_plan_runs_on_the_pc_and_its_key_says_the_part ... ok
+test the_transition_bar_shows_and_sets_how_long_the_transition_lasts ... ok
+test unmute_from_the_warning_is_done_only_once_obs_says_so ... ok
+test with_obs_closed_every_obs_answer_says_so ... ok
+test with_obs_closed_pause_keeps_windows_mic_guard_quiet ... ok
+test with_obs_closed_the_check_says_so ... ok
+test with_obs_closed_there_is_no_picture ... ok
+test with_obs_closed_windows_mute_and_meter_drive_mic_guard ... ok
+test while_live_the_check_holds_nothing_back ... ok
+test a_phone_sees_the_board_and_plays_a_sound_into_obs ... ok
+test whatever_a_phone_sends_is_answered_and_nothing_stops ... ok
+
+test result: ok. 114 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.80s
+
+     Running tests/live.rs (target/debug/deps/live-477a4ec61aa031e9)
+
+running 22 tests
+test a_named_mic_wins_over_obs_default ... ok
+test a_mic_missing_from_obs_shows_as_none ... ok
+test a_mic_added_to_the_scenes_is_found ... ok
+test joining_mid_stream_works_out_when_it_started ... ok
+test a_scene_without_its_mic_is_not_a_silent_mic ... ok
+test a_silent_mic_while_live_gets_a_calm_warning ... ok
+test mic_guard_can_be_switched_off ... ok
+test no_replay_buffer_set_up_shows_as_none ... ok
+test meant_it_stays_quiet_until_the_next_mute ... ok
+test a_silent_mic_off_air_or_muted_is_fine ... ok
+test studio_mode_already_on_is_read_at_the_start ... ok
+test renames_are_followed ... ok
+test only_the_vertical_stream_live_counts_as_live ... ok
+test talking_with_the_mic_on_is_fine ... ok
+test the_first_state_is_what_obs_says ... ok
+test the_mic_check_hears_levels_only_while_it_listens ... ok
+test talking_while_muted_alerts_once ... ok
+test studio_modes_preview_is_followed_only_while_it_is_on ... ok
+test the_state_follows_obs_and_changes_only_when_obs_does ... ok
+test the_vertical_canvas_is_followed_when_obs_has_it ... ok
+test unmuting_clears_the_alert ... ok
+test quiet_on_purpose_holds_the_silent_mic_warning_for_5_minutes ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/looks.rs (target/debug/deps/looks-6f532111438d1ea5)
+
+running 2 tests
+test channel_art_gives_the_accent_its_main_colour ... ok
+test key_shape_and_spacing_keep_in_the_settings_file ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/micguard.rs (target/debug/deps/micguard-1a4060ea016b09c0)
+
+running 18 tests
+test a_gap_in_the_readings_starts_over ... ok
+test a_cough_is_not_talking ... ok
+test a_noise_gate_does_not_drag_the_threshold_to_the_floor ... ok
+test a_paused_guard_says_nothing_then_turns_back_on_by_itself ... ok
+test calibration_refuses_a_voice_it_cannot_tell_from_the_room ... ok
+test calibration_says_when_the_meter_shows_nothing ... ok
+test levels_become_decibels ... ok
+test calibration_sits_between_the_room_and_the_voice ... ok
+test a_quiet_room_is_not_talking ... ok
+test meant_it_keeps_quiet_until_the_next_mute ... ok
+test it_alerts_again_after_a_pause ... ok
+test steady_talking_is_noticed_in_about_two_seconds ... ok
+test no_alert_while_the_mic_is_live ... ok
+test one_alert_per_stretch_of_talking_while_muted ... ok
+test only_talking_after_the_mute_counts ... ok
+test talking_ends_a_few_seconds_after_the_voice_stops ... ok
+test the_real_level_of_a_muted_input_is_the_third_number ... ok
+test typing_is_not_talking ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/modes.rs (target/debug/deps/modes-44a89a5fd41a3498)
+
+running 12 tests
+test a_call_while_live_is_offered_never_switched_to ... ok
+test a_removed_mode_goes_off ... ok
+test a_home_read_back_without_panic_gets_it_back ... ok
+test a_widget_dropped_from_the_gallery_takes_that_place ... ok
+test a_new_settings_file_starts_with_four_modes_that_stay_still ... ok
+test arranging_moves_resizes_adds_and_never_removes_panic ... ok
+test every_starting_home_has_panic_and_fills_its_rows ... ok
+test modes_say_what_starts_them_in_plain_words ... ok
+test rows_start_again_when_the_next_widget_doesnt_fit ... ok
+test modes_switch_on_edges_and_a_hand_pick_holds_until_the_next_one ... ok
+test the_first_mode_that_fits_wins ... ok
+test the_settings_file_keeps_changed_modes_and_drops_bad_ones ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/modules.rs (target/debug/deps/modules-51907b8e4cd2f9e4)
+
+running 10 tests
+test core_and_safety_are_always_on_and_eight_modules_in_order ... ok
+test a_key_says_which_page_switch_it_needs_and_turn_on_brings_what_it_sits_inside ... ok
+test every_action_and_pack_belongs_to_a_module ... ok
+test finer_switches_keep_working_inside_their_module ... ok
+test first_run_picks_turn_the_other_modules_off_and_nothing_picked_keeps_all_on ... ok
+test an_old_file_loads_with_every_module_on ... ok
+test template_uses_map_to_modules ... ok
+test streamings_page_switches_sit_inside_it_and_chat_on_your_screen_and_giveaway_inside_chat ... ok
+test a_module_counts_the_keys_that_hide_while_it_is_off ... ok
+test modules_off_round_trip_and_unknown_or_always_on_ids_are_dropped ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/more_keys.rs (target/debug/deps/more_keys-4c0a4d28394dfcab)
+
+running 28 tests
+test a_call_app_without_that_shortcut_says_so ... ok
+test a_call_key_works_in_the_call_that_is_open ... ok
+test a_filter_key_can_always_turn_it_on ... ok
+test a_key_switches_the_deck_and_so_does_a_step ... ok
+test a_key_says_what_it_waits_for_before_anyone_presses_it ... ok
+test a_message_reaches_the_phones_from_a_routine_too ... ok
+test a_long_range_can_come_up_high ... ok
+test a_picture_of_the_stream_goes_in_the_pictures_folder ... ok
+test a_rolled_dice_stays_on_the_key ... ok
+test a_stuck_browser_source_loads_again ... ok
+test a_volume_is_set_to_one_level_and_read_back ... ok
+test an_old_key_for_one_call_app_still_works_as_its_call_key_does ... ok
+test a_held_shortcut_comes_up_whatever_happens ... ok
+test closing_the_app_lets_a_held_shortcut_go ... ok
+test keys_and_routines_follow_a_decks_new_name ... ok
+test a_media_source_plays_pauses_and_stops ... ok
+test panic_can_set_the_desk_sign ... ok
+test back_to_the_last_scene_and_a_transition_by_name ... ok
+test picking_at_random_stays_in_the_list_and_is_kept ... ok
+test panics_undo_turns_every_mic_on_again ... ok
+test the_desk_sign_and_the_notes_work_as_a_step ... ok
+test a_pc_without_its_own_mic_mutes_the_ones_in_obs ... ok
+test quiet_mics_are_remembered_when_the_app_starts_again ... ok
+test the_replay_buffer_key_makes_save_a_clip_ready ... ok
+test words_on_stream_take_a_value ... ok
+test the_sound_board_plays_from_a_key_and_all_sounds_stop ... ok
+test mute_everywhere_is_every_mic_in_windows_and_in_obs ... ok
+test the_pc_never_turns_off_while_live_and_a_second_press_stops_it ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.73s
+
+     Running tests/pages.rs (target/debug/deps/pages-c79d16dbcd8643ce)
+
+running 9 tests
+test a_module_switched_off_hides_its_page_and_the_palette_cannot_go_there ... ok
+test each_page_switch_names_its_page_and_a_link_to_a_page_that_is_off_says_so ... ok
+test each_streaming_switch_hides_its_own_page_and_the_last_one_the_group ... ok
+test every_page_is_unique_named_and_tied_to_a_real_module ... ok
+test every_page_shows_with_every_module_on_in_the_sidebars_order ... ok
+test the_top_bar_names_a_page_with_its_group ... ok
+test opening_a_group_lands_on_the_page_last_used_else_chapters_else_its_first ... ok
+test which_groups_are_folded_is_kept_and_an_unknown_one_is_dropped ... ok
+test an_old_settings_file_shows_exactly_the_pages_it_showed_before ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/pictures_ready.rs (target/debug/deps/pictures_ready-7640caf3176a4da5)
+
+running 1 test
+test every_ready_made_picture_draws_on_its_colour ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/recap.rs (target/debug/deps/recap-ed9274adb6dc55c8)
+
+running 14 tests
+test a_mark_in_the_first_ten_seconds_starts_at_00_00 ... ok
+test a_recap_keeps_each_scene_once_and_how_long_it_was_on ... ok
+test a_recap_survives_its_file ... ok
+test a_scene_left_out_by_hand_leaves_the_chapters_and_comes_back ... ok
+test every_scene_change_is_listed_even_quick_ones ... ok
+test each_stream_has_its_own_start_and_end ... ok
+test marks_become_chapters_from_00_00 ... ok
+test marks_too_close_together_are_left_out_and_said ... ok
+test quick_scene_changes_left_out_of_the_chapters_are_counted ... ok
+test times_are_written_as_youtube_reads_them ... ok
+test scene_changes_and_marks_make_the_chapters_and_vertical_has_its_own ... ok
+test the_vertical_stream_leaves_its_own_scenes_out ... ok
+test too_few_chapters_say_what_youtube_needs ... ok
+test the_newest_streams_are_kept_however_old ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/routines.rs (target/debug/deps/routines-23c68e17d320b297)
+
+running 16 tests
+test a_go_live_routine_runs_as_you_go_live_even_if_set_to_wait ... ok
+test a_routine_not_for_streaming_waits_while_live_then_runs_once ... ok
+test a_routine_that_cant_be_used_is_left_out_and_the_rest_load ... ok
+test a_routine_key_stands_alone_and_a_routine_never_starts_another ... ok
+test a_routine_turned_off_never_fires ... ok
+test a_time_fires_once_in_its_minute_on_its_days ... ok
+test each_when_fires_once_on_its_edge ... ok
+test recent_runs_keep_the_last_twenty_newest_first ... ok
+test every_day_is_written_as_no_days ... ok
+test recent_runs_are_kept_and_read_back ... ok
+test starting_up_inside_the_minute_runs_nothing ... ok
+test routines_start_every_so_often_with_a_scene_a_recording_or_a_program_closing ... ok
+test the_new_starts_are_kept_and_read_back ... ok
+test the_first_look_only_records ... ok
+test the_when_line_reads_plainly ... ok
+test routines_are_kept_in_the_settings_file ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/runner.rs (target/debug/deps/runner-88853cfe176d6060)
+
+running 75 tests
+test a_failed_pc_step_gives_its_reason ... ok
+test a_clip_with_the_replay_buffer_off_says_how_to_fix_it ... ok
+test a_home_assistant_key_uses_the_pcs_token ... ok
+test a_macro_holds_keys_and_lets_them_go ... ok
+test a_missing_scene_says_so ... ok
+test a_missing_source_says_so ... ok
+test a_scene_key_follows_a_rename_by_obs_id ... ok
+test a_shortcut_with_no_known_program_just_opens ... ok
+test a_slideshow_starts_in_powerpoint_and_in_google_slides ... ok
+test a_cut_shortens_the_fade_and_puts_its_length_back ... ok
+test a_snippets_fill_ins_become_the_date_time_and_day ... ok
+test a_key_that_cuts_in_the_middle_of_a_fade_leaves_obs_working ... ok
+test a_slow_obs_is_never_reported_as_done ... ok
+test a_toggle_says_what_obs_says ... ok
+test a_vmix_key_runs_its_function_and_says_what_vmix_said ... ok
+test a_voicemeeter_key_says_what_voicemeeter_read_back ... ok
+test an_app_key_starts_the_app_only_when_it_isnt_open ... ok
+test an_app_shortcut_needs_its_app_open ... ok
+test an_elgato_key_says_what_the_light_says ... ok
+test app_volume_keys_say_what_windows_read_back ... ok
+test a_second_panic_keeps_the_first_ones_undo ... ok
+test bring_to_front_never_starts_the_app ... ok
+test clock_keys_never_run_as_a_step ... ok
+test a_streamlabs_key_signs_in_with_the_pcs_token ... ok
+test held_keys_are_let_go_even_when_a_step_fails ... ok
+test going_live_waits_for_the_check_before_going_live ... ok
+test a_step_that_didnt_work_says_why_and_can_be_tried_again ... ok
+test hiding_something_not_in_the_scene_says_where ... ok
+test hue_keys_switch_a_room_once_the_bridge_is_paired ... ok
+test hides_in_a_named_scene ... ok
+test light_bars_set_a_lamps_level_and_warmth ... ok
+test hides_and_shows_in_the_live_scene ... ok
+test obs_closed_is_said_plainly ... ok
+test obs_reasons_people_meet_say_what_to_do ... ok
+test only_if_stops_quietly_when_the_program_is_not_there ... ok
+test mutes_and_unmutes ... ok
+test bring_back_puts_back_one_thing_and_leaves_the_rest_hidden ... ok
+test panic_can_also_cut_the_vertical_stream_to_a_safe_scene ... ok
+test panic_hides_everything_at_once ... ok
+test panic_ignores_steps_it_doesnt_allow ... ok
+test panic_goes_through_another_app_when_obs_is_closed ... ok
+test panic_in_the_middle_of_a_fade_hides_and_leaves_obs_working ... ok
+test panic_in_the_middle_of_a_fade_hides_in_studio_mode_too ... ok
+test panic_is_fully_hidden_quickly ... ok
+test panic_keeps_going_when_one_step_is_missing ... ok
+test panic_sends_its_steps_in_one_batch ... ok
+test panic_with_no_scene_step_leaves_the_transition_alone ... ok
+test panic_without_steps_says_where_to_add_them ... ok
+test pc_keys_work_with_obs_closed ... ok
+test pc_steps ... ok
+test panic_stops_a_key_in_the_middle_of_its_steps ... ok
+test repeat_runs_the_steps_above_it_again ... ok
+test recording ... ok
+test no_window_or_panic_leaves_the_scene_alone ... ok
+test steps_stop_at_the_first_that_fails ... ok
+test saves_a_clip ... ok
+test steps_run_in_order_and_say_each_one ... ok
+test stream_start_and_stop ... ok
+test switches_scene ... ok
+test the_check_says_when_an_app_is_closed_or_its_place_is_wrong ... ok
+test open_then_switch_scene_waits_for_the_window_first ... ok
+test the_lights_card_reads_and_switches_each_light ... ok
+test the_check_reads_every_app_that_is_set_up_and_changes_nothing ... ok
+test the_obs_check_reads_its_version_scenes_and_the_safe_scene ... ok
+test the_cut_is_found_by_kind_not_by_its_english_name ... ok
+test the_mic_for_every_app_says_what_windows_read_back ... ok
+test undo_leaves_hidden_what_was_already_hidden ... ok
+test values_count_up_and_steer_the_steps_after_an_only_if_a_value ... ok
+test vertical_keys_need_the_plugin ... ok
+test try_again_works_in_the_scene_that_was_on_air_before_panic ... ok
+test undo_puts_back_exactly_what_was_on ... ok
+test window_keys_press_windows_own_shortcuts ... ok
+test volume_goes_up_and_down_in_steps_never_above_zero ... ok
+test vertical_keys_say_what_the_plugin_confirmed ... ok
+test studio_mode_the_virtual_camera_and_pausing_say_what_obs_did ... ok
+
+test result: ok. 75 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.97s
+
+     Running tests/share.rs (target/debug/deps/share-2f941c5d40e84932)
+
+running 8 tests
+test a_file_that_isnt_decks_says_so ... ok
+test a_deck_file_holds_decks_only ... ok
+test a_file_from_a_newer_app_names_the_update_it_needs ... ok
+test a_deck_that_needs_a_module_thats_off_asks_to_turn_it_on ... ok
+test adding_decks_renames_clashes_and_names_keys_to_check ... ok
+test an_added_decks_bar_pins_still_point_at_their_keys ... ok
+test every_deck_takes_the_routines_and_they_come_back_off ... ok
+test backups_keep_two_automatic_copies_and_every_kept_one ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/signing.rs (target/debug/deps/signing-a8f03a75dcf970e5)
+
+running 6 tests
+test a_secret_that_isnt_base64url_is_refused ... ok
+test a_new_secret_is_32_random_bytes ... ok
+test the_name_and_version_come_from_the_one_place ... ok
+test a_secret_with_its_padding_signs_the_same ... ok
+test every_worked_example_signs_as_python_does ... ok
+test a_signature_checks_out_and_a_changed_text_does_not ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sounds.rs (target/debug/deps/sounds-4dd325c54e60248c)
+
+running 12 tests
+test a_broken_file_is_not_a_sound ... ok
+test a_broken_list_is_moved_aside_and_never_written_over ... ok
+test a_long_file_name_ends_in_dots ... ok
+test a_sound_moves_to_a_new_place_and_stays_there ... ok
+test only_sound_files_of_a_sane_size ... ok
+test removed_sounds_come_back_in_their_places_until_the_moment_has_passed ... ok
+test groups_hiding_trim_and_play_both_are_kept ... ok
+test sounds_are_added_changed_kept_and_removed ... ok
+test the_current_apps_list_is_read_and_a_planted_path_stays_in_the_folder ... ok
+test a_trimmed_sound_jumps_past_its_start ... ok
+test test_mode_plays_to_the_streamer_only_and_off_puts_viewers_back ... ok
+test a_sound_plays_into_obs_through_one_source ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/suggest.rs (target/debug/deps/suggest-d18b462d1af6c961)
+
+running 4 tests
+test never_live_in_quiet_mode_or_with_learning_off ... ok
+test up_to_three_suggestions_each_with_its_reason ... ok
+test what_a_suggestion_did_can_be_undone_from_the_list ... ok
+test never_hides_that_kind_for_good_and_is_kept_in_the_file ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/deck_link-0badfd7221aea360)
+
+running 8 tests
+test panel::tests::dns_rebinding_and_other_paths_are_turned_away ... ok
+test panel::tests::a_wrong_or_missing_key_is_turned_away ... ok
+test panel::tests::another_web_page_is_turned_away ... ok
+test panel::tests::obs_opens_the_page_and_the_page_connects ... ok
+test panel::tests::each_start_has_its_own_long_key ... ok
+test web::tests::a_websocket_goes_on_and_only_the_top_page_is_served ... ok
+test panel::tests::obs_opens_the_wheel_and_it_listens ... ok
+test web::tests::the_page_carries_the_icons_and_nothing_can_close_its_script ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/announce.rs (target/debug/deps/announce-2e474d82fd932129)
+
+running 3 tests
+test the_pc_announces_its_name_port_and_fingerprint_only ... ok
+test an_odd_pc_name_still_makes_a_good_announcement ... ok
+test a_phone_looking_for_pcs_finds_this_one ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+
+     Running tests/link.rs (target/debug/deps/link-f9838749dfe1c6c5)
+
+running 32 tests
+test a_different_certificate_gives_a_different_number ... ok
+test a_made_up_ticket_is_refused ... ok
+test a_forgotten_phone_is_closed_and_cant_sign_in_again ... ok
+test a_browser_gets_the_deck_page_on_the_same_port_and_nothing_else ... ok
+test a_phone_can_be_renamed_but_never_to_another_phones_name ... ok
+test a_phone_from_another_version_is_asked_to_update ... ok
+test a_phone_that_breaks_its_promise_is_refused ... ok
+test a_phone_pairs_with_the_qr_code_then_signs_in_with_its_secret ... ok
+test a_phone_that_says_nothing_is_closed ... ok
+test a_pairing_nobody_answers_ends_by_itself ... ok
+test a_phone_trusts_only_its_own_pc ... ok
+test a_proof_from_another_connection_is_useless ... ok
+test a_ticket_works_once ... ok
+test a_phone_that_came_back_already_is_not_said_to_leave ... ok
+test a_wrong_proof_is_refused_and_closed ... ok
+test an_unknown_phone_is_told_to_pair_again ... ok
+test android_6_speaks_tls_1_2_and_that_works ... ok
+test both_screens_show_the_same_number_and_yes_pairs ... ok
+test junk_is_skipped_and_a_huge_message_ends_the_link ... ok
+test messages_go_both_ways_once_signed_in ... ok
+test no_on_the_pc_means_no ... ok
+test one_pairing_at_a_time ... ok
+test only_signing_in_or_pairing_comes_first ... ok
+test a_forgotten_phone_that_stays_on_the_line_is_not_heard ... ok
+test paired_phones_are_remembered_across_restarts ... ok
+test the_browser_address_carries_a_ticket_that_pairs_like_a_qr_code ... ok
+test the_pairing_number_and_proof_are_what_the_spec_says ... ok
+test the_pc_keeps_its_certificate_from_one_start_to_the_next ... ok
+test the_qr_link_opens_the_download_page_and_carries_what_the_phone_needs ... ok
+test faster_than_a_person_can_tap_is_turned_away ... ok
+test a_phone_that_vanishes_is_noticed ... ok
+test only_so_many_strangers_may_knock_at_once ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+
+     Running tests/whole.rs (target/debug/deps/whole-f0090c34c0919f4d)
+
+running 1 test
+test a_phone_pairs_presses_a_key_and_sees_obs_confirm_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running unittests src/lib.rs (target/debug/deps/deck_obs-ff12345848352971)
+
+running 2 tests
+test fake::picture::tests::checksums_match_their_known_values ... ok
+test fake::picture::tests::every_name_gets_a_png_of_its_own ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/client.rs (target/debug/deps/client-ab24b8e12d343a65)
+
+running 20 tests
+test a_missing_password_is_explained ... ok
+test a_batch_can_stop_at_the_first_failure ... ok
+test a_refused_request_says_why ... ok
+test a_muted_input_still_reports_its_real_level ... ok
+test a_wrong_password_is_refused ... ok
+test a_batch_runs_in_order_and_reports_each_step ... ok
+test connects_with_the_right_password ... ok
+test an_unknown_request_is_refused ... ok
+test connects_without_a_password ... ok
+test a_waiting_request_fails_when_obs_goes_away ... ok
+test dropping_the_client_closes_its_connection ... ok
+test every_request_is_written_down_for_the_tests ... ok
+test nothing_listening_is_reported_plainly ... ok
+test meters_arrive_only_when_asked_for_by_name ... ok
+test scenes_come_back_bottom_first_as_obs_lists_them ... ok
+test other_events_can_be_asked_for_later ... ok
+test the_password_answer_follows_the_documented_steps ... ok
+test switching_scene_is_confirmed_by_an_event ... ok
+test no_events_unless_asked_for ... ok
+test a_slow_answer_times_out_without_breaking_the_connection ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+     Running tests/fake.rs (target/debug/deps/fake-dadaabc7620a04ff)
+
+running 22 tests
+test a_filter_turns_on_and_off ... ok
+test a_scene_picture_is_a_png_of_its_own ... ok
+test a_renamed_source_keeps_its_place_and_says_so ... ok
+test a_saved_replay_is_announced ... ok
+test every_request_and_event_in_the_build_guide_is_known ... ok
+test a_preview_scene_needs_studio_mode ... ok
+test a_volume_stays_within_obs_limits_and_says_so ... ok
+test a_sound_says_started_then_ended_with_its_place_in_between ... ok
+test monitoring_can_be_read_back_so_test_mode_can_put_it_back ... ok
+test hiding_a_source_is_confirmed_by_its_own_event ... ok
+test going_live_says_starting_first_then_live ... ok
+test putting_the_preview_on_air_swaps_the_two_scenes ... ok
+test pausing_and_marking_need_a_recording ... ok
+test the_mic_settings_window_opens_on_the_pc ... ok
+test the_stream_service_comes_with_its_key_as_obs_sends_it ... ok
+test studio_mode_turns_on_with_the_program_scene_in_the_preview ... ok
+test the_vertical_canvas_answers_as_the_aitum_plugin_does ... ok
+test the_transition_changes_and_says_so ... ok
+test without_the_plugin_there_is_no_vertical_canvas ... ok
+test the_virtual_camera_says_what_obs_did ... ok
+test going_live_can_take_a_moment_and_is_not_live_until_then ... ok
+test stream_status_has_time_on_air_sending_speed_and_dropped_frames ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/find.rs (target/debug/deps/find-7b5bc5b864f808cc)
+
+running 11 tests
+test broken_or_unrelated_files_are_ignored ... ok
+test a_file_named_by_hand_is_tried_first ... ok
+test finds_the_file_under_appdata ... ok
+test nothing_found_is_none_not_an_error ... ok
+test new_style_wins_over_old_style ... ok
+test finds_the_microsoft_store_version ... ok
+test reads_the_new_style_file ... ok
+test a_nonsense_port_falls_back_to_the_default ... ok
+test reads_the_old_style_file_with_awkward_password_characters ... ok
+test remote_control_switched_off_is_noticed ... ok
+test the_password_never_shows_when_printed ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/real_obs.rs (target/debug/deps/real_obs-2fd9fd9f37a5fcd5)
+
+running 1 test
+test the_stand_in_answers_as_real_obs_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/deck_system-47f7900ddff18dfd)
+
+running 27 tests
+test apps::tests::the_first_target_that_matches_wins ... ok
+test clock::tests::a_time_format_says_which_clock_it_is ... ok
+test effects::tests::light_when_windows_animations_are_off_or_memory_is_small ... ok
+test frame::tests::a_maximised_window_has_no_edge_to_resize ... ok
+test frame::tests::a_thin_edge_resizes_and_the_corners_resize_both_ways ... ok
+test frame::tests::the_bars_empty_space_moves_the_window_and_its_parts_are_the_apps ... ok
+test frame::tests::with_windows_own_bar_nothing_is_the_apps_caption ... ok
+test keys::press_tests::media_keys ... ok
+test keys::press_tests::mistakes_are_named ... ok
+test keys::press_tests::shift_alone_can_be_held_but_not_pressed ... ok
+test effects::tests::on_battery_when_unplugged_or_windows_saver_is_on ... ok
+test keys::press_tests::shortcuts_read_as_the_current_app_reads_them ... ok
+test keys::tests::a_shortcut_is_written_one_way ... ok
+test keys::tests::function_keys_and_digits ... ok
+test keys::tests::panic_s_keys_are_read ... ok
+test load::tests::a_look_is_shared_read_or_started_again_by_how_long_ago_the_last_was ... ok
+test media::tests::a_song_needs_a_title_and_is_trimmed ... ok
+test keys::tests::typing_is_never_taken_over ... ok
+test startup::tests::a_beta_is_offered_only_to_who_wants_betas ... ok
+test startup::tests::a_pc_only_on_public_networks_is_hidden_from_phones ... ok
+test mic::tests::each_change ... ok
+test startup::tests::only_a_newer_version_counts ... ok
+test tray::tests::hover_text_is_cut_to_fit_and_ends_in_zero ... ok
+test tray::tests::the_menu_names_the_app_and_panic_is_plain ... ok
+test voicemeeter::tests::channels_parameters_and_changes ... ok
+test volume::tests::a_slider_sets_the_level_it_shows ... ok
+test volume::tests::a_tenth_at_a_time_between_silent_and_full ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/load.rs (target/debug/deps/load-750865f4d5ab2117)
+
+running 2 tests
+test the_processor_is_busy_for_the_time_it_was_not_idle ... ok
+test the_graphics_card_is_its_busiest_engine_over_every_program ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/windows.rs (target/debug/deps/windows-4b43ebe1cc78c556)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests deck_apps
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests deck_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests deck_link
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests deck_obs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests deck_system
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+tests: 0
