@@ -1,0 +1,25 @@
+Copy-Item: C:\t\step.ps1:7
+Line |
+   7 |  …  -Force; Zz 1; Copy-Item "$d\deck.json" C:\t\deck-beta12.json; Copy-I …
+     |                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find path 'C:\Users\runneradmin\AppData\Roaming\project-control\pc\deck.json' because it does not exist.
+Copy-Item: C:\t\step.ps1:7
+Line |
+   7 |  … eck-beta12.json; Copy-Item "$d\deck.json" "$env:OUT\deck-beta12.json"
+     |                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find path 'C:\Users\runneradmin\AppData\Roaming\project-control\pc\deck.json' because it does not exist.
+Copy-Item: C:\t\step.ps1:10
+Line |
+  10 |  Copy-Item "$d\deck.json" "$env:OUT\deck-new.json"
+     |  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find path 'C:\Users\runneradmin\AppData\Roaming\project-control\pc\deck.json' because it does not exist.
+Get-FileHash: C:\t\step.ps1:11
+Line |
+  11 |  "same deck file: $((Get-FileHash C:\t\deck-beta12.json).Hash -eq (Get …
+     |                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find path 'C:\t\deck-beta12.json' because it does not exist.
+Get-FileHash: C:\t\step.ps1:11
+Line |
+  11 |  …  C:\t\deck-beta12.json).Hash -eq (Get-FileHash "$d\deck.json").Hash)"
+     |                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     | Cannot find path 'C:\Users\runneradmin\AppData\Roaming\project-control\pc\deck.json' because it does not exist.
