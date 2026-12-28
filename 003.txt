@@ -1,0 +1,18 @@
+=== old Teams keys
+NOT FOUND: Teams
+T mute : NOT FOUND
+T camera : NOT FOUND
+T hand : NOT FOUND
+T share : NOT FOUND
+T leave : NOT FOUND
+=== old Meet keys
+NOT FOUND: Meet
+M mute : NOT FOUND
+M camera : NOT FOUND
+M hand : NOT FOUND
+M chat : NOT FOUND
+=== the PowerPoint deck's keys
+NOT FOUND: Slides
+Start : NOT FOUND
+Next : NOT FOUND
+shot: 003-01-end.png
