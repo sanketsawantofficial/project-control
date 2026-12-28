@@ -213,15 +213,18 @@ fn an_apps_deck_comes_up_with_its_app_and_no_other_deck_does() {
         editor.settings().profiles.last().unwrap().apps.clone()
     };
     assert_eq!(apps("gallery:premiere"), ["adobe premiere pro.exe"]);
-    assert_eq!(apps("gallery:zoom"), ["zoom.exe"]);
+    // Meetings took the place of the Zoom and Teams decks: it comes up with either
+    let calls = ["ms-teams.exe", "teams.exe", "zoom.exe"];
+    assert_eq!(apps("meetings"), calls);
+    assert_eq!(apps("presenting"), ["powerpnt.exe"]);
     assert!(apps("coding").contains(&"code.exe".to_string()));
-    for id in ["meetings", "browser", "gaming", "work", "gallery:meet"] {
+    for id in ["browser", "gaming", "work", "everyday"] {
         assert!(apps(id).is_empty(), "{id}: {:?}", apps(id));
     }
     // A second deck for the same app leaves the first one its place
     let mut editor = Editor::new(Settings::default());
     for _ in 0..2 {
-        editor.add_deck_from("gallery:zoom", "", &found()).unwrap();
+        editor.add_deck_from("meetings", "", &found()).unwrap();
         editor.follow_its_app();
     }
     assert!(editor.settings().profiles.last().unwrap().apps.is_empty());

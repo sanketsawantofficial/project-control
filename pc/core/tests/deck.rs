@@ -1665,7 +1665,8 @@ fn recent_actions_are_kept_and_unknown_ones_dropped() {
     let settings = read(&with_key(json!({"do": "replay.save"})));
     assert!(settings.to_json().get("recentActions").is_none());
     let mut data = settings.to_json();
-    data["recentActions"] = json!(["replay.save", "gone.action", "scene"]);
+    // One this version doesn't have, and one that left the list but works in older decks
+    data["recentActions"] = json!(["replay.save", "gone.action", "zoom.mute", "scene"]);
     let kept = read(&data);
     assert_eq!(kept.recent_actions, ["replay.save", "scene"]);
     assert_eq!(

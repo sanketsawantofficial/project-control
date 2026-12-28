@@ -36,6 +36,13 @@ Decisions up to 22 November 2026, from the first app, are in [decisions-archive.
 - **What it muted is kept in a file** (`muted-mics.json`), so a mic muted as the stream ended is found again the next day.
 - **The connection is tested on a real Android system every week**, not with every change: it takes half an hour. A branch named `link/…` runs it too.
 
+## 28 December 2026: one set of call keys (plan 9.29)
+
+- **The keys for one call app left the list** (owner, from the mind map's "Could remove"): 15 Teams, Zoom and Google Meet keys that press the same shortcuts as the six Call keys. This changes 23 December's "the keys for one app stay". Answer and decline a Teams call, and record in Zoom, stay: no Call key does those.
+- **An action that leaves the list still works.** It moves to `pc/core/src/actions/old.rs`: never offered, never found, never counted, but every deck, routine, shared file and backup that has it opens and runs as before. Taking an id away would stop a person's whole deck file from loading.
+- **Four ready decks left with them:** Zoom, Teams and Google Meet are Meetings, PowerPoint is Presenting. What only they had moved over: Meetings comes up with Zoom or Teams, and has the In a meeting sign.
+- **What a Call key can't do:** choose between two calls. With two call apps open it works in the one in front.
+
 ## 24 December 2026: the website without animations
 
 - **Less movement is respected, and offered back.** Windows' Animation effects switch is often turned off for speed, so the still page says movement is off and has one button for it. The choice is kept on that device and applies to every page.
@@ -45,7 +52,7 @@ Decisions up to 22 November 2026, from the first app, are in [decisions-archive.
 ## 23 December 2026: better keys, templates and routines (plan 9.28)
 
 - **A key earns its place by a job someone does.** Each new one answers a thing people do with other decks or ask those apps for; none was added to raise the number.
-- **Call keys find the call by themselves:** the call app in front, else Zoom, Meet, Teams, then Discord. One page replaces three pages of the same keys. The keys for one app stay, for those who want them.
+- **Call keys find the call by themselves:** the call app in front, else Zoom, Meet, Teams, then Discord. One page replaces three pages of the same keys. (The keys for one app stayed at first; they left the list on 28 December.)
 - **Sleep, Restart and Shut down are held, and refused while live or recording.** Restart and Shut down wait 15 seconds in the app itself, and a second press stops them; Windows is then asked as the Start menu asks, never by force, so unsaved work can still hold it: a wrong tap on a phone in a pocket must never end a stream.
 - **No key turns only the screens off.** On many newer laptops Windows then goes to sleep, and a stream would end.
 - **Clips of a game without OBS use Windows' own Game Bar shortcuts.** They need one Windows setting, which the key's help names.

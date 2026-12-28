@@ -68,14 +68,7 @@ const ALSO: &[(&str, &[&str])] = &[
     ),
     (
         "webcam cam video face",
-        &[
-            "call.camera",
-            "teams.camera",
-            "zoom.camera",
-            "meet.camera",
-            "virtualcam.toggle",
-            "show.toggle",
-        ],
+        &["call.camera", "virtualcam.toggle", "show.toggle"],
     ),
     (
         "brb away pause screen",
@@ -197,10 +190,7 @@ const ALSO: &[(&str, &[&str])] = &[
         "ptt walkie talkie push talk hold",
         &["mic.push_to_talk", "hotkey.hold"],
     ),
-    (
-        "hang up end call quit meeting",
-        &["call.leave", "teams.leave", "zoom.leave"],
-    ),
+    ("hang up end call quit meeting", &["call.leave"]),
     ("pick up accept incoming ring", &["teams.answer"]),
     ("reject ignore incoming ring", &["teams.decline"]),
     (
@@ -225,6 +215,18 @@ const ALSO: &[(&str, &[&str])] = &[
     ("sign busy status door", &["sign.set", "slack.status"]),
 ];
 
+/// The call apps a Call key works in, as people type them. Its name says none of them, and
+/// "mute zoom" has to find it.
+const CALL_APPS: &str = "zoom google meet teams discord";
+
+/// The apps an action works in, in small letters, to find it by.
+fn apps(kind: &ActionType) -> String {
+    match kind.id.starts_with("call.") {
+        true => CALL_APPS.to_string(),
+        false => kind.app.to_lowercase(),
+    }
+}
+
 /// Whether an entry of [`ALSO`] names this action.
 fn names(entry: &str, id: &str) -> bool {
     match entry.strip_suffix('*') {
@@ -240,6 +242,11 @@ fn place(kind: &ActionType, group: &str, typed: &str, words: &[&str]) -> Option<
     if label.starts_with(typed) {
         return Some((0, 0));
     }
+    // "zoom" is Zoom's own keys, then the Call keys, before everything else that zooms
+    let app = format!(" {CALL_APPS}").contains(&format!(" {typed}"));
+    if app && typed.len() > 2 && kind.id.starts_with("call.") {
+        return Some((0, 1));
+    }
     if label.contains(typed) {
         return Some((1, 0));
     }
@@ -250,7 +257,7 @@ fn place(kind: &ActionType, group: &str, typed: &str, words: &[&str]) -> Option<
     if words.iter().all(|word| starts_a_word(&label, word)) {
         return Some((2, 0));
     }
-    let own = format!("{label} {}", kind.app.to_lowercase());
+    let own = format!("{label} {}", apps(kind));
     if own.contains(typed) || words.iter().all(|word| starts_a_word(&own, word)) {
         return Some((3, 0));
     }
@@ -361,7 +368,14 @@ mod tests {
             ("open spotify", "app"),
             ("random name", "value.random"),
             ("bitrate", "number.speed"),
-            ("mute zoom", "zoom.mute"),
+            ("mute zoom", "call.mute"),
+            ("teams camera", "call.camera"),
+            ("google meet", "call.mute"),
+            ("share screen teams", "call.share"),
+            ("leave zoom", "call.leave"),
+            ("hang up", "call.leave"),
+            ("record zoom", "zoom.record"),
+            ("webcam", "call.camera"),
             ("music", "media"),
         ] {
             assert_eq!(first(typed), wanted, "{typed}");
@@ -373,11 +387,43 @@ mod tests {
         assert_eq!(first("volume set"), "volume.set");
         assert!(library("mute zoom", "")
             .iter()
-            .any(|kind| kind.id == "zoom.mute"));
+            .any(|kind| kind.id == "call.mute"));
         assert!(library("scre", "")
             .iter()
             .any(|kind| kind.id == "work.screenshot"));
         assert!(library("zzzz", "").is_empty());
+    }
+
+    #[test]
+    fn a_call_apps_name_finds_its_own_keys_then_the_call_keys() {
+        let ids =
+            |typed: &str| -> Vec<&str> { library(typed, "").iter().map(|kind| kind.id).collect() };
+        let call = [
+            "call.mute",
+            "call.camera",
+            "call.hand",
+            "call.share",
+            "call.chat",
+            "call.leave",
+        ];
+        assert_eq!(ids("zoom")[0], "zoom.record");
+        assert_eq!(ids("zoom")[1..7], call);
+        assert_eq!(ids("Teams")[..2], ["teams.answer", "teams.decline"]);
+        assert_eq!(ids("Teams")[2..8], call);
+        assert_eq!(ids("google meet")[..6], call);
+        assert_eq!(ids("meet")[..6], call);
+    }
+
+    #[test]
+    fn an_action_that_left_the_list_is_never_found() {
+        for old in deck_core::actions::OLD_ACTIONS {
+            for words in ["", old.label, old.app] {
+                let found = library(words, "");
+                assert!(found.iter().all(|kind| kind.id != old.id), "{}", old.id);
+            }
+            let steps = crate::editor::step_library("", old.pack);
+            assert!(steps.iter().all(|kind| kind.id != old.id), "{}", old.id);
+        }
     }
 
     #[test]

@@ -2,7 +2,7 @@
 //! Safety can never be off, a module off only hides, and every action, pack and template
 //! belongs to a module.
 
-use deck_core::actions::{ACTIONS, PACKS};
+use deck_core::actions::{ACTIONS, OLD_ACTIONS, PACKS};
 use deck_core::deck::{parse, Settings};
 use deck_core::modules::{self, is_on, module_of_action, module_of_use, shows, MODULES};
 use serde_json::{json, Value};
@@ -133,7 +133,7 @@ fn streamings_page_switches_sit_inside_it_and_chat_on_your_screen_and_giveaway_i
 
 #[test]
 fn every_action_and_pack_belongs_to_a_module() {
-    for action in ACTIONS {
+    for action in ACTIONS.iter().chain(OLD_ACTIONS) {
         let id = module_of_action(action.id, action.pack);
         assert!(modules::module(id).is_some(), "{} has no module", action.id);
     }

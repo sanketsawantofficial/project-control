@@ -2037,14 +2037,14 @@ pub fn parse(data: &Value) -> Result<Parsed, SettingsError> {
                     .collect()
             })
             .unwrap_or_default(),
-        // Only actions this version has, so one that left never shows
+        // Only actions a person can pick, so one that left the list never shows
         recent_actions: data
             .get("recentActions")
             .and_then(Value::as_array)
             .map(|list| {
                 list.iter()
                     .filter_map(Value::as_str)
-                    .filter(|id| crate::actions::action_type(id).is_some())
+                    .filter(|id| crate::actions::is_offered(id))
                     .take(RECENT_ACTIONS)
                     .map(String::from)
                     .collect()

@@ -230,7 +230,7 @@
     {
       "id": "presenting",
       "name": "Presenting",
-      "line": "Start, next, back, black screen and end your slides",
+      "line": "Start, next, back, black screen and end in PowerPoint or Google Slides",
       "uses": [
         "presenting",
         "work"

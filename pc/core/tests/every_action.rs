@@ -1,12 +1,12 @@
 //! Every key action, pressed once (production plan 8.26): each one of the actions the
-//! editor offers runs through the runner against the stand-in OBS and a pretend PC, and
+//! editor offers, and each one that left the list but still works in older decks, runs through the runner against the stand-in OBS and a pretend PC, and
 //! must answer in time with words a person can read. A key that does nothing at all,
 //! or an action the runner never learned, fails here before anyone presses it.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use deck_core::actions::{FieldKind, ACTIONS, KEY_ONLY, MEDIA_KEYS};
+use deck_core::actions::{FieldKind, ACTIONS, KEY_ONLY, MEDIA_KEYS, OLD_ACTIONS};
 use deck_core::deck::Action;
 use deck_core::laptop::FakeLaptop;
 use deck_core::runner::Runner;
@@ -82,7 +82,7 @@ async fn every_action_answers_in_time_with_words() {
     let runner = Runner::with_timeout(Some(obs), laptop, Duration::from_secs(2));
 
     let mut problems = Vec::new();
-    for kind in ACTIONS {
+    for kind in ACTIONS.iter().chain(OLD_ACTIONS) {
         let fields: Vec<(&str, &str)> = kind
             .fields
             .iter()

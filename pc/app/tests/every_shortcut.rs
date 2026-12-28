@@ -1,14 +1,15 @@
 //! Every app shortcut a key presses (production plan 8.26) is one Windows can press:
 //! each reads into key codes the same way the real keyboard code reads it.
 
-use deck_core::actions::ACTIONS;
+use deck_core::actions::{ACTIONS, OLD_ACTIONS};
 use deck_system::keys::press_order;
 
 #[test]
 fn every_app_shortcut_can_be_pressed() {
     let mut problems = Vec::new();
     let mut count = 0;
-    for kind in ACTIONS.iter().filter(|kind| !kind.keys.is_empty()) {
+    let all = ACTIONS.iter().chain(OLD_ACTIONS);
+    for kind in all.filter(|kind| !kind.keys.is_empty()) {
         count += 1;
         // Slideshow keys press Ctrl too in a browser (Google Slides)
         let mut shortcuts = vec![kind.keys.to_string()];

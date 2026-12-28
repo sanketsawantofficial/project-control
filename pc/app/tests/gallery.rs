@@ -58,8 +58,6 @@ fn the_gallery_covers_streaming_editing_office_gaming_and_everyday() {
         "DaVinci Resolve",
         "CapCut",
         "Photoshop",
-        "PowerPoint",
-        "Teams",
         "Excel and Word",
         "Discord and clips",
         "Music",
@@ -68,8 +66,6 @@ fn the_gallery_covers_streaming_editing_office_gaming_and_everyday() {
         "Vertical stream",
         "Streamlabs Desktop",
         "Key Light",
-        "Zoom",
-        "Google Meet",
         "Slack",
         "Windows",
         "vMix",
@@ -81,6 +77,32 @@ fn the_gallery_covers_streaming_editing_office_gaming_and_everyday() {
     for group in GROUPS {
         assert!(groups.iter().any(|g| g == group), "{group} has a deck");
     }
+}
+
+/// Zoom, Teams, Google Meet and PowerPoint were ready decks until 28 December 2026: Meetings
+/// and Presenting have every key they had.
+#[test]
+fn the_ready_decks_that_left_are_whole_in_meetings_and_presenting() {
+    for id in ["zoom", "teams", "meet", "powerpoint"] {
+        assert!(get(id).is_none(), "{id} came back");
+    }
+    let has = |id: &str| -> Vec<String> {
+        let pages = deck_app::templates::template(id)
+            .unwrap()
+            .pages(&Found::default());
+        let keys = pages.iter().flat_map(|page| &page.keys);
+        keys.map(|key| key.steps()[0].id.clone()).collect()
+    };
+    let meetings = has("meetings");
+    for job in ["mute", "camera", "hand", "share", "chat", "leave"] {
+        assert!(meetings.contains(&format!("call.{job}")), "{job}");
+    }
+    assert!(meetings.contains(&"sign.set".to_string()), "In a meeting");
+    let slides = ["start", "from_here", "previous", "next", "black", "end"];
+    assert_eq!(
+        has("presenting"),
+        slides.map(|job| format!("present.{job}"))
+    );
 }
 
 #[test]

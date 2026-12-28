@@ -27,7 +27,7 @@
 | A volume, always the same | **Set the PC's volume** or **Set an app's volume**: Spotify at 20 while you talk |
 | Browser and YouTube | Tabs, back and forward; play, 10 seconds back or on, captions and speed on YouTube |
 | VS Code or Cursor | Run, stop, terminal, find in all files, tidy the code, comment |
-| Meetings | One set of **Call** keys for the call you're in, or keys for Teams, Zoom and Google Meet each. Answer or decline a Teams call. Leave is pressed and held, never a tap |
+| Meetings | One set of **Call** keys for the call you're in: Zoom, Google Meet, Teams or Discord. Answer or decline a Teams call, record a Zoom one. Leave is pressed and held, never a tap |
 | A message | **Show a message** puts your words on every phone and in a pop-up on the PC. In a routine, it's a reminder |
 | Push to talk | Your mic is on only while you hold the key on the phone, and mutes when you let go, or if the phone loses the PC |
 | Set the desk sign | Puts In a meeting, Focus, Free or Back soon on every phone whose job is Desk sign |
@@ -40,7 +40,7 @@ One key can do several things in order, with waits between: open Slack, wait a s
 
 ## Decks that switch by themselves
 
-Let the Meetings deck come up when Teams or Zoom comes to the front, and the deck you had come back when you quit it. See [Decks for every job](decks.html).
+A Meetings deck you add from **New deck** comes up when Teams or Zoom comes to the front, and the deck you had comes back when you quit it. See [Decks for every job](decks.html).
 
 ## Focus ring
 
@@ -56,6 +56,6 @@ Tap **Focus** at the top of the phone's deck, then **Focus · 25 min** or **Focu
 
 ## On a tablet
 
-A tablet 900 wide or more keeps **Work** beside the keys: while Teams or Zoom is open on the PC, **This call** with how long it has gone, a big **Mic and camera** button and **Call notes** (below); the focus ring; the desk sign (the sign on your desk sign phone, through the PC); your **call keys** (Teams, Zoom, Meet); and **Snippets**, your Type text keys, one tap to type them on the PC.
+A tablet 900 wide or more keeps **Work** beside the keys: while Teams or Zoom is open on the PC, **This call** with how long it has gone, a big **Mic and camera** button and **Call notes** (below); the focus ring; the desk sign (the sign on your desk sign phone, through the PC); your deck's **Call keys**; and **Snippets**, your Type text keys, one tap to type them on the PC.
 
 **Mic and camera** presses the call app's own shortcuts for both, one after the other. Teams and Zoom don't tell other programs whether your mic or camera is on, so both turn the other way: check the call's own window the first time. **Call notes** are typed on the tablet and stay there while the app runs; nothing is sent anywhere. **Mark** adds the call's time on a new line, **Copy** puts the notes on the tablet's clipboard to paste into a mail or a doc, and **Clear** empties them. The next call isn't shown, as the app doesn't connect to a calendar.

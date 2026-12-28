@@ -102,7 +102,7 @@ Each pack is a set of actions defined once (name, fields, icon, rules) and used 
 | Other streaming apps | vMix (any function, its web API) · Streamlabs Desktop (scene, stream, recording, replay, its remote control and token). Meld Studio: a WebSocket on the laptop after all, port 13376 (planned: 6.69) | Done (untested with the real apps) |
 | Apps with no account | VoiceMeeter (mute, louder, quieter) · Elgato light (on/off, brighter, dimmer) · Home Assistant (any service, PC only) · Philips Hue (a room or every light: on, off, on/off, brighter, dimmer, a scene; paired with the bridge's button) · Spotify through the music keys | Done (untested with the real apps) |
 | Laptop, more still | Mute the laptop's mic everywhere · system volume to a level | Done: mute everywhere; the PC's or one app's volume to a level (9.28) |
-| Meetings | One set of keys for the call you're in (Zoom, Meet, Teams, Discord), and keys for each: mute, camera, raise hand, share screen, chat, leave (hold). Brings the app to the front, then presses its own shortcut, so no account is needed | Done (untested on Windows) |
+| Meetings | One set of keys for the call you're in (Zoom, Meet, Teams, Discord): mute, camera, raise hand, share screen, chat, leave (hold); answer or decline in Teams, record in Zoom. Brings the app to the front, then presses its own shortcut, so no account is needed | Done (untested on Windows) |
 | Editing apps | Shortcut sets for popular editors: cut, ripple delete, add marker, play/pause, undo, export | Done (the Editing deck) |
 | Presenting | PowerPoint and Google Slides: start, start from this slide, next, previous, black screen, end | Done (untested on Windows) |
 | Presenting, more | A talk timer | Planned |
