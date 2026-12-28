@@ -1,0 +1,39 @@
+=== the new app: Meetings from New deck comes up with Zoom; Stats with a browser open
+tapped: Deck at 46,129
+tapped: New deck at 924,101
+tapped: Close new deck at 662,101
+tapped: Meetings at 828,476
+shot: 023-01-added.png
+tapped:  at 938,101
+shot: 023-02-done.png
+Old calls: 5 pages, comes up with: 
+Meetings: 2 pages, comes up with: ms-teams.exe, teams.exe, zoom.exe
+in use: Old calls
+desk page: Notes, Focus 25 min, Light, PC sound, In a meeting, Lock this PC
+with Zoom in front, in use: Meetings
+Zoom closed, in use: Old calls
+tapped: Stats at 46,261
+tapped: Home at 46,85
+tapped: Stats at 46,261
+shot: 023-03-stats.png
+Button 112,25 40x40 | Open the sidebar
+TabItem 46,85 52x40 | Home
+TabItem 46,129 52x40 | Deck
+TabItem 46,173 52x40 | Sounds
+TabItem 46,217 52x40 | Streaming
+TabItem 46,261 52x40 | Stats
+TabItem 46,305 52x40 | Routines
+TabItem 46,363 52x40 | Phones
+TabItem 46,597 52x40 | Settings
+TabItem 280,101 91x32 | Streaming
+TabItem 364,101 70x32 | Editing
+TabItem 444,101 83x32 | Meetings
+TabItem 526,101 73x32 | This PC
+Text 546,138 876x17 | OBS is closed. Its figures show here once it's open; nothing is guessed.
+Text 494,644 609x40 | Open OBS to see its figures.
+tapped: Meetings at 444,101
+shot: 023-04-stats-meetings.png
+Button 112,25 40x40 | Open the sidebar
+Text 304,138 364x17 | No call app is open. A call in a web browser can't be told apart.
+Text 435,231 210x130 | Processor: 7%, Calls stay smooth
+Text 416,268 103x17 | Calls stay smooth
