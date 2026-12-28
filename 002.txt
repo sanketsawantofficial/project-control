@@ -1,0 +1,35 @@
+=== old Zoom keys in the new app, with a Zoom meeting open
+NOT FOUND: Deck
+NOT FOUND: Zoom
+shot: 002-01-zoom.png
+Z mute : NOT FOUND
+Z camera : NOT FOUND
+Z hand : NOT FOUND
+Z share : NOT FOUND
+Z chat : NOT FOUND
+Z leave : NOT FOUND
+Z both : NOT FOUND
+shot: 002-02-zoom-after.png
+Button 901,25 46x48 | Minimise
+Button 947,25 46x48 | Maximise
+Button 993,25 46x48 | Close
+Text 225,89 106x32 | Step 1 of 6: Welcome, now
+Text 339,89 106x32 | Step 2 of 6: What it's for
+Text 454,89 106x32 | Step 3 of 6: Your apps
+Text 569,89 106x32 | Step 4 of 6: Your phone
+Text 683,89 106x32 | Step 5 of 6: Your look
+Text 798,89 106x32 | Step 6 of 6: Try it
+Text 512,136 680x37 | Welcome to KreZ Control
+Text 512,168 680x19 | Your phone becomes a deck of keys for your PC.
+Text 506,237 668x64 | No account. It works over your own Wi-Fi, between your phone and this PC.
+Text 526,226 604x19 | No account
+Text 526,248 604x17 | It works over your own Wi-Fi, between your phone and this PC.
+Text 506,313 668x64 | Panic and Mic Guard are free, always. One press hides the stream; a warning if you talk while muted.
+Text 526,302 604x19 | Panic and Mic Guard are free, always
+Text 526,324 604x17 | One press hides the stream; a warning if you talk while muted.
+Text 506,389 668x64 | You can change everything. Decks, keys, looks and modules, any time, in Settings.
+Text 526,378 604x19 | You can change everything
+Text 526,400 604x17 | Decks, keys, looks and modules, any time, in Settings.
+Button 254,445 155x24 | I have a deck to bring in
+Button 206,645 69x24 | Skip setup
+Button 799,645 106x40 | Get started
