@@ -1,0 +1,47 @@
+{"port":8780,"fingerprint":"j7p86lZ41FP5nx9gXmGoZuWbxsteztwFVRQUhi8JJx8","ticket":"rUPMf4e_vCqOcgwsYsz7EA","web":"https://127.0.0.1:8780/#t=4RnxOcP0DamO5i8AKtUa4A&f=j7p86lZ41FP5nx9gXmGoZuWbxsteztwFVRQUhi8JJx8&n=Walk%20PC"}
+paired
+connected
+press k1
+gone
+connected
+press k1
+connected
+press k1
+{"port":8780,"fingerprint":"j7p86lZ41FP5nx9gXmGoZuWbxsteztwFVRQUhi8JJx8","ticket":"-Wrx2fYJJY3n3xtiJbDjtw","web":"https://127.0.0.1:8780/#t=SO9AAipBvtpI5P0Rcw_eJQ&f=j7p86lZ41FP5nx9gXmGoZuWbxsteztwFVRQUhi8JJx8&n=Walk%20PC"}
+connected
+press k1
+gone
+connected
+press k1
+{"port":8780,"fingerprint":"j7p86lZ41FP5nx9gXmGoZuWbxsteztwFVRQUhi8JJx8","ticket":"bHhX8xnAhfGwG8YMqLSMGQ","web":"https://127.0.0.1:8780/#t=tdTlQ47EdeUo4qkL5UFDRA&f=j7p86lZ41FP5nx9gXmGoZuWbxsteztwFVRQUhi8JJx8&n=Walk%20PC"}
+connected
+press k1
+{"port":8780,"fingerprint":"j7p86lZ41FP5nx9gXmGoZuWbxsteztwFVRQUhi8JJx8","ticket":"LTtwGr3GQIdQyyJuUE3yyQ","web":"https://127.0.0.1:8780/#t=i9QZsSXgEjMUglVn19S1gA&f=j7p86lZ41FP5nx9gXmGoZuWbxsteztwFVRQUhi8JJx8&n=Walk%20PC"}
+connected
+press k1
+gone
+connected
+press k1
+gone
+connected
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
+press k1
