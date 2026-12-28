@@ -1,0 +1,21 @@
+=== the Call keys, in each app alone
+NOT FOUND: Calls
+shot: 004-01-calls.png
+C mute : NOT FOUND
+C camera : NOT FOUND
+C hand : NOT FOUND
+C share : NOT FOUND
+C chat : NOT FOUND
+C leave : NOT FOUND
+C mute : NOT FOUND
+C camera : NOT FOUND
+C hand : NOT FOUND
+C share : NOT FOUND
+C chat : NOT FOUND
+C leave : NOT FOUND
+C mute : NOT FOUND
+C camera : NOT FOUND
+C hand : NOT FOUND
+C share : NOT FOUND
+C chat : NOT FOUND
+C leave : NOT FOUND
