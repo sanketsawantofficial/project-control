@@ -114,10 +114,10 @@ fun <T> barOrder(buttons: kotlin.collections.List<T>, panicLeft: Boolean): kotli
 fun snippetKeys(deck: Deck): kotlin.collections.List<Key> =
     deck.pages.flatMap { it.keys }.filter { it.kind == "text" }.distinctBy { it.id }
 
-/** The deck's call keys (Teams, Zoom, Meet), every page, beside the tablet's keys. */
+/** The deck's call keys, every page, beside the tablet's keys. An older deck has one for each app. */
 fun callKeys(deck: Deck): kotlin.collections.List<Key> =
     deck.pages.flatMap { it.keys }
-        .filter { key -> listOf("teams.", "zoom.", "meet.").any { key.kind.startsWith(it) } }
+        .filter { key -> listOf("call.", "teams.", "zoom.", "meet.").any { key.kind.startsWith(it) } }
         .distinctBy { it.id }
 
 /** What sits beside the keys on a wide tablet. */

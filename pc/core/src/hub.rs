@@ -436,8 +436,9 @@ fn needed_apps_open<'a>(settings: &crate::deck::Settings, running: &'a [String])
     open
 }
 
-/// The call programs Mic Guard names when Windows' mic is muted (file names only).
-const CALL_APPS: [&str; 3] = ["ms-teams.exe", "teams.exe", "zoom.exe"];
+/// The call programs (file names only): Mic Guard names them when Windows' mic is muted, and
+/// a deck of Call keys can come up with them.
+pub const CALL_APPS: [&str; 3] = ["ms-teams.exe", "teams.exe", "zoom.exe"];
 
 /// The first call program in a list of running ones, by its screen name.
 pub fn call_app(running: &[String]) -> Option<String> {

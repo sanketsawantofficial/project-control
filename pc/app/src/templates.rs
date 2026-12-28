@@ -139,6 +139,7 @@ pub static TEMPLATES: &[Template] = &[
                     "Focus 25 min|countdown|minutes=25",
                     "Light|light.toggle",
                     "PC sound|pc.volume.slider",
+                    "In a meeting|sign.set|sign=In a meeting",
                     "lock",
                 ],
             ),
@@ -316,7 +317,7 @@ pub static TEMPLATES: &[Template] = &[
     Template {
         id: "presenting",
         name: "Presenting",
-        line: "Start, next, back, black screen and end your slides",
+        line: "Start, next, back, black screen and end in PowerPoint or Google Slides",
         pages: &[(
             "Slides",
             &[
@@ -702,8 +703,9 @@ fn editor_pages(found: &Found) -> Vec<Page> {
 }
 
 /// The programs these pages are for, so their deck can come up by itself when one is in
-/// front: those the keys press shortcuts in. A browser, or a chat app that's always open,
-/// says nothing about what the person is doing, so neither counts.
+/// front: those the keys press shortcuts in, and the call programs for Call keys. A browser,
+/// or a chat app that's always open, says nothing about what the person is doing, so
+/// neither counts.
 pub fn programs_for(pages: &[Page]) -> Vec<String> {
     let mut programs: Vec<String> = Vec::new();
     let keys = pages.iter().flat_map(|page| &page.keys);
@@ -711,7 +713,11 @@ pub fn programs_for(pages: &[Page]) -> Vec<String> {
         let Some(kind) = action_type(&step.id) else {
             continue;
         };
-        for program in kind.focus {
+        let theirs = match step.id.starts_with("call.") {
+            true => &deck_core::hub::CALL_APPS[..],
+            false => kind.focus,
+        };
+        for program in theirs {
             let named = !program.contains('|') && !deck_core::hub::BROWSERS.contains(program);
             if named && !programs.iter().any(|p| p == program) {
                 programs.push(program.to_string());

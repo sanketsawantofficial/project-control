@@ -12,12 +12,12 @@ The first time the PC app opens, it offers to bring your decks over from the fir
 
 - **Streaming:** your OBS scenes; Controls with the mic, clip, **Replay buffer**, record, going live, **Last scene** and a mark; and a **Mix** page of bars for the mic, desktop audio, the PC's sound and the transition length, with **Mute all** and a countdown. With a browser source in OBS, **Refresh overlay** too.
 - **Recording videos:** your scenes, record, pause, a mark for a good take, and a picture of the scene for the thumbnail.
-- **Meetings:** one **Call** page that works in the call you're in: Zoom, Meet, Teams or Discord. Mute, camera, hand, share, chat and leave. And a **Desk** page with Mute everywhere, **Notes** (the time on a new line in Home's Notes, ready to type after), a 25-minute focus timer, your light, the PC's sound and Lock.
+- **Meetings:** one **Call** page that works in the call you're in: Zoom, Meet, Teams or Discord. Mute, camera, hand, share, chat and leave, with Mute everywhere and live captions. And a **Desk** page with **Notes** (the time on a new line in Home's Notes, ready to type after), a 25-minute focus timer, your light, the PC's sound, **In a meeting** for your desk sign phone, and Lock.
 - **Work:** Shortcuts, Windows, Apps and files, and **Snippets** with today's date and the time to start. Add your own with Edit deck › This PC › **Type a text snippet**, and tick **Private** to keep its name off your phones.
 - **Study:** a focus timer and a break, live captions, voice typing, notes and keys for video lessons.
 - **Coding:** run, stop, terminal, find and tidy in VS Code or Cursor, and your windows.
 - **Browser and YouTube:** tabs, back and forward, and YouTube's play, 10 seconds back or on, captions and speed.
-- **Presenting:** start, next, back, black screen and end your slides.
+- **Presenting:** start, next, back, black screen and end, in PowerPoint or Google Slides.
 - **Editing:** a page for each editor on this PC: DaVinci Resolve, Premiere Pro, CapCut, Photoshop or Audacity. With none found, DaVinci Resolve's Cut, Colour and Audio pages.
 - **Gaming:** Game, with a **Game volume** bar for whichever program is in front, usually your game; Discord; and Clips. Without OBS, Windows' own Game Bar saves the clips.
 - **Games and scores:** two score counters, a round number, dice, a coin and a timer.
@@ -28,7 +28,7 @@ The first time the PC app opens, it offers to bring your decks over from the fir
 
 They show as cards, by group. Each card has an icon, what the deck is for and its first keys (with **+N more**); click anywhere on a card to pick it. Type a name in **Name your deck** first, or it takes the template's name. **Only decks that work without OBS** hides the ones that need OBS, and **Start empty** makes a deck with one empty page.
 
-**Show an app's deck when I use that app** is on: a deck made for one app, like Premiere Pro or Zoom, comes up by itself when that app is in front. See [Decks that come up by themselves](#decks-that-come-up-by-themselves).
+**Show an app's deck when I use that app** is on: a deck made for one app, like Premiere Pro, comes up by itself when that app is in front, and Meetings when Zoom or Teams is. See [Decks that come up by themselves](#decks-that-come-up-by-themselves).
 
 A scene key is made only for a scene OBS has, and a mic key only for the mic OBS names. A light key uses the light set up in **Settings › Other apps**; with none set up, it says **Set up a light**. Change anything after: each change saves itself.
 
@@ -68,9 +68,11 @@ Only the file name of the program in front is read (like `zoom.exe`): never a wi
 
 ## How app keys work
 
-A **Call** key works in the call you're in: the call app in front, or else the first one open of Zoom, Meet, Teams and Discord. It says which one it pressed.
+A **Call** key works in the call you're in: the call app in front, or else the first one open of Zoom, Meet, Teams and Discord. It says which one it pressed. With two call apps open, bring the one you mean to the front first.
 
-A key for Teams, Zoom, Meet, PowerPoint or Slack brings that app to the front, then presses the app's own shortcut, as if you had pressed it on the keyboard.
+**Keys for one call app**, like **Zoom: mute on/off**, left the list, since the Call keys do the same. One that's already on your deck keeps working.
+
+A key for a call app, PowerPoint or Slack brings that app to the front, then presses the app's own shortcut, as if you had pressed it on the keyboard.
 
 **Why don't Discord, Teams or Zoom keys light up?** Those apps don't tell other programs whether you're muted, so the key can't know. It never guesses: an OBS key lights up because OBS confirms it; these keys only say they pressed the shortcut.
 

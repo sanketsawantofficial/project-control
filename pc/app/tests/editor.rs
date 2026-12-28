@@ -442,7 +442,8 @@ fn an_empty_box_is_asked_for_by_the_name_the_editor_shows() {
 #[test]
 fn every_action_has_its_icon_in_the_set() {
     use deck_app::icons::{icon, ICONS};
-    for kind in deck_core::actions::ACTIONS {
+    use deck_core::actions::{ACTIONS, OLD_ACTIONS};
+    for kind in ACTIONS.iter().chain(OLD_ACTIONS) {
         assert!(
             ICONS.iter().any(|(name, _)| *name == kind.icon),
             "{} has no icon {}",
@@ -456,6 +457,46 @@ fn every_action_has_its_icon_in_the_set() {
         "an unknown icon is the plain one"
     );
     assert!(icon("folder").starts_with('M'));
+}
+
+/// The keys for one call app left the list on 28 December 2026. A deck that has them opens,
+/// changes and saves as before; only picking a new one is gone.
+#[test]
+fn a_deck_with_the_old_call_keys_is_edited_and_saved_as_before() {
+    let old: Vec<Key> = deck_core::actions::OLD_ACTIONS
+        .iter()
+        .map(|kind| Key::new(kind.label, Action::new(kind.id, &[])))
+        .collect();
+    let mut macro_key = Key::new("Quiet", Action::new("zoom.mute", &[]));
+    macro_key.body = Body::Steps(vec![
+        Action::new("zoom.mute", &[]),
+        Action::new("zoom.camera", &[]),
+    ]);
+    let mut keys = old.clone();
+    keys.push(macro_key);
+    let mut editor = Editor::new(Settings {
+        profiles: vec![Profile::new("Calls", vec![Page::new("Old", keys)])],
+        ..Settings::default()
+    });
+    editor.select(Some(1));
+    editor.set_label("My camera").unwrap();
+    editor.select(Some(old.len()));
+    editor.add_step("wait").unwrap();
+    editor.set_field("seconds", "1").unwrap();
+    let saved = editor.check().expect("a deck the app reads");
+    let again = deck_core::deck::parse(&saved.to_json()).unwrap().settings;
+    let keys = &again.profiles[0].pages[0].keys;
+    for (key, kind) in keys.iter().zip(deck_core::actions::OLD_ACTIONS) {
+        assert_eq!(key.steps()[0].id, kind.id);
+        assert_eq!(deck_app::words::key_does(key), kind.label);
+    }
+    assert_eq!(keys[1].label, "My camera");
+    let steps: Vec<&str> = keys[old.len()]
+        .steps()
+        .iter()
+        .map(|s| s.id.as_str())
+        .collect();
+    assert_eq!(steps, ["zoom.mute", "zoom.camera", "wait"]);
 }
 
 #[test]

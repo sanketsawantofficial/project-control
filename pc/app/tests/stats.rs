@@ -209,8 +209,12 @@ fn it_opens_on_what_you_are_doing_now() {
         pc_tab(&no_stream, 3, chrono::Local::now()).side.is_empty(),
         "nothing about OBS"
     );
-    view.open_apps = vec!["zoom.exe".into()];
+    view.open_apps = vec!["chrome.exe".into(), "msedge.exe".into()];
+    assert_eq!(opens_on(&view), 0, "a web browser open isn't a call");
+    view.open_apps.push("zoom.exe".into());
     assert_eq!(opens_on(&view), 2, "a call app open: Meetings");
+    let words = pc_tab(&view, 2, chrono::Local::now());
+    assert_eq!(words.line, "Zoom is open", "not Chrome");
     view.open_apps.push("Resolve.exe".into());
     assert_eq!(opens_on(&view), 1, "an editing app open: Editing");
     view.state = json!({"live": true});

@@ -4,7 +4,10 @@
 
 #[rustfmt::skip]
 mod table;
+#[rustfmt::skip]
+mod old;
 
+pub use old::OLD_ACTIONS;
 pub use table::ACTIONS;
 
 /// The media keys a "media" action can press.
@@ -269,9 +272,18 @@ pub fn icon_of(action: &crate::deck::Action) -> &'static str {
     action_type(&action.id).map_or("", |kind| kind.icon)
 }
 
-/// The action with this id, if there is one.
+/// The action with this id, if there is one: one a person can pick, or one that left the
+/// list and still works in the decks that have it.
 pub fn action_type(id: &str) -> Option<&'static ActionType> {
-    ACTIONS.iter().find(|action| action.id == id)
+    ACTIONS
+        .iter()
+        .chain(OLD_ACTIONS)
+        .find(|action| action.id == id)
+}
+
+/// Whether a person can pick this action for a key: it hasn't left the list.
+pub fn is_offered(id: &str) -> bool {
+    ACTIONS.iter().any(|action| action.id == id)
 }
 
 /// The ids of every action Panic may use.
@@ -294,7 +306,7 @@ mod tests {
 
     #[test]
     fn every_id_is_listed_once() {
-        let mut ids: Vec<&str> = ACTIONS.iter().map(|a| a.id).collect();
+        let mut ids: Vec<&str> = ACTIONS.iter().chain(OLD_ACTIONS).map(|a| a.id).collect();
         ids.sort_unstable();
         let before = ids.len();
         ids.dedup();
@@ -303,7 +315,7 @@ mod tests {
 
     #[test]
     fn every_action_is_in_a_known_pack() {
-        for action in ACTIONS {
+        for action in ACTIONS.iter().chain(OLD_ACTIONS) {
             assert!(
                 PACKS.iter().any(|(pack, _)| *pack == action.pack),
                 "{}",
@@ -316,6 +328,7 @@ mod tests {
     fn a_shortcut_key_always_says_which_program_gets_it() {
         for action in ACTIONS
             .iter()
+            .chain(OLD_ACTIONS)
             .filter(|a| a.pack != "work" && !a.keys.is_empty())
         {
             if action.pack != "gaming" {
@@ -325,6 +338,27 @@ mod tests {
                     action.id
                 );
             }
+        }
+    }
+
+    #[test]
+    fn an_action_that_left_the_list_has_a_call_key_that_does_the_same() {
+        assert_eq!(OLD_ACTIONS.len(), 15);
+        for old in OLD_ACTIONS {
+            assert!(action_type(old.id).is_some() && !is_offered(old.id));
+            let job = old.id.split('.').nth(1).unwrap();
+            let call = action_type(&format!("call.{job}")).unwrap();
+            assert!(is_offered(call.id), "{} is a key to pick", call.id);
+            assert_eq!(
+                (old.icon, old.hold, old.laptop_only, old.pack),
+                (call.icon, call.hold, call.laptop_only, call.pack),
+                "{}",
+                old.id
+            );
+        }
+        // What no Call key does stays in the list
+        for id in ["teams.answer", "teams.decline", "zoom.record"] {
+            assert!(is_offered(id), "{id}");
         }
     }
 

@@ -2,7 +2,7 @@
 
 Made by `npm run strings` from the code: do not edit by hand. Words the voice rules in brand.md flag are marked. New wording is agreed with the owner first, then changed in the code, then this table is made again.
 
-1109 on the PC, 545 on the phone (each with its Hindi), 0 flagged.
+1109 on the PC, 546 on the phone (each with its Hindi), 0 flagged.
 
 ## The PC window
 
@@ -1298,6 +1298,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | A sound level only. Nothing is recorded. | सिर्फ़ आवाज़ का स्तर। कुछ भी रिकॉर्ड नहीं होता। |  |
 | on your desk sign phone | आपके डेस्क साइन फ़ोन पर |  |
 | Call keys | कॉल की |  |
+| Open a call app | कोई कॉल ऐप खोलें |  |
 | Snippets | स्निपेट |  |
 | Tap to type it on the PC | PC पर टाइप करने के लिए टैप करें |  |
 | Pick what to hide. One tap does it. | क्या छिपाना है चुनें। एक टैप में हो जाएगा। |  |

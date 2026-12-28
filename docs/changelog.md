@@ -9,6 +9,22 @@ How to write an entry:
 - Plain words, a short sentence each. No plan numbers, file names, code or test changes. Merge small related fixes into one point, and leave out what nobody would notice.
 - Three groups, in this order, each only when it has points: **New** (something you couldn't do before), **Improved** (something that works better), **Fixed** (something that went wrong and doesn't any more).
 
+## Unreleased
+
+### Improved
+
+- Fewer keys to look through: the Call keys do what 15 separate Teams, Zoom and Google Meet keys did. Keys already on your decks keep working.
+- Type Zoom, Teams or Google Meet in Add a key, and the Call keys come up.
+- The Meetings and Presenting decks take the place of the Zoom, Teams, Google Meet and PowerPoint ones. Decks you already made stay as they are.
+- A new Meetings deck comes up by itself with Zoom or Teams, and has a key that puts In a meeting on your desk sign phone.
+- Tablet: the Call keys show beside your other keys, under Work.
+
+### Fixed
+
+- PC: Stats took an open web browser for a call, and opened on Meetings.
+- In Add a key, hang up, pick up and TV find their keys.
+- Phone: Open a call app, on a dimmed key, is in Hindi too.
+
 ## 1.0.0-beta.12 · 24 December 2026
 
 ### New

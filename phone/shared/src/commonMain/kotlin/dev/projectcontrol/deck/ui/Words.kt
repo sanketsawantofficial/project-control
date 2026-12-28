@@ -271,6 +271,7 @@ private val HINDI = mapOf(
     "A sound level only. Nothing is recorded." to "सिर्फ़ आवाज़ का स्तर। कुछ भी रिकॉर्ड नहीं होता।",
     "on your desk sign phone" to "आपके डेस्क साइन फ़ोन पर",
     "Call keys" to "कॉल की",
+    "Open a call app" to "कोई कॉल ऐप खोलें",
     "Snippets" to "स्निपेट",
     "Tap to type it on the PC" to "PC पर टाइप करने के लिए टैप करें",
     "Pick what to hide. One tap does it." to "क्या छिपाना है चुनें। एक टैप में हो जाएगा।",

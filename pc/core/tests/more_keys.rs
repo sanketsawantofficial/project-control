@@ -248,6 +248,34 @@ async fn a_call_key_works_in_the_call_that_is_open() {
     assert_eq!(r.pressed(), ["ctrl+shift+m", "alt+v", "ctrl+shift+h"]);
 }
 
+/// The keys for one call app left the list on 28 December 2026: a deck that has one keeps
+/// it, and the Call key that took its place presses the very same shortcut in that app.
+#[tokio::test]
+async fn an_old_key_for_one_call_app_still_works_as_its_call_key_does() {
+    use deck_core::actions::{is_offered, OLD_ACTIONS};
+    let r = rig().await;
+    for old in OLD_ACTIONS {
+        assert!(!is_offered(old.id), "{}", old.id);
+        let (app, job) = old.id.split_once('.').unwrap();
+        r.laptop.set_open_apps(&["notepad.exe"]);
+        assert_eq!(
+            r.run(old.id, &[]).await,
+            said(false, &format!("{} isn't open", old.app))
+        );
+        r.laptop.set_open_apps(&[match app {
+            "teams" => "ms-teams.exe",
+            "zoom" => "zoom.exe",
+            _ => "msedge.exe",
+        }]);
+        let before = r.pressed().len();
+        let (ok, words) = r.run(old.id, &[]).await;
+        assert!(ok, "{}: {words}", old.id);
+        let (ok, words) = r.run(&format!("call.{job}"), &[]).await;
+        assert!(ok, "call.{job} for {}: {words}", old.id);
+        assert_eq!(r.pressed()[before..], [old.keys, old.keys], "{}", old.id);
+    }
+}
+
 #[tokio::test]
 async fn a_call_app_without_that_shortcut_says_so() {
     let r = rig().await;

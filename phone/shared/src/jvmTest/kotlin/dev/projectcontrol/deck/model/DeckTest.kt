@@ -131,6 +131,9 @@ class DeckTest {
         assertEquals(listOf("Address"), dev.projectcontrol.deck.ui.snippetKeys(typed).map { it.label })
         val calling = deck.copy(pages = listOf(deck.pages[0].copy(keys = deck.pages[0].keys + key("k1").copy(id = "c1", label = "Leave", kind = "teams.leave"))))
         assertEquals(listOf("Leave"), dev.projectcontrol.deck.ui.callKeys(calling).map { it.label })
+        // The Meetings deck's keys work in any call; an older deck has one for each app
+        val anyCall = deck.copy(pages = listOf(deck.pages[0].copy(keys = calling.pages[0].keys + key("k1").copy(id = "c2", label = "Mute", kind = "call.mute"))))
+        assertEquals(listOf("Leave", "Mute"), dev.projectcontrol.deck.ui.callKeys(anyCall).map { it.label })
         assertEquals(emptyList(), dev.projectcontrol.deck.ui.snippetKeys(deck.copy(pages = listOf(deck.pages[0].copy(keys = deck.pages[0].keys.filter { it.kind != "text" })))))
     }
 

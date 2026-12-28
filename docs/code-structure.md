@@ -19,7 +19,7 @@ A Rust workspace. Each crate has one job, and only `system` touches Windows.
 
 | Crate | What it does |
 | --- | --- |
-| `core` | The brains: decks, keys and actions, Mic Guard, the check before going live, routines, sounds, looks, the hub that talks to phones (`hub.rs`: its state and who answers what; `hub/`: sounds, Mic Guard, the show, keys, and what a phone is told). No window, no Windows code |
+| `core` | The brains: decks, keys and actions (`actions/table.rs` is the list; `actions/old.rs` holds those that left it and still work in older decks), Mic Guard, the check before going live, routines, sounds, looks, the hub that talks to phones (`hub.rs`: its state and who answers what; `hub/`: sounds, Mic Guard, the show, keys, and what a phone is told). No window, no Windows code |
 | `obs` | A small OBS Studio client (obs-websocket v5) and FakeObs, the stand-in OBS every test uses |
 | `apps` | Other apps a key controls through their own local API (plan 9.6, 9.7): `Connection` (where an app is, from the PC's settings only, this PC or the home network), one module per app (its requests and answers), `http` and `ws` (the two ways in, with a time limit), and `fake` (a stand-in for each app on 127.0.0.1). A new app is one module, one row in `APPS`, one pack of actions, and a stand-in |
 | `link` | The encrypted link to phones: certificates, pairing, signing and numbering every message |
