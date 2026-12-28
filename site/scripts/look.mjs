@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { netlify, sleep } from "./browser.mjs";
-const [, , dist, out, which = "all"] = process.argv;
+const [, , dist, out, which = "all", browserName, sizeName, motionName, themeName] = process.argv;
 const root = (p) => fileURLToPath(new URL(p, import.meta.url));
 mkdirSync(out, { recursive: true });
 const PORT = 4801, HOME = `http://localhost:${PORT}/`;
@@ -66,13 +66,13 @@ async function note(s, id) {
 async function browse(name) {
   const d = await driver(name);
   try {
-    for (const [size, w, h] of [["pc", 1366, 651], ["phone", 390, 760]]) {
-      for (const motion of ["play", "still"]) {
+    for (const [size, w, h] of [["pc", 1366, 651], ["phone", 390, 760]].filter(([n]) => !sizeName || n === sizeName)) {
+      for (const motion of ["play", "still"].filter((n) => !motionName || n === motionName)) {
         const s = await session(d, name, w, h);
         const id = (x) => `${name}-${size}-${motion}-${x}`;
         try {
           await s.open("");
-          for (const theme of ["light", "dark"]) {
+          for (const theme of ["light", "dark"].filter((n) => !themeName || n === themeName)) {
             const other = theme === "light" ? "dark" : "light";
             await s.run(`localStorage.setItem("theme", "${theme}"); localStorage.setItem("motion", "${motion}")`);
             await s.reload();
@@ -117,7 +117,7 @@ async function browse(name) {
     }
   } finally { d.kill(); }
 }
-for (const name of ["chrome", "firefox"]) await browse(name).catch((e) => say(`ERROR ${name}: ${e.message}`));
+for (const name of ["chrome", "firefox"].filter((n) => !browserName || n === browserName)) await browse(name).catch((e) => say(`ERROR ${name}: ${e.message}`));
 stop();
-writeFileSync(`${out}/log.txt`, log.join("\n") + "\n");
+writeFileSync(`${out}/log-${process.argv.slice(4).join("-")}.txt`, log.join("\n") + "\n");
 process.exit(0);

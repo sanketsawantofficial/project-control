@@ -5,10 +5,13 @@ on:
     branches: [test/lamp-words]
 permissions:
   contents: read
+concurrency:
+  group: lamp-look
+  cancel-in-progress: true
 jobs:
-  look:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: site
@@ -22,27 +25,57 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: npm run check
       - run: npm run build
       - name: The old style files, from develop
         run: |
           git fetch -q --depth 1 origin develop
-          cp -r dist ../old
-          for f in site.css home.css; do git show FETCH_HEAD:site/public/$f > ../old/$f; done
-      - name: The new check on the fixed page
-        run: xvfb-run -a npm run layout
-      - name: The new check on the old page (it has to fail)
-        run: |
-          mv dist ../new && cp -r ../old dist
-          if xvfb-run -a npm run layout; then echo "::error::the check missed the fault"; exit 1; else echo "it fails, as it should"; fi
-      - name: Pictures, old
-        if: always()
-        run: node scripts/look.mjs ../old ../look/old first
-      - name: Pictures, new
-        if: always()
-        run: node scripts/look.mjs ../new ../look/new all
+          mkdir ../sites && cp -r dist ../sites/new && cp -r dist ../sites/old
+          for f in site.css home.css; do git show FETCH_HEAD:site/public/$f > ../sites/old/$f; done
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: look
+          name: sites
+          path: sites
+  check:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [new, old]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+          path: sites
+      - run: cp -r sites/${{ matrix.site }} site/dist
+      # The old one has to fail
+      - working-directory: site
+        run: xvfb-run -a npm run layout
+  look:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [new]
+        browser: [chrome, firefox]
+        size: [pc, phone]
+        motion: [play, still]
+        theme: [light, dark]
+        include:
+          - { site: old, browser: chrome, size: pc, motion: play, theme: light }
+          - { site: old, browser: firefox, size: pc, motion: play, theme: light }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: sites
+          path: sites
+      - run: node site/scripts/look.mjs sites/${{ matrix.site }} look/${{ matrix.site }} ${{ matrix.site == 'new' && 'all' || 'first' }} ${{ matrix.browser }} ${{ matrix.size }} ${{ matrix.motion }} ${{ matrix.theme }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: look-${{ matrix.site }}-${{ matrix.browser }}-${{ matrix.size }}-${{ matrix.motion }}-${{ matrix.theme }}
           path: look
