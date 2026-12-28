@@ -1,0 +1,4 @@
+08:03:28
+   Compiling smithay-client-toolkit v0.19.2
+   Compiling either v1.19.0
+      0 288148 --crate-name pxfm       0 318416 --crate-name x11rb_protocol       0 255792 --crate-name ttf_parser       0 204504 --crate-name imagesize       0  2276 
