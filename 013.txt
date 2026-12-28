@@ -1,0 +1,21 @@
+=== old Teams keys
+tapped: Teams at 212,163
+T mute -> ms-teams got: ctrl+shift+m
+T camera -> ms-teams got: ctrl+shift+o
+T hand -> ms-teams got: ctrl+shift+k
+T share -> ms-teams got: ctrl+shift+e
+T leave -> ms-teams got: ctrl+shift+h (asked first: Run it)
+=== old Meet keys
+tapped: Meet at 282,163
+M mute -> chrome got: ctrl+d
+M camera -> chrome got: ctrl+e
+M hand -> chrome got: ctrl+alt+h
+M chat -> chrome got: (nothing)
+=== the PowerPoint deck's keys
+(front is Chat on screen)
+tapped: Slides at 350,163
+(front is Chat on screen)
+Start -> powerpnt got: f5
+(front is Chat on screen)
+Next -> powerpnt got: right
+shot: 013-01-end.png
