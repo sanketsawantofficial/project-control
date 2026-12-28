@@ -1,0 +1,5 @@
+ok    firefox-phone-still-dark-1-lamp-on [dark/still/lamp on/bar top/500x760] [] drawn: []
+ok    firefox-phone-still-dark-2-lamp-off [dark/still/lamp off/bar top/500x760] [] drawn: []
+ok    firefox-phone-still-dark-3-off-then-light [light/still/lamp off/bar top/500x760] [] drawn: []
+ok    firefox-phone-still-dark-6-back-up-lamp-off [dark/still/lamp off/bar top/500x760] [] drawn: []
+ok    firefox-phone-still-dark-7-reloaded [dark/still/lamp on/bar top/500x760] [] drawn: []

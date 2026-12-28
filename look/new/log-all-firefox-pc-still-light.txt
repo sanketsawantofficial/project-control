@@ -1,0 +1,5 @@
+ok    firefox-pc-still-light-1-lamp-on [light/still/lamp on/bar top/1366x639] [] drawn: []
+ok    firefox-pc-still-light-2-lamp-off [light/still/lamp off/bar top/1366x639] [] drawn: []
+ok    firefox-pc-still-light-3-off-then-dark [dark/still/lamp off/bar top/1366x639] [] drawn: []
+ok    firefox-pc-still-light-6-back-up-lamp-off [light/still/lamp off/bar top/1366x639] [] drawn: []
+ok    firefox-pc-still-light-7-reloaded [light/still/lamp on/bar top/1366x639] [] drawn: []

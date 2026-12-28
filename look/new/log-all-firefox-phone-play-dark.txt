@@ -1,0 +1,5 @@
+ok    firefox-phone-play-dark-1-lamp-on [dark/play/lamp on/bar top/500x760] [] drawn: []
+ok    firefox-phone-play-dark-2-lamp-off [dark/play/lamp off/bar top dn2/500x760] [] drawn: []
+ok    firefox-phone-play-dark-3-off-then-light [light/play/lamp off/bar top dn2/500x760] [] drawn: []
+ok    firefox-phone-play-dark-6-back-up-lamp-off [dark/play/lamp off/bar top dn2/500x760] [] drawn: []
+ok    firefox-phone-play-dark-7-reloaded [dark/play/lamp on/bar top/500x760] [] drawn: []

@@ -1,0 +1,5 @@
+ok    chrome-pc-play-dark-1-lamp-on [dark/play/lamp on/bar top/1366x651] [] drawn: []
+ok    chrome-pc-play-dark-2-lamp-off [dark/play/lamp off/bar top dn2/1366x651] [] drawn: []
+ok    chrome-pc-play-dark-3-off-then-light [light/play/lamp off/bar top dn2/1366x651] [] drawn: []
+ok    chrome-pc-play-dark-6-back-up-lamp-off [dark/play/lamp off/bar top dn2/1366x651] [] drawn: []
+ok    chrome-pc-play-dark-7-reloaded [dark/play/lamp on/bar top/1366x651] [] drawn: []
