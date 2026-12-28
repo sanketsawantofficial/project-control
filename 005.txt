@@ -1,0 +1,38 @@
+=== what New deck and Add a key offer now
+NOT FOUND: Edit deck
+NOT FOUND: New deck
+shot: 005-01-newdeck.png
+NOT FOUND: Add a key
+shot: 005-02-library.png
+-- typed zoom
+Button 901,25 46x48 | Minimise
+Button 947,25 46x48 | Maximise
+Button 993,25 46x48 | Close
+Button 254,445 155x24 | I have a deck to bring in
+Button 206,645 69x24 | Skip setup
+Button 799,645 106x40 | Get started
+shot: 005-03-typed-zoom.png
+-- typed teams
+Button 901,25 46x48 | Minimise
+Button 947,25 46x48 | Maximise
+Button 993,25 46x48 | Close
+Button 254,445 155x24 | I have a deck to bring in
+Button 206,645 69x24 | Skip setup
+Button 799,645 106x40 | Get started
+shot: 005-04-typed-teams.png
+-- typed google meet
+Button 901,25 46x48 | Minimise
+Button 947,25 46x48 | Maximise
+Button 993,25 46x48 | Close
+Button 254,445 155x24 | I have a deck to bring in
+Button 206,645 69x24 | Skip setup
+Button 799,645 106x40 | Get started
+shot: 005-05-typed-google-meet.png
+-- typed mute zoom
+Button 901,25 46x48 | Minimise
+Button 947,25 46x48 | Maximise
+Button 993,25 46x48 | Close
+Button 254,445 155x24 | I have a deck to bring in
+Button 206,645 69x24 | Skip setup
+Button 799,645 106x40 | Get started
+shot: 005-06-typed-mute-zoom.png
