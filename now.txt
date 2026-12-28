@@ -1,4 +1,4 @@
-08:02:39
-warning: deck-app@0.0.0: 594 |     callback open-help <=> PageHelp.open;
+08:03:41
 warning: deck-app@0.0.0:     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    383 5282696 --crate-name deck_app --test     383 6233492 --crate-name deck_app       0  2284 
+    Finished `dev` profile [unoptimized] target(s) in 8m 37s
+      0  2284 
