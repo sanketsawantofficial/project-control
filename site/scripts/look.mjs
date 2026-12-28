@@ -8,7 +8,7 @@ const root = (p) => fileURLToPath(new URL(p, import.meta.url));
 mkdirSync(out, { recursive: true });
 const PORT = 4801, HOME = `http://localhost:${PORT}/`;
 const faint = readFileSync(root("./layout-walk.mjs"), "utf8").match(/function faint\(\) \{[\s\S]*?\n\}\n/)[0];
-const faintAll = faint.replace(", .rig, .dimmer, .sr-only", ", .sr-only");
+const faintAll = faint;
 const { online, stop } = netlify(PORT, () => dist);
 await online();
 const log = [];
@@ -28,7 +28,7 @@ async function driver(name) {
 }
 async function session(d, name, w, h) {
   // Firefox keeps windows wide: a bigger pixel ratio gives a phone's width
-  const ratio = w < 500 ? 2 : 1;
+  const ratio = 1;
   const caps = name === "firefox"
     ? { browserName: "firefox", "moz:firefoxOptions": { args: ["-headless", `--width=${w * ratio}`, `--height=${h * ratio}`], prefs: { "layout.css.devPixelsPerPx": String(ratio) } } }
     : { browserName: "chrome", "goog:chromeOptions": { args: ["--headless=new", "--no-sandbox", "--hide-scrollbars"], ...(w < 500 ? { mobileEmulation: { deviceMetrics: { width: w, height: h, pixelRatio: 2, touch: true } } } : {}) } };
@@ -41,7 +41,7 @@ async function session(d, name, w, h) {
     shot: async (file) => writeFileSync(`${out}/${file}.png`, Buffer.from(await d.call("GET", `${at}/screenshot`), "base64")),
     end: () => d.call("DELETE", at),
   };
-  if (w >= 500) {
+  if (w >= 500 || name === "firefox") {
     await d.call("POST", `${at}/window/rect`, { width: w, height: h });
     const [iw, ih] = await s.run("return [innerWidth, innerHeight]");
     await d.call("POST", `${at}/window/rect`, { width: w + (w - iw), height: h + (h - ih) });

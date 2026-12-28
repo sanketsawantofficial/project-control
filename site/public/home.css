@@ -1155,7 +1155,7 @@
 .ch h2 {
   width: min(620px, 43vw);
 }
-.ch p {
+.ch > p {
   max-width: 430px;
 }
 .att {
@@ -1163,12 +1163,13 @@
   opacity: 0;
   height: 1.04em;
 }
-.ch p,
-.ch b,
-.ch small {
+.ch > p,
+.ch > b,
+.ch > small {
   transform: translateY(var(--y));
 }
-.ch p {
+/* Only the hour's own words (>): the letter in its drawn PC keeps its own ink on white */
+.ch > p {
   margin-top: 20px;
   font-size: 20px;
   line-height: 1.45;
@@ -1180,7 +1181,7 @@
   letter-spacing: -0.045em;
   margin-top: 30px;
 }
-.ch small {
+.ch > small {
   display: block;
   font-size: 16px;
   color: var(--fs);
@@ -2053,7 +2054,7 @@ legend {
   .ch h2 {
     font-size: min(11vw, 48px);
   }
-  .ch p {
+  .ch > p {
     font-size: 17px;
     margin-top: 10px;
     max-width: 350px;
@@ -2063,13 +2064,13 @@ legend {
     font-size: 30px;
     margin: 10px 8px 0 0;
   }
-  .ch small {
+  .ch > small {
     display: inline;
     font-size: 15px;
   }
-  .ch p,
-  .ch b,
-  .ch small {
+  .ch > p,
+  .ch > b,
+  .ch > small {
     transform: none;
   }
   .win {
@@ -2285,7 +2286,7 @@ legend {
   .ch h2 {
     font-size: 36px;
   }
-  .ch p {
+  .ch > p {
     font-size: 16px;
     line-height: 1.35;
   }

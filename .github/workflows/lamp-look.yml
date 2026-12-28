@@ -3,8 +3,9 @@ name: Lamp look
 on:
   push:
     branches: [test/lamp-words]
+# Write: the pictures go on walk-results/lamp-words, where a cloud session can read them
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: lamp-look
   cancel-in-progress: true
@@ -79,3 +80,18 @@ jobs:
         with:
           name: look-${{ matrix.site }}-${{ matrix.browser }}-${{ matrix.size }}-${{ matrix.motion }}-${{ matrix.theme }}
           path: look
+  keep:
+    needs: look
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: look-*
+          merge-multiple: true
+          path: look
+      - run: |
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan pictures && git rm -rfq --cached . && git add -f look
+          git commit -qm "Pictures of the lamp fix" && git push -qf origin HEAD:refs/heads/walk-results/lamp-words

@@ -102,8 +102,8 @@ function faint() {
   while (walk.nextNode()) {
     const e = walk.currentNode.parentElement;
     const words = walk.currentNode.textContent.trim();
-    // The drawn PC and phone keep their own colours, and home.js turns the dimmer's as it fills
-    if (!words || e.closest("script, style, noscript, .rig, .dimmer, .sr-only") || !e.checkVisibility({ visibilityProperty: true })) continue;
+    // The dimmer's number lies on its rising fill, which isn't around it: home.js turns its colour
+    if (!words || e.closest("script, style, noscript, .dimmer, .sr-only") || !e.checkVisibility({ visibilityProperty: true })) continue;
     let clear = 1;
     for (let x = e; x; x = x.parentElement) clear *= Number(getComputedStyle(x).opacity);
     const back = clear < 1 ? null : behind(e); // coming or going
