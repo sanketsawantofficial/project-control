@@ -20,7 +20,8 @@
   --o: var(--accent);
   --on-o: #160D02;
 }
-:root[data-theme="dark"], .night, .top.dn2 {
+/* .hero:not(.lon): the home page's first screen with its lamp off, dark in the light look too */
+:root[data-theme="dark"], .night, .top.dn2, .hero:not(.lon) {
   color-scheme: dark;
   --bg: #0D0D0F;
   --glass: rgba(13, 13, 15, .92);
