@@ -1,0 +1,82 @@
+=== what New deck and Add a key offer now
+tapped: New deck at 924,101
+tapped: Close new deck at 662,101
+shot: 015-01-newdeck.png
+TabItem 152,163 89x36 | Zoom
+Text 138,163 37x36 | Zoom
+Button 179,163 28x28 | Options for Zoom
+TabItem 248,163 94x36 | Teams
+Text 234,163 42x36 | Teams
+Button 277,163 28x28 | Options for Teams
+TabItem 342,163 85x36 | Meet
+Text 328,163 33x36 | Meet
+Button 366,163 28x28 | Options for Meet
+Button 828,476 270x156 | Meetings: One set of call keys for Zoom, Teams, Meet and Discord, and your desk
+Custom 852,432 190x19 | Meetings
+Custom 828,482 238x40 | One set of call keys for Zoom, Teams, Meet and Discord, and your desk
+NOT FOUND: Add a key
+shot: 015-02-library.png
+-- typed zoom
+Button 366,163 28x28 | Options for Meet
+Button 462,163 28x28 | Options for Slides
+Button 550,163 28x28 | Options for Calls
+Button 677,163 28x28 | Options for Sounds
+Button 786,163 28x28 | Options for Chat
+Button 870,165 83x40 | More
+Button 926,165 115x36 | New page
+Button 914,247 101x36 | Start empty
+Button 263,476 270x156 | Streaming: Your scenes, mic, clip, record, going live and a Mix page of bars
+Button 545,476 270x156 | Recording videos: Your scenes, record, pause, mark a good take and a picture for the thumbnail
+Button 828,476 270x156 | Meetings: One set of call keys for Zoom, Teams, Meet and Discord, and your desk
+Button 263,644 270x156 | Work: Shortcuts, windows, files and your mic everywhere
+Button 545,644 270x156 | Study: Focus and break timers, captions, voice typing and video lessons
+Button 828,644 270x156 | Coding: Run, terminal, find and tidy in VS Code or Cursor, and your windows
+shot: 015-03-typed-zoom.png
+-- typed teams
+Button 366,163 28x28 | Options for Meet
+Button 462,163 28x28 | Options for Slides
+Button 550,163 28x28 | Options for Calls
+Button 677,163 28x28 | Options for Sounds
+Button 786,163 28x28 | Options for Chat
+Button 870,165 83x40 | More
+Button 926,165 115x36 | New page
+Button 914,247 101x36 | Start empty
+Button 263,476 270x156 | Streaming: Your scenes, mic, clip, record, going live and a Mix page of bars
+Button 545,476 270x156 | Recording videos: Your scenes, record, pause, mark a good take and a picture for the thumbnail
+Button 828,476 270x156 | Meetings: One set of call keys for Zoom, Teams, Meet and Discord, and your desk
+Button 263,644 270x156 | Work: Shortcuts, windows, files and your mic everywhere
+Button 545,644 270x156 | Study: Focus and break timers, captions, voice typing and video lessons
+Button 828,644 270x156 | Coding: Run, terminal, find and tidy in VS Code or Cursor, and your windows
+shot: 015-04-typed-teams.png
+-- typed google meet
+Button 366,163 28x28 | Options for Meet
+Button 462,163 28x28 | Options for Slides
+Button 550,163 28x28 | Options for Calls
+Button 677,163 28x28 | Options for Sounds
+Button 786,163 28x28 | Options for Chat
+Button 870,165 83x40 | More
+Button 926,165 115x36 | New page
+Button 914,247 101x36 | Start empty
+Button 263,476 270x156 | Streaming: Your scenes, mic, clip, record, going live and a Mix page of bars
+Button 545,476 270x156 | Recording videos: Your scenes, record, pause, mark a good take and a picture for the thumbnail
+Button 828,476 270x156 | Meetings: One set of call keys for Zoom, Teams, Meet and Discord, and your desk
+Button 263,644 270x156 | Work: Shortcuts, windows, files and your mic everywhere
+Button 545,644 270x156 | Study: Focus and break timers, captions, voice typing and video lessons
+Button 828,644 270x156 | Coding: Run, terminal, find and tidy in VS Code or Cursor, and your windows
+shot: 015-05-typed-google-meet.png
+-- typed mute zoom
+Button 366,163 28x28 | Options for Meet
+Button 462,163 28x28 | Options for Slides
+Button 550,163 28x28 | Options for Calls
+Button 677,163 28x28 | Options for Sounds
+Button 786,163 28x28 | Options for Chat
+Button 870,165 83x40 | More
+Button 926,165 115x36 | New page
+Button 914,247 101x36 | Start empty
+Button 263,476 270x156 | Streaming: Your scenes, mic, clip, record, going live and a Mix page of bars
+Button 545,476 270x156 | Recording videos: Your scenes, record, pause, mark a good take and a picture for the thumbnail
+Button 828,476 270x156 | Meetings: One set of call keys for Zoom, Teams, Meet and Discord, and your desk
+Button 263,644 270x156 | Work: Shortcuts, windows, files and your mic everywhere
+Button 545,644 270x156 | Study: Focus and break timers, captions, voice typing and video lessons
+Button 828,644 270x156 | Coding: Run, terminal, find and tidy in VS Code or Cursor, and your windows
+shot: 015-06-typed-mute-zoom.png
