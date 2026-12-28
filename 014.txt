@@ -1,0 +1,39 @@
+=== the Call keys, in each app alone
+(front is Chat on screen)
+tapped: Calls at 418,163
+shot: 014-01-calls.png
+(front is Chat on screen)
+C mute -> zoom got: alt+a
+(front is Chat on screen)
+C camera -> zoom got: alt+v
+(front is Chat on screen)
+C hand -> zoom got: alt+y
+(front is Chat on screen)
+C share -> zoom got: alt+s
+(front is Chat on screen)
+C chat -> zoom got: alt+h
+(front is Chat on screen)
+C leave -> zoom got: alt+q (asked first: Run it)
+(front is Chat on screen)
+C mute -> ms-teams got: ctrl+shift+m
+(front is Chat on screen)
+C camera -> ms-teams got: ctrl+shift+o
+(front is Chat on screen)
+C hand -> ms-teams got: ctrl+shift+k
+(front is Chat on screen)
+C share -> ms-teams got: ctrl+shift+e
+(front is Chat on screen)
+C chat -> ms-teams got: (nothing)
+(front is Chat on screen)
+C leave -> ms-teams got: ctrl+shift+h (asked first: Run it)
+(front is Chat on screen)
+C mute -> chrome got: ctrl+d
+(front is Chat on screen)
+C camera -> chrome got: ctrl+e
+(front is Chat on screen)
+C hand -> chrome got: ctrl+alt+h
+(front is Chat on screen)
+C share -> chrome got: (nothing)
+(front is Chat on screen)
+C chat -> chrome got: (nothing)
+C leave -> chrome got: (nothing) (asked first: Run it)
