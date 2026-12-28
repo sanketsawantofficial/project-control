@@ -1,4 +1,4 @@
-07:55:28
-   Compiling num_enum_derive v0.7.6
-   Compiling ahash v0.8.14
-      5 607016 --crate-name x11rb_protocol       3 362424 --crate-name moxcms       0 250956 --crate-name num_enum_derive       0 116328 --crate-name build_script_build       0  2316 
+07:56:30
+warning: deck-app@0.0.0: 594 |     callback open-help <=> PageHelp.open;
+warning: deck-app@0.0.0:     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     13 3696468 --crate-name deck_app --test      13 3709464 --crate-name deck_app       0  2248 
