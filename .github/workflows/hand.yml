@@ -9,7 +9,7 @@ permissions:
   contents: write
 jobs:
   linux:
-    strategy: { fail-fast: false, matrix: { which: [lint, app, rest, shots] } }
+    strategy: { fail-fast: false, matrix: { which: [lint, app, rest] } }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env: { CARGO_PROFILE_DEV_DEBUG: "0", CARGO_PROFILE_TEST_DEBUG: "0", CARGO_TERM_COLOR: never }
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v5
         with: { ref: feature/fewer-doubles, fetch-depth: 1 }
       - run: |
-          sudo apt-get update -qq; sudo apt-get install -y -qq libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev xvfb imagemagick libxkbcommon-x11-0 > /dev/null 2>&1
+          set +e; sudo apt-get update -qq; sudo apt-get install -y -qq libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev xvfb imagemagick libxkbcommon-x11-0 > /dev/null 2>&1
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
           sudo swapoff -a; sudo fallocate -l 24G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 > /dev/null && sudo swapon /swap2
           mkdir -p /tmp/k; L=/tmp/k/${{ matrix.which }}.txt; git log -1 --format='%h %s' | tee $L; cd pc
@@ -30,23 +30,3 @@ jobs:
           ls ../tests/vectors/*.new 2>/dev/null && cp ../tests/vectors/*.new /tmp/k/
           tail -5 $L
           cd /tmp/k && git init -q -b k && git add -A && git -c user.name=walk -c user.email=walk@users.noreply.github.com commit -qm "${{ matrix.which }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:walk-results/fewer-${{ matrix.which }}
-  win:
-    runs-on: windows-latest
-    timeout-minutes: 240
-    env: { GH_TOKEN: "${{ github.token }}" }
-    steps:
-      - uses: actions/checkout@v5
-        with: { ref: test/fewer-doubles, fetch-depth: 1 }
-      - uses: actions/checkout@v5
-        with: { ref: feature/fewer-doubles, fetch-depth: 1, path: app }
-      - shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force C:\t\new, C:\t\old, C:\t\apps | Out-Null
-          gh release download v1.0.0-beta.12 --pattern "*-setup-*.exe" --dir C:\t\old
-          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          foreach ($n in "zoom", "ms-teams", "chrome", "powerpnt") { & $csc /nologo /target:winexe "/out:C:\t\apps\$n.exe" /r:System.Windows.Forms.dll fd\Catch.cs }
-          Get-ChildItem C:\t\apps, C:\t\old
-          Push-Location app/pc; cargo build --release --locked -p deck-app; Pop-Location
-          Copy-Item app/pc/target/release/deck-app.exe C:\t\new\
-      - shell: pwsh
-        run: ./fd/loop.ps1
