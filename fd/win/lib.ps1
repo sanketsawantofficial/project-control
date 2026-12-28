@@ -94,3 +94,16 @@ function Try-Key([string]$label,[double]$wait=1.2) {
   $new=@(Words | % { ($_ -split ' \| ',2)[1] } | ? { !$was[$_] } | Select -Unique -First 6)
   "[$label] " + $(if($t -like "NOT*"){"NOT FOUND "}) + ($new -join '  ||  ')
 }
+
+# Stand-in call apps, and what each one was sent
+function Open-Call([string]$name,[string]$title) { $log="C:\t\$name.log"; Remove-Item $log -EA SilentlyContinue; Start-Process "C:\t\apps\$name.exe" -ArgumentList "`"$title`"","$log"; Zz 1.5 }
+function Close-Call([string]$name) { Get-Process $name -EA SilentlyContinue | ? { $_.Path -like 'C:\t\apps\*' } | Stop-Process -Force; Zz .5 }
+function Got([string]$name) { $log="C:\t\$name.log"; if(Test-Path $log){ $t=(Get-Content $log) -join ' '; Remove-Item $log; $t } else { "(nothing)" } }
+# Press a key of the Deck page with the mouse; a key that is held asks first
+function Press-Key([string]$label,[string]$app) {
+  Front; $t=Tap $label 1 Button; Zz .8
+  if ($t -like "NOT*") { "$label : NOT FOUND"; return }
+  $more=""; if ((Got-Peek $app) -eq "") { $w=@(Words | ? { $_ -like 'Button*' } | % { ($_ -split ' \| ',2)[1] }); $yes=$w | ? { $_ -match '^(Yes|Leave|Press it|Do it|Go on|Run it|Use it)' } | Select -First 1; if($yes){ $null=Tap $yes 1 Button; Zz .9; $more=" (asked first: $yes)" } }
+  "$label -> $app got: $(Got $app)$more"
+}
+function Got-Peek([string]$name) { $log="C:\t\$name.log"; if(Test-Path $log){ (Get-Content $log) -join ' ' } else { "" } }
