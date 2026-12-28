@@ -1,4 +1,4 @@
-07:56:30
-   Compiling slint-macros v1.19.1
-    Checking slint v1.19.1
-      0  2280 
+07:57:32
+warning: deck-app@0.0.0: 594 |     callback open-help <=> PageHelp.open;
+warning: deck-app@0.0.0:     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     45 4376032 --crate-name deck_app      45 4442700 --crate-name deck_app --test       0  2268 
