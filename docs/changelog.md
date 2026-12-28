@@ -24,6 +24,7 @@ How to write an entry:
 - PC: Stats took an open web browser for a call, and opened on Meetings.
 - In Add a key, hang up, pick up and TV find their keys.
 - Phone: Open a call app, on a dimmed key, is in Hindi too.
+- Website: in the light look, the headline and the words under it can be read when the lamp goes off.
 
 ## 1.0.0-beta.12 · 24 December 2026
 
