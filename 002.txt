@@ -1,0 +1,23 @@
+=== the new app: Meet's chat key, old and new, three times, and the app's own shortcut after
+deck written C:\Users\runneradmin\AppData\Roaming\project-control\pc
+tapped: Deck at 46,129
+shot: 002-01-deck.png
+windows before: KreZ Control || 
+C mute -> chrome got: ctrl+d
+C chat -> chrome got: ctrl+alt+c
+M chat -> chrome got: ctrl+alt+c
+C chat -> chrome got: ctrl+alt+c
+M chat -> chrome got: ctrl+alt+c
+C chat -> chrome got: ctrl+alt+c
+M chat -> chrome got: ctrl+alt+c
+front now: Meet - abc-defg-hij - Google Chrome
+windows after: KreZ Control || 
+shot: 002-02-new-after-chat.png
+--- Ctrl+Alt+C pressed by hand, the app's own
+chrome got: (nothing)
+windows: KreZ Control || 
+shot: 002-03-own-shortcut-on.png
+windows: KreZ Control || 
+--- a plain key for ctrl+alt+c still reaches this app
+Plain -> chrome got: (nothing)
+windows: Chat on screen || KreZ Control || 
