@@ -1,0 +1,12 @@
+=== real Chrome, a page called Meet that says which keys reached it
+chrome there: True
+(front is Chat on screen)
+tapped: Deck at 46,129
+(front is Chat on screen)
+C mute -> front: Meet - abc-defg-hij - Google Chrome
+(front is Chat on screen)
+C chat -> front: Meet - page got 1 ctrl+alt+KeyC - Google Chrome
+(front is Chat on screen)
+M chat -> front: Meet - page got 2 ctrl+alt+KeyC - Google Chrome
+app windows: Chat on screen || KreZ Control || 
+shot: 004-01-real-chrome.png
