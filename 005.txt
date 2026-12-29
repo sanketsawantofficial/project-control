@@ -1,0 +1,62 @@
+=== the app's own Ctrl+Alt+C, pressed by hand, after Meet's chat key
+deck written C:\Users\runneradmin\AppData\Roaming\project-control\pc
+tapped: Deck at 46,129
+windows: KreZ Control || 
+C chat -> chrome got: ctrl+alt+c
+windows: KreZ Control || 
+by hand: chrome got (nothing)
+windows: Chat on screen || KreZ Control || 
+shot: 005-01-own-on.png
+by hand again: chrome got (nothing)
+windows: KreZ Control || 
+C chat -> chrome got: ctrl+alt+c
+windows: KreZ Control || 
+windows: Chat on screen || KreZ Control || 
+windows: KreZ Control || 
+=== settings
+Window 512,345 1008x688 | KreZ Control
+Button 112,25 40x40 | Open the sidebar
+Image 46,25 24x24 | Logo
+Text 485,25 54x48 | Settings
+Button 291,25 302x34 | Find anything, Ctrl+K
+Custom 270,25 187x34 | Find anything
+Text 390,25 29x16 | Ctrl
+Text 424,25 8x16 | K
+Text 744,25 244x32 | Off air. OBS is closed. No phone paired.
+Text 729,25 38x32 | Off air
+Button 901,25 46x48 | Minimise
+Button 947,25 46x48 | Maximise
+Button 993,25 46x48 | Close
+Group 46,365 76x632 | Main
+TabItem 46,85 52x40 | Home
+TabItem 46,129 52x40 | Deck
+TabItem 46,173 52x40 | Sounds
+TabItem 46,217 52x40 | Streaming
+TabItem 46,261 52x40 | Stats
+TabItem 46,305 52x40 | Routines
+TabItem 46,363 52x40 | Phones
+TabItem 46,597 52x40 | Settings
+Text 80,620 48x17 | Settings
+Button 46,643 32x44 | Your profile: Sam
+Group 546,365 924x632 | Settings
+Text 150,100 83x37 | Profile
+Button 215,99 32x32 | Help for this page
+Text 480,132 744x19 | Each change saves by itself.
+Button 924,111 120x36 | Categories
+Group 546,308 876x294 | Profile
+Text 546,193 828x16 | Shown on your phones
+Text 167,234 70x19 | Your name
+Text 408,256 552x17 | Home greets you by it. Leave it empty for none.
+Edit 830,245 236x40 | Your name [=Sam]
+Text 172,308 80x19 | Your picture
+Text 466,330 667x17 | A PNG or JPEG, made small. It stays on this PC and your phones.
+Button 888,318 145x36 | Choose a picture…
+Text 200,382 136x19 | Or a ready-made one
+Text 288,404 312x17 | Pixel pictures in your accent colour, like the logo
+Button 678,393 44x44 | Use the Heart picture
+Button 730,393 44x44 | Use the Star picture
+Button 782,393 44x44 | Use the Bolt picture
+Button 834,393 44x44 | Use the Game pad picture
+Button 886,393 44x44 | Use the Crown picture
+Button 938,393 44x44 | Use the Ghost picture
+shot: 005-02-settings.png
