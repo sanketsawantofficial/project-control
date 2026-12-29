@@ -34,6 +34,8 @@ async fn too_loud_on_real_obs() {
     let scene = scene["currentProgramSceneName"].as_str().unwrap().to_string();
     let file = |name: &str| json!({"local_file": format!("/tmp/{name}.wav"), "is_local_file": true, "looping": true, "restart_on_activate": false});
     obs.call("CreateInput", json!({"sceneName": scene, "inputName": "Voice", "inputKind": "ffmpeg_source", "inputSettings": file("normal")})).await.unwrap();
+    // Without a picture OBS asks "are you sure?" in a window nobody sees
+    obs.call("CreateInput", json!({"sceneName": scene, "inputName": "Picture", "inputKind": "color_source_v3", "inputSettings": {}})).await.unwrap();
     obs.call("SetVideoSettings", json!({"baseWidth": 640, "baseHeight": 360, "outputWidth": 640, "outputHeight": 360, "fpsNumerator": 10, "fpsDenominator": 1})).await.unwrap();
     obs.call("SetStreamServiceSettings", json!({"streamServiceType": "rtmp_custom", "streamServiceSettings": {"server": "rtmp://127.0.0.1:1935/live", "key": "x"}})).await.unwrap();
     let mut events = obs.events();

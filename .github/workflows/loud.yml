@@ -1,5 +1,5 @@
 # Throwaway: tests feature/calls-and-loud-mic on GitHub's Linux computers. Not for develop.
-name: Loud mic on real OBS
+name: Loud mic on real OBS 32
 on:
   push:
     branches: ["test/calls-and-loud-mic"]
