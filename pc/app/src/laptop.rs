@@ -154,6 +154,10 @@ mod windows_laptop {
             deck_system::startup::fetch_text(url)
         }
 
+        fn fetch_calendar(&self, url: &str) -> Option<String> {
+            deck_system::startup::fetch_calendar(url)
+        }
+
         fn installed_apps(&self) -> Vec<deck_core::laptop::InstalledApp> {
             deck_core::laptop::apps_in(&win::start_menu_folders())
         }

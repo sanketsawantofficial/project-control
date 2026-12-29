@@ -292,17 +292,19 @@ impl Engine {
         }
         let laptop = self.inner.laptop.clone();
         let url = link.to_string();
-        let text = tokio::task::spawn_blocking(move || laptop.fetch_text(&url))
-            .await
-            .ok()
-            .flatten();
-        let now = chrono::Utc::now().timestamp();
-        let read = match text {
-            Some(text) => deck_core::calendar::read(&text, now - 3600, now + 2 * 86_400 + 3600),
-            None => {
-                Err("Couldn't read the calendar: check the link and that this PC is online".into())
-            }
-        };
+        // Read off the async threads too: years of meetings take a moment on an old PC
+        let (now, read) = tokio::task::spawn_blocking(move || {
+            let text = laptop.fetch_calendar(&url);
+            let now = chrono::Utc::now().timestamp();
+            let read = text
+                .map(|text| deck_core::calendar::read(&text, now - 3600, now + 2 * 86_400 + 3600));
+            (now, read)
+        })
+        .await
+        .unwrap_or_default();
+        let read = read.unwrap_or_else(|| {
+            Err("Couldn't read the calendar: check the link and that this PC is online".into())
+        });
         if let Ok(events) = &read {
             runner.set_calendar(Calendar::Read(events.clone()));
         }

@@ -191,6 +191,27 @@ fn a_shortcut_that_cant_be_read_is_refused_before_windows_is_asked() {
     assert!(hotkeys::hold(&["Ctrl+Alt"], Arc::new(|_: &str| {})).is_err());
 }
 
+/// Years of meetings are a few MB, and the next one can be at the very end of the file.
+#[test]
+fn a_whole_calendar_is_read_however_long() {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/basic.ics", listener.local_addr().unwrap());
+    let old = "BEGIN:VEVENT\r\nSUMMARY:Caf\u{e9}\r\nEND:VEVENT\r\n".repeat(60_000);
+    let text = format!("BEGIN:VCALENDAR\r\n{old}SUMMARY:The last one\r\nEND:VCALENDAR\r\n");
+    let sent = text.clone();
+    let serving = std::thread::spawn(move || {
+        let (mut to, _) = listener.accept().unwrap();
+        let _ = to.read(&mut [0; 4096]);
+        let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", sent.len());
+        to.write_all(head.as_bytes()).unwrap();
+        to.write_all(sent.as_bytes()).unwrap();
+    });
+    let read = deck_system::startup::fetch_calendar(&url).expect("the calendar was read");
+    serving.join().unwrap();
+    assert!(read == text, "{} of {} bytes", read.len(), text.len());
+}
+
 #[test]
 fn efficiency_mode_goes_on_and_off() {
     use deck_system::rest;

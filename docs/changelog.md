@@ -27,6 +27,7 @@ How to write an entry:
 ### Fixed
 
 - The Call key for chat opens Google Meet's chat. It opened this app's own chat window instead.
+- PC: your whole calendar is read. A long one was cut off, so Tomorrow and the next call could miss meetings.
 - PC: turning Mic Guard off takes its warning away too.
 - PC: Stats took an open web browser for a call, and opened on Meetings.
 - In Add a key, hang up, pick up and TV find their keys.

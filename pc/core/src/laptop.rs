@@ -131,6 +131,10 @@ pub trait Laptop: Send + Sync {
     fn fetch_text(&self, _url: &str) -> Option<String> {
         None
     }
+    /// A person's whole calendar file, which can be a few MB.
+    fn fetch_calendar(&self, url: &str) -> Option<String> {
+        self.fetch_text(url)
+    }
     /// The apps and games in this PC's Start menu, for "Add an app or game". Read on
     /// this PC only; nothing is sent anywhere.
     fn installed_apps(&self) -> Vec<InstalledApp> {
