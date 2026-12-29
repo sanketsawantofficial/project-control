@@ -1,7 +1,9 @@
 //! Mic Guard's thinking, fed with made-up level readings (the twin of
 //! tests/test_micguard.py).
 
-use deck_core::micguard::{calibrate, input_peak_db, to_db, MicGuard, TalkDetector, SILENCE_DB};
+use deck_core::micguard::{
+    calibrate, highest_peak_db, input_peak_db, to_db, MicGuard, TalkDetector, TooLoud, SILENCE_DB,
+};
 use serde_json::json;
 
 const FRAME: f64 = 0.05;
@@ -56,6 +58,46 @@ fn the_real_level_of_a_muted_input_is_the_third_number() {
         None
     );
     assert_eq!(input_peak_db(&json!({"inputName": "Mic/Aux"})), None);
+}
+
+#[test]
+fn a_mic_obs_makes_louder_is_read_after_obs() {
+    // Fine as it comes in (-20 dB), at the top as OBS sends it on
+    let boosted = json!({"inputLevelsMul": [[0.5, 1.0, 0.1], [0.5, 0.9, 0.1]]});
+    assert_eq!(highest_peak_db(&boosted), Some(0.0));
+    assert!(close(input_peak_db(&boosted).unwrap(), -20.0));
+}
+
+/// Readings 20 times a second for `seconds`, at the top for the first `at_top` of each one.
+/// Gives when the mic first counted as too loud.
+fn loud_at(loud: &mut TooLoud, from: f64, seconds: usize, at_top: usize) -> Option<f64> {
+    let mut first = None;
+    for reading in 0..seconds * 20 {
+        let now = from + reading as f64 * FRAME;
+        let db = if reading % 20 < at_top { -0.2 } else { VOICE };
+        if loud.feed(now, db) && first.is_none() {
+            first = Some(now);
+        }
+    }
+    first
+}
+
+#[test]
+fn a_mic_that_keeps_hitting_the_top_is_too_loud_and_one_shout_isnt() {
+    let mut loud = TooLoud::default();
+    assert_eq!(loud_at(&mut loud, 100.0, 60, 0), None, "a normal voice");
+    // Three seconds of shouting, once a minute
+    for minute in 0..5 {
+        let at = 200.0 + f64::from(minute) * 60.0;
+        assert_eq!(loud_at(&mut loud, at, 3, 20), None);
+        assert_eq!(loud_at(&mut loud, at + 3.0, 57, 0), None);
+    }
+    // At the top a little in each second: too loud from the fifth
+    let at = loud_at(&mut loud, 600.0, 10, 2).expect("too loud");
+    assert!((604.0..605.0).contains(&at), "{at}");
+    // Fine again 15 seconds after the last time
+    assert!(loud.feed(620.0, VOICE), "only 11 seconds");
+    assert!(!loud.feed(625.0, VOICE));
 }
 
 #[test]

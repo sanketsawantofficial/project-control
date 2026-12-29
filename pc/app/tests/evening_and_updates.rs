@@ -33,6 +33,7 @@ fn the_evening_line_names_tomorrows_first_event() {
             end: at(23),
             all_day: true,
             call: false,
+            join: None,
         },
         Event {
             title: "Lunch".into(),
@@ -40,6 +41,7 @@ fn the_evening_line_names_tomorrows_first_event() {
             end: at(14),
             all_day: false,
             call: false,
+            join: None,
         },
         Event {
             title: "Standup".into(),
@@ -47,6 +49,7 @@ fn the_evening_line_names_tomorrows_first_event() {
             end: at(10),
             all_day: false,
             call: true,
+            join: None,
         },
     ];
     assert_eq!(

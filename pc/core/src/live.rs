@@ -15,7 +15,7 @@ use serde_json::{json, Value};
 
 use crate::deck;
 use crate::levels::{fader_percent, volume_db};
-use crate::micguard::{input_peak_db, MicGuard, TalkDetector};
+use crate::micguard::{highest_peak_db, input_peak_db, MicGuard, TalkDetector, TooLoud};
 
 /// Seconds, from a clock that only goes forward.
 pub type Clock = Arc<dyn Fn() -> f64 + Send + Sync>;
@@ -25,6 +25,11 @@ pub type Wall = Arc<dyn Fn() -> f64 + Send + Sync>;
 /// Below this the mic is giving nothing at all.
 pub const SILENT_DB: f64 = -60.0;
 pub const TALKING_WHILE_MUTED: &str = "You're talking, but your mic is muted";
+pub const TOO_LOUD: &str =
+    "Your mic is too loud and may crackle. Turn it down on the mic or in Windows.";
+/// Once a too-loud warning has gone, the next one waits this long: a warning at every
+/// shout would only be in the way.
+const LOUD_AGAIN_SECONDS: f64 = 300.0;
 /// The Aitum Vertical plugin's name in obs-websocket.
 pub const VERTICAL_VENDOR: &str = "aitum-vertical-canvas";
 
@@ -265,6 +270,9 @@ pub struct Live {
     mic_in_scenes: bool,
     /// No silent-mic alert before this time (Mic Guard paused).
     silent_paused_until: f64,
+    too_loud: TooLoud,
+    /// No too-loud alert before this time (paused, or it warned a moment ago).
+    loud_paused_until: f64,
     /// The mic's latest level from OBS's meters, in dB: a number only, nothing kept.
     level: Option<f64>,
     listening: Option<Vec<f64>>,
@@ -292,6 +300,8 @@ impl Live {
             last_sound: clock(),
             mic_in_scenes: false,
             silent_paused_until: 0.0,
+            too_loud: TooLoud::default(),
+            loud_paused_until: 0.0,
             level: None,
             listening: None,
             settings,
@@ -498,7 +508,7 @@ impl Live {
     }
 
     /// The streamer says the mute is on purpose.
-    /// Mic Guard says nothing for `seconds` (talking while muted, and a silent mic), then
+    /// Mic Guard says nothing for `seconds` (every warning of it), then
     /// turns back on by itself. Its alerts go now.
     pub fn pause_guard(&mut self, seconds: f64) -> Vec<Alert> {
         let now = (self.clock)();
@@ -506,6 +516,9 @@ impl Live {
         self.silent_paused_until = now + seconds;
         let mut gone: Vec<Alert> = self.clear("mic_guard").into_iter().collect();
         gone.extend(self.clear("silent_mic"));
+        self.loud_paused_until = now + seconds;
+        self.too_loud.reset();
+        gone.extend(self.clear("loud_mic"));
         gone
     }
 
@@ -521,6 +534,8 @@ impl Live {
         self.guard.resume();
         self.silent_paused_until = 0.0;
         self.last_sound = (self.clock)();
+        self.loud_paused_until = 0.0;
+        self.too_loud.reset();
     }
 
     pub fn meant_it(&mut self) -> Vec<Alert> {
@@ -528,10 +543,23 @@ impl Live {
         self.clear("mic_guard").into_iter().collect()
     }
 
-    /// New Mic Guard settings, without reconnecting.
-    pub fn retune(&mut self, settings: deck::MicGuard) {
+    /// New Mic Guard settings, without reconnecting. Turned off, its warnings go: OBS's
+    /// meters stop then, so nothing later would clear them.
+    pub fn retune(&mut self, settings: deck::MicGuard) -> Vec<Alert> {
         self.guard.detector.threshold_db = settings.threshold_db;
+        if settings.on && !self.settings.on {
+            self.last_sound = (self.clock)(); // nothing was heard while it was off
+        }
         self.settings = settings;
+        if self.settings.on {
+            return Vec::new();
+        }
+        self.guard.reset();
+        self.too_loud.reset();
+        ["mic_guard", "silent_mic", "loud_mic"]
+            .into_iter()
+            .filter_map(|kind| self.clear(kind))
+            .collect()
     }
 
     /// The mic's latest level in dB, while OBS sends its meters (for "Try it").
@@ -745,6 +773,7 @@ impl Live {
         });
         // OBS sends no meter for an input that is giving nothing
         let level = meter.and_then(input_peak_db).unwrap_or(-100.0);
+        let peak = meter.and_then(highest_peak_db).unwrap_or(-100.0);
         self.level = Some(level);
         if let Some(listening) = &mut self.listening {
             listening.push(level);
@@ -773,6 +802,18 @@ impl Live {
             let text =
                 format!("Your mic has been silent for {minutes} {unit}. Is it plugged in and on?");
             alerts.extend(self.raise("silent_mic", text));
+        }
+        // Too loud counts only while viewers hear it: live, and not muted
+        if !self.state.live_any() || self.state.mic_muted {
+            self.too_loud.reset();
+            alerts.extend(self.clear("loud_mic"));
+        } else if self.too_loud.feed(now, peak) {
+            if now >= self.loud_paused_until {
+                alerts.extend(self.raise("loud_mic", TOO_LOUD.to_string()));
+            }
+        } else if let Some(gone) = self.clear("loud_mic") {
+            self.loud_paused_until = now + LOUD_AGAIN_SECONDS;
+            alerts.push(gone);
         }
         alerts
     }

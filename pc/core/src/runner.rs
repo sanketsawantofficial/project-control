@@ -158,9 +158,22 @@ pub struct Runner {
     /// Values by name (plan 6.51 and 9.18), in lowercase: what Set words and Add to a
     /// value keys gave them. Kept in memory: a restart starts them empty.
     values: Mutex<std::collections::BTreeMap<String, String>>,
+    /// The calendar as last read, for Join my next call.
+    calendar: Mutex<Calendar>,
     /// Every mic muted at once, until something takes it back; one change at a time.
     quiet: Mutex<mics::Quiet>,
     quieting: tokio::sync::Mutex<()>,
+}
+
+/// What the PC knows of the person's calendar.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Calendar {
+    /// No calendar link in Settings.
+    #[default]
+    Off,
+    /// A link is set, and hasn't been read yet.
+    NotRead,
+    Read(Vec<crate::calendar::Event>),
 }
 
 /// One app's check (plan 9.8): passed when every step did, and its steps in words.
@@ -246,6 +259,7 @@ impl Runner {
             window_wait: Mutex::new(WINDOW_WAIT),
             stop_waiting: Notify::new(),
             values: Mutex::new(Default::default()),
+            calendar: Mutex::new(Default::default()),
             quiet: Mutex::new(Default::default()),
             quieting: tokio::sync::Mutex::new(()),
         }
@@ -396,6 +410,44 @@ impl Runner {
     /// The actions the hub runs itself, so they work as a key, a step and in a routine.
     pub fn set_elsewhere(&self, elsewhere: Elsewhere) {
         *lock(&self.elsewhere) = Some(elsewhere);
+    }
+
+    /// The calendar as the app last read it.
+    pub fn set_calendar(&self, calendar: Calendar) {
+        *lock(&self.calendar) = calendar;
+    }
+
+    /// Join my next call: open its own link in the web browser, which hands it to Zoom or
+    /// Teams. The link stays on this PC; the words name the call and when it starts.
+    fn join_next_call(&self, now: i64) -> Step {
+        let call = match &*lock(&self.calendar) {
+            Calendar::Off => {
+                return Ok(Outcome::failed(
+                    "Add your calendar first, in Settings › Other apps",
+                ))
+            }
+            Calendar::NotRead => {
+                return Ok(Outcome::failed(
+                    "Your calendar isn't read yet. Settings › Other apps says more",
+                ))
+            }
+            Calendar::Read(events) => crate::calendar::call_to_join(events, now).cloned(),
+        };
+        let Some(call) = call else {
+            return Ok(Outcome::failed("No call in the next 12 hours"));
+        };
+        let Some(link) = &call.join else {
+            return Ok(Outcome::failed(format!(
+                "No link to join in {}. Open it from your calendar",
+                call.title
+            )));
+        };
+        self.laptop.open_website(link).map_err(Fail::Laptop)?;
+        Ok(Outcome::done(format!(
+            "Opening {}, {}",
+            call.title,
+            crate::calendar::clock(call.start)
+        )))
     }
 
     /// The vertical canvas as OBS last reported it (from the live state).
@@ -986,6 +1038,9 @@ impl Runner {
         if id.starts_with("call.") {
             return self.call_key(id.trim_start_matches("call."));
         }
+        if id == "calendar.join" {
+            return self.join_next_call(chrono::Utc::now().timestamp());
+        }
         if id == "pc.sleep" {
             return Ok(self.power("sleep").await);
         }
@@ -1426,7 +1481,7 @@ impl Runner {
                     _ => format!("{name} has no shortcut for that"),
                 }));
             };
-            self.laptop.hotkey(kind.keys).map_err(Fail::Laptop)?;
+            self.laptop.hotkey_in_app(kind.keys).map_err(Fail::Laptop)?;
             return Ok(Outcome::done(kind.label.replace(" (hold)", "")));
         }
         Ok(Outcome::failed("No call is open on the PC"))
@@ -1755,7 +1810,12 @@ impl Runner {
                 if !kind.focus.is_empty() && !laptop.focus_app(kind.focus).map_err(Fail::Laptop)? {
                     return Ok(Outcome::failed(format!("{} isn't open", kind.app)));
                 }
-                done(laptop.hotkey(kind.keys), kind.label.replace(" (hold)", ""))
+                let pressed = if kind.focus.is_empty() {
+                    laptop.hotkey(kind.keys)
+                } else {
+                    laptop.hotkey_in_app(kind.keys)
+                };
+                done(pressed, kind.label.replace(" (hold)", ""))
             }
             other => Ok(Outcome::failed(format!("This key can't do '{other}' yet"))),
         }

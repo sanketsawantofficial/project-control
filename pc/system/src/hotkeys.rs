@@ -3,8 +3,9 @@
 
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::mpsc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
+use std::time::Duration;
 
 use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
@@ -12,16 +13,98 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_NOREPEAT,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetMessageW, PeekMessageW, PostThreadMessageW, MSG, PM_NOREMOVE, WM_HOTKEY, WM_QUIT,
+    GetMessageW, PeekMessageW, PostThreadMessageW, MSG, PM_NOREMOVE, WM_APP, WM_HOTKEY, WM_QUIT,
 };
 
-use crate::keys;
+use crate::keys::{self, Combo};
 
 /// Called with the shortcut that was pressed, as it was asked for.
 pub type OnPress = Arc<dyn Fn(&str) + Send + Sync>;
 
 /// The next id to ask Windows with: each shortcut gets its own, even across calls.
 static NEXT_ID: AtomicI32 = AtomicI32::new(1);
+
+/// One shortcut the app holds now, and how to ask the thread that waits for it: only that
+/// thread may give it back to Windows or take it again.
+struct Holder {
+    combo: Combo,
+    id: i32,
+    thread: u32,
+    asks: mpsc::Sender<Ask>,
+}
+
+/// Let a shortcut go (`hold` false) or take it again (true). The answer says it's done.
+struct Ask {
+    id: i32,
+    hold: bool,
+    done: mpsc::Sender<bool>,
+}
+
+/// Every shortcut the app holds, across all its threads.
+static HELD: Mutex<Vec<Holder>> = Mutex::new(Vec::new());
+
+/// Wakes a waiting thread to read what it was asked.
+const ASKED: u32 = WM_APP + 2;
+
+/// How long Windows may take to hand the keys to the app in front before the shortcut is
+/// the app's own again.
+const REACHED: Duration = Duration::from_millis(80);
+
+fn held() -> MutexGuard<'static, Vec<Holder>> {
+    HELD.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Ask the thread that holds a shortcut to let it go or take it again. False when it
+/// didn't, or didn't answer.
+fn ask(thread: u32, asks: &mpsc::Sender<Ask>, id: i32, hold: bool) -> bool {
+    let (done, answered) = mpsc::channel();
+    if asks.send(Ask { id, hold, done }).is_err() {
+        return false;
+    }
+    // SAFETY: a plain message to our own thread's queue, which it made before it held any.
+    if unsafe { PostThreadMessageW(thread, ASKED, WPARAM(0), LPARAM(0)) }.is_err() {
+        return false;
+    }
+    answered.recv_timeout(Duration::from_secs(1)) == Ok(true)
+}
+
+/// Press a shortcut meant for the app in front. When it's one this app holds itself (Meet's
+/// chat and Chat on your screen are both Ctrl+Alt+C), Windows would hand it back to us and
+/// the app in front would get nothing: so it's let go for the press, then taken again.
+pub fn let_through(
+    shortcut: &str,
+    press: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    // One at a time, so two presses never let go of the same shortcut at once
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let holder = keys::parse(shortcut).ok().and_then(|combo| {
+        held()
+            .iter()
+            .find(|holder| holder.combo == combo)
+            .map(|holder| (holder.thread, holder.asks.clone(), holder.id))
+    });
+    let Some((thread, asks, id)) = holder else {
+        return press();
+    };
+    let freed = ask(thread, &asks, id, false);
+    let pressed = if freed {
+        press()
+    } else {
+        Err(format!("Windows kept {shortcut} for this app. Try again."))
+    };
+    if freed {
+        thread::sleep(REACHED);
+    }
+    // Taken again whatever happened; another app could only have it in these moments
+    for _ in 0..20 {
+        if ask(thread, &asks, id, true) {
+            break;
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    pressed
+}
 
 /// Ask Windows for these shortcuts, on a thread of their own that waits for them for as
 /// long as the app runs. An error names the first shortcut another app already holds
@@ -62,6 +145,7 @@ pub fn hold(shortcuts: &[&str], on_press: OnPress) -> Result<Listening, String> 
         .collect::<Result<Vec<_>, _>>()?;
     let first = NEXT_ID.fetch_add(combos.len() as i32, Ordering::Relaxed);
     let (answer, answered) = mpsc::channel();
+    let (asks, asked) = mpsc::channel::<Ask>();
     let waiting = thread::Builder::new()
         .name("shortcuts".into())
         .spawn(move || {
@@ -84,7 +168,16 @@ pub fn hold(shortcuts: &[&str], on_press: OnPress) -> Result<Listening, String> 
                 }
             }
             // SAFETY: a plain read of this thread's own id.
-            let _ = answer.send(Ok(unsafe { GetCurrentThreadId() }));
+            let thread = unsafe { GetCurrentThreadId() };
+            held().extend(combos.iter().zip(first..).map(|((_, combo), id)| Holder {
+                combo: *combo,
+                id,
+                thread,
+                asks: asks.clone(),
+            }));
+            // Which of them are ours now: one may be let go for a moment
+            let mut ours = vec![true; combos.len()];
+            let _ = answer.send(Ok(thread));
             // SAFETY: a MSG of our own; GetMessageW fills it. 0 means the app is closing
             // or the shortcuts were dropped.
             while unsafe { GetMessageW(&mut message, None, 0, 0) }.0 > 0 {
@@ -94,8 +187,14 @@ pub fn hold(shortcuts: &[&str], on_press: OnPress) -> Result<Listening, String> 
                     {
                         on_press(name);
                     }
+                } else if message.message == ASKED {
+                    while let Ok(ask) = asked.try_recv() {
+                        let done = change(&combos, &mut ours, first, &ask);
+                        let _ = ask.done.send(done);
+                    }
                 }
             }
+            held().retain(|holder| holder.thread != thread);
             for id in first..first + combos.len() as i32 {
                 // SAFETY: ids this thread registered above.
                 let _ = unsafe { UnregisterHotKey(None, id) };
@@ -109,4 +208,27 @@ pub fn hold(shortcuts: &[&str], on_press: OnPress) -> Result<Listening, String> 
         thread,
         waiting: Some(waiting),
     })
+}
+
+/// Let one of this thread's shortcuts go, or take it again. True once it is as asked.
+fn change(combos: &[(String, Combo)], ours: &mut [bool], first: i32, ask: &Ask) -> bool {
+    let index = (ask.id - first) as usize;
+    let Some(((_, combo), now)) = combos.get(index).zip(ours.get_mut(index)) else {
+        return false;
+    };
+    if *now == ask.hold {
+        return true;
+    }
+    let done = if ask.hold {
+        let modifiers = HOT_KEY_MODIFIERS(combo.modifiers) | MOD_NOREPEAT;
+        // SAFETY: as when it was first asked for, on the same thread with the same id.
+        unsafe { RegisterHotKey(None, ask.id, modifiers, combo.key) }
+    } else {
+        // SAFETY: an id this thread registered.
+        unsafe { UnregisterHotKey(None, ask.id) }
+    };
+    if done.is_ok() {
+        *now = ask.hold;
+    }
+    done.is_ok()
 }

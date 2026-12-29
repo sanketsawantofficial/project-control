@@ -381,6 +381,7 @@ fn main() {
         end: start + 1800,
         all_day: false,
         call,
+        join: None,
     };
     evening.calendar = vec![
         event("Team standup", at(9, 30), true),

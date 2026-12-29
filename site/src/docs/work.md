@@ -27,7 +27,7 @@
 | A volume, always the same | **Set the PC's volume** or **Set an app's volume**: Spotify at 20 while you talk |
 | Browser and YouTube | Tabs, back and forward; play, 10 seconds back or on, captions and speed on YouTube |
 | VS Code or Cursor | Run, stop, terminal, find in all files, tidy the code, comment |
-| Meetings | One set of **Call** keys for the call you're in: Zoom, Google Meet, Teams or Discord. Answer or decline a Teams call, record a Zoom one. Leave is pressed and held, never a tap |
+| Meetings | One set of **Call** keys for the call you're in: Zoom, Google Meet, Teams or Discord. Answer or decline a Teams call, record a Zoom one. Leave is pressed and held, never a tap. **Join my next call** opens the next call from your calendar (its link goes in Settings › Other apps) |
 | A message | **Show a message** puts your words on every phone and in a pop-up on the PC. In a routine, it's a reminder |
 | Push to talk | Your mic is on only while you hold the key on the phone, and mutes when you let go, or if the phone loses the PC |
 | Set the desk sign | Puts In a meeting, Focus, Free or Back soon on every phone whose job is Desk sign |

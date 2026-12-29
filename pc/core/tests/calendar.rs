@@ -3,7 +3,7 @@
 //! clock changes, skipped and moved repeats, cancelled ones, and links.
 
 use chrono::{Local, NaiveDate, TimeZone, Utc};
-use deck_core::calendar::{self, link, next_call, read};
+use deck_core::calendar::{self, call_to_join, link, next_call, read};
 
 fn utc(y: i32, m: u32, d: u32, h: u32, min: u32) -> i64 {
     Utc.with_ymd_and_hms(y, m, d, h, min, 0)
@@ -179,6 +179,105 @@ BEGIN:VEVENT\r\nUID:z\r\nDTSTART:{}\r\nDTEND:{}\r\nSUMMARY:Call with Sam\r\nLOCA
         "it started too long ago"
     );
     assert_eq!(calendar::clock(call.start), "7:00 AM");
+}
+
+/// The link one invite's words give, read as the app reads the calendar.
+fn joined(lines: &str) -> Option<String> {
+    let text = file(&format!(
+        "BEGIN:VEVENT\r\nUID:a\r\nDTSTART:20261222T150000Z\r\nDTEND:20261222T153000Z\r\nSUMMARY:Call\r\n{lines}\r\nEND:VEVENT\r\n"
+    ));
+    let events = read(&text, utc(2026, 12, 22, 0, 0), utc(2026, 12, 23, 0, 0)).unwrap();
+    events[0].join.clone()
+}
+
+#[test]
+fn an_invites_join_link_is_found_among_its_other_links() {
+    for (lines, wanted) in [
+        // Google: the help page comes first here, and isn't a call
+        (
+            "DESCRIPTION:Learn more at https://support.google.com/a/users/answer/9282720\\n\\nJoin: https://meet.google.com/abc-defg-hij\\nOr dial: +1 555",
+            "https://meet.google.com/abc-defg-hij",
+        ),
+        (
+            "X-GOOGLE-CONFERENCE:https://meet.google.com/abc-defg-hij\r\nLOCATION:https://zoom.us/j/999",
+            "https://meet.google.com/abc-defg-hij",
+        ),
+        // Zoom: its phone numbers' page first, then the password kept whole
+        (
+            "DESCRIPTION:Numbers: https://us02web.zoom.us/u/kd1\\nJoin Zoom Meeting\\nhttps://us02web.zoom.us/j/123456789?pwd=aB3.1\\n",
+            "https://us02web.zoom.us/j/123456789?pwd=aB3.1",
+        ),
+        // Teams, with its options page before it, and folded over two lines
+        (
+            "DESCRIPTION:<https://teams.microsoft.com/meetingOptions/?organizerId=1> Join <https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40th\r\n read.v2/0?context=%7b%22Tid%22%3a%221%22%7d>",
+            "https://teams.microsoft.com/l/meetup-join/19%3ameeting_x%40thread.v2/0?context=%7b%22Tid%22%3a%221%22%7d",
+        ),
+        (
+            "LOCATION:Microsoft Teams Meeting\\; https://teams.live.com/meet/93012?p=xyz",
+            "https://teams.live.com/meet/93012?p=xyz",
+        ),
+        // Webex in HTML, where & is &amp;
+        (
+            "DESCRIPTION:<a href=\"https://acme.webex.com/acme/j.php?MTID=m1&amp;x=2\">Join</a>",
+            "https://acme.webex.com/acme/j.php?MTID=m1&x=2",
+        ),
+        ("LOCATION:(https://whereby.com/our-room).", "https://whereby.com/our-room"),
+    ] {
+        assert_eq!(joined(lines).as_deref(), Some(wanted), "{lines}");
+    }
+}
+
+#[test]
+fn a_link_that_only_looks_like_a_call_is_never_opened() {
+    for lines in [
+        "LOCATION:http://zoom.us/j/123",
+        "LOCATION:https://zoom.us.evil.example/j/123",
+        "LOCATION:https://notzoom.us/j/123",
+        "LOCATION:https://zoom.us@evil.example/j/123",
+        "LOCATION:https://zoom.us:8443/j/123",
+        "LOCATION:https://evil.example/?next=https:zoom.us/j/123",
+        "LOCATION:https://zoom.us\\\\evil.example/j/1",
+        "LOCATION:https://zoom.us/download",
+        "LOCATION:https://zoom.us/j/",
+        "LOCATION:https://meet.google.com/new",
+        "LOCATION:https://meet.google.com/",
+        "LOCATION:https://teams.microsoft.com/meetingOptions/?x=1",
+        "LOCATION:Room 4",
+    ] {
+        assert_eq!(joined(lines), None, "{lines}");
+    }
+    // A link inside another's address is read by its own site
+    assert_eq!(
+        joined("LOCATION:https://evil.example/?next=https://zoom.us/j/123").as_deref(),
+        Some("https://zoom.us/j/123")
+    );
+}
+
+#[test]
+fn the_call_to_join_is_the_next_one_or_the_one_already_on() {
+    let hour = |h: u32, m: u32| utc(2026, 12, 22, h, m);
+    let event = |title: &str, start: i64, end: i64, call: bool| calendar::Event {
+        title: title.into(),
+        start,
+        end,
+        all_day: false,
+        call,
+        join: None,
+    };
+    let events = [
+        event("Standup", hour(9, 0), hour(10, 0), true),
+        event("Lunch", hour(9, 30), hour(13, 0), false),
+        event("Review", hour(10, 0), hour(10, 30), true),
+        event("Sam", hour(15, 0), hour(15, 30), true),
+    ];
+    let at = |h: u32, m: u32| call_to_join(&events, hour(h, m)).map(|e| e.title.as_str());
+    assert_eq!(at(7, 0), Some("Standup"), "the next one, however early");
+    assert_eq!(at(9, 5), Some("Standup"));
+    assert_eq!(at(9, 40), Some("Standup"), "late, and it's still on");
+    assert_eq!(at(9, 55), Some("Review"), "the next one is near");
+    assert_eq!(at(10, 25), Some("Review"), "late for that one");
+    assert_eq!(at(11, 0), Some("Sam"));
+    assert_eq!(at(16, 0), None);
 }
 
 #[test]

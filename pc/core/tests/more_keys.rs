@@ -10,7 +10,7 @@ use deck_core::hub::{Hub, Outgoing};
 use deck_core::laptop::{FakeLaptop, Laptop};
 use deck_core::live::Live;
 use deck_core::routines::{Routine, When};
-use deck_core::runner::{choices, Runner};
+use deck_core::runner::{choices, Calendar, Runner};
 use deck_obs::{Client, Events, FakeObs, FakeOptions};
 use serde_json::{json, Value};
 use tokio::sync::mpsc::UnboundedReceiver;
@@ -274,6 +274,74 @@ async fn an_old_key_for_one_call_app_still_works_as_its_call_key_does() {
         assert!(ok, "call.{job} for {}: {words}", old.id);
         assert_eq!(r.pressed()[before..], [old.keys, old.keys], "{}", old.id);
     }
+}
+
+/// The app holds Ctrl+Alt+C for Chat on your screen, and Meet's chat is the same shortcut:
+/// pressed plainly, Windows gives it back to this app and Meet gets nothing.
+#[tokio::test]
+async fn meets_chat_gets_its_shortcut_though_the_app_holds_the_same_one() {
+    let r = rig().await;
+    r.laptop.hold_shortcuts(&["ctrl+alt+c"]);
+    r.laptop.set_open_apps(&["chrome.exe"]);
+    assert!(r.run("call.chat", &[]).await.0);
+    assert!(r.run("meet.chat", &[]).await.0, "a deck's old key too");
+    assert_eq!(r.pressed(), ["ctrl+alt+c", "ctrl+alt+c"]);
+    assert!(calls(&r.laptop, "own_shortcut").is_empty());
+    // A key a person made to press this app's own shortcut still does that
+    assert!(r.run("hotkey", &[("keys", "ctrl+alt+c")]).await.0);
+    assert_eq!(calls(&r.laptop, "own_shortcut"), ["ctrl+alt+c"]);
+}
+
+#[tokio::test]
+async fn one_key_opens_the_next_call_on_the_calendar() {
+    let r = rig().await;
+    let join = "calendar.join";
+    let opened = |r: &Rig| calls(&r.laptop, "open_website");
+    let (ok, words) = r.run(join, &[]).await;
+    assert!(!ok && words.contains("Settings › Other apps"), "{words}");
+    r.runner.set_calendar(Calendar::NotRead);
+    assert!(r.run(join, &[]).await.1.contains("isn't read yet"));
+    r.runner.set_calendar(Calendar::Read(Vec::new()));
+    assert_eq!(
+        r.run(join, &[]).await,
+        said(false, "No call in the next 12 hours")
+    );
+    let now = chrono::Utc::now().timestamp();
+    let call = |title: &str, start: i64, link: Option<&str>| deck_core::calendar::Event {
+        title: title.into(),
+        start,
+        end: start + 1800,
+        all_day: false,
+        call: true,
+        join: link.map(str::to_string),
+    };
+    let zoom = "https://us02web.zoom.us/j/1?pwd=secret";
+    let review = call(
+        "Review",
+        now + 7200,
+        Some("https://meet.google.com/abc-defg-hij"),
+    );
+    r.runner.set_calendar(Calendar::Read(vec![
+        call("Design", now + 300, Some(zoom)),
+        review.clone(),
+    ]));
+    let (ok, words) = r.run(join, &[]).await;
+    assert!(ok && words.starts_with("Opening Design, "), "{words}");
+    assert!(!words.contains("zoom.us"), "the link is never in the words");
+    assert_eq!(opened(&r), [zoom]);
+    // An invite with no link to join says which call it is, and opens nothing else
+    r.runner.set_calendar(Calendar::Read(vec![
+        call("Design", now + 300, None),
+        review,
+    ]));
+    assert_eq!(
+        r.run(join, &[]).await,
+        said(
+            false,
+            "No link to join in Design. Open it from your calendar"
+        )
+    );
+    assert_eq!(opened(&r).len(), 1);
 }
 
 #[tokio::test]

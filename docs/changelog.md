@@ -11,6 +11,11 @@ How to write an entry:
 
 ## Unreleased
 
+### New
+
+- Join my next call: one key opens the next Zoom, Teams, Meet, Webex or Whereby call from your calendar. Add your calendar's link in Settings › Other apps.
+- Mic Guard warns you while you're live when your mic is so loud that it may crackle.
+
 ### Improved
 
 - Fewer keys to look through: the Call keys do what 15 separate Teams, Zoom and Google Meet keys did. Keys already on your decks keep working.
@@ -21,6 +26,8 @@ How to write an entry:
 
 ### Fixed
 
+- The Call key for chat opens Google Meet's chat. It opened this app's own chat window instead.
+- PC: turning Mic Guard off takes its warning away too.
 - PC: Stats took an open web browser for a call, and opened on Meetings.
 - In Add a key, hang up, pick up and TV find their keys.
 - Phone: Open a call app, on a dimmed key, is in Hindi too.

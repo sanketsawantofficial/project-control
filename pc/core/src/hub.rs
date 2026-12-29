@@ -20,7 +20,7 @@
 //! | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview, Preview out on air |
 //! | Phone | `scene` (`scene`) | `ack` and `state`: the show plan's Next puts a scene OBS has on air |
 //! | Phone | `numbers` | `ack` with `numbers`: `liveFor`, `dropped`, `frames` and `kbps`, as OBS's stream status gives them, `cpu` from OBS's stats, and `clips` saved this stream; empty while off. `pcProcessor`, `pcGraphics` and `pcMemory` in percent, from Windows, live or not, when the deck has a key showing one |
-//! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change; `alert` kinds are Mic Guard's (`mic_guard`, `silent_mic`) and the stream's health (`stream_dropped`, `stream_speed`, `stream_reconnecting`) |
+//! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change; `alert` kinds are Mic Guard's (`mic_guard`, `silent_mic`, `loud_mic`) and the stream's health (`stream_dropped`, `stream_speed`, `stream_reconnecting`) |
 //!
 //! A phone sees labels, icons and kinds only: what a key runs stays on the PC.
 
@@ -1255,6 +1255,9 @@ impl Hub {
             Alert::Raised {
                 kind: "silent_mic", ..
             } => "The mic went silent",
+            Alert::Raised {
+                kind: "loud_mic", ..
+            } => "The mic was too loud",
             _ => return,
         };
         self.record(|recap, now| recap.catch(now, what));
@@ -1362,7 +1365,9 @@ impl Hub {
         let deck = {
             let mut state = self.state();
             if let Some(live) = state.live.as_mut() {
-                live.retune(settings.mic_guard.clone());
+                for alert in live.retune(settings.mic_guard.clone()) {
+                    self.send(Outgoing::All(alert_message(&alert)));
+                }
             }
             if state
                 .show

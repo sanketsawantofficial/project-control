@@ -95,6 +95,11 @@ pub fn hotkey(text: &str) -> Result<(), String> {
     press_codes(&keys::press_order(text)?)
 }
 
+/// The same for the app in front, even when it's a shortcut this app holds itself.
+pub fn hotkey_in_app(text: &str) -> Result<(), String> {
+    crate::hotkeys::let_through(text, || hotkey(text))
+}
+
 /// "play_pause", "next", "volume_up" and the rest of `MEDIA_KEYS`.
 pub fn media(name: &str) -> Result<(), String> {
     let code = keys::media_key(name).ok_or_else(|| format!("'{name}' isn't a media key"))?;

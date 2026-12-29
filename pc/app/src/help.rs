@@ -198,7 +198,7 @@ pub static TOPICS: &[Topic] = &[
         ],
         words: &[
             ("Module", "A part of the app you can switch off; switched off, it's hidden, never deleted."),
-            ("Mic Guard", "Warns you when you talk while muted, or when the mic goes silent."),
+            ("Mic Guard", "Warns you when you talk while muted, or when the mic is silent or too loud."),
         ],
         guide: "settings",
     },
@@ -349,7 +349,7 @@ pub static TOPICS: &[Topic] = &[
         ],
         words: &[
             ("Panic", "Hides the stream at once: the safe scene, and the mic muted."),
-            ("Mic Guard", "Warns you when you talk while muted, or when the mic goes silent."),
+            ("Mic Guard", "Warns you when you talk while muted, or when the mic is silent or too loud."),
             ("Safe scene", "A scene with nothing private in it, like Be right back."),
         ],
         guide: "panic-undo",

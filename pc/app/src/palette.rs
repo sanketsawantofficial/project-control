@@ -99,7 +99,7 @@ pub const SETTINGS: &[Setting] = &[
     setting("Saver on battery", 9, "laptop power", ""),
     setting("Scene pictures on keys", 9, "preview thumbnails", ""),
     setting("Tones on this PC", 9, "sound beep", ""),
-    setting("Mic Guard", 10, "talking while muted warning", "guard"),
+    setting("Mic Guard", 10, "talking while muted loud warning", "guard"),
     setting("Mic to watch", 10, "mic guard", "guard"),
     setting("Talking while muted for", 10, "mic guard seconds", "guard"),
     setting("Silent while live for", 10, "mic guard", "guard"),

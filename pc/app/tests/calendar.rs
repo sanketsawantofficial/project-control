@@ -115,7 +115,10 @@ fn the_calendar_shows_tomorrow_and_the_next_call() {
             "Main",
             vec![Page::new(
                 "Main",
-                vec![Key::new("Clip", Action::new("replay.save", &[]))],
+                vec![
+                    Key::new("Clip", Action::new("replay.save", &[])),
+                    Key::new("Join", Action::new("calendar.join", &[])),
+                ],
             )],
         )],
         welcomed: true,
@@ -234,6 +237,29 @@ fn the_calendar_shows_tomorrow_and_the_next_call() {
         deck_core::calendar::next_call(&state.calendar, chrono::Utc::now().timestamp())
             .map(|e| e.title.clone()),
         Some("Call with Sam".into())
+    );
+
+    // Join my next call opens that call's own link on this PC, and nothing else
+    let join = "https://teams.microsoft.com/l/meetup-join/1";
+    let key = state.settings.profiles[0].pages[0].keys[1].id.clone();
+    engine.press(&key);
+    let opened = || -> Vec<String> {
+        let calls = laptop.calls().into_iter();
+        calls
+            .filter(|(call, _)| call == "open_website")
+            .map(|(_, link)| link)
+            .collect()
+    };
+    for _ in 0..30 {
+        settle(&window, &engine);
+        if !opened().is_empty() {
+            break;
+        }
+    }
+    assert_eq!(opened(), [join]);
+    assert!(
+        !engine.snapshot().state.to_string().contains("meetup-join"),
+        "what the phones hear never has the link"
     );
 
     // A page that isn't a calendar: Settings says so, and the last read stays on Home

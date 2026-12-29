@@ -726,7 +726,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Asks OBS and each app set up here whether it answers. Nothing in them changes. |  |
 | settings | Keys only send each app a command, and say what it answered. VoiceMeeter needs nothing here: it only has to be open. Meld Studio isn't here yet. |  |
 | settings | Mic Guard |  |
-| settings | Warns you here and on your phone when you talk while muted, or your mic goes silent while live |  |
+| settings | Warns you here and on your phone when you talk while muted, or your mic is silent or too loud while live |  |
 | settings | Mic to watch |  |
 | settings | From OBS |  |
 | settings | Talking while muted for |  |
@@ -750,7 +750,7 @@ Made by `npm run strings` from the code: do not edit by hand. Words the voice ru
 | settings | Open Windows settings |  |
 | settings | Opens Windows' notification settings, where Do not disturb is |  |
 | settings | Alerts by the clock |  |
-| settings | Talking while muted, or a silent mic, pops up while the window is closed |  |
+| settings | Talking while muted, or a silent or too loud mic, pops up while the window is closed |  |
 | settings | A phone loses its link |  |
 | settings | While live |  |
 | settings | OBS stops answering |  |

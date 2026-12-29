@@ -143,6 +143,7 @@
   {"icon": "share", "name": "Call: share screen", "needsObs": false, "pack": "meetings"},
   {"icon": "chat", "name": "Call: chat", "needsObs": false, "pack": "meetings"},
   {"icon": "leave", "name": "Call: leave (hold)", "needsObs": false, "pack": "meetings"},
+  {"icon": "calendar", "name": "Join my next call", "needsObs": false, "pack": "meetings"},
   {"icon": "phoneCall", "name": "Teams: answer a call", "needsObs": false, "pack": "meetings"},
   {"icon": "close", "name": "Teams: decline a call", "needsObs": false, "pack": "meetings"},
   {"icon": "record", "name": "Zoom: record on/off", "needsObs": false, "pack": "meetings"},

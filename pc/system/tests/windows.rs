@@ -138,6 +138,53 @@ fn a_shortcut_is_set_pressed_and_freed() {
     assert!(freed.is_ok(), "Ctrl+Alt+P wasn't freed: {:?}", freed.err());
 }
 
+/// Meet's chat and Chat on your screen are both Ctrl+Alt+C: a key meant for Meet gets past
+/// the app's own shortcut, which works again right after.
+#[test]
+fn a_shortcut_the_app_holds_is_let_through_to_the_app_in_front() {
+    const CHAT: &str = "Ctrl+Alt+Shift+F11";
+    let (pressed, heard) = mpsc::channel::<String>();
+    let pressed = Mutex::new(pressed);
+    let on_press: hotkeys::OnPress = Arc::new(move |name: &str| {
+        let _ = pressed.lock().unwrap().send(name.to_string());
+    });
+    // Beside another one, so the right one of the two is let go
+    let _held = hotkeys::hold(&["Ctrl+Alt+Shift+F10", CHAT], on_press)
+        .unwrap_or_else(|taken| panic!("{taken} is held by another app on this computer"));
+    let moment = Duration::from_millis(500);
+
+    laptop::hotkey("ctrl+alt+shift+f11").expect("Windows took the keys");
+    assert_eq!(
+        heard.recv_timeout(Duration::from_secs(3)).as_deref(),
+        Ok(CHAT),
+        "a plain press comes back to the app"
+    );
+    for _ in 0..3 {
+        laptop::hotkey_in_app("ctrl+alt+shift+f11").expect("Windows took the keys");
+        assert!(
+            heard.recv_timeout(moment).is_err(),
+            "the app took a press meant for another"
+        );
+        // Ours again: nobody else can have it, and pressing it reaches us
+        assert!(hotkeys::hold(&[CHAT], Arc::new(|_: &str| {})).is_err());
+        laptop::hotkey("ctrl+alt+shift+f11").expect("Windows took the keys");
+        assert_eq!(
+            heard.recv_timeout(Duration::from_secs(3)).as_deref(),
+            Ok(CHAT)
+        );
+    }
+    // While it's let go, anyone could take it: so it really is free
+    hotkeys::let_through(CHAT, || {
+        hotkeys::hold(&[CHAT], Arc::new(|_: &str| {})).map(drop)
+    })
+    .expect("free for the moment of the press");
+    // A shortcut nobody here holds is simply pressed
+    assert_eq!(
+        hotkeys::let_through("ctrl+alt+shift+f12", || Ok(())),
+        Ok(())
+    );
+}
+
 #[test]
 fn a_shortcut_that_cant_be_read_is_refused_before_windows_is_asked() {
     assert!(hotkeys::hold(&["Shift+P"], Arc::new(|_: &str| {})).is_err());

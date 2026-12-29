@@ -191,6 +191,10 @@ const ALSO: &[(&str, &[&str])] = &[
         &["mic.push_to_talk", "hotkey.hold"],
     ),
     ("hang up end call quit meeting", &["call.leave"]),
+    (
+        "calendar meeting appointment zoom teams google meet webex",
+        &["calendar.join"],
+    ),
     ("pick up accept incoming ring", &["teams.answer"]),
     ("reject ignore incoming ring", &["teams.decline"]),
     (

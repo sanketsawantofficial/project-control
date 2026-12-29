@@ -137,8 +137,8 @@ async fn answer(mut stream: TcpStream, engine: &Engine, key: &PanelKey, port: u1
 
 /// What the panel shows, from the view: only OBS-confirmed state, as the phones get it.
 pub fn panel_state(view: &View) -> Value {
-    // Mic Guard's warning first, then a silent mic: the words the phones show
-    let guard = ["mic_guard", "silent_mic"]
+    // Mic Guard's warning first, then a silent or too loud mic: the words the phones show
+    let guard = ["mic_guard", "silent_mic", "loud_mic"]
         .iter()
         .find_map(|kind| view.alerts.get(*kind))
         .or_else(|| view.alerts.values().next())

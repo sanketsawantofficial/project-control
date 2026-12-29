@@ -3,13 +3,14 @@
 use std::sync::{Arc, Mutex};
 
 use deck_core::deck::MicGuard;
-use deck_core::live::{Alert, Changes, Live, TALKING_WHILE_MUTED};
+use deck_core::live::{Alert, Changes, Live, TALKING_WHILE_MUTED, TOO_LOUD};
 use deck_obs::{Client, Events, FakeObs, FakeOptions};
 use serde_json::{json, Value};
 use tokio::sync::broadcast;
 
 const MIC: &str = "Mic/Aux";
 const LOUD: f64 = 0.3; // about -10 dB
+const TOP: f64 = 1.0; // 0 dB: as loud as a mic can be
 const QUIET: f64 = 0.001; // -60 dB: a quiet room
 const WALL: f64 = 1_800_000_000.0;
 
@@ -477,6 +478,85 @@ async fn a_silent_mic_off_air_or_muted_is_fine() {
     w.fake.set_muted(MIC, true);
     w.feed(70.0, 0.0).await; // live, but muted on purpose
     assert!(w.raised().is_empty());
+}
+
+// Too loud, while live
+
+#[tokio::test]
+async fn a_mic_that_is_too_loud_while_live_warns_once_then_waits_5_minutes() {
+    let mut w = watch(settings()).await;
+    w.feed(10.0, TOP).await;
+    assert!(w.alerts.is_empty(), "off air it's nobody's problem");
+    w.fake.set_output("stream", true);
+    w.settle().await;
+    w.feed(60.0, LOUD).await;
+    assert!(w.alerts.is_empty(), "a normal voice");
+    w.feed(3.0, TOP).await;
+    w.feed(20.0, LOUD).await;
+    assert!(w.alerts.is_empty(), "one shout");
+    w.feed(30.0, TOP).await;
+    let raised = Alert::Raised {
+        kind: "loud_mic",
+        text: TOO_LOUD.into(),
+    };
+    assert_eq!(w.alerts, [raised.clone()], "once, however long it lasts");
+    w.feed(16.0, LOUD).await;
+    assert_eq!(w.alerts.last(), Some(&Alert::Cleared { kind: "loud_mic" }));
+    // Loud again: quiet for 5 minutes, then it says so again
+    w.feed(280.0, TOP).await;
+    assert_eq!(w.alerts.len(), 2);
+    w.feed(25.0, TOP).await;
+    assert_eq!(w.alerts.len(), 3);
+    assert_eq!(w.alerts.last(), Some(&raised));
+}
+
+#[tokio::test]
+async fn a_too_loud_warning_goes_when_nobody_hears_the_mic() {
+    let mut w = watch(settings()).await;
+    w.fake.set_output("stream", true);
+    w.settle().await;
+    w.feed(10.0, TOP).await;
+    assert!(w.live.alerts().contains_key("loud_mic"));
+    // Muted: gone, and it says nothing while muted
+    w.fake.set_muted(MIC, true);
+    w.feed(1.0, TOP).await;
+    assert!(!w.live.alerts().contains_key("loud_mic"));
+    w.fake.set_muted(MIC, false);
+    w.feed(10.0, TOP).await;
+    assert!(w.live.alerts().contains_key("loud_mic"));
+    // The stream ended
+    w.fake.set_output("stream", false);
+    w.feed(1.0, TOP).await;
+    assert!(w.live.alerts().is_empty());
+}
+
+#[tokio::test]
+async fn a_too_loud_warning_is_paused_and_switched_off_with_mic_guard() {
+    let mut w = watch(settings()).await;
+    w.fake.set_output("stream", true);
+    w.settle().await;
+    w.feed(10.0, TOP).await;
+    assert_eq!(
+        w.live.pause_guard(600.0),
+        [Alert::Cleared { kind: "loud_mic" }]
+    );
+    w.feed(590.0, TOP).await;
+    assert!(w.live.alerts().is_empty(), "paused for 10 minutes");
+    w.feed(20.0, TOP).await;
+    assert!(w.live.alerts().contains_key("loud_mic"));
+    // Turned off in Settings: gone at once, as no reading comes after to clear it
+    let off = MicGuard {
+        on: false,
+        ..settings()
+    };
+    assert_eq!(w.live.retune(off), [Alert::Cleared { kind: "loud_mic" }]);
+    w.feed(60.0, TOP).await;
+    assert!(w.live.alerts().is_empty());
+    // On again after a long while: silence counts from now
+    *w.now.lock().unwrap() += 600.0;
+    assert!(w.live.retune(settings()).is_empty());
+    w.feed(5.0, 0.0).await;
+    assert!(w.live.alerts().is_empty());
 }
 
 #[tokio::test]
