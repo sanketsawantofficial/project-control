@@ -1,0 +1,196 @@
+85f681e Mic Guard's warnings leave with the OBS connection they came from
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+LISTEN 0      511          0.0.0.0:1935      0.0.0.0:*   
+info: syncing channel updates for 1.97.0-x86_64-unknown-linux-gnu
+info: latest update on 2026-07-09 for version 1.97.0 (2d8144b78 2026-07-07)
+info: downloading 5 components
+warn: the missing active toolchain `1.97.0-x86_64-unknown-linux-gnu` has been auto-installed
+warn: this might cause rustup commands to take longer time to finish than expected
+info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded bitflags v2.13.2
+  Downloaded adler2 v2.0.1
+  Downloaded autocfg v1.5.1
+  Downloaded block-buffer v0.12.1
+  Downloaded base64 v0.23.1
+  Downloaded color_quant v1.1.0
+  Downloaded bytemuck v1.25.2
+  Downloaded cpufeatures v0.3.1
+  Downloaded sha1 v0.11.0
+  Downloaded equivalent v1.0.3
+  Downloaded futures-sink v0.3.34
+  Downloaded itoa v1.0.19
+  Downloaded crypto-common v0.2.2
+  Downloaded byteorder-lite v0.1.0
+  Downloaded cfg-if v1.0.5
+  Downloaded tokio-macros v2.7.2
+  Downloaded fdeflate v0.3.7
+  Downloaded futures-core v0.3.34
+  Downloaded foldhash v0.2.0
+  Downloaded cmov v0.5.4
+  Downloaded digest v0.11.3
+  Downloaded futures-task v0.3.34
+  Downloaded tokio-tungstenite v0.30.0
+  Downloaded zmij v1.0.23
+  Downloaded hybrid-array v0.4.15
+  Downloaded simd-adler32 v0.3.10
+  Downloaded data-encoding v2.11.1
+  Downloaded rand_core v0.10.1
+  Downloaded zune-core v0.5.3
+  Downloaded slab v0.4.12
+  Downloaded thiserror-impl v2.0.21
+  Downloaded thiserror v2.0.21
+  Downloaded pin-project-lite v0.2.19
+  Downloaded iana-time-zone v0.1.65
+  Downloaded quote v1.0.47
+  Downloaded hmac v0.13.0
+  Downloaded unicode-ident v1.0.27
+  Downloaded ctutils v0.4.8
+  Downloaded sha2 v0.11.3
+  Downloaded chacha20 v0.10.2
+  Downloaded gif v0.14.2
+  Downloaded httparse v1.10.1
+  Downloaded proc-macro2 v1.0.107
+  Downloaded log v0.4.35
+  Downloaded weezl v0.1.12
+  Downloaded crc32fast v1.5.6
+  Downloaded const-oid v0.10.3
+  Downloaded getrandom v0.4.3
+  Downloaded num-traits v0.2.19
+  Downloaded miniz_oxide v0.8.9
+  Downloaded tungstenite v0.30.0
+  Downloaded serde_core v1.0.230
+  Downloaded socket2 v0.6.5
+  Downloaded bytes v1.12.2
+  Downloaded zune-jpeg v0.5.15
+  Downloaded flate2 v1.1.11
+  Downloaded miniz_oxide v0.9.1
+  Downloaded mio v1.2.5
+  Downloaded indexmap v2.14.2
+  Downloaded memchr v2.8.3
+  Downloaded rand v0.10.4
+  Downloaded typenum v1.20.1
+  Downloaded http v1.5.0
+  Downloaded png v0.18.1
+  Downloaded serde_json v1.0.157
+  Downloaded hashbrown v0.17.2
+  Downloaded futures-util v0.3.34
+  Downloaded moxcms v0.8.1
+  Downloaded zlib-rs v0.6.9
+  Downloaded chrono v0.4.45
+  Downloaded image v0.25.10
+  Downloaded syn v3.0.10
+  Downloaded libc v0.2.191
+  Downloaded pxfm v0.1.30
+  Downloaded tokio v1.54.1
+   Compiling cfg-if v1.0.5
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling unicode-ident v1.0.27
+   Compiling typenum v1.20.1
+   Compiling cmov v0.5.4
+   Compiling ctutils v0.4.8
+   Compiling cpufeatures v0.3.1
+   Compiling const-oid v0.10.3
+   Compiling rand_core v0.10.1
+   Compiling syn v3.0.10
+   Compiling getrandom v0.4.3
+   Compiling hybrid-array v0.4.15
+   Compiling itoa v1.0.19
+   Compiling thiserror v2.0.21
+   Compiling autocfg v1.5.1
+   Compiling bytes v1.12.2
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling httparse v1.10.1
+   Compiling simd-adler32 v0.3.10
+   Compiling num-traits v0.2.19
+   Compiling chacha20 v0.10.2
+   Compiling digest v0.11.3
+   Compiling adler2 v2.0.1
+   Compiling crc32fast v1.5.6
+   Compiling zmij v1.0.23
+   Compiling serde_core v1.0.230
+   Compiling pin-project-lite v0.2.19
+   Compiling sha1 v0.11.0
+   Compiling rand v0.10.4
+   Compiling http v1.5.0
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.5
+   Compiling futures-sink v0.3.34
+   Compiling log v0.4.35
+   Compiling slab v0.4.12
+   Compiling futures-task v0.3.34
+   Compiling data-encoding v2.11.1
+   Compiling serde_json v1.0.157
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling futures-core v0.3.34
+   Compiling futures-util v0.3.34
+   Compiling indexmap v2.14.2
+   Compiling thiserror-impl v2.0.21
+   Compiling tokio-macros v2.7.2
+   Compiling tokio v1.54.1
+   Compiling tungstenite v0.30.0
+   Compiling miniz_oxide v0.9.1
+   Compiling memchr v2.8.3
+   Compiling foldhash v0.2.0
+   Compiling flate2 v1.1.11
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling bitflags v2.13.2
+   Compiling pxfm v0.1.30
+   Compiling zune-core v0.5.3
+   Compiling weezl v0.1.12
+   Compiling color_quant v1.1.0
+   Compiling gif v0.14.2
+   Compiling zune-jpeg v0.5.15
+   Compiling tokio-tungstenite v0.30.0
+   Compiling png v0.18.1
+   Compiling sha2 v0.11.3
+   Compiling iana-time-zone v0.1.65
+   Compiling deck-core v0.0.0 (/home/runner/work/project-control/project-control/pc/core)
+   Compiling bytemuck v1.25.2
+   Compiling moxcms v0.8.1
+   Compiling byteorder-lite v0.1.0
+   Compiling base64 v0.23.1
+   Compiling chrono v0.4.45
+   Compiling deck-obs v0.0.0 (/home/runner/work/project-control/project-control/pc/obs)
+   Compiling deck-apps v0.0.0 (/home/runner/work/project-control/project-control/pc/apps)
+   Compiling hmac v0.13.0
+   Compiling image v0.25.10
+    Finished `test` profile [unoptimized] target(s) in 18.02s
+  Executable tests/loud_real_obs.rs (target/debug/deps/loud_real_obs-feb3d02f68fd22fb)
+OBS is up after 5 s
+    Finished `test` profile [unoptimized] target(s) in 0.11s
+     Running tests/loud_real_obs.rs (target/debug/deps/loud_real_obs-feb3d02f68fd22fb)
+
+running 1 test
+"32.1.0"
+too loud, off air: 10 s, 201 readings, highest 0.0 dB, stream off, alerts []
+settling: 3 s, 60 readings, highest -12.0 dB, stream off, alerts []
+normal voice, live: 25 s, 499 readings, highest -12.0 dB, stream live, alerts []
+too loud, live: 12 s, 240 readings, highest 0.0 dB, stream live, alerts [(4.162014732, Raised { kind: "loud_mic", text: "Your mic is too loud and may crackle. Turn it down on the mic or in Windows." })]
+test too_loud_on_real_obs has been running for over 60 seconds
+normal again: 20 s, 400 readings, highest -12.0 dB, stream live, alerts [(14.985839111, Cleared { kind: "loud_mic" })]
+OBS adds 20 dB: 12 s, 240 readings, highest -12.0 dB, stream live, alerts [(4.05834721, Raised { kind: "loud_mic", text: "Your mic is too loud and may crackle. Turn it down on the mic or in Windows." })]
+muted: 2 s, 40 readings, highest -12.0 dB, stream live, alerts [(0.049767456, Cleared { kind: "loud_mic" }), (1.703492377, Raised { kind: "mic_guard", text: "You're talking, but your mic is muted" })]
+test too_loud_on_real_obs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 84.45s
+
+tests: 0
+	output resolution: 1280x720
+warning: Failed to load 'en-US' text for module: 'decklink-output-ui.so'
+info:     rtmp-services.so
+info:     obs-outputs.so
+info:     decklink-output-ui.so
+info: Available Encoders:
+info:   Video Encoders:
+info:   Audio Encoders:
+	output resolution: 640x360
+info: [rtmp-services plugin] Successfully updated file 'services.json' (version 296)
+info: [rtmp-services plugin] Successfully updated package (version 296)
