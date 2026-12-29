@@ -49,11 +49,8 @@ async fn too_loud_on_real_obs() {
     assert!(!raised(&hear(&mut live, &mut events, 10, "too loud, off air").await));
     obs.call("SetInputSettings", json!({"inputName": "Voice", "inputSettings": file("normal")})).await.unwrap();
     hear(&mut live, &mut events, 3, "settling").await;
-    obs.call("StartStream", Value::Null).await.unwrap();
-    for _ in 0..8 {
-        hear(&mut live, &mut events, 3, "going live").await;
-        if live.state().live() { break }
-    }
+    // This OBS has no service to stream to: its own "stream started" event, by hand
+    live.handle(&deck_obs::Event { kind: "StreamStateChanged".into(), intent: 0, data: json!({"outputActive": true, "outputState": "OBS_WEBSOCKET_OUTPUT_STARTED"}) });
     assert!(live.state().live(), "OBS says it's live");
     assert!(!raised(&hear(&mut live, &mut events, 25, "normal voice, live").await));
     obs.call("SetInputSettings", json!({"inputName": "Voice", "inputSettings": file("loud")})).await.unwrap();
@@ -66,5 +63,4 @@ async fn too_loud_on_real_obs() {
     assert!(raised(&hear(&mut live, &mut events, 12, "OBS adds 20 dB").await));
     obs.call("SetInputMute", json!({"inputName": "Voice", "inputMuted": true})).await.unwrap();
     assert!(cleared(&hear(&mut live, &mut events, 2, "muted").await));
-    obs.call("StopStream", Value::Null).await.unwrap();
 }
