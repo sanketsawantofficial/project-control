@@ -1,0 +1,1527 @@
+85f681e Mic Guard's warnings leave with the OBS connection they came from
+info: syncing channel updates for 1.97.0-x86_64-unknown-linux-gnu
+info: latest update on 2026-07-09 for version 1.97.0 (2d8144b78 2026-07-07)
+info: downloading 5 components
+warn: the missing active toolchain `1.97.0-x86_64-unknown-linux-gnu` has been auto-installed
+warn: this might cause rustup commands to take longer time to finish than expected
+info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded ab_glyph_rasterizer v0.1.10
+  Downloaded arrayref v0.3.9
+  Downloaded ab_glyph v0.2.33
+  Downloaded accesskit_atspi_common v0.21.1
+  Downloaded as-raw-xcb-connection v1.0.1
+  Downloaded asn1-rs-impl v0.2.0
+  Downloaded asn1-rs-derive v0.6.0
+  Downloaded ordered-float v5.5.1
+  Downloaded adler2 v2.0.1
+  Downloaded enumflags2 v0.7.12
+  Downloaded dpi v0.1.2
+  Downloaded by_address v1.2.1
+  Downloaded block-buffer v0.12.1
+  Downloaded cpufeatures v0.3.1
+  Downloaded downcast-rs v1.2.1
+  Downloaded calloop-wayland-source v0.4.1
+  Downloaded color_quant v1.1.0
+  Downloaded calloop-wayland-source v0.3.0
+  Downloaded crypto-common v0.2.2
+  Downloaded byteorder-lite v0.1.0
+  Downloaded minimal-lexical v0.2.1
+  Downloaded drm-fourcc v2.2.0
+  Downloaded drm-ffi v0.9.1
+  Downloaded cfg_aliases v0.2.2
+  Downloaded const-field-offset v0.2.1
+  Downloaded dtor v0.8.1
+  Downloaded const-field-offset-macro v0.2.1
+  Downloaded countme v3.0.1
+  Downloaded dlib v0.5.3
+  Downloaded endi v1.1.1
+  Downloaded libudev-sys v0.1.4
+  Downloaded linebender_resource_handle v0.1.1
+  Downloaded async-channel v2.5.0
+  Downloaded atomic-waker v1.1.2
+  Downloaded cfg-if v1.0.5
+  Downloaded accesskit_unix v0.24.1
+  Downloaded accesskit_winit v0.34.2
+  Downloaded async-broadcast v0.7.2
+  Downloaded async-recursion v1.2.0
+  Downloaded anstyle v1.0.14
+  Downloaded async-executor v1.14.1
+  Downloaded async-signal v0.2.14
+  Downloaded async-trait v0.1.92
+  Downloaded autocfg v1.5.1
+  Downloaded bit-vec v0.9.1
+  Downloaded concurrent-queue v2.5.0
+  Downloaded naga-types v30.0.2
+  Downloaded wayland-cursor v0.31.14
+  Downloaded atspi v0.29.0
+  Downloaded atspi-proxies v0.13.0
+  Downloaded cexpr v0.6.0
+  Downloaded clru v0.6.3
+  Downloaded cmov v0.5.4
+  Downloaded critical-section v1.2.0
+  Downloaded cursor-icon v1.2.0
+  Downloaded data-encoding v2.11.1
+  Downloaded data-url v0.3.2
+  Downloaded deranged v0.5.9
+  Downloaded displaydoc v0.2.7
+  Downloaded either v1.19.0
+  Downloaded memoffset v0.9.1
+  Downloaded natord v1.0.9
+  Downloaded num-conv v0.2.2
+  Downloaded async-lock v3.5.0
+  Downloaded async-process v2.5.0
+  Downloaded async-task v4.7.1
+  Downloaded bit-set v0.10.0
+  Downloaded blocking v1.7.0
+  Downloaded bytemuck_derive v1.12.1
+  Downloaded crossbeam-deque v0.8.8
+  Downloaded digest v0.11.3
+  Downloaded drm-sys v0.8.1
+  Downloaded wayland-protocols-experimental v20250721.0.1
+  Downloaded wgpu-core-deps-windows-linux-android v30.0.2
+  Downloaded accesskit v0.25.2
+  Downloaded chacha20 v0.10.2
+  Downloaded clang-sys v1.9.1
+  Downloaded convert_case v0.10.0
+  Downloaded crossbeam-epoch v0.9.21
+  Downloaded crossbeam-utils v0.8.23
+  Downloaded ctor v0.10.1
+  Downloaded ctutils v0.4.8
+  Downloaded document-features v0.2.12
+  Downloaded crc32fast v1.5.6
+  Downloaded windows-implement v0.60.2
+  Downloaded accesskit_consumer v0.39.2
+  Downloaded ahash v0.8.14
+  Downloaded allocator-api2 v0.2.22
+  Downloaded annotate-snippets v0.12.18
+  Downloaded arboard v3.7.0
+  Downloaded arrayvec v0.7.8
+  Downloaded asn1-rs v0.7.2
+  Downloaded async-io v2.6.0
+  Downloaded bincode v2.0.1
+  Downloaded bitflags v2.13.2
+  Downloaded borsh v1.8.1
+  Downloaded bytemuck v1.25.2
+  Downloaded calloop v0.13.0
+  Downloaded calloop v0.14.5
+  Downloaded codespan-reporting v0.13.1
+  Downloaded const-oid v0.10.3
+  Downloaded der-parser v10.0.0
+  Downloaded derive_more v2.1.1
+  Downloaded drm v0.14.1
+  Downloaded litrs v1.1.0
+  Downloaded pico-args v0.5.0
+  Downloaded pin-weak v1.1.0
+  Downloaded profiling v1.0.18
+  Downloaded qrcodegen v1.8.0
+  Downloaded quick-error v2.0.1
+  Downloaded renderdoc-sys v1.1.0
+  Downloaded rustc-hash v2.1.3
+  Downloaded scopeguard v1.2.0
+  Downloaded x11-dl v2.21.0
+  Downloaded xcursor v0.3.11
+  Downloaded xkbcommon v0.9.0
+  Downloaded xkbcommon-dl v0.4.2
+  Downloaded yoke v0.8.4
+  Downloaded yoke-derive v0.8.4
+  Downloaded atspi-common v0.13.0
+  Downloaded base64 v0.23.1
+  Downloaded bytes v1.12.2
+  Downloaded cc v1.12.0
+  Downloaded derive_more-impl v2.1.1
+  Downloaded enumflags2_derive v0.7.12
+  Downloaded owned_ttf_parser v0.25.3
+  Downloaded potential_utf v0.1.6
+  Downloaded powerfmt v0.2.1
+  Downloaded proc-macro-crate v3.5.0
+  Downloaded rustc-hash v1.1.0
+  Downloaded rusticata-macros v4.1.0
+  Downloaded scoped-tls v1.0.1
+  Downloaded wayland-protocols v0.32.13
+  Downloaded winnow v1.0.5
+  Downloaded zeno v0.3.3
+  Downloaded zerocopy v0.8.66
+  Downloaded zerovec-derive v0.11.7
+  Downloaded aho-corasick v1.1.5
+  Downloaded ash v0.38.0+1.3.281
+  Downloaded bindgen v0.73.2
+  Downloaded chrono v0.4.45
+  Downloaded fastrand v2.5.0
+  Downloaded filetime v0.2.30
+  Downloaded find-msvc-tools v0.1.16
+  Downloaded font-types v0.12.7
+  Downloaded futures-core v0.3.34
+  Downloaded futures-executor v0.3.34
+  Downloaded futures-io v0.3.34
+  Downloaded futures-lite v2.6.1
+  Downloaded gl_generator v0.14.0
+  Downloaded glob v0.3.4
+  Downloaded hashbrown v0.17.2
+  Downloaded heck v0.5.0
+  Downloaded hex v0.4.3
+  Downloaded i-slint-backend-selector v1.19.1
+  Downloaded i-slint-backend-testing v1.19.1
+  Downloaded icu_locale_fallback_data v2.4.0
+  Downloaded icu_plurals_data v2.4.0
+  Downloaded lazy_static v1.5.1
+  Downloaded libseat v0.2.4
+  Downloaded libseat-sys v0.2.0
+  Downloaded num-integer v0.1.47
+  Downloaded num_enum v0.7.6
+  Downloaded num_enum_derive v0.7.6
+  Downloaded parley_emoji v0.12.0
+  Downloaded pem v4.0.0
+  Downloaded pin-utils v0.1.1
+  Downloaded piper v0.2.5
+  Downloaded rustc_version v0.4.1
+  Downloaded scoped-tls-hkt v0.1.5
+  Downloaded windows-numerics v0.3.1
+  Downloaded icu_normalizer_data v2.4.0
+  Downloaded icu_plurals v2.4.0
+  Downloaded lock_api v0.4.14
+  Downloaded oid-registry v0.8.1
+  Downloaded ordered-stream v0.2.0
+  Downloaded parking v2.2.1
+  Downloaded parlance v0.1.1
+  Downloaded percent-encoding v2.3.2
+  Downloaded phf_generator v0.14.0
+  Downloaded phf_macros v0.14.0
+  Downloaded phf_shared v0.14.0
+  Downloaded pin-project-internal v1.2.0
+  Downloaded pkg-config v0.3.34
+  Downloaded polycool v0.4.0
+  Downloaded presser v0.3.1
+  Downloaded quote v1.0.47
+  Downloaded raw-window-handle v0.6.2
+  Downloaded rgb v0.8.53
+  Downloaded rustversion v1.0.23
+  Downloaded text-size v1.1.1
+  Downloaded lyon_path v1.0.19
+  Downloaded memmap2 v0.9.12
+  Downloaded once_cell v1.21.4
+  Downloaded parley_data v0.12.0
+  Downloaded phf v0.14.0
+  Downloaded pin-project-lite v0.2.19
+  Downloaded rand_core v0.10.1
+  Downloaded rowan v0.17.0
+  Downloaded rustls-pki-types v1.16.0
+  Downloaded semver v1.0.28
+  Downloaded serde_repr v0.1.21
+  Downloaded sys-locale v0.3.2
+  Downloaded unicode-vo v0.1.0
+  Downloaded unicode-xid v0.2.6
+  Downloaded untrusted v0.9.0
+  Downloaded unty v0.0.4
+  Downloaded utf8_iter v1.1.0
+  Downloaded version_check v0.9.5
+  Downloaded xmlwriter v0.1.0
+  Downloaded equivalent v1.0.3
+  Downloaded errno v0.3.15
+  Downloaded event-listener-strategy v0.5.4
+  Downloaded field-offset v0.3.6
+  Downloaded libloading v0.8.9
+  Downloaded log v0.4.35
+  Downloaded lyon_algorithms v1.0.22
+  Downloaded miniz_oxide v0.8.9
+  Downloaded miniz_oxide v0.9.1
+  Downloaded num-traits v0.2.19
+  Downloaded parking_lot v0.12.5
+  Downloaded parking_lot_core v0.9.12
+  Downloaded parley_engine v0.12.0
+  Downloaded pin-project v1.2.0
+  Downloaded polling v3.11.0
+  Downloaded prettyplease v0.3.0
+  Downloaded proc-macro2 v1.0.107
+  Downloaded rcgen v0.14.10
+  Downloaded roxmltree v0.21.2
+  Downloaded rspolib v0.1.2
+  Downloaded sctk-adwaita v0.10.1
+  Downloaded serde v1.0.230
+  Downloaded serde_core v1.0.230
+  Downloaded serde_derive v1.0.230
+  Downloaded synstructure v0.14.0
+  Downloaded thiserror v2.0.21
+  Downloaded thiserror-impl v1.0.69
+  Downloaded thiserror-impl v2.0.21
+  Downloaded utf_types v1.0.0
+  Downloaded zune-core v0.5.3
+  Downloaded zvariant_derive v5.15.1
+  Downloaded zvariant_utils v4.2.0
+  Downloaded float-cmp v0.9.0
+  Downloaded form_urlencoded v1.2.3
+  Downloaded futures-macro v0.3.34
+  Downloaded futures-sink v0.3.34
+  Downloaded futures-task v0.3.34
+  Downloaded gethostname v1.1.0
+  Downloaded glutin_glx_sys v0.6.1
+  Downloaded icu_locale_fallback v2.4.0
+  Downloaded idna_adapter v1.2.2
+  Downloaded if-addrs v0.15.0
+  Downloaded imgref v1.12.3
+  Downloaded litemap v0.8.3
+  Downloaded lyon_extra v1.1.0
+  Downloaded memchr v2.8.3
+  Downloaded mio v1.2.5
+  Downloaded nom v7.1.3
+  Downloaded num-bigint v0.4.8
+  Downloaded png v0.18.1
+  Downloaded rand v0.10.4
+  Downloaded rayon-core v1.13.0
+  Downloaded resvg v0.49.0
+  Downloaded rustls-webpki v0.103.17
+  Downloaded serde_spanned v1.1.3
+  Downloaded sha1 v0.11.0
+  Downloaded shlex v2.0.1
+  Downloaded signal-hook-registry v1.4.8
+  Downloaded simd-adler32 v0.3.10
+  Downloaded siphasher v1.0.4
+  Downloaded thiserror v1.0.69
+  Downloaded wayland-protocols-misc v0.3.12
+  Downloaded wgpu-types v30.0.2
+  Downloaded xml-rs v0.8.29
+  Downloaded zeroize v1.9.2
+  Downloaded zmij v1.0.23
+  Downloaded event-listener v5.4.2
+  Downloaded fdeflate v0.3.7
+  Downloaded fixed_decimal v0.7.3
+  Downloaded foldhash v0.2.0
+  Downloaded fontique v0.12.0
+  Downloaded futures-channel v0.3.34
+  Downloaded glutin-winit v0.5.0
+  Downloaded glutin_egl_sys v0.7.1
+  Downloaded htmlparser v0.2.1
+  Downloaded icu_properties v2.4.0
+  Downloaded icu_provider v2.4.0
+  Downloaded image-webp v0.2.4
+  Downloaded imagesize v0.15.0
+  Downloaded mdns-sd v0.21.7
+  Downloaded moxcms v0.8.1
+  Downloaded parley v0.12.0
+  Downloaded portable-atomic v1.15.0
+  Downloaded pulldown-cmark v0.13.6
+  Downloaded quick-xml v0.41.0
+  Downloaded rayon v1.12.0
+  Downloaded regex v1.13.2
+  Downloaded serde_json v1.0.157
+  Downloaded sha2 v0.11.3
+  Downloaded tar v0.4.46
+  Downloaded url v2.5.9
+  Downloaded uuid v1.29.3
+  Downloaded vtable v0.5.1
+  Downloaded vtable-macro v0.5.1
+  Downloaded zlib-rs v0.6.9
+  Downloaded flate2 v1.1.11
+  Downloaded flume v0.12.0
+  Downloaded futures v0.3.34
+  Downloaded getrandom v0.2.17
+  Downloaded getrandom v0.4.3
+  Downloaded gif v0.14.2
+  Downloaded glutin v0.32.3
+  Downloaded gpu-allocator v0.28.0
+  Downloaded half v2.7.1
+  Downloaded hmac v0.13.0
+  Downloaded httparse v1.10.1
+  Downloaded hybrid-array v0.4.15
+  Downloaded i-slint-backend-winit v1.19.1
+  Downloaded icu_locale_core v2.4.0
+  Downloaded input v0.10.0
+  Downloaded kurbo v0.13.1
+  Downloaded libm v0.2.16
+  Downloaded lyon_geom v1.0.20
+  Downloaded nix v0.31.4
+  Downloaded simplecss v0.2.2
+  Downloaded slab v0.4.12
+  Downloaded slint-build v1.19.1
+  Downloaded slint-macros v1.19.1
+  Downloaded wayland-backend v0.3.17
+  Downloaded wayland-sys v0.31.11
+  Downloaded wgpu-naga-bridge v30.0.2
+  Downloaded zerotrie v0.2.5
+  Downloaded zerovec v0.11.9
+  Downloaded zune-jpeg v0.5.15
+  Downloaded zvariant v5.15.1
+  Downloaded euclid v0.22.14
+  Downloaded fontdb v0.24.0
+  Downloaded http v1.5.0
+  Downloaded icu_properties_data v2.4.0
+  Downloaded idna v1.1.0
+  Downloaded image v0.25.10
+  Downloaded indexmap v2.14.2
+  Downloaded regex-syntax v0.8.12
+  Downloaded rustix v0.38.44
+  Downloaded rustix v1.1.6
+  Downloaded rustls v0.23.46
+  Downloaded slint v1.19.1
+  Downloaded slotmap v1.1.1
+  Downloaded smallvec v1.16.6
+  Downloaded usvg v0.49.0
+  Downloaded wayland-client v0.31.15
+  Downloaded wayland-csd-frame v0.3.0
+  Downloaded wayland-protocols-plasma v0.3.12
+  Downloaded wayland-protocols-wlr v0.3.12
+  Downloaded wayland-scanner v0.31.11
+  Downloaded webbrowser v1.2.7
+  Downloaded weezl v0.1.12
+  Downloaded windows-collections v0.3.2
+  Downloaded windows-core v0.62.2
+  Downloaded windows-future v0.3.2
+  Downloaded windows-interface v0.59.3
+  Downloaded windows-link v0.2.1
+  Downloaded windows-result v0.4.1
+  Downloaded windows-strings v0.5.1
+  Downloaded windows-threading v0.2.1
+  Downloaded writeable v0.6.4
+  Downloaded futures-util v0.3.34
+  Downloaded hashbrown v0.14.5
+  Downloaded hashbrown v0.16.1
+  Downloaded i-slint-core-macros v1.19.1
+  Downloaded read-fonts v0.41.0
+  Downloaded spin_on v0.1.1
+  Downloaded unicode-width v0.2.3
+  Downloaded winresource v0.1.34
+  Downloaded yasna v0.6.0
+  Downloaded glow v0.18.0
+  Downloaded i-slint-common v1.19.1
+  Downloaded regex-automata v0.4.19
+  Downloaded skia-bindings v0.157.0
+  Downloaded skrifa v0.44.0
+  Downloaded taffy v0.15.1
+  Downloaded time-core v0.1.9
+  Downloaded wgpu v30.0.2
+  Downloaded harfrust v0.12.0
+  Downloaded i-slint-backend-linuxkms v1.19.1
+  Downloaded i-slint-renderer-skia v1.19.1
+  Downloaded naga v30.0.2
+  Downloaded spirv v0.4.0+sdk-1.4.341.0
+  Downloaded time-macros v0.2.32
+  Downloaded wgpu-core v30.0.2
+  Downloaded wgpu-hal v30.0.2
+  Downloaded winit v0.30.13
+  Downloaded i-slint-renderer-software v1.19.1
+  Downloaded pxfm v0.1.30
+  Downloaded smithay-clipboard v0.7.3
+  Downloaded smol_str v0.2.2
+  Downloaded smol_str v0.3.7
+  Downloaded snafu-derive v0.8.9
+  Downloaded socket-pktinfo v0.4.2
+  Downloaded softbuffer v0.4.8
+  Downloaded skia-safe v0.157.0
+  Downloaded smithay-client-toolkit v0.19.2
+  Downloaded smithay-client-toolkit v0.20.0
+  Downloaded snafu v0.8.9
+  Downloaded socket2 v0.6.5
+  Downloaded time v0.3.55
+  Downloaded tiny-skia v0.11.4
+  Downloaded icu_normalizer v2.4.0
+  Downloaded ring v0.17.14
+  Downloaded static_assertions v1.1.0
+  Downloaded strict-num v0.1.1
+  Downloaded strum v0.28.0
+  Downloaded synstructure v0.13.2
+  Downloaded tiny-skia v0.12.0
+  Downloaded i-slint-core v1.19.1
+  Downloaded libc v0.2.191
+  Downloaded spin v0.9.9
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded strum_macros v0.28.0
+  Downloaded subtle v2.6.1
+  Downloaded x11rb v0.13.2
+  Downloaded iana-time-zone v0.1.65
+  Downloaded icu_decimal_data v2.4.0
+  Downloaded itoa v1.0.19
+  Downloaded jobserver v0.1.35
+  Downloaded swash v0.2.10
+  Downloaded tiny-skia-path v0.11.4
+  Downloaded tiny-skia-path v0.12.0
+  Downloaded tiny-xlib v0.2.5
+  Downloaded tokio-macros v2.7.2
+  Downloaded icu_decimal v2.4.0
+  Downloaded io-lifetimes v1.0.11
+  Downloaded icu_collections v2.4.0
+  Downloaded svgtypes v0.16.2
+  Downloaded syn v2.0.119
+  Downloaded itertools v0.15.0
+  Downloaded tinystr v0.8.5
+  Downloaded toml v1.2.3+spec-1.1.0
+  Downloaded toml_datetime v1.1.3+spec-1.1.0
+  Downloaded tinyvec v1.13.3
+  Downloaded tokio-rustls v0.26.6
+  Downloaded i-slint-compiler v1.19.1
+  Downloaded tokio-tungstenite v0.30.0
+  Downloaded toml_edit v0.25.21+spec-1.1.0
+  Downloaded tracing-attributes v0.1.31
+  Downloaded tracing-core v0.1.36
+  Downloaded unicode-linebreak v0.1.5
+  Downloaded xattr v1.7.0
+  Downloaded toml_writer v1.2.0+spec-1.1.0
+  Downloaded unicase v2.10.0
+  Downloaded yazi v0.2.2
+  Downloaded toml_parser v1.1.7+spec-1.1.0
+  Downloaded unicode-bidi v0.3.18
+  Downloaded unicode-ident v1.0.27
+  Downloaded typed-index-collections v3.5.0
+  Downloaded udev v0.9.3
+  Downloaded unicode-script v0.5.9
+  Downloaded input-sys v1.19.0
+  Downloaded tungstenite v0.30.0
+  Downloaded typenum v1.20.1
+  Downloaded unicode-segmentation v1.13.3
+  Downloaded syn v3.0.10
+  Downloaded khronos_api v3.1.0
+  Downloaded x509-parser v0.18.1
+  Downloaded tokio v1.54.1
+  Downloaded ttf-parser v0.25.1
+  Downloaded x11rb-protocol v0.13.2
+  Downloaded linux-raw-sys v0.4.15
+  Downloaded linux-raw-sys v0.9.4
+  Downloaded yeslogic-fontconfig-sys v6.0.2
+  Downloaded zbus-lockstep-macros v0.5.2
+  Downloaded zcheapstr v1.4.0
+  Downloaded zerofrom v0.1.8
+  Downloaded linux-raw-sys v0.12.1
+  Downloaded tracing v0.1.44
+  Downloaded zbus-lockstep v0.5.2
+  Downloaded zbus_names v4.3.5
+  Downloaded zbus_xml v5.2.1
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded zbus_macros v5.19.0
+  Downloaded xkeysym v0.2.1
+  Downloaded icu_segmenter_data v2.4.0
+  Downloaded zerocopy-derive v0.8.66
+  Downloaded zbus v5.19.0
+  Downloaded icu_segmenter v2.4.0
+  Downloaded windows v0.62.2
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling critical-section v1.2.0
+   Compiling log v0.4.35
+   Compiling libc v0.2.191
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling portable-atomic v1.15.0
+   Compiling serde_core v1.0.230
+   Compiling once_cell v1.21.4
+   Compiling bitflags v2.13.2
+   Compiling pkg-config v0.3.34
+   Compiling foldhash v0.2.0
+   Compiling memchr v2.8.3
+   Compiling autocfg v1.5.1
+   Compiling hashbrown v0.17.2
+   Compiling bytemuck_derive v1.12.1
+   Compiling libloading v0.8.9
+   Compiling synstructure v0.14.0
+   Compiling bytemuck v1.25.2
+   Compiling smallvec v1.16.6
+   Compiling zerofrom-derive v0.1.8
+   Compiling stable_deref_trait v1.2.1
+   Compiling equivalent v1.0.3
+   Compiling yoke-derive v0.8.4
+   Compiling zerofrom v0.1.8
+   Compiling dlib v0.5.3
+   Compiling yoke v0.8.4
+   Compiling displaydoc v0.2.7
+   Compiling pin-project-lite v0.2.19
+   Compiling zerovec-derive v0.11.7
+   Compiling writeable v0.6.4
+   Compiling rustix v1.1.6
+   Compiling linux-raw-sys v0.12.1
+   Compiling zerovec v0.11.9
+   Compiling tinystr v0.8.5
+   Compiling winnow v1.0.5
+   Compiling litemap v0.8.3
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling serde_derive v1.0.230
+   Compiling version_check v0.9.5
+   Compiling find-msvc-tools v0.1.16
+   Compiling shlex v2.0.1
+   Compiling cc v1.12.0
+   Compiling icu_provider v2.4.0
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling libm v0.2.16
+   Compiling font-types v0.12.7
+   Compiling num-traits v0.2.19
+   Compiling serde v1.0.230
+   Compiling simd-adler32 v0.3.10
+   Compiling indexmap v2.14.2
+   Compiling slab v0.4.12
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling futures-core v0.3.34
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling siphasher v1.0.4
+   Compiling proc-macro-crate v3.5.0
+   Compiling miniz_oxide v0.9.1
+   Compiling float-cmp v0.9.0
+   Compiling utf_types v1.0.0
+   Compiling utf8_iter v1.1.0
+   Compiling flate2 v1.1.11
+   Compiling strict-num v0.1.1
+   Compiling arrayref v0.3.9
+   Compiling icu_collections v2.4.0
+   Compiling memmap2 v0.9.12
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling icu_properties_data v2.4.0
+   Compiling futures-io v0.3.34
+   Compiling base64 v0.23.1
+   Compiling icu_normalizer_data v2.4.0
+   Compiling wayland-sys v0.31.11
+   Compiling thiserror-impl v2.0.21
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling euclid v0.22.14
+   Compiling wayland-backend v0.3.17
+   Compiling polling v3.11.0
+   Compiling enumflags2_derive v0.7.12
+   Compiling byteorder-lite v0.1.0
+   Compiling zune-core v0.5.3
+   Compiling zune-jpeg v0.5.15
+   Compiling tiny-skia-path v0.12.0
+   Compiling zvariant_utils v4.2.0
+   Compiling scoped-tls v1.0.1
+   Compiling downcast-rs v1.2.1
+   Compiling itoa v1.0.19
+   Compiling tinyvec v1.13.3
+   Compiling parking v2.2.1
+   Compiling weezl v0.1.12
+   Compiling color_quant v1.1.0
+   Compiling arrayvec v0.7.8
+   Compiling gif v0.14.2
+   Compiling zvariant_derive v5.15.1
+   Compiling icu_locale_fallback v2.4.0
+   Compiling quick-xml v0.41.0
+   Compiling wayland-client v0.31.15
+   Compiling fastrand v2.5.0
+   Compiling endi v1.1.1
+   Compiling zmij v1.0.23
+   Compiling wayland-scanner v0.31.11
+   Compiling roxmltree v0.21.2
+   Compiling simplecss v0.2.2
+   Compiling icu_decimal_data v2.4.0
+   Compiling unicode-script v0.5.9
+   Compiling imagesize v0.15.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling data-url v0.3.2
+   Compiling unicode-vo v0.1.0
+   Compiling unicode-segmentation v1.13.3
+   Compiling pico-args v0.5.0
+   Compiling xmlwriter v0.1.0
+   Compiling unicode-bidi v0.3.18
+   Compiling linebender_resource_handle v0.1.1
+   Compiling convert_case v0.10.0
+   Compiling tracing-core v0.1.36
+   Compiling tracing-attributes v0.1.31
+   Compiling quick-error v2.0.1
+   Compiling unicode-xid v0.2.6
+   Compiling pulldown-cmark v0.13.6
+   Compiling derive_more-impl v2.1.1
+   Compiling tracing v0.1.44
+   Compiling image-webp v0.2.4
+   Compiling rgb v0.8.53
+   Compiling memoffset v0.9.1
+   Compiling thiserror v2.0.21
+   Compiling unicase v2.10.0
+   Compiling heck v0.5.0
+   Compiling concurrent-queue v2.5.0
+   Compiling read-fonts v0.41.0
+   Compiling event-listener v5.4.2
+   Compiling enumflags2 v0.7.12
+   Compiling zcheapstr v1.4.0
+   Compiling pxfm v0.1.30
+   Compiling futures-sink v0.3.34
+   Compiling moxcms v0.8.1
+   Compiling zvariant v5.15.1
+   Compiling event-listener-strategy v0.5.4
+   Compiling futures-lite v2.6.1
+   Compiling slotmap v1.1.1
+   Compiling uuid v1.29.3
+   Compiling rand_core v0.10.1
+   Compiling getrandom v0.4.3
+   Compiling htmlparser v0.2.1
+   Compiling zbus_names v4.3.5
+   Compiling polycool v0.4.0
+   Compiling async-io v2.6.0
+   Compiling serde_json v1.0.157
+   Compiling cfg_aliases v0.2.2
+   Compiling kurbo v0.13.1
+   Compiling skrifa v0.44.0
+   Compiling futures-channel v0.3.34
+   Compiling png v0.18.1
+   Compiling strum_macros v0.28.0
+   Compiling wayland-protocols v0.32.13
+   Compiling icu_properties v2.4.0
+   Compiling yeslogic-fontconfig-sys v6.0.2
+   Compiling futures-macro v0.3.34
+   Compiling errno v0.3.15
+   Compiling yazi v0.2.2
+   Compiling scopeguard v1.2.0
+   Compiling zeno v0.3.3
+   Compiling futures-task v0.3.34
+   Compiling async-task v4.7.1
+   Compiling typenum v1.20.1
+   Compiling hybrid-array v0.4.15
+   Compiling futures-util v0.3.34
+   Compiling signal-hook-registry v1.4.8
+   Compiling fontdb v0.24.0
+   Compiling svgtypes v0.16.2
+   Compiling async-channel v2.5.0
+   Compiling harfrust v0.12.0
+   Compiling icu_normalizer v2.4.0
+   Compiling unicode-linebreak v0.1.5
+   Compiling atomic-waker v1.1.2
+   Compiling semver v1.0.28
+   Compiling rustc_version v0.4.1
+   Compiling piper v0.2.5
+   Compiling usvg v0.49.0
+   Compiling async-signal v0.2.14
+   Compiling tiny-skia v0.12.0
+   Compiling zbus_xml v5.2.1
+   Compiling async-lock v3.5.0
+   Compiling fixed_decimal v0.7.3
+   Compiling rustix v0.38.44
+   Compiling cmov v0.5.4
+   Compiling thiserror v1.0.69
+   Compiling crossbeam-epoch v0.9.21
+   Compiling parlance v0.1.1
+   Compiling icu_segmenter_data v2.4.0
+   Compiling fontique v0.12.0
+   Compiling ctutils v0.4.8
+   Compiling icu_decimal v2.4.0
+   Compiling async-process v2.5.0
+   Compiling zbus-lockstep v0.5.2
+   Compiling resvg v0.49.0
+   Compiling blocking v1.7.0
+   Compiling field-offset v0.3.6
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling async-executor v1.14.1
+   Compiling zbus_macros v5.19.0
+   Compiling accesskit v0.25.2
+   Compiling async-broadcast v0.7.2
+   Compiling derive_more v2.1.1
+   Compiling ordered-stream v0.2.0
+   Compiling thiserror-impl v1.0.69
+   Compiling serde_repr v0.1.21
+   Compiling async-trait v0.1.92
+   Compiling async-recursion v1.2.0
+   Compiling cpufeatures v0.3.1
+   Compiling cursor-icon v1.2.0
+   Compiling hex v0.4.3
+   Compiling either v1.19.0
+   Compiling crossbeam-deque v0.8.8
+   Compiling linux-raw-sys v0.4.15
+   Compiling xkeysym v0.2.1
+   Compiling xcursor v0.3.11
+   Compiling const-oid v0.10.3
+   Compiling wayland-cursor v0.31.14
+   Compiling digest v0.11.3
+   Compiling zbus v5.19.0
+   Compiling wayland-csd-frame v0.3.0
+   Compiling i-slint-common v1.19.1
+   Compiling zbus-lockstep-macros v0.5.2
+   Compiling wayland-protocols-wlr v0.3.12
+   Compiling lock_api v0.4.14
+   Compiling lyon_geom v1.0.20
+   Compiling phf_shared v0.14.0
+   Compiling ring v0.17.14
+   Compiling socket2 v0.6.5
+   Compiling rustversion v1.0.23
+   Compiling iana-time-zone v0.1.65
+   Compiling static_assertions v1.1.0
+   Compiling as-raw-xcb-connection v1.0.1
+   Compiling raw-window-handle v0.6.2
+   Compiling percent-encoding v2.3.2
+   Compiling bytes v1.12.2
+   Compiling rayon-core v1.13.0
+   Compiling chrono v0.4.45
+   Compiling atspi-common v0.13.0
+   Compiling phf_generator v0.14.0
+   Compiling idna_adapter v1.2.2
+   Compiling lyon_path v1.0.19
+   Compiling icu_segmenter v2.4.0
+   Compiling calloop v0.13.0
+   Compiling itertools v0.15.0
+   Compiling image v0.25.10
+   Compiling parley_data v0.12.0
+   Compiling snafu-derive v0.8.9
+   Compiling gethostname v1.1.0
+   Compiling const-field-offset-macro v0.2.1
+   Compiling mio v1.2.5
+   Compiling zerocopy v0.8.66
+   Compiling unicode-width v0.2.3
+   Compiling parley_emoji v0.12.0
+   Compiling httparse v1.10.1
+   Compiling smithay-client-toolkit v0.19.2
+   Compiling rspolib v0.1.2
+   Compiling ttf-parser v0.25.1
+   Compiling x11rb-protocol v0.13.2
+   Compiling allocator-api2 v0.2.22
+   Compiling hashbrown v0.16.1
+   Compiling form_urlencoded v1.2.3
+   Compiling owned_ttf_parser v0.25.3
+   Compiling parley_engine v0.12.0
+   Compiling const-field-offset v0.2.1
+   Compiling snafu v0.8.9
+   Compiling calloop-wayland-source v0.3.0
+   Compiling idna v1.1.0
+   Compiling phf_macros v0.14.0
+   Compiling chacha20 v0.10.2
+   Compiling x11rb v0.13.2
+   Compiling tiny-skia-path v0.11.4
+   Compiling num_enum_derive v0.7.6
+   Compiling ahash v0.8.14
+   Compiling x11-dl v2.21.0
+   Compiling pin-project-internal v1.2.0
+   Compiling vtable-macro v0.5.1
+   Compiling tokio-macros v2.7.2
+   Compiling hashbrown v0.14.5
+   Compiling i-slint-compiler v1.19.1
+   Compiling rustc-hash v1.1.0
+   Compiling natord v1.0.9
+   Compiling ab_glyph_rasterizer v0.1.10
+   Compiling anstyle v1.0.14
+   Compiling parking_lot_core v0.9.12
+   Compiling countme v3.0.1
+   Compiling text-size v1.1.1
+   Compiling lazy_static v1.5.1
+   Compiling rowan v0.17.0
+   Compiling annotate-snippets v0.12.18
+   Compiling ab_glyph v0.2.33
+   Compiling tokio v1.54.1
+   Compiling pin-project v1.2.0
+   Compiling vtable v0.5.1
+   Compiling phf v0.14.0
+   Compiling num_enum v0.7.6
+   Compiling tiny-skia v0.11.4
+   Compiling rand v0.10.4
+   Compiling lyon_extra v1.1.0
+   Compiling url v2.5.9
+   Compiling rayon v1.12.0
+   Compiling parley v0.12.0
+   Compiling clru v0.6.3
+   Compiling lyon_algorithms v1.0.22
+   Compiling atspi-proxies v0.13.0
+   Compiling http v1.5.0
+   Compiling sha1 v0.11.0
+   Compiling accesskit_consumer v0.39.2
+   Compiling taffy v0.15.1
+   Compiling swash v0.2.10
+   Compiling i-slint-core-macros v1.19.1
+   Compiling strum v0.28.0
+   Compiling winit v0.30.13
+   Compiling calloop v0.14.5
+   Compiling tiny-xlib v0.2.5
+   Compiling getrandom v0.2.17
+   Compiling pin-weak v1.1.0
+   Compiling typed-index-collections v3.5.0
+   Compiling smol_str v0.3.7
+   Compiling untrusted v0.9.0
+   Compiling data-encoding v2.11.1
+   Compiling by_address v1.2.1
+   Compiling smithay-client-toolkit v0.20.0
+   Compiling sys-locale v0.3.2
+   Compiling pin-utils v0.1.1
+   Compiling zeroize v1.9.2
+   Compiling rustls-pki-types v1.16.0
+   Compiling spin_on v0.1.1
+   Compiling i-slint-core v1.19.1
+   Compiling tungstenite v0.30.0
+   Compiling calloop-wayland-source v0.4.1
+   Compiling accesskit_atspi_common v0.21.1
+   Compiling atspi v0.29.0
+   Compiling sctk-adwaita v0.10.1
+   Compiling xkbcommon-dl v0.4.2
+   Compiling wayland-protocols-misc v0.3.12
+   Compiling wayland-protocols-plasma v0.3.12
+   Compiling wayland-protocols-experimental v20250721.0.1
+   Compiling ctor v0.10.1
+   Compiling dpi v0.1.2
+   Compiling smol_str v0.2.2
+   Compiling parking_lot v0.12.5
+   Compiling accesskit_unix v0.24.1
+   Compiling tokio-tungstenite v0.30.0
+   Compiling futures-executor v0.3.34
+   Compiling i-slint-backend-winit v1.19.1
+   Compiling serde_spanned v1.1.3
+   Compiling rustls v0.23.46
+   Compiling deranged v0.5.9
+   Compiling num-conv v0.2.2
+   Compiling powerfmt v0.2.1
+   Compiling time-core v0.1.9
+   Compiling time v0.3.55
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling accesskit_winit v0.34.2
+   Compiling futures v0.3.34
+   Compiling arboard v3.7.0
+   Compiling smithay-clipboard v0.7.3
+   Compiling webbrowser v1.2.7
+   Compiling softbuffer v0.4.8
+   Compiling rustls-webpki v0.103.17
+   Compiling i-slint-renderer-software v1.19.1
+   Compiling spin v0.9.9
+   Compiling i-slint-backend-selector v1.19.1
+   Compiling sha2 v0.11.3
+   Compiling deck-core v0.0.0 (/home/runner/work/project-control/project-control/pc/core)
+   Compiling subtle v2.6.1
+   Compiling imgref v1.12.3
+   Compiling scoped-tls-hkt v0.1.5
+   Compiling deck-obs v0.0.0 (/home/runner/work/project-control/project-control/pc/obs)
+   Compiling flume v0.12.0
+   Compiling winresource v0.1.34
+   Compiling yasna v0.6.0
+   Compiling deck-apps v0.0.0 (/home/runner/work/project-control/project-control/pc/apps)
+   Compiling slint-build v1.19.1
+   Compiling socket-pktinfo v0.4.2
+   Compiling hmac v0.13.0
+   Compiling pem v4.0.0
+   Compiling if-addrs v0.15.0
+   Compiling mdns-sd v0.21.7
+   Compiling rcgen v0.14.10
+   Compiling deck-app v0.0.0 (/home/runner/work/project-control/project-control/pc/app)
+   Compiling tokio-rustls v0.26.6
+   Compiling slint-macros v1.19.1
+   Compiling slint v1.19.1
+   Compiling deck-link v0.0.0 (/home/runner/work/project-control/project-control/pc/link)
+   Compiling i-slint-backend-testing v1.19.1
+   Compiling deck-system v0.0.0 (/home/runner/work/project-control/project-control/pc/system)
+   Compiling qrcodegen v1.8.0
+warning: deck-app@0.0.0: 'maximized' shadows the builtin property of the same name
+warning: deck-app@0.0.0:    --> /home/runner/work/project-control/project-control/pc/app/ui/app.slint:349:24
+warning: deck-app@0.0.0:     |
+warning: deck-app@0.0.0: 349 |     in property <bool> maximized;
+warning: deck-app@0.0.0:     |                        ^^^^^^^^^
+warning: deck-app@0.0.0:     |
+warning: deck-app@0.0.0: Aliases to global callback are deprecated. Export the global to access the global callback directly from native code
+warning: deck-app@0.0.0:    --> /home/runner/work/project-control/project-control/pc/app/ui/app.slint:594:5
+warning: deck-app@0.0.0:     |
+warning: deck-app@0.0.0: 594 |     callback open-help <=> PageHelp.open;
+warning: deck-app@0.0.0:     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    Finished `test` profile [unoptimized] target(s) in 13m 21s
+     Running unittests src/lib.rs (target/debug/deps/deck_app-8e8094cb9a1712e4)
+
+running 17 tests
+test chat_overlay::tests::it_opens_where_it_was_left_if_that_is_still_on_a_screen ... ok
+test chat_overlay::tests::only_the_strip_and_the_corner_take_clicks ... ok
+test chat_overlay::tests::the_pointer_on_the_strip_or_corner_takes_clicks_and_elsewhere_they_go_through ... ok
+test chat_overlay::tests::a_dark_name_on_a_dark_overlay_uses_the_theme_text ... ok
+test crash::tests::the_report_hides_the_user_folder_and_phone_names ... ok
+test chat_overlay::tests::opacity_is_a_share_of_255 ... ok
+test crash::tests::the_description_says_what_where_and_which_version ... ok
+test crash::tests::only_the_first_error_is_kept_until_it_is_seen ... ok
+test find_action::tests::every_action_named_here_is_one ... ok
+test find_action::tests::a_name_comes_before_a_word_people_use ... ok
+test find_action::tests::words_in_any_order_and_part_typed_still_match ... ok
+test ui::giveaway::tests::the_spin_length_reads_back_from_its_words ... ok
+test ui::giveaway::tests::the_time_limit_reads_back_from_its_words ... ok
+test ui::tests::a_list_of_the_same_length_is_changed_in_place ... ok
+test find_action::tests::a_call_apps_name_finds_its_own_keys_then_the_call_keys ... ok
+test find_action::tests::what_people_type_finds_the_right_key ... ok
+test find_action::tests::an_action_that_left_the_list_is_never_found ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+
+     Running unittests src/main.rs (target/debug/deps/deck_app-ec3e89029b51df57)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/arrange_home.rs (target/debug/deps/arrange_home-cfb84ce70b853f2d)
+
+running 1 test
+test home_is_arranged_per_mode has been running for over 60 seconds
+test home_is_arranged_per_mode ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 102.86s
+
+     Running tests/bar_deck.rs (target/debug/deps/bar_deck-7e16cc8bfc26bb3e)
+
+running 1 test
+test a_bar_key_sets_its_sounds_level ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.14s
+
+     Running tests/bar_keys.rs (target/debug/deps/bar_keys-8ebba2b2752fc5e8)
+
+running 1 test
+test keys_drag_onto_the_phones_bar_and_open_from_it has been running for over 60 seconds
+test keys_drag_onto_the_phones_bar_and_open_from_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 186.62s
+
+     Running tests/battery_saver.rs (target/debug/deps/battery_saver-a8208d9d4d29af5d)
+
+running 1 test
+test unplugged_the_window_draws_saver_until_plugged_in ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.82s
+
+     Running tests/calendar.rs (target/debug/deps/calendar-743438c7d9ea420d)
+
+running 1 test
+test the_calendar_shows_tomorrow_and_the_next_call ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.47s
+
+     Running tests/counts.rs (target/debug/deps/counts-83addf9c4f4d7049)
+
+running 4 tests
+test the_websites_modules_grid_matches_the_code ... ok
+test the_websites_ready_decks_match_the_code ... ok
+test the_websites_wall_of_keys_matches_the_code ... ok
+test the_websites_counts_match_the_code ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/deck_picture.rs (target/debug/deps/deck_picture-68ec46f9fbd7c63b)
+
+running 1 test
+test a_deck_becomes_a_picture_and_a_file_asks_for_its_module ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.07s
+
+     Running tests/device_edit.rs (target/debug/deps/device_edit-39367ad147e6e173)
+
+running 1 test
+test edit_deck_shows_each_device_and_the_watch_copies_the_phone ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 51.88s
+
+     Running tests/editor.rs (target/debug/deps/editor-64919bb6452d7f5e)
+
+running 68 tests
+test a_folder_never_goes_on_the_bar ... ok
+test a_dragged_step_moves_past_others_and_the_rest_close_up ... ok
+test a_deck_can_come_up_by_itself ... ok
+test a_key_becomes_a_folder_whose_own_pages_and_keys_are_edited_inside ... ok
+test a_key_does_something_else_on_shift_but_nothing_you_hold ... ok
+test a_key_does_something_else_on_a_long_press_or_two_taps ... ok
+test a_key_is_duplicated_right_after_itself_and_the_copy_is_picked ... ok
+test a_key_is_named_coloured_moved_and_removed ... ok
+test a_key_let_go_on_a_page_tab_moves_there_with_the_others_picked ... ok
+test a_deck_with_the_old_call_keys_is_edited_and_saved_as_before ... ok
+test a_key_made_a_folder_keeps_what_it_did_as_the_first_key_inside ... ok
+test a_key_let_go_on_a_folder_goes_inside_it ... ok
+test a_full_page_takes_what_fits_and_says_so ... ok
+test a_key_takes_a_built_in_icon_or_its_actions_own ... ok
+test a_key_runs_steps_in_order_and_each_step_has_its_own_fields ... ok
+test a_key_you_hold_never_goes_on_the_bar ... ok
+test a_key_takes_a_shortcut_on_the_pc_written_one_way ... ok
+test a_key_takes_turns_between_jobs_made_tap_by_tap ... ok
+test a_key_takes_its_programs_icon_unless_it_has_its_own ... ok
+test a_new_action_keeps_the_fields_it_shares_and_drops_the_rest ... ok
+test a_new_number_key_is_named_for_what_it_shows ... ok
+test a_new_key_does_what_was_picked_and_is_named_after_it ... ok
+test a_pin_to_a_removed_key_goes_with_it_and_says_so ... ok
+test a_new_key_just_for_the_bar ... ok
+test a_renamed_scene_drops_obs_old_id_for_it ... ok
+test a_program_picked_names_a_key_still_named_after_its_action ... ok
+test a_pinned_key_opens_like_any_key ... ok
+test a_scene_key_takes_its_scenes_name_and_a_name_you_typed_stays ... ok
+test a_step_reads_as_its_action_and_what_it_is_set_to ... ok
+test a_saved_change_leaves_the_key_open_and_undo_still_works ... ok
+test a_save_keeps_what_changed_elsewhere_while_edit_deck_was_open ... ok
+test add_on_the_bar_offers_this_decks_keys_not_yet_pinned ... ok
+test a_vertical_scene_key_is_named_v_and_its_scene ... ok
+test an_app_from_the_list_is_named_and_knows_its_program ... ok
+test an_empty_box_is_asked_for_by_the_name_the_editor_shows ... ok
+test cancel_puts_the_key_back_as_it_was ... ok
+test cancel_takes_a_new_key_away ... ok
+test an_app_key_keeps_its_mode_as_an_id_and_says_what_it_needs ... ok
+test an_open_edit_deck_takes_a_deck_changed_elsewhere ... ok
+test decks_are_added_renamed_and_removed_with_their_names_used_once ... ok
+test decks_move_left_and_right_and_the_one_in_use_follows ... ok
+test decks_and_pages_wear_a_tab_icon_from_the_list_only ... ok
+test each_page_can_have_its_own_bar_and_starts_from_the_decks ... ok
+test every_action_has_its_icon_in_the_set ... ok
+test find_a_key_looks_in_every_deck_page_and_folder ... ok
+test an_empty_page_starts_with_a_ready_made_set ... ok
+test every_ready_made_key_goes_on_the_page_and_loads ... ok
+test keys_from_obs_skip_scenes_already_on_keys ... ok
+test it_opens_on_the_deck_in_use_and_changes_nothing_until_asked ... ok
+test fields_are_filled_in_and_cleared ... ok
+test keys_whose_scene_obs_no_longer_has_are_named ... ok
+test moving_several_keys_keeps_their_order ... ok
+test pages_are_added_renamed_and_removed_but_never_the_last ... ok
+test keys_pin_to_the_phones_bar_as_links_two_at_most ... ok
+test picked_keys_take_one_colour_or_go_together ... ok
+test picked_keys_move_into_a_folder_and_back_out ... ok
+test problems_read_as_places_not_paths ... ok
+test pasted_keys_get_new_ids ... ok
+test several_decks_go_at_once_and_one_always_stays ... ok
+test pins_move_along_the_bar_and_back_to_the_deck ... ok
+test show_on_and_on_the_watch_change_a_key_and_undo_puts_them_back ... ok
+test the_last_four_actions_picked_lead_the_recent_ones ... ok
+test save_from_the_panel_saves_the_whole_deck_and_stays_in_edit_deck ... ok
+test tabs_move_with_the_arrows_and_the_open_page_follows_its_keys ... ok
+test the_watch_holds_six_keys_and_no_folder ... ok
+test undo_puts_a_removed_key_back_and_steps_back_through_changes ... ok
+test the_pc_editor_can_make_laptop_keys_a_phone_never_can ... ok
+test the_library_finds_actions_by_words_and_group ... ok
+
+test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/engine.rs (target/debug/deps/engine-ce88cb02f967c9a1)
+
+running 53 tests
+test a_deck_file_from_a_newer_app_is_left_alone ... ok
+test a_keys_shortcut_runs_it_from_any_app_and_follows_the_deck_in_use ... ok
+test a_password_obs_asks_for_is_typed_once_and_kept_on_this_pc ... ok
+test a_phone_is_renamed_and_forgotten_from_the_pc ... ok
+test a_phone_renames_and_unpairs_itself ... ok
+test a_phone_sees_obs_close_and_open_through_the_engine ... ok
+test a_phone_switching_decks_is_saved ... ok
+test a_deck_for_work_only_never_looks_for_obs ... ok
+test a_saved_deck_reaches_every_phone_and_the_file ... ok
+test a_scene_left_out_of_the_chapters_is_kept_in_the_streams_file ... ok
+test a_shortcut_another_app_holds_is_named_once ... ok
+test a_snippet_from_the_palette_is_copied_with_its_fill_ins ... ok
+test a_stream_is_kept_on_this_pc_with_its_marks_and_chapters_copy ... ok
+test a_web_browser_gets_the_deck_page_and_pairs_with_the_same_ticket ... ok
+test app_logs_hide_phone_names ... ok
+test ctrl_alt_k_shows_and_hides_the_mini_deck_and_it_is_saved ... ok
+test ctrl_alt_p_runs_panic_and_other_keys_never_reach_the_app ... ok
+test ctrl_alt_u_undoes_panic_from_any_app ... ok
+test a_phone_and_the_pc_saving_at_once_both_count ... ok
+test first_run_picks_a_starting_deck_and_says_how_the_first_tap_went ... ok
+test it_finds_obs_and_shows_what_obs_says ... ok
+test live_figures_come_from_obs_and_only_while_live ... ok
+test make_it_a_key_adds_it_to_the_deck_in_use_and_next_time_is_kept ... ok
+test obs_open_with_remote_control_off_is_named_and_found_once_turned_on ... ok
+test a_routine_runs_its_steps_and_recent_runs_say_how_it_went ... ok
+test one_taken_shortcut_leaves_the_other_working ... ok
+test pairing_by_matching_numbers_waits_for_yes_on_the_pc ... ok
+test pair_asks_the_hue_bridge_and_keeps_its_answer_on_this_pc ... ok
+test panic_from_the_pc_works_with_no_phone_at_all ... ok
+test phones_and_the_pcs_identity_are_kept_across_restarts ... ok
+test presses_from_the_windows_own_thread_never_close_the_app ... ok
+test presses_count_for_favourites_but_try_this_key_and_scenes_never_do ... ok
+test show_opens_a_saved_clips_folder ... ok
+test start_with_windows_follows_what_windows_says ... ok
+test starting_over_brings_a_fresh_deck_and_forgets_every_phone ... ok
+test the_check_and_its_fixes_work_from_the_pc ... ok
+test the_first_setup_leaves_panic_and_the_scenes_page_ready ... ok
+test the_mic_level_shows_only_while_settings_watches_it ... ok
+test the_pcs_sounds_page_adds_changes_and_removes_sounds ... ok
+test the_qr_code_pairs_a_phone_and_the_next_phone_gets_a_new_ticket ... ok
+test the_qr_code_says_when_windows_hides_this_pc_on_a_public_network ... ok
+test the_stand_in_obs_is_practice_and_the_check_says_so ... ok
+test scene_pictures_are_taken_only_when_turned_on_and_a_scene_goes_on_air ... ok
+test the_test_report_keeps_nothing_until_turned_on ... ok
+test the_update_check_asks_only_when_turned_on_and_says_only_a_newer_version ... ok
+test the_window_presses_a_key_as_a_phone_would ... ok
+test turning_mic_guard_off_from_settings_is_saved_and_heard ... ok
+test what_happened_is_kept_for_the_days_picked_and_gone_when_until_i_quit ... ok
+test what_happened_is_kept_newest_first ... ok
+test when_obs_closes_it_says_so_and_comes_back_by_itself ... ok
+test decks_go_to_a_file_and_come_back_and_a_backup_restores_them ... ok
+test a_phone_says_how_it_is_and_how_fast_it_answers ... ok
+test the_starter_routines_record_the_stream_and_save_the_replay ... ok
+
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.71s
+
+     Running tests/evening_and_updates.rs (target/debug/deps/evening_and_updates-ea9193131e160188)
+
+running 2 tests
+test the_update_line_says_when_it_last_checked_or_that_there_is_no_internet ... ok
+test the_evening_line_names_tomorrows_first_event ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/every_shortcut.rs (target/debug/deps/every_shortcut-8ff7cf8626ce127c)
+
+running 1 test
+test every_app_shortcut_can_be_pressed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/first_run.rs (target/debug/deps/first_run-e86d515db1e246c8)
+
+running 1 test
+test the_first_run_goes_through_its_six_steps ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.22s
+
+     Running tests/gallery.rs (target/debug/deps/gallery-4f4eafc455fe1956)
+
+running 5 tests
+test a_broken_gallery_file_is_refused ... ok
+test the_ready_decks_that_left_are_whole_in_meetings_and_presenting ... ok
+test a_ready_deck_adds_in_one_tap_with_fresh_ids_and_its_own_name ... ok
+test every_gallery_file_reads_as_one_deck_under_a_heading ... ok
+test the_gallery_covers_streaming_editing_office_gaming_and_everyday ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/hand_test.rs (target/debug/deps/hand_test-ad70e08a5cb134a2)
+
+running 1 test
+test what_the_hand_test_found_stays_fixed has been running for over 60 seconds
+test what_the_hand_test_found_stays_fixed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 68.93s
+
+     Running tests/help.rs (target/debug/deps/help-7d2587f7665dc851)
+
+running 1 test
+test every_page_has_help_and_its_guide_exists ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/icons.rs (target/debug/deps/icons-3d7729a7b5a36e8c)
+
+running 3 tests
+test about_158_icons_in_10_groups ... ok
+test the_picker_opens_on_the_keys_own_group ... ok
+test every_icon_is_in_exactly_one_group ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/layout.rs (target/debug/deps/layout-71c758f7239cce31)
+
+running 1 test
+test the_deck_page_fits_every_width has been running for over 60 seconds
+test the_deck_page_fits_every_width ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 71.21s
+
+     Running tests/lights_card.rs (target/debug/deps/lights_card-b2d87494d7d61e55)
+
+running 1 test
+test the_lights_card_switches_the_lights ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.98s
+
+     Running tests/locked.rs (target/debug/deps/locked-45e960d60828dd59)
+
+running 4 tests
+test a_short_password_is_refused ... ok
+test the_same_file_locks_differently_each_time ... ok
+test a_changed_or_short_file_is_refused ... ok
+test a_locked_file_opens_only_with_its_password ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.81s
+
+     Running tests/look_feel.rs (target/debug/deps/look_feel-f383844912e86d60)
+
+running 1 test
+test look_and_feel_changes_the_keys_at_once ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.58s
+
+     Running tests/looks.rs (target/debug/deps/looks-c8443fa0c37fe7d2)
+
+running 12 tests
+test a_look_made_as_a_set_names_a_real_accent ... ok
+test edges_the_selected_row_and_hovered_buttons_stay_readable ... ok
+test every_accent_keeps_its_words_and_links_readable_and_is_never_red_or_green ... ok
+test cards_without_an_outline_still_stand_apart_from_the_background ... ok
+test a_typed_colour_takes_the_nearest_own_hue ... ok
+test every_contrast_level_passes_the_same_guard ... ok
+test every_look_keeps_its_text_readable ... ok
+test looks_from_before_the_final_design_open_as_the_look_that_replaced_them ... ok
+test status_words_read_on_every_look_and_keep_their_colour ... ok
+test unknown_choices_fall_back_to_midnight_and_orange ... ok
+test every_shade_in_the_grid_is_readable_and_different ... ok
+test your_own_accent_is_darkened_until_white_reads_and_never_red_or_green ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mic_light.rs (target/debug/deps/mic_light-516fca20713a990f)
+
+running 4 tests
+test the_settings_words_go_both_ways ... ok
+test it_sits_in_its_corner_of_the_work_area ... ok
+test it_shows_as_set ... ok
+test it_says_only_what_obs_confirmed_with_words_not_colour_alone ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mini_deck.rs (target/debug/deps/mini_deck-42c02483b9d2261b)
+
+running 6 tests
+test clicks_go_through_the_gaps_between_its_keys ... ok
+test it_opens_where_it_was_left_if_that_screen_is_still_there ... ok
+test it_leaves_out_keys_a_click_must_not_run ... ok
+test a_key_kept_off_the_mini_deck_makes_room_for_the_next ... ok
+test it_holds_the_first_six_keys_that_run_something ... ok
+test it_shows_the_page_picked_for_it_and_the_first_page_if_that_one_is_gone ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/modes_page.rs (target/debug/deps/modes_page-9eae658660a21f5e)
+
+running 1 test
+test modes_switch_by_hand_and_by_themselves ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.83s
+
+     Running tests/network.rs (target/debug/deps/network-c55377b790e801a1)
+
+running 1 test
+test the_usb_cable_comes_first_in_the_qr_code ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/one_copy.rs (target/debug/deps/one_copy-eb6e7824efd342e0)
+
+running 3 tests
+test another_program_on_the_port_never_stops_the_app ... ok
+test a_second_start_opens_the_running_copy_and_ends ... ok
+test a_stranger_cannot_open_the_window ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/palette.rs (target/debug/deps/palette-a7b611207ce1062a)
+
+running 9 tests
+test it_offers_safety_pages_decks_keys_scenes_and_sounds ... ok
+test a_module_switched_off_leaves_the_results_and_marks_its_keys ... ok
+test nothing_obs_is_offered_while_obs_is_closed_or_live ... ok
+test nothing_typed_shows_panic_then_the_last_picks ... ok
+test routines_can_be_run_from_the_palette ... ok
+test snippets_apps_and_work_keys_are_named_by_kind ... ok
+test typing_narrows_by_every_word_in_any_order ... ok
+test settings_are_found_by_name_and_by_what_people_call_them ... ok
+test every_setting_is_where_the_list_says ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/panel.rs (target/debug/deps/panel-40ac1cd2cd5ed223)
+
+running 4 tests
+test the_key_is_kept_so_obs_keeps_its_dock ... ok
+test obs_gets_the_page_and_strangers_get_nothing ... ok
+test the_panel_runs_panic_and_a_hostile_page_cannot_connect ... ok
+test obs_gets_the_giveaway_wheel_and_it_only_listens ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/pc_timer.rs (target/debug/deps/pc_timer-60674e245a1a9040)
+
+running 1 test
+test a_timer_key_on_the_pcs_deck_lists_its_lengths_first ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.60s
+
+     Running tests/place.rs (target/debug/deps/place-c2d92d7ea30349e7)
+
+running 6 tests
+test a_broken_or_tiny_place_is_not_restored ... ok
+test a_first_start_fits_the_screen ... ok
+test a_kept_window_bigger_than_the_screen_is_fitted ... ok
+test a_place_on_a_screen_that_is_gone_is_not_used ... ok
+test a_place_reads_back_as_it_was_kept ... ok
+test whats_new_shows_once_after_an_update_and_never_on_a_first_start ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/redraw.rs (target/debug/deps/redraw-70d9a4354713b9f4)
+
+running 1 test
+test a_redraw_keeps_the_keys_and_sounds_on_screen ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/report.rs (target/debug/deps/report-ee29e89f851f2339)
+
+running 3 tests
+test the_questions_are_the_ones_on_githubs_form ... ok
+test what_the_app_noted_stays_out_when_you_say_so ... ok
+test a_report_has_the_persons_words_the_versions_and_what_was_noted ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/rest.rs (target/debug/deps/rest-9eb68d98a12bf7f0)
+
+running 2 tests
+test it_goes_to_rest_slowly_and_wakes_at_once ... ok
+test it_rests_only_when_nothing_waits_on_it ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/routine_editor.rs (target/debug/deps/routine_editor-2aa13b8b6667112c)
+
+running 6 tests
+test a_new_routine_needs_a_step_before_it_saves ... ok
+test every_starter_routine_has_a_when_and_one_known_step ... ok
+test every_when_and_days_choice_reads_back ... ok
+test an_existing_routine_opens_with_what_it_had ... ok
+test steps_are_filled_in_and_checked_like_a_keys ... ok
+test when_a_time_or_program_is_typed ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/screen_reader.rs (target/debug/deps/screen_reader-c218de887fd1ec69)
+
+running 1 test
+test narrator_can_name_every_control_on_every_page ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.56s
+
+     Running tests/setup.rs (target/debug/deps/setup-2eb5bfcc5508b2b3)
+
+running 12 tests
+test a_ready_made_panic_sets_its_switches_and_keeps_your_own_steps ... ok
+test chats_are_kept_as_typed_and_reach_the_saved_file ... ok
+test panic_mutes_are_switched_one_source_at_a_time ... ok
+test mic_guard_changes_stay_within_what_the_file_allows ... ok
+test panic_steps_move_up_and_down_and_stay_in_the_file ... ok
+test panic_steps_the_switches_dont_cover_are_listed_in_words ... ok
+test settings_checks_the_call_and_chat_apps_on_this_pc ... ok
+test the_meter_and_the_words_read_plainly ... ok
+test the_panic_list_groups_steps_the_way_they_run ... ok
+test the_name_is_plain_and_short_and_may_be_empty ... ok
+test the_safe_scene_is_cut_to_first ... ok
+test the_safe_scene_is_only_suggested ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sounds_mic.rs (target/debug/deps/sounds_mic-9429a2dc4233687d)
+
+running 1 test
+test sounds_go_into_the_mic_through_a_virtual_cable ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.81s
+
+     Running tests/stats.rs (target/debug/deps/stats-be358c4b2cd431f2)
+
+running 10 tests
+test a_chart_line_reaches_both_edges_at_any_width ... ok
+test a_healthy_stream_shows_obs_figures_and_says_nothing_needs_changing ... ok
+test a_fall_in_speed_is_marked_with_when_and_how_long ... ok
+test meetings_shows_windows_mic_and_nothing_a_call_app_never_shares ... ok
+test it_opens_on_what_you_are_doing_now ... ok
+test low_space_turns_amber_below_20_gb ... ok
+test off_air_and_with_obs_closed_nothing_is_guessed ... ok
+test this_pc_waits_for_windows_and_never_shows_a_made_up_figure ... ok
+test editing_shows_the_pcs_own_figures_and_nothing_an_editor_never_shares ... ok
+test the_tip_names_the_first_thing_the_figures_show ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/stats_page.rs (target/debug/deps/stats_page-c1c586354b6fa6f7)
+
+running 1 test
+test stats_opens_on_what_you_are_doing_and_each_tab_shows_its_figures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.28s
+
+     Running tests/templates.rs (target/debug/deps/templates-71143ea6b6b9cd25)
+
+running 15 tests
+test a_gaming_deck_without_obs_saves_clips_with_windows_itself ... ok
+test a_deck_from_a_template_is_added_named_and_opened ... ok
+test a_new_deck_takes_the_name_typed_and_only_streaming_needs_obs ... ok
+test keys_for_a_source_come_only_when_obs_has_one ... ok
+test music_keys_in_a_template_have_their_key_and_name ... ok
+test streaming_starts_with_obs_scenes_and_the_mic_obs_names ... ok
+test templates_never_run_a_program_or_open_a_website ... ok
+test an_apps_deck_comes_up_with_its_app_and_no_other_deck_does ... ok
+test the_decks_are_in_the_designs_pages_with_their_bars_and_good_night ... ok
+test a_starting_deck_picked_in_first_run_has_no_key_switched_off ... ok
+test the_first_run_makes_a_deck_for_each_pick_and_never_one_that_needs_obs_unasked ... ok
+test the_first_run_offers_the_decks_for_what_you_picked_first ... ok
+test without_obs_the_deck_opens_on_keys_and_the_scenes_come_when_it_does ... ok
+test the_editing_deck_is_for_the_editors_on_this_pc ... ok
+test every_template_makes_a_deck_that_reads_back_whole ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/tips.rs (target/debug/deps/tips-4abc6256e9dda455)
+
+running 1 test
+test a_tip_shows_once_and_never_in_first_run_or_while_live ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tips_reminders.rs (target/debug/deps/tips_reminders-e263fb7ab3e4234c)
+
+running 1 test
+test tips_and_reminders_back_off_and_go_quiet ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.64s
+
+     Running tests/tray_alerts.rs (target/debug/deps/tray_alerts-67e95f9fc9f993b1)
+
+running 5 tests
+test mic_guard_always_pops_up_once ... ok
+test settings_turn_off_only_the_obs_pop_up ... ok
+test a_clip_saved_while_live_pops_up_once_with_its_file ... ok
+test a_lost_phone_or_obs_pops_up_only_while_live ... ok
+test the_stream_s_health_pops_up_under_its_own_title ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/walk.rs (target/debug/deps/walk-06bdbc28a1eb79b1)
+
+running 1 test
+test a_person_walks_through_the_window ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.39s
+
+     Running tests/words.rs (target/debug/deps/words-1538881f095328a5)
+
+running 45 tests
+test a_dashes_label_is_a_divider_and_a_long_label_shrinks ... ok
+test a_mute_key_follows_what_obs_says_of_its_source ... ok
+test a_deck_for_work_only_never_talks_about_obs ... ok
+test a_paused_mic_guard_says_when_it_comes_back ... ok
+test a_deck_without_obs_keys_shows_no_obs_numbers_while_live ... ok
+test a_phones_own_news_shows_as_chips_and_a_low_battery_warns ... ok
+test a_phone_job_is_checked_against_obs_and_the_desk_signs ... ok
+test a_scene_key_says_on_air_while_live_and_showing_off_air ... ok
+test a_stream_still_live_is_this_stream ... ok
+test an_app_key_offers_the_start_menu_and_shows_its_scene_only_when_switching ... ok
+test a_vertical_scene_key_says_on_air_from_the_vertical_stream ... ok
+test closing_the_window_choices_go_both_ways ... ok
+test after_the_stream_says_what_a_stream_kept ... ok
+test both_streams_live_show_each_streams_own_line ... ok
+test decks_say_how_many_keys_and_which_is_in_use ... ok
+test effects_follow_the_choice_and_on_auto_the_pc ... ok
+test first_runs_try_it_names_a_key_and_says_only_what_the_pc_answered ... ok
+test everything_ready_says_so ... ok
+test fields_offer_obs_names_and_keep_one_obs_does_not_list ... ok
+test each_stream_of_a_show_gets_its_own_chapters_and_bar ... ok
+test homes_last_stream_card_shows_its_scenes_moments_and_counts ... ok
+test home_never_says_all_fine_over_a_figure_that_is_not ... ok
+test home_never_contradicts_itself ... ok
+test off_air_with_one_problem_names_it_and_its_fix ... ok
+test live_shows_obs_figures_or_says_it_waits_for_them ... ok
+test home_and_phones_share_one_battery_rule ... ok
+test the_countdown_reads_both_ways ... ok
+test pause_and_studio_mode_show_when_they_are_on ... ok
+test the_greeting_follows_the_hour_and_the_name ... ok
+test phones_online_first_and_at_most_three ... ok
+test the_pairing_panel_says_where_the_pc_is ... ok
+test the_giveaway_page_says_what_to_fix_who_entered_and_who_won ... ok
+test the_phones_screen_lists_every_phone_with_when_it_was_paired ... ok
+test the_rings_say_what_obs_counted ... ok
+test the_six_digits_read_in_two_groups ... ok
+test the_sidebar_says_on_air_in_words_not_only_red ... ok
+test time_on_air_reads_like_a_clock ... ok
+test tiles_carry_the_icon_colour_and_folder_mark ... ok
+test the_top_bar_says_the_mic_and_what_is_sent ... ok
+test when_says_a_time_today_and_a_day_before ... ok
+test two_safe_problems_get_one_button_that_fixes_both ... ok
+test what_happened_shows_the_newest_six ... ok
+test with_obs_closed_obs_keys_say_so_and_others_do_not ... ok
+test with_obs_closed_it_says_so_and_waits ... ok
+test the_qr_code_has_a_quiet_edge_and_holds_the_whole_link ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests deck_app
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+tests: 0
