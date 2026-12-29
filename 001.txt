@@ -1,0 +1,8 @@
+=== beta.12: Meet's chat key
+deck written C:\Users\runneradmin\AppData\Roaming\project-control\pc
+tapped: Deck at 46,129
+C mute -> chrome got: ctrl+d
+C chat -> chrome got: (nothing)
+front now: Meet - abc-defg-hij - Google Chrome
+windows of the app: Chat on screen || KreZ Control || 
+shot: 001-01-beta12-after-chat.png
