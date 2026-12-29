@@ -499,7 +499,11 @@ async fn a_mic_that_is_too_loud_while_live_warns_once_then_waits_5_minutes() {
         kind: "loud_mic",
         text: TOO_LOUD.into(),
     };
-    assert_eq!(w.alerts, [raised.clone()], "once, however long it lasts");
+    assert_eq!(
+        w.alerts,
+        std::slice::from_ref(&raised),
+        "once, however long it lasts"
+    );
     w.feed(16.0, LOUD).await;
     assert_eq!(w.alerts.last(), Some(&Alert::Cleared { kind: "loud_mic" }));
     // Loud again: quiet for 5 minutes, then it says so again
