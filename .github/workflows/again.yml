@@ -1,0 +1,39 @@
+# Throwaway: tests feature/calls-and-loud-mic on GitHub's Linux computers. Not for develop.
+name: App and the rest again
+on:
+  push:
+    branches: ["test/calls-and-loud-mic"]
+    paths: [".github/workflows/again.yml"]
+permissions:
+  contents: write
+jobs:
+  linux:
+    strategy: { fail-fast: false, matrix: { which: [app, rest] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: { CARGO_PROFILE_DEV_DEBUG: "0", CARGO_PROFILE_TEST_DEBUG: "0", CARGO_TERM_COLOR: never }
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: feature/calls-and-loud-mic, fetch-depth: 1 }
+      - uses: actions/checkout@v5
+        with: { ref: test/calls-and-loud-mic, fetch-depth: 1, path: tb }
+      - run: |
+          set +e; sudo apt-get update -qq; sudo apt-get install -y -qq libfontconfig1-dev libasound2-dev libxkbcommon-dev libdbus-1-dev libudev-dev > /dev/null 2>&1
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo swapoff -a; sudo fallocate -l 24G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 > /dev/null && sudo swapon /swap2
+          mkdir -p /tmp/k; L=/tmp/k/${{ matrix.which }}.txt; git log -1 --format='%h %s' | tee $L; cd pc
+          case ${{ matrix.which }} in
+            loud) (sudo apt-get install -y -qq obs-studio xvfb ffmpeg nginx libnginx-mod-rtmp > /dev/null 2>&1; cp ../tb/fd/loud_real_obs.rs core/tests/
+              # Words with gaps: 0.35 s of tone, 0.15 s of quiet; one at -12 dB, one far over the top
+              W="aevalsrc='0.25*sin(2*PI*220*t)*lt(mod(t,0.5),0.35)':d=10:s=48000"
+              ffmpeg -v error -y -f lavfi -i "$W" /tmp/normal.wav; ffmpeg -v error -y -f lavfi -i "$W" -af volume=18dB /tmp/loud.wav
+              printf 'rtmp { server { listen 1935; application live { live on; record off; } } }\n' | sudo tee -a /etc/nginx/nginx.conf > /dev/null; sudo nginx -t; sudo systemctl restart nginx || sudo nginx; ss -ltn | grep 1935
+              cargo test --locked -p deck-core --test loud_real_obs --no-run; ../scripts/real-obs.sh
+              REAL_OBS_URL=ws://127.0.0.1:4455 cargo test --locked -p deck-core --test loud_real_obs -- --nocapture; echo "tests: $?"; grep -iE 'rtmp|output|stream|encoder' /tmp/obs.log | tail -25) >> $L 2>&1 ;;
+            lint) (cargo fmt --check; echo "fmt: $?"; cargo clippy --locked -p deck-app --lib -- -D warnings && CARGO_BUILD_JOBS=1 cargo clippy --locked --all-targets -- -D warnings; echo "clippy: $?") >> $L 2>&1 ;;
+            app) (CARGO_BUILD_JOBS=2 cargo test --locked --no-fail-fast -p deck-app; echo "tests: $?") >> $L 2>&1 ;;
+            rest) (cargo test --locked --no-fail-fast --workspace --exclude deck-app; echo "tests: $?") >> $L 2>&1 ;;
+          esac
+          ls ../tests/vectors/*.new 2>/dev/null && cp ../tests/vectors/*.new /tmp/k/
+          tail -5 $L
+          cd /tmp/k && git init -q -b k && git add -A && git -c user.name=walk -c user.email=walk@users.noreply.github.com commit -qm "${{ matrix.which }}" && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:walk-results/calls-${{ matrix.which }}
