@@ -956,15 +956,16 @@ impl Hub {
             .runner
             .set_vertical(live.state().vertical.clone());
         let mut live = live;
-        let was_windows = {
+        let (was_windows, before) = {
             let mut state = self.state();
             if let Some(left) = paused_left(&state) {
                 live.pause_guard(left as f64);
             }
-            state.live = Some(live);
+            let before = state.live.replace(live);
             state.windows.guard.reset();
-            std::mem::take(&mut state.windows.alert)
+            (std::mem::take(&mut state.windows.alert), before)
         };
+        self.forget_alerts(before);
         self.follow_recap();
         if was_windows {
             // OBS is open again: its mute counts now, and its own alert takes over
@@ -1038,16 +1039,26 @@ impl Hub {
         });
     }
 
+    /// Mic Guard's warnings from the OBS connection that's over: nothing it says later
+    /// would clear them.
+    fn forget_alerts(&self, before: Option<Live>) {
+        for kind in before.iter().flat_map(|live| live.alerts().keys().copied()) {
+            self.send(Outgoing::All(alert_message(&Alert::Cleared { kind })));
+        }
+    }
+
     /// OBS went away, and why.
     pub fn detach(&self, problem: &str) {
-        {
+        let before = {
             let mut state = self.state();
-            state.live = None;
+            let before = state.live.take();
             state.obs_problem = problem.to_string();
             if state.recap.is_some() && state.recap_away_since.is_none() {
                 state.recap_away_since = Some(unix_now() as i64);
             }
-        }
+            before
+        };
+        self.forget_alerts(before);
         self.inner.runner.set_vertical(None);
         self.stream_ended();
         self.send_state();
