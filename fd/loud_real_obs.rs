@@ -48,7 +48,10 @@ async fn too_loud_on_real_obs() {
     obs.call("SetInputSettings", json!({"inputName": "Voice", "inputSettings": file("normal")})).await.unwrap();
     hear(&mut live, &mut events, 3, "settling").await;
     obs.call("StartStream", Value::Null).await.unwrap();
-    hear(&mut live, &mut events, 4, "going live").await;
+    for _ in 0..8 {
+        hear(&mut live, &mut events, 3, "going live").await;
+        if live.state().live() { break }
+    }
     assert!(live.state().live(), "OBS says it's live");
     assert!(!raised(&hear(&mut live, &mut events, 25, "normal voice, live").await));
     obs.call("SetInputSettings", json!({"inputName": "Voice", "inputSettings": file("loud")})).await.unwrap();
