@@ -1,0 +1,10 @@
+=== Join my next call, from a calendar of 39 KB with 300 old meetings first. Now: 15:24 UTC
+(front is Chat on screen)
+[join] [Join] C mute [=]  ||  C chat [=]
+shot: 003-01-join.png
+browser asked to open:
+https://meet.google.com/tst-call-abc?hs=h15
+(front is Chat on screen)
+tapped: Settings at 46,597
+NOT FOUND: Other apps
+shot: 003-02-settings.png
