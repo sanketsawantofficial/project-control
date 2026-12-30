@@ -30,14 +30,24 @@ pub fn to_db(level: f64) -> f64 {
 /// Each channel is [magnitude, peak, input peak]. The first two drop to zero when the
 /// input is muted; the third doesn't. `None` means OBS sent no channels for this input.
 pub fn input_peak_db(meter: &Value) -> Option<f64> {
+    loudest_db(meter, &[2])
+}
+
+/// The highest this input reached, as it came in or as OBS sends it on: a mic OBS makes
+/// louder crackles too, though its own peak is fine.
+pub fn highest_peak_db(meter: &Value) -> Option<f64> {
+    loudest_db(meter, &[1, 2])
+}
+
+fn loudest_db(meter: &Value, places: &[usize]) -> Option<f64> {
     let peaks: Vec<f64> = meter
         .get("inputLevelsMul")?
         .as_array()?
         .iter()
-        .filter_map(|channel| channel.as_array().filter(|c| c.len() >= 3)?[2].as_f64())
+        .filter_map(|channel| channel.as_array().filter(|c| c.len() >= 3))
+        .flat_map(|channel| places.iter().filter_map(|place| channel[*place].as_f64()))
         .collect();
-    let loudest = peaks.into_iter().reduce(f64::max)?;
-    Some(to_db(loudest))
+    peaks.into_iter().reduce(f64::max).map(to_db)
 }
 
 /// The value that `percent` of the readings sit at or below.
@@ -183,6 +193,53 @@ impl TalkDetector {
         let talking = heard >= self.needed;
         self.started_at = if talking { first_run_start } else { None };
         talking
+    }
+}
+
+/// At this or above, a mic hit the top: past it OBS cuts the sound off, and it crackles.
+pub const TOP_DB: f64 = -1.0;
+
+/// Says "too loud" once a mic keeps hitting the top: in 5 separate seconds of the last 20.
+/// One laugh or a bump on the desk is over sooner. It's fine again after 15 seconds
+/// without a hit.
+#[derive(Clone, Debug, Default)]
+pub struct TooLoud {
+    /// The moments it hit the top, a second apart at least.
+    hits: VecDeque<f64>,
+    last_hit: f64,
+    loud: bool,
+}
+
+impl TooLoud {
+    pub const HITS: usize = 5;
+    pub const WINDOW: f64 = 20.0;
+    pub const FINE_AFTER: f64 = 15.0;
+
+    pub fn reset(&mut self) {
+        *self = TooLoud::default();
+    }
+
+    /// Take one reading. True while the mic is too loud.
+    pub fn feed(&mut self, now: f64, peak_db: f64) -> bool {
+        if peak_db >= TOP_DB {
+            self.last_hit = now;
+            if self.hits.back().is_none_or(|hit| now - hit >= 1.0) {
+                self.hits.push_back(now);
+            }
+        }
+        while self
+            .hits
+            .front()
+            .is_some_and(|hit| *hit < now - Self::WINDOW)
+        {
+            self.hits.pop_front();
+        }
+        if now - self.last_hit >= Self::FINE_AFTER {
+            self.reset();
+        } else if self.hits.len() >= Self::HITS {
+            self.loud = true;
+        }
+        self.loud
     }
 }
 

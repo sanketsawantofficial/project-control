@@ -28,6 +28,10 @@ mod windows_laptop {
             win::hotkey(keys)
         }
 
+        fn hotkey_in_app(&self, keys: &str) -> Result<(), String> {
+            win::hotkey_in_app(keys)
+        }
+
         fn keys_down(&self, keys: &str) -> Result<(), String> {
             win::keys_down(keys)
         }
@@ -148,6 +152,10 @@ mod windows_laptop {
 
         fn fetch_text(&self, url: &str) -> Option<String> {
             deck_system::startup::fetch_text(url)
+        }
+
+        fn fetch_calendar(&self, url: &str) -> Option<String> {
+            deck_system::startup::fetch_calendar(url)
         }
 
         fn installed_apps(&self) -> Vec<deck_core::laptop::InstalledApp> {

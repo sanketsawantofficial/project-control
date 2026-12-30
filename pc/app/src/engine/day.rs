@@ -251,7 +251,8 @@ impl Engine {
                 || read_at.is_none_or(|at| at.elapsed() >= Duration::from_secs(15 * 60))
                 || *asked_now.borrow_and_update();
             if due {
-                self.read_calendar(&link).await;
+                let new_link = seen.as_deref() != Some(link.as_str());
+                self.read_calendar(&link, new_link).await;
                 seen = Some(link);
                 read_at = Some(std::time::Instant::now());
                 self.inner.calendar_now.send_replace(false);
@@ -270,8 +271,11 @@ impl Engine {
         }
     }
 
-    pub(super) async fn read_calendar(&self, link: &str) {
+    pub(super) async fn read_calendar(&self, link: &str, new_link: bool) {
+        use deck_core::runner::Calendar;
+        let runner = &self.inner.runner;
         if link.is_empty() {
+            runner.set_calendar(Calendar::Off);
             if !self.snapshot().calendar.is_empty() || !self.snapshot().calendar_problem.is_empty()
             {
                 self.change_view(|view| {
@@ -282,19 +286,28 @@ impl Engine {
             }
             return;
         }
+        // Another calendar, or the first: nothing of the old one is joined meanwhile
+        if new_link {
+            runner.set_calendar(Calendar::NotRead);
+        }
         let laptop = self.inner.laptop.clone();
         let url = link.to_string();
-        let text = tokio::task::spawn_blocking(move || laptop.fetch_text(&url))
-            .await
-            .ok()
-            .flatten();
-        let now = chrono::Utc::now().timestamp();
-        let read = match text {
-            Some(text) => deck_core::calendar::read(&text, now - 3600, now + 2 * 86_400 + 3600),
-            None => {
-                Err("Couldn't read the calendar: check the link and that this PC is online".into())
-            }
-        };
+        // Read off the async threads too: years of meetings take a moment on an old PC
+        let (now, read) = tokio::task::spawn_blocking(move || {
+            let text = laptop.fetch_calendar(&url);
+            let now = chrono::Utc::now().timestamp();
+            let read = text
+                .map(|text| deck_core::calendar::read(&text, now - 3600, now + 2 * 86_400 + 3600));
+            (now, read)
+        })
+        .await
+        .unwrap_or_default();
+        let read = read.unwrap_or_else(|| {
+            Err("Couldn't read the calendar: check the link and that this PC is online".into())
+        });
+        if let Ok(events) = &read {
+            runner.set_calendar(Calendar::Read(events.clone()));
+        }
         self.change_view(|view| match read {
             Ok(events) => {
                 view.calendar = events;

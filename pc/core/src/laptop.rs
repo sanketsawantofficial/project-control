@@ -14,6 +14,11 @@ pub trait Laptop: Send + Sync {
     fn stop_sound(&self) {}
     fn media(&self, key: &str) -> Result<(), String>;
     fn hotkey(&self, keys: &str) -> Result<(), String>;
+    /// Press a shortcut meant for the app just brought to the front. It gets there even when
+    /// it's one this app holds for itself: Meet's chat is Ctrl+Alt+C, and so is ours.
+    fn hotkey_in_app(&self, keys: &str) -> Result<(), String> {
+        self.hotkey(keys)
+    }
     /// Hold these keys down, in order ("ctrl+alt"), for a macro (plan 9.4).
     fn keys_down(&self, _keys: &str) -> Result<(), String> {
         Err("Holding keys works on Windows.".into())
@@ -125,6 +130,10 @@ pub trait Laptop: Send + Sync {
     /// A small text file from the web, for the update check (only when turned on).
     fn fetch_text(&self, _url: &str) -> Option<String> {
         None
+    }
+    /// A person's whole calendar file, which can be a few MB.
+    fn fetch_calendar(&self, url: &str) -> Option<String> {
+        self.fetch_text(url)
     }
     /// The apps and games in this PC's Start menu, for "Add an app or game". Read on
     /// this PC only; nothing is sent anywhere.
@@ -254,6 +263,8 @@ struct FakeState {
     app_levels: Vec<(String, u8, bool)>,
     /// Windows' own volume and mute; `None`: no speakers.
     windows_level: Option<(u8, bool)>,
+    /// Shortcuts this app holds for itself: pressed plainly, they come back to it.
+    own_shortcuts: Vec<String>,
 }
 
 impl FakeLaptop {
@@ -315,6 +326,12 @@ impl FakeLaptop {
     /// Windows' own volume, unmuted; `None`: no speakers.
     pub fn set_windows_level(&self, level: Option<u8>) {
         self.state().windows_level = level.map(|level| (level, false));
+    }
+
+    /// This app holds these shortcuts, as it holds Ctrl+Alt+C for Chat on your screen: a
+    /// plain press of one is noted as "own_shortcut", since no other app gets it.
+    pub fn hold_shortcuts(&self, keys: &[&str]) {
+        self.state().own_shortcuts = keys.iter().map(|keys| keys.to_string()).collect();
     }
 
     pub fn set_front(&self, app: &str) {
@@ -394,6 +411,11 @@ impl Laptop for FakeLaptop {
     }
 
     fn hotkey(&self, keys: &str) -> Result<(), String> {
+        let own = self.state().own_shortcuts.iter().any(|own| own == keys);
+        self.call(if own { "own_shortcut" } else { "hotkey" }, keys)
+    }
+
+    fn hotkey_in_app(&self, keys: &str) -> Result<(), String> {
         self.call("hotkey", keys)
     }
 

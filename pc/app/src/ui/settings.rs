@@ -98,7 +98,7 @@ pub(super) fn module_cards(settings: &deck_core::deck::Settings) -> Vec<ModuleCa
                 "safety" => vec![finer(
                     "guard",
                     "Mic Guard",
-                    "Talking while muted, a silent mic",
+                    "Talking while muted, a silent or too loud mic",
                     settings.mic_guard.on,
                 )],
                 // In the sidebar's order (plan 6.108); Chat on your screen sits inside Chat

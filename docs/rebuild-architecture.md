@@ -103,7 +103,7 @@ Once a phone is signed in, the hub turns its messages into OBS work and answers,
 | Phone | `mic_guard` (`answer`: `quiet`) | A silent mic: "I'm quiet on purpose", no silent-mic alert for 5 minutes, its alert cleared; talking while muted still warns |
 | Phone | `desk_sign` (`sign`: one of the four desk signs) | `ack`: every phone whose job is Desk sign shows it (a `job` to each) and the PC saves it; refused when no phone is a desk sign. Sent by the focus timer (with Desk sign follows focus on) and the tablet's Work panel. A `sign.set` key does the same |
 | Phone | `mic_guard` (`answer`: `mic_settings`) | A silent mic: opens the mic's own settings window in OBS on the PC (`OpenInputPropertiesDialog`); nothing on the stream changes |
-| Phone | `mic_guard` (`answer`: `pause`, `resume`) | `pause`: no Mic Guard alert for 10 minutes (talking while muted and a silent mic), its alerts cleared, then on again by itself; `state` carries `guardPausedUntil`. `resume`: on now. The check names a paused Mic Guard, and its fix turns it back on |
+| Phone | `mic_guard` (`answer`: `pause`, `resume`) | `pause`: no Mic Guard alert for 10 minutes (talking while muted, a silent mic, a too loud one), its alerts cleared, then on again by itself; `state` carries `guardPausedUntil`. `resume`: on now. The check names a paused Mic Guard, and its fix turns it back on |
 | Phone | `profile` (`name`) | `ack`, then `deck` and `state` to every phone |
 | Phone | `level` (`which`: `mic` or `desktop`; `volume` 0 to 100, or `mute`) | `ack` with no words; the slider moves when OBS confirms |
 | Phone | `mic` | `ack`: the bar's Mic mutes or unmutes the mic Mic Guard watches |

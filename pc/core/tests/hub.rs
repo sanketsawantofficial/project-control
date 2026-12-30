@@ -2947,6 +2947,48 @@ async fn the_stream_s_health_warns_every_phone_a_new_one_too_and_clears_off_air(
 }
 
 #[tokio::test]
+async fn a_loud_mic_warns_every_phone_goes_in_the_recap_and_leaves_with_obs() {
+    let mut r = rig().await;
+    // The rig's clock stands still, so this hub gets one the test moves
+    let clock = Arc::new(std::sync::Mutex::new(1000.0));
+    let moved = clock.clone();
+    let live = Live::start(
+        &r.obs,
+        r.hub.settings().mic_guard.clone(),
+        Arc::new(move || *moved.lock().unwrap()),
+        Arc::new(|| 1_800_000_000.0),
+    )
+    .await
+    .unwrap();
+    r.hub.attach(live);
+    r.fake.set_output("stream", true);
+    r.settle().await;
+    r.drain();
+    let too_loud = |hub: &Hub| {
+        for _ in 0..200 {
+            *clock.lock().unwrap() += 0.05;
+            hub.obs_event(&deck_obs::Event {
+                kind: "InputVolumeMeters".into(),
+                intent: 0,
+                data: json!({"inputs": [{"inputName": MIC, "inputLevelsMul": [[1.0, 1.0, 1.0]]}]}),
+            });
+        }
+    };
+    too_loud(&r.hub);
+    let sent = r.drain();
+    let raised = broadcasts(&sent, "alert");
+    assert_eq!(raised.len(), 1);
+    assert_eq!(raised[0]["kind"], "loud_mic");
+    assert!(sent.iter().any(|m| matches!(m, Outgoing::Recap(recap)
+        if recap.catches.iter().any(|c| c.name == "The mic was too loud"))));
+    // OBS closes: the warning doesn't stay on the phones
+    r.hub.detach("OBS is closed");
+    let cleared = broadcasts(&r.drain(), "alert_clear");
+    assert_eq!(cleared.len(), 1);
+    assert_eq!(cleared[0]["kind"], "loud_mic");
+}
+
+#[tokio::test]
 async fn the_mic_test_listens_only_while_it_runs_and_says_how_the_mic_sounded() {
     use deck_core::precheck::mic_test_result;
     // The words, from what OBS's meters said

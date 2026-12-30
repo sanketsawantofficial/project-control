@@ -156,10 +156,37 @@ mod on_windows {
                 .collect()
         })
     }
+
+    /// The largest calendar file read. Years of meetings come to a few MB.
+    const CALENDAR_MOST: usize = 25 * 1024 * 1024;
+
+    /// A whole calendar file. None when it can't be read, or is larger than any calendar:
+    /// half a file would hide meetings and say nothing.
+    pub fn fetch_calendar(url: &str) -> Option<String> {
+        let most = CALENDAR_MOST.to_string();
+        let out = quiet(
+            "curl.exe",
+            &[
+                "-fsSL",
+                "--proto-redir",
+                "=https",
+                "--max-time",
+                "60",
+                "--max-filesize",
+                &most,
+                url,
+            ],
+        )
+        .ok()?;
+        (out.status.success() && out.stdout.len() <= CALENDAR_MOST)
+            .then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+    }
 }
 
 #[cfg(windows)]
-pub use on_windows::{fetch_text, network_is_public, set_start_with_windows, starts_with_windows};
+pub use on_windows::{
+    fetch_calendar, fetch_text, network_is_public, set_start_with_windows, starts_with_windows,
+};
 
 #[cfg(test)]
 mod tests {

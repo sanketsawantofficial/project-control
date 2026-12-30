@@ -996,7 +996,7 @@ export component SettingsScreen inherits Rectangle {
             Section {
                 shown: root.category == 7;
                 title: "Calendar";
-                note: "Read on this PC every 15 minutes, for Tomorrow on Home and the next call on a tablet";
+                note: "Read on this PC every 15 minutes, for Tomorrow on Home, the next call on a tablet and the key Join my next call";
                 icon: "M5 6H19Q20 6 20 7V19Q20 20 19 20H5Q4 20 4 19V7Q4 6 5 6Z M4 10H20 M8 4V8 M16 4V8";
                 Row {
                     label: "Calendar link";
@@ -1224,7 +1224,7 @@ export component SettingsScreen inherits Rectangle {
                 icon: "M12 3A3 3 0 0 1 15 6L15 12A3 3 0 0 1 9 12L9 6A3 3 0 0 1 12 3Z M5 11A7 7 0 0 0 19 11 M12 18L12 21";
                 Row {
                     label: "Mic Guard";
-                    hint: "Warns you here and on your phone when you talk while muted, or your mic goes silent while live";
+                    hint: "Warns you here and on your phone when you talk while muted, or your mic is silent or too loud while live";
                     Switch {
                         label: "Mic Guard";
                         on: root.model.guard-on;
@@ -1397,7 +1397,7 @@ export component SettingsScreen inherits Rectangle {
                 Lock {
                     label: "Mic Guard";
                     findable: false;
-                    hint: "Talking while muted, or a silent mic, pops up while the window is closed";
+                    hint: "Talking while muted, or a silent or too loud mic, pops up while the window is closed";
                 }
                 Line { }
                 Lock {

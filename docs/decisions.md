@@ -36,6 +36,13 @@ Decisions up to 22 November 2026, from the first app, are in [decisions-archive.
 - **What it muted is kept in a file** (`muted-mics.json`), so a mic muted as the stream ended is found again the next day.
 - **The connection is tested on a real Android system every week**, not with every change: it takes half an hour. A branch named `link/…` runs it too.
 
+## 29 December 2026: calls and a loud mic (plan 9.30)
+
+- **A key that presses another app's shortcut wins over the app's own.** The app lets its own shortcut go for about a tenth of a second and takes it back. A plain Press a shortcut key still reaches this app: someone may have made it to open the mini deck.
+- **Join my next call opens only a link that joins a call**, https, on Zoom's, Teams', Meet's, Webex's or Whereby's own site. Anyone can send an invite, so any other link in it is left alone. The link can hold a password: it never goes to a phone, a log or the words on the key.
+- **Late counts:** a call that's still on is opened before the next one, unless the next starts within 10 minutes.
+- **A loud mic warns only while live**, after 5 separate seconds at the top in 20, and then waits 5 minutes. A warning at every shout would be switched off.
+
 ## 28 December 2026: one set of call keys (plan 9.29)
 
 - **The keys for one call app left the list** (owner, from the mind map's "Could remove"): 15 Teams, Zoom and Google Meet keys that press the same shortcuts as the six Call keys. This changes 23 December's "the keys for one app stay". Answer and decline a Teams call, and record in Zoom, stay: no Call key does those.

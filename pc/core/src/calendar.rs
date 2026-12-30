@@ -21,6 +21,9 @@ pub struct Event {
     pub all_day: bool,
     /// It has a video call link (Zoom, Teams, Meet, Webex)
     pub call: bool,
+    /// The link that joins the call, for Join my next call; None when none could be read.
+    /// It can hold the call's password, so it never leaves this PC.
+    pub join: Option<String>,
 }
 
 /// The link as the app keeps it: https only; a `webcal://` link reads as https.
@@ -57,6 +60,75 @@ const CALL_HOSTS: &[&str] = &[
     "webex.com/",
     "whereby.com/",
 ];
+
+/// Whether a link joins a call, by its site (small letters) and the path after it. Invites
+/// hold other links on the same sites (dial-in numbers, meeting options, help), and anyone
+/// can write an invite, so only the shapes these apps make for joining count.
+fn joins(host: &str, path: &str) -> bool {
+    let on = |site: &str| {
+        host.strip_suffix(site)
+            .is_some_and(|before| before.is_empty() || before.ends_with('.'))
+    };
+    let starts = |starts: &[&str]| {
+        starts
+            .iter()
+            .any(|start| path.len() > start.len() && path.starts_with(start))
+    };
+    let page = path.split(['?', '#']).next().unwrap_or_default();
+    if on("zoom.us") {
+        starts(&["/j/", "/w/", "/my/", "/s/", "/wc/join/"])
+    } else if on("teams.microsoft.com") || on("teams.live.com") {
+        starts(&["/l/meetup-join/", "/meet/"])
+    } else if on("meet.google.com") {
+        // abc-defg-hij, or a name a company gave its room
+        let code: Vec<&str> = page.trim_matches('/').split('-').collect();
+        starts(&["/lookup/"])
+            || code.iter().map(|part| part.len()).eq([3, 4, 3])
+                && code
+                    .concat()
+                    .chars()
+                    .all(|letter| letter.is_ascii_alphabetic())
+    } else if on("webex.com") {
+        starts(&["/meet/", "/join/"])
+            || page.ends_with("/j.php")
+            || page.contains("/wbxmjs/joinservice/")
+    } else if on("whereby.com") {
+        let room = page.trim_matches('/');
+        !room.is_empty() && !room.contains('/') && !["information", "user"].contains(&room)
+    } else {
+        false
+    }
+}
+
+/// The first link in an event's words that joins a call: https only, on a call app's own
+/// site, with nothing in it that could make it lead anywhere else.
+fn join_link(words: &str) -> Option<String> {
+    let mut rest = words;
+    while let Some(at) = rest.find("https://") {
+        let from = &rest[at..];
+        let end = from
+            .find(|c: char| {
+                c.is_whitespace() || c.is_control() || "<>\"'`\\^{}|".contains(c) || !c.is_ascii()
+            })
+            .unwrap_or(from.len());
+        rest = &from["https://".len()..];
+        // A sentence's own full stop or bracket isn't the link's; HTML writes & as &amp;
+        let link = from[..end]
+            .trim_end_matches(['.', ',', ';', ':', ')', ']', '!'])
+            .replace("&amp;", "&");
+        let after = &link["https://".len()..];
+        let (host, path) = after.split_at(after.find(['/', '?', '#']).unwrap_or(after.len()));
+        // "zoom.us@elsewhere.com" and "zoom.us:8443" aren't the call app's site
+        let plain = !host.is_empty()
+            && host
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
+        if plain && link.len() <= 2000 && joins(&host.to_ascii_lowercase(), path) {
+            return Some(link);
+        }
+    }
+    None
+}
 
 #[derive(Clone, Debug)]
 struct Prop {
@@ -368,6 +440,7 @@ struct Raw {
     length: i64,
     all_day: bool,
     call: bool,
+    join: Option<String>,
     rule: Option<BTreeMap<String, String>>,
     skipped: HashSet<i64>,
     moved_from: Option<i64>,
@@ -433,6 +506,17 @@ fn raw_event(props: &[Prop], zones: &Zones) -> Option<Raw> {
     .map(|prop| prop.value.to_ascii_lowercase())
     .collect::<Vec<_>>()
     .join(" ");
+    // The call's own fields first, then the place, then the words around it
+    let join = [
+        "X-GOOGLE-CONFERENCE",
+        "CONFERENCE",
+        "LOCATION",
+        "URL",
+        "DESCRIPTION",
+    ]
+    .iter()
+    .filter_map(|name| find(name))
+    .find_map(|prop| join_link(&text_value(&prop.value)));
     let title = find("SUMMARY")
         .map(|prop| text_value(&prop.value))
         .filter(|title| !title.is_empty())
@@ -447,6 +531,7 @@ fn raw_event(props: &[Prop], zones: &Zones) -> Option<Raw> {
         length,
         all_day,
         call: CALL_HOSTS.iter().any(|host| searched.contains(host)),
+        join,
         rule: find("RRULE").map(|prop| rule_map(&prop.value)),
         skipped,
         moved_from,
@@ -710,6 +795,7 @@ pub fn read(text: &str, from: i64, until: i64) -> Result<Vec<Event>, String> {
                     end,
                     all_day: raw.all_day,
                     call: raw.call,
+                    join: raw.join.clone(),
                 });
             }
         }
@@ -782,6 +868,20 @@ pub fn next_call(events: &[Event], now: i64) -> Option<&Event> {
         .iter()
         .filter(|event| event.call && !event.all_day)
         .find(|event| event.start >= now - 600 && event.start <= now + 12 * 3600)
+}
+
+/// The call Join my next call opens: one starting in 10 minutes or that started in the last
+/// 10; else the one going on now, for someone who comes late; else the next in 12 hours.
+pub fn call_to_join(events: &[Event], now: i64) -> Option<&Event> {
+    let next = next_call(events, now);
+    if next.is_some_and(|event| event.start <= now + 600) {
+        return next;
+    }
+    events
+        .iter()
+        .filter(|event| event.call && !event.all_day && event.start <= now && now < event.end)
+        .max_by_key(|event| event.start)
+        .or(next)
 }
 
 /// "9:30 AM" or "09:30", as this PC's clock shows it.

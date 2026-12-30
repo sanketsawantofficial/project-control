@@ -25,6 +25,10 @@ While you're live, a mic that has been **silent for 2 minutes** gets a calm warn
 - **Open mic settings** opens your mic's settings window in OBS, on the PC, so you can pick the right device. Nothing on the stream changes.
 - **I'm quiet on purpose** keeps this warning away for 5 minutes. Talking while muted still warns.
 
+## A mic that's too loud
+
+While you're live, a mic that keeps hitting the top of its scale crackles for your viewers. Mic Guard says **Your mic is too loud and may crackle**: turn it down on the mic or in Windows. One laugh or shout doesn't count. The warning goes by itself after 15 seconds without a hit, and the next one waits 5 minutes.
+
 ## Set it for your mic
 
 In the PC app, open **Settings › Mic Guard**: pick the mic to watch (left alone, it is the one in OBS's audio settings, or else the mic you added to your scenes), how long before it warns, and how loud counts as talking. **Try it: say something** shows your level against the line as you talk.

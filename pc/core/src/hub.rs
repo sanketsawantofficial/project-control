@@ -20,7 +20,7 @@
 //! | Phone | `preview_first` (`on`), `preview_scene` (`scene`), `on_air` | `ack` and `state`: Studio Mode on or off, a scene into Preview, Preview out on air |
 //! | Phone | `scene` (`scene`) | `ack` and `state`: the show plan's Next puts a scene OBS has on air |
 //! | Phone | `numbers` | `ack` with `numbers`: `liveFor`, `dropped`, `frames` and `kbps`, as OBS's stream status gives them, `cpu` from OBS's stats, and `clips` saved this stream; empty while off. `pcProcessor`, `pcGraphics` and `pcMemory` in percent, from Windows, live or not, when the deck has a key showing one |
-//! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change; `alert` kinds are Mic Guard's (`mic_guard`, `silent_mic`) and the stream's health (`stream_dropped`, `stream_speed`, `stream_reconnecting`) |
+//! | PC | `deck`, `state`, `alert`, `alert_clear`, `toast` | To every phone, as things change; `alert` kinds are Mic Guard's (`mic_guard`, `silent_mic`, `loud_mic`) and the stream's health (`stream_dropped`, `stream_speed`, `stream_reconnecting`) |
 //!
 //! A phone sees labels, icons and kinds only: what a key runs stays on the PC.
 
@@ -956,15 +956,16 @@ impl Hub {
             .runner
             .set_vertical(live.state().vertical.clone());
         let mut live = live;
-        let was_windows = {
+        let (was_windows, before) = {
             let mut state = self.state();
             if let Some(left) = paused_left(&state) {
                 live.pause_guard(left as f64);
             }
-            state.live = Some(live);
+            let before = state.live.replace(live);
             state.windows.guard.reset();
-            std::mem::take(&mut state.windows.alert)
+            (std::mem::take(&mut state.windows.alert), before)
         };
+        self.forget_alerts(before);
         self.follow_recap();
         if was_windows {
             // OBS is open again: its mute counts now, and its own alert takes over
@@ -1038,16 +1039,26 @@ impl Hub {
         });
     }
 
+    /// Mic Guard's warnings from the OBS connection that's over: nothing it says later
+    /// would clear them.
+    fn forget_alerts(&self, before: Option<Live>) {
+        for kind in before.iter().flat_map(|live| live.alerts().keys().copied()) {
+            self.send(Outgoing::All(alert_message(&Alert::Cleared { kind })));
+        }
+    }
+
     /// OBS went away, and why.
     pub fn detach(&self, problem: &str) {
-        {
+        let before = {
             let mut state = self.state();
-            state.live = None;
+            let before = state.live.take();
             state.obs_problem = problem.to_string();
             if state.recap.is_some() && state.recap_away_since.is_none() {
                 state.recap_away_since = Some(unix_now() as i64);
             }
-        }
+            before
+        };
+        self.forget_alerts(before);
         self.inner.runner.set_vertical(None);
         self.stream_ended();
         self.send_state();
@@ -1255,6 +1266,9 @@ impl Hub {
             Alert::Raised {
                 kind: "silent_mic", ..
             } => "The mic went silent",
+            Alert::Raised {
+                kind: "loud_mic", ..
+            } => "The mic was too loud",
             _ => return,
         };
         self.record(|recap, now| recap.catch(now, what));
@@ -1362,7 +1376,9 @@ impl Hub {
         let deck = {
             let mut state = self.state();
             if let Some(live) = state.live.as_mut() {
-                live.retune(settings.mic_guard.clone());
+                for alert in live.retune(settings.mic_guard.clone()) {
+                    self.send(Outgoing::All(alert_message(&alert)));
+                }
             }
             if state
                 .show

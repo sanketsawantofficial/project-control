@@ -148,7 +148,7 @@ Pricing stays on hold until the owner has tested the free app (owner's call). Th
 | Feature | Status |
 | --- | --- |
 | Panic and Undo, on the phone, the tray, Ctrl+Alt+P and inside OBS | Done |
-| Mic Guard: talking while muted, silent mic, Check my mic | Done |
+| Mic Guard: talking while muted, a silent mic, a mic that is too loud while live, Check my mic | Done |
 | Replay buffer warning while live | Done |
 | Check connection, practice-mode warning | Done |
 | Pre-stream check: a key that starts the stream waits while the mic is muted or silent, the break scene is on air, the replay buffer is off, Mic Guard is off or it's practice mode; one-tap fixes; Go live anyway | Done |

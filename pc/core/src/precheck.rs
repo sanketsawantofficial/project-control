@@ -31,7 +31,7 @@ pub const MIC_TEST_SILENT_DB: f64 = crate::live::SILENT_DB;
 /// Below this, speech is quiet: viewers may have to turn up.
 pub const MIC_TEST_QUIET_DB: f64 = -35.0;
 /// At this or above, the mic hit the top and may crackle.
-pub const MIC_TEST_LOUD_DB: f64 = -1.0;
+pub const MIC_TEST_LOUD_DB: f64 = crate::micguard::TOP_DB;
 
 /// What the mic test heard, in plain words: `true` when the mic works. Only the
 /// loudest level counts, so a pause for breath doesn't fail it.
